@@ -43,6 +43,18 @@ export function quitarPieza(profileId: string, nombre: string, clave: string, pi
   })
 }
 
+/** 25/11: «Quitar a todos» una pieza, en UNA operación (un `op_id`): un reintento sin cobertura no repite nada. */
+export function quitarPiezaATodos(clave: string, pieza: string, motivo: string): Promise<ResultadoOperacion> {
+  return lanzarOperacion({
+    opId: nuevoOpId(),
+    tipo: 'retirar',
+    profileId: ID_DE_TODOS,
+    accion: `retirar:todos:${clave}`,
+    cuerpo: { todos: true, clave, motivo },
+    etiqueta: `quitar «${pieza}» a todos los jugadores`,
+  })
+}
+
 /** `profileId` null = todos los jugadores. */
 export function darEstrellasPorCola(profileId: string | null, nombre: string, cantidad: number): Promise<ResultadoOperacion> {
   const quien = profileId === null ? 'todos los jugadores' : nombre

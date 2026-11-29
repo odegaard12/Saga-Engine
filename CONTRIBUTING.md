@@ -26,5 +26,5 @@ El repositorio es público y el motor no lleva datos de ninguna partida real. No
 - claves, `.env`, bases de datos locales o el guion de la misión (`HISTORIA_*.md`).
 
 `python scripts/check_repo_privacy.py` revisa los ficheros rastreados; pásalo antes de cada push
-(también lo ejecuta la integración continua). Más en [docs/security/privacy-guard.md](docs/security/privacy-guard.md)
+(también lo ejecuta la integración continua). Más en [docs/privacidad.md](docs/privacidad.md#guarda-del-repositorio)
 y [SECURITY.md](SECURITY.md).

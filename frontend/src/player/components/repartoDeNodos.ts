@@ -11,18 +11,25 @@ export type NodoParaRepartir = Punto & { clave: string; tamano?: number }
  * corona, si estaban apilados). Así se abren en arco donde hace falta y el recorrido conserva su forma.
  *
  * Devuelve, por nodo, el punto del suelo donde se dibuja (el real si no hace falta moverlo).
+ *
+ * 28/11: `fijos` son estorbos que NO se mueven (tu retrato en la vista de la ruta entera): las monedas se apartan de
+ * ellos con el mismo tope. No salen en el resultado.
  */
 export function repartirNodos(
-  nodos: readonly NodoParaRepartir[],
+  nodosAMover: readonly NodoParaRepartir[],
   zoom: number,
   inclinacion = 0,
   rumbo = 0,
-  lejos: boolean = zoom < ZOOM_SEPARAR
+  lejos: boolean = zoom < ZOOM_SEPARAR,
+  fijos: readonly NodoParaRepartir[] = []
 ): Map<string, Punto> {
   const salida = new Map<string, Punto>()
   // 16/11: lejos (a vista de región) nunca se mueve un nodo de su coordenada: apartar es mover en píxeles y a z8 un
   // píxel son 225 m (la regresión de 6.7.0). Sin entrada en el mapa, quien llama usa el punto real.
-  if (!nodos.length || lejos) return salida
+  if (!nodosAMover.length || lejos) return salida
+  const cuantos = nodosAMover.length
+  const nodos = [...nodosAMover, ...fijos]
+  const esFijo = (i: number) => i >= cuantos
   const lat0 = nodos[0].lat
   const lon0 = nodos[0].lon
   const mpp = metrosPorPixel(zoom, lat0)
@@ -48,12 +55,13 @@ export function repartirNodos(
   const tope = lado.slice()
   const usados = new Set<number>()
   real.forEach((q, a) => {
-    if (usados.has(a)) return
+    if (usados.has(a) || esFijo(a)) return
     const pila = real
       .map((_, c) => c)
       .filter(
         (c) =>
           !usados.has(c) &&
+          !esFijo(c) &&
           Math.hypot(real[c].x - q.x, real[c].y - q.y) < Math.min(lado[a], lado[c]) * 0.2
       )
     if (pila.length < 2) return
@@ -74,15 +82,18 @@ export function repartirNodos(
         const dy = sitio[c].y - sitio[a].y
         const d = Math.hypot(dx, dy)
         const minimo = sep(a, c)
-        if (d >= minimo) continue
+        if (d >= minimo || (esFijo(a) && esFijo(c))) continue
         // Dos en el mismo píxel: se separan en horizontal (por orden, para que sea estable).
         const ux = d > 0.01 ? dx / d : 1
         const uy = d > 0.01 ? dy / d : 0
         const empuje = ((minimo - d) / 2) * 0.6 + 0.01
-        sitio[a].x -= ux * empuje
-        sitio[a].y -= uy * empuje
-        sitio[c].x += ux * empuje
-        sitio[c].y += uy * empuje
+        // Contra un fijo, la moneda se lleva todo el empuje.
+        const ea = esFijo(a) ? 0 : esFijo(c) ? 2 * empuje : empuje
+        const ec = esFijo(c) ? 0 : esFijo(a) ? 2 * empuje : empuje
+        sitio[a].x -= ux * ea
+        sitio[a].y -= uy * ea
+        sitio[c].x += ux * ec
+        sitio[c].y += uy * ec
         movido = true
       }
     }
@@ -97,7 +108,7 @@ export function repartirNodos(
     })
     if (!movido) break
   }
-  nodos.forEach((p, i) => {
+  nodosAMover.forEach((p, i) => {
     const dx = sitio[i].x - real[i].x
     const dy = sitio[i].y - real[i].y
     if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) {
@@ -112,6 +123,16 @@ export function repartirNodos(
     salida.set(p.clave, { lat: p.lat + norte / 111320, lon: p.lon + este / mLon })
   })
   return salida
+}
+
+/**
+ * 28/11 (organizador, captura de la ruta entera: «¿por qué se ven unos sí y otros no?»): desde este zoom (vista de la ruta)
+ * no se agrupa: cada nodo con su moneda, repartidos con el tope de `repartirNodos`. Por debajo (vista de comarca o
+ * región) sí, como pila de monedas con el número (`dibujarPilaDeMonedas`).
+ */
+export const ZOOM_MINIMO_SIN_GRUPOS = 13
+export function agruparNodosA(zoom: number): boolean {
+  return zoom < ZOOM_MINIMO_SIN_GRUPOS
 }
 
 /** Diámetro (px) del icono con número de un clúster de nodos. */

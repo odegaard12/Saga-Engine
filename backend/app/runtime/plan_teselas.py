@@ -38,7 +38,14 @@ ROUTE_CORRIDOR_KM = 2
 NODE_DETAIL_RADIUS_KM = 0.5
 #: 31/10: igual que CORREDORES de mapTileCache.ts: (zoom, ancho a cada lado en km, paso en m, tope de nuevas).
 MARGEN_A_PIE_KM = 0.5
-CORREDORES = [(15, 5, 1600, 1500), (16, 3, 1100, 2000), (17, 1.5, 850, 2500), (18, MARGEN_A_PIE_KM + 0.25, 400, 3000)]
+#: 27/11: z19 (la compuesta nítida, ver teselas.ZOOM_COMPUESTO) sólo pegada al camino, y en segunda fila.
+CORREDORES = [
+    (15, 5, 1600, 1500),
+    (16, 3, 1100, 2000),
+    (17, 1.5, 850, 2500),
+    (18, MARGEN_A_PIE_KM + 0.25, 400, 3000),
+    (19, 0.15, 150, 1500),
+]
 
 Punto = tuple[float, float]  # (lat, lon)
 
@@ -202,8 +209,8 @@ def plan_de_satelite(nodos: Iterable[Any]) -> list[tuple[int, int, int]]:
     plan.caja(puntos, 14, min(MISSION_AREA_RADIUS_KM, 25), 280)
     plan.caja(puntos, 15, min(MISSION_AREA_RADIUS_KM, 3), 360)
     plan.caja(puntos, 16, min(MISSION_AREA_RADIUS_KM, 1.8), 560)
-    plan.rango = 0
     for z, km, paso, tope in CORREDORES:
+        plan.rango = 0 if z <= 18 else 1
         plan.corredor(puntos, z, km, paso, tope, 2 * math.ceil(km * 1000 / _metros_por_tesela(puntos[0][0], z)) + 1)
     # (Aquí el cliente pone las gemelas de relieve: no son satélite. El tope de
     # 8000 no llega a contar con ellas en ninguna ruta real: ~2000 teselas.)

@@ -45,8 +45,19 @@ export type Poste = Punto & { monedaPx?: number; toquePx?: number; entrada?: Pun
  * (el real, o más si la peana o la moneda no dejarían sitio: `radioDelHaloM`), `dentroM` = dónde empieza el anillo (peana en
  * 3D, moneda en 2D) y `huellaM` = el radio de un dibujo (aro del cuerpo o retrato) con su margen.
  */
-export type HaloDelNodo = { radioM: (radioReal: number) => number; dentroM: (p: Poste) => number; huellaM: number }
-type ZonaDelHalo = Metros & { centro: Punto; min: number; max: number }
+export type HaloDelNodo = {
+  radioM: (radioReal: number) => number
+  dentroM: (p: Poste) => number
+  huellaM: number
+  huellaYoM?: number
+  /**
+   * 27/11 (el organizador: «si el halo para jugar es el rosa, ¿por qué los pones en el amarillo? deberían repartirse por el rosa»): lo
+   * que del dibujo no puede salirse del halo ni pisar la peana. En 2D, el retrato entero (`huellaM`); en 3D, sólo los pies
+   * (el aro de separación entre dos cuerpos es mucho mayor que lo que pisa el suelo): así ocupan todo el rosa.
+   */
+  bordeM?: number
+}
+type ZonaDelHalo = Metros & { centro: Punto; min: number; max: number; huella: number; huellaYo: number }
 
 /**
  * 25/11: a qué distancia del centro del halo se dibuja quien está REALMENTE a `d` m (radio real `r`, halo dibujado `h`, anillo
@@ -66,7 +77,7 @@ function zonaDelHalo(p: Punto, clave: string, postes: readonly Poste[], halo: Ha
     const r = c.m
     const h = Math.max(r, halo.radioM(r))
     const a = Math.max(R_DISCO_M, halo.dentroM(poste))
-    const f = halo.huellaM
+    const f = halo.bordeM ?? halo.huellaM
     const e = (p.lon - c.lon) * mLon(c.lat)
     const n = (p.lat - c.lat) * M_LAT
     const d = Math.hypot(e, n)
@@ -80,7 +91,7 @@ function zonaDelHalo(p: Punto, clave: string, postes: readonly Poste[], halo: Ha
         : rumbo !== null && Number.isFinite(rumbo)
           ? Math.PI / 2 - ((rumbo + 180) * Math.PI) / 180
           : (hashDeId(clave) % 3600) * (Math.PI / 1800)
-    return { este: Math.cos(ang) * g - e, norte: Math.sin(ang) * g - n, centro: c, min: dentro ? a : h + f, max: dentro ? Math.max(a, h - f) : Infinity }
+    return { este: Math.cos(ang) * g - e, norte: Math.sin(ang) * g - n, centro: c, min: dentro ? a : h + f, max: dentro ? Math.max(a, h - f) : Infinity, huella: halo.huellaM, huellaYo: halo.huellaYoM ?? halo.huellaM }
   }
   return null
 }
@@ -108,8 +119,26 @@ export const SEPARACION_M = 1.6
  * seis alrededor caben en el primer anillo (1 separación); el séptimo y siguientes, en el segundo (~1,7).
  */
 export const TOPE_GENTE_POR_SEPARACION = 2
-/** 25/11: dentro del halo, la separación entre dos de dentro baja como mucho a esta parte del reparto igual (2π·r/n). */
-export const ESTRECHO_DEL_HALO = 0.95
+/**
+ * 27/11 (el organizador: «con mucha gente en el nodo, que se encojan y quepan todos, con animación»): a partir de este número de
+ * jugadores dentro del halo (sin contarte), los demás se dibujan más pequeños, poco a poco hasta `ESCALA_MINIMA_GENTE` con
+ * `GENTE_PARA_LA_MINIMA` o más. Tú siempre a tamaño completo.
+ */
+export const GENTE_SIN_ENCOGER = 7
+export const GENTE_PARA_LA_MINIMA = 15
+// 27/11 (el organizador, al ver la hoja 9: «el antes me valía; los quiero igual de tamaño»): nadie encoge. Si no caben en el halo, la burbuja.
+export const ESCALA_MINIMA_GENTE = 1
+/** Lo que tarda el cambio de tamaño en llegar al 63 % (unos 0,9 s al 95 %); con movimiento reducido, al instante. */
+export const TAU_ESCALA_MS = 300
+
+/** 27/11: el tamaño de los demás dentro del halo con `n` jugadores dentro (sin ti): 1 hasta 7, y baja suave hasta la mínima. */
+export function escalaPorGente(n: number): number {
+  if (n <= GENTE_SIN_ENCOGER) return 1
+  const t = Math.min(1, (n - GENTE_SIN_ENCOGER) / (GENTE_PARA_LA_MINIMA - GENTE_SIN_ENCOGER))
+  const suave = t * t * (3 - 2 * t)
+  return 1 - (1 - ESCALA_MINIMA_GENTE) * suave
+}
+
 /** Pasadas de la relajación entre personas (con 15 jugadores, ~15·14/2·40 = 4200 pares por cálculo: nada). */
 const PASADAS_GENTE = 40
 /** 24/11: lo que se da por bueno (m): sin esto, el redondeo seguía empujando milímetros las 40 pasadas (3 ms por dibujo con 15). */
@@ -201,6 +230,47 @@ export function apartadosDelMundo(entrada: {
     })
     if (mejor >= 0) porPoste.set(mejor, [...(porPoste.get(mejor) ?? []), { id: o.id, e: ve, n: vn }])
   }
+  // 27/11 (noche, el organizador con la hoja 10: «abajo vacío; en las peanas de los nodos 4 y 5»): los de dentro, repartidos por TODO
+  // el halo (`repartirPorElHalo`), con las peanas o monedas de todos los nodos, tú y la burbuja como obstáculos. Quien no
+  // cabe, a la burbuja «+N» (se abre al tocarla o al acercar el mapa). Ya colocados, la separación no los mueve.
+  const fijos: { e: number; n: number; r: number; centro: Punto }[] = []
+  const colocados = new Set<string>()
+  const dentro = [...zonas.entries()].filter(([, z]) => Number.isFinite(z.max))
+  if (dentro.length) {
+    const z0 = dentro[0][1]
+    const c = z0.centro
+    const kLon = mLon(c.lat)
+    const id = `abanico-halo-${c.lat.toFixed(6)}-${c.lon.toFixed(6)}`
+    const enC = (p: Punto) => ({ e: (p.lon - c.lon) * kLon, n: (p.lat - c.lat) * M_LAT })
+    const reales = new Map(otros.map((o) => [o.id, o.real]))
+    const mon = entrada.monedas && entrada.monedas.mpp > 0 ? entrada.monedas : null
+    const obstaculos: Disco[] = postes.map((p) => ({ ...enC(p), r: Math.max(R_DISCO_M, entrada.peanaM ?? 0, mon ? radioDeMonedaM(p, mon) : 0) }))
+    if (yo) obstaculos.push({ ...enC(yo), r: z0.huella + z0.huellaYo + HOLGURA_M })
+    const gente = dentro.map(([k]) => {
+      const q = enC(reales.get(k) as Punto)
+      const s = salida.get(k) as ApartadoDe
+      return { id: k, e: q.e + s.este, n: q.n + s.norte, d: Math.hypot(q.e, q.n) }
+    })
+    repartirPorElHalo(
+      gente,
+      z0,
+      obstaculos,
+      (k, e, n) => {
+        const q = enC(reales.get(k) as Punto)
+        const fila = salida.get(k) as ApartadoDe
+        fila.este = e - q.e
+        fila.norte = n - q.n
+        colocados.add(k)
+      },
+      (ids, e, n) => {
+        for (const k of ids) {
+          ;(salida.get(k) as ApartadoDe).abanico = { id, lat: c.lat + n / M_LAT, lon: c.lon + e / kLon }
+          zonas.delete(k)
+        }
+        fijos.push({ e, n, r: z0.huella + z0.huellaYo, centro: c })
+      }
+    )
+  }
   for (const [i, lista] of porPoste) {
     const poste = postes[i]
     const tuyo = yo ? { e: (yo.lon - poste.lon) * mLon(poste.lat), n: (yo.lat - poste.lat) * M_LAT } : null
@@ -244,8 +314,261 @@ export function apartadosDelMundo(entrada: {
   const sep = entrada.separacionM ?? 0
   const monedas = entrada.monedas && entrada.monedas.mpp > 0 ? entrada.monedas : null
   const peana = entrada.peanaM ?? 0
-  if ((sep > 0 || monedas || peana > R_DISCO_M || zonas.size) && otros.length) separarPersonas(yo, otros, postes, sep, salida, monedas, peana, zonas)
+  if ((sep > 0 || monedas || peana > R_DISCO_M || zonas.size) && otros.length) separarPersonas(yo, otros, postes, sep, salida, monedas, peana, zonas, fijos, colocados)
+  if (dentro.length) llevarALaBurbuja(otros, salida, zonas, fijos, yo)
   return salida
+}
+
+/**
+ * 27/11 (noche): reparte a los de dentro del halo por TODO el disco, del borde de la peana (o la moneda) al del rosa. Cada uno
+ * parte de su rumbo real; cuanta más gente dentro, más se acerca a un reparto uniforme: su radio, del real al de su puesto por
+ * distancia en un anillo de igual área, y la separación buscada, de dos huellas a la de una malla hexagonal que llena el sitio
+ * libre (`GENTE_PARA_LLENAR` o más: el disco entero). Relajación por pares en orden de id con los obstáculos fijos (peanas o
+ * monedas de todos los nodos, tú, la burbuja); al final, dos huellas como mínimo. Si alguien aún pisa algo, a la burbuja «+N»:
+ * se pone en el sitio libre más cercano a él y se lleva también al más cercano (una burbuja de uno no ahorra sitio).
+ */
+export const GENTE_PARA_LLENAR = 5
+/** Pasadas del reparto: suave (separación de la malla), dura (dos huellas) y tras mandar a alguien a la burbuja. */
+const PASADAS_HALO = { suave: 30, dura: 50, tras: 20 }
+function repartirPorElHalo(
+  gente: readonly { id: string; e: number; n: number; d: number }[],
+  z: { min: number; max: number; huella: number; huellaYo: number },
+  obstaculos: readonly Disco[],
+  poner: (id: string, e: number, n: number) => void,
+  aBurbuja: (ids: readonly string[], e: number, n: number) => void
+): void {
+  const lo = z.min
+  const hi = Math.max(z.min, z.max)
+  const par = 2 * z.huella + 2 * HOLGURA_M
+  const estrecho = hi - lo < par
+  const anguloHash = (clave: string) => (hashDeId(clave) % 3600) * (Math.PI / 1800)
+  type Sitio = { id: string; e: number; n: number }
+  // Muestras del anillo de igual área (12 anillos de 36): el sitio libre y dónde cabe la burbuja.
+  const muestras: { e: number; n: number }[] = []
+  for (let i = 0; i < 12; i += 1) {
+    const r = Math.sqrt(lo * lo + ((i + 0.5) / 12) * (hi * hi - lo * lo))
+    for (let j = 0; j < 36; j += 1) muestras.push({ e: Math.cos(((j + (i % 2) / 2) * Math.PI) / 18) * r, n: Math.sin(((j + (i % 2) / 2) * Math.PI) / 18) * r })
+  }
+  const libreDe = (p: { e: number; n: number }, lista: readonly Disco[]) => {
+    for (const o of lista) if ((p.e - o.e) ** 2 + (p.n - o.n) ** 2 < (o.r - HOLGURA_M) ** 2) return false
+    return true
+  }
+  // Relajación por pares (en orden de id) a `dist` (con `k` < 1, suave), obstáculos duros y el anillo que proyecta.
+  const relajar = (p: Sitio[], obst: readonly Disco[], dist: number, k: number, pasadas: number) => {
+    const n = p.length
+    for (let pasada = 0; pasada < pasadas; pasada += 1) {
+      let algo = false
+      for (let i = 0; i < n; i += 1) {
+        const a = p[i]
+        for (let j = i + 1; j < n; j += 1) {
+          const b = p[j]
+          let ue = b.e - a.e
+          let un = b.n - a.n
+          if (ue >= dist || ue <= -dist || un >= dist || un <= -dist) continue
+          const d = Math.sqrt(ue * ue + un * un)
+          if (d >= dist - HOLGURA_M) continue
+          algo = true
+          if (d < 1e-6) {
+            const ang = anguloHash(`${a.id}|${b.id}`)
+            ue = Math.cos(ang)
+            un = Math.sin(ang)
+          } else {
+            ue /= d
+            un /= d
+          }
+          // En un anillo más estrecho que dos huellas no hay sitio hacia dentro o fuera: se apartan a lo largo de él (si no,
+          // el anillo los devolvía y se quedaban pisándose).
+          if (estrecho) {
+            const re = (a.e + b.e) / 2
+            const rn = (a.n + b.n) / 2
+            const rr = Math.sqrt(re * re + rn * rn)
+            if (rr > 1e-6) {
+              const proy = (ue * -rn + un * re) / rr
+              const signo = Math.abs(proy) > 1e-3 ? Math.sign(proy) : hashDeId(`${a.id}|${b.id}`) % 2 ? 1 : -1
+              ue = (-rn / rr) * signo
+              un = (re / rr) * signo
+            }
+          }
+          const m = ((dist - d) / 2) * k
+          a.e -= ue * m
+          a.n -= un * m
+          b.e += ue * m
+          b.n += un * m
+        }
+        for (const o of obst) {
+          const de = a.e - o.e
+          const dn = a.n - o.n
+          if (de >= o.r || de <= -o.r || dn >= o.r || dn <= -o.r) continue
+          const d = Math.sqrt(de * de + dn * dn)
+          if (d >= o.r - HOLGURA_M) continue
+          algo = true
+          // En el anillo estrecho, a lo largo de él: el ángulo justo para quedar a `o.r` del obstáculo en su mismo radio.
+          const ra = Math.min(hi, Math.max(lo, Math.sqrt(a.e * a.e + a.n * a.n)))
+          const ro = Math.sqrt(o.e * o.e + o.n * o.n)
+          const cos = estrecho && ra > 1e-6 && ro > 1e-6 ? (ra * ra + ro * ro - o.r * o.r) / (2 * ra * ro) : 2
+          if (cos > -1 && cos < 1) {
+            const ao = Math.atan2(o.n, o.e)
+            const rel = Math.atan2(Math.sin(Math.atan2(a.n, a.e) - ao), Math.cos(Math.atan2(a.n, a.e) - ao))
+            const t = ao + (Math.abs(rel) > 1e-6 ? Math.sign(rel) : hashDeId(a.id) % 2 ? 1 : -1) * (Math.acos(cos) + 1e-4)
+            a.e = Math.cos(t) * ra
+            a.n = Math.sin(t) * ra
+            continue
+          }
+          const ang = d < 1e-6 ? anguloHash(a.id) : Math.atan2(dn, de)
+          a.e = o.e + Math.cos(ang) * o.r
+          a.n = o.n + Math.sin(ang) * o.r
+        }
+        // El anillo sólo proyecta (no cuenta como «algo se movió»: si no, no acababa nunca).
+        const d = Math.sqrt(a.e * a.e + a.n * a.n)
+        const t = Math.min(hi, Math.max(lo, d))
+        if (Math.abs(t - d) >= HOLGURA_M) {
+          const ang = d < 1e-6 ? anguloHash(a.id) : Math.atan2(a.n, a.e)
+          a.e = Math.cos(ang) * t
+          a.n = Math.sin(ang) * t
+        }
+      }
+      if (!algo) break
+    }
+  }
+  // Quien más pisa algo (o se sale del anillo), si alguien: -1 = todos bien.
+  const pisa = (p: readonly Sitio[], obst: readonly Disco[], i: number) => {
+    const a = p[i]
+    const r = Math.sqrt(a.e * a.e + a.n * a.n)
+    let v = Math.max(lo - r, r - hi)
+    for (let j = 0; j < p.length; j += 1) if (j !== i) v = Math.max(v, par - Math.sqrt((a.e - p[j].e) ** 2 + (a.n - p[j].n) ** 2))
+    for (const o of obst) v = Math.max(v, o.r - Math.sqrt((a.e - o.e) ** 2 + (a.n - o.n) ** 2))
+    return v
+  }
+  // Quienes pisan algo, de quien más a quien menos (a igual, el de id mayor primero).
+  const pisones = (p: readonly Sitio[], obst: readonly Disco[]) =>
+    p
+      .map((q, i) => ({ q, v: pisa(p, obst, i) }))
+      .filter((x) => x.v > 0.05)
+      .sort((x, y) => y.v - x.v || (x.q.id < y.q.id ? 1 : -1))
+      .map((x) => x.q)
+  const lista = [...gente].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  const n = lista.length
+  // Semillas: su rumbo real y, con más gente, el radio de su puesto por distancia en un anillo de igual área.
+  const area = (Math.PI * (hi * hi - lo * lo) * muestras.filter((p) => libreDe(p, obstaculos)).length) / muestras.length
+  const malla = Math.sqrt((2 * area) / (Math.sqrt(3) * Math.max(1, n)))
+  const w = Math.min(1, Math.max(0, (n - 1) / (GENTE_PARA_LLENAR - 1)))
+  const D = Math.max(par, par + w * (0.85 * malla - par))
+  const puesto = new Map([...lista].sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : 1)).map((g, i) => [g.id, (i + 0.5) / n]))
+  let p: Sitio[] = lista.map((g) => {
+    const d0 = Math.hypot(g.e, g.n)
+    const a = d0 > 1e-6 ? Math.atan2(g.n, g.e) : anguloHash(g.id)
+    const rLin = Math.min(hi, Math.max(lo, d0))
+    const r = rLin + w * (Math.sqrt(lo * lo + (puesto.get(g.id) as number) * (hi * hi - lo * lo)) - rLin)
+    return { id: g.id, e: Math.cos(a) * r, n: Math.sin(a) * r }
+  })
+  if (D > par) relajar(p, obstaculos, D, 0.5, PASADAS_HALO.suave)
+  let obst = obstaculos
+  let burbuja: Disco | null = null
+  const enBurbuja: string[] = []
+  // La burbuja, en el sitio libre más cercano a `q`, y con `q` dentro el más cercano a ella (o, si ni con la mitad de sitio más
+  // del que deja una colocación voraz cabrían todos, ya de una vez los más cercanos que sobran: muchas menos vueltas).
+  const abrirBurbuja = (q: Sitio, fuera: Set<string>) => {
+    let mejor = { d: Infinity, e: q.e, n: q.n }
+    for (const s of muestras) {
+      const d = Math.hypot(s.e - q.e, s.n - q.n)
+      if (d < mejor.d && libreDe(s, obstaculos)) mejor = { d, ...s }
+    }
+    const b = { e: mejor.e, n: mejor.n, r: z.huella + z.huellaYo + HOLGURA_M }
+    burbuja = b
+    obst = [...obstaculos, b]
+    const puestos: { e: number; n: number }[] = []
+    for (const s of muestras) if (libreDe(s, obst) && puestos.every((x) => (x.e - s.e) ** 2 + (x.n - s.n) ** 2 >= par * par)) puestos.push(s)
+    const caben = Math.ceil(puestos.length * 1.5) + 1
+    const cerca = p.filter((x) => x !== q).sort((x, y) => Math.hypot(x.e - b.e, x.n - b.n) - Math.hypot(y.e - b.e, y.n - b.n))
+    for (const x of cerca.slice(0, Math.max(1, p.length - caben - 1))) fuera.add(x.id)
+  }
+  const sacar = (fuera: Set<string>) => {
+    enBurbuja.push(...fuera)
+    p = p.filter((x) => !fuera.has(x.id))
+  }
+  // Si ya de entrada no caben ni de lejos (cuenta voraz), la burbuja antes de relajar (relajar lo imposible es lo que cuesta).
+  {
+    const puestos: { e: number; n: number }[] = []
+    for (const s of muestras) if (libreDe(s, obstaculos) && puestos.every((x) => (x.e - s.e) ** 2 + (x.n - s.n) ** 2 >= par * par)) puestos.push(s)
+    const malos = pisones(p, obstaculos)
+    if (malos.length && n > Math.ceil(puestos.length * 1.5) + 1) {
+      const fuera = new Set([malos[0].id])
+      abrirBurbuja(malos[0], fuera)
+      sacar(fuera)
+    }
+  }
+  // Dos huellas y un poco más primero (converge mucho antes), y luego las justas.
+  relajar(p, obst, par * 1.15, 1, PASADAS_HALO.dura)
+  relajar(p, obst, par, 1, PASADAS_HALO.dura)
+  // Quien aún pisa algo, a la burbuja (de uno en uno, y los demás se recolocan desde donde estaban).
+  for (let malos = pisones(p, obst); malos.length && p.length; malos = pisones(p, obst)) {
+    const fuera = new Set([malos[0].id])
+    if (!burbuja) abrirBurbuja(malos[0], fuera)
+    sacar(fuera)
+    relajar(p, obst, par * 1.15, 1, PASADAS_HALO.tras)
+    relajar(p, obst, par, 1, PASADAS_HALO.tras)
+  }
+  for (const q of p) poner(q.id, q.e, q.n)
+  const b = burbuja as Disco | null
+  if (b && enBurbuja.length) aBurbuja(enBurbuja, b.e, b.n)
+}
+
+/**
+ * 27/11: lo que garantiza que dentro del halo nadie se pisa: si tras repartirlos dos de dentro aún se tocan (o uno toca la
+ * burbuja), el de id mayor pasa a la burbuja «+N» (que se crea en el anillo, junto a ellos, si no había).
+ */
+function llevarALaBurbuja(
+  otros: readonly { id: string; real: Punto }[],
+  salida: Map<string, ApartadoDe>,
+  zonas: Map<string, ZonaDelHalo>,
+  fijos: { e: number; n: number; r: number; centro: Punto }[],
+  yo: Punto | null
+): void {
+  const enAnillo = [...zonas.entries()].filter(([, z]) => Number.isFinite(z.max))
+  if (enAnillo.length < 2 && !fijos.length) return
+  const z0 = (enAnillo[0] ?? [])[1]
+  if (!z0) return
+  const c = z0.centro
+  const kLon = mLon(c.lat)
+  const f = z0.huella
+  const reales = new Map(otros.map((o) => [o.id, o.real]))
+  const sitio = (id: string) => {
+    const p = reales.get(id) as Punto
+    const s = salida.get(id) as ApartadoDe
+    return { e: (p.lon - c.lon) * kLon + s.este, n: (p.lat - c.lat) * M_LAT + s.norte }
+  }
+  const id = `abanico-halo-${c.lat.toFixed(6)}-${c.lon.toFixed(6)}`
+  let burbuja = fijos[0] ?? null
+  const tuyo = yo ? { e: (yo.lon - c.lon) * kLon, n: (yo.lat - c.lat) * M_LAT, r: f + z0.huellaYo } : null
+  const ids = enAnillo.map(([k]) => k).sort()
+  for (let vuelta = 0; vuelta < ids.length; vuelta += 1) {
+    const libres = ids.filter((k) => !salida.get(k)?.abanico).map((k) => ({ k, ...sitio(k) }))
+    let mover: string | null = null
+    let donde: { e: number; n: number } | null = null
+    for (let i = 0; i < libres.length && !mover; i += 1) {
+      if (burbuja && Math.hypot(libres[i].e - burbuja.e, libres[i].n - burbuja.n) < burbuja.r - 0.05) mover = libres[i].k
+      if (!mover && tuyo && Math.hypot(libres[i].e - tuyo.e, libres[i].n - tuyo.n) < tuyo.r - 0.05) {
+        mover = libres[i].k
+        donde = { e: libres[i].e, n: libres[i].n }
+      }
+      for (let j = i + 1; j < libres.length && !mover; j += 1)
+        if (Math.hypot(libres[i].e - libres[j].e, libres[i].n - libres[j].n) < 2 * f - 0.05) {
+          mover = libres[j].k
+          donde = { e: (libres[i].e + libres[j].e) / 2, n: (libres[i].n + libres[j].n) / 2 }
+        }
+    }
+    if (!mover) return
+    if (!burbuja) {
+      const d = donde as { e: number; n: number }
+      const a = Math.atan2(d.n, d.e)
+      const r = (z0.min + z0.max) / 2
+      burbuja = { e: Math.cos(a) * r, n: Math.sin(a) * r, r: f + z0.huellaYo, centro: c }
+      fijos.push(burbuja)
+    }
+    const b = burbuja
+    ;(salida.get(mover) as ApartadoDe).abanico = { id, lat: c.lat + b.n / M_LAT, lon: c.lon + b.e / kLon }
+    zonas.delete(mover)
+  }
 }
 
 /**
@@ -261,7 +584,9 @@ function separarPersonas(
   salida: Map<string, ApartadoDe>,
   monedas: MedidaDeMonedas | null = null,
   peanaM = 0,
-  zonas: ReadonlyMap<string, ZonaDelHalo> = new Map()
+  zonas: ReadonlyMap<string, ZonaDelHalo> = new Map(),
+  fijos: readonly { e: number; n: number; r: number; centro: Punto }[] = [],
+  colocados: ReadonlySet<string> = new Set()
 ): void {
   // El origen de los metros: tú, o el de id menor (no el primero que llegó: cambiaría los decimales con el orden).
   const ref = yo ?? otros.reduce((a, b) => (b.id < a.id ? b : a)).real
@@ -273,8 +598,8 @@ function separarPersonas(
       const a = salida.get(o.id) as ApartadoDe
       const q = enM(o.real)
       const z = zonas.get(o.id)
-      const zona = z ? { ...enM(z.centro), min: z.min, max: z.max } : null
-      return { id: o.id, fila: a, e0: q.e + a.este, n0: q.n + a.norte, e: q.e + a.este, n: q.n + a.norte, zona }
+      const zona = z ? { ...enM(z.centro), min: z.min, max: z.max, huella: z.huella, huellaYo: z.huellaYo } : null
+      return { id: o.id, fila: a, e0: q.e + a.este, n0: q.n + a.norte, e: q.e + a.este, n: q.n + a.norte, zona, fijo: colocados.has(o.id) }
     })
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
   const tuyo = yo ? enM(yo) : null
@@ -284,6 +609,8 @@ function separarPersonas(
     .map((p) => ({ ...enM(p), r: Math.max(R_DISCO_M, peanaM, monedas ? radioDeMonedaM(p, monedas) : 0) }))
     .sort((a, b) => a.n - b.n || a.e - b.e || a.r - b.r)
   const anguloHash = (clave: string) => (hashDeId(clave) % 3600) * (Math.PI / 1800)
+  // 27/11: la burbuja «+N» del halo, como un obstáculo fijo (en los metros de aquí).
+  const burbujas = fijos.map((f) => { const c = enM(f.centro); return { e: c.e + f.e, n: c.n + f.n, r: f.r } })
   // Lleva a `g` a `dMin` de un punto que no se mueve (tú, un poste). ¿Hizo falta? (Sin crear nada: va en cada pasada.)
   const salir = (g: { id: string; e: number; n: number }, f: { e: number; n: number }, dMin: number) => {
     const de = g.e - f.e
@@ -316,24 +643,18 @@ function separarPersonas(
     g.n = z.n + Math.sin(a) * t
     return true
   }
-  // Dentro del halo, si no caben todos a `sep` a lo largo del anillo, se reparten por igual: entre dos de dentro basta
-  // 2π·r/n (r, el centro del anillo; n, los de dentro). Es lo más que se les junta (ver `ESTRECHO_DEL_HALO`).
-  const dentro = gente.filter((g) => g.zona && Number.isFinite(g.zona.max))
-  const anillo = dentro.length ? (dentro[0].zona as { min: number; max: number }) : null
-  // (Con un anillo ancho caben en varias filas: el reparto por superficie, √(π(R²−r²)/n), si es mayor.)
-  const sepDentro = anillo
-    ? Math.min(sep, Math.max((Math.PI * (anillo.min + anillo.max)) / dentro.length, Math.sqrt((Math.PI * (anillo.max ** 2 - anillo.min ** 2)) / dentro.length)) * ESTRECHO_DEL_HALO)
-    : sep
-  const esDentro = (g: (typeof gente)[number]) => Boolean(g.zona && Number.isFinite(g.zona.max))
-  for (let pasada = 0; pasada < PASADAS_GENTE; pasada += 1) {
+  // 27/11 (noche): los de dentro del halo ya están repartidos (`repartirPorElHalo`): no se mueven, los demás les hacen sitio.
+  const pasadas = zonas.size ? PASADAS_GENTE * 3 : PASADAS_GENTE
+  for (let pasada = 0; pasada < pasadas; pasada += 1) {
     let algo = false
     for (let i = 0; i < gente.length; i += 1) {
       const a = gente[i]
       for (let j = i + 1; j < gente.length; j += 1) {
         const b = gente[j]
+        if (a.fijo && b.fijo) continue
         let ue = b.e - a.e
         let un = b.n - a.n
-        const s = esDentro(a) && esDentro(b) ? sepDentro : sep
+        const s = sep
         if (ue >= s || ue <= -s || un >= s || un <= -s) continue
         const d = Math.hypot(ue, un)
         if (d >= s - HOLGURA_M) continue
@@ -346,15 +667,20 @@ function separarPersonas(
           ue /= d
           un /= d
         }
-        const m = (s - d) / 2
-        a.e -= ue * m
-        a.n -= un * m
-        b.e += ue * m
-        b.n += un * m
+        // Con uno ya colocado en el halo, el otro se aparta todo.
+        const ma = b.fijo ? s - d : a.fijo ? 0 : (s - d) / 2
+        const mb = s - d - ma
+        a.e -= ue * ma
+        a.n -= un * ma
+        b.e += ue * mb
+        b.n += un * mb
       }
+      if (a.fijo) continue
       if (tuyo && salir(a, tuyo, sep)) algo = true
+      for (const f of burbujas) if (salir(a, f, f.r)) algo = true
       for (const p of discos) if (salir(a, p, p.r)) algo = true
-      if (limitar(a)) algo = true
+      // (El anillo sólo proyecta: no cuenta como «algo se movió», o la relajación no acababa nunca.)
+      limitar(a)
     }
     if (!algo) break
   }
@@ -377,7 +703,8 @@ function separarPersonas(
     const fuera = fueraDeDiscos
     const salidaMasCercana = (g: { id: string; e: number; n: number }, lista: readonly Disco[]) => salidaDeDiscos(g, lista, 1e-6, anguloHash(g.id))
     for (const g of gente) {
-      if (fuera(duros, g.e, g.n)) continue
+      // 27/11: quien está en el halo ya lo coloca su anillo (`limitar`), fuera de la moneda y de la peana.
+      if (g.zona || fuera(duros, g.e, g.n)) continue
       const conGente = sep > 0 ? [...duros, ...gente.filter((o) => o !== g).map((o) => ({ e: o.e, n: o.n, r: sep }))] : duros
       let s = salidaMasCercana(g, conGente)
       if (!s.sitio || s.d > tope) s = salidaMasCercana(g, duros)
@@ -519,7 +846,19 @@ export class FuentePosicion {
    * 25/11: el halo del nodo en juego a este zoom (lo pone el mapa con la separación): el radio con que se dibuja y la huella de
    * un cuerpo 3D y de un retrato 2D (m). Sin él, como antes.
    */
-  halo: { radioM: (radioReal: number) => number; huellaTresM: number; huellaDosM: number } | null = null
+  halo: { radioM: (radioReal: number) => number; huellaTresM: number; huellaDosM: number; aroM?: number; retratoM?: number; podioM?: number; piesM?: number } | null = null
+  /** 27/11: el tamaño de los demás dentro del halo (0,7-1), animado; y con movimiento reducido, sin animar. */
+  escalaGente = 1
+  reducido = false
+  private memoTres: { firma: string; mundo: Map<string, ApartadoDe> | null } = { firma: '', mundo: null }
+  private memoDos: { firma: string; mundo: Map<string, ApartadoDe> | null } = { firma: '', mundo: null }
+  private readonly escalas = new Map<string, number>()
+  private dentroDelHalo = new Set<string>()
+
+  /** 27/11: a qué tamaño se dibuja este jugador (1, o menos si está dentro del halo con mucha gente). Tú, siempre 1. */
+  escala(id: string): number {
+    return this.escalas.get(id) ?? 1
+  }
   /**
    * 24/11: distancia mínima entre dos personas dibujadas (m), la de la huella que se ve a este zoom. La pone el mapa
    * antes de cada `calcular`; la misma en 2D y en 3D (cambiar de vista no mueve a nadie). 0 = sólo los postes.
@@ -585,7 +924,7 @@ export class FuentePosicion {
   /** ¿Este id se está deslizando o apartando ahora mismo? */
   moviendose(id: string, ahora: number): boolean {
     const c = this.cadenas.get(id)
-    return Boolean(c && (c.d.enMovimiento(ahora) || this.desvanecer(id, ahora) < 1 || Math.hypot(c.objetivo.este - c.ap.este, c.objetivo.norte - c.ap.norte) > 0.01))
+    return Boolean(c && (c.d.enMovimiento(ahora) || this.desvanecer(id, ahora) < 1 || Math.hypot(c.objetivo.este - c.ap.este, c.objetivo.norte - c.ap.norte) > 0.01 || Math.abs(this.escala(id) - (this.dentroDelHalo.has(id) ? this.escalaGente : 1)) > 0.002))
   }
 
   /** Quita a quien no está en `vivas` (y a quien se fue). */
@@ -639,9 +978,66 @@ export class FuentePosicion {
     const wYo = idYo !== null ? pesoDe(idYo) : 0
     const halo = this.halo
     const monedas = this.monedas
-    const haloTres: HaloDelNodo | undefined = halo ? { radioM: halo.radioM, dentroM: () => this.peanaM, huellaM: halo.huellaTresM } : undefined
+    const haloTres: HaloDelNodo | undefined = halo
+      ? {
+          radioM: halo.radioM,
+          dentroM: () => (halo.podioM !== undefined && halo.aroM !== undefined ? halo.podioM + halo.aroM : this.peanaM),
+          huellaM: halo.huellaTresM,
+          bordeM: halo.piesM,
+        }
+      : undefined
     const haloDos: HaloDelNodo | undefined = halo
       ? { radioM: halo.radioM, dentroM: (p) => Math.max(this.peanaM, radioDeMonedaM(p, monedas)), huellaM: halo.huellaDosM }
+      : undefined
+    // 27/11: con mucha gente dentro del halo, los demás encogen (animado) y su huella con ellos: así caben. Tú no.
+    const dentroAhora = new Set<string>()
+    for (const p of this.postes) {
+      const c = p.entrada
+      if (!c || !(c.m > 0)) continue
+      for (const o of otros) if (Math.hypot((o.real.lon - c.lon) * mLon(c.lat), (o.real.lat - c.lat) * M_LAT) <= c.m) dentroAhora.add(o.id)
+    }
+    this.dentroDelHalo = dentroAhora
+    const aEscala = this.reducido ? 1 : 1 - Math.exp(-dt / TAU_ESCALA_MS)
+    // Con más de 7, lo que pide la gente o, si no bastara para que quepan en el anillo (lo más estrecho: la vista 2D), algo
+    // menos, nunca por debajo de la mínima.
+    let objetivoEscala = escalaPorGente(dentroAhora.size)
+    const conHalo = this.postes.find((p) => p.entrada && p.entrada.m > 0)
+    if (halo && conHalo?.entrada && dentroAhora.size > GENTE_SIN_ENCOGER) {
+      const H = halo.radioM(conHalo.entrada.m)
+      const caben = (s: number) => {
+        const f = (monedas.mpp > 0 ? halo.huellaDosM - (1 - s) * (halo.retratoM ?? 0) : halo.huellaTresM - (1 - s) * (halo.aroM ?? 0)) + HOLGURA_M
+        const moneda = monedas.mpp > 0 ? radioDeMonedaM(conHalo, { ...monedas, retratoPx: monedas.retratoPx - ((1 - s) * (halo.retratoM ?? 0)) / monedas.mpp }) : 0
+        const a = Math.max(this.peanaM - (1 - s) * (halo.aroM ?? 0), moneda)
+        const r = Math.max(a, H - f)
+        return Math.floor((2 * Math.PI) / (2 * Math.asin(Math.min(1, f / r))) + 1e-9) - 2
+      }
+      while (objetivoEscala > ESCALA_MINIMA_GENTE + 1e-6 && caben(objetivoEscala) < dentroAhora.size) objetivoEscala = Math.max(ESCALA_MINIMA_GENTE, objetivoEscala - 0.02)
+    }
+    this.escalaGente += (objetivoEscala - this.escalaGente) * aEscala
+    if (Math.abs(objetivoEscala - this.escalaGente) < 0.002) this.escalaGente = objetivoEscala
+    for (const [id, c] of this.cadenas) {
+      if (c.tipo === 'yo') continue
+      const meta = dentroAhora.has(id) ? this.escalaGente : 1
+      const ahoraE = this.escalas.get(id) ?? meta
+      const e = Math.abs(meta - ahoraE) < 0.002 ? meta : ahoraE + (meta - ahoraE) * aEscala
+      if (e === 1) this.escalas.delete(id)
+      else this.escalas.set(id, e)
+    }
+    for (const id of [...this.escalas.keys()]) if (!this.cadenas.has(id)) this.escalas.delete(id)
+    const menos = 1 - this.escalaGente
+    const aroM = (halo?.aroM ?? 0) * menos
+    const retratoM = (halo?.retratoM ?? 0) * menos
+    const peanaGente = this.peanaM - aroM
+    const monedasGente: MedidaDeMonedas = menos > 0 && monedas.mpp > 0 ? { ...monedas, retratoPx: monedas.retratoPx - retratoM / monedas.mpp } : monedas
+    // 27/11: en 3D, del borde de la peana al borde del rosa (sólo los pies cuentan para no salirse del rosa). 27/11 (noche,
+    // hoja 10: cuerpos pegados a las peanas de los nodos 3, 4 y 5): de la peana, un aro entero (el cuerpo fuera de ella).
+    const piesM = halo?.piesM
+    const podioAro = halo?.podioM !== undefined && halo.aroM !== undefined ? halo.podioM + halo.aroM : peanaGente
+    const haloTresGente: HaloDelNodo | undefined = halo
+      ? { radioM: halo.radioM, dentroM: () => podioAro, huellaM: halo.huellaTresM - aroM, huellaYoM: halo.huellaTresM, bordeM: piesM }
+      : undefined
+    const haloDosGente: HaloDelNodo | undefined = halo
+      ? { radioM: halo.radioM, dentroM: (p) => Math.max(peanaGente, radioDeMonedaM(p, monedasGente)), huellaM: halo.huellaDosM - retratoM, huellaYoM: halo.huellaDosM }
       : undefined
     if (yo && idYo !== null && wYo > 0 && this.monedas.mpp > 0) {
       const t = (haloDos && zonaDelHalo(yo, idYo, this.postes, haloDos, this.rumbo(idYo, ahora))) || apartadoPropioDeMonedas(yo, this.postes, this.monedas, this.rumbo(idYo, ahora))
@@ -656,16 +1052,34 @@ export class FuentePosicion {
       tuyo = { este: tuyo.este + tuyoTres.este, norte: tuyo.norte + tuyoTres.norte }
     }
     const yoTres = yo ? desplazar(yo, tuyoTres) : null
-    const objetivos = this.postes.length || this.separacionM > 0 ? apartadosDelMundo({ yo: yoTres, otros, postes: this.postes, separacionM: this.separacionM, peanaM: this.peanaM, halo: haloTres }) : null
+    // 27/11: con mucha gente en el halo el reparto cuesta: si nada cambió desde el último dibujo (nadie se movió, ni el zoom),
+    // el mismo resultado.
+    const firma = (p: Punto | null, extra: string) =>
+      `${p ? p.lat.toFixed(6) + ',' + p.lon.toFixed(6) : '-'}|${otros.map((o) => o.id + ':' + o.real.lat.toFixed(6) + ',' + o.real.lon.toFixed(6)).join(';')}|${this.separacionM.toFixed(3)}|${this.postes.length}|${extra}`
+    const haloFirma = (h: HaloDelNodo | undefined) => (h ? `${h.huellaM.toFixed(3)},${(h.bordeM ?? 0).toFixed(3)},${this.postes.map((p) => (p.entrada ? h.radioM(p.entrada.m).toFixed(2) + '/' + h.dentroM(p).toFixed(2) : '')).join(',')}` : '')
+    const pTres = Math.min(peanaGente, podioAro)
+    const fTres = firma(yoTres, `${pTres.toFixed(3)}|${haloFirma(haloTresGente)}`)
+    const objetivos =
+      this.postes.length || this.separacionM > 0
+        ? fTres === this.memoTres.firma && this.memoTres.mundo
+          ? this.memoTres.mundo
+          : (this.memoTres = { firma: fTres, mundo: apartadosDelMundo({ yo: yoTres, otros, postes: this.postes, separacionM: this.separacionM, peanaM: pTres, halo: haloTresGente }) }).mundo
+        : null
     const conMonedas = objetivos && this.monedas.mpp > 0 && otros.some((o) => pesoDe(o.id) > 0)
     const yoDos = yo ? desplazar(yo, tuyo) : null
-    const dos = conMonedas ? apartadosDelMundo({ yo: yoDos, otros, postes: this.postes, separacionM: this.separacionM, monedas: this.monedas, peanaM: this.peanaM, halo: haloDos }) : null
+    const fDos = conMonedas ? firma(yoDos, `${peanaGente.toFixed(3)}|${monedasGente.mpp.toFixed(5)},${monedasGente.escala.toFixed(4)},${monedasGente.retratoPx.toFixed(3)}|${haloFirma(haloDosGente)}`) : ''
+    const dos = conMonedas
+      ? fDos === this.memoDos.firma && this.memoDos.mundo
+        ? this.memoDos.mundo
+        : (this.memoDos = { firma: fDos, mundo: apartadosDelMundo({ yo: yoDos, otros, postes: this.postes, separacionM: this.separacionM, monedas: monedasGente, peanaM: peanaGente, halo: haloDosGente }) }).mundo
+      : null
     const alfa = 1 - Math.exp(-dt / TAU_APARTADO_MS)
     for (const [id, c] of this.cadenas) {
       let o = c.tipo === 'yo' ? { ...tuyo, abanico: null } : (objetivos?.get(id) ?? { este: 0, norte: 0, abanico: null })
       const q = c.tipo === 'yo' ? undefined : dos?.get(id)
       const w = q ? pesoDe(id) : 0
-      if (q && w > 0) o = { este: o.este + (q.este - o.este) * w, norte: o.norte + (q.norte - o.norte) * w, abanico: o.abanico }
+      // 27/11: la burbuja del halo es la de la vista que más se ve (en 2D caben menos que en 3D).
+      if (q && w > 0) o = { este: o.este + (q.este - o.este) * w, norte: o.norte + (q.norte - o.norte) * w, abanico: w >= 0.5 && q.abanico?.id.startsWith('abanico-halo') ? q.abanico : o.abanico?.id.startsWith('abanico-halo') && w >= 0.5 ? null : o.abanico }
       c.objetivo = o
       if (c.nuevo) {
         c.ap = { este: o.este, norte: o.norte }
@@ -683,7 +1097,8 @@ export class FuentePosicion {
       if (c.d.enMovimiento(ahora)) return true
       if (Math.hypot(c.objetivo.este - c.ap.este, c.objetivo.norte - c.ap.norte) > 0.01) return true
     }
-    return false
+    for (const [id, e] of this.escalas) if (Math.abs(e - (this.dentroDelHalo.has(id) ? this.escalaGente : 1)) > 0.002) return true
+    return Math.abs(this.escalaGente - escalaPorGente(this.dentroDelHalo.size)) > 0.002
   }
 
   /** Apartado en metros (0 para ti y para los grupos). */

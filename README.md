@@ -8,7 +8,7 @@
 Nodos en el mapa, pegatinas QR físicas, minijuegos con los sensores del teléfono, mochila,
 equipos y clasificación.
 
-[![Version](https://img.shields.io/badge/version-6.12.20-34d399?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-6.12.21-34d399?style=flat-square)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.13-3776AB?style=flat-square&logo=python)](https://python.org)
 [![React](https://img.shields.io/badge/react-18-61DAFB?style=flat-square&logo=react)](https://react.dev)
@@ -72,21 +72,23 @@ cliente es [`shared/game_registry.json`](shared/game_registry.json).
 | Punto de control | Llegar al sitio | GPS |
 | Mapa mudo | Encontrar el punto con una pista y un círculo difuso | GPS |
 | Cuenta las señales | Contar algo del lugar (pregunta distinta por jugador) | GPS |
-| Objeto QR / Llave QR / Pista QR / Bonus oculto | Escanear una pegatina física | Cámara |
+| Pegatina QR (objeto, llave, pista o extra) | Escanear una pegatina física | Cámara |
 | Matriz de circuitos | Reparar una ruta de energía memorizando el patrón | — |
-| Simón dice | Repetir una secuencia | — |
+| Eco rítmico | Repetir una secuencia de golpes con su ritmo | — |
 | Mosaico del lugar | Recomponer una foto del sitio y responder qué se ve | — |
+| Interrogatorio / Mastermind / Balanza | Puzles de deducción | — |
 | Laberinto de equilibrio | Guiar una bola inclinando el móvil | Acelerómetro |
-| Cargar antena / Pulso de hierro | Agitar o mantener el pulso | Acelerómetro |
-| Caza de rumbo / Rumbo doble | Apuntar con la brújula a uno o dos rumbos | Brújula |
-| Caza-Señales | Reflejos: tocar las chispas buenas | — |
+| Dinamo / Pulso de hierro | Agitar o mantener el pulso | Acelerómetro |
+| Caza de rumbo / Faros | Apuntar con la brújula a uno o varios rumbos | Brújula |
+| Chispas | Reflejos: tocar las señales buenas | — |
 | Desafío de audio | Soplar o hacer ruido | Micrófono |
 | Trampa de palabras | Rondas contrarreloj con opciones casi idénticas | — |
 | Relevo de equipo | Varios jugadores a la vez | GPS |
 
 Cada juego tiene topes en el panel para no guardar una configuración injugable, y los que usan un
-sensor ofrecen un modo táctil con penalización si el sensor falta o se deniega. Para añadir uno nuevo,
-ver [`docs/como-anadir-un-minijuego.md`](docs/como-anadir-un-minijuego.md).
+sensor ofrecen un modo táctil con penalización si el sensor falta o se deniega. Más detalle en
+[`docs/juego-y-minijuegos.md`](docs/juego-y-minijuegos.md); para añadir uno nuevo,
+[`docs/como-anadir-un-minijuego.md`](docs/como-anadir-un-minijuego.md).
 
 ### Más piezas del juego
 
@@ -116,6 +118,9 @@ ver [`docs/como-anadir-un-minijuego.md`](docs/como-anadir-un-minijuego.md).
 
 ## Arquitectura
 
+El detalle está en [`docs/arquitectura.md`](docs/arquitectura.md) y
+[`docs/modo-sin-conexion.md`](docs/modo-sin-conexion.md).
+
 ```
 .
 ├── main.py                  # Aplicación FastAPI (rutas aún no movidas y pegamento)
@@ -135,7 +140,7 @@ ver [`docs/como-anadir-un-minijuego.md`](docs/como-anadir-un-minijuego.md).
 │       ├── admin/           # Panel
 │       └── shared/          # API, tipos, identidad
 ├── scripts/                 # Guardas del repo, avatares, banco de simulación
-├── sim/playwright-bench/    # Banco con navegador real (opcional)
+├── sim/                     # Bancos con navegador real (opcionales)
 └── tests/                   # pytest; los tests de JS (tests/js) se lanzan desde pytest
 ```
 
@@ -204,15 +209,16 @@ python scripts/check_repo_privacy.py      # que no se cuele nada privado en el r
 
 Los tests de la lógica del móvil (`tests/js/*.cjs`) ejecutan los módulos TypeScript tal cual en un
 navegador simulado; necesitan Node y `frontend/node_modules` (`cd frontend && npm ci`), y si faltan se saltan.
-`sim/playwright-bench` es un banco opcional con navegadores de verdad (ver su README).
+Los bancos de simulación (panel, consola, carga y navegadores de verdad) están en
+[`docs/banco-de-simulacion.md`](docs/banco-de-simulacion.md).
 
 ---
 
 ## Despliegue
 
 Una sola imagen Docker (Python 3.13 con el frontend ya compilado dentro). Funciona en un servidor
-Linux cualquiera, también arm64 (con 4 GB de RAM o más). Una guía de producción paso a paso está en
-[`docs/operations/clean-docker-production-deploy.md`](docs/operations/clean-docker-production-deploy.md).
+Linux cualquiera, también arm64 (con 4 GB de RAM o más). La guía completa, con todas las variables, está en
+[`docs/despliegue.md`](docs/despliegue.md).
 
 ```bash
 docker build -t saga_engine:X.Y.Z .
@@ -237,7 +243,7 @@ docker run -d --name saga_engine_app --restart unless-stopped \
 | `SECRET_KEY` | Firma de las sesiones de jugador y panel (recomendada) | una generada y guardada en la carpeta de datos |
 | `ADMIN_PASS` | Contraseña inicial del panel; después se cambia desde el panel | — |
 | `ALLOW_DEFAULT_ADMIN` | `1` permite el respaldo de desarrollo sin `ADMIN_PASS` | `0` |
-| `ADMIN_RESET` | `1` + `ADMIN_PASS` nuevo: restablece la contraseña del panel **una vez por valor** y cierra las sesiones abiertas. Quítalo después (ver `docs/security/admin-auth.md`) | `0` |
+| `ADMIN_RESET` | `1` + `ADMIN_PASS` nuevo: restablece la contraseña del panel **una vez por valor** y cierra las sesiones abiertas. Quítalo después (ver [`docs/seguridad.md`](docs/seguridad.md#contraseña-perdida-admin_reset)) | `0` |
 | `MISSION_PASS` | Contraseña de misión compartida por el grupo; vacía = sin puerta | vacía |
 | `SAGA_AVATARS_REQUIRE_SESSION` | `1` exige sesión para ver las fotos de perfil aunque no haya `MISSION_PASS` | `0` |
 | `SAGA_DATA_DIR` | Carpeta de datos | `./data` |
@@ -251,7 +257,7 @@ docker run -d --name saga_engine_app --restart unless-stopped \
 
 Sin `MISSION_PASS` ni `SAGA_AVATARS_REQUIRE_SESSION=1`, la lista de jugadores y sus fotos de perfil son
 públicas (la pantalla de entrada las enseña antes de que nadie tenga sesión). En una misión con menores
-o datos reales conviene poner una de las dos.
+o datos reales conviene poner una de las dos (ver [`docs/privacidad.md`](docs/privacidad.md)).
 
 ---
 
@@ -278,8 +284,36 @@ El código de SAGA es MIT ([LICENSE](LICENSE)). Usa, entre otras, estas piezas d
 
 - [CHANGELOG.md](CHANGELOG.md): qué cambia en cada versión y por qué.
 - [SECURITY.md](SECURITY.md): cómo informar de un fallo de seguridad.
-- [`docs/`](docs/): arquitectura, minijuegos, operación y seguridad. Los documentos de `docs/historico/` son de
-  épocas anteriores y pueden estar desfasados.
+- [`docs/`](docs/README.md): arquitectura, juego, modo sin conexión, panel, almacenamiento, despliegue,
+  seguridad, privacidad y banco de simulación.
+- [CONTRIBUTING.md](CONTRIBUTING.md): tests, commits y versiones.
+
+---
+
+## In English
+
+**SAGA Engine** is a location-based field game engine played on the phone, with or without mobile coverage. The
+organiser designs a mission in a web admin panel (nodes on a map with a radius, a minigame, items and story text) and
+players walk the route with an installable web app (PWA) that downloads everything it needs before leaving and can be
+played entirely in airplane mode. Actions taken offline are queued on the phone and synced when the network returns.
+Minigames use the phone's GPS, camera (physical QR stickers), compass, accelerometer and microphone; there is also an
+inventory, teams, a leaderboard, 3D avatars and a server-side anti-cheat that flags (never blocks) suspicious runs.
+
+Stack: FastAPI + SQLite on the server, React 18 + TypeScript + Vite + MapLibre GL + three.js on the client. The player
+UI is in Galician and Spanish.
+
+Quick start (Python 3.13, Node.js 22):
+
+```bash
+pip install -r requirements.txt -r requirements-dev.txt
+ADMIN_PASS=change-me SAGA_DATA_DIR=./data uvicorn main:app --host 127.0.0.1 --port 8097
+cd frontend && npm ci && npm run build     # or `npm run dev` on http://localhost:5173
+```
+
+Admin panel at `/admin-react`, player at `/player/<name>`. Tests: `python -m pytest -q`. Production: a single Docker
+image (also arm64), see [`docs/despliegue.md`](docs/despliegue.md). Documentation (in Spanish) lives in
+[`docs/`](docs/README.md). The code is MIT licensed ([LICENSE](LICENSE)); third-party 3D character assets are not
+included.
 
 <div align="center">
 

@@ -123,7 +123,7 @@ def test_el_service_worker_no_baja_paquetes_de_fondo_al_instalarse():
 
     Antes el worker bajaba TODOS los paquetes del jugador al instalarse, en
     segundo plano y sin que nadie lo viera (y un worker nuevo se instala en plena
-    partida). Regla del dueño: «la pantalla de carga era la idea siempre: bajar
+    partida). Regla del organizador: «la pantalla de carga era la idea siempre: bajar
     todo offline en ella, no de fondo mientras se jugaba». La instalación se queda
     en lo mínimo para que la aplicación abra.
     """

@@ -135,6 +135,11 @@ sim/playwright-bench/node_modules/
 sim/playwright-bench/out/
 sim/playwright-bench/out/*.png
 sim/playwright-bench/out/m4/
+# sim/ensayo: el ensayo general deja aquí sus informes y capturas (evidencia de una corrida, no código).
+sim/ensayo/out/
+# La misión y la plantilla exportadas de verdad (`run.py --plantilla`) y el limitador de carga local
+# de cada máquina (`limitador.py`, opcional): nunca al repositorio.
+sim/ensayo/privado/
 
 # ── Sistema y editor ─────────────────────────────────────────────────────────
 .DS_Store

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""sparkRadar, el último de los cinco minijuegos de docs/plan-de-mejora.md,
-4.2. A diferencia de los otros cuatro, aquí las formas no viven en una
+"""sparkRadar, el último de los cinco minijuegos de la revisión
+de minijuegos. A diferencia de los otros cuatro, aquí las formas no viven en una
 plantilla CSS sino en objetos `CSSProperties` de React -mismo bloqueo, otra
 sintaxis-.
 

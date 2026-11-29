@@ -137,6 +137,7 @@ const chip = {
 const reloj2 = cargarTS(ruta('player', 'minigames', 'families', 'wordTrap', 'relojDeRonda.ts'), {})
 const ronda = {
   fuera5s: reloj2.descontarTiempoOculto(1000, 5000, 10000),
+  fuera8s: reloj2.descontarTiempoOculto(1000, 5000, 13000),
   sinSalto: reloj2.descontarTiempoOculto(1000, 5000, 4000),
 }
 

@@ -3,10 +3,10 @@ import manifiesto from './manifiesto.json'
 
 /**
  * Dónde están los modelos de los avatares 3D (personajes y animaciones de Mixamo,
- * descargados con la cuenta de Adobe del dueño).
+ * descargados con la cuenta de Adobe del organizador).
  *
  * NO están en el repositorio: su licencia no permite redistribuirlos. Viven en la carpeta
- * `assets_privados/avatares/` del equipo del dueño, se copian a los servidores con
+ * `assets_privados/avatares/` del equipo del organizador, se copian a los servidores con
  * `scripts/desplegar_avatares.ps1` y el servidor los sirve en `/assets/avatares/<nombre>`
  * desde `SAGA_AVATAR_DIR`. Lo versionado es `manifiesto.json` (los NOMBRES, con la huella del
  * contenido; lo escribe `frontend/scripts/preparar-avatares.mjs`).

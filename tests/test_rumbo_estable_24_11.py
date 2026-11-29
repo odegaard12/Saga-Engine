@@ -45,7 +45,7 @@ def test_sin_dato_reposo_y_sin_camara_entre_las_entradas(d):
 def test_el_cuerpo_rehecho_usa_el_rumbo_guardado():
     capa = (SRC / "avatares3d" / "mixamo" / "capaAvatares.ts").read_text(encoding="utf-8")
     assert "tuvoRumbo" not in capa, "el rumbo no se guarda en el cuerpo (se pierde al rehacerlo)"
-    assert "let rumboCuerpo = e.ultimoRumbo" in capa and "av.goal = giroDelMotor(rumboCuerpo)" in capa
+    assert "let rumboCuerpo = e.ultimoRumbo" in capa and "av.goal = rumboConMargen(giroDelMotor(rumboCuerpo), av.goal, e.andando)" in capa
     assert capa.count("av.goal =") == 2, "sólo el saludo al tocar y el rumbo del jugador fijan el giro"
     # El cuerpo rehecho quieto y barato (pose congelada, sin `update`) nace ya girado; y con el giro a medias no se congela.
     assert "av.root.rotation.y = av.heading = av.goal" in capa

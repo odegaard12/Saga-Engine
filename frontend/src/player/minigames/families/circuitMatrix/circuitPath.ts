@@ -96,6 +96,12 @@ function perimeter(rows: number, cols: number): Point[] {
   return points
 }
 
+/**
+ * 27/11: pasos de búsqueda por intento. Sin tope, un camino largo (32-36 casillas en 6×6, que el panel permite) dejaba
+ * el móvil colgado decenas de segundos dentro del render. Agotado, el intento falla y se prueba otro.
+ */
+const PASOS_POR_INTENTO = 4000
+
 function searchPath(
   current: Point,
   targetLength: number,
@@ -103,9 +109,12 @@ function searchPath(
   cols: number,
   path: Point[],
   visited: Set<CellKey>,
-  random: () => number
+  random: () => number,
+  presupuesto: { pasos: number } = { pasos: PASOS_POR_INTENTO }
 ): boolean {
   if (path.length >= targetLength) return true
+  presupuesto.pasos -= 1
+  if (presupuesto.pasos < 0) return false
 
   const candidates = shuffle(
     neighbors(current, rows, cols).filter((candidate) => !visited.has(keyOf(candidate))),
@@ -118,7 +127,7 @@ function searchPath(
     visited.add(key)
     path.push(candidate)
 
-    if (searchPath(candidate, targetLength, rows, cols, path, visited, random)) {
+    if (searchPath(candidate, targetLength, rows, cols, path, visited, random, presupuesto)) {
       return true
     }
 
@@ -153,8 +162,10 @@ export function buildCircuitPath(
   rawLength: number,
   seed: string
 ): CellKey[] {
-  const rows = clamp(Math.round(rawRows), 4, 6)
-  const cols = clamp(Math.round(rawCols), 4, 6)
+  // 27/11: hasta 7, como el tablero (circuitConfig): con tope 6 los niveles 4-5 pintaban 7×7 y el camino nunca pasaba
+  // por la última fila ni la última columna.
+  const rows = clamp(Math.round(rawRows), 4, 7)
+  const cols = clamp(Math.round(rawCols), 4, 7)
   const targetLength = clamp(Math.round(rawLength), 4, rows * cols)
   const edgeCells = perimeter(rows, cols)
 

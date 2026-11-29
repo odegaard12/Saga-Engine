@@ -86,7 +86,7 @@ export interface FamilyRuntimeHostProps {
    * juegos que no miran el resultado reciben una versión que devuelve `void`
    * (ver `FamilyRuntimeHostInterno`); la hoja les ofrece un «Reintentar» aparte.
    */
-  onWin: (penaltyMs?: number, tempoDaPartidaMs?: number) => Promise<void | boolean>
+  onWin: (penaltyMs?: number, tempoDaPartidaMs?: number, quedarse?: boolean) => Promise<void | boolean>
   /**
    * Lo llama el juego cuando el jugador pulsa Comenzar.
    *
@@ -95,6 +95,8 @@ export interface FamilyRuntimeHostProps {
    * verdad; que lo diga él.
    */
   onComezar?: () => void
+  /** 29/11: cierra la hoja tras una victoria ya enviada («Continuar» de los juegos con pantalla de resultado). */
+  onCerrar?: () => void
   /** Posición que ya conoce la app, para no abrir un segundo GPS. */
   appPosition?: { lat: number; lon: number } | null
   /** Precisión (m) de `appPosition`. */
@@ -108,9 +110,12 @@ function FamilyRuntimeHostInterno({
   submitting,
   onWin,
   onComezar,
+  onCerrar,
   appPosition = null,
   appAccuracy = null,
 }: FamilyRuntimeHostProps) {
+  // 29/11: los juegos con pantalla de resultado y «Continuar» mandan la victoria al ganar y la hoja sigue abierta.
+  const onWinAlMomento = (penaltyMs?: number, tempoDaPartidaMs?: number) => onWin(penaltyMs, tempoDaPartidaMs, true)
   /**
    * Para los juegos que no miran si el nodo se aceptó: lo mismo que `onWin`
    * pero sin resultado. Un `Promise<boolean>` no cabe donde se espera un
@@ -133,8 +138,9 @@ function FamilyRuntimeHostInterno({
         stage={stage}
         helperText={helperText}
         submitting={submitting}
-        onWin={onWin}
+        onWin={onWinAlMomento}
         onComezar={onComezar}
+        onCerrar={onCerrar}
       />
     )
   }
@@ -146,8 +152,9 @@ function FamilyRuntimeHostInterno({
         stage={stage}
         helperText={helperText}
         submitting={submitting}
-        onWin={onWin}
+        onWin={onWinAlMomento}
         onComezar={onComezar}
+        onCerrar={onCerrar}
       />
     )
   }
@@ -159,8 +166,9 @@ function FamilyRuntimeHostInterno({
         stage={stage}
         helperText={helperText}
         submitting={submitting}
-        onWin={onWin}
+        onWin={onWinAlMomento}
         onComezar={onComezar}
+        onCerrar={onCerrar}
       />
     )
   }
@@ -184,8 +192,9 @@ function FamilyRuntimeHostInterno({
         stage={stage}
         helperText={helperText}
         submitting={submitting}
-        onWin={onWin}
+        onWin={onWinAlMomento}
         onComezar={onComezar}
+        onCerrar={onCerrar}
       />
     )
   }
@@ -230,6 +239,7 @@ function FamilyRuntimeHostInterno({
         helperText={helperText}
         submitting={submitting}
         onWin={onWinSinResultado}
+        onComezar={onComezar}
       />
     )
   }
@@ -255,6 +265,7 @@ function FamilyRuntimeHostInterno({
         submitting={submitting}
         onWin={onWinSinResultado}
         appPosition={appPosition}
+        appAccuracy={appAccuracy}
       />
     )
   }

@@ -6,7 +6,7 @@ import {
   type DesbloqueablesResponse,
 } from '../lib/adminApi'
 import { describeAdminError } from '../lib/adminErrors'
-import { darEstrellasPorCola, darPieza } from '../lib/accionesDeVestuario'
+import { darEstrellasPorCola, darPieza, quitarPieza } from '../lib/accionesDeVestuario'
 import { desbloqueablesRecordados, recordarDesbloqueables } from '../lib/estrellasEnCache'
 import HojaDeConfirmacion from './HojaDeConfirmacion'
 
@@ -28,6 +28,8 @@ type Candidato = {
   grupo: 'objeto' | 'pieza' | 'estrella'
   /** El objeto lo da un nodo que el jugador aún no ha superado: darlo puede hacerle pasar de nodo. */
   avisoDeNivel?: string
+  /** 25/11: «Quitar» para lo que ya tiene (accesorios) y para restar estrellas. */
+  verbo?: 'Dar' | 'Quitar'
   ejecutar: () => void
 }
 
@@ -51,8 +53,9 @@ function objetosDeLaRuta(stages: AdminReactOverviewStage[]) {
 }
 
 /**
- * «Dar objeto o accesorio…»: una sola hoja con buscador para lo que se puede entregar a un jugador (objetos de la
- * mochila, accesorios y colores del vestuario, estrellas). Se carga solo al abrirla (lazy): no pesa en el panel.
+ * «Dar o quitar…»: una sola hoja con buscador para lo que se puede entregar a un jugador (objetos de la mochila,
+ * accesorios y colores del vestuario, estrellas) y, desde el 25/11, quitarle los accesorios que tiene y estrellas.
+ * Se carga solo al abrirla (lazy): no pesa en el panel.
  */
 export default function HojaDar({
   profileId,
@@ -111,9 +114,12 @@ export default function HojaDar({
       lista.push({
         clave: `pieza:${p.clave}`,
         titulo: p.nombre,
-        detalle: lleva ? 'Accesorio · ya lo tiene' : 'Accesorio bloqueado en la tienda',
+        detalle: lleva ? 'Accesorio · lo tiene (si lo lleva puesto, se le pone otro libre)' : 'Accesorio bloqueado en la tienda',
         grupo: 'pieza',
-        ejecutar: () => void darPieza(profileId, nombre, p.clave, p.nombre),
+        verbo: lleva ? 'Quitar' : 'Dar',
+        ejecutar: lleva
+          ? () => void quitarPieza(profileId, nombre, p.clave, p.nombre)
+          : () => void darPieza(profileId, nombre, p.clave, p.nombre),
       })
     }
     for (const n of ESTRELLAS) {
@@ -122,6 +128,7 @@ export default function HojaDar({
         titulo: `${n > 0 ? '+' : '−'}${Math.abs(n)} ${Math.abs(n) === 1 ? 'estrella' : 'estrellas'}`,
         detalle: n > 0 ? 'Para comprar piezas en la tienda' : 'Quita estrellas de su saldo',
         grupo: 'estrella',
+        verbo: n > 0 ? 'Dar' : 'Quitar',
         ejecutar: () => void darEstrellasPorCola(profileId, nombre, n),
       })
     }
@@ -139,12 +146,18 @@ export default function HojaDar({
   ]
 
   if (elegido) {
+    const verbo = elegido.verbo || 'Dar'
     return (
       <HojaDeConfirmacion
-        titulo={`Dar «${elegido.titulo}» a ${nombre}`}
-        intro="Lo verá en su móvil al reconectar."
+        titulo={`${verbo} «${elegido.titulo}» a ${nombre}`}
+        intro={
+          verbo === 'Quitar' && elegido.grupo === 'pieza'
+            ? 'Si lo lleva puesto, se le pone otro libre. No lo volverá a ganar jugando; se le puede volver a dar desde aquí. Lo verá en su móvil en unos segundos.'
+            : 'Lo verá en su móvil al reconectar.'
+        }
         avisos={elegido.avisoDeNivel ? [elegido.avisoDeNivel] : []}
-        textoConfirmar="Dar"
+        textoConfirmar={verbo}
+        peligro={verbo === 'Quitar'}
         onCancelar={() => setElegido(null)}
         onConfirmar={() => {
           elegido.ejecutar()
@@ -173,7 +186,7 @@ export default function HojaDar({
           if (e.key === 'Escape') onCerrar()
         }}
       >
-        <h3 id={idTitulo}>Dar a {nombre}</h3>
+        <h3 id={idTitulo}>Dar o quitar a {nombre}</h3>
         <input
           type="search"
           value={busqueda}
@@ -201,10 +214,10 @@ export default function HojaDar({
                     <button
                       type="button"
                       className="r8-boton"
-                      aria-label={`Dar ${c.titulo} a ${nombre}`}
+                      aria-label={`${c.verbo || 'Dar'} ${c.titulo} a ${nombre}`}
                       onClick={() => setElegido(c)}
                     >
-                      <strong>Dar</strong>
+                      <strong>{c.verbo || 'Dar'}</strong>
                     </button>
                   </li>
                 ))}

@@ -194,17 +194,62 @@ def _suelo_rumbo_doble(node: dict) -> int:
     el runtime exige de verdad (RuntimeScreen.tsx).
     """
     config = _config_del_nodo(node)
-    targets = config.get("targets")
-    n_targets = len(targets) if isinstance(targets, list) and targets else 2
+    # 27/11: desde el 30/10 `rumbo_doble` se juega como Faros (FarosRuntimeScreen.tsx): `faros` (3-6, 6 por defecto)
+    # sujetos `hold_ms` cada uno (300-8000, 3000 por defecto), con los mismos topes que el móvil. Con `targets` (2) y
+    # 1200 ms el suelo se quedaba en 2,4 s cuando el mínimo real ronda los 18 s.
+    try:
+        n_faros = int(config.get("faros") or 6)
+    except (TypeError, ValueError):
+        n_faros = 6
+    n_faros = max(3, min(6, n_faros))
 
     try:
-        hold_ms = int(config.get("hold_ms"))
+        hold_ms = int(config.get("hold_ms") or 3000)
     except (TypeError, ValueError):
-        hold_ms = 1200
-    if hold_ms <= 0:
-        hold_ms = 1200
+        hold_ms = 3000
+    hold_ms = max(300, min(8000, hold_ms))
 
-    return max(MIN_PLAUSIBLE_STAGE_MS, n_targets * hold_ms)
+    return max(MIN_PLAUSIBLE_STAGE_MS, n_faros * hold_ms)
+
+
+def _suelo_dinamo(node: dict) -> int:
+    """28/11: mínimo físico de Dinamo (`shake_charge`): cada fase sólo se llena con `dinamo_segundos` DENTRO de la zona
+    (pasoDinamo en dinamo.ts, con botones también), así que no baja de fases × segundos. Con un 10 % de margen por los
+    pasos del reloj del móvil. Los mismos topes que el móvil (1-6 fases, 5-90 s)."""
+    config = _config_del_nodo(node)
+    try:
+        fases = int(config.get("dinamo_fases") or 3)
+    except (TypeError, ValueError):
+        fases = 3
+    try:
+        segundos = int(config.get("dinamo_segundos") or 12)
+    except (TypeError, ValueError):
+        segundos = 12
+    fases = max(1, min(6, fases))
+    segundos = max(5, min(90, segundos))
+    return max(MIN_PLAUSIBLE_STAGE_MS, int(fases * segundos * 1000 * 0.9))
+
+
+def _numero_spark(config: dict, clave: str, defecto: float) -> float:
+    """`readNumber` de sparkRadar/RuntimeScreen.tsx: un número > 0, o el defecto."""
+    try:
+        valor = float(config.get(clave))
+    except (TypeError, ValueError):
+        return defecto
+    return valor if valor > 0 and valor == valor and valor != float("inf") else defecto
+
+
+def _suelo_chispas(node: dict) -> int:
+    """28/11 (tercera pasada): mínimo físico de Chispas (`spark_radar`). Hay que tocar `target_hits` chispas buenas y
+    salen de una en una: la primera a los `spawn_interval_ms` y las siguientes cada `max(220, spawn × (1 − ramp × k/N))`
+    (el radar se acelera con los aciertos). Aunque todas fueran buenas y se tocaran al nacer, no se baja de esa suma.
+    Con un 10 % de margen."""
+    config = _config_del_nodo(node)
+    objetivo = max(1, int(round(_numero_spark(config, "target_hits", 20))))
+    salida = round(_numero_spark(config, "spawn_interval_ms", 700))
+    rampa = min(0.8, max(0.0, _numero_spark(config, "speed_ramp", 0.25)))
+    total = salida + sum(max(220, salida * (1 - rampa * k / objetivo)) for k in range(1, objetivo))
+    return max(MIN_PLAUSIBLE_STAGE_MS, int(total * 0.9))
 
 
 # Pulso de hierro y Trampa de palabras NO tienen suelo propio: el que tenían
@@ -233,6 +278,8 @@ def _suelo_rumbo_doble(node: dict) -> int:
 _ESTRATEGIAS_DE_SUELO: Dict[str, Any] = {
     "sequence_steps": _suelo_sequence_code,  # depende del nodo: nº de pasos real.
     "bearing_targets": _suelo_rumbo_doble,  # depende del nodo: nº de objetivos x hold_ms real.
+    "motion_phases": _suelo_dinamo,  # depende del nodo: fases x segundos dentro de la zona.
+    "spark_spawns": _suelo_chispas,  # depende del nodo: chispas que hay que tocar x ritmo de salida.
 }
 MINIGAME_HARD_FLOOR_MS_BY_GAME: Dict[str, Any] = {
     game_id: (_ESTRATEGIAS_DE_SUELO[estrategia] if isinstance(estrategia, str) else estrategia)

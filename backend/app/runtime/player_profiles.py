@@ -1,8 +1,8 @@
 """Perfiles de jugador: de qué guarda la configuración a la ficha normalizada
 que usa el resto del motor.
 
-Movido de main.py para seguir bajando sus símbolos de superficie (ver
-docs/plan-de-mejora.md, «Deuda que no corre prisa»). `get_player_profiles` y
+Movido de main.py para seguir bajando sus símbolos de superficie (deuda técnica
+sin prisa). `get_player_profiles` y
 `get_player_profile` toman `cfg` como argumento obligatorio en vez de leer
 `load_config()` por su cuenta -así este módulo no necesita importar main-;
 el envoltorio en main.py sigue resolviendo `cfg = cfg or load_config()`

@@ -27,7 +27,7 @@ const ok = (cuerpo, tipo = 'text/plain') => new Response(cuerpo, { status: 200, 
 
 function arrancar({ escalado = false } = {}) {
   const reloj = { t: 1_800_000_000_000 }
-  const cuenta = { keys: {}, recorridos: {}, match: {}, red: [], saltos: 0, reclamado: 0 }
+  const cuenta = { keys: {}, recorridos: {}, match: {}, red: [], saltos: 0, reclamado: 0, avisos: [] }
   const sumar = (k, n) => (cuenta[k][n] = (cuenta[k][n] || 0) + 1)
   const estado = { sinRed: false, red: async () => ok('red') }
   const almacenes = new Map()
@@ -122,11 +122,12 @@ function arrancar({ escalado = false } = {}) {
       claim: async () => {
         cuenta.reclamado += 1
       },
+      matchAll: async () => [{ postMessage: (m) => cuenta.avisos.push(m) }],
     },
   }
   const contexto = vm.createContext({
     self, caches, fetch, indexedDB: undefined, console: { log() {}, warn() {}, error() {} },
-    URL, Request, Response, Headers, Promise, JSON, Date: Fecha, Set, Map, clearTimeout, AbortController,
+    URL, Request, Response, Headers, Promise, JSON, Date: Fecha, Set, Map, clearTimeout, AbortController, atob, Uint8Array,
     // `escalado`: los topes de 30 s de verdad, en 30 ms.
     setTimeout: escalado ? (fn, ms) => setTimeout(fn, ms > 1000 ? 30 : ms) : setTimeout,
   })
@@ -431,7 +432,10 @@ async function navegacion() {
   return r
 }
 
-;(async () => {
+// 29/11: tests/js/sw_poca_cobertura.cjs usa el mismo arnés.
+module.exports = { arrancar, peticion, ok, href, ORIGEN, SHELL, TESELAS }
+
+if (require.main === module) (async () => {
   const salida = {
     instalacion: await instalacion(),
     activacion: await activacion(),

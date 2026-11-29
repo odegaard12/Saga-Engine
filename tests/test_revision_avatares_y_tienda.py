@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Revisión de la versión 5.45.0 en el móvil del dueño (04/10/2026).
+"""Revisión de la versión 5.45.0 en el móvil del organizador (04/10/2026).
 
 Cuatro quejas y lo que se comprueba de cada una:
 
@@ -127,7 +127,7 @@ def test_la_camara_que_te_sigue_dura_lo_mismo_que_el_muneco(js):
     assert js["camara"]["igual"] is True
     mapa = fuente_del_mapa()
     # Revisión 19/10 de batería: ya no hay easeTo encadenados; recentra al salir de la caja central.
-    assert "fueraDeLaCaja" in mapa and "duration: 600," in mapa
+    assert "fueraDeLaCaja" in mapa and "seguirA(mapa, [playerPosition.lon, playerPosition.lat])" in mapa
     assert "duration: 1400" not in mapa
 
 
@@ -160,7 +160,7 @@ def test_el_paso_se_anima_a_la_velocidad_que_se_ve(js):
 def test_el_cableado_del_paso_y_los_gestos():
     capa = leer(MIXAMO / "capaAvatares.ts")
     # 24/11: quieto/andar/correr con histéresis (`elegirMarcha`) y el paso a la velocidad que se ve (`pasoDeMarcha`).
-    assert "av.setSpeed(vm, pasoDeMarcha(marcha, vm, k))" in capa
+    assert "const paso = pasoDeMarcha(marcha, vm, kVisto)" in capa and "av.setSpeed(vm, paso)" in capa
     assert "const p = velocidadDePaso(v, escalaVisual)" in leer(MIXAMO / "lodAvatares.ts")
     # 20/11: vía estadoDeMarcha, que llama a velocidadPorVentana con el mismo histéresis (`e.andando`).
     assert "estadoDeMarcha(e.muestras, ctx.ahora, e.andando).velocidadMps" in capa

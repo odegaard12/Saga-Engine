@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""tiltMaze, tercero de la lista de docs/plan-de-mejora.md, 4.2: 665 líneas,
+"""tiltMaze, tercero de la revisión de minijuegos: 665 líneas,
 10 formas en línea. Las 9 decorativas pasan a las variables del tema; la
 bola (`.tilt-ball`) se deja fuera a propósito -es información (el objeto que
 se mueve), no decoración, igual que los alfileres del mapa- y esta prueba

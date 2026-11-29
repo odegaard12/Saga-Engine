@@ -183,12 +183,12 @@ import {
   sigueDentro,
 } from './gps/decisiones'
 import { BrujulaSinMapa } from './components/BrujulaSinMapa'
-import { BrujulaMini } from './components/BrujulaMini'
+import { BrujulaMini, useGiro } from './components/BrujulaMini'
 import { FronteraLocal } from '../shared/FronteraLocal'
 import { hayWebGL } from './utils/sinMapa'
 import { enviarCodigo } from './avance/enviarCodigo'
 import { marcarApertura, registrarEvidencia } from './avance/evidencia'
-import { duracionLegible, penalizacionDeRespaldo } from './avance/decisiones'
+import { duracionLegible, objetoDePegatina, penalizacionDeRespaldo } from './avance/decisiones'
 import { claveDeJuego, type EntradaGuia } from './guia/guia'
 import { marcarModoAlternativo } from './minigames/core/modoAlternativo'
 import { useSinRed } from './guia/useSinRed'
@@ -428,6 +428,9 @@ export default function PlayerApp() {
   const [mapaTresD, setMapaTresD] = useState(true)
   /** Rumbo del mapa 3D: cuando no es 0, la aguja del botón de encuadre gira. */
   const [rumboMapa, setRumboMapa] = useState(0)
+  // 27/11: la aguja gira por el lado corto. Con el ángulo crudo, al pasar el mapa por el sur (de -179° a 180°) la
+  // transición CSS daba una vuelta entera a la aguja.
+  const agujaDelMapa = useGiro(-rumboMapa) ?? 0
   const { uiNotice, setUiNotice, uiQuiet, overlayState, showNotice, showOverlay } = useAvisos()
   const [dismissedFinishScreen, setDismissedFinishScreen] = useState(false)
   // 25/10: al terminar EN la partida, «Misión completada» espera a que la cámara enseñe la ruta entera
@@ -2370,7 +2373,7 @@ export default function PlayerApp() {
   function proceedToInteraction() {
     // 11/11: el jugador ENTRA en el nodo aquí (historia, hoja o punto de control): el avance lo lleva consigo.
     marcarApertura(currentStage?.id)
-    // 24/11 (decisión del dueño): entrar por el rescate sin GPS lo declara en la evidencia. Con «exigir proximidad» el
+    // 24/11 (decisión del organizador): entrar por el rescate sin GPS lo declara en la evidencia. Con «exigir proximidad» el
     // servidor deja pasar el rescate (y lo marca para revisar) y rechaza el «OK» pelado sin posición ni marca.
     if (runtime.reason === 'gps_rendido' && currentStage?.id != null) {
       registrarEvidencia(currentStage.id, { rescate_gps: 'gps_rendido' })
@@ -2517,7 +2520,8 @@ export default function PlayerApp() {
     timeSpentMs?: number,
     penaltyMs?: number,
     /** Escrito a mano en una casilla de respaldo. */
-    aMano?: boolean
+    aMano?: boolean,
+    mantenerHoja?: boolean
   ): Promise<boolean> {
     return enviarCodigo(
       {
@@ -2560,7 +2564,7 @@ export default function PlayerApp() {
         aviso: showNotice,
         pantalla: showOverlay,
       },
-      { code, timeSpentMs, penaltyMs, aMano }
+      { code, timeSpentMs, penaltyMs, aMano, mantenerHoja }
     )
   }
 
@@ -3132,6 +3136,7 @@ export default function PlayerApp() {
               // Para reconocer la pegatina de OTRO nodo y no darla por buena.
               missionQr={(payload.stages || []).map((nodo) => huellaQr(nodo))}
               currentStageIndex={typeof payload.level === 'number' ? payload.level : null}
+              pegatinaConObjeto={Boolean(objetoDePegatina(currentStage))}
             />
 
             <button
@@ -3245,7 +3250,7 @@ export default function PlayerApp() {
                   aria-hidden="true"
                   style={{
                     display: 'inline-flex',
-                    transform: rumboMapa !== 0 ? `rotate(${-rumboMapa}deg)` : undefined,
+                    transform: agujaDelMapa !== 0 ? `rotate(${agujaDelMapa}deg)` : undefined,
                     transition: 'transform 140ms linear',
                   }}
                 >
@@ -3257,7 +3262,8 @@ export default function PlayerApp() {
               </span>
             </button>
 
-            {!followPlayer ? (
+            {/* 27/11: viendo la ruta, «volver a mí» es la brújula encendida: la diana sobraba (dos botones para lo mismo). */}
+            {!followPlayer && !routeOverviewActive ? (
               <button
                 type="button"
                 /**
@@ -3412,6 +3418,7 @@ export default function PlayerApp() {
           mobile={isPhone}
           displayName={payload.display_name || payload.user}
           onUnlocked={() => setMissionUnlocked(true)}
+          listo={state.config.aviso_listo_para_el_dia === true && offlineListo === true}
           onOpenDownload={() => {
             setPrepCerrada(false)
             preparacion.abrir()

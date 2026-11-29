@@ -10,6 +10,10 @@
  *    una cola guardada en el navegador (sobrevive a recargar) y se envía sola al volver la cobertura, en el mismo
  *    orden para el mismo jugador. Una sesión caducada la deja esperando hasta volver a entrar.
  *  - Un rechazo definitivo (el jugador ya no existe, datos inválidos) no se reintenta ni se queda en la cola.
+ *  - 26/11: lo ya confirmado (las últimas 30 acciones de los últimos 10 min) se recuerda. Si el servidor cambia (otra
+ *    copia tras un cambio de servidor, o un reinicio) se vuelve a enviar con el MISMO `op_id`: donde ya estaba, el
+ *    servidor contesta «repetida» y no hace nada; donde se había perdido, se aplica. Lo que ya no tiene sentido (el
+ *    jugador ya pasó de ese nodo) el servidor lo rechaza y se olvida sin ruido.
  *
  * Es de lectura y escritura pura de datos: no toca React. `useOperacionesPendientes` es el único gancho.
  */
@@ -245,6 +249,7 @@ function terminar(
 ): ResultadoOperacion {
   quitar(op.opId)
   if (intento.tipo === 'ok') {
+    recordarConfirmada(op)
     const repetida = Boolean((intento.data as { repetida?: unknown }).repetida)
     avisar({ tipo: 'hecha', op, data: intento.data, repetida })
     return { estado: 'hecha', data: intento.data, repetida }
@@ -480,4 +485,117 @@ export function colaEnPausaPorSesion(): boolean {
 /** El organizador descarta una acción que no quiere que se envíe. */
 export function descartarOperacion(opId: string) {
   quitar(opId)
+}
+
+// --- reenvío tras un cambio de servidor (26/11) ------------------------------------------------------------------------
+
+export const CLAVE_CONFIRMADAS = 'saga-admin-confirmadas-v1'
+export const CLAVE_SERVIDOR = 'saga-admin-servidor-v1'
+export const MAXIMO_CONFIRMADAS = 30
+export const VIGENCIA_CONFIRMADAS_MS = 10 * 60_000
+
+type Confirmada = { op: Operacion; hechaMs: number }
+export type ResumenDeReenvio = { reenviadas: number; aplicadas: number; descartadas: number; enCola: number }
+
+function leerConfirmadas(): Confirmada[] {
+  try {
+    const lista = JSON.parse(globalThis.localStorage?.getItem(CLAVE_CONFIRMADAS) || '[]')
+    const desde = entorno.ahora() - VIGENCIA_CONFIRMADAS_MS
+    return Array.isArray(lista)
+      ? lista.filter((c) => c && c.op && typeof c.op.opId === 'string' && URL_DE[c.op.tipo as TipoOperacion] && c.hechaMs >= desde)
+      : []
+  } catch {
+    return []
+  }
+}
+
+function escribirConfirmadas(lista: Confirmada[]) {
+  try {
+    globalThis.localStorage?.setItem(CLAVE_CONFIRMADAS, JSON.stringify(lista.slice(-MAXIMO_CONFIRMADAS)))
+  } catch {
+    // Sin almacenamiento no hay reenvío: el panel sigue igual que antes.
+  }
+}
+
+function recordarConfirmada(op: Operacion) {
+  const lista = leerConfirmadas().filter((c) => c.op.opId !== op.opId)
+  const { enCola: _c, motivoDeEspera: _m, retenerHastaMs: _r, ...limpia } = op
+  void _c
+  void _m
+  void _r
+  escribirConfirmadas([...lista, { op: { ...limpia, intentos: 0 }, hechaMs: entorno.ahora() }])
+}
+
+/** Las acciones confirmadas que se volverían a enviar (para las pruebas y para depurar). */
+export function operacionesConfirmadas(): Operacion[] {
+  return leerConfirmadas().map((c) => c.op)
+}
+
+const oyentesDeReenvio = new Set<(resumen: ResumenDeReenvio) => void>()
+
+export function suscribirReenvio(oyente: (resumen: ResumenDeReenvio) => void): () => void {
+  oyentesDeReenvio.add(oyente)
+  return () => {
+    oyentesDeReenvio.delete(oyente)
+  }
+}
+
+let reenviando = false
+
+/**
+ * Vuelve a enviar lo confirmado, en el orden en que se hizo y con el mismo `op_id` (el servidor no aplica nada dos veces).
+ * Va marcado `reenvio: true`: con él, un «+1 nodo» o «−1 nodo» que ya no cuadra (el jugador no está en el nodo de cuando
+ * se pulsó) se rechaza y se olvida. Lo que no puede ir ahora (sin red) pasa a la cola de siempre.
+ */
+export async function reenviarConfirmadas(): Promise<ResumenDeReenvio> {
+  const resumen: ResumenDeReenvio = { reenviadas: 0, aplicadas: 0, descartadas: 0, enCola: 0 }
+  if (reenviando) return resumen
+  reenviando = true
+  try {
+    for (const { op } of leerConfirmadas()) {
+      if (cola().some((o) => o.opId === op.opId)) continue
+      const reenvio: Operacion = { ...op, cuerpo: { ...op.cuerpo, reenvio: true } }
+      const intento = await unIntento(reenvio)
+      if (intento.tipo === 'ok') {
+        resumen.reenviadas += 1
+        if (!(intento.data as { repetida?: unknown }).repetida) resumen.aplicadas += 1
+      } else if (intento.tipo === 'definitivo') {
+        resumen.descartadas += 1
+        escribirConfirmadas(leerConfirmadas().filter((c) => c.op.opId !== op.opId))
+      } else {
+        resumen.enCola += 1
+        const motivo = intento.tipo === 'sesion' ? 'sesion' : intento.motivo
+        if (motivo === 'sesion') pausadaPorSesion = true
+        fijarCola([...cola(), { ...reenvio, enCola: true, motivoDeEspera: motivo }])
+      }
+    }
+  } finally {
+    reenviando = false
+  }
+  if (resumen.enCola) vigilarCola()
+  oyentesDeReenvio.forEach((o) => {
+    try {
+      o(resumen)
+    } catch {
+      // Un oyente que falla no para el reenvío.
+    }
+  })
+  return resumen
+}
+
+/**
+ * Lo que el servidor dice ser (`servidor` en el estado de la partida: cambia en cada arranque). Si no es el de la última
+ * vez, puede que le falten las últimas acciones: se reenvían. La primera vez sólo se apunta.
+ */
+export function servidorVisto(servidor: unknown): Promise<ResumenDeReenvio> | null {
+  if (typeof servidor !== 'string' || !servidor) return null
+  let previo: string | null = null
+  try {
+    previo = globalThis.localStorage?.getItem(CLAVE_SERVIDOR) ?? null
+    globalThis.localStorage?.setItem(CLAVE_SERVIDOR, servidor)
+  } catch {
+    return null
+  }
+  if (!previo || previo === servidor) return null
+  return reenviarConfirmadas()
 }

@@ -214,6 +214,8 @@ def get_config(request: Request):
         # 22/11: huella de lo que cambia los BYTES de las teselas (orígenes, PNOA, WebP…): va en la versión de los lotes.
         "teselas_version": version_de_teselas(),
         "mission_launch_at": cfg.get("mission_launch_at", ""),
+        # 27/11: «Listo para el día X» en la cortina de antes de la salida (apagado por defecto; se enciende en config.json).
+        "aviso_listo_para_el_dia": cfg.get("aviso_listo_para_el_dia") is True,
         "admin_title": _texto_o_defecto(cfg, "admin_title"),
         "admin_subtitle": _texto_o_defecto(cfg, "admin_subtitle"),
         # 14/11: lo que el organizador escribe en «Pantalla de inicio de sesión» (antes no salía de aquí y no llegaba a nadie).
@@ -283,6 +285,10 @@ def version_de_teselas() -> str:
         _teselas.RELIEVE_IGN_EN_EL_MAPA,
         _teselas.URL_PNOA,
         _teselas.URL_ESRI,
+        _teselas.ZOOM_COMPUESTO,
+        _teselas.CALIDAD_COMPUESTA,
+        _teselas.ZOOM_MAXIMO_2X,
+        _teselas.PNOA_VACIA_BYTES,
         _BASE_RELIEVE,
         _teselas.PARAMETROS_WEBP_RELIEVE,
     ]
@@ -414,9 +420,28 @@ def _cliente_de_teselas(main):
     return cliente
 
 
+# 25/11 (ensayo general): las teselas en su propio cupo de hilos. Leer, guardar y pasar a WebP iba por el cupo
+# compartido de Starlette (40 hilos): con cuatro móviles bajando el mapa a la vez, cada lote ponía cientos de
+# lecturas en cola y el latido y el AVANCE (que también usan hilos) esperaban detrás: latido de 30 ms en reposo a
+# 1,3 s de mediana y 3,9 s de pico en un PC, y el móvil da el avance por perdido a los 8 s y lo guarda «sin red».
+# Con su cupo, el mapa sigue bajando al mismo ritmo y lo de jugar no hace cola detrás de él.
+_HILOS_DE_TESELAS = None
+
+
+async def _en_hilo_de_teselas(funcion, *args):
+    global _HILOS_DE_TESELAS
+    import functools
+
+    import anyio
+
+    if _HILOS_DE_TESELAS is None:
+        _HILOS_DE_TESELAS = anyio.CapacityLimiter(int(os.getenv("SAGA_HILOS_DE_TESELAS", "4") or 4))
+    return await anyio.to_thread.run_sync(functools.partial(funcion, *args), limiter=_HILOS_DE_TESELAS)
+
+
 async def _leer_de_cache(ruta_binario, ruta_tipo, tipo_defecto):
     """La tesela del disco del servidor, leída en un hilo y no en el bucle (auditoría M5)."""
-    return await run_in_threadpool(_teselas.leer_de_cache, ruta_binario, ruta_tipo, tipo_defecto)
+    return await _en_hilo_de_teselas(_teselas.leer_de_cache, ruta_binario, ruta_tipo, tipo_defecto)
 
 
 def _tile_cache_paths(z: int, x: int, y: int, origen: str | None = None) -> tuple[Path, Path]:
@@ -436,6 +461,10 @@ async def _tesela_satelite(main, cliente, z: int, x: int, y: int, origen_forzado
     `HTTPException` con el estado del último origen si ninguno la tiene.
     """
     origen = origen_forzado or _teselas.origen_satelite(z, x, y)
+    if origen == "esri" and z == _teselas.ZOOM_COMPUESTO:
+        compuesta = await _tesela_compuesta(main, cliente, z, x, y)
+        if compuesta:
+            return compuesta
     origenes = ("pnoa", "esri") if origen == "pnoa" else ("esri",)
     fallo_de_red = None
     for indice, actual in enumerate(origenes):
@@ -443,6 +472,8 @@ async def _tesela_satelite(main, cliente, z: int, x: int, y: int, origen_forzado
         ruta_binario, ruta_tipo = _tile_cache_paths(z, x, y, actual)
         en_cache = await _leer_de_cache(ruta_binario, ruta_tipo, "image/jpeg")
         if en_cache:
+            if actual == "pnoa" and not ultimo and _teselas.pnoa_sin_datos(en_cache[0]):
+                continue  # mar abierto: la PNOA no tiene foto, Esri sí
             return en_cache
         if cliente is None:
             continue
@@ -461,7 +492,7 @@ async def _tesela_satelite(main, cliente, z: int, x: int, y: int, origen_forzado
         # Guardar en disco es un extra: si falla -disco lleno, permisos- la
         # tesela se sirve igual, solo que no queda cacheada para la próxima vez.
         if _es_imagen(resp):
-            await run_in_threadpool(
+            await _en_hilo_de_teselas(
                 _teselas.guardar_en_cache,
                 ruta_binario,
                 ruta_tipo,
@@ -471,10 +502,65 @@ async def _tesela_satelite(main, cliente, z: int, x: int, y: int, origen_forzado
             )
         elif not ultimo:
             continue  # una página de error del IGN con un 200: se prueba Esri
+        if actual == "pnoa" and not ultimo and _teselas.pnoa_sin_datos(resp.content):
+            continue  # guardada igual: la próxima vez se salta sin preguntar al IGN
         return resp.content, tipo_respuesta
     if fallo_de_red is not None:
         raise fallo_de_red
     return None
+
+
+async def _tesela_compuesta(main, cliente, z: int, x: int, y: int):
+    """(bytes, tipo) de la tesela de Esri hecha con sus cuatro hijas (ver `teselas.componer_de_hijas`), o None.
+
+    None si falta alguna hija (sin red, o Esri no tiene foto a ese zoom): entonces se sirve la de Esri de este zoom.
+    Las hijas quedan en la caché de siempre (el móvil las pide igual al acercarse más) y la compuesta en la suya.
+    """
+    import asyncio
+
+    ruta_binario, ruta_tipo = _tile_cache_paths(z, x, y, "compuesta")
+    en_cache = await _leer_de_cache(ruta_binario, ruta_tipo, "image/jpeg")
+    if en_cache:
+        return en_cache
+    hijas = await asyncio.gather(
+        *(_tesela_satelite(main, cliente, z + 1, 2 * x + dx, 2 * y + dy, "esri") for dy in (0, 1) for dx in (0, 1)),
+        return_exceptions=True,
+    )
+    if not all(isinstance(hija, tuple) for hija in hijas):
+        return None
+    datos = await _en_hilo_de_teselas(_teselas.componer_de_hijas, [hija[0] for hija in hijas])
+    if not datos:
+        return None
+    await _en_hilo_de_teselas(
+        _teselas.guardar_en_cache, ruta_binario, ruta_tipo, datos, "image/jpeg", _teselas.limite_cache_mapa()
+    )
+    return datos, "image/jpeg"
+
+
+async def _tesela_doble(main, cliente, z: int, x: int, y: int):
+    """(bytes, tipo) de la tesela DOBLE: 512 px con sus cuatro hijas de z+1 tal cual (ver `teselas.ZOOM_MAXIMO_2X`).
+
+    Si falta alguna hija (mar abierto, sin red), la normal de este zoom: MapLibre la estira a su sitio igual.
+    """
+    import asyncio
+
+    ruta_binario, ruta_tipo = _tile_cache_paths(z, x, y, "2x")
+    en_cache = await _leer_de_cache(ruta_binario, ruta_tipo, "image/jpeg")
+    if en_cache:
+        return en_cache
+    hijas = await asyncio.gather(
+        *(_tesela_satelite(main, cliente, z + 1, 2 * x + dx, 2 * y + dy) for dy in (0, 1) for dx in (0, 1)),
+        return_exceptions=True,
+    )
+    datos = None
+    if all(isinstance(hija, tuple) for hija in hijas):
+        datos = await _en_hilo_de_teselas(_teselas.componer_de_hijas, [hija[0] for hija in hijas], 512)
+    if not datos:
+        return await _tesela_satelite(main, cliente, z, x, y)
+    await _en_hilo_de_teselas(
+        _teselas.guardar_en_cache, ruta_binario, ruta_tipo, datos, "image/jpeg", _teselas.limite_cache_mapa()
+    )
+    return datos, "image/jpeg"
 
 
 class _Tesela:
@@ -519,6 +605,12 @@ async def map_tile_proxy(z: int, x: int, y: int, request: Request):
     return await _servir_satelite(z, x, y, request)
 
 
+@router.get("/map-tiles/2x/{z}/{x}/{y}.png", include_in_schema=False)
+async def map_tile_doble(z: int, x: int, y: int, request: Request):
+    """La tesela doble del mapa del jugador (512 px, ver `_tesela_doble`): misma zona, tope y caché que la normal."""
+    return await _servir_satelite(z, x, y, request, doble=True)
+
+
 @router.get("/map-tiles/esri/{z}/{x}/{y}.png", include_in_schema=False)
 async def map_tile_esri(z: int, x: int, y: int, request: Request):
     """Siempre Esri, también donde toca PNOA: el conmutador de diagnóstico `?mapa=esri`.
@@ -531,14 +623,14 @@ async def map_tile_esri(z: int, x: int, y: int, request: Request):
     return await _servir_satelite(z, x, y, request, "esri")
 
 
-async def _servir_satelite(z: int, x: int, y: int, request: Request, origen: str | None = None):
+async def _servir_satelite(z: int, x: int, y: int, request: Request, origen: str | None = None, doble: bool = False):
     import main
 
     _ritmo_de_teselas(main, request)
     if await _sin_clave(request):
         return _respuesta_en_blanco(relieve=False, sin_clave=True)
 
-    if z < 0 or z > 19:
+    if z < 0 or z > (_teselas.ZOOM_MAXIMO_2X if doble else _teselas.ZOOM_MAXIMO_SATELITE):
         raise HTTPException(status_code=400, detail="Invalid zoom")
 
     if not await _en_zona(request, z, x, y):
@@ -546,7 +638,10 @@ async def _servir_satelite(z: int, x: int, y: int, request: Request, origen: str
 
     cliente = _cliente_de_teselas(main) if main._HTTPX_AVAILABLE else None
     try:
-        tesela = await _tesela_satelite(main, cliente, z, x, y, origen)
+        if doble:
+            tesela = await _tesela_doble(main, cliente, z, x, y)
+        else:
+            tesela = await _tesela_satelite(main, cliente, z, x, y, origen)
     except main._httpx.RequestError as exc:
         raise HTTPException(status_code=502, detail="Tile proxy error: %s" % exc)
     if tesela is None:
@@ -729,7 +824,7 @@ async def _relieve_suelto(z: int, x: int, y: int) -> Response:
 
     # Primero el relieve del IGN (MDT05/MDT25) preparado desde el panel; si esa
     # tesela no está -fuera de la zona preparada o sin preparar-, Terrarium.
-    propia = await run_in_threadpool(_teselas.leer_relieve_propio, _ruta_relieve_propio(z, x, y))
+    propia = await _en_hilo_de_teselas(_teselas.leer_relieve_propio, _ruta_relieve_propio(z, x, y))
     if propia is not None:
         return Response(
             content=propia,
@@ -766,7 +861,7 @@ async def _relieve_suelto(z: int, x: int, y: int) -> Response:
     tipo_respuesta = resp.headers.get("Content-Type", "image/png")
 
     if _es_imagen(resp):
-        await run_in_threadpool(
+        await _en_hilo_de_teselas(
             _teselas.guardar_en_cache,
             ruta_binario,
             ruta_tipo,
@@ -789,14 +884,23 @@ async def _relieve_suelto(z: int, x: int, y: int) -> Response:
 # ---------------------------------------------------------------------------
 # El relieve puede llevar la versión del mapa 3D (`?v=`, ver mapa3d.version): la
 # ruta vuelve tal cual, con su `?v=`, para que el móvil la guarde con esa clave.
-_RE_TESELA_LOTE = re.compile(r"^/(map-tiles|dem-tiles)/(\d{1,2})/(\d{1,7})/(\d{1,7})\.png(?:\?v=[A-Za-z0-9_-]{1,40})?$")
+_RE_TESELA_LOTE = re.compile(r"^/(map-tiles/2x|map-tiles|dem-tiles)/(\d{1,2})/(\d{1,7})/(\d{1,7})\.png(?:\?v=[A-Za-z0-9_-]{1,40})?$")
 _MAX_TESELAS_LOTE = 200
 
 
 async def _tesela_para_lote(cliente, tipo: str, z: int, x: int, y: int):
     """(bytes, tipo) de la caché en disco del servidor o del origen; None si no hay."""
+    if tipo == "map-tiles/2x":
+        if z < 0 or z > _teselas.ZOOM_MAXIMO_2X:
+            return None
+        import main
+
+        try:
+            return await _tesela_doble(main, cliente, z, x, y)
+        except HTTPException:
+            return None
     if tipo == "map-tiles":
-        if z < 0 or z > 19:
+        if z < 0 or z > _teselas.ZOOM_MAXIMO_SATELITE:
             return None
         import main
 
@@ -807,7 +911,7 @@ async def _tesela_para_lote(cliente, tipo: str, z: int, x: int, y: int):
 
     if z < 0 or z > 15:
         return None
-    propia = await run_in_threadpool(_teselas.leer_relieve_propio, _ruta_relieve_propio(z, x, y))
+    propia = await _en_hilo_de_teselas(_teselas.leer_relieve_propio, _ruta_relieve_propio(z, x, y))
     if propia is not None:
         return propia, "image/png"
     ruta_binario, ruta_tipo = _dem_cache_paths(z, x, y)
@@ -827,7 +931,7 @@ async def _tesela_para_lote(cliente, tipo: str, z: int, x: int, y: int):
     tipo_respuesta = resp.headers.get("Content-Type", tipo_defecto)
     if not _es_imagen(resp):
         return None  # 22/11: una página de error con 200 no es relieve (el lote queda incompleto)
-    await run_in_threadpool(
+    await _en_hilo_de_teselas(
         _teselas.guardar_en_cache, ruta_binario, ruta_tipo, resp.content, tipo_respuesta, limite
     )
     return resp.content, tipo_respuesta
@@ -963,11 +1067,11 @@ async def _convertir_relieve_a_webp(z: int, x: int, y: int, png: bytes):
         en_cache = await _leer_de_cache(ruta_binario, ruta_tipo, "image/webp")
         if en_cache:
             return en_cache
-    webp = await run_in_threadpool(_teselas.relieve_a_webp, png)
+    webp = await _en_hilo_de_teselas(_teselas.relieve_a_webp, png)
     if webp is None:
         return None
     if guardar:
-        await run_in_threadpool(
+        await _en_hilo_de_teselas(
             _teselas.guardar_en_cache, ruta_binario, ruta_tipo, webp, "image/webp", _teselas.limite_cache_relieve()
         )
     return webp, "image/webp"

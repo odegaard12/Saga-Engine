@@ -7,6 +7,9 @@ import { calidadInicial, entornoDelMovil } from '../../avatares3d/mixamo/lodAvat
 
 export const FUENTE_TESELAS = 'saga-raster'
 export const CAPA_TESELAS = 'saga-raster-capa'
+/** 28/11: el satélite de cerca (z19 doble = la ortofoto de Esri de z20), sólo con el mapa plano: ver mapa/estilo.ts. */
+export const FUENTE_TESELAS_CERCA = 'saga-raster-cerca'
+export const CAPA_TESELAS_CERCA = 'saga-raster-cerca-capa'
 /**
  * 20/11 (QA: «planos blancos en los bordes al alejar de z17 a z14»): no eran casas ni relieve (salían igual sin casas y
  * sin terreno) sino el hueco de las teselas de satélite que aún no han llegado: sin capa de fondo, el lienzo vacío se
@@ -102,6 +105,8 @@ export const CAPA_OTROS = 'saga-otros-capa'
 export const FUENTE_GUIA = 'saga-guia'
 export const CAPA_NODOS_TRES_D = 'saga-nodos-3d'
 export const CAPA_GUIA = 'saga-guia-capa'
+/** 27/11: el halo blanco y continuo bajo los trazos de la guía: sobre la foto, de lejos, los trazos solos se perdían. */
+export const CAPA_GUIA_BORDE = 'saga-guia-borde'
 export const CAPA_FOTOS = 'saga-fotos-capa'
 export const CAPA_NODOS_ICONOS = 'saga-nodos-iconos-capa'
 export const CAPA_NODOS_HALO = 'saga-nodos-halo-capa'
@@ -145,6 +150,8 @@ export const ALTURA_NODOS_M = 2
 export const CAPA_NODOS_SUELO = 'saga-nodos-suelo-capa'
 /** El radio de entrada del nodo en juego, a su tamaño real en el mapa. */
 export const CAPA_NODO_ENTRADA = 'saga-nodo-entrada-capa'
+/** 25/11: opacidad de los otros nodos que caen dentro del halo del nodo en juego (así se ve de quién es el halo). */
+export const OPACIDAD_NODO_CERCANO = 0.45
 /** Radio de la imagen del radio de entrada, en píxeles CSS (ver `dibujarEntrada`). */
 export const RADIO_ENTRADA_PX = 128
 /**

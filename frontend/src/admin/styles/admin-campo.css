@@ -1119,6 +1119,55 @@ body[data-tema-admin='dia'] .campo-pestanas button[aria-current='page'] {
   line-height: 1.4;
 }
 
+/* ------------------------------------------------------------------ móvil: ficha del jugador */
+
+/* 27/11: en el móvil, la ficha tapaba casi todo y los contadores seguían arriba: el mapa quedaba en una franja de
+   ~190 px pegada a la cabecera. Ahora, con una ficha abierta, la cabecera se queda en su línea de estado (los filtros
+   no sirven con una ficha), la ficha abre a media altura con un asa para subirla entera, y «Mapa» la pliega en su
+   cabecera para mirar el mapa. El mapa pone al jugador en el centro del hueco que se ve (MapaDeCampo). */
+@media (max-width: 899px) {
+  .campo-hoja.campo-ficha.ficha-media {
+    height: calc((100% - var(--c-pestanas) - var(--c-seguro)) * 0.55);
+  }
+
+  .campo-hoja.campo-ficha.ficha-alta {
+    height: calc(100% - var(--c-pestanas) - var(--c-seguro) - 128px - env(safe-area-inset-top, 0px));
+  }
+
+  .campo-hoja.campo-ficha.ficha-tira {
+    height: auto;
+  }
+
+  /* Plegada: sólo las cuatro acciones (y el aviso de lo que acaba de pasar); el resto, al subirla. */
+  .campo-ficha.ficha-tira .r8-ficha > :not(.campo-acciones):not(.r8-estado),
+  .campo-ficha.ficha-tira .campo-acciones > h4 {
+    display: none;
+  }
+
+  .campo-ficha.ficha-tira .campo-hoja-cuerpo {
+    padding-top: 4px;
+    padding-bottom: 12px;
+  }
+
+  .campo-ficha .campo-ficha-cabeza {
+    gap: 10px;
+    padding-top: 0;
+  }
+
+  .campo-ficha-cabeza h2 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* 27/11: la barra «N cambios sin enviar» flota sobre el final de la hoja: sin este hueco tapaba lo último de la
+     ficha (o de la lista, Avisos y Más) y no se podía bajar hasta ello. */
+  .campo-lateral.con-pendientes .campo-hoja-cuerpo,
+  .campo-lateral.con-pendientes .campo-panel-cuerpo {
+    padding-bottom: 92px;
+  }
+}
+
 /* ------------------------------------------------------------------ escritorio: mapa entero y columna a la derecha */
 
 @media (min-width: 900px) {
@@ -1164,7 +1213,8 @@ body[data-tema-admin='dia'] .campo-pestanas button[aria-current='page'] {
     box-shadow: none;
   }
 
-  .campo-asa {
+  .campo-asa,
+  .campo-ver-mapa {
     display: none;
   }
 

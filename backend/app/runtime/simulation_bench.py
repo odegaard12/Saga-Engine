@@ -171,8 +171,8 @@ PERFILES_RED = {
             6, duracion_min=0.05, duracion_max=0.14, semilla=20260903
         ),
         "gps_calidad": "degradado",
-        # Este perfil es EL que se pidió "que lleve tiempo analizar" (ver
-        # docs/plan-de-mejora.md): un paseo comprimido 6x, no 25x, para que la
+        # Este perfil es EL que se pidió "que lleve tiempo analizar":
+        # un paseo comprimido 6x, no 25x, para que la
         # prueba larga dure de verdad minutos, no segundos, y el ritmo entre
         # nodos se parezca al de un jugador andando, no al de una API en bucle.
         "factor_velocidad": 6.0,
@@ -262,8 +262,8 @@ def _elegir_dispositivo(perfil: str, indice: int) -> str:
 def hay_progreso_real_en_marcha(perfiles_reales: list[dict], niveles: dict) -> list[str]:
     """¿Algún jugador DE VERDAD (no SIM_) ya lleva camino andado?
 
-    "No tocar la ruta con gente jugando" es la norma de fondo del proyecto
-    (ver docs/plan-de-mejora.md §1.2): lanzar el banco a mitad de un evento
+    "No tocar la ruta con gente jugando" es la norma de fondo del proyecto:
+    lanzar el banco a mitad de un evento
     real mete jugadores de mentira en medio de la partida de verdad. Devuelve
     los nombres para que el aviso sea concreto, no un "no" sin más.
     """

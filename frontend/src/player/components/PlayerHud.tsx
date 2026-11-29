@@ -141,6 +141,11 @@ export function PlayerHud({
   // deja un fotograma con la hoja vacía y encogida antes de pintarse (medido: CLS 0,09 al pulsar «Mesa»).
   const cambiarPestana = (pestana: BackpackTab) => startTransition(() => setBackpackTab(pestana))
   const [toolsFallbackOpen, setToolsFallbackOpen] = useState(false)
+  // 27/11: «Cambiar de jugador» pide confirmación; al cerrar la hoja se olvida la pregunta.
+  const [confirmarCambio, setConfirmarCambio] = useState(false)
+  useEffect(() => {
+    if (!toolsOpen) setConfirmarCambio(false)
+  }, [toolsOpen])
   const [organizador, setOrganizador] = useState(() => organizadorActivo())
   const toquesVersion = useRef<{ n: number; t: number } | null>(null)
   const [ahorroManual, setAhorroManual] = useState(() => {
@@ -790,7 +795,7 @@ export function PlayerHud({
               pantalla que deba tener a mano en plena ruta. El modo prueba se
               queda solo y a lo ancho, que es lo que se usa cuando falla el GPS. */}
           {/* 20/11: el modo prueba es el respaldo cuando falla el GPS: visible para todos, como un botón normal. (El 2/11 se
-              había plegado en «Avanzado»; el dueño lo quiere a mano.) */}
+              había plegado en «Avanzado»; el organizador lo quiere a mano.) */}
           <div style={{ marginTop: 8 }}>
             <button
               type="button"
@@ -927,38 +932,6 @@ export function PlayerHud({
             </div>
           </div>
 
-          <div style={{ marginTop: 12 }}>
-            <button
-              type="button"
-              /**
-               * Texto discreto, no un boton rojo a dos lineas.
-               *
-               * Era lo UNICO rojo de toda la hoja -el color de "peligro" para
-               * algo que no lo es-, partia en dos lineas y decia lo mismo dos
-               * veces: "Cambiar de Xogador / Volver a Seleccion". Salir de tu
-               * partida no es destructivo, es solo salir.
-               */
-              className="saga-toque"
-              style={salirTexto}
-              onClick={() => {
-                // 14/11: abrir la app entra directo en el jugador recordado; cambiar de jugador lo olvida. NO se cierra
-                // la hoja antes de navegar: su cierre deja un `history.go(-1)` (useAtrasCierra) que cancelaba la
-                // navegación y devolvía al mismo jugador. Al salir de la página la hoja desaparece sola.
-                olvidarJugadorRecordado()
-                window.location.assign('/player/?cambiar=1')
-              }}
-            >
-              {/* Estaba fijo en galego: en castellano salía «xogador». */}
-              {TX.cambiarJugador}
-            </button>
-            {/* 24/11 (dueño): la entrada al panel, siempre visible y discreta. Va a `/admin-react` (no a `/admin`, que manda
-                Clear-Site-Data) en la misma pestaña; el panel pide su usuario y contraseña como siempre. Un enlace y no un
-                botón que cierre la hoja: el cierre deja un `history.go(-1)` que cancelaría la navegación (ver arriba). */}
-            <a href={adminHref} data-saga-panel-admin className="saga-toque" style={panelAdminEnlace}>
-              {t('player.tools.adminPanel', locale)}
-            </a>
-          </div>
-
           {/**
            * Selector de idioma: UN control, no dos botones sueltos.
            *
@@ -995,6 +968,60 @@ export function PlayerHud({
               </button>
             </div>
           </div>
+        </section>
+
+        {/* 27/11: SESIÓN, aparte y al final: salir de la partida en este móvil no es un ajuste más. Antes iba como texto
+            suelto entre el ahorro de batería y el idioma, y se tocaba sin querer. Ahora pide confirmación. */}
+        <section style={toolsCardGroupSeparado} data-saga-sesion>
+          <div style={toolsCardGroupLabel}>{TX.sesion}</div>
+          {confirmarCambio ? (
+            <div style={confirmarCambioCaja} role="group" aria-label={TX.cambiarJugador}>
+              <div style={confirmarCambioTexto}>{TX.cambiarJugadorPregunta}</div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <button
+                  type="button"
+                  className="saga-toque"
+                  style={{ ...toolsQuietButton, width: '100%' }}
+                  onClick={() => setConfirmarCambio(false)}
+                  autoFocus
+                >
+                  {TX.cancelar}
+                </button>
+                <button
+                  type="button"
+                  className="saga-toque"
+                  data-saga-cambiar-jugador-si
+                  style={{ ...toolsQuietButton, ...cambiarJugadorBoton, width: '100%' }}
+                  onClick={() => {
+                    // 14/11: abrir la app entra directo en el jugador recordado; cambiar de jugador lo olvida. NO se cierra
+                    // la hoja antes de navegar: su cierre deja un `history.go(-1)` (useAtrasCierra) que cancelaba la
+                    // navegación y devolvía al mismo jugador. Al salir de la página la hoja desaparece sola.
+                    olvidarJugadorRecordado()
+                    window.location.assign('/player/?cambiar=1')
+                  }}
+                >
+                  {TX.cambiarJugadorSi}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="saga-toque"
+              data-saga-cambiar-jugador
+              style={{ ...toolsQuietButton, ...cambiarJugadorBoton, width: '100%' }}
+              onClick={() => setConfirmarCambio(true)}
+            >
+              {/* Estaba fijo en galego: en castellano salía «xogador». */}
+              {TX.cambiarJugador}
+            </button>
+          )}
+          {/* 24/11 (organizador): la entrada al panel, siempre visible y discreta. Va a `/admin-react` (no a `/admin`, que manda
+              Clear-Site-Data) en la misma pestaña; el panel pide su usuario y contraseña como siempre. Un enlace y no un
+              botón que cierre la hoja: el cierre deja un `history.go(-1)` que cancelaría la navegación (ver arriba). */}
+          <a href={adminHref} data-saga-panel-admin className="saga-toque" style={panelAdminEnlace}>
+            {t('player.tools.adminPanel', locale)}
+          </a>
         </section>
 
         <div
@@ -1216,29 +1243,37 @@ const dockDivisor: CSSProperties = {
   background: 'var(--theme-hairline)',
 }
 
-const salirTexto: CSSProperties = {
+// 27/11: «Cambiar de jugador», un botón de verdad (44 px) con el borde del aviso: saca de la partida en este móvil.
+const cambiarJugadorBoton: CSSProperties = {
+  border: '1px solid rgba(var(--a-aviso-rgb, 251, 191, 36), .55)',
+  color: 'var(--a-texto, #ffffff)',
+}
+
+const confirmarCambioCaja: CSSProperties = {
+  display: 'grid',
+  gap: 10,
+  padding: 12,
+  borderRadius: 12,
+  border: '1px solid rgba(var(--a-aviso-rgb, 251, 191, 36), .55)',
+  background: 'rgba(var(--a-aviso-rgb, 251, 191, 36), .10)',
+}
+
+const confirmarCambioTexto: CSSProperties = {
+  fontSize: 13,
+  fontWeight: 700,
+  lineHeight: 1.35,
+  color: 'var(--a-texto, #ffffff)',
+}
+
+// 24/11: el enlace al panel, discreto (texto, sin caja) pero con sus 44 px de toque.
+const panelAdminEnlace: CSSProperties = {
   width: '100%',
-  marginTop: 14,
-  paddingTop: 14,
-  borderTop: `1px solid var(--theme-hairline)`,
-  border: 0,
-  borderTopWidth: 1,
-  borderTopStyle: 'solid',
-  borderTopColor: 'var(--theme-hairline)',
+  minHeight: 44,
   background: 'transparent',
   color: 'rgba(var(--a-texto-rgb, 255, 255, 255), .78)',
-  minHeight: 44,
   fontSize: 12,
   fontWeight: 700,
   cursor: 'pointer',
-}
-
-// 24/11: el enlace al panel, con la letra discreta de «Cambiar de jugador» pero sin su raya de arriba.
-const panelAdminEnlace: CSSProperties = {
-  ...salirTexto,
-  marginTop: 0,
-  paddingTop: 0,
-  borderTopWidth: 0,
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -1697,6 +1732,15 @@ const toolsCardGroup: CSSProperties = {
   display: 'grid',
   gap: 8,
   padding: '16px 0 4px',
+}
+
+// 27/11: el grupo de Sesión, separado del resto por una raya y más aire: no se toca por error al bajar.
+const toolsCardGroupSeparado: CSSProperties = {
+  ...toolsCardGroup,
+  gap: 10,
+  marginTop: 14,
+  paddingTop: 18,
+  borderTop: '1px solid var(--theme-hairline)',
 }
 
 // La etiqueta de grupo, en el color del tema: es lo que ordena esta hoja de

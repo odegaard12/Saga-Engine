@@ -2,7 +2,7 @@
 // teselas -no adivinar desde una captura, leer los números reales del DOM
 // y de la caché del navegador.
 //
-// Encontró el bug real de plan-de-mejora.md §1.1 (arreglado en su momento
+// Encontró un bug real de la pantalla de carga (arreglado en su momento
 // con `key={pctFino}` en SplashScreen.tsx): el porcentaje se congelaba en
 // el DOM aunque React seguía calculando el valor correcto por dentro. Se
 // deja aquí -sondeando cada 3 s- porque es la forma de comprobar, en

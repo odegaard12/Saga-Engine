@@ -141,9 +141,22 @@ async function cacheFirst(request) {
   if (cached) return cached
   // Con una barra, un fetch sin límite dejaba un import() de un minijuego colgado para siempre.
   // 30 s hasta la cabecera: un modelo de avatar (hasta 1,8 MB) o un trozo de código con 2G no llegaban en 15.
-  const response = await fetchWithTimeout(request, 30000)
-  await putCache(request, response)
-  return response
+  // 29/11 (poca cobertura: «algunas páginas fallaron»): un 52x de Cloudflare o un corte se reintentan (1 s y 3 s) antes
+  // de dar el paquete por perdido. Chrome y Safari recuerdan un import() fallido hasta recargar: un fallo pasajero de
+  // un trozo de código dejaba esa parte de la app sin poder abrirse.
+  for (let intento = 0; ; intento += 1) {
+    let response
+    try {
+      response = await fetchWithTimeout(request, 30000)
+    } catch (error) {
+      if (intento >= 2 || (self.navigator && self.navigator.onLine === false)) throw error
+    }
+    if (response && (!esCaidaDelServidor(response) || intento >= 2)) {
+      await putCache(request, response)
+      return response
+    }
+    await new Promise((resolver) => setTimeout(resolver, 1000 * 3 ** intento))
+  }
 }
 
 /**
@@ -246,6 +259,240 @@ async function edificiosRedPrimero(request) {
 }
 
 /**
+ * 29/11 (poca cobertura: «el mapa aparecía sin cargar, después cargó, pero no cargaba bien»). Las teselas que NO están
+ * guardadas salen a la red por una sola cola:
+ *  - por prioridad: primero los zooms bajos (la capa de fondo de estilo.ts, que con una tesela cubre la pantalla entera)
+ *    y después los altos; el relieve, lo último. Dentro de un zoom, por orden de llegada (MapLibre pide antes el centro);
+ *  - con tantas a la vez como aguanta la red MEDIDA: con una barra, dos (antes salían hasta 32 a la vez, se repartían el
+ *    enlace y no acababa ninguna: pantalla en blanco hasta que llegaban todas);
+ *  - la que MapLibre suelta al mover el mapa sale de la cola, o se corta si ya bajaba (antes seguía ocupando el enlace);
+ *  - un 52x o un corte se reintentan dos veces con pausa: MapLibre no vuelve a pedir una tesela que falló, y quedaba un
+ *    hueco hasta recargar;
+ *  - con la red lenta (o el ahorro de datos del móvil) la doble que no está guardada se pide SENCILLA (un tercio de los
+ *    bytes) y la de cerca (z19, el detalle de z20) no se pide. Lo guardado en la pantalla de carga sale siempre doble.
+ * Nada de esto baja nada por su cuenta: sólo atiende lo que pide el mapa.
+ */
+const ENLACE = { bytes: 0, ms: 0, activas: 0, desde: 0, ultimaOk: 0 }
+const A_LA_VEZ = { lenta: 2, media: 4, 'sin-medir': 4, buena: 10 }
+const ZOOM_DE_CERCA = 19
+const PIXEL_VACIO = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+const COLA_DE_TESELAS = []
+let turnoDeTesela = 0
+/**
+ * Lo que se ha dado de menos: `fallos` (una tesela que no llegó) o `rebajadas` (sencilla o vacía por la red lenta).
+ * MapLibre no las vuelve a pedir: cuando una tesela vuelve a llegar de la red tras un fallo, o la red se mide buena
+ * tras haber rebajado, se avisa a las páginas (`saga-teselas-recuperadas`) y el mapa las vuelve a pedir
+ * (mapa/repintarAlVolverLaRed.ts).
+ */
+const DE_MENOS = { fallos: false, rebajadas: false, avisadoEn: 0 }
+
+function avisarSiVolvioLaRed() {
+  const volvio = DE_MENOS.fallos || (DE_MENOS.rebajadas && calidadDeLaRed() === 'buena')
+  if (!volvio || Date.now() - DE_MENOS.avisadoEn < 10000) return
+  DE_MENOS.fallos = false
+  DE_MENOS.rebajadas = false
+  DE_MENOS.avisadoEn = Date.now()
+  self.clients
+    .matchAll({ type: 'window' })
+    .then((clientes) => clientes.forEach((c) => c.postMessage({ tipo: 'saga-teselas-recuperadas' })))
+    .catch(() => undefined)
+}
+
+function contarTiempoOcupado() {
+  const ahora = Date.now()
+  if (ENLACE.activas > 0) ENLACE.ms += ahora - ENLACE.desde
+  ENLACE.desde = ahora
+}
+
+/** Bytes por segundo del enlace mientras había teselas bajando (null: aún sin medir). */
+function velocidadMedida() {
+  return ENLACE.ms >= 400 && ENLACE.bytes >= 24000 ? (ENLACE.bytes * 1000) / ENLACE.ms : null
+}
+
+function anotarBajada(bytes) {
+  ENLACE.bytes += bytes
+  ENLACE.ultimaOk = Date.now()
+  // Memoria corta: manda lo de los últimos ~20 s de enlace ocupado (la cobertura cambia al andar).
+  if (ENLACE.ms > 20000) {
+    ENLACE.bytes /= 2
+    ENLACE.ms /= 2
+  }
+}
+
+function calidadDeLaRed(request) {
+  const conexion = self.navigator && self.navigator.connection
+  const ahorro = request && request.headers && request.headers.get('save-data') === 'on'
+  if (ahorro || (conexion && conexion.saveData)) return 'lenta'
+  const v = velocidadMedida()
+  if (v === null) return conexion && /2g/.test(String(conexion.effectiveType || '')) ? 'lenta' : 'sin-medir'
+  return v < 25000 ? 'lenta' : v < 150000 ? 'media' : 'buena'
+}
+
+function errorDeAborto() {
+  const error = new Error('soltada')
+  error.name = 'AbortError'
+  return error
+}
+
+function empezarLasQueQuepan() {
+  const tope = A_LA_VEZ[calidadDeLaRed()]
+  while (ENLACE.activas < tope && COLA_DE_TESELAS.length) {
+    COLA_DE_TESELAS.sort((a, b) => a.prioridad - b.prioridad || a.turno - b.turno)
+    COLA_DE_TESELAS.shift().empezar()
+  }
+}
+
+/** `trabajo` ocupa un hueco del enlace hasta acabar (cabecera Y cuerpo). Sale de la cola si `senal` aborta. */
+function enLaCola(prioridad, senal, trabajo) {
+  return new Promise((resolver, rechazar) => {
+    if (senal && senal.aborted) return rechazar(errorDeAborto())
+    const tarea = { prioridad, turno: turnoDeTesela++, empezar: null }
+    const soltar = () => {
+      const i = COLA_DE_TESELAS.indexOf(tarea)
+      if (i >= 0) COLA_DE_TESELAS.splice(i, 1)
+      rechazar(errorDeAborto())
+    }
+    tarea.empezar = () => {
+      if (senal) senal.removeEventListener('abort', soltar)
+      contarTiempoOcupado()
+      ENLACE.activas += 1
+      Promise.resolve()
+        .then(trabajo)
+        .then(resolver, rechazar)
+        .finally(() => {
+          contarTiempoOcupado()
+          ENLACE.activas -= 1
+          empezarLasQueQuepan()
+        })
+    }
+    if (senal) senal.addEventListener('abort', soltar, { once: true })
+    COLA_DE_TESELAS.push(tarea)
+    empezarLasQueQuepan()
+  })
+}
+
+function esperarOSoltar(ms, senal) {
+  return new Promise((resolver, rechazar) => {
+    const reloj = setTimeout(resolver, ms)
+    if (senal)
+      senal.addEventListener(
+        'abort',
+        () => {
+          clearTimeout(reloj)
+          rechazar(errorDeAborto())
+        },
+        { once: true }
+      )
+  })
+}
+
+/**
+ * Una bajada en la cola. Qué se pide (`elegir`) se decide al SALIR de la cola, con la red medida en ese momento: con
+ * poca red, las que esperaban desde el arranque (aún sin medir) también salen sencillas. La red, con tope hasta la
+ * cabecera y hasta el cuerpo entero (más largos si la red no se sabe buena: con HTTP/1.1 la petición puede esperar
+ * conexión detrás de los paquetes de la app), y cortada si MapLibre la suelta. Guarda lo válido en `cache` bajo su
+ * dirección y apunta los bytes para medir la red.
+ */
+async function bajarTesela({ elegir, cache, esValida, senal, prioridad }) {
+  return enLaCola(prioridad, senal, async () => {
+    const { peticion, ya, paciente } = await elegir()
+    if (ya) return ya
+    const clave = peticion
+    const control = new AbortController()
+    const cortar = () => control.abort()
+    if (senal) senal.addEventListener('abort', cortar, { once: true })
+    const cabecera = setTimeout(cortar, paciente ? 20000 : 8000)
+    const entera = setTimeout(cortar, paciente ? 90000 : 45000)
+    try {
+      const response = await fetch(peticion, { signal: control.signal })
+      clearTimeout(cabecera)
+      if (esValida(response)) {
+        // Con la cuota llena `put` lanza: la tesela de la red se da igual (si no, el mapa se quedaba sin ninguna).
+        await cache.put(clave, response.clone()).catch(() => undefined)
+        const largo =
+          Number(response.headers.get('content-length')) || (await response.clone().arrayBuffer()).byteLength
+        anotarBajada(largo)
+        avisarSiVolvioLaRed()
+      }
+      return response
+    } finally {
+      clearTimeout(cabecera)
+      clearTimeout(entera)
+      if (senal) senal.removeEventListener('abort', cortar)
+    }
+  })
+}
+
+/** Dos reintentos con pausa (0,7 s y 2,1 s) para un 5xx, o para un corte con la red viva hace poco. Un 404 o un 429, no. */
+async function conReintentos(intentar, senal) {
+  for (let intento = 0; ; intento += 1) {
+    try {
+      const response = await intentar()
+      if (intento < 2 && response.status >= 500) {
+        await esperarOSoltar(700 * 3 ** intento, senal)
+        continue
+      }
+      return response
+    } catch (error) {
+      // Soltada por el mapa, o sin red de verdad (nada bajó en 15 s): no se insiste, el mapa pinta la del zoom de abajo.
+      if ((senal && senal.aborted) || intento >= 2 || Date.now() - ENLACE.ultimaOk > 15000) throw error
+      await esperarOSoltar(700 * 3 ** intento, senal)
+    }
+  }
+}
+
+function teselaVacia() {
+  const binario = atob(PIXEL_VACIO)
+  const bytes = new Uint8Array(binario.length)
+  for (let i = 0; i < binario.length; i += 1) bytes[i] = binario.charCodeAt(i)
+  return new Response(bytes, { headers: { 'Content-Type': 'image/png', 'X-Saga-Tesela': 'aplazada' } })
+}
+
+/** Las teselas de imagen y de relieve: lo guardado primero; si no, la cola de arriba. */
+async function teselaPrimeroGuardada(request) {
+  const cache = await caches.open(TILE_CACHE_NAME)
+  // 6.12.5: las teselas se guardan con su dirección exacta: se buscan así (1 ms). Ni ignoreSearch ni índice.
+  const guardada = await cache.match(request, SIN_QUERY_OPCIONES)
+  if (guardada) return guardada
+  const url = new URL(request.url)
+  const senal = request.signal
+  const doble = /^\/map-tiles\/2x\/(\d+)\/(\d+)\/(\d+)\.png$/.exec(url.pathname)
+  const zoom = Number((/\/(\d+)\/\d+\/\d+\.png$/.exec(url.pathname) || [])[1] || 0)
+  const sencilla = doble ? new Request(`${url.origin}/map-tiles/${doble[1]}/${doble[2]}/${doble[3]}.png`) : null
+  let pidioSencilla = false
+  const elegir = async () => {
+    const calidad = calidadDeLaRed(request)
+    const paciente = calidad !== 'buena'
+    if (!sencilla || (calidad !== 'lenta' && calidad !== 'media')) return { peticion: request, paciente }
+    DE_MENOS.rebajadas = true
+    // Debajo se ve la de z18, que es lo que cabe con poca red.
+    if (zoom >= ZOOM_DE_CERCA) return { ya: teselaVacia() }
+    const yaSencilla = await cache.match(sencilla, SIN_QUERY_OPCIONES)
+    if (yaSencilla) return { ya: yaSencilla }
+    pidioSencilla = true
+    return { peticion: sencilla, paciente }
+  }
+  const prioridad = url.pathname.startsWith('/dem-tiles/') ? 100 + zoom : zoom
+  try {
+    const response = await conReintentos(
+      () => bajarTesela({ elegir, cache, esValida: esTeselaValida, senal, prioridad }),
+      senal
+    )
+    if (response.status >= 500) DE_MENOS.fallos = true
+    return response
+  } catch (error) {
+    if (!(senal && senal.aborted)) DE_MENOS.fallos = true
+    // Sin red: la sencilla de otro día con poca cobertura, si está. Si no, MapLibre pinta la del zoom de abajo.
+    const otra = sencilla && !pidioSencilla ? await cache.match(sencilla, SIN_QUERY_OPCIONES) : undefined
+    if (otra) {
+      DE_MENOS.rebajadas = true
+      return otra
+    }
+    throw error
+  }
+}
+
+/**
  * Lo que lleva versión en la URL (`?v=`, el relieve y los edificios del mapa 3D):
  * primero la copia de ESA versión; si no está, la red; y sin red, la de cualquier
  * otra versión.
@@ -255,14 +502,17 @@ async function edificiosRedPrimero(request) {
  * bajado la versión nueva se quedaba sin cobertura con el monte plano teniendo
  * el viejo guardado. Sin nada guardado, `vacio()` si se da (los edificios).
  */
-async function versionadoPrimero(cacheName, request, esValida, vacio) {
+async function versionadoPrimero(cacheName, request, esValida, vacio, prioridadEnCola) {
   const cache = await caches.open(cacheName)
   const exacta = await cache.match(request, { ignoreMethod: true, ignoreVary: true })
   if (exacta) return exacta
   try {
     // 13/11: con tope (8 s hasta la cabecera), como las teselas de imagen: una tesela de relieve que no estaba
     // guardada no se queda colgada ocupando un hueco de MapLibre.
-    const response = await fetchWithTimeout(request, 8000)
+    // 29/11: el relieve, por la cola de las teselas y detrás de la imagen (ver `teselaPrimeroGuardada`).
+    const response = prioridadEnCola
+      ? await enLaCola(prioridadEnCola, request.signal, () => fetchWithTimeout(request, 8000))
+      : await fetchWithTimeout(request, 8000)
     if (esValida(response)) {
       await cache.put(request, response.clone()).catch(() => {})
       return response
@@ -331,7 +581,7 @@ async function quitarOtrasVariantes(request) {
  * Lo que se enseña si no hay copia de la app ni red. Sin inglés: castellano, o gallego si el móvil está en gallego.
  * `navegacion`: una página mínima con un botón de reintentar; para el resto de peticiones, una línea de texto.
  */
-function respuestaSinCopia(navegacion) {
+function respuestaSinCopia(navegacion, servidorCaido) {
   let gl = false
   try {
     gl = /^gl\b/i.test((self.navigator && self.navigator.language) || '')
@@ -340,13 +590,17 @@ function respuestaSinCopia(navegacion) {
   }
   const t = gl
     ? {
-        titulo: 'SAGA aínda non está gardada neste móbil',
-        texto: 'Abre SAGA unha vez con cobertura e usa «Prepararse antes de saír» para poder xogar sen rede.',
+        titulo: servidorCaido ? 'SAGA non responde agora mesmo' : 'SAGA aínda non está gardada neste móbil',
+        texto: servidorCaido
+          ? 'Pode ser a cobertura ou o servidor. Vólvese tentar soa nuns segundos.'
+          : 'Abre SAGA unha vez con cobertura e usa «Prepararse antes de saír» para poder xogar sen rede.',
         boton: 'Tentar de novo',
       }
     : {
-        titulo: 'SAGA aún no está guardada en este móvil',
-        texto: 'Abre SAGA una vez con cobertura y usa «Prepararse antes de salir» para poder jugar sin red.',
+        titulo: servidorCaido ? 'SAGA no contesta ahora mismo' : 'SAGA aún no está guardada en este móvil',
+        texto: servidorCaido
+          ? 'Puede ser la cobertura o el servidor. Se vuelve a intentar sola en unos segundos.'
+          : 'Abre SAGA una vez con cobertura y usa «Prepararse antes de salir» para poder jugar sin red.',
         boton: 'Reintentar',
       }
   if (!navegacion) {
@@ -362,7 +616,8 @@ function respuestaSinCopia(navegacion) {
     'box-sizing:border-box;font:16px/1.45 system-ui,sans-serif;text-align:center}main{max-width:26em}' +
     'h1{font-size:1.25em;margin:0 0 .6em}button{font:inherit;min-height:44px;padding:0 1.4em;margin-top:1em}' +
     '</style></head><body><main><h1>' + t.titulo + '</h1><p>' + t.texto + '</p>' +
-    '<button type="button" onclick="location.reload()">' + t.boton + '</button></main></body></html>'
+    '<button type="button" onclick="location.reload()">' + t.boton + '</button></main>' +
+    '<script>setTimeout(function(){location.reload()},10000)</script></body></html>'
   return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } })
 }
 
@@ -428,7 +683,8 @@ async function navigationNetworkFirst(request) {
         (await buscarRapido(request)) ||
         (await buscarRapido(DEFAULT_SHELL_URL))
       if (guardada) return guardada
-      return response
+      // 29/11: sin copia, la página de error de Cloudflare era una página muerta: ahora la de reintentar sola.
+      return respuestaSinCopia(true, true)
     }
 
     // 25/10 (auditoría): el HTML sólo se guarda si sus paquetes de arranque ya están en la caché. Antes se guardaba
@@ -910,7 +1166,7 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/dem-tiles/') && url.searchParams.get('f') === 'webp') return
 
   if (url.pathname.startsWith('/dem-tiles/') && url.searchParams.has('v')) {
-    event.respondWith(versionadoPrimero(TILE_CACHE_NAME, request, esTeselaValida))
+    event.respondWith(versionadoPrimero(TILE_CACHE_NAME, request, esTeselaValida, undefined, 120))
     return
   }
 
@@ -918,7 +1174,7 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/map-tiles/') ||
     url.pathname.startsWith('/dem-tiles/')
   ) {
-    event.respondWith(customCacheFirst(TILE_CACHE_NAME, request, { esValida: esTeselaValida, tope: 8000 }))
+    event.respondWith(teselaPrimeroGuardada(request))
     return
   }
 

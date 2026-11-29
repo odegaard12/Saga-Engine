@@ -11,7 +11,7 @@ const final = e.cargar('src/player/offline/comprobacionFinal.ts')
 const nodos = Array.from({ length: 16 }, (_, i) => ({ id: i + 1, lat: 41.2 + 0.0019 * i, lon: -4.1 + 0.0024 * i + (i % 2 ? 0.0012 : 0) }))
 const plan = mapa.planificarTeselas(nodos)
 const sat = new Set(plan.urls.filter((u) => u.startsWith('/map-tiles/')))
-const zooms = [...new Set([...sat].map((u) => Number(u.split('/')[2])))]
+const zooms = [...new Set([...sat].map((u) => Number(u.split('/')[3])))]
 
 const tesela = (lat, lon, z) => {
   const n = 2 ** z
@@ -19,7 +19,7 @@ const tesela = (lat, lon, z) => {
   return [Math.floor(((lon + 180) / 360) * n), Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n)]
 }
 // Margen pedido por zoom (km a cada lado de la ruta).
-const MARGEN = { 13: 7, 14: 5, 15: 3, 16: 1.5, 17: 1, 18: 0.5 }
+const MARGEN = { 13: 7, 14: 5, 15: 3, 16: 1.5, 17: 1, 18: 0.5, 19: 0.1 }
 const fuera = {}
 for (const [zs, km] of Object.entries(MARGEN)) {
   const z = Number(zs)
@@ -35,7 +35,7 @@ for (const [zs, km] of Object.entries(MARGEN)) {
         const lat = a.lat + (b.lat - a.lat) * t + ((-de / l) * d) / 111320
         const lon = a.lon + (b.lon - a.lon) * t + ((dn / l) * d) / (111320 * Math.cos((a.lat * Math.PI) / 180))
         const [x, y] = tesela(lat, lon, z)
-        if (!sat.has(`/map-tiles/${z}/${x}/${y}.png`)) fuera[z] += 1
+        if (!sat.has(`/map-tiles/2x/${z}/${x}/${y}.png`)) fuera[z] += 1
       }
     }
   }

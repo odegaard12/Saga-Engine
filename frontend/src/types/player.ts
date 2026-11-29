@@ -254,6 +254,8 @@ export interface PublicConfig {
   player_pins_required?: boolean
   /** Fecha (ISO) desde la que se puede completar un nodo. Vacío = sin bloqueo. */
   mission_launch_at?: string
+  /** 27/11: «Listo para el día X» en la cortina de antes de la salida (apagado por defecto). */
+  aviso_listo_para_el_dia?: boolean
   /** Reloj del SERVIDOR, en ms — para la cuenta atrás no vale fiarse del móvil. */
   server_time_ms?: number
   /** Revisión de la misión (contrato 5). Mismo valor que en `/api/game/{user}`. */

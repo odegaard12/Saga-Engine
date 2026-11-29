@@ -20,6 +20,7 @@ import math
 import zlib
 from typing import Any
 
+from starlette.requests import ClientDisconnect
 from fastapi import HTTPException, Request
 
 from backend.app.security import peticiones as _peticiones
@@ -64,11 +65,17 @@ async def leer_cuerpo_acotado(request: Request, max_bytes: int) -> bytes:
 
     trozos: list[bytes] = []
     total = 0
-    async for trozo in request.stream():
-        total += len(trozo)
-        if total > max_bytes:
-            raise HTTPException(status_code=413, detail="request body too large")
-        trozos.append(trozo)
+    try:
+        async for trozo in request.stream():
+            total += len(trozo)
+            if total > max_bytes:
+                raise HTTPException(status_code=413, detail="request body too large")
+            trozos.append(trozo)
+    except ClientDisconnect:
+        # 25/11 (ensayo general): el móvil se queda sin cobertura a mitad de subir (o la app se cierra). No es un fallo
+        # del servidor: antes salía como «Exception in ASGI application» con su traza (16 en una ruta de 8 jugadores) y
+        # tapaba los errores de verdad del registro. El móvil reintenta desde su cola; nadie espera esta respuesta.
+        raise HTTPException(status_code=400, detail="client disconnected") from None
     return b"".join(trozos)
 
 

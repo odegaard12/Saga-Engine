@@ -54,7 +54,9 @@ def test_el_servidor_normaliza_y_acota(juego):
     if juego == "mastermind":
         assert cfg["code_length"] == 3
     if juego == "balanza":
-        assert cfg["balls"] == 27
+        # 27/11: nunca más bolas de las que separan sus pesadas (3^n): con 2 pesadas, 9; sin pesadas que acotar, 27.
+        assert cfg["balls"] == 3 ** cfg["weighings"] == 9
+        assert normalize_minigame_config("circuit_matrix", {"game_id": juego, "balls": 1000, "weighings": 3})["balls"] == 27
 
 
 def test_el_nivel_manda_y_el_cinco_es_el_mas_dificil():

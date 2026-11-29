@@ -312,7 +312,13 @@ export function estadoDeMarcha(
  * «reducir movimiento», nunca corre. Sin crear nada: el estado vive en la entrada del cuerpo.
  */
 export type Marcha = 'quieto' | 'andar' | 'correr'
-export type MarchaDelCuerpo = { marcha: Marcha; rapidaDesde: number }
+export type MarchaDelCuerpo = { marcha: Marcha; rapidaDesde: number; vistaEn?: number }
+/**
+ * 27/11: un hueco así entre dos llamadas (app en segundo plano, pantalla apagada, cuerpo fuera del tope) corta la carrera: lo
+ * de antes del hueco no cuenta como «sostenido». Sin esto, quien iba deprisa 3 s y volvía a la app 10 min después corría al
+ * instante, y quien corría seguía corriendo al volver andando a 2,1 m/s. Se dibuja cada 66-250 ms (`INTERVALO_DIBUJO_MAX_MS`).
+ */
+export const HUECO_QUE_CORTA_LA_CARRERA_MS = 1500
 export const CORRER_DESDE_MPS = 2.5
 export const DEJAR_DE_CORRER_MPS = 2
 export const CORRER_SOSTENIDO_MS = 6000
@@ -322,6 +328,11 @@ export const PASO_MAX_ANDANDO = 1.7
 export const PASO_CORRIENDO = 3.2
 
 export function elegirMarcha(s: MarchaDelCuerpo, v: number, ahora: number, reducido = false): Marcha {
+  if (typeof s.vistaEn === 'number' && ahora - s.vistaEn > HUECO_QUE_CORTA_LA_CARRERA_MS) {
+    s.rapidaDesde = Number.NaN
+    if (s.marcha === 'correr') s.marcha = 'andar'
+  }
+  s.vistaEn = ahora
   if (!(v > 0.05)) {
     s.rapidaDesde = Number.NaN
     s.marcha = 'quieto'
@@ -385,14 +396,53 @@ export function giroDelMotor(rumboGrados: number | null): number {
 export function velocidadDePaso(v: number, escalaVisual: number): number {
   if (!(v > 0.05)) return 0
   const k = Math.max(1, Number.isFinite(escalaVisual) ? escalaVisual : 1)
-  return Math.max(Math.min(v, VELOCIDAD_MIN_PASO), v / k ** 0.5)
+  // 27/11 (noche): y no más deprisa de lo que cubre el suelo con la zancada mínima (de cerca, el pie apoyado casi no patina).
+  return Math.max(Math.min(v, VELOCIDAD_MIN_PASO), Math.min(v / k ** 0.5, v / k / AMPLITUD_MINIMA))
 }
+/**
+ * 27/11 (animación más natural): el ciclo del paso no puede ir tan despacio como el suelo que pisa el muñeco dibujado (sería
+ * cámara lenta), así que los pies patinaban hacia delante. En vez de sólo acelerar el ciclo, también se ACORTA la zancada
+ * (se mezcla el andar con el reposo): la parte del paso que se ve es la que cubre el suelo de verdad, sin bajar de
+ * `AMPLITUD_MINIMA` (que siga leyéndose que anda). `u` = velocidad del suelo en el tamaño del muñeco (v / escala).
+ * 27/11 (noche, el organizador con las tiras: «con 0,35 y 0,5 apenas abren las piernas: arrastra los pies»): mezclar con el reposo
+ * cierra las piernas a la vista; ahora la zancada casi entera (0,8) y, para que el pie no patine más, el ciclo más lento
+ * (`VELOCIDAD_MIN_PASO` 0,45 y el suelo del motor 0,28): de lejos se lee que anda.
+ */
+export const AMPLITUD_MINIMA = 0.8
+export function amplitudDelPaso(v: number, escalaVisual: number, paso: number): number {
+  if (!(v > 0.05) || !(paso > 0.05)) return 1
+  const u = v / Math.max(1, Number.isFinite(escalaVisual) ? escalaVisual : 1)
+  return Math.min(1, Math.max(AMPLITUD_MINIMA, u / paso))
+}
+/** Cuánto patina el pie apoyado (m/s del muñeco) con un ciclo `paso`, zancada `amplitud` y suelo `u`. */
+export function patinajeDelPie(u: number, paso: number, amplitud: number): number {
+  return Math.abs(amplitud * paso - u)
+}
+
+/**
+ * 27/11: quieto, cambios de rumbo menores que esto (brújula o GPS con ruido) no giran el cuerpo: sin esto pivotaba solo,
+ * sin mover los pies, a cada lectura. Andando, sigue al rumbo sin margen.
+ */
+export const MARGEN_DE_GIRO_QUIETO = (12 * Math.PI) / 180
+export function rumboConMargen(nuevo: number, actual: number, andando: boolean): number {
+  if (andando || !Number.isFinite(actual)) return nuevo
+  const d = Math.atan2(Math.sin(nuevo - actual), Math.cos(nuevo - actual))
+  return Math.abs(d) < MARGEN_DE_GIRO_QUIETO ? actual : nuevo
+}
+
+/** 27/11: en qué punto del reposo empieza cada cuerpo (0-1, estable por jugador): sin esto respiraban todos a la vez. */
+export function desfaseDeReposo(clave: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < clave.length; i += 1) h = Math.imul(h ^ clave.charCodeAt(i), 0x01000193) >>> 0
+  return (h % 1000) / 1000
+}
+
 /**
  * Lo más lento que se anima el paso de quien anda. 5.48: con los muñecos más grandes, 0,9 hacía que los pies
  * fueran 3-7 veces más deprisa que el suelo; con 0,6 (y el motor decidiendo andar/quieto por la velocidad REAL,
- * no por la del paso) el paso es más pausado y patina la mitad.
+ * no por la del paso) el paso es más pausado y patina la mitad. 27/11 (noche): 0,45, con la zancada mínima de 0,8.
  */
-export const VELOCIDAD_MIN_PASO = 0.6
+export const VELOCIDAD_MIN_PASO = 0.45
 
 /** Añade una muestra (cada ≥100 ms) y tira las que ya no caben en la ventana. */
 export function anadirMuestra(

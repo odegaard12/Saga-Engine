@@ -192,6 +192,25 @@ def _normalize_casos_propios(value):
     return casos
 
 
+def project_interrogatorio_for_player(config, node_id):
+    """28/11: los casos del organizador sin el culpable en claro: su hash salado (`culpable_hash` + `culpable_salt`), con
+    la misma función que la Trampa y el Mosaico (`hash_word_trap_answer`). El móvil compara el hash del acusado, también
+    sin red. Son 2-5 sospechosos: se fuerza al instante, pero ya no se lee a ojo en el paquete guardado. El panel sigue
+    viendo `culpable` por su propia ruta."""
+    casos = config.get("casos_propios") if isinstance(config.get("casos_propios"), list) else []
+    if not casos:
+        return {}
+    proyectados = []
+    for indice, caso in enumerate(casos):
+        if not isinstance(caso, dict):
+            continue
+        sal = f"{_as_str(node_id)}:interrogatorio:{indice}"
+        limpio = {clave: valor for clave, valor in caso.items() if clave != "culpable"}
+        culpable = _clamp_int(caso.get("culpable"), 0, 0, 99)
+        proyectados.append({**limpio, "culpable_hash": hash_word_trap_answer(culpable, sal), "culpable_salt": sal})
+    return {"casos_propios": proyectados}
+
+
 def semilla_explicita(valor):
     """La semilla que fijó el organizador a propósito, o '' si es la de serie."""
     texto = _as_str(valor).strip()
@@ -225,6 +244,11 @@ def project_seeds_for_player(config, node_id, player_id):
 
     if juego == "rumbo_doble":  # Faros: dónde se esconden, distinto para cada jugador
         return {"seed": semilla_de_jugador(node_id, player_id, "faros")}
+
+    # 28/11 (tercera pasada): la Matriz y el Mosaico sacan cada intento de `<esta semilla>:<intento>` (antes
+    # Date.now/Math.random) para que el servidor rehaga el camino y el tablero (patrones_servidor.py).
+    if juego in ("logic_circuit", "place_mosaic"):
+        return {"seed": semilla_de_jugador(node_id, player_id, juego)}
 
     if juego == "tilt_maze" and _as_str(cfg.get("pattern_mode")).strip().lower() != "random_each_game":
         propia = semilla_explicita(cfg.get("maze_seed"))
@@ -374,12 +398,19 @@ def word_trap_server_rounds(config, node_id, player_id):
         question = questions[bank_index] if 0 <= bank_index < len(questions) else questions[0]
         options = question.get("options") if isinstance(question.get("options"), list) else []
         correct_index = _clamp_int(question.get("correct_index"), 0, 0, max(0, len(options) - 1))
+        # 27/11: las opciones, barajadas por jugador y ronda (deterministas: recargar o jugar sin red da lo mismo, y
+        # la evidencia se revalida con esta misma función). Iban en el orden del organizador: si la buena era siempre
+        # la A, era siempre la A, y «la del puente es la B» valía para todos.
+        orden = list(range(len(options)))
+        random.Random(f"{_word_trap_shuffle_seed(node_id, player_id)}:opciones:{round_index}").shuffle(orden)
+        if orden:
+            correct_index = orden.index(correct_index)
         rondas.append(
             {
                 "round_index": round_index,
                 "bank_index": bank_index,
                 "question": _as_str(question.get("question")).strip(),
-                "options": [_as_str(opt).strip() for opt in options],
+                "options": [_as_str(options[i]).strip() for i in orden],
                 "correct_index": correct_index,
                 "salt": _word_trap_salt(node_id, bank_index, round_index),
                 "explanation": _as_str(question.get("explanation")).strip(),
@@ -1219,7 +1250,7 @@ def _normalize_minigame_config_raw(minigame_type, raw_cfg):
         # de una semilla por nodo+jugador (project_seeds_for_player): mismo tamaño de problema para todos, distinto
         # caso para cada uno, y nada que pasar ni memorizar. Un fallo suma `penalty_s` y trae otro caso; nunca bloquea.
         if game_id in JUEGOS_DE_LOGICA:
-            return {
+            logica = {
                 "objective": JUEGOS_DE_LOGICA[game_id],
                 "game_id": game_id,
                 "completion_method": "puzzle",
@@ -1230,6 +1261,13 @@ def _normalize_minigame_config_raw(minigame_type, raw_cfg):
                 "penalty_s": _clamp_int(raw.get("penalty_s"), 30, 10, 120),
                 **({"casos_propios": _normalize_casos_propios(raw.get("casos_propios"))} if game_id == "interrogatorio" else {}),
             }
+            # 27/11: combinaciones sin salida. Mastermind sin repetir y con más posiciones que símbolos no se gana nunca;
+            # la balanza con más bolas de las que separan sus pesadas (3^n) obliga a adivinar.
+            if game_id == "mastermind" and not logica["repeats"]:
+                logica["symbols"] = max(logica["symbols"], logica["code_length"])
+            if game_id == "balanza":
+                logica["balls"] = min(logica["balls"], 3 ** logica["weighings"])
+            return logica
 
         if game_id == "sequence_code":
             # Simón Dice. La config anterior describía un puzle de ORDENAR

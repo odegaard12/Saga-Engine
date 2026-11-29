@@ -424,10 +424,11 @@ body.saga-ahorro .saga-nodo-sale {
 }
 .saga-yo-pulso > span {
   position: absolute;
-  inset: -4px;
+  /* 28/11 (organizador: «queda raro el aro»): más fino y pegado al retrato; latía hasta tapar las monedas de al lado. */
+  inset: -3px;
   box-sizing: border-box;
   border-radius: 50%;
-  border: 4px solid currentColor;
+  border: 2.5px solid currentColor;
   /* 14/11: a escalones (12 por mitad del ciclo, ~18 fps): el aro sigue latiendo, pero el navegador no compone el mapa a 60 fps
      con el mapa quieto (361 → ~110 fotogramas de composición cada 6 s, medido). */
   animation: saga-yo-pulso 1.3s steps(12, end) infinite;
@@ -440,7 +441,7 @@ body.saga-ahorro .saga-nodo-sale {
   }
   50% {
     opacity: 0.12;
-    transform: scale(1.24);
+    transform: scale(1.12);
   }
 }
 @media (prefers-reduced-motion: reduce) {

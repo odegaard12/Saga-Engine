@@ -1,7 +1,7 @@
 """El cronómetro y el progreso del jugador.
 
-Movido de main.py para seguir bajando sus símbolos de superficie (ver
-docs/plan-de-mejora.md, «Deuda que no corre prisa»: main.py exponía 77
+Movido de main.py para seguir bajando sus símbolos de superficie (deuda técnica
+sin prisa: main.py exponía 77
 símbolos a los routers y se estaba bajando de uno en uno para romper el
 import circular). Cada función lleva ahora la ruta del fichero como primer
 argumento en vez de leer una constante de módulo -así no hace falta

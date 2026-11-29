@@ -1,15 +1,10 @@
-"""SQLite storage foundation for SAGA Engine.
+"""Almacenamiento SQLite de SAGA Engine: el que se usa en producción.
 
-This module is not the active production storage backend yet.
-
-It creates the first SQLite schema and helper functions for the data that will
-eventually replace high-churn JSON files:
-
-- event log
-- player game state
-- live positions
-
-The current runtime can continue using JSON while this foundation is tested.
+`SAGA_STORAGE_BACKEND=sqlite` es el valor por defecto. La base (`<datos>/saga.sqlite3`
+o `SAGA_SQLITE_DB`, en modo WAL) guarda el registro de eventos, el estado de cada
+jugador, las posiciones en directo, los cronómetros, los nodos superados, la misión
+y los documentos de configuración. El modo JSON queda sólo como formato heredado
+(ver docs/almacenamiento.md).
 """
 
 from __future__ import annotations

@@ -100,7 +100,7 @@ export function aplicarConmutadores(
       if (fuente.type !== 'raster' || !fuente.tiles) continue
       sources[id] = {
         ...fuente,
-        tiles: fuente.tiles.map((u) => u.replace('/map-tiles/', '/map-tiles/esri/')),
+        tiles: fuente.tiles.map((u) => u.replace(/\/map-tiles\/(2x\/)?/, '/map-tiles/esri/')),
         attribution: 'Imágenes &copy; Esri',
       }
     }

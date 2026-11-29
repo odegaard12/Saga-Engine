@@ -2,8 +2,7 @@
 
 `GET /api/admin/react-overview` necesita, por cada nodo y cada jugador, una
 ficha ligera y ya normalizada -no el documento entero de la misión-. Movido
-de main.py para seguir bajando sus símbolos de superficie (ver
-docs/plan-de-mejora.md, «Deuda que no corre prisa»).
+de main.py para seguir bajando sus símbolos de superficie (deuda técnica sin prisa).
 
 Puro por diseño: no lee ni escribe nada, sólo aplana lo que ya le pasan.
 """

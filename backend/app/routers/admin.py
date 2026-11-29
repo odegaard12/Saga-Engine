@@ -827,11 +827,17 @@ async def admin_mission_status(request: Request):
 
     if data.get("v") == 2:
         e, q = data.get("e"), data.get("q")
-        return await run_in_threadpool(
+        respuesta = await run_in_threadpool(
             _estado_compacto, main, e if isinstance(e, str) else None, q if isinstance(q, str) else None
         )
-    etag = data.get("etag")
-    return await run_in_threadpool(_estado_con_huella, main, etag if isinstance(etag, str) else None)
+    else:
+        etag = data.get("etag")
+        respuesta = await run_in_threadpool(_estado_con_huella, main, etag if isinstance(etag, str) else None)
+    # 26/11: quién contesta (cambia en cada arranque). Si cambia, el panel reenvía sus últimas acciones con su `op_id`:
+    # tras un cambio de servidor, la copia puede no tener lo último que se hizo.
+    if isinstance(respuesta, dict):
+        respuesta = {**respuesta, "servidor": _cambios_del_jugador.EPOCA}
+    return respuesta
 
 
 def _sospechas_de_trampa(main):
@@ -1329,6 +1335,13 @@ async def admin_profile_action(request: Request):
         nodo_esperado = _entradas.texto_seguro(data.get("nodo_id"), 64).strip()
     tiempo = (modo_de_tiempo, tiempo_ms)
     motivo = _entradas.texto_seguro(data.get("motivo"), 120).strip()
+    # 26/11: un REENVÍO del panel tras un cambio de servidor trae el nodo en que estaba el jugador al pulsar. Si ya va
+    # por otro (lo superó él o ya se aplicó), no se toca nada: el panel lo olvida sin ruido.
+    nivel_antes = None
+    if data.get("reenvio") is True and action in ("level_next", "level_prev", "mark_finished"):
+        nivel_antes = _entradas.entero_seguro(data.get("nivel_antes"), -1, minimo=-1, maximo=10_000)
+        if nivel_antes < 0:
+            nivel_antes = None
 
     # 14/11: con `op_id` (lo genera el panel UNA vez por pulsación) un reintento tras una respuesta perdida devuelve
     # lo que ya se hizo en vez de repetirlo («+1 nodo» no sube dos).
@@ -1336,7 +1349,7 @@ async def admin_profile_action(request: Request):
     try:
         resultado = await run_in_threadpool(
             _bajo_el_candado_del_jugador, main, profile_id, _aplicar_una_vez, main, profile_id, action, cantidad_pedida, op_id, tiempo,
-            nodo_esperado,
+            nodo_esperado, nivel_antes,
         )
     except _operaciones.OperacionReutilizada:
         return _error(409, "op_id reused", "Esa operación ya se había enviado con otros datos. Comprueba el estado del jugador antes de repetirla.")
@@ -1432,13 +1445,22 @@ def _clave_de_operacion(action, tiempo):
     return action
 
 
-def _aplicar_una_vez(main, profile_id, action, cantidad_pedida, op_id, tiempo=None, nodo_esperado=""):
-    """`_aplicar_accion_de_perfil` una sola vez por `op_id`; el resto de veces, el resultado anotado."""
+def _aplicar_una_vez(main, profile_id, action, cantidad_pedida, op_id, tiempo=None, nodo_esperado="", nivel_antes=None):
+    """`_aplicar_accion_de_perfil` una sola vez por `op_id`; el resto de veces, el resultado anotado.
+
+    `nivel_antes` (sólo en un reenvío tras un cambio de servidor): si el jugador ya no está en ese nodo, `_AvanceRechazado`
+    sin tocar nada. Se mira DESPUÉS de buscar el `op_id`: donde ya se aplicó, el reenvío contesta «repetida»."""
     clave = _clave_de_operacion(action, tiempo)
     previa = _operaciones.buscar(main.ADMIN_OPS_DB, op_id, profile_id, clave) if op_id else None
     if previa is not None:
         resultado = {**previa, "repetida": True}
     else:
+        if nivel_antes is not None:
+            ahora = main.get_player_progress_level(profile_id, 0)
+            if ahora != nivel_antes:
+                raise _AvanceRechazado(
+                    409, "stale", f"El jugador ya no está en ese nodo (ahora va por el {ahora + 1}): no se ha tocado nada."
+                )
         resultado = _aplicar_accion_de_perfil(main, profile_id, action, cantidad_pedida, tiempo, nodo_esperado)
         if op_id:
             _operaciones.anotar(main.ADMIN_OPS_DB, op_id, profile_id, clave, resultado)
@@ -3059,7 +3081,7 @@ async def mapa_precalentar(request: Request):
     El panel pide los MISMOS lotes GET que un móvil sin nada guardado (`urlsDeLotesDelPlan` en mapTileCache.ts), por
     el dominio público, de 2 en 2. Aquí sólo: la hora (fuera de 17:30-18:35), el disco libre, lo que ocupa dem_webp, la
     versión del mapa 3D y los nodos con la geometría que ve un jugador en el nivel 0 (un «mapa mudo» sin completar
-    sale con su círculo y sin trazado, como en /api/game). Nada de cron ni de procesos: lo lanza el dueño.
+    sale con su círculo y sin trazado, como en /api/game). Nada de cron ni de procesos: lo lanza el organizador.
     """
     import shutil
     from pathlib import Path

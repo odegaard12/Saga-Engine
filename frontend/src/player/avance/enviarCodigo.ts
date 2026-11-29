@@ -18,6 +18,7 @@ import {
   conTotalSumado,
   culparDelFallo,
   objetoDelNodo,
+  objetoDePegatina,
   premioDelNodo,
   rechazoDelServidor,
   rechazoLocal,
@@ -77,6 +78,8 @@ export interface CodigoEnviado {
   penaltyMs?: number
   /** Escrito a mano en una casilla de respaldo. */
   aMano?: boolean
+  /** 29/11: la victoria sale al ganar y la hoja sigue con el resultado del juego hasta «Continuar». */
+  mantenerHoja?: boolean
 }
 
 /** Cuánto se espera a que el envío anterior suelte el candado. */
@@ -95,6 +98,24 @@ const AVISO_DE_PREMIO_MS = 1800
  * el avance y los dos llevan la misma clave, así que cuenta una vez.
  */
 function entregarPremio(entorno: EntornoDeAvance, stage: PlayerStage | null): void {
+  const pegatina = objetoDePegatina(stage)
+  if (pegatina && stage) {
+    try {
+      entregarUnaVez({
+        user: entorno.payload.user,
+        item_id: pegatina.itemId,
+        label: pegatina.label,
+        quantity: pegatina.quantity,
+        source: 'qr',
+        physical_id: pegatina.itemId,
+        node_id: String(stage.id ?? ''),
+        grant_id: pegatina.grantId,
+        metadata: { node_id: String(stage.id ?? ''), node_title: stage.title || '', qr_entry: true },
+      })
+    } catch {
+      /* sin almacenamiento: queda el «+1 nodo» del organizador */
+    }
+  }
   const premio = premioDelNodo(stage)
   if (!premio || !stage) return
 
@@ -129,7 +150,7 @@ function anotarRechazo(motivo: string, nodo?: string): void {
 
 export async function enviarCodigo(
   entorno: EntornoDeAvance,
-  { code, timeSpentMs, penaltyMs, aMano }: CodigoEnviado
+  { code, timeSpentMs, penaltyMs, aMano, mantenerHoja }: CodigoEnviado
 ): Promise<boolean> {
   const { payload, currentStage, candado } = entorno
   const nodoDeLaCaja = currentStage?.id != null ? String(currentStage.id) : undefined
@@ -330,7 +351,7 @@ export async function enviarCodigo(
     // Nodo superado: su reloj ya no hace falta y no debe arrastrarse.
     cerrarNodo(payload.user, entorno.claveDelNodo)
     olvidarEvidencia(currentStage?.id ?? '')
-    entorno.cerrarHoja()
+    if (!mantenerHoja) entorno.cerrarHoja()
     entregarPremio(entorno, currentStage)
 
     /**
@@ -405,7 +426,7 @@ export async function enviarCodigo(
         // Superado sin conexión: el reloj de este nodo también se cierra.
         cerrarNodo(payload.user, entorno.claveDelNodo)
         olvidarEvidencia(currentStage?.id ?? '')
-        entorno.cerrarHoja()
+        if (!mantenerHoja) entorno.cerrarHoja()
         entregarPremio(entorno, currentStage)
 
         const payloadLocal = conTotalSumado(

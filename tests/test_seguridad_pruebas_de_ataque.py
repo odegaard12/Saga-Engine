@@ -134,7 +134,7 @@ def test_un_lote_con_una_tesela_que_no_lo_es_no_se_marca_completo(monkeypatch, t
 
 
 def test_h3_con_proximidad_el_ok_pelado_no_vale_y_el_rescate_si_pero_marcado(monkeypatch):
-    """H3 revisado el 24/11 tarde (decisión del dueño): con «exigir proximidad», `{code: OK}` sin posición ni marca de
+    """H3 revisado el 24/11 tarde (decisión del organizador): con «exigir proximidad», `{code: OK}` sin posición ni marca de
     rescate se rechaza; el rescate de Herramientas (GPS rendido) pasa y queda la sospecha para el organizador."""
     import time
 

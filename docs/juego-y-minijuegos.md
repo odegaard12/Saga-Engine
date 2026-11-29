@@ -1,0 +1,150 @@
+# El juego y los minijuegos
+
+Una misión es una lista ordenada de **nodos** sobre el mapa. Cada nodo tiene coordenadas, un radio, textos (historia,
+pista, mensaje al superarlo) y un **juego** que dice cómo se supera. El jugador los hace en orden: al entrar en el
+radio del siguiente se abre su reto.
+
+## Familias y juegos
+
+Hay dos niveles:
+
+- **Familia técnica**: el motor que sabe ejecutar el móvil (`signal_hunt`, `bearing_hunt`, `circuit_matrix`,
+  `motion_challenge`, `audio_challenge`, `word_trap`). El código de cada una está en
+  `frontend/src/player/minigames/families/`.
+- **Juego**: un preajuste de una familia con su propia configuración, que es lo que elige el organizador en el panel.
+  Lo identifica `config.game_id`.
+
+El panel agrupa los juegos en seis **familias de presentación** (Llegar y escanear, Puzles, Movimiento, Orientación,
+Sonido y Desafío), que no cambian nada del motor.
+
+Todo esto (títulos, familias, configuración por defecto, claves, estado) vive en un solo sitio,
+[`shared/game_registry.json`](../shared/game_registry.json), que leen el servidor y el panel. Para añadir un juego ver
+[como-anadir-un-minijuego.md](como-anadir-un-minijuego.md).
+
+| Juego (`game_id`) | Familia | Qué pide | Sensores |
+|---|---|---|---|
+| Punto de control (`simple_checkpoint`) | `signal_hunt` | Llegar al sitio | GPS |
+| Mapa mudo (`mapa_mudo`) | `signal_hunt` | Encontrar el punto con una pista y un círculo difuso | GPS |
+| Cuenta las señales (`cuenta_senales`) | `signal_hunt` | Contar algo real del lugar y teclear el número | GPS |
+| Pegatina QR (`qr_collectible`), QR · llave (`qr_key_gate`), QR · pista (`clue_card`), QR · extra (`bonus_cache`) | `signal_hunt` | Escanear una pegatina física | Cámara |
+| Relevo de equipo (`team_relay`) | `signal_hunt` | Varios jugadores a la vez | GPS |
+| Matriz de circuitos (`logic_circuit`) | `circuit_matrix` | Reparar una ruta de energía memorizando el patrón | — |
+| Eco rítmico (`sequence_code`) | `circuit_matrix` | Repetir una secuencia de golpes con su ritmo | — |
+| Mosaico del lugar (`place_mosaic`) | `circuit_matrix` | Recomponer una foto del sitio y responder qué se ve | — |
+| Interrogatorio (`interrogatorio`) | `circuit_matrix` | Deducir qué sospechoso dice la verdad | — |
+| Mastermind (`mastermind`) | `circuit_matrix` | Descifrar un código de símbolos con pistas | — |
+| Balanza (`balanza`) | `circuit_matrix` | Encontrar la bola que pesa más con pocas pesadas | — |
+| Laberinto de equilibrio (`tilt_maze`) | `circuit_matrix` | Guiar una bola inclinando el móvil | Acelerómetro |
+| Chispas (`spark_radar`) | `circuit_matrix` | Reflejos: tocar las señales buenas y esquivar las malas | — |
+| Dinamo (`shake_charge`) | `motion_challenge` | Agitar el móvil en pulsos para cargar una antena | Acelerómetro |
+| Pulso de hierro (`pulso_hierro`) | `motion_challenge` | Mantener el móvil quieto mientras se repite una secuencia | Acelerómetro |
+| Caza de rumbo (`bearing_hunt`) | `bearing_hunt` | Apuntar con la brújula a un rumbo y mantenerlo | Brújula |
+| Faros (`rumbo_doble`) | `bearing_hunt` | Apuntar, uno tras otro, a 2-3 cosas visibles desde el nodo | Brújula |
+| Desafío de audio (`audio_challenge`) | `audio_challenge` | Soplar o hacer ruido para cargar una barra | Micrófono |
+| Trampa de palabras (`trampa_palabras`) | `word_trap` | Rondas contrarreloj con opciones casi idénticas | — |
+
+`team_relay` y `spark_radar` están marcados `runtime_partial` en el registro: se pueden editar en un nodo que ya los
+use, pero el selector de nodo nuevo sólo los ofrece con «Mostrar experimentales».
+
+Algunos tipos antiguos se siguen aceptando como alias (`type_aliases` del registro): por ejemplo un nodo guardado con
+`interaction_type: "checkpoint"` se sirve como `signal_hunt` con `game_id: "simple_checkpoint"`.
+
+### Reglas comunes a todos los juegos
+
+- **Topes en el panel**: cada juego limita sus parámetros para no guardar una configuración injugable.
+- **Modo táctil**: los juegos que usan un sensor ofrecen una alternativa táctil, con penalización de tiempo, si el
+  sensor falta o se deniega.
+- **Código de respaldo**: todo nodo acepta un código de emergencia (con penalización) para que nadie se quede
+  bloqueado si falla el GPS, la cámara o un sensor.
+- **Un fallo cuesta tiempo, nunca bloquea.**
+- **Contenido por jugador**: algunos juegos (Cuenta las señales, Balanza, Mastermind…) dan a cada jugador una variante
+  distinta con la misma dificultad, para que no se copien.
+
+### Niveles
+
+Cada nodo puede llevar `nivel` (1 a 5) en su configuración. La tabla de parámetros por juego y nivel está en
+`backend/app/runtime/niveles_minijuegos.json` (el panel la lee de `niveles.generado.ts`, que se genera con
+`node frontend/scripts/generar-niveles.mjs`; un test comprueba que están sincronizados).
+
+- Sin `nivel` la configuración se usa tal cual. El nivel 2 equivale a los valores por defecto.
+- Con `nivel`, el nivel manda sobre los parámetros de la tabla, salvo que el organizador haya retocado números a mano
+  (`nivel_a_mano: true`).
+- Todos los jugadores de un nodo juegan con el mismo nivel: la clasificación premia el tiempo, así que no hay
+  dificultad adaptativa.
+
+## Mochila, objetos y recetas
+
+- Los **objetos** se definen en el panel (Objetos). Se ganan en un nodo o escaneando una pegatina QR del catálogo de la
+  misión; un QR que no sea de la misión no se acepta.
+- Las pegatinas QR pueden guardar un objeto, una **llave** (requisito de otro nodo), una **pista** consultable o un
+  **extra** opcional. Se leen y validan en el móvil contra la misión descargada, sin servidor.
+- Un nodo puede **exigir objetos** para abrirse (`requirements.items`, con `consume` si se gastan al usarlos).
+- La **mesa de trabajo** combina objetos según recetas; ocurre entera en el móvil.
+- En el servidor la mochila no se guarda como lista: se reconstruye a partir de los eventos (recogido, gastado) y de
+  la copia que sube el móvil (`backend/app/runtime/mochila.py`).
+- Las tarjetas QR imprimibles salen del panel (Tarjetas QR).
+
+## Tiempos y clasificación
+
+El tiempo que cuenta es el de **dentro de cada nodo**, no el camino entre ellos. Lo fija el servidor
+(`backend/app/runtime/tiempos_de_nodo.py`):
+
+- el tiempo de un nodo es el mayor entre lo que declara el móvil y lo que el servidor vio pasar entre `node_opened` y
+  el avance aceptado (este último acotado);
+- el total es la suma de los nodos más las penalizaciones, con unos mínimos que el servidor suma siempre (código de
+  respaldo, 2 min; modo alternativo, 1 min).
+
+El panel enseña la clasificación y el desglose por nodo, y deja **devolver tiempo** a un jugador cuando el fallo fue
+de la app o del servidor (ver [panel-de-administracion.md](panel-de-administracion.md#registro-de-partida-e-incidencias)).
+
+## Horario de la misión
+
+`mission_launch_at` (Ajustes → fecha de salida) deja descargar la misión y conceder permisos con antelación, pero no
+completar nodos hasta esa hora. Se compara con la hora del servidor, tanto en `/api/advance` como en la cola offline
+(`backend/app/runtime/mission_schedule.py`). El registro de partida sólo escribe con la misión programada y activa.
+
+## Qué comprueba el servidor
+
+El móvil valida en local (sin cobertura es lo único que hay) y, al completar, manda la **evidencia**: respuestas,
+rondas con su tiempo, muestras de GPS, texto del QR leído. El servidor la revisa contra la configuración real del nodo
+(`evidencia.py`), en el momento si hay red o al sincronizar si no. Además comprueba siempre el orden de los nodos, el
+código del nodo y el horario.
+
+La **proximidad** (`proximidad.py`) se calcula con las muestras de GPS de la evidencia (y, en línea, con la última
+posición del latido). Por defecto sólo se anota «lejos del nodo»; con «Exigir estar cerca»
+(`require_server_proximity`) el servidor rechaza el avance cuando hay al menos una muestra fiable (≤ 100 m de
+precisión) y todas quedan fuera. El modo prueba y el rescate sin GPS no se bloquean nunca.
+
+## Antitrampas
+
+`backend/app/runtime/anti_cheat.py` **anota, no bloquea**: un GPS ruidoso o un jugador que sincroniza todo de golpe al
+final no puede salir penalizado por algo que no hizo. Lo que anota:
+
+- velocidad imposible entre nodos (con margen por la precisión del GPS);
+- retos superados más rápido que el suelo físico del juego (`hard_floor` en el registro) o que lo habitual;
+- tiempo declarado que no cuadra con el observado;
+- fechas en el futuro (hora del móvil cambiada a mano);
+- salir de la app en mitad de un reto;
+- evidencia que no cuadra con la configuración del nodo.
+
+Las sospechas se revisan en el panel y decide el organizador.
+
+## Equipos y presencia
+
+- Los jugadores se agrupan en **equipos** desde el panel (Jugadores y equipos).
+- Con red, el latido de cada móvil alimenta la presencia del grupo (`/api/team/{user}`) y el mapa enseña a los demás.
+- Sin red, el móvil guarda la última presencia conocida y la marca como antigua (`stale`) o sin conexión, en vez de
+  dejar el mapa en blanco. No hay comunicación directa entre móviles.
+- El **Relevo de equipo** (`team_relay`) es el único juego que pide varios jugadores a la vez; está en estado parcial.
+
+## Personajes y tienda
+
+Cada jugador elige personaje 3D, ropa, objetos y gestos. Parte del vestuario se gana jugando (desbloqueables) y parte
+se compra con **estrellas**. El servidor concede a partir de lo que él mismo aceptó (avances, fotos, metros andados con
+GPS real) y lo guarda por jugador sin duplicados (`backend/app/runtime/desbloqueos.py`). Está apagado por defecto y se
+gestiona en el panel (Personajes y tienda).
+
+## Fotos de campo
+
+El jugador hace fotos geolocalizadas que el grupo ve en el mapa. Se guardan sin metadatos y caducan; cada jugador puede
+borrar las suyas y el panel puede purgarlas. Ver [privacidad.md](privacidad.md).

@@ -63,7 +63,12 @@ _TTL_DEL_AREA_S = 30.0
 
 def margen_km(zoom: int) -> float:
     if zoom in MARGEN_KM_POR_ZOOM:
-        return MARGEN_KM_POR_ZOOM[zoom]
+        # 24/11 (ensayo general): más una tesela. El móvil pide un cuadrado de teselas ENTERAS alrededor del centro
+        # (`cuadrado` en mapTileCache.ts / plan_teselas.py: radio redondeado hacia arriba), así que en zoom bajo la
+        # vecina queda casi una tesela más allá del radio. Sin esto, con la ruta cerca del borde de una tesela (40,5 N
+        # cae junto al de 41 N en zoom 3), esas 8 salían vacías, la carga nunca llegaba a «completa» y TODOS los
+        # móviles veían «No se ha podido completar · Faltan trozos del mapa (8)» con la red perfecta.
+        return MARGEN_KM_POR_ZOOM[zoom] + 40075.016686 / 2**zoom
     if zoom < 3:
         return 20000.0
     return MARGEN_KM_ZOOM_MEDIO if zoom <= 15 else MARGEN_KM_ZOOM_ALTO
@@ -177,13 +182,31 @@ URL_PNOA = (
     "&layer=OI.OrthoimageCoverage&style=default&format=image/jpeg"
     "&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}"
 )
-URL_ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
-#: 5.54: apagada, Esri en todo el mapa como en 5.51.1. Medido en WebKit (r20, perfil de
-#: iPhone): a z18-z19, donde se juega, la PNOA de la zona de pruebas sale más blanda y
-#: lavada que Esri (varianza del laplaciano 45/41 contra 66/53) y el dueño la veía
-#: «borrosa, otro mapa» en el iPhone. Ponerla a True vuelve a la PNOA de 5.52 (y hay
-#: que cambiar el nombre de la caché de teselas del móvil para que la baje).
-PNOA_EN_EL_MAPA = False
+#: `blankTile=false`: donde Esri no tiene foto a ese zoom contesta 404 y no la tesela gris
+#: «Map data not yet available» (2,5 KB con un 200, que se guardaba como una tesela más).
+#: Con el 404, MapLibre pinta la del zoom de abajo.
+URL_ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false"
+#: 27/11 (nitidez al acercar): el zoom más alto que se pide. Medido en cuatro sitios de Galicia: hasta z19
+#: Esri da un mosaico de satélite blando (varianza del laplaciano a la misma escala: 180-420 en monte y
+#: campo, 1400-1600 en ciudad) y en z20 cambia a una ortofoto aérea nítida (6500-9200 en monte, 4500 en
+#: ciudad). z21 ya no existe (404). El móvil pide z20 a partir del zoom 18,5 del mapa.
+ZOOM_MAXIMO_SATELITE = 20
+#: Este zoom de Esri se sirve hecho con sus cuatro hijas de z20 (ver `componer_de_hijas`): la z19 propia de
+#: Esri es el mismo mosaico blando, y es la que se ve del zoom 17,5 al 18,5, al acercarse un poco.
+ZOOM_COMPUESTO = 19
+#: JPEG de lo que se monta aquí (la compuesta y las teselas dobles): 88, sin bloques visibles al ampliar.
+CALIDAD_COMPUESTA = 88
+#: 28/11: las teselas DOBLES del móvil (`/map-tiles/2x/z/x/y`, 512 px con las cuatro hijas de z+1 sin reducir):
+#: dos píxeles de foto por píxel de pantalla en vez de uno (el iPhone tiene tres). Hasta z19 (sus hijas, z20).
+ZOOM_MAXIMO_2X = 19
+#: 28/11: PNOA otra vez, de z11 a z19. Medido a la misma escala en tres sitios de Galicia (varianza del laplaciano):
+#: la PNOA z18 da 2180-2570 y la de Esri 160-2010 (en monte y campo, diez veces menos); y la PNOA es UN vuelo en
+#: todos los zooms, así que al inclinar el mapa no hay costura de color entre la banda cercana y la lejana (con Esri
+#: hasta z19 y la aérea de z20 cerca, sí). En 5.54 se apagó por «borrosa»: entonces el mapa estiraba z18 hasta el zoom
+#: 19,5 y el relieve era el MDT05; ahora no. z20 sigue siendo de Esri (ver `origen_satelite`).
+PNOA_EN_EL_MAPA = True
+#: Lo que pesa la tesela «sin datos» de la PNOA en mar abierto (un color liso, 912 B): menos que esto, se usa Esri.
+PNOA_VACIA_BYTES = 1500
 #: Por debajo de este zoom, Esri: la PNOA generalizada de zoom bajo deja en negro
 #: todo lo que no es España (el mar abierto, Portugal, Francia).
 ZOOM_MINIMO_PNOA = 11
@@ -192,8 +215,11 @@ _ESPANA = ((35.8, 43.9, -9.5, 4.4), (27.5, 29.5, -18.3, -13.3))
 
 
 def origen_satelite(z: int, x: int, y: int) -> str:
-    """'pnoa' dentro de España a partir de z11 (si `PNOA_EN_EL_MAPA`); 'esri' si no, a zoom bajo o fuera."""
-    if not PNOA_EN_EL_MAPA or z < ZOOM_MINIMO_PNOA:
+    """'pnoa' dentro de España de z11 a z19 (si `PNOA_EN_EL_MAPA`); 'esri' si no, a zoom bajo, fuera o en z20.
+
+    z20 es la ortofoto de Esri (más nítida que la PNOA, que en z20 sólo amplía su z19) y sólo la usa el mapa plano.
+    """
+    if not PNOA_EN_EL_MAPA or z < ZOOM_MINIMO_PNOA or z >= ZOOM_MAXIMO_SATELITE:
         return "esri"
     t_lat_min, t_lat_max, t_lon_min, t_lon_max = limites_de_tesela(z, x, y)
     for lat_min, lat_max, lon_min, lon_max in _ESPANA:
@@ -202,12 +228,57 @@ def origen_satelite(z: int, x: int, y: int) -> str:
     return "esri"
 
 
+def pnoa_sin_datos(datos: bytes) -> bool:
+    """¿Es la tesela «sin datos» de la PNOA (mar abierto): pequeña y de un solo color?"""
+    if len(datos) >= PNOA_VACIA_BYTES:
+        return False
+    try:
+        import io
+
+        from PIL import Image
+
+        with Image.open(io.BytesIO(datos)) as imagen:
+            return all(alto - bajo < 8 for bajo, alto in imagen.convert("RGB").getextrema())
+    except Exception:
+        return False
+
+
 def url_satelite(origen: str, z: int, x: int, y: int) -> str:
     return (URL_PNOA if origen == "pnoa" else URL_ESRI).format(z=z, x=x, y=y)
 
 
+def componer_de_hijas(hijas: list[bytes], lado: int = 256) -> bytes | None:
+    """Las cuatro teselas hijas (arriba izquierda, arriba derecha, abajo izquierda, abajo derecha) en UNA, JPEG.
+
+    Juntas miden 512 px: con `lado=512` van tal cual (la tesela doble); con 256 se reducen con Lanczos (la tesela de
+    un zoom con el detalle del siguiente, al mismo tamaño). None si alguna no es una imagen.
+    """
+    if len(hijas) != 4:
+        return None
+    try:
+        import io
+
+        from PIL import Image
+
+        lienzo = Image.new("RGB", (512, 512))
+        for indice, datos in enumerate(hijas):
+            with Image.open(io.BytesIO(datos)) as imagen:
+                lienzo.paste(imagen.convert("RGB").resize((256, 256)), ((indice % 2) * 256, (indice // 2) * 256))
+        salida = io.BytesIO()
+        if lado != 512:
+            lienzo = lienzo.resize((lado, lado), Image.LANCZOS)
+        lienzo.save(salida, format="JPEG", quality=CALIDAD_COMPUESTA, optimize=True)
+        return salida.getvalue()
+    except Exception:  # una hija rota o Pillow sin JPEG: se sirve la tesela de Esri de este zoom
+        return None
+
+
 def carpeta_satelite(origen: str) -> str:
-    """Cada origen en su carpeta: una tesela de Esri no se sirve nunca como PNOA."""
+    """Cada origen en su carpeta: una tesela de Esri no se sirve nunca como PNOA (ni como compuesta)."""
+    if origen == "compuesta":
+        return "tile_cache_compuesta"
+    if origen == "2x":
+        return "tile_cache_2x"
     return "tile_cache_pnoa" if origen == "pnoa" else "tile_cache"
 
 
@@ -284,7 +355,7 @@ def leer_de_cache(ruta_binario: Path, ruta_tipo: Path, tipo_defecto: str):
         return None
 
 
-#: 5.55: apagado, relieve Terrarium como en 5.51.1. Con el MDT05 del IGN (5.52-5.54) el dueño
+#: 5.55: apagado, relieve Terrarium como en 5.51.1. Con el MDT05 del IGN (5.52-5.54) el organizador
 #: veía en su iPhone el fondo del mapa borroso aunque el jugador saliera bien; con 5.51.1
 #: (Terrarium, sin casas) se veía nítido. Ponerlo a True vuelve a servir `data/dem_ign`.
 RELIEVE_IGN_EN_EL_MAPA = False

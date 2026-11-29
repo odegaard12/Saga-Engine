@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""24/11 (dueño): la entrada al panel se ve SIEMPRE: «Admin» en el login y en la bienvenida, «Panel admin» en
+"""24/11 (organizador): la entrada al panel se ve SIEMPRE: «Admin» en el login y en la bienvenida, «Panel admin» en
 Herramientas. Todas van a `/admin-react` (no a `/admin`, que manda Clear-Site-Data) y el panel pide su contraseña."""
 from pathlib import Path
 

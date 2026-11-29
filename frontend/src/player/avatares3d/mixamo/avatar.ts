@@ -42,6 +42,10 @@ export interface AvatarMotor {
   mixer: THREE.AnimationMixer
   /** `v` real (m/s); `vis` la que gobierna el paso (ver `velocidadDePaso`). */
   setSpeed(v: number, vis?: number): void
+  /** La parte de la zancada que se ve (0-1): menos cuando el ciclo va más deprisa que el suelo. */
+  amplitud?: number
+  /** En qué punto del reposo empieza (0-1). */
+  desfasarReposo(f: number): void
   /** Gestos en curso (parte alta del cuerpo). */
   gest: unknown[]
   /** El giro en el sitio en curso (o null). */

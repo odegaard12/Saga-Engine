@@ -50,6 +50,9 @@ export async function fetchSinParon(
   tiempos: { esperaMs: number; paronMs?: number; maximoMs: number; aMedias?: boolean }
 ): Promise<{ respuesta: Response; cuerpo: ArrayBuffer; cortado: boolean }> {
   const control = new AbortController()
+  // 29/11: y la señal de quien llama (la descarga del mapa al pulsar «Entrar igualmente»), que corta lo que esté en vuelo.
+  if (init.signal?.aborted) control.abort()
+  init.signal?.addEventListener('abort', () => control.abort(), { once: true })
   let paron = setTimeout(() => control.abort(), tiempos.esperaMs)
   const tope = setTimeout(() => control.abort(), tiempos.maximoMs)
   const latido = () => {

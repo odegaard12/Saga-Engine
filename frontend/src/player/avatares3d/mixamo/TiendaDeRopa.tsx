@@ -263,12 +263,23 @@ function Cara({
 /**
  * Una fila de colores que se desliza en horizontal (un solo renglón, con arrastre inercial): las tres
  * paletas caben a la vez sin desplazar la hoja. Al montar deja a la vista el color puesto.
+ * 27/11: también la fila de caras (radios): el personaje puesto salía fuera, a la derecha, al abrir la tienda.
  */
-function FilaDeColores({ children, activo }: { children: ReactNode; activo: number }) {
+function FilaDeColores({
+  children,
+  activo,
+  role,
+  ariaLabel,
+}: {
+  children: ReactNode
+  activo: number | string
+  role?: string
+  ariaLabel?: string
+}) {
   const ref = useRef<HTMLDivElement | null>(null)
   useLayoutEffect(() => {
     const fila = ref.current
-    const puesto = fila?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    const puesto = fila?.querySelector<HTMLElement>('[aria-pressed="true"], [aria-checked="true"]')
     if (!fila || !puesto) return
     const quiero = puesto.offsetLeft - (fila.clientWidth - puesto.offsetWidth) / 2
     fila.scrollLeft = Math.max(0, quiero)
@@ -276,7 +287,7 @@ function FilaDeColores({ children, activo }: { children: ReactNode; activo: numb
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   return (
-    <div className="saga-tienda-fila saga-tienda-carrusel" ref={ref} data-activo={activo}>
+    <div className="saga-tienda-fila saga-tienda-carrusel" ref={ref} data-activo={activo} role={role} aria-label={ariaLabel}>
       {children}
     </div>
   )
@@ -511,6 +522,9 @@ export function TiendaDeRopa({
   const comprables = alComprar && (pestana === 'pj' || pestana === 'ropa' || pestana === 'obj') ? sinGanar.filter((k) => precioDe(desbloqueos, k) > 0) : []
   const [comprando, setComprando] = useState<string | null>(null)
   const [avisoCompra, setAvisoCompra] = useState<string | null>(null)
+  // 27/11: el aviso de la compra («Ya es tuya…», «Para comprar necesitas cobertura») es de esa pieza: no se arrastra a
+  // las otras pestañas ocupando su renglón.
+  useEffect(() => setAvisoCompra(null), [pestana])
   /**
    * 4/11: cerrar se veía de golpe (la tienda desaparecía en seco). Ahora se funde (con reducir movimiento, al instante)
    * y luego se avisa. El Atrás de Android pasa por aquí también (antes lo llevaba GestorDePersonaje, sin salida).
@@ -672,7 +686,7 @@ export function TiendaDeRopa({
           <h2>
             <b>{MX_NOMBRES[aspecto.mx]}</b>
           </h2>
-          <div className="saga-tienda-fila saga-tienda-carrusel" role="radiogroup" aria-label={t.personaje}>
+          <FilaDeColores activo={aspecto.mx} role="radiogroup" ariaLabel={t.personaje}>
             {MX_IDS.map((id) => (
               <button
                 key={id}
@@ -695,7 +709,7 @@ export function TiendaDeRopa({
                 ) : null}
               </button>
             ))}
-          </div>
+          </FilaDeColores>
           {Object.values(enUso).some((n) => n > 0) ? (
             <p className="saga-tienda-ayuda-linea saga-tienda-leyenda-en-uso">
               {t.enUsoAyuda}

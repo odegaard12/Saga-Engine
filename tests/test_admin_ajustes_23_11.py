@@ -261,22 +261,24 @@ def test_la_csp_deja_pasar_el_script_en_linea_de_index_html(tmp_path, monkeypatc
 
     html = (RAIZ / "frontend" / "index.html").read_text(encoding="utf-8")
     scripts = [c for c in re.findall(r"<script(?![^>]*\ssrc=)[^>]*>(.*?)</script>", html, flags=re.DOTALL) if c.strip()]
-    assert len(scripts) == 1 and "window.__sagaSesion=fetch('/api/jugador/sesion?user='" in scripts[0]
+    # 29/11: dos: la guardia del arranque (reintentar si un paquete no llega) y la comprobación de sesión.
+    assert len(scripts) == 2 and "window.__sagaSesion=fetch('/api/jugador/sesion?user='" in scripts[1]
     indice = tmp_path / "index.html"
     indice.write_text(html, encoding="utf-8")
     monkeypatch.setattr(build_frontend, "REACT_INDEX_FILE", indice)
-    huella = "'sha256-%s'" % base64.b64encode(hashlib.sha256(scripts[0].encode("utf-8")).digest()).decode()
-    assert build_frontend.huellas_de_scripts_en_linea() == (huella,)
+    huellas = tuple("'sha256-%s'" % base64.b64encode(hashlib.sha256(s.encode("utf-8")).digest()).decode() for s in scripts)
+    huella = huellas[1]
+    assert build_frontend.huellas_de_scripts_en_linea() == huellas
 
     from starlette.requests import Request
     from starlette.responses import Response
 
     r = glue.apply_security_headers(Response("x", media_type="text/html"), Request({"type": "http", "headers": [], "scheme": "http", "server": ("t", 80), "path": "/", "query_string": b"", "method": "GET"}))
     csp = r.headers["content-security-policy"]
-    assert f"script-src 'self' 'wasm-unsafe-eval' blob: {huella};" in csp
+    assert f"script-src 'self' 'wasm-unsafe-eval' blob: {' '.join(huellas)};" in csp
     assert "'unsafe-inline'" not in csp.split("script-src", 1)[1].split(";", 1)[0]
     # Si el script cambia, cambia la huella (no se queda la vieja en memoria); sin frontend compilado, ninguna.
     indice.write_text(html.replace("saga_remembered_player", "otra_clave"), encoding="utf-8")
-    assert build_frontend.huellas_de_scripts_en_linea() != (huella,)
+    assert huella not in build_frontend.huellas_de_scripts_en_linea()
     monkeypatch.setattr(build_frontend, "REACT_INDEX_FILE", tmp_path / "no-existe.html")
     assert build_frontend.huellas_de_scripts_en_linea() == ()

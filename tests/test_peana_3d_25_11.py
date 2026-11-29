@@ -44,5 +44,7 @@ def test_el_camino_en_el_mapa():
     assert "fuente.peanaM = radioDePeanaM(mapa.getZoom(), lat ?? mapa.getCenter().lat)" in m
     assert "if (clave === CLAVE_YO && debugRef.current.alNodo && tocaElNodoActual(evento.point)) return" in m
     f = (SRC / "posicion" / "fuentePosicion.ts").read_text(encoding="utf-8-sig")
-    assert "separacionM: this.separacionM, peanaM: this.peanaM, halo: haloTres })" in f
+    # 27/11: con mucha gente dentro del halo, la peana de los demás encoge con ellos (`peanaGente`).
+    # 27/11: con halo, la peana del 3D es la peana sola más los pies (todos repartidos por el rosa).
+    assert "separacionM: this.separacionM, peanaM: pTres, halo: haloTresGente })" in f
     assert "r: Math.max(R_DISCO_M, peanaM, monedas ? radioDeMonedaM(p, monedas) : 0)" in f

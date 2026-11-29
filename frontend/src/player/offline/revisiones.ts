@@ -288,6 +288,8 @@ export function evaluarLoGuardado(args: {
   app: { faltan: number; sinLista: boolean } | null
   mapa: EvaluacionDeMapa | null
   edadMaximaMs?: number
+  /** 27/11: la hora de salida (`mission_launch_at`, ms). Lo bajado con «Prepararse» antes de ella no es «viejo» el día. */
+  inicioMs?: number | null
 }): EstadoDeLoGuardado {
   const maxima = args.edadMaximaMs ?? EDAD_MAXIMA_DEL_PAQUETE_MS
   const sinPaquete = !args.pack || !args.pack.payload
@@ -295,7 +297,9 @@ export function evaluarLoGuardado(args: {
 
   const descargado = sinPaquete ? NaN : Date.parse(args.pack?.downloaded_at || '')
   const edadMs = Number.isFinite(descargado) ? Math.max(0, args.ahoraMs - descargado) : NaN
-  const paqueteViejo = !sinPaquete && Number.isFinite(edadMs) && edadMs > maxima
+  const inicio = typeof args.inicioMs === 'number' && Number.isFinite(args.inicioMs) ? args.inicioMs : NaN
+  const preparadoAntes = descargado < inicio && args.ahoraMs < inicio + maxima
+  const paqueteViejo = !sinPaquete && Number.isFinite(edadMs) && edadMs > maxima && !preparadoAntes
   const edadDias = Number.isFinite(edadMs) ? Math.floor(edadMs / (24 * 60 * 60 * 1000)) : 0
 
   const archivosDeAppQueFaltan = args.app ? args.app.faltan : 0

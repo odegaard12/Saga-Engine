@@ -700,6 +700,7 @@ async function cargarTodoInterno(
         ahoraMs: Date.now(),
         app: app ? { faltan: app.faltan.length, sinLista: app.sinLista } : null,
         mapa: mapa ? mapa.evaluacion : null,
+        inicioMs: Date.parse(configGuardada.mission_launch_at || ''),
       }),
       entroIgualmente: false,
       huboPantalla: false,

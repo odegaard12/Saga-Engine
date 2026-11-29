@@ -101,17 +101,20 @@ export function estaInstalada(): boolean {
 }
 
 /** Menos de esto libre y la descarga del mapa puede no caber. */
-export const ESPACIO_LIBRE_MINIMO_BYTES = 300 * 1024 * 1024
+export const ESPACIO_LIBRE_MINIMO_BYTES = 700 * 1024 * 1024
 
 export type NivelDeEspacio = 'ok' | 'justo' | 'desconocido'
 
 /**
- * ¿Sobra sitio? Con menos de 300 MB libres se avisa: el mapa completo ronda los
- * 200 MB y el resto de la aplicación otro tanto.
+ * ¿Sobra sitio? Con menos de 700 MB libres se avisa. 28/11: con las teselas dobles el mapa completo de una ruta de
+ * unos 9 km ronda los 440 MB (antes ~125), y el resto de la aplicación ocupa lo suyo.
+ *
+ * `liberablesBytes`: lo que ocupan las teselas viejas que se borran al acabar la descarga nueva (ver
+ * `bytesDeTeselasViejas`): ese sitio vuelve, así que cuenta como libre.
  */
-export function evaluarEspacio(estado: EstadoDelAlmacenamiento): NivelDeEspacio {
+export function evaluarEspacio(estado: EstadoDelAlmacenamiento, liberablesBytes = 0): NivelDeEspacio {
   if (estado.libreBytes === null) return 'desconocido'
-  return estado.libreBytes < ESPACIO_LIBRE_MINIMO_BYTES ? 'justo' : 'ok'
+  return estado.libreBytes + Math.max(0, liberablesBytes) < ESPACIO_LIBRE_MINIMO_BYTES ? 'justo' : 'ok'
 }
 
 /** «143 MB», «2,1 GB». Con coma, que es como se lee aquí. */

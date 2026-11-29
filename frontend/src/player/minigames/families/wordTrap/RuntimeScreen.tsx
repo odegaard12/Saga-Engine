@@ -18,6 +18,8 @@ interface Props {
   helperText: string
   submitting: boolean
   onWin: (penaltyMs?: number) => Promise<void>
+  /** Lo llama al pulsar «Empezar»: ahí arranca el reloj del nodo (ver XOGOS_QUE_AVISAN en InteractionSheet). */
+  onComezar?: () => void
 }
 
 const DEFAULT_N_ROUNDS = 8
@@ -254,6 +256,26 @@ const STYLES = `
 @media (prefers-reduced-motion: reduce) {
   .wtp-option.wtp-option-incorrect { animation: none; }
 }
+.wtp-reglas {
+  margin: 4px 0 2px;
+  color: var(--mg-text-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.wtp-empezar {
+  width: 100%;
+  min-height: 50px;
+  border: 0;
+  border-radius: var(--theme-radius-card, 14px);
+  background: var(--theme-primary);
+  color: var(--mg-on-primary);
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.wtp-empezar:disabled {
+  opacity: 0.6;
+}
 .wtp-status {
   font-size: 13px;
   font-weight: 700;
@@ -345,7 +367,7 @@ function useCountdown(
   return remainingMs
 }
 
-export function WordTrapRuntimeScreen({ resolved, stage, submitting, onWin }: Props) {
+export function WordTrapRuntimeScreen({ resolved, stage, submitting, onWin, onComezar }: Props) {
   const { t } = useI18n()
   const tx = useTextos().wordTrap
   const cfg = resolved.config as unknown as Record<string, unknown>
@@ -369,6 +391,13 @@ export function WordTrapRuntimeScreen({ resolved, stage, submitting, onWin }: Pr
     ? Math.max(0, Math.min(guardada.siguiente, baseRounds.length + guardada.extras - 1))
     : 0
   const [roundIndex, setRoundIndex] = useState(rondaInicial)
+  /**
+   * 28/11 (decisión del organizador, propuesta A): pantalla de reglas con «Empezar», como los demás juegos. La primera ronda
+   * corría desde que se abría la hoja: con red lenta o un móvil lento la pregunta salía con 9 de sus 12 s. Una partida
+   * guardada ya estaba empezada (reabrir o recargar no vuelve a las reglas ni regala la ronda).
+   */
+  const [empezada, setEmpezada] = useState(() => Boolean(guardada))
+  const empezadaRef = useRef(empezada)
   const [pickedIndex, setPickedIndex] = useState<number | null>(null)
   const [correctIndex, setCorrectIndex] = useState<number | null>(null)
   /** 31/10: tras un fallo (o sin contestar a tiempo) se marca en verde la buena. Sólo se pinta: no cuenta nada. */
@@ -427,6 +456,8 @@ export function WordTrapRuntimeScreen({ resolved, stage, submitting, onWin }: Pr
   useEffect(() => {
     // Partida terminada y sin dar por superada: no se reescribe (el efecto de abajo la cierra).
     if (guardada?.terminado) return
+    // En las reglas no hay ronda en marcha: nada que guardar (lo hace `empezar`).
+    if (!empezadaRef.current) return
     // La ronda que estaba a medias sigue con su reloj; una nueva empieza ahora. Se guarda ya, no al contestar.
     if (!(guardada?.inicio && guardada.siguiente === roundIndex)) inicioRondaRef.current = Date.now()
     partidas.set(claveNodo, {
@@ -472,7 +503,7 @@ export function WordTrapRuntimeScreen({ resolved, stage, submitting, onWin }: Pr
 
   // 14/11: contestada la ronda (o sin ronda aún) no hay reto delante: salir de la app ahí no es trampa. La ronda en
   // marcha sí cuenta como reto (la respuesta se puede buscar fuera).
-  useSinRetoEnPantalla(revealed || !round)
+  useSinRetoEnPantalla(revealed || !round || !empezada)
 
   /** La ronda en curso con su `inicio` actual: tras pausar por ocultarse, para que recargar no lo pierda. */
   const guardarInicioDeRonda = () => {
@@ -563,7 +594,7 @@ export function WordTrapRuntimeScreen({ resolved, stage, submitting, onWin }: Pr
     `${roundIndex}`,
     timeLimitMs,
     handleTimeout,
-    revealed || !round,
+    revealed || !round || !empezada,
     inicioRondaRef,
     guardarInicioDeRonda
   )
@@ -683,6 +714,32 @@ export function WordTrapRuntimeScreen({ resolved, stage, submitting, onWin }: Pr
         <style>{STYLES}</style>
         <div className="wtp-card">
           <div className="wtp-status">{tx.preparando}</div>
+        </div>
+      </div>
+    )
+  }
+
+  if (!empezada) {
+    const empezar = () => {
+      empezadaRef.current = true
+      inicioRondaRef.current = Date.now()
+      guardarInicioDeRonda()
+      onComezar?.()
+      setEmpezada(true)
+    }
+    return (
+      <div className="wtp-root">
+        <style>{STYLES}</style>
+        <div className="wtp-card">
+          <div className="wtp-topbar">
+            <h2>{tx.titulo}</h2>
+          </div>
+          <p className="wtp-reglas">
+            {tx.reglas(baseRounds.length || nRounds, timeLimitS, Math.round(penaltyMs / 1000))}
+          </p>
+          <button type="button" className="wtp-empezar" disabled={submitting} onClick={empezar}>
+            {tx.empezar}
+          </button>
         </div>
       </div>
     )

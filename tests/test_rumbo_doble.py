@@ -206,7 +206,8 @@ def test_suelo_de_rumbo_doble_e_numero_de_obxectivos_por_hold_ms():
         }
     }
     umbral = _umbral_fisico_ms("rumbo_doble", node)
-    assert umbral == 2 * 1200
+    # 27/11: se juega como Faros, que no mira `targets`: 6 faros por defecto, `hold_ms` cada uno.
+    assert umbral == 6 * 1200
 
 
 def test_suelo_de_rumbo_doble_con_tres_obxectivos_e_maior():
@@ -216,6 +217,7 @@ def test_suelo_de_rumbo_doble_con_tres_obxectivos_e_maior():
             "config": {
                 "game_id": "rumbo_doble",
                 "hold_ms": 1500,
+                "faros": 3,
                 "targets": [
                     {"label": "A", "bearing_deg": 0},
                     {"label": "B", "bearing_deg": 90},

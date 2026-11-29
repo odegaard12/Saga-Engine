@@ -110,11 +110,13 @@ def test_faros_borra_las_marcas_al_ocultarse():
 
 
 def test_trampa_se_pausa_con_la_pagina_oculta_y_declara_sin_reto(datos):
-    assert datos["ronda"] == {"fuera5s": 6000, "sinSalto": 1000}
+    # 27/11: sólo pausa una salida que se cobra (>= 6 s); una de 5 s ya no para la ronda.
+    assert datos["ronda"] == {"fuera5s": 1000, "fuera8s": 9000, "sinSalto": 1000}
     w = leer("player", "minigames", "families", "wordTrap", "RuntimeScreen.tsx")
     assert "inicioRef.current = descontarTiempoOculto(inicioRef.current, ocultoDesde, Date.now())" in w
     assert "const elapsed = Date.now() - inicioRef.current" in w and "const startedAt = inicioRef.current" not in w
-    assert "useSinRetoEnPantalla(revealed || !round)" in w
+    # 28/11: y en las reglas (antes de «Empezar») tampoco hay reto.
+    assert "useSinRetoEnPantalla(revealed || !round || !empezada)" in w
     # La pausa se guarda: recargar tras volver no devuelve el tiempo que ya se pausó.
     assert "guardarInicioDeRonda" in w and "inicio: inicioRondaRef.current" in w
 

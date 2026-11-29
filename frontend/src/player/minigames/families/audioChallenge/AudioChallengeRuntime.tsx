@@ -108,6 +108,18 @@ export function AudioChallengeRuntime({ config, onWin }: AudioChallengeRuntimePr
         return
       }
       streamRef.current = stream
+      // 29/11: una llamada u otra app que coge el micrófono lo corta: la barra se quedaba quieta y sin el botón de
+      // activar (ya «oyendo»). Se suelta y se vuelve a ofrecer.
+      stream.getAudioTracks().forEach((pista) =>
+        pista.addEventListener('ended', () => {
+          if (streamRef.current !== stream || !montadoRef.current) return
+          soltarMicrofono()
+          progressRef.current = 0
+          setLevel(0)
+          setActive(false)
+          setError(t.microfonoCortado)
+        })
+      )
 
       if (context.state === 'suspended') await context.resume().catch(() => undefined)
 

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Segundo paso bajando los símbolos de main.py (ver
-docs/plan-de-mejora.md, «Deuda que no corre prisa» — tras el cronómetro en
+"""Segundo paso bajando los símbolos de main.py (deuda técnica
+sin prisa — tras el cronómetro en
 4.9.41, ahora los perfiles de jugador). `parse_player_entries`,
 `normalize_player_profile`, `get_player_profiles`, `profile_matches_user` y
 `get_player_profile` pasan a `backend/app/runtime/player_profiles.py`.

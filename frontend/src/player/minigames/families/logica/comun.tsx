@@ -45,6 +45,15 @@ export function usePartida(nodo: string | number | undefined, juego: string) {
   return { partida, cambiar, olvidar }
 }
 
+/**
+ * 28/11: la solución de una ronda/caso recién resuelta, para que el servidor la rehaga con la semilla de este jugador
+ * (backend/app/runtime/logica_servidor.py). Va dentro de la partida guardada: sobrevive a recargar y a la cola sin red.
+ */
+export function anotarPrueba(p: Partida, ronda: number, solucion: unknown) {
+  const lista = Array.isArray(p.datos.pruebas) ? (p.datos.pruebas as unknown[]) : []
+  p.datos.pruebas = [...lista, { r: ronda, i: p.intento, s: solucion }].slice(-40)
+}
+
 /** La evidencia para el servidor (antitrampas): fallos pagados y cuánto se tardó. Nunca bloquea. */
 export function anotarPartida(
   nodo: string | number | undefined,
@@ -58,6 +67,7 @@ export function anotarPartida(
     fallos: p.fallos,
     intento: p.intento,
     ms: Math.max(0, Date.now() - p.t0),
+    ...(Array.isArray(p.datos.pruebas) ? { pruebas: p.datos.pruebas } : {}),
     ...extra,
   })
 }

@@ -88,10 +88,11 @@ def test_superado_en_la_envoltura_comun():
     assert "usePresencia((open && Boolean(currentStageProp)) || festejo !== null)" in hoja
     assert "useCubreElMapa(open || festejo !== null || presencia.montada)" in hoja, "la celebración del mapa espera a que se vaya"
     gana = hoja.split("async function handleNativeWin(", 1)[1].split("function reintentarEnvio", 1)[0]
-    # Sale antes de enviar (con el tiempo ya calculado) y se quita si el envío no se acepta.
-    assert gana.index("const tempo =") < gana.index("setFestejo({ ms: tempo, pen: castigo, est:") < gana.index(
-        "await onSubmitCode('OK', tempo, castigo)"
-    )
+    # Sale antes de enviar (con el tiempo ya calculado) y se quita si el envío no se acepta. 29/11: con la hoja abierta
+    # tras ganar (`quedarse`) sale al cerrarla.
+    assert gana.index("const tempo =") < gana.index("const datos = { ms: tempo, pen: castigo, est:") < gana.index(
+        "else setFestejo(datos)"
+    ) < gana.index("await onSubmitCode('OK', tempo, castigo, false, quedarse)")
     assert "setFestejo(null)" in gana.split("if (!superado) {", 1)[1]
     s = leer(COMP / "SuperadoEnHoja.tsx")
     assert "export const FESTEJO_EN_HOJA_MS = 1700" in s

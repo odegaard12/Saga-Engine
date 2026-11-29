@@ -1291,10 +1291,13 @@ function stageAcceptsLocalCode(stage: PlayerStage | null, code: string, aMano = 
   const raw = asRecord(stage)
   const success = asRecord(raw.success)
   const conditions = Array.isArray(success.conditions) ? success.conditions : []
+  // 27/11: un nodo QR se supera con su pegatina o su respaldo, nunca con el aviso de los minijuegos (`stage_accepts_code`
+  // en mision.py). Sin red se aceptaba «OK» y al subir llegaba un rechazo definitivo.
+  const sinAviso = aMano || raw.kind === 'qr'
 
   for (const condition of conditions) {
     const cond = asRecord(condition)
-    if (aMano && cond.kind === 'minigame_ok') continue
+    if (sinAviso && cond.kind === 'minigame_ok') continue
     // Desde 5.49 los códigos de respaldo llegan con hash salado, nunca en
     // claro (ver `exito_para_el_jugador` en runtime/mision.py).
     if (typeof cond.hash === 'string' && typeof cond.salt === 'string') {
@@ -1338,7 +1341,7 @@ function stageAcceptsLocalCode(stage: PlayerStage | null, code: string, aMano = 
     if (expected && (expected === submitted || normalizarCodigo(expected) === plano)) return true
   }
 
-  return aMano ? false : submitted === 'OK'
+  return sinAviso ? false : submitted === 'OK'
 }
 
 function buildPayloadWithLocalLevel(

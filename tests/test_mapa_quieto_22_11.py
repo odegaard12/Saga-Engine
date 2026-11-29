@@ -12,7 +12,8 @@ def test_el_halo_tiene_un_solo_dueno_en_3d():
     mapa = (COMP / "MapSurfaceGL.tsx").read_text(encoding="utf-8")
     modo = mapa[mapa.index("const volcarPendientes = () => {") : mapa.index("aplicarModoRef.current = volcarPendientes")]
     assert "if (capa === CAPA_NODOS_HALO && enTresD && actual !== 0) continue" in modo
-    assert "if (actual !== valor) vivo.setPaintProperty(capa, 'icon-opacity', valor)" in modo
+    # 25/11: con expresiones (los nodos dentro del halo, atenuados) se comparan por valor: sin repintar sin fin.
+    assert "if (JSON.stringify(actual) !== JSON.stringify(valor)) vivo.setPaintProperty(capa, 'icon-opacity', valor)" in modo
     # `latir` sigue latiendo el halo y en reposo vuelve a INTENSIDAD_EN_REPOSO.
     latir = mapa[mapa.index("const latir = () => {") : mapa.index("    latir()\n")]
     assert "poner(vivo, CAPA_NODOS_HALO, 'icon-opacity', monedasRef.current ? 0 : 0.2 + 0.6 * pulso)" in latir

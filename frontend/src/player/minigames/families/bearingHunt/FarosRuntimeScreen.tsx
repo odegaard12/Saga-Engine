@@ -3,6 +3,7 @@ import { cabeceraRepetida } from '../../core/cabecera'
 import { useI18n } from '../../../../i18n/useI18n'
 import { avisarPeticionDePermisoPropia } from '../../../utils/permissionPromptGuard'
 import { registrarEvidencia } from '../../../avance/evidencia'
+import { partidasGuardadas } from '../../core/partidasGuardadas'
 import {
   ESPERA_SENSOR_MUDO_MS,
   marcarModoAlternativo,
@@ -358,6 +359,13 @@ function Icono({ on }: { on: boolean }) {
   )
 }
 
+/**
+ * 28/11: lo ya jugado de cada nodo (faros encendidos, barcos iluminados y lo que costaron). Cerrar y abrir la hoja lo
+ * borraba: los +10 s de cada barco volvían a 0 y se repetían los mismos faros. Se borra al terminar.
+ */
+type PartidaFaros = { encendidos: boolean[]; hundidos: boolean[]; penalizacion: number }
+const partidasFaros = partidasGuardadas<PartidaFaros>('faros')
+
 export function FarosRuntimeScreen({ resolved, stage, submitting, onWin, onComezar }: Props) {
   const { locale } = useI18n()
   const tx = TX[(locale as keyof typeof TX) in TX ? (locale as keyof typeof TX) : 'es']
@@ -374,11 +382,16 @@ export function FarosRuntimeScreen({ resolved, stage, submitting, onWin, onComez
     [semilla, faros, nBarcos, tolerancia]
   )
 
+  const claveNodo = String(stage?.id ?? '')
+  const [guardada] = useState(() => {
+    const g = partidasFaros.get(claveNodo)
+    return g && g.encendidos?.length === faros.length && g.hundidos?.length === barcos.length ? g : undefined
+  })
   const [fase, setFase] = useState<Fase>('reglas')
   const [sensor, setSensor] = useState<EstadoDelSensor>('sin_comprobar')
   const [botones, setBotones] = useState(false)
-  const [encendidos, setEncendidos] = useState<boolean[]>(() => faros.map(() => false))
-  const [hundidos, setHundidos] = useState<boolean[]>(() => barcos.map(() => false))
+  const [encendidos, setEncendidos] = useState<boolean[]>(() => guardada?.encendidos ?? faros.map(() => false))
+  const [hundidos, setHundidos] = useState<boolean[]>(() => guardada?.hundidos ?? barcos.map(() => false))
   const [vista, setVista] = useState({ rumbo: 0, sujeto: 0, aviso: 0 })
 
   const rumboRef = useRef(0)
@@ -392,11 +405,20 @@ export function FarosRuntimeScreen({ resolved, stage, submitting, onWin, onComez
   const lecturaRef = useRef(0)
   const giroBotonRef = useRef(0)
   const sujetoDesdeRef = useRef<number | null>(null)
-  const encendidosRef = useRef<boolean[]>(faros.map(() => false))
-  const hundidosRef = useRef<boolean[]>(barcos.map(() => false))
+  const encendidosRef = useRef<boolean[]>(guardada?.encendidos ?? faros.map(() => false))
+  const hundidosRef = useRef<boolean[]>(guardada?.hundidos ?? barcos.map(() => false))
   const barcoDesdeRef = useRef<number[]>(barcos.map(() => 0))
   const avisoHastaRef = useRef(0)
-  const penalizacionRef = useRef(0)
+  const penalizacionRef = useRef(guardada?.penalizacion ?? 0)
+  const guardarPartida = useCallback(
+    () =>
+      partidasFaros.set(claveNodo, {
+        encendidos: encendidosRef.current,
+        hundidos: hundidosRef.current,
+        penalizacion: penalizacionRef.current,
+      }),
+    [claveNodo]
+  )
 
   useSinRetoEnPantalla(fase !== 'jugando')
 
@@ -460,6 +482,8 @@ export function FarosRuntimeScreen({ resolved, stage, submitting, onWin, onComez
       if (document.visibilityState !== 'hidden') return
       sujetoDesdeRef.current = null
       barcoDesdeRef.current = barcos.map(() => 0)
+      // 27/11: el `pointerup` del botón se pierde con la pantalla oculta y al volver seguía girando.
+      giroBotonRef.current = 0
     }
     document.addEventListener('visibilitychange', alOcultarse)
     return () => document.removeEventListener('visibilitychange', alOcultarse)
@@ -471,7 +495,8 @@ export function FarosRuntimeScreen({ resolved, stage, submitting, onWin, onComez
     let previo = performance.now()
     const id = window.setInterval(() => {
       const ahora = performance.now()
-      const dt = (ahora - previo) / 1000
+      // 27/11: con tope: tras un hueco (pantalla oculta, móvil lento) el rumbo daba un salto de golpe.
+      const dt = Math.min(0.25, (ahora - previo) / 1000)
       previo = ahora
       if (botones) rumboRef.current = normalizar(rumboRef.current + giroBotonRef.current * dt)
       const rumbo = rumboRef.current
@@ -486,6 +511,7 @@ export function FarosRuntimeScreen({ resolved, stage, submitting, onWin, onComez
           hundidosRef.current = hundidosRef.current.map((v, j) => v || j === i)
           setHundidos(hundidosRef.current)
           penalizacionRef.current += BARCO_PENALIZACION_MS
+          guardarPartida()
           avisoHastaRef.current = ahora + 2500
           navigator.vibrate?.([60, 40, 60])
         }
@@ -500,6 +526,7 @@ export function FarosRuntimeScreen({ resolved, stage, submitting, onWin, onComez
         if (sujeto >= 1) {
           encendidosRef.current = encendidosRef.current.map((v, i) => v || i === objetivo)
           setEncendidos(encendidosRef.current)
+          guardarPartida()
           sujetoDesdeRef.current = null
           sujeto = 0
           navigator.vibrate?.([18, 30, 26])
@@ -509,7 +536,7 @@ export function FarosRuntimeScreen({ resolved, stage, submitting, onWin, onComez
       setVista({ rumbo, sujeto, aviso: ahora < avisoHastaRef.current ? 1 : 0 })
     }, 50)
     return () => window.clearInterval(id)
-  }, [fase, botones, faros, barcos, tolerancia, mantenerMs])
+  }, [fase, botones, faros, barcos, tolerancia, mantenerMs, guardarPartida])
 
   // El horizonte, a cada fotograma y sin pasar por React: lo pintado se acerca al rumbo real por el paso más corto y
   // cada cosa del horizonte (faros, barcos, marcas) se coloca con `enPanorama`; olas y estrellas se deslizan con el
@@ -562,6 +589,7 @@ export function FarosRuntimeScreen({ resolved, stage, submitting, onWin, onComez
 
   useEffect(() => {
     if (fase !== 'hecho') return
+    partidasFaros.delete(claveNodo)
     registrarEvidencia(String(stage?.id ?? ''), {
       game: 'rumbo_doble',
       objetivos_ok: faros.length,

@@ -54,7 +54,8 @@ CASOS = {
     },
     "sequenceCode/EcoRitmicoRuntimeScreen.tsx": {
         "fases": ["'escucha'", "'turno'"],
-        "razon": "fallar(",  # cuenta como fallo (+penalización) y trae otra secuencia
+        # 28/11: corta la ronda sin el +10 s del juego (la salida la cobra UNA vez el antitrampas, +30 s).
+        "razon": "salirAMitad",
     },
     "tiltMaze/RuntimeScreen.tsx": {
         "fases": ["'playing'"],

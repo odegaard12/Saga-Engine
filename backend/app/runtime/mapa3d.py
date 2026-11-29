@@ -624,6 +624,10 @@ def preparar_satelite(cliente, nodos: list, data_dir: Path, progreso: Callable[.
     guardado que el proxy de /map-tiles. La caché PNOA empieza vacía y el IGN
     tarda ~3,7 s por tesela: sin esto el primer móvil esperaba al IGN tesela a
     tesela y la carga caía a pedirlas sueltas. Lo que ya está en disco no se pide.
+
+    28/11: el móvil pide teselas DOBLES (512 px, las cuatro hijas de z+1): se bajan las hijas y se deja montada la
+    doble en su carpeta, como la montaría el proxy (`public._tesela_doble`). Si falta alguna hija, la doble no se
+    monta y el proxy servirá la normal.
     """
     from concurrent.futures import ThreadPoolExecutor
 
@@ -634,10 +638,9 @@ def preparar_satelite(cliente, nodos: list, data_dir: Path, progreso: Callable[.
     limite = teselas.limite_cache_mapa()
     pendientes = []
     for z, x, y in plan:
-        origen = teselas.origen_satelite(z, x, y)
-        carpeta = Path(data_dir) / teselas.carpeta_satelite(origen) / str(z) / str(x)
+        carpeta = Path(data_dir) / teselas.carpeta_satelite("2x") / str(z) / str(x)
         if not (carpeta / ("%d.bin" % y)).exists():
-            pendientes.append((z, x, y, origen, carpeta))
+            pendientes.append((z, x, y, carpeta))
     cuenta = {"bajadas": 0, "fallos": 0, "bytes": 0, "hechas": 0}
     cerrojo = threading.Lock()
 
@@ -645,23 +648,52 @@ def preparar_satelite(cliente, nodos: list, data_dir: Path, progreso: Callable[.
         progreso(fase="satélite: %d de %d teselas (%.1f MB)" % (cuenta["hechas"], len(pendientes), cuenta["bytes"] / 1048576),
                  hechas=cuenta["hechas"], total=len(pendientes))
 
-    def una(tesela) -> None:
-        z, x, y, origen, carpeta = tesela
-        bajada = 0
+    def bajar(origen: str, z: int, x: int, y: int) -> tuple[bytes | None, int]:
+        """(bytes, bytes bajados ahora) de una tesela normal: del disco si está, si no del origen."""
+        carpeta = Path(data_dir) / teselas.carpeta_satelite(origen) / str(z) / str(x)
+        try:
+            guardada = (carpeta / ("%d.bin" % y)).read_bytes()
+            if guardada:
+                return guardada, 0
+        except OSError:
+            pass
         for intento in range(len(REINTENTOS_SATELITE) + 1):
             try:
                 r = cliente.get(teselas.url_satelite(origen, z, x, y), headers=CABECERAS, timeout=30.0)
                 tipo = str(r.headers.get("Content-Type", "") or "").lower()
                 if r.status_code == 200 and r.content and tipo.startswith(("image/", "application/octet-stream")):
-                    if teselas.guardar_en_cache(carpeta / ("%d.bin" % y), carpeta / ("%d.ct" % y), r.content, tipo, limite):
-                        bajada = len(r.content)
-                    break
+                    teselas.guardar_en_cache(carpeta / ("%d.bin" % y), carpeta / ("%d.ct" % y), r.content, tipo, limite)
+                    return r.content, len(r.content)
                 if r.status_code == 404:
-                    break  # el origen no la tiene: no se insiste
+                    return None, 0  # el origen no la tiene: no se insiste
             except Exception:
                 pass
             if intento < len(REINTENTOS_SATELITE):
                 espera(REINTENTOS_SATELITE[intento])
+        return None, 0
+
+    def hija(z: int, x: int, y: int) -> tuple[bytes | None, int]:
+        origen = teselas.origen_satelite(z, x, y)
+        datos, bajados = bajar(origen, z, x, y)
+        if origen == "pnoa" and (datos is None or teselas.pnoa_sin_datos(datos)):
+            datos, mas = bajar("esri", z, x, y)  # mar abierto o el IGN sin ella: Esri, como el proxy
+            bajados += mas
+        return datos, bajados
+
+    def una(tesela) -> None:
+        z, x, y, carpeta = tesela
+        bajada = 0
+        hijas = []
+        for dy in (0, 1):
+            for dx in (0, 1):
+                datos, bajados = hija(z + 1, 2 * x + dx, 2 * y + dy)
+                bajada += bajados
+                hijas.append(datos)
+        doble = teselas.componer_de_hijas(hijas, 512) if all(hijas) else None
+        if doble and not teselas.guardar_en_cache(carpeta / ("%d.bin" % y), carpeta / ("%d.ct" % y), doble, "image/jpeg", limite):
+            doble = None
+        if not doble:
+            bajada = 0
         espera(PAUSA_SATELITE_S)
         with cerrojo:
             cuenta["hechas"] += 1

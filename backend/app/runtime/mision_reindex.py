@@ -8,8 +8,7 @@ cambie lo que el jugador ya superó de verdad, así que el índice guardado
 deja de señalar al nodo correcto: un jugador que llevaba el nodo 3 superado
 podía aparecer saltándose el nuevo nodo 3, o -si se borraban nodos
 suficientes por delante- con la misión entera dada por terminada sin haber
-jugado nada de eso. Documentado desde hace tiempo en
-docs/plan-de-mejora.md §1.2.
+jugado nada de eso.
 
 Hasta ahora esto sólo se mitigaba a medias: el panel avisa ANTES de guardar
 (`jugadoresDesprazadosPolGardado` en adminStagePersistence.ts, 4.9.31) para

@@ -427,7 +427,7 @@ def _funcion(codigo: str, cabecera: str, largo: int = 4500) -> str:
 def test_la_hoja_suelta_el_candado_si_el_envio_no_se_acepta():
     hoja = sin_comentarios(COMPONENTES / "InteractionSheet.tsx")
     ganar = _funcion(hoja, "async function handleNativeWin(")
-    assert "superado = await onSubmitCode('OK', tempo, castigo)" in ganar
+    assert "superado = await onSubmitCode('OK', tempo, castigo, false, quedarse)" in ganar
     # Tanto si devuelve false como si lanza: `finally`.
     assert re.search(
         r"finally\s*\{\s*if \(!superado\) \{\s*winLockRef\.current = false\s*setIsCompleted\(false\)",
@@ -444,16 +444,14 @@ def test_la_hoja_ofrece_reintentar_sin_volver_a_jugar():
     assert "{envioFallido && !submitting ? (" in hoja
     assert "onClick={reintentarEnvio}" in hoja
     # El tiempo del reintento es el de ganar, no el de cuando se vuelve a pulsar.
-    assert "ultimaVictoriaRef.current = { penaltyMs, tempoDaPartidaMs: tempo }" in hoja
+    assert "ultimaVictoriaRef.current = { penaltyMs, tempoDaPartidaMs: tempo, quedarse }" in hoja
 
 
 @pytest.mark.parametrize(
     "ruta, lock",
     [
-        ("tiltMaze/RuntimeScreen.tsx", "continueLockRef.current = false"),
-        ("circuitMatrix/RuntimeScreen.tsx", "continueLockRef.current = false"),
-        ("placeMosaic/RuntimeScreen.tsx", "continueLockRef.current = false"),
-        ("sparkRadar/RuntimeScreen.tsx", "continuarLockRef.current = false"),
+        # 29/11: Laberinto, Matriz, Mosaico y Chispas envían al ganar con `useVictoriaAlMomento`, que vuelve a dejar
+        # enviar si no se aceptó (tests/test_juegos4_29_11.py).
         ("signalHunt/CheckpointRuntimeScreen.tsx", "wonRef.current = false"),
     ],
 )
@@ -467,18 +465,22 @@ def test_los_juegos_con_boton_continuar_lo_sueltan_si_no_se_acepto(ruta, lock):
 
 def test_el_laberinto_no_se_queda_en_avanzando():
     lab = sin_comentarios(FAMILIAS / "tiltMaze" / "RuntimeScreen.tsx")
-    seguir = _funcion(lab, "const continueRoute = useCallback(", 1600)
+    seguir = _funcion(lab, "const victoria = useVictoriaAlMomento(", 1600)
     # 19/10: con la cruceta (modo alternativo) lleva su penalización: `onWin(penalizacion)`.
-    assert "const superado = await (conBotones ? onWin(penalizacionDelModo(true)) : onWin())" in seguir
-    assert "setContinuing(false)" in seguir
+    assert "return conBotones ? onWin(penalizacionDelModo(true)) : onWin()" in seguir
+    assert "const continuing = victoria.estado === 'enviando'" in seguir
 
 
 def test_el_anfitrion_solo_da_el_resultado_a_quien_sabe_usarlo():
     host = sin_comentarios(JUEGOS / "core" / "FamilyRuntimeHost.tsx")
     assert "Promise<void | boolean>" in host
-    for consciente in ("SparkRadarRuntimeScreen", "TiltMazeRuntimeScreen", "PlaceMosaicRuntimeScreen", "CheckpointRuntimeScreen", "EcoRitmicoRuntimeScreen"):
+    for consciente in ("CheckpointRuntimeScreen", "EcoRitmicoRuntimeScreen"):
         bloque = _funcion(host, f"<{consciente}\n", 400)
         assert "onWin={onWin}" in bloque, consciente
+    # 29/11: los de pantalla de resultado envían al ganar y la hoja sigue abierta (mismo resultado, `quedarse`).
+    for al_momento in ("SparkRadarRuntimeScreen", "TiltMazeRuntimeScreen", "PlaceMosaicRuntimeScreen", "CircuitMatrixRuntimeScreen"):
+        bloque = _funcion(host, f"<{al_momento}\n", 400)
+        assert "onWin={onWinAlMomento}" in bloque, al_momento
     for ciego in ("WordTrapRuntimeScreen", "TeamRelayRuntimeScreen"):
         bloque = _funcion(host, f"<{ciego}\n", 400)
         assert "onWin={onWinSinResultado}" in bloque, ciego

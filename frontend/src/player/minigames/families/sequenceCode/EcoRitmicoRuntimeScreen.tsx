@@ -4,6 +4,8 @@ import type { PlayerStage } from '../../../../types/player'
 import { useI18n } from '../../../../i18n/useI18n'
 import { haptics, sounds } from '../../../utils/haptics'
 import { useSinRetoEnPantalla } from '../../../hooks/useSinRetoEnPantalla'
+import { PENALIZACION_POR_SALIDA_MS } from '../../../hooks/salidasDeLaApp'
+import { msDesdeLaUltimaSalidaCobrada } from '../../../hooks/useAntiTrampas'
 import type { ResolvedMinigame } from '../../core/resolver'
 import { crearReproductorDeTonos } from '../../core/tonos'
 import { useRegenerarAoOcultar } from '../../core/useRegenerarAoOcultar'
@@ -60,8 +62,30 @@ export function EcoRitmicoRuntimeScreen({ resolved, stage, submitting, onWin, on
 
   const { partida, cambiar, olvidar } = usePartida(stage?.id, 'sequence_code')
   const ronda = Math.min(rondas, Number(partida.datos.ronda) || 1)
-  const [fase, setFase] = useState<Fase>('listo')
-  const [aviso, setAviso] = useState<string>('')
+  /**
+   * 28/11 (decisión del organizador: «reabrir = verla otra vez»): cerrar la hoja (o recargar) con la secuencia ya vista y
+   * volver cuenta como una vista más: +penaS, igual que un fallo, y se ofrece «Verla otra vez». Antes salía «Empezar»
+   * y se veía gratis. Lo marca `escuchar` (`enTurno`) y lo quitan el acierto, el fallo y la salida de la app.
+   */
+  const reabiertaRef = useRef(partida.datos.enTurno === true && partida.datos.resuelto !== true)
+  // 28/11: montado de nuevo por el antitrampas justo tras cobrar una salida (+30 s): no es «reabrir», no se cobra otra vez.
+  const trasSalidaRef = useRef(reabiertaRef.current && msDesdeLaUltimaSalidaCobrada() < 3000)
+  const [fase, setFase] = useState<Fase>(reabiertaRef.current ? 'fallo' : 'listo')
+  const [aviso, setAviso] = useState<string>(
+    !reabiertaRef.current ? '' : trasSalidaRef.current ? t.salio(PENALIZACION_POR_SALIDA_MS / 1000) : t.reabierta(penaS)
+  )
+  useEffect(() => {
+    if (!reabiertaRef.current) return
+    reabiertaRef.current = false
+    cambiar((p) => {
+      if (!trasSalidaRef.current) {
+        p.fallos += 1
+        p.intento += 1
+      }
+      p.datos.enTurno = false
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- una sola vez al montar
+  }, [])
   const [encendida, setEncendida] = useState<number | null>(null)
   const [paso, setPaso] = useState(-1)
   const [toques, setToques] = useState<Golpe[]>([])
@@ -120,18 +144,33 @@ export function EcoRitmicoRuntimeScreen({ resolved, stage, submitting, onWin, on
     cambiar((p) => {
       p.fallos += 1
       p.intento += 1
+      p.datos.enTurno = false
     })
     setFase('fallo')
     setAviso(texto)
   }
 
-  // Salir a mitad (a apuntarla con calma) cuenta como un fallo.
-  useRegenerarAoOcultar(fase === 'escucha' || fase === 'turno', () => fallar(t.salio(penaS)))
+  /**
+   * 28/11: salir a mitad se cobra UNA vez, como en los demás juegos: los +30 s del antitrampas (useAntiTrampas). El
+   * juego cobraba además sus +10 s de fallo. Aquí sólo se corta la ronda; «Verla otra vez» la repite (ya pagada).
+   */
+  const salirAMitad = () => {
+    limpiar()
+    cambiar((p) => {
+      p.datos.enTurno = false
+    })
+    setFase('fallo')
+    setAviso(t.salio(PENALIZACION_POR_SALIDA_MS / 1000))
+  }
+  useRegenerarAoOcultar(fase === 'escucha' || fase === 'turno', salirAMitad)
   useSinRetoEnPantalla(fase !== 'escucha' && fase !== 'turno')
 
   const escuchar = () => {
     tonos.preparar() // el audio sólo arranca desde un toque
     limpiar()
+    cambiar((p) => {
+      p.datos.enTurno = true
+    })
     setFase('escucha')
     setAviso('')
     toquesRef.current = []
@@ -179,6 +218,9 @@ export function EcoRitmicoRuntimeScreen({ resolved, stage, submitting, onWin, on
     if (golpe.fallo === 'ritmo') return fallar(t.malRitmo(penaS, actual.pulsos[i] === 2))
     if (hechos.length < actual.fichas.length) return haptics.tick()
     haptics.success()
+    cambiar((p) => {
+      p.datos.enTurno = false
+    })
     if (ronda >= rondas) {
       sounds.success()
       cambiar((p) => (p.datos.resuelto = true))

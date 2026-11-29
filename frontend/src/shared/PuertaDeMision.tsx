@@ -4,6 +4,7 @@ import { getLocale, type Locale } from '../i18n'
 import { useTeclado } from './useTeclado'
 import { getCachedPublicConfig } from './offlinePublicConfig'
 import { alPintarDeSeguido } from '../player/ui/movimiento'
+import { leerCodigoDelPortapapeles, limpiarCodigoPegado } from './pegarCodigo'
 
 /**
  * La pantalla previa de la clave de misión.
@@ -31,6 +32,8 @@ type Texto = {
   ayuda: string
   campo: string
   pista: string
+  pegar: string
+  pegarAMano: string
   boton: string
   comprobando: string
   dentro: string
@@ -46,8 +49,10 @@ const TEXTOS: Record<Locale, Texto> = {
     titulo: 'Una misión te espera',
     ayuda: 'Escribe la clave que te dio la organización para abrir la ruta.',
     campo: 'Clave de la misión',
-    // 20/11: sin botón «Pegar» (en el iPhone abría su globo aparte y liaba): se pega manteniendo el dedo.
     pista: 'Toca aquí para escribir la clave, o mantén el dedo sobre las casillas para pegarla',
+    // 27/11: vuelve el botón «Pegar» (en el iPhone no salía el «Pegar» de la pulsación larga: ver .puerta-campo).
+    pegar: 'Pegar',
+    pegarAMano: 'Mantén pulsado para pegar',
     boton: 'Abrir la misión',
     comprobando: 'Comprobando…',
     dentro: '¡Misión abierta!',
@@ -62,6 +67,8 @@ const TEXTOS: Record<Locale, Texto> = {
     ayuda: 'Escribe a clave que che deu a organización para abrir a ruta.',
     campo: 'Clave da misión',
     pista: 'Toca aquí para escribir a clave, ou mantén o dedo sobre as caselas para pegala',
+    pegar: 'Pegar',
+    pegarAMano: 'Mantén pulsado para pegar',
     boton: 'Abrir a misión',
     comprobando: 'Comprobando…',
     dentro: 'Misión aberta!',
@@ -245,6 +252,7 @@ function PantallaDeClave({ alAbrir }: { alAbrir: () => void }) {
   const [trabajando, setTrabajando] = useState(false)
   const [acertada, setAcertada] = useState(false)
   const [error, setError] = useState('')
+  const [aviso, setAviso] = useState('')
   const campo = useRef<HTMLInputElement | null>(null)
   const fichas = useRef<HTMLDivElement | null>(null)
 
@@ -285,6 +293,17 @@ function PantallaDeClave({ alAbrir }: { alAbrir: () => void }) {
       setTrabajando(false)
       campo.current?.focus()
     }
+  }
+
+  // El botón «Pegar»: si el navegador no deja leer el portapapeles, al campo y que se pegue con la pulsación larga.
+  async function pegar() {
+    const pegado = await leerCodigoDelPortapapeles(16)
+    if (pegado) {
+      setClave(pegado)
+      setError('')
+      setAviso('')
+    } else setAviso(t.pegarAMano)
+    campo.current?.focus()
   }
 
   const letras = [...clave]
@@ -332,14 +351,24 @@ function PantallaDeClave({ alAbrir }: { alAbrir: () => void }) {
               onChange={(evento) => {
                 setClave(evento.target.value.slice(0, 16))
                 if (error) setError('')
+                if (aviso) setAviso('')
+              }}
+              // 27/11: lo pegado llega sin espacios ni saltos de línea en los bordes (copiado de un mensaje).
+              onPaste={(evento) => {
+                const pegado = limpiarCodigoPegado(evento.clipboardData.getData('text'), 16)
+                if (!pegado) return
+                evento.preventDefault()
+                setClave(pegado)
+                setError('')
+                setAviso('')
               }}
               // 30/10: el cursor es invisible; al volver a tocar se quedaba donde caía el dedo (a menudo al principio)
-              // y lo nuevo se escribía delante. Siempre al final, tras la última letra.
+              // y lo nuevo se escribía delante. Siempre al final, tras la última letra. 27/11: sólo el cursor suelto; una
+              // selección (la de la pulsación larga del iPhone) se respeta, o se cerraba su menú «Pegar» al momento.
               onSelect={(evento) => {
                 const c = evento.currentTarget
                 const fin = c.value.length
-                if (c.selectionStart !== fin || c.selectionEnd !== fin)
-                  c.setSelectionRange(fin, fin)
+                if (c.selectionStart === c.selectionEnd && c.selectionStart !== fin) c.setSelectionRange(fin, fin)
               }}
               autoComplete="off"
               autoCapitalize="characters"
@@ -375,8 +404,13 @@ function PantallaDeClave({ alAbrir }: { alAbrir: () => void }) {
               {error}
             </p>
           ) : (
-            <p className="puerta-pista">{letras.length ? ' ' : t.pista}</p>
+            <p className="puerta-pista">{letras.length ? ' ' : aviso || t.pista}</p>
           )}
+          {!letras.length && !acertada ? (
+            <button type="button" className="puerta-pegar" onClick={() => void pegar()} data-puerta-pegar>
+              {t.pegar}
+            </button>
+          ) : null}
           <button
             type="submit"
             className={`puerta-boton${acertada ? ' puerta-boton-ok' : ''}`}
@@ -430,8 +464,11 @@ html.saga-puerta-abierta, html.saga-puerta-abierta body, html.saga-puerta-abiert
 .puerta-abajo { display: grid; gap: 14px; }
 .puerta-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .puerta-mesa { position: relative; min-height: 64px; display: grid; place-items: center; }
-.puerta-campo { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; border: 0; background: transparent;
-  color: transparent; caret-color: transparent; cursor: text; z-index: 1; }
+/* 27/11: SIN opacity: 0. Safari (iPhone) no saca el menú «Pegar» ni la selección en un campo transparente del todo: el
+   campo se ve (opacidad 1) pero su texto, fondo y cursor no; lo que se ve son las fichas de debajo. */
+.puerta-campo { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 1; font-size: 16px; border: 0; background: transparent;
+  color: transparent; caret-color: transparent; cursor: text; z-index: 1; -webkit-user-select: text; user-select: text;
+  -webkit-touch-callout: default; }
 .puerta-fichas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 100%; pointer-events: none; }
 .puerta-ficha { width: var(--ancho); height: calc(var(--ancho) * 1.3); border-radius: 12px; display: grid; place-items: center;
   font-size: calc(var(--ancho) * .6); font-weight: 900; background: rgba(255,255,255,.08); border: 1px solid rgba(56,189,248,.5);
@@ -441,6 +478,7 @@ html.saga-puerta-abierta, html.saga-puerta-abierta body, html.saga-puerta-abiert
 .puerta-campo:not(:focus) + .puerta-fichas .puerta-ficha-vacia { animation: none; opacity: .6; }
 .puerta-ficha-ok { background: rgba(74,222,128,.3); border-color: #4ade80; animation: puerta-salta .4s ease-out both; }
 .puerta-ficha-mal { border-color: rgba(248,113,113,.8); background: rgba(248,113,113,.12); }
+.puerta-pegar { justify-self: center; min-height: 44px; padding: 0 22px; border-radius: 999px; border: 1px solid rgba(56,189,248,.5);
   background: rgba(255,255,255,.08); color: #e0f2fe; font: 800 14px Inter, "Segoe UI", system-ui, sans-serif; cursor: pointer; }
 .puerta-pista { margin: 0; text-align: center; font-size: 14px; color: rgba(248,250,252,.72); }
 .puerta-error { margin: 0; text-align: center; font-size: 15px; font-weight: 800; color: #fca5a5; }

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Cuarto paso bajando los símbolos de main.py (ver docs/plan-de-mejora.md,
-«Deuda que no corre prisa» — tras el cronómetro en 4.9.41 y los perfiles en
+"""Cuarto paso bajando los símbolos de main.py (deuda técnica
+sin prisa — tras el cronómetro en 4.9.41 y los perfiles en
 4.9.42, ahora el latido y la posición en vivo). `resolve_known_player_profile`,
 `aligerar_avatar`, `buscar_avatar_de`, `clear_live_position` y el resto del
 bloque pasan a `backend/app/runtime/live_positions.py`.

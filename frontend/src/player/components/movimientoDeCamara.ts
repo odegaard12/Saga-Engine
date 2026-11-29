@@ -12,6 +12,8 @@ import { prefiereMenosMovimiento } from '../avatares/celebracion'
 export const VUELO_MAX_MS = 1400
 export const PASO_2D_3D_MS = 700
 export const ZOOM_AL_INCLINAR = 0.5
+/** Seguirte: un deslizamiento corto al salir de la caja central. */
+export const SEGUIR_MS = 600
 
 type Camara = {
   easeTo: (opciones: Record<string, unknown>) => unknown
@@ -22,6 +24,129 @@ type ConsultaDeMedios = ((consulta: string) => { matches: boolean }) | undefined
 
 const consultaDeLaVentana = (): ConsultaDeMedios =>
   typeof window !== 'undefined' ? window.matchMedia?.bind(window) : undefined
+
+/** La duración de un movimiento de cámara: 0 (salto) si el móvil pide menos movimiento. */
+export function duracionDeCamara(ms: number, matchMedia: ConsultaDeMedios = consultaDeLaVentana()): number {
+  return prefiereMenosMovimiento(matchMedia) ? 0 : ms
+}
+
+/**
+ * Seguirte (27/11): recentrar en ti, salvo si la cámara ya se está moviendo. El punto del GPS que llegaba en mitad del
+ * vuelo de «centrar en mí» (1,4 s) o del paso 2D/3D (0,7 s) lanzaba su propio deslizamiento encima y cortaba el otro a
+ * medias: la cámara se quedaba alejada a mitad del arco, o inclinada a medias en 3D. El siguiente punto ya te recentra.
+ * Devuelve si se movió.
+ */
+export function seguirA(
+  mapa: Camara & { isMoving: () => boolean },
+  centro: [number, number],
+  matchMedia: ConsultaDeMedios = consultaDeLaVentana()
+): boolean {
+  if (mapa.isMoving()) return false
+  mapa.easeTo({ center: centro, duration: duracionDeCamara(SEGUIR_MS, matchMedia) })
+  return true
+}
+
+/**
+ * ¿Este gesto suelta el mapa (deja de seguirte)? 27/11 (el organizador): sólo ARRASTRAR, con un dedo o el ratón. Pellizcar para
+ * acercar o alejar, girar o inclinar con dos dedos no: el mapa sigue contigo, como en las apps de navegación.
+ */
+export function gestoSueltaElMapa(tipo: string | undefined, original: unknown): boolean {
+  if (tipo !== 'dragstart') return false
+  const toques = (original as { touches?: { length: number } } | null)?.touches?.length ?? 0
+  return toques < 2
+}
+
+export type Margenes = { top: number; bottom: number; left: number; right: number }
+
+/**
+ * El hueco libre para ver la ruta: arriba la barra del nodo y la mini brújula, abajo la fila de botones y la hoja, y a
+ * los lados el radio de una moneda. Lo que se encuadra es el pie de cada nodo: en 3D el cartel sube por encima de su
+ * pie, así que arriba se deja además su alto (`conPostes`).
+ * ponytail: proporciones medidas a 390×844 y 360×740; si el HUD cambia de alto, medir sus elementos.
+ */
+export function margenesDeRuta(ancho: number, alto: number, conPostes = false): Margenes {
+  const lado = Math.round(ancho * 0.12)
+  return { top: Math.round(alto * (conPostes ? 0.3 : 0.19)), bottom: Math.round(alto * 0.23), left: lado, right: lado }
+}
+
+/** Campo de visión vertical de MapLibre (el de serie, en grados): con él se calcula la perspectiva al inclinar. */
+const FOV_MAPLIBRE = 36.8699
+const LADO_DE_TESELA = 512
+
+const aMercator = (lon: number, lat: number): [number, number] => [
+  (lon + 180) / 360,
+  (180 - (180 / Math.PI) * Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))) / 360,
+]
+const deMercator = (x: number, y: number): [number, number] => [
+  x * 360 - 180,
+  (360 / Math.PI) * Math.atan(Math.exp(((180 - y * 360) * Math.PI) / 180)) - 90,
+]
+
+/**
+ * «Ver toda la ruta» respetando la vista (27/11, el organizador: en 3D, la ruta en 3D pero bien encuadrada; en 2D, en 2D).
+ *
+ * `fitBounds` de MapLibre encuadra como si el mapa estuviera plano: inclinado a 55°, la ruta quedaba apretada en el
+ * tercio central y los nodos se tapaban. Aquí se proyecta cada punto como lo ve la cámara inclinada (suelo plano,
+ * norte arriba, el campo de visión de MapLibre), se recentra la ruta en el hueco libre (sin la barra de arriba ni los
+ * botones de abajo) y se acerca hasta llenarlo; si con la perspectiva algo se saliera, se aleja de a poco hasta que
+ * cabe. Puro: no toca el mapa (el `transform` de MapLibre sale con otro nombre en su paquete minificado).
+ * ponytail: suelo plano; con mucho desnivel la exageración del relieve puede mover algún nodo unos píxeles (el margen
+ * lo absorbe). Si hiciera falta, sumar la altura de cada nodo.
+ */
+export function encuadreDeRuta(
+  puntos: readonly [number, number][],
+  pantalla: { ancho: number; alto: number },
+  margen: Margenes,
+  inicio: { centro: [number, number]; zoom: number },
+  vista: { pitch: number; maxZoom: number }
+): { centro: [number, number]; zoom: number } {
+  let [cx, cy] = aMercator(inicio.centro[0], inicio.centro[1])
+  let zoom = Math.min(inicio.zoom, vista.maxZoom)
+  if (!puntos.length) return { centro: inicio.centro, zoom }
+  const theta = (vista.pitch * Math.PI) / 180
+  const h = pantalla.alto / 2 / Math.tan((FOV_MAPLIBRE * Math.PI) / 360)
+  const merc = puntos.map(([lon, lat]) => aMercator(lon, lat))
+  const cajaW = Math.max(1, pantalla.ancho - margen.left - margen.right)
+  const cajaH = Math.max(1, pantalla.alto - margen.top - margen.bottom)
+  const cajaX = margen.left + cajaW / 2 - pantalla.ancho / 2
+  const cajaY = margen.top + cajaH / 2 - pantalla.alto / 2
+  /** Del suelo (px desde el centro, `v` hacia el norte) a la pantalla (px desde el centro, y hacia abajo). */
+  const aPantalla = (x: number, v: number): [number, number] => {
+    const d = h + v * Math.sin(theta)
+    return [(x * h) / d, (-v * Math.cos(theta) * h) / d]
+  }
+  const medir = () => {
+    const escala = LADO_DE_TESELA * 2 ** zoom
+    let x0 = Infinity
+    let y0 = Infinity
+    let x1 = -Infinity
+    let y1 = -Infinity
+    for (const [mx, my] of merc) {
+      const [sx, sy] = aPantalla((mx - cx) * escala, (cy - my) * escala)
+      x0 = Math.min(x0, sx)
+      y0 = Math.min(y0, sy)
+      x1 = Math.max(x1, sx)
+      y1 = Math.max(y1, sy)
+    }
+    return { x0, y0, x1, y1, escala }
+  }
+  for (let i = 0; i < 8; i += 1) {
+    const c = medir()
+    // El centro de la ruta en pantalla tiene que caer en el centro del hueco: se mueve el centro del mapa lo que haga falta.
+    const sx = (c.x0 + c.x1) / 2 - cajaX
+    const sy = (c.y0 + c.y1) / 2 - cajaY
+    const v = (-sy * h) / (h * Math.cos(theta) + sy * Math.sin(theta))
+    const x = (sx * (h + v * Math.sin(theta))) / h
+    cx += x / c.escala
+    cy -= v / c.escala
+    const ajuste = Math.min(cajaW / Math.max(1, c.x1 - c.x0), cajaH / Math.max(1, c.y1 - c.y0))
+    zoom = Math.min(vista.maxZoom, zoom + Math.log2(ajuste))
+  }
+  const dentro = (c: ReturnType<typeof medir>) =>
+    c.x0 >= cajaX - cajaW / 2 - 1 && c.x1 <= cajaX + cajaW / 2 + 1 && c.y0 >= cajaY - cajaH / 2 - 1 && c.y1 <= cajaY + cajaH / 2 + 1
+  for (let i = 0; i < 30 && !dentro(medir()); i += 1) zoom -= 0.1
+  return { centro: deMercator(cx, cy), zoom }
+}
 
 /** Cúbica de entrada y salida. */
 export function curvaSuave(t: number): number {

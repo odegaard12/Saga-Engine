@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """El nivel guardado es un índice en la lista de nodos, no un id. Borrar o
 insertar un nodo desde el panel desplazaba ese índice sin que cambiara lo
-que el jugador ya había superado de verdad -ver docs/plan-de-mejora.md
-§1.2-. Hasta ahora sólo había un aviso ANTES de guardar
+que el jugador ya había superado de verdad.
+Hasta ahora sólo había un aviso ANTES de guardar
 (`jugadoresDesprazadosPolGardado`, 4.9.31); esto es la corrección de
 verdad, en `backend/app/runtime/mision_reindex.py`, enganchada en
 `POST /api/admin/save`.

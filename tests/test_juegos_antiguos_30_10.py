@@ -56,7 +56,7 @@ def test_reiniciar_la_partida_borra_tambien_las_partidas_guardadas(js):
     [
         "wordTrap/RuntimeScreen.tsx",
         "signalHunt/CuentaSenalesRuntimeScreen.tsx",
-        "sparkRadar/RuntimeScreen.tsx",
+        # 29/11: Chispas ya no guarda fallos: cada uno cuesta sólo segundos de su cuenta atrás.
         "circuitMatrix/RuntimeScreen.tsx",
         "logica/comun.tsx",
     ],
@@ -100,7 +100,6 @@ def test_salir_en_las_reglas_de_logica_no_cuenta(juego):
 @pytest.mark.parametrize(
     "fichero, frase",
     [
-        ("sparkRadar/RuntimeScreen.tsx", "tx.falsasAntes(fallosTotalesRef.current)"),
         ("circuitMatrix/RuntimeScreen.tsx", "t.exitoConFallos(fallosTotalesRef.current)"),
     ],
 )
@@ -116,7 +115,7 @@ def test_mosaico_no_pierde_la_penalizacion_de_la_pregunta_al_recargar():
     assert "partidasGuardadas<number>('place_mosaic')" in fuente
     assert "useRef(penalPregunta.get(claveNodo) ?? 0)" in fuente
     assert "penalPregunta.set(claveNodo, penaltyPreguntaRef.current)" in fuente
-    assert "if (superado !== false) penalPregunta.delete(claveNodo)" in fuente
+    assert re.search(r"if \(superado !== false\) \{\s*penalPregunta\.delete\(claveNodo\)", fuente)
 
 
 def test_el_reloj_de_simon_espera_a_empezar():

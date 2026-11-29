@@ -57,7 +57,7 @@ GRUPOS_A = ["Partida en directo", "Ruta y nodos", "Juegos y objetos", "Personaje
 
 
 def test_menu_por_temas_igual_en_el_pc_y_en_mas_del_movil():
-    """Propuesta A (elegida por el dueño el 25/11): mismos grupos y en el mismo orden; nada se quita."""
+    """Propuesta A (elegida por el organizador el 25/11): mismos grupos y en el mismo orden; nada se quita."""
     shell = leer("components", "AdminMissionControlShell.tsx")
     menu = shell[shell.index("const gruposMenu"):shell.index("function pulsarEntrada")]
     assert re.findall(r"titulo: '([^']+)',\r?\n", menu) == GRUPOS_A

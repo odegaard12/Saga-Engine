@@ -27,6 +27,19 @@ interface MissionLockScreenProps {
   /** Abre el panel de "antes de salir" -descarga offline y permisos-, que
    * sigue funcionando igual esté bloqueada la misión o no. */
   onOpenDownload: () => void
+  /**
+   * 27/11 (apagado por defecto, `aviso_listo_para_el_dia`): la app, la misión y el mapa están guardados y comprobados
+   * en este móvil. Con él la cortina dice «Listo para el día» en vez de pedir que se prepare.
+   */
+  listo?: boolean
+}
+
+/** El acceso (clave de misión y sesión) caduca a los 30 días SIN USARLO (main.py, MISSION_COOKIE_TTL_SECONDS). */
+const DIAS_DE_ACCESO = 30
+
+/** ¿Hay que avisar de abrir la app antes del día? Sólo si la salida cae más allá de la caducidad del acceso. */
+export function avisarDeAbrirAntes(launchAtMs: number, ahoraMs: number): boolean {
+  return launchAtMs - ahoraMs > (DIAS_DE_ACCESO - 1) * 86400000
 }
 
 /**
@@ -42,6 +55,10 @@ const TEXTOS = {
       'Ya puedes prepararte: descarga la misión para jugar sin cobertura y concede los permisos. El mapa y los retos se abren solos en cuanto llegue la hora.',
     prepararse: '📥 Prepararse antes de salir',
     horaDelMovil: 'Contando con la hora de este móvil (no hay una hora reciente del servidor).',
+    listo: '✅ Listo para el día: todo está en el móvil',
+    listoExplicacion: 'Ese día ábrela aunque no haya cobertura: el mapa, los retos y tu personaje ya están guardados.',
+    abrirAntes: 'Ábrela al menos una vez al mes hasta el día: el acceso caduca a los 30 días sin usarla.',
+    repasar: 'Volver a comprobar',
     lugar: 'es-ES',
   },
   gl: {
@@ -52,6 +69,10 @@ const TEXTOS = {
       'Xa podes prepararte: descarga a misión para xogar sen cobertura e concede os permisos. O mapa e os retos ábrense sós en canto chegue a hora.',
     prepararse: '📥 Prepararse antes de saír',
     horaDelMovil: 'Contando coa hora deste móbil (non hai unha hora recente do servidor).',
+    listo: '✅ Listo para o día: todo está no móbil',
+    listoExplicacion: 'Ese día ábrea aínda que non haxa cobertura: o mapa, os retos e o teu personaxe xa están gardados.',
+    abrirAntes: 'Ábrea polo menos unha vez ao mes ata o día: o acceso caduca aos 30 días sen usala.',
+    repasar: 'Volver comprobar',
     lugar: 'gl-ES',
   },
 }
@@ -103,6 +124,7 @@ export function MissionLockScreen({
   displayName,
   onUnlocked,
   onOpenDownload,
+  listo,
 }: MissionLockScreenProps) {
   const { locale } = useI18n()
   const tx = locale === 'gl' ? TEXTOS.gl : TEXTOS.es
@@ -158,9 +180,17 @@ export function MissionLockScreen({
         <div style={contador}>{formatearFalta(faltan)}</div>
         {displayName ? <div style={saudo}>{tx.saludo(displayName)}</div> : null}
         {hora.fuente === 'movil' ? <div style={notaDeReloj}>{tx.horaDelMovil}</div> : null}
-        <p style={explicacion}>{tx.explicacion}</p>
+        {listo ? (
+          <>
+            <strong style={titulo}>{tx.listo}</strong>
+            <p style={explicacion}>{tx.listoExplicacion}</p>
+            {avisarDeAbrirAntes(launchAtMs as number, hora.ms) ? <p style={explicacion}>{tx.abrirAntes}</p> : null}
+          </>
+        ) : (
+          <p style={explicacion}>{tx.explicacion}</p>
+        )}
         <button type="button" className="saga-toque" style={boton} onClick={onOpenDownload}>
-          {tx.prepararse}
+          {listo ? tx.repasar : tx.prepararse}
         </button>
       </section>
     </div>

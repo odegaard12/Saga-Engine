@@ -61,7 +61,7 @@ def test_codigo_fuente_usa_las_curvas_nuevas():
     tres = (SRC / "nodosTresD.ts").read_text(encoding="utf-8")
     assert "factorTresDDeNodo(zoom)" in tres
     reparto = (SRC / "repartoDeNodos.ts").read_text(encoding="utf-8")
-    assert "if (!nodos.length || lejos) return salida" in reparto
+    assert "if (!nodosAMover.length || lejos) return salida" in reparto  # 28/11: con `fijos` (tu retrato)
     jug = (SRC / "jugadoresEnMapa.ts").read_text(encoding="utf-8")
     assert "opciones.lejos ?? zoom < ZOOM_SEPARAR) return planLejano(" in jug
 
@@ -75,12 +75,12 @@ def test_modo_lejos_sin_estado_en_z16_5(datos):
 
 
 def test_principios_p1_p6_en_el_codigo():
-    """P1-P6 (dueño, 16/11): el reparto no depende de la cámara ni del gesto; se rehace en vivo; apartado geográfico."""
+    """P1-P6 (organizador, 16/11): el reparto no depende de la cámara ni del gesto; se rehace en vivo; apartado geográfico."""
     jug = (SRC / "jugadoresEnMapa.ts").read_text(encoding="utf-8")
     assert "export const ZOOM_SEPARAR = ZOOM_MINIMO_AVATARES" in jug  # un solo umbral (antes dos constantes con el 16)
     assert "export const ZOOM_DEL_REPARTO = 17.5" in jug and "return estaLejos(zoom) ? Math.floor(zoom * 4) / 4 : ZOOM_DEL_REPARTO" in jug
     mapa = fuente_del_mapa()
-    # 20/11 (dueño: «que no se muevan al hacer zoom»): ya NO se rehace a cada cuarto de zoom, y si la composición del plan
+    # 20/11 (organizador: «que no se muevan al hacer zoom»): ya NO se rehace a cada cuarto de zoom, y si la composición del plan
     # no cambia se conservan los apartados. 21/11 (medido: aún se movían hasta 60 m): de cerca el plan se hace SIEMPRE al
     # zoom fijo del reparto, en metros, con todos contando como cuerpo (quién va en 3D cambia con el zoom).
     assert "cubetaDeZoom" not in mapa

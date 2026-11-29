@@ -74,6 +74,8 @@ type Props = {
 }
 
 type Pestana = 'mapa' | 'avisos' | 'mas'
+/** 27/11 (móvil): plegada (cabecera y acciones, el mapa entero a la vista; así abre), a media altura o entera. */
+type AlturaDeFicha = 'tira' | 'media' | 'alta'
 
 const TITULO_DE_GRUPO: Record<Grupo, string> = { ruta: 'En ruta', atencion: 'Necesitan atención', fin: 'Terminaron' }
 
@@ -162,6 +164,7 @@ export default function PanelDeCampo(props: Props) {
   const [elegido, setElegido] = useState<string | null>(null)
   const [filtro, setFiltro] = useState<Grupo | null>(null)
   const [hojaAlta, setHojaAlta] = useState(false)
+  const [alturaFicha, setAlturaFicha] = useState<AlturaDeFicha>('tira')
   const [avisosDe, setAvisosDe] = useState<{ id: string; nombre: string } | null>(null)
   const enVivo = useEstadoEnVivo()
   const [pocos, fijarPocos] = usePocosDatos()
@@ -348,6 +351,7 @@ export default function PanelDeCampo(props: Props) {
     setElegido(id)
     setPestana('mapa')
     setHojaAlta(false)
+    setAlturaFicha('tira')
   }
 
   // Escape: cierra la ficha (o vuelve al mapa desde Avisos/Más). Dentro de una hoja de confirmación manda ella.
@@ -370,7 +374,14 @@ export default function PanelDeCampo(props: Props) {
 
   return (
     <main className="campo" aria-label="Panel de campo">
-      <MapaDeCampo stages={stages} pines={pines} elegido={elegido} pocos={pocos} onElegir={abrirFicha} />
+      <MapaDeCampo
+        stages={stages}
+        pines={pines}
+        elegido={elegido}
+        pocos={pocos}
+        onElegir={abrirFicha}
+        recentrar={pestana === 'mapa' && fichaJugador ? alturaFicha : ''}
+      />
 
       <header className="campo-arriba">
         <div className="campo-arriba-linea">
@@ -397,9 +408,27 @@ export default function PanelDeCampo(props: Props) {
         </div>
       </header>
 
-      <div className={`campo-lateral${columnas.activa && pestana === 'mapa' && fichaJugador ? ' doble' : ''}`}>
+      <div
+        className={`campo-lateral${columnas.activa && pestana === 'mapa' && fichaJugador ? ' doble' : ''}${
+          sinEnviar.length > 0 ? ' con-pendientes' : ''
+        }`}
+      >
         {pestana === 'mapa' && fichaJugador ? (
-          <section className="campo-hoja campo-ficha alta" aria-label={`Ficha de ${fichaJugador.nombre}`}>
+          <section
+            className={`campo-hoja campo-ficha alta ficha-${alturaFicha}`}
+            aria-label={`Ficha de ${fichaJugador.nombre}`}
+            data-altura={alturaFicha}
+          >
+            {/* 27/11 (móvil): el asa sube la ficha (plegada → media → entera) y desde entera la vuelve a plegar. */}
+            <button
+              type="button"
+              className="campo-asa campo-ficha-asa"
+              aria-expanded={alturaFicha === 'alta'}
+              aria-label={alturaFicha === 'alta' ? 'Plegar la ficha' : 'Subir la ficha'}
+              onClick={() => setAlturaFicha(alturaFicha === 'tira' ? 'media' : alturaFicha === 'media' ? 'alta' : 'tira')}
+            >
+              <i aria-hidden="true" />
+            </button>
             <header className="campo-ficha-cabeza">
               {disco(fichaJugador.id, 'grande')}
               <div>
@@ -411,6 +440,15 @@ export default function PanelDeCampo(props: Props) {
                     : ''}
                 </p>
               </div>
+              <button
+                type="button"
+                className="campo-boton campo-ver-mapa"
+                data-campo-ver-mapa
+                aria-pressed={alturaFicha === 'tira'}
+                onClick={() => setAlturaFicha(alturaFicha === 'tira' ? 'media' : 'tira')}
+              >
+                {alturaFicha === 'tira' ? 'Ficha' : 'Mapa'}
+              </button>
               <button type="button" className="campo-boton" onClick={() => setElegido(null)}>
                 {columnas.activa ? 'Cerrar' : 'Lista'}
               </button>

@@ -15,6 +15,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
 from backend.app.routers.admin import _autorizado, _clave_por_cambiar
+from backend.app.runtime import cambios_del_jugador as _cambios_del_jugador
 from backend.app.runtime import desbloqueables_catalogo as _catalogo
 from backend.app.runtime import player_timers as _player_timers
 from backend.app.runtime import desbloqueos as _reglas
@@ -124,7 +125,12 @@ def _una_vez(main, op_id, accion, cuerpo, aplicar):
 
 
 def _huella_en_el_registro(main, jugadores, accion, payload):
-    """Cada regalo o retirada del organizador queda en el Registro de partida del jugador (15/11). Nunca lanza."""
+    """Cada regalo o retirada del organizador queda en el Registro de partida del jugador (15/11). Nunca lanza.
+
+    25/11: y sube la revisión de cada uno (runtime/cambios_del_jugador.py): su móvil se entera en segundos, no en el
+    siguiente latido. Antes sólo lo hacían las acciones de la ficha (+1 min, +1 nodo…), no la ropa ni las estrellas."""
+    for pid in jugadores:
+        _cambios_del_jugador.marcar(pid)
     for pid in list(jugadores)[:30]:
         try:
             main.match_log_record(
@@ -349,7 +355,8 @@ async def admin_estrellas(request: Request):
 
 @router.post("/api/admin/desbloqueos/retirar")
 async def admin_desbloqueos_retirar(request: Request):
-    """`{jugador, clave, motivo}`. Si la llevaba puesta, su avatar pasa a un sustituto libre."""
+    """`{jugador, clave, motivo}` o `{todos: true, clave, motivo}` (25/11: «Quitar a todos»). Si la llevaba puesta, su
+    avatar pasa a un sustituto libre."""
     import main
 
     data, error = await _puerta_admin(main, request)
@@ -357,10 +364,14 @@ async def admin_desbloqueos_retirar(request: Request):
         return error
     jugador = _as_str(data.get("jugador")).strip()
     clave = _as_str(data.get("clave")).strip()
-    if not jugador or clave not in _catalogo.CLAVES:
-        return _error(400, "jugador y clave required", "Elige un jugador y una pieza.")
     motivo = _entradas.texto_seguro(data.get("motivo"), 120).strip()
     glue = main._desbloqueos_glue
+    if data.get("todos") is True:
+        if clave not in _catalogo.CLAVES:
+            return _error(400, "clave required", "Elige una pieza.")
+        return await _retirar_a_todos(main, request, glue, clave, motivo, data.get("op_id"))
+    if not jugador or clave not in _catalogo.CLAVES:
+        return _error(400, "jugador y clave required", "Elige un jugador y una pieza.")
 
     def _aplicar():
         r = glue.retirar_admin(jugador, clave, motivo)
@@ -376,6 +387,34 @@ async def admin_desbloqueos_retirar(request: Request):
     if not repetida:
         _registro.auditar(request, "vestuario:retirar", jugador, {"clave": clave})
         _huella_en_el_registro(main, [jugador], "vestuario:retirar", {"clave": clave, **({"motivo": motivo} if motivo else {})})
+    return {**resultado, **({"repetida": True} if repetida else {})}
+
+
+async def _retirar_a_todos(main, request, glue, clave, motivo, op_id):
+    """La misma retirada a cada jugador que la tenga, en una sola operación (un `op_id`: un reintento no repite nada)."""
+
+    def _aplicar():
+        retirados, avatares = [], {}
+        for perfil in main.get_player_profiles(main.load_config()):
+            pid = _as_str(perfil.get("id"))
+            if not pid:
+                continue
+            r = glue.retirar_admin(pid, clave, motivo)
+            if r.get("retirado"):
+                retirados.append(pid)
+                if r.get("avatar") is not None:
+                    avatares[pid] = r["avatar"]
+        return {"status": "ok", "retirados": retirados, "avatares": avatares, "etiqueta": _catalogo.nombre_de(clave)}
+
+    try:
+        resultado, repetida = await run_in_threadpool(
+            _una_vez, main, _operaciones.id_valido(op_id), "vestuario:retirar_todos", {"clave": clave, "motivo": motivo}, _aplicar
+        )
+    except _operaciones.OperacionReutilizada:
+        return _error(409, "op_id reused", "Esa operación ya se había enviado con otros datos. Comprueba el estado antes de repetirla.")
+    if not repetida:
+        _registro.auditar(request, "vestuario:retirar_todos", clave, {"jugadores": len(resultado["retirados"])})
+        _huella_en_el_registro(main, resultado["retirados"], "vestuario:retirar", {"clave": clave, **({"motivo": motivo} if motivo else {})})
     return {**resultado, **({"repetida": True} if repetida else {})}
 
 

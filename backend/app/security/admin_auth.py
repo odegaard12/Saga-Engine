@@ -223,7 +223,7 @@ def ensure_admin_auth(
                 reset_marker(bootstrap_admin_pass, str(auth["reset_salt"]))["reset_marker"], str(auth["reset_marker"])
             )
         ):
-            # Ya aplicado con este mismo valor: no se repite en cada arranque (docs/security/admin-auth.md).
+            # Ya aplicado con este mismo valor: no se repite en cada arranque (docs/seguridad.md).
             print("[INFO] ADMIN_RESET=1 ya se aplicó con este ADMIN_PASS: quita ADMIN_RESET del entorno.")
             return False
         set_admin_password(
