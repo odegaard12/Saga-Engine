@@ -27,6 +27,7 @@ import './minijuegos-hoja.css'
 import { FESTEJO_EN_HOJA_MS, SuperadoEnHoja } from './SuperadoEnHoja'
 import { leerCopia } from '../avatares3d/mixamo/desbloqueosTienda'
 import { saldoVisible } from '../avatares3d/mixamo/SaldoDeEstrellas'
+import { fijarJugadorDePartidas } from '../minigames/core/partidasGuardadas'
 
 interface InteractionSheetProps {
   open: boolean
@@ -39,7 +40,8 @@ interface InteractionSheetProps {
     code: string,
     timeSpentMs?: number,
     penaltyMs?: number,
-    aMano?: boolean
+    aMano?: boolean,
+    mantenerHoja?: boolean
   ) => Promise<boolean>
   /** Posición que ya conoce la app, para no abrir un segundo GPS. */
   appPosition?: { lat: number; lon: number } | null
@@ -118,6 +120,8 @@ export function InteractionSheet({
   onShowHistory,
   totalTimeMs = 0,
 }: InteractionSheetProps) {
+  // 28/11: antes de cualquier hook y de montar el juego: las partidas guardadas van por jugador y nodo.
+  fijarJugadorDePartidas(user)
   const t = useTextos()
   const [dragOffset, setDragOffset] = useState(0)
 
@@ -219,6 +223,8 @@ export function InteractionSheet({
     'balanza',
     'pulso_hierro',
     'rumbo_doble',
+    // 28/11: Trampa de palabras ya tiene reglas con «Empezar».
+    'trampa_palabras',
   ]
   // 4/11: Dinamo es cualquier reto de movimiento con objetivo «agitar» (la misma regla que MotionChallengeRuntimeScreen).
   const cfgJuego = (resolvedRuntime?.config ?? {}) as { game_id?: unknown; objective?: unknown }
@@ -347,7 +353,9 @@ export function InteractionSheet({
    * guarda lo que el juego mandó (penalización y tiempo de partida).
    */
   const [envioFallido, setEnvioFallido] = useState(false)
-  const ultimaVictoriaRef = useRef<{ penaltyMs?: number; tempoDaPartidaMs?: number } | null>(null)
+  const ultimaVictoriaRef = useRef<{ penaltyMs?: number; tempoDaPartidaMs?: number; quedarse?: boolean } | null>(null)
+  /** 29/11: el «¡Superado!» de una victoria ya enviada con la hoja abierta: sale al cerrarla (Continuar o la X). */
+  const festejoAlCerrarRef = useRef<{ ms: number; pen: number; est: number } | null>(null)
   // Una victoria que llegó con otro envío en marcha (ver `handleNativeWin`): el id del nodo, o '' si no hay.
   const victoriaPendienteRef = useRef('')
   const hojaAnotadaRef = useRef('')
@@ -553,13 +561,15 @@ export function InteractionSheet({
    */
   async function handleNativeWin(
     penaltyMs?: number,
-    tempoDaPartidaMs?: number
+    tempoDaPartidaMs?: number,
+    /** 29/11: enviada al ganar; la hoja sigue abierta con el resultado del juego (ver `useVictoriaAlMomento`). */
+    quedarse = false
   ): Promise<boolean | undefined> {
     if (winLockRef.current) return undefined
     if (submitting) {
       // Otro envío en marcha (un código a mano, un reintento): esta victoria se guarda y sale sola al terminar aquél
       // si el nodo sigue abierto. Antes se ignoraba y, si aquel envío fallaba, el juego se quedaba en «Avanzando…».
-      ultimaVictoriaRef.current = { penaltyMs, tempoDaPartidaMs }
+      ultimaVictoriaRef.current = { penaltyMs, tempoDaPartidaMs, quedarse }
       victoriaPendienteRef.current = String(stageId ?? '')
       return undefined
     }
@@ -590,7 +600,7 @@ export function InteractionSheet({
 
     // Para «Reintentar» tras un fallo de envío: el tiempo es el del momento de
     // ganar, no el de cuando se vuelva a pulsar.
-    ultimaVictoriaRef.current = { penaltyMs, tempoDaPartidaMs: tempo }
+    ultimaVictoriaRef.current = { penaltyMs, tempoDaPartidaMs: tempo, quedarse }
 
     // La penalización del reto y la de haber salido de la aplicación van
     // juntas: las dos son tiempo que se suma al total, no al reloj del nodo.
@@ -600,7 +610,9 @@ export function InteractionSheet({
       document.querySelector('[data-saga-anim="interaccion-hoja"]')?.scrollTo?.({ top: 0 })
       // 2/11: las estrellas de este nodo (sólo si el vestuario desbloqueable está activo): «+1 ★», aquí y sólo aquí.
       const copia = leerCopia(user)
-      setFestejo({ ms: tempo, pen: castigo, est: saldoVisible(copia) === null ? 0 : copia?.estrellas?.por_nodo ?? 0 })
+      const datos = { ms: tempo, pen: castigo, est: saldoVisible(copia) === null ? 0 : copia?.estrellas?.por_nodo ?? 0 }
+      if (quedarse) festejoAlCerrarRef.current = datos
+      else setFestejo(datos)
     }
 
     /**
@@ -639,13 +651,14 @@ export function InteractionSheet({
     try {
       // 26/10: las salidas de la app van también en la evidencia del avance: el servidor exige al menos 30 s por cada una.
       registrarEvidencia(String(currentStage?.id ?? ''), { salidas_app: antiTrampas.salidas })
-      superado = await onSubmitCode('OK', tempo, castigo)
+      superado = await onSubmitCode('OK', tempo, castigo, false, quedarse)
     } finally {
       if (!superado) {
         winLockRef.current = false
         setIsCompleted(false)
         setEnvioFallido(true)
         setFestejo(null)
+        festejoAlCerrarRef.current = null
       }
     }
 
@@ -656,7 +669,7 @@ export function InteractionSheet({
   function reintentarEnvio() {
     const ultima = ultimaVictoriaRef.current
     if (!ultima) return
-    void handleNativeWin(ultima.penaltyMs, ultima.tempoDaPartidaMs)
+    void handleNativeWin(ultima.penaltyMs, ultima.tempoDaPartidaMs, ultima.quedarse)
   }
 
   async function handleSheetFallbackSubmit(e: React.FormEvent) {
@@ -696,6 +709,10 @@ export function InteractionSheet({
 
   function handleClose() {
     vibrate(10)
+    if (festejoAlCerrarRef.current) {
+      setFestejo(festejoAlCerrarRef.current)
+      festejoAlCerrarRef.current = null
+    }
     onClose()
   }
 
@@ -998,6 +1015,7 @@ export function InteractionSheet({
                     submitting={submitting}
                     onWin={handleNativeWin}
                     onComezar={comezarOReloxo}
+                    onCerrar={handleClose}
                     appPosition={appPosition}
                     appAccuracy={appAccuracy}
                   />

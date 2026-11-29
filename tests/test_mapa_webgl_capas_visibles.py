@@ -268,7 +268,7 @@ def test_as_xemelas_de_relevo_van_despois_do_corredor() -> None:
     assert fonte.index("of CORREDORES)") < fonte.index("Relieve: las gemelas de lo que ya se va a bajar")
     # Teselas de 256 px: el mapa pide un nivel MÁS que el zoom que enseña.
     assert "'mission-z15'" in fonte and "'mission-z16'" in fonte and "'node-z19'" not in fonte  # 31/10: z18 en todo el corredor
-    assert "plan: 9," in fonte and "edificios: 1," in fonte  # 8: Terrarium otra vez (5.55)
+    assert "plan: 11," in fonte and "edificios: 1," in fonte  # 8: Terrarium otra vez (5.55); 10: z19 nítida
 
 
 def test_o_paquete_offline_ten_niveis_por_distancia() -> None:
@@ -313,7 +313,7 @@ def test_un_so_boton_para_encadrar_e_enderezar(fonte: str) -> None:
     "seguirme" existen en el motor nuevo.
     """
     assert "Volver a poner el norte arriba" not in fonte, "volvió el botón flotante"
-    assert "bearing: 0, duration: 800" in fonte and "focusRequest.target === 'route'" in fonte
+    assert "bearing: 0, duration: duracionDeCamara(800)" in fonte and "focusRequest.target === 'route'" in fonte
     assert "followPlayerRef.current && mapa" in fonte
     app = (COMPONENTE.parents[1] / "PlayerApp.tsx").read_text(encoding="utf-8")
     assert "onRumbo={setRumboMapa}" in app and "focusRequest={focusRequest}" in app
@@ -489,7 +489,7 @@ def test_os_nodos_son_modelos_3d_dentro_do_mapa(fonte: str) -> None:
     assert "vivo.addLayer(capaNodosRef.current.capa)" not in fonte
     assert "renderizarBola(Number(bola3d[1]), estado3d === 'oro' ? 'hecho' : estado3d, tipo3d, 'base')" in fonte
     assert "ponerDiseno(vivo, CAPA_NODOS_ICONOS, 'icon-image', ['get', 'icono3d'])" in fonte
-    assert "[CAPA_NODOS_MONEDAS_2D, enTresD ? 0 : 1]," in fonte
+    assert "[CAPA_NODOS_MONEDAS_2D, enTresD ? 0 : visto]," in fonte
     bola = (COMPONENTE.parent / "bolaRenderizada.ts").read_text(encoding="utf-8")
     assert "antialias: true" in bola and "new THREE.OrthographicCamera(" in bola
     # Un objeto por tipo: bandera, panel QR, gema con destello, dado. "Todos

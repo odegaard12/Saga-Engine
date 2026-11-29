@@ -2,7 +2,7 @@
 
 Dónde está cada uno, si su GPS está sano, y su foto sin pesar el resto de la
 tabla del equipo. Movido de main.py para seguir bajando sus símbolos de
-superficie (ver docs/plan-de-mejora.md, «Deuda que no corre prisa»).
+superficie (deuda técnica sin prisa).
 
 `resolve_known_player_profile` y `buscar_avatar_de` piden `cfg` obligatorio
 en vez de leer `load_config()` por su cuenta -así este módulo no necesita

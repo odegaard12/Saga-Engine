@@ -8,7 +8,7 @@ import {
 } from '../../lib/adminApi'
 import { describeAdminError } from '../../lib/adminErrors'
 import { suscribirOperaciones } from '../../lib/accionesDeJugador'
-import { darEstrellasPorCola, darPieza, darPiezasATodos, quitarPieza } from '../../lib/accionesDeVestuario'
+import { darEstrellasPorCola, darPieza, darPiezasATodos, quitarPieza, quitarPiezaATodos } from '../../lib/accionesDeVestuario'
 import { recordarDesbloqueables } from '../../lib/estrellasEnCache'
 import {
   boton,
@@ -270,6 +270,45 @@ export default function DesbloqueablesPanel() {
     if (r.estado === 'rechazada') setError(r.error)
     else if (r.estado === 'pendiente') setAviso('Sin cobertura: se enviará solo al volver la señal.')
     else setAviso(`Dado a ${Object.keys((r.data as { concedidos?: object }).concedidos || {}).length} jugador(es)`)
+  }
+
+  /**
+   * 25/11: «Quitar a todos», el espejo de «Regalar a todos». Una operación por pieza por la cola (op_id, sin perderse sin
+   * cobertura). Lo retirado no se vuelve a ganar jugando, pero se puede volver a dar.
+   */
+  async function quitarATodos(claves: string[]) {
+    const conElla = (clave: string) =>
+      (datos?.jugadores || []).filter((j) => j.piezas[clave] && !j.piezas[clave].retirado).length
+    const conAlguien = claves.filter((c) => conElla(c) > 0)
+    if (!conAlguien.length) {
+      setAviso('Nadie la tiene ahora mismo: no hay nada que quitar.')
+      return
+    }
+    const lineas = conAlguien.map((c) => {
+      const n = conElla(c)
+      return `«${nombreDePieza(catalogo, c)}» a ${n} ${n === 1 ? 'jugador' : 'jugadores'}`
+    })
+    if (
+      !window.confirm(
+        `¿Quitar ${lineas.join(', ')}?\n\nA quien la lleve puesta se le pone otra libre. No la volverán a ganar jugando; se puede volver a dar con «Regalar a todos» o tocando su casilla en «Jugadores».`
+      )
+    )
+      return
+    setError('')
+    let quitados = 0
+    for (const clave of conAlguien) {
+      const r = await quitarPiezaATodos(clave, nombreDePieza(catalogo, clave), 'retirada de la organización')
+      if (r.estado === 'rechazada') {
+        setError(r.error)
+        return
+      }
+      if (r.estado === 'pendiente') {
+        setAviso('Sin cobertura: se quitará sola al volver la señal.')
+        return
+      }
+      quitados += ((r.data as { retirados?: string[] }).retirados || []).length
+    }
+    setAviso(`Quitado a ${quitados} ${quitados === 1 ? 'jugador' : 'jugadores'}`)
   }
 
   if (!datos) {
@@ -593,6 +632,11 @@ export default function DesbloqueablesPanel() {
                     Regalar a todos
                   </button>
                 ) : null}
+                {r.cuando.tipo === 'regalo_admin' ? (
+                  <button type="button" style={boton} disabled={ocupado || !activos} onClick={() => void quitarATodos(r.da)}>
+                    Quitar a todos
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   style={botonPeligro}
@@ -675,6 +719,23 @@ export default function DesbloqueablesPanel() {
                   {piezasBloqueadas.map((p) => (
                     <th key={p.clave} style={{ ...th, fontSize: 11 }} title={p.se_consigue}>
                       {p.nombre}
+                    </th>
+                  ))}
+                </tr>
+                {/* 25/11: «Quitar a todos» de cada pieza, también las que no salen de una regla de regalo. */}
+                <tr>
+                  <th style={th} colSpan={2} />
+                  {piezasBloqueadas.map((p) => (
+                    <th key={p.clave} style={th}>
+                      <button
+                        type="button"
+                        style={{ ...boton, minHeight: 32, padding: '2px 6px', fontSize: 11 }}
+                        disabled={ocupado || !datos.jugadores.some((j) => j.piezas[p.clave] && !j.piezas[p.clave].retirado)}
+                        aria-label={`Quitar «${p.nombre}» a todos`}
+                        onClick={() => void quitarATodos([p.clave])}
+                      >
+                        Quitar a todos
+                      </button>
                     </th>
                   ))}
                 </tr>

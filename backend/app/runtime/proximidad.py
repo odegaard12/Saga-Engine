@@ -50,7 +50,7 @@ Quien de verdad no tiene GPS usa el código de respaldo (paga su penalización) 
 el organizador le salta el nodo. Los QR y códigos de verdad no cambian, y con el
 interruptor apagado (por defecto) todo sigue igual que antes.
 
-24/11 tarde (decisión del dueño): el GPS falla en el monte y para eso está el
+24/11 tarde (decisión del organizador): el GPS falla en el monte y para eso está el
 rescate de Herramientas. Con el interruptor encendido el `sin_gps` vuelve a
 pasar si el avance DECLARA el rescate (`rescate_declarado`): la evidencia trae
 `rescate_gps` (el móvil lo pone al entrar por «GPS rendido» o con el GPS

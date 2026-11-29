@@ -24,12 +24,16 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from backend.app.runtime import logica_servidor, patrones_servidor
 from backend.app.runtime.minigames import (
     WORD_TRAP_MAX_EXTRA_ROUNDS,
     WORD_TRAP_PENALTY_MS,
     _clamp_int,
     cuenta_senales_accepted_values,
     cuenta_senales_rondas_aceptadas,
+    normalize_minigame_config,
+    project_seeds_for_player,
+    semilla_de_jugador,
     word_trap_server_rounds,
 )
 from backend.app.runtime.mision import (
@@ -347,6 +351,116 @@ def _revisar_logica(node, evidence, game_id, penalty_ms, por_defecto=30):
     return hallazgos
 
 
+#: Lo más rápido que puede ir la bola del laberinto: `step_cooldown_ms` no baja de 90 (RuntimeScreen.tsx). Con
+#: margen (×0,8): con botones o con el sensor, no se pasa de ahí.
+MIN_MS_POR_PASO_LABERINTO = 90 * 0.8
+
+
+def _config_normalizada(node, game_id, familia="circuit_matrix"):
+    return normalize_minigame_config(familia, {**_config_del_nodo(node), "game_id": game_id})
+
+
+def _revisar_circuito(node, player_id, evidence):
+    """28/11: el camino de la Matriz, rehecho con la semilla del jugador y el intento (patrones_servidor.py)."""
+    camino = evidence.get("camino")
+    if not isinstance(camino, list) or "i" not in evidence:
+        return []
+    config = _config_normalizada(node, "logic_circuit")
+    if str(config.get("pattern_mode") or "") == "fixed":
+        return []
+    filas, cols, largo = patrones_servidor.medidas_del_circuito(config)
+    semilla = f"{semilla_de_jugador(node.get('id'), player_id, 'logic_circuit')}:{int(_num(evidence.get('i'), 0) or 0)}"
+    if camino != patrones_servidor.camino_del_circuito(filas, cols, largo, semilla):
+        return [_hallazgo("evidence_rounds_mismatch", {"game_id": "logic_circuit", "motivo": "camino"})]
+    return []
+
+
+def _revisar_laberinto(node, player_id, evidence):
+    """28/11: el laberinto rehecho: semilla de este jugador, llaves y meta que tocaban, y ni menos pasos que el camino
+    más corto (sin agujeros) ni menos tiempo que esos pasos a la velocidad máxima de la bola."""
+    semilla = evidence.get("semilla")
+    if not isinstance(semilla, str) or not semilla:
+        return []
+    config = _config_normalizada(node, "tilt_maze")
+    if str(config.get("pattern_mode") or "").strip().lower() == "random_each_game":
+        base = str(config.get("maze_seed") or "saga-maze")
+        semilla_buena = semilla.startswith(f"{base}-")
+    else:
+        semilla_buena = semilla == project_seeds_for_player(config, node.get("id"), player_id).get("maze_seed")
+    if not semilla_buena:
+        return [_hallazgo("evidence_rounds_mismatch", {"game_id": "tilt_maze", "motivo": "semilla"})]
+    lab = patrones_servidor.laberinto_de_config(config, semilla)
+    hallazgos = []
+    if evidence.get("meta") != lab["meta"] or evidence.get("llaves") != lab["llaves"]:
+        hallazgos.append(_hallazgo("evidence_rounds_mismatch", {"game_id": "tilt_maze", "motivo": "laberinto"}))
+        return hallazgos
+    minimo = patrones_servidor.pasos_minimos(lab)
+    pasos = _num(evidence.get("pasos"))
+    ms = _num(evidence.get("ms"))
+    if minimo is not None and pasos is not None and pasos < minimo:
+        hallazgos.append(_hallazgo("evidence_too_fast", {"game_id": "tilt_maze", "pasos": int(pasos), "minimo": minimo}))
+    elif minimo is not None and ms is not None and 0 <= ms < minimo * MIN_MS_POR_PASO_LABERINTO:
+        hallazgos.append(_hallazgo("evidence_too_fast", {"game_id": "tilt_maze", "ms": int(ms), "pasos_minimos": minimo}))
+    return hallazgos
+
+
+def _revisar_mosaico(node, player_id, evidence):
+    """28/11: el tablero del intento, rehecho; resolverlo en menos movimientos de los que hacen falta es imposible."""
+    if "i" not in evidence or _num(evidence.get("moves")) is None:
+        return []
+    config = _config_normalizada(node, "place_mosaic")
+    try:
+        lado = int(float(config.get("grid_size") if config.get("grid_size") is not None else config.get("grid_cols", 3)))
+    except (TypeError, ValueError):
+        lado = 3
+    lado = max(2, min(5, lado))
+    n = lado * lado
+    semilla = f"{semilla_de_jugador(node.get('id'), player_id, 'place_mosaic')}:{int(_num(evidence.get('i'), 0) or 0)}"
+    orden = patrones_servidor.orden_del_mosaico(n, semilla)
+    giros = patrones_servidor.giros_del_mosaico(n, config.get("rotate_pieces") is True, semilla)
+    minimo = patrones_servidor.movimientos_minimos(orden, giros)
+    movimientos = int(_num(evidence.get("moves"), 0) or 0)
+    if movimientos < minimo:
+        return [_hallazgo("evidence_too_fast", {"game_id": "place_mosaic", "movimientos": movimientos, "minimo": minimo})]
+    return []
+
+
+def _revisar_pruebas_de_logica(node, player_id, evidence, game_id):
+    """28/11: la solución de cada ronda/caso resuelto, rehecha en el servidor (logica_servidor.py).
+
+    El móvil manda `pruebas: [{r: ronda o caso, i: intento, s: solución}]`; el servidor saca la semilla de ESE jugador
+    y nodo, rehace el caso y compara. Un móvil de antes (sin `pruebas`) no se revisa. Sólo se anota.
+    """
+    pruebas = evidence.get("pruebas")
+    if not isinstance(pruebas, list) or not pruebas:
+        return []
+    config = normalize_minigame_config("circuit_matrix", {**_config_del_nodo(node), "game_id": game_id})
+    base = semilla_de_jugador(node.get("id"), player_id, game_id)
+    malas = 0
+    rondas = set()
+    for prueba in pruebas:
+        if not isinstance(prueba, dict):
+            malas += 1
+            continue
+        ronda = int(_num(prueba.get("r"), 0) or 0)
+        esperada = logica_servidor.solucion(game_id, config, base, ronda, prueba.get("i"))
+        if esperada is None or prueba.get("s") != esperada:
+            malas += 1
+            continue
+        rondas.add(ronda)
+    hallazgos = []
+    if malas:
+        hallazgos.append(
+            _hallazgo("evidence_rounds_mismatch", {"game_id": game_id, "motivo": "solucion", "malas": malas, "pruebas": len(pruebas)})
+        )
+    esperadas = logica_servidor.rondas_esperadas(game_id, config)
+    if not malas and len(rondas) < esperadas:
+        hallazgos.append(
+            _hallazgo("evidence_rounds_mismatch", {"game_id": game_id, "motivo": "faltan_rondas", "resueltas": len(rondas), "esperadas": esperadas})
+        )
+    return hallazgos
+
+
 def _revisar_qr(node, evidence):
     qr = evidence.get("qr") if isinstance(evidence.get("qr"), dict) else {}
     leido = str(qr.get("raw") or "").strip().upper()
@@ -487,6 +601,13 @@ def _verificar(node, player_id, evidence, *, penalty_ms, manual):
         hallazgos += _revisar_conteo(node, evidence, game_id)
     elif game_id in ("interrogatorio", "mastermind", "balanza"):
         hallazgos += _revisar_logica(node, evidence, game_id, penalty_ms)
+        hallazgos += _revisar_pruebas_de_logica(node, player_id, evidence, game_id)
+    elif game_id == "logic_circuit":
+        hallazgos += _revisar_circuito(node, player_id, evidence)
+    elif game_id == "tilt_maze":
+        hallazgos += _revisar_laberinto(node, player_id, evidence)
+    elif game_id == "place_mosaic":
+        hallazgos += _revisar_mosaico(node, player_id, evidence)
     elif game_id == "sequence_code" and evidence.get("game") != "pulso_hierro":
         # Eco rítmico (30/10): mismas reglas, 20 s por fallo. La evidencia vieja de Pulso (cola sin conexión de antes
         # de la fusión) trae otras cuentas (rondas_ok, sus propios fallos): se acepta sin revisar.

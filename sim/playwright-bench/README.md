@@ -43,6 +43,9 @@ export HEADLESS=0                             # opcional: ver el navegador de ve
 node run.mjs team-relay-cobertura
 ```
 
+Más contexto sobre los demás bancos en
+[docs/banco-de-simulacion.md](../../docs/banco-de-simulacion.md).
+
 Las capturas de cada paso quedan en `out/` (con nombre `SIM_XX-NN-etapa.png`,
 ignoradas por git — son evidencia de una corrida, no algo que versionar).
 
@@ -73,31 +76,18 @@ ignoradas por git — son evidencia de una corrida, no algo que versionar).
   por UI es otro proyecto aparte- con CERO peticiones de red mientras dura el
   corte, y que al recuperar la señal sincroniza solo, sin que nadie recargue
   nada a mano. Usa `andarHasta()` (ver abajo) para moverse de un nodo a otro
-  de verdad, no de un salto. **Construido leyendo el código fuente real de
-  cada botón/selector (PlayerApp.tsx, InteractionSheet.tsx, PlayerHud.tsx),
-  no adivinado — pero todavía sin una corrida en vivo verificada, por no
-  tener a mano la contraseña de admin vigente en el momento de escribirlo
-  (ver `saga-admin-y-pruebas.md`: quedó anotado que caducaba). Antes de
-  fiarse del todo, correrlo una vez contra un servidor de prueba.**
+  de verdad, no de un salto. Los selectores salen del código de
+  `PlayerApp.tsx`, `InteractionSheet.tsx` y `PlayerHud.tsx`; antes de fiarse
+  de él, conviene correrlo una vez contra un servidor de prueba.
 
-## La pantalla de precarga del mapa (03-set-2026, arreglado en 4.9.59)
+## La pantalla de precarga del mapa
 
-Una nota anterior aquí decía que un servidor recién sembrado se quedaba
-parado porque no tenía teselas reales que servir. **Era falso** -medido a
-ojo, esperando solo 60 s-. Con `diagnose-tiles.mjs` se comprobó de verdad:
-`/map-tiles/{z}/{x}/{y}.png` es un proxy en vivo a ArcGIS World Imagery
-(`backend/app/routers/public.py`), funciona perfectamente (0 fallos en 300+
-peticiones seguidas), y las teselas se descargan de verdad a buen ritmo.
-
-El bug real era otro: el porcentaje que veía el jugador no reflejaba ese
-progreso -se congelaba tras la primera actualización, mientras React
-seguía calculando el número correcto por dentro sin que llegara al DOM-.
-Arreglado con `key={pctFino}` en `SplashScreen.tsx` -fuerza a React a
-recrear ese nodo de texto en vez de intentar parchearlo, que es donde se
-atascaba-. Ver `docs/plan-de-mejora.md` §1.1b para el detalle completo,
-incluido lo que no se llegó a explicar del todo (el arreglo está
-verificado en la práctica, la causa última de por qué se atascaba
-justo ese nodo no).
+`diagnose-tiles` es la forma de comprobar la pantalla de carga del mapa con
+datos y no a ojo: lee el texto del DOM y las peticiones de red reales.
+`/map-tiles/{z}/{x}/{y}.png` es un proxy en vivo al proveedor de imagen aérea
+(`backend/app/routers/public.py`), así que un servidor recién sembrado sí tiene
+teselas que servir; si el porcentaje no se mueve, el fallo está en cómo se
+pinta el progreso (`SplashScreen.tsx`), no en la descarga.
 
 ## Por qué Chromium para los dos perfiles, incluido "iPhone"
 
@@ -118,17 +108,15 @@ intermedios -no un salto-, al mismo ritmo humano (1.3 m/s) y con el mismo
 `factorVelocidad` que `PASO_HUMANO_MPS`/`FACTOR_VELOCIDAD_DEFECTO` del banco
 de Python (`backend/app/runtime/simulation_bench.py`) — un paseo real de
 minutos se comprime a segundos de prueba, sin dejar de ser un paseo.
-`offline-descargado-antes` ya lo usa. **Pendiente**: `team-relay-cobertura`
-sigue teletransportando (pone la geolocalización una vez, al crear el
-contexto) — no se ha retocado ese escenario para usar `andarHasta()`, y
-tampoco existe todavía un escenario para `bearing_hunt` (el minijuego que
-más depende de la posición EN VIVO, no solo de llegar).
+`offline-descargado-antes` lo usa; `team-relay-cobertura` todavía pone la
+geolocalización una sola vez, al crear el contexto. No hay escenario para
+`bearing_hunt`.
 
 ## Sobre el servidor
 
 Nada aquí se despliega en el servidor -es una herramienta de desarrollo, no un
-servicio-. Se puede apuntar `SAGA_BASE_URL` a la URL pública o a la IP
-del servidor para probar contra el servidor real, pero con cuidado: usa el mismo
+servicio-. Se puede apuntar `SAGA_BASE_URL` a un servidor con partida, pero
+con cuidado: usa el mismo
 prefijo `SIM_` que el banco httpx y el mismo guardián -no corre si hay
 jugadores de verdad con la ruta empezada, salvo que se fuerce-, así que en
 principio es seguro, pero un escenario que se quede colgado (Ctrl+C a medio

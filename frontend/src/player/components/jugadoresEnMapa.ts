@@ -454,10 +454,14 @@ export function radioDelHaloM(zoom: number, radioM: number, lat: number): number
 }
 
 /** 25/11: la huella de un dibujo en el halo (m a este zoom): el aro del cuerpo 3D y el retrato 2D, con el margen. */
-export function huellasDelHaloM(zoom: number, lat: number): { tres: number; dos: number } {
-  if (!Number.isFinite(zoom)) return { tres: 0, dos: 0 }
+export function huellasDelHaloM(zoom: number, lat: number): { tres: number; dos: number; aro: number; retrato: number; podio: number; pies: number } {
+  if (!Number.isFinite(zoom)) return { tres: 0, dos: 0, aro: 0, retrato: 0, podio: 0, pies: 0 }
   const k = metrosPorPixel(zoom, lat) * (1 - fundidoDelGrupo(zoom))
-  return { tres: ((ARO_EN_ALTOS / 2) * alturaEnPantallaPx(zoom, lat) + MARGEN_MONEDA_PX) * k, dos: (radioDeRetratoPx(zoom) + MARGEN_MONEDA_PX) * k }
+  const aro = (ARO_EN_ALTOS / 2) * alturaEnPantallaPx(zoom, lat) * k
+  const retrato = radioDeRetratoPx(zoom) * k
+  // 27/11: y el aro y el retrato sin margen (lo que encoge con mucha gente dentro del halo).
+  // 27/11: y la peana sola y lo que pisan los pies de un cuerpo (medio aro): en 3D se reparten por todo el halo rosa.
+  return { tres: aro + MARGEN_MONEDA_PX * k, dos: retrato + MARGEN_MONEDA_PX * k, aro, retrato, podio: RADIO_PEANA_PX * factorDeTamanoDeNodo(zoom) * k, pies: aro / 2 }
 }
 
 /**

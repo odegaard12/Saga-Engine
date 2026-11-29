@@ -23,6 +23,7 @@ from backend.app.runtime.core_engine import (
 from backend.app.runtime.minigames import (
     build_stage_minigame_runtime,
     project_cuenta_senales_for_player,
+    project_interrogatorio_for_player,
     project_place_mosaic_for_player,
     project_word_trap_for_player,
     project_seeds_for_player,
@@ -642,6 +643,19 @@ def project_stage_for_player(raw_stage, include_runtime=False, fotos_por_url=Fal
                 }
                 nuevo_mg_config_mo.pop("final_correct_index", None)
                 minigame_efectivo = {**minigame_efectivo, "config": nuevo_mg_config_mo}
+
+        # 28/11: Interrogatorio con casos del organizador: el culpable sale con hash, nunca en claro.
+        if str(_config_del_nodo(node).get("game_id") or "").lower() == "interrogatorio":
+            if isinstance(config_efectiva, dict):
+                config_efectiva = {**config_efectiva, **project_interrogatorio_for_player(config_efectiva, node["id"])}
+            if isinstance(minigame_efectivo, dict) and isinstance(minigame_efectivo.get("config"), dict):
+                minigame_efectivo = {
+                    **minigame_efectivo,
+                    "config": {
+                        **minigame_efectivo["config"],
+                        **project_interrogatorio_for_player(minigame_efectivo["config"], node["id"]),
+                    },
+                }
 
         # Simón y laberinto fijo: la semilla de serie era la misma para todo el
         # mundo (uno apuntaba el patrón y lo pasaba). Se cambia aquí, al salir

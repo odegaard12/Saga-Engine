@@ -35,6 +35,7 @@ maplibregl.setMaxParallelImageRequests(32)
 import type { FieldProof, TeamProfileLiveStatus } from '../../types/player'
 import { getPlayerAvatarUrl, getPlayerColor } from '../../shared/playerIdentity'
 import type { MapSurfacePropsGL } from './mapSurfaceContract'
+import { repintarAlVolverLaRed } from './mapa/repintarAlVolverLaRed'
 import { crearRedDeCaminos, type RedDeCaminos } from '../routing/redDeCaminos'
 import {
   ALTO_BOLA_PX,
@@ -61,6 +62,9 @@ import {
   radioDePeanaM,
   radioDelHaloM,
   huellasDelHaloM,
+  RADIO_PEANA_PX,
+  factorDeTamanoDeNodo,
+  distanciaEnMetros,
   radioDeMonedaPx,
   radioDeRetratoPx,
   type ElementoDeMapa,
@@ -89,6 +93,10 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
   halo.radioM = (r) => radioDelHaloM(zoom, r, latitud)
   halo.huellaTresM = huellas.tres
   halo.huellaDosM = huellas.dos
+  halo.aroM = huellas.aro
+  halo.retratoM = huellas.retrato
+  halo.podioM = huellas.podio
+  halo.piesM = huellas.pies
 }
 
 /**
@@ -140,7 +148,8 @@ import { aspectoDe, aspectoPorDefecto, GESTO_DE_LLEGADA, partsAAspecto, saludoDe
 import type { ComplementoDeAvatares, JugadorAvatar } from '../avatares3d/mixamo/capaAvatares'
 import { EVENTO_ORGANIZADOR, organizadorActivo } from '../utils/modoOrganizador'
 import { crearOcultadoresDeNodos, siluetasDeNodos } from './ocultarTrasNodos'
-import { agruparNodosLejos, repartirNodos } from './repartoDeNodos'
+import { agruparNodosA, agruparNodosLejos, repartirNodos } from './repartoDeNodos'
+import { pintarRadiosDeEntrada } from './mapa/radiosDeEntrada'
 import { AvisoPersonajes } from '../avatares3d/mixamo/AvisoPersonajes'
 import { bajarModelosQueFaltan, debeMostrarseElPanel, hayDepuracionDeMapa, instalarPanelDeDepuracion } from '../avatares3d/mixamo/panelDepuracion'
 import { motivoDeRetrato, type FilaDeDiagnostico } from '../avatares3d/mixamo/diagnosticoMapa'
@@ -176,7 +185,16 @@ import { textosDePantallasDe } from './textosDePantallas'
 import { getLocale } from '../../i18n'
 import { cadaMientrasVisible } from '../../shared/cadaMientrasVisible'
 import { crearAbanicos, type Abanico } from './abanicoDeJugadores'
-import { inclinar, volarA, ZOOM_AL_INCLINAR } from './movimientoDeCamara'
+import {
+  duracionDeCamara,
+  encuadreDeRuta,
+  gestoSueltaElMapa,
+  inclinar,
+  margenesDeRuta,
+  seguirA,
+  volarA,
+  ZOOM_AL_INCLINAR,
+} from './movimientoDeCamara'
 import { destelloDeMoneda, encuadrarJugador, ENCUADRE_MS, ORO_MONEDA_MS, pulsoDorado, sellarNodo, verRutaEntera, VER_RUTA_MS } from './efectosDelMapa'
 import { AvisoDeDesbloqueo } from '../avatares3d/mixamo/AvisoDeDesbloqueo'
 import { tamanoJugador } from '../avatares3d/mixamo/lodAvatares'
@@ -221,6 +239,8 @@ import {
   FUENTE_GUIA,
   CAPA_NODOS_TRES_D,
   CAPA_GUIA,
+  CAPA_GUIA_BORDE,
+  CAPA_TESELAS_CERCA,
   CAPA_FOTOS,
   CAPA_NODOS_ICONOS,
   CAPA_NODOS_HALO,
@@ -232,6 +252,7 @@ import {
   ALTURA_NODOS_M,
   CAPA_NODOS_SUELO,
   CAPA_NODO_ENTRADA,
+  OPACIDAD_NODO_CERCANO,
   RADIO_ENTRADA_PX,
   METROS_POR_PX_Z0,
   CAPA_FOTOS_PILA,
@@ -273,6 +294,7 @@ import {
   dibujarPila,
   dibujarFoto,
   dibujarGrupo,
+  dibujarPilaDeMonedas,
 } from './mapa/iconos'
 import { estiloBase } from './mapa/estilo'
 import { aligerarMientrasSeMueve, type LigeroDelMapa } from './mapa/movimientoLigero'
@@ -361,7 +383,7 @@ const CAPAS_SOLO_CON_DATOS: Readonly<Record<string, readonly string[]>> = {
    * MapLibre seguía buscando en cada fotograma las teselas del terreno de cada tesela suya (`getTerrainCoords`).
    */
   [FUENTE_RUTA]: [CAPA_RUTA_BORDE, CAPA_RUTA, CAPA_RUTA_FLECHAS, CAPA_RUTA_FLECHAS_LEJOS, CAPA_RUTA_PULSO],
-  [FUENTE_GUIA]: [CAPA_GUIA, CAPA_GUIA_FLECHAS, CAPA_GUIA_SIN_CAMINO],
+  [FUENTE_GUIA]: [CAPA_GUIA_BORDE, CAPA_GUIA, CAPA_GUIA_FLECHAS, CAPA_GUIA_SIN_CAMINO],
 }
 function verSoloConDatos(mapa: maplibregl.Map, fuente: string, datos: GeoJSON.FeatureCollection) {
   const capas = CAPAS_SOLO_CON_DATOS[fuente]
@@ -530,6 +552,8 @@ export function MapSurfaceGL({
    * así que el fundido 3D <-> 2D la mete y la saca poco a poco.
    */
   // 25/11: lo que se ve tu cuerpo 3D (el fundido de vista): tu cuerpo sale de la peana con ese peso.
+  // 27/11: con movimiento reducido, los demás encogen y crecen sin animación.
+  fuenteRef.current.reducido = prefiereMenosMovimiento(typeof window !== 'undefined' ? window.matchMedia?.bind(window) : undefined)
   fuenteRef.current.pesoCuerpo ??= (id) => {
     const capa = avataresRef.current
     return capa ? capa.mezcla(id) : enTresDRef.current.has(id) ? 1 : 0
@@ -769,6 +793,8 @@ export function MapSurfaceGL({
     mapaRef.current = mapa
     // 23/11: menos píxeles mientras la cámara se mueve (ver mapa/movimientoLigero.ts); quieto, el mapa de siempre.
     const ligero: LigeroDelMapa = aligerarMientrasSeMueve(mapa)
+    // 29/11: las teselas que fallaron (o salieron de menos calidad con poca red) se vuelven a pedir al volver la red.
+    const soltarRepintado = repintarAlVolverLaRed(mapa)
     /*
      * 5.53: sin tope de fotogramas. 5.52 envolvía `mapa._render` (privado de MapLibre) en calidad baja, y el iPhone
      * SIEMPRE es calidad baja (Safari no da `deviceMemory` y da pocos núcleos): era la única pieza nueva del pintado
@@ -850,10 +876,15 @@ export function MapSurfaceGL({
         if (imagen) mapa.addImage(evento.id, imagen, { pixelRatio: 3 })
         return
       }
-      const grupoNodos = /^nodos-grupo-(\d+)$/.exec(evento.id)
+      // 28/11: «nodos-grupo-<n>-<estado.tipo>_<estado.tipo>…» (hasta 3 colores): una pila de monedas, no un disco negro.
+      const grupoNodos = /^nodos-grupo-(\d+)-([a-z._]+)$/.exec(evento.id)
       if (grupoNodos) {
         if (mapa.hasImage(evento.id)) return
-        const imagen = dibujarGrupo(Number(grupoNodos[1]))
+        const capas = grupoNodos[2].split('_').map((c) => {
+          const [estado, tipo] = c.split('.')
+          return { estado, tipo: tipo as TipoDeNodo }
+        })
+        const imagen = dibujarPilaDeMonedas(Number(grupoNodos[1]), capas)
         if (imagen) mapa.addImage(evento.id, imagen, { pixelRatio: 3 })
         return
       }
@@ -1150,6 +1181,10 @@ export function MapSurfaceGL({
          */
         // 7/11: postes 3D sólo con el mapa inclinado; si no, la moneda (sin poste, sin peana, sin disco de suelo).
         const enTresD = !monedasRef.current
+        // 28/11: el satélite de cerca (otro vuelo) sólo con el mapa plano: inclinado haría costura con la PNOA.
+        if (vivo.getLayer(CAPA_TESELAS_CERCA)) {
+          ponerDiseno(vivo, CAPA_TESELAS_CERCA, 'visibility', enTresD ? 'none' : 'visible')
+        }
         if (vivo.getLayer(CAPA_NODOS_VOLUMEN)) {
           ponerDiseno(vivo, CAPA_NODOS_VOLUMEN, 'visibility', 'none')
         }
@@ -1175,12 +1210,15 @@ export function MapSurfaceGL({
           ponerDiseno(vivo, CAPA_NODOS_HALO, 'icon-image', ICONO_HALO_3D)
           ponerDiseno(vivo, CAPA_NODOS_HALO, 'icon-offset', [0, DESPLAZAMIENTO_ANCLA_PX])
         }
-        const opacidades: [string, number][] = [
-          [CAPA_NODOS_ICONOS, enTresD ? 1 : 0],
-          [CAPA_NODOS_MONEDA, enTresD ? 1 : 0],
-          [CAPA_NODOS_SUELO, enTresD ? 1 : 0],
+        // 25/11 (el organizador: «el halo es del siguiente nodo y no se distingue cuál es»): los otros nodos que caen dentro del halo
+        // del nodo en juego se ven atenuados (`cerca`), así el halo y su nodo se leen juntos.
+        const visto: maplibregl.ExpressionSpecification = ['case', ['to-boolean', ['get', 'cerca']], OPACIDAD_NODO_CERCANO, 1]
+        const opacidades: [string, number | maplibregl.ExpressionSpecification][] = [
+          [CAPA_NODOS_ICONOS, enTresD ? visto : 0],
+          [CAPA_NODOS_MONEDA, enTresD ? visto : 0],
+          [CAPA_NODOS_SUELO, enTresD ? visto : 0],
           [CAPA_NODOS_HALO, enTresD ? OPACIDAD_DEL_HALO : 0],
-          [CAPA_NODOS_MONEDAS_2D, enTresD ? 0 : 1],
+          [CAPA_NODOS_MONEDAS_2D, enTresD ? 0 : visto],
         ]
         for (const [capa, valor] of opacidades) {
           if (!vivo.getLayer(capa)) continue
@@ -1191,7 +1229,7 @@ export function MapSurfaceGL({
            * `setPaintProperty` vuelve a disparar `styledata`, y el mapa quieto repintaba a ~6 fps sin fin.
            */
           if (capa === CAPA_NODOS_HALO && enTresD && actual !== 0) continue
-          if (actual !== valor) vivo.setPaintProperty(capa, 'icon-opacity', valor)
+          if (JSON.stringify(actual) !== JSON.stringify(valor)) vivo.setPaintProperty(capa, 'icon-opacity', valor)
         }
       } catch {
         // Estilo a medio montar: se repite en el siguiente `styledata`.
@@ -1326,7 +1364,8 @@ export function MapSurfaceGL({
              * recarga la fuente entera cada vez que cambia -cada 160 ms-,
              * con su reteselado en el worker y el terreno repintado.
              */
-            poner(vivo, CAPA_GUIA, 'line-opacity', 0.55 + 0.4 * intensidad(1.2))
+            // 27/11: entre 0,8 y 1 (era 0,55-0,95): en lo más bajo del latido la guía casi se perdía de lejos.
+            poner(vivo, CAPA_GUIA, 'line-opacity', 0.8 + 0.2 * intensidad(1.2))
           }
         } catch {
           // Entre un rehecho del estilo y el siguiente la capa puede no estar.
@@ -1636,18 +1675,31 @@ export function MapSurfaceGL({
      * gestos con `originalEvent`: los movimientos que hace el propio
      * código (seguir, encuadrar) no cuentan, o se apagaría solo.
      */
-    const alTocar = (evento: { originalEvent?: unknown }) => {
+    // 27/11: un pellizco (o girar/inclinar con dos dedos) con «seguirme» puesto: al soltar, la cámara vuelve a ti.
+    let pellizcoSiguiendo = false
+    const alTocar = (evento: { originalEvent?: unknown; type?: string }) => {
       if (evento.originalEvent) {
-        if ((evento as { type?: string }).type === 'pitchstart') inclinandoConDedoRef.current = true
+        if (evento.type === 'pitchstart') inclinandoConDedoRef.current = true
         // Tocar el mapa corta la celebración y se queda donde estás mirando.
         cortarCelebracionRef.current?.()
         calentadoRef.current?.cancelar(false)
         gestoRef.current = true
-        onUserMapMoveRef.current?.()
+        // 27/11 (el organizador): sólo arrastrar suelta el mapa; pellizcar para acercar o alejar sigue contigo.
+        if (gestoSueltaElMapa(evento.type, evento.originalEvent)) {
+          pellizcoSiguiendo = false
+          onUserMapMoveRef.current?.()
+        } else if (followPlayerRef.current) pellizcoSiguiendo = true
       }
     }
     const alSoltar = () => {
       gestoRef.current = false
+      if (!pellizcoSiguiendo) return
+      pellizcoSiguiendo = false
+      // Fuera del evento: con `moveend` en curso MapLibre aún se da por «moviéndose».
+      window.setTimeout(() => {
+        const yo = yoRef.current.posicion(performance.now())
+        if (yo && followPlayerRef.current && !gestoRef.current) seguirA(mapa, [yo.lon, yo.lat])
+      }, 0)
     }
     mapa.on('moveend', alSoltar)
     mapa.on('dragstart', alTocar)
@@ -1998,6 +2050,7 @@ export function MapSurfaceGL({
       firmaAbanicosRef.current = ''
       pulsoPropioRef.current?.marcador.remove()
       pulsoPropioRef.current = null
+      soltarRepintado()
       ligero.destruir()
       mapa.remove()
       mapaRef.current = null
@@ -2237,6 +2290,9 @@ export function MapSurfaceGL({
       // Retrato (vista 2D, o 3D con el zoom lejano): cada uno con SU foto de perfil. En 3D es el mismo punto con el
       // estado `tresD` (opacidad 0, sigue tocable): su cuerpo lo pinta la capa three.js, en el mismo corro.
       if (base.foto && base.mx) propiedades.icono = idDeRetratoConFoto(base.foto, base.mx, base.color ?? '#3b82f6')
+      // 27/11: con mucha gente dentro del halo, su retrato más pequeño (`escala` multiplica TAMANO_JUGADOR).
+      const escala = fuente.escala(base.clave)
+      if (escala < 0.999) propiedades.escala = Math.round(escala * 1000) / 1000
       // 11/11: sin aro ni flecha en el suelo bajo el retrato (sólo su círculo con su foto), igual que el tuyo.
       return {
         type: 'Feature' as const,
@@ -2335,7 +2391,7 @@ export function MapSurfaceGL({
               const real = fuente.real(base.clave, ahora) ?? { lat: base.lat, lon: base.lon }
               const p = fuente.dibujo(base.clave, ahora) ?? real
               // Su cuerpo mira hacia donde apunta SU móvil; si no lo manda, hacia donde anda (un solo cálculo: la fuente).
-              lista.push({ clave: base.clave, lat: p.lat, lon: p.lon, rumbo: fuente.rumbo(base.clave, ahora), real, aspecto: base.aspecto, esYo: false, color: base.color ?? '#3b82f6', tenue: Number(base.props.opacidad) < 1, velocidad: fuente.velocidadReal(base.clave, ahora) })
+              lista.push({ clave: base.clave, lat: p.lat, lon: p.lon, rumbo: fuente.rumbo(base.clave, ahora), real, aspecto: base.aspecto, esYo: false, color: base.color ?? '#3b82f6', tenue: Number(base.props.opacidad) < 1, velocidad: fuente.velocidadReal(base.clave, ahora), escala: fuente.escala(base.clave) })
             }
             return lista
           },
@@ -2644,13 +2700,11 @@ export function MapSurfaceGL({
         Math.abs(yo.x - centro.x) > lienzo.clientWidth * 0.1 || Math.abs(yo.y - centro.y) > lienzo.clientHeight * 0.1
       if (encuadrePendiente) {
         ultimoSeguimientoRef.current = { lat: playerPosition.lat, lon: playerPosition.lon }
-      } else if (!ultimoSeguimientoRef.current || fueraDeLaCaja) {
+      } else if ((!ultimoSeguimientoRef.current || fueraDeLaCaja) && !mapa.isMoving()) {
+        // 27/11: nunca encima de otro movimiento de cámara (ver `seguirA`): el siguiente punto del GPS ya te recentra.
         ultimoSeguimientoRef.current = { lat: playerPosition.lat, lon: playerPosition.lon }
         calentadoRef.current?.cancelar(true)
-        mapa.easeTo({
-          center: [playerPosition.lon, playerPosition.lat],
-          duration: 600,
-        })
+        seguirA(mapa, [playerPosition.lon, playerPosition.lat])
       }
     }
   }, [
@@ -2757,7 +2811,7 @@ export function MapSurfaceGL({
         lon: el.lon,
         color,
         // Todos se ven como muñeco, también quien no tiene conexión (en su última posición conocida): antes
-        // se les quitaba el aspecto y sólo salía su retrato, que es lo que el dueño veía con una compañera parada.
+        // se les quitaba el aspecto y sólo salía su retrato, que es lo que el organizador veía con una compañera parada.
         aspecto: grupo ? null : aspectoDe(j),
         mx: grupo ? null : aspectoDe(j).mx,
         foto: grupo ? null : urlDeFotoValida(getPlayerAvatarUrl(j)) ? getPlayerAvatarUrl(j) : null,
@@ -3148,7 +3202,23 @@ export function MapSurfaceGL({
       const limites = new maplibregl.LngLatBounds()
       nodos.forEach((nodo) => limites.extend([nodo.lon as number, nodo.lat as number]))
       if (playerPosition) limites.extend([playerPosition.lon, playerPosition.lat])
-      mapa.fitBounds(limites, { padding: 70, bearing: 0, duration: 800, maxZoom: 16 })
+      // 27/11: con la vista que haya (3D inclinado o 2D plano), la ruta entera en el hueco libre de la pantalla.
+      const lienzo = mapa.getCanvas()
+      // En 3D por encima de 12° el nodo es un poste (ver `monedas`): su cartel ocupa sitio por encima del pie.
+      const margen = margenesDeRuta(lienzo.clientWidth, lienzo.clientHeight, mapa.getPitch() >= 12)
+      const plano = mapa.cameraForBounds(limites, { padding: margen, bearing: 0, maxZoom: 16 })
+      if (!plano?.center) return
+      const c = maplibregl.LngLat.convert(plano.center)
+      const puntos: [number, number][] = nodos.map((nodo) => [nodo.lon as number, nodo.lat as number])
+      if (playerPosition) puntos.push([playerPosition.lon, playerPosition.lat])
+      const encuadre = encuadreDeRuta(
+        puntos,
+        { ancho: lienzo.clientWidth, alto: lienzo.clientHeight },
+        margen,
+        { centro: [c.lng, c.lat], zoom: plano.zoom ?? mapa.getZoom() },
+        { pitch: mapa.getPitch(), maxZoom: 16 }
+      )
+      mapa.easeTo({ center: encuadre.centro, zoom: encuadre.zoom, bearing: 0, duration: duracionDeCamara(800) })
       return
     }
     const destino =
@@ -3291,12 +3361,23 @@ export function MapSurfaceGL({
       }))
     )
 
+    // 25/11: ¿este nodo cae dentro del halo del nodo en juego (su radio dibujado a z16 más su peana)?
+    const actual = nodos[currentLevel]
+    const radioActual = actual && typeof actual.radius === 'number' && actual.radius > 0 ? actual.radius : 30
+    const alcanceHalo = actual && typeof actual.lat === 'number' ? radioDelHaloM(16, radioActual, actual.lat) + RADIO_PEANA_PX * factorDeTamanoDeNodo(16) * metrosPorPixel(16, actual.lat) : 0
+    const dentroDelHaloDelActual = (nodo: (typeof nodos)[number]) =>
+      Boolean(actual && typeof nodo.lat === 'number' && typeof nodo.lon === 'number' && typeof actual.lat === 'number' && typeof actual.lon === 'number') &&
+      distanciaEnMetros({ lat: nodo.lat as number, lon: nodo.lon as number }, { lat: actual.lat as number, lon: actual.lon as number }) <= alcanceHalo
     const base = nodos.map((nodo, indice) => ({
       clave: String(indice),
       lat: nodo.lat as number,
       lon: nodo.lon as number,
       mudo: esMudo(nodo),
       actual: indice === currentLevel,
+      pila: `${estado(indice)}.${tipoDelNodo(nodo)}`,
+      // 29/11: su radio de entrada real (m) y su tipo, para pintarlo en 2D (radiosDeEntrada.ts).
+      radio: typeof nodo.radius === 'number' && nodo.radius > 0 ? nodo.radius : 30,
+      tipo: tipoDelNodo(nodo),
       // El diámetro de su moneda 2D respecto a la del siguiente (radios de `dibujarMoneda`: 21, 18 y 15,5).
       moneda: indice === currentLevel ? 21 / 18 : indice === currentLevel + 1 ? 1 : 15.5 / 18,
       // 24/11: su moneda 2D en pantalla (px a tamaño 1, con canto y chapa) y, la del nodo en juego, el mínimo del toque (36 px, ver `click`).
@@ -3321,6 +3402,8 @@ export function MapSurfaceGL({
           (typeof nodo.radius === 'number' && nodo.radius > 0 ? nodo.radius : 30) /
           (METROS_POR_PX_Z0 * Math.cos(((nodo.lat as number) * Math.PI) / 180) * RADIO_ENTRADA_PX),
         estado: estado(indice),
+        // 25/11: otro nodo dentro del halo del nodo en juego (a la distancia de juego, z16): se atenúa.
+        cerca: indice !== currentLevel && dentroDelHaloDelActual(nodo),
         orden: indice === currentLevel ? 1000 : indice,
       },
       // Las imágenes de la moneda dorada (celebración): sólo cambia el icono, el estado de la ruta y los filtros no.
@@ -3344,9 +3427,14 @@ export function MapSurfaceGL({
       const zoomVivo = vivo?.getZoom() ?? 16
       const zoomN = zoomDeReparto(zoomVivo)
       const lejos = (lejosRef.current = estaLejos(zoomVivo))
-      const sitios = repartirNodos(repartibles, zoomN, 0, 0, lejos)
+      // 28/11 (organizador: «¿por qué no se pueden ver todos?»): viendo la ruta entera (lejos pero desde z13) cada nodo con su
+      // moneda, repartidos con el tope de siempre y apartados de tu retrato (que no se mueve). Sólo se agrupa más lejos.
+      const agrupar = lejos && agruparNodosA(zoomVivo)
+      const yo = lejos && !agrupar ? sitioPulsoRef.current : null
+      const fijos = yo ? [{ clave: 'yo', lat: yo.lat, lon: yo.lon, tamano: (50 * tamanoJugador(zoomVivo) + 8) / tamanoDeNodoPx(zoomN).ancho }] : []
+      const sitios = repartirNodos(repartibles, zoomN, 0, 0, agrupar, fijos)
       // 16/11: a vista de región los nodos que se taparían forman un clúster con su número (en el centroide real).
-      const clusters = lejos ? agruparNodosLejos(repartibles, zoomN) : []
+      const clusters = agrupar ? agruparNodosLejos(repartibles, zoomN) : []
       const enCluster = new Set(clusters.flatMap((c) => c.miembros))
       gruposDeNodosRef.current = new Map(
         clusters.map((c) => [c.clave, { puntos: c.miembros.map((k) => { const n = base.find((b) => b.clave === k) as (typeof base)[number]; return [n.lon, n.lat] as [number, number] }) }])
@@ -3357,7 +3445,10 @@ export function MapSurfaceGL({
         features: [
           ...clusters.map((c) => {
             const p0 = (base.find((b) => b.clave === c.miembros[0]) as (typeof base)[number]).props
-            const icono = `nodos-grupo-${c.miembros.length}`
+            // Arriba el que importa: el nodo en juego, luego los pendientes por orden y al final los hechos.
+            const peso = (k: string) => (base[Number(k)].actual ? -1 : base[Number(k)].pila.startsWith('hecho.') ? 1000 + Number(k) : Number(k))
+            const pila = [...c.miembros].sort((a, b) => peso(a) - peso(b)).slice(0, 3).reverse().map((k) => base[Number(k)].pila)
+            const icono = `nodos-grupo-${c.miembros.length}-${pila.join('_')}`
             return { type: 'Feature' as const, properties: { ...p0, icono, icono3d: icono, icono3dm: icono, grupoId: c.clave, estado: 'pendiente', orden: 900 }, geometry: { type: 'Point' as const, coordinates: [c.lon, c.lat] } }
           }),
           ...base.filter((n) => !enCluster.has(n.clave)).map((n) => {
@@ -3382,6 +3473,17 @@ export function MapSurfaceGL({
       const sitiosDelReparto = lejos ? repartirNodos(repartibles, ZOOM_DEL_REPARTO, 0, 0, false) : sitios
       postesRef.current = repartibles.map((n) => ({ ...(sitiosDelReparto.get(n.clave) ?? { lat: n.lat, lon: n.lon }), monedaPx: n.monedaPx, toquePx: n.toquePx, entrada: n.entrada }))
       siluetasDeNodos.splice(0, siluetasDeNodos.length, ...repartibles.map((n) => ({ ...sitioDe(n), props: n.silueta })))
+      // 29/11 (el organizador eligió la A): en 2D, el radio de entrada real de cada nodo y el hilo de las fichas apartadas; el aro
+      // de siempre (CAPA_NODO_ENTRADA) queda para la vista 3D.
+      if (vivo) {
+        const plano = Boolean(planos)
+        pintarRadiosDeEntrada(
+          vivo,
+          repartibles.map((n) => ({ lat: n.lat, lon: n.lon, radio: n.radio, estado: estado(Number(n.clave)), siguiente: Number(n.clave) === currentLevel + 1, tipo: n.tipo, sitio: sitioDe(n) })),
+          plano
+        )
+        if (vivo.getLayer(CAPA_NODO_ENTRADA)) vivo.setLayoutProperty(CAPA_NODO_ENTRADA, 'visibility', plano ? 'none' : 'visible')
+      }
       const actual = repartibles.find((n) => n.actual)
       sitioDelActualRef.current = actual ? sitioDe(actual) : null
     }
@@ -3614,6 +3716,15 @@ export function MapSurfaceGL({
     inclinar(mapa, tresD ? PITCH_3D : 0, cambio ? (tresD ? ZOOM_AL_INCLINAR : -ZOOM_AL_INCLINAR) : 0)
   }, [tresD])
 
+  // 27/11: siguiéndote, pellizcar o la rueda acercan sobre el centro (sobre ti), no sobre los dedos.
+  useEffect(() => {
+    const mapa = mapaRef.current
+    if (!mapa) return
+    const alrededor = followPlayer ? { around: 'center' as const } : undefined
+    mapa.touchZoomRotate.enable(alrededor)
+    mapa.scrollZoom.enable(alrededor)
+  }, [followPlayer])
+
   // El código de la ficha, ya en memoria antes de que nadie toque a nadie (y sin cobertura, desde la caché).
   useEffect(() => {
     const reloj = window.setTimeout(() => void cargarFicha().catch(() => undefined), 6000)
@@ -3630,7 +3741,7 @@ export function MapSurfaceGL({
     if (!mapa || typeof j.lat !== 'number' || typeof j.lon !== 'number') return
     onUserMapMoveRef.current?.()
     const p = fuenteRef.current.dibujo(claveDeJugador(j), performance.now()) ?? { lat: j.lat, lon: j.lon }
-    mapa.easeTo({ center: [p.lon, p.lat], zoom: Math.max(mapa.getZoom(), 17.5), duration: 800 })
+    mapa.easeTo({ center: [p.lon, p.lat], zoom: Math.max(mapa.getZoom(), 17.5), duration: duracionDeCamara(800) })
   }
 
   // Los textos de esta pantalla en el idioma de ahora (antes el aviso sin WebGL mezclaba castellano y gallego).
@@ -3717,7 +3828,7 @@ export function MapSurfaceGL({
               // vuelve a ti, saludas con «¡Hola!» encima y el otro lo ve en su mapa.
               const mapa = mapaRef.current
               const yo = yoRef.current.posicion(performance.now())
-              if (mapa && yo) mapa.easeTo({ center: [yo.lon, yo.lat], duration: 700 })
+              if (mapa && yo) mapa.easeTo({ center: [yo.lon, yo.lat], duration: duracionDeCamara(700) })
               window.setTimeout(() => {
                 window.dispatchEvent(new CustomEvent(EVENTO_GESTO, { detail: GESTO_SALUDAR }))
                 window.dispatchEvent(new CustomEvent(EVENTO_MENSAJE, { detail: 'hola' }))

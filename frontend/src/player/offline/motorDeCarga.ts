@@ -7,7 +7,7 @@
  * sabe nada de red, ni de React, ni del almacén: por eso se puede probar entero
  * con partes falsas.
  *
- * La regla del dueño, que manda aquí: «la pantalla de carga era la idea
+ * La regla del organizador, que manda aquí: «la pantalla de carga era la idea
  * siempre: bajar todo offline en ella, no de fondo mientras se jugaba».
  */
 
@@ -322,28 +322,36 @@ const PESO_DE_PARTE: Record<ParteId, number> = { app: 4, mision: 1, mapa: 15 }
 
 /**
  * Un solo porcentaje para toda la carga, el de la barra única de la pantalla.
- * Sólo cuenta lo que se baja: una parte que ya estaba al día no estira la barra.
+ * 27/11 (organizador): lo que ya está guardado en el móvil CUENTA como hecho. Antes no contaba («no estira la barra») y, al
+ * recargar a mitad de la descarga, la app y la misión ya al día salían de la cuenta: la barra bajaba del 30 al 16 %.
  * `null` mientras se comprueba (aún no se sabe qué hay que bajar). 100 sólo con todo terminado.
  */
 export function porcentajeGeneral(estado: EstadoDeCarga): number | null {
   if (PARTES.some((id) => estado[id].estado === 'comprobando')) return null
-  const cuentan = PARTES.filter((id) => estado[id].estado !== 'al_dia')
-  if (!cuentan.length) return 100
   let peso = 0
   let hecho = 0
-  for (const id of cuentan) {
+  for (const id of PARTES) {
     peso += PESO_DE_PARTE[id]
     hecho += PESO_DE_PARTE[id] * (porcentajeDeParte(estado[id]) ?? 0)
   }
   const pct = Math.round(hecho / peso)
-  return cuentan.every((id) => estado[id].estado === 'listo') ? pct : Math.min(99, pct)
+  return PARTES.every((id) => ['listo', 'al_dia'].includes(estado[id].estado)) ? pct : Math.min(99, pct)
+}
+
+/**
+ * 27/11: lo que enseña la barra: nunca menos de lo ya enseñado (`maximo`), tampoco mientras se comprueba (sin cifra
+ * nueva se queda donde iba en vez de volver a la barra sin número). Sin nada enseñado aún, `null` (barra sin número).
+ */
+export function porcentajeVisible(calculado: number | null, maximo: number): number | null {
+  if (calculado === null) return maximo > 0 ? maximo : null
+  return Math.max(maximo, calculado)
 }
 
 /** 23/11: en la entrada, hasta aquí llega lo bajado; el resto de la barra es preparar el mapa (ver abajo). */
 export const TOPE_ANTES_DEL_MAPA = 97
 
 /**
- * 23/11 (el dueño: «empieza, luego empieza desde el 100 % con el mapa, llega al 100 y sigue cargando»): el número de la
+ * 23/11 (el organizador: «empieza, luego empieza desde el 100 % con el mapa, llega al 100 y sigue cargando»): el número de la
  * barra de la pantalla. En la entrada, tras bajarlo todo aún se prepara el mapa (la pantalla sigue encima, antes con la
  * barra llena y sin cifra): lo bajado llega hasta TOPE_ANTES_DEL_MAPA y el último tramo es ese; el 100, sólo con todo
  * bajado Y el mapa pintado (`mapaHecho`). En «Prepararse» el juego ya está: llega al 100 al bajarlo todo.
@@ -420,6 +428,8 @@ export function faseDeCarga(
   if (todoListo(estado)) return 'listo'
   if (pct === null) return 'comprobando'
   const enCurso = parteEnCurso(estado)
+  // 27/11: al recargar, la barra ya trae cifra (el suelo guardado) mientras se mira lo guardado: era «Casi listo…».
+  if (!enCurso && PARTES.some((id) => estado[id].estado === 'comprobando')) return 'comprobando'
   if (pct >= CASI_LISTO_PCT || !enCurso) return 'casi'
   return enCurso
 }

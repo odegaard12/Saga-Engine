@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""circuitMatrix era el segundo peor caso de docs/plan-de-mejora.md, 4.2: 910
+"""circuitMatrix era el segundo peor caso de la revisión de minijuegos: 910
 líneas, 16 formas en línea y sólo 30 usos del tema (casi todos de color, no de
 forma). Cambiar de tema no le movía ni un píxel a nada.
 

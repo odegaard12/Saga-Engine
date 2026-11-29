@@ -113,7 +113,7 @@ def test_el_tiempo_solo_se_dice_si_la_espera_es_larga(r):  # noqa: F811
 
 def test_la_fase_dice_que_se_prepara_y_al_final_casi_listo(r):  # noqa: F811
     f = r["ritmo"]["fases"]
-    assert f == {"comprobando": "comprobando", "app": "app", "mapa": "mapa", "casi": "casi", "listo": "listo"}
+    assert f == {"comprobando": "comprobando", "recargando": "comprobando", "app": "app", "mapa": "mapa", "casi": "casi", "listo": "listo"}
 
 
 def test_el_motor_cuenta_bytes_y_tiempo_y_lo_limpia_al_acabar(r):  # noqa: F811
@@ -123,11 +123,12 @@ def test_el_motor_cuenta_bytes_y_tiempo_y_lo_limpia_al_acabar(r):  # noqa: F811
     assert m["alAcabarSinRestante"]
 
 
-def test_el_porcentaje_general_solo_cuenta_lo_que_se_baja(r):  # noqa: F811
+def test_el_porcentaje_general_cuenta_lo_ya_guardado_como_hecho(r):  # noqa: F811
     g = r["ritmo"]["general"]
     assert g["comprobando"] is None, "mientras se comprueba, barra sin número"
     assert g["todoAlDia"] == 100
-    assert g["soloMapa"] == 40, "lo que ya estaba al día no estira la barra"
+    # 27/11 (organizador): lo ya guardado cuenta como hecho (antes no, y al recargar a mitad la barra bajaba): 5 + 15 x 40 %.
+    assert g["soloMapa"] == 55
     assert g["mapaPesaMas"] == 25, "app y misión listas, mapa a cero: 5 de 20 (23/11: pesos por lo que baja)"
     assert g["enCurso"] == "mapa"
 

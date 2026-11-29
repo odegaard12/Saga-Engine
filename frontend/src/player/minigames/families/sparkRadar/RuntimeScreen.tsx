@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { partidasGuardadas } from '../../core/partidasGuardadas'
+import { useVictoriaAlMomento } from '../../core/victoriaAlMomento'
 import type { CSSProperties } from 'react'
 import type { PlayerStage } from '../../../../types/player'
 import type { ResolvedMinigame } from '../../core/resolver'
@@ -38,6 +38,8 @@ interface SparkRadarRuntimeProps {
   onWin: (penaltyMs?: number, tempoDaPartidaMs?: number) => Promise<void | boolean>
   /** El reloj del nodo no corre hasta aquí: lo arranca Comenzar. */
   onComezar?: () => void
+  /** Cierra la hoja: la victoria ya salió al ganar. */
+  onCerrar?: () => void
 }
 
 type Spark = {
@@ -63,23 +65,15 @@ function readNumber(config: unknown, key: string, fallback: number): number {
   return Number.isFinite(value) && value > 0 ? value : fallback
 }
 
-/**
- * Los fallos de cada nodo, sumando todos los intentos, fuera del componente
- * (como `nodeClock`). Revisión 19/10: volver a empezar ponía los fallos a 0 y
- * la penalización de `onWin` sólo contaba los del último intento. Se borra al
- * ganar.
- */
-const fallosPorNodo = partidasGuardadas<number>('spark_radar')
-
 /** Lo mínimo que vive una chispa por mucho que el radar acelere (15/11: antes 420 ms; 700 ms es lo que ve y toca un dedo). */
 const VIDA_MINIMA_MS = 700
 
 export function SparkRadarRuntimeScreen({
   resolved,
-  stage,
   helperText,
   submitting,
   onComezar,
+  onCerrar,
   onWin,
 }: SparkRadarRuntimeProps) {
   const tx = useTextos().spark
@@ -119,13 +113,17 @@ export function SparkRadarRuntimeScreen({
   /** Señales reales que se apagaron solas hace un instante (para perdonar el toque que llega tarde). */
   const apagadasRef = useRef<{ x: number; y: number; t: number }[]>([])
   const endsAtRef = useRef(0)
+  /** Lo que las rojas de este intento quitaron al reloj: el resumen no lo cuenta como tiempo jugado (va en la penalización). */
+  const restadoMsRef = useRef(0)
   const wonRef = useRef(false)
-  const claveNodo = String(stage?.id ?? '')
-  const fallosTotalesRef = useRef(fallosPorNodo.get(claveNodo) ?? 0)
+  /**
+   * 29/11 (decisión del organizador): cada fallo -roja o toque al aire- cuesta UNA vez: sus segundos de la cuenta atrás.
+   * Antes sumaba además +N s al tiempo del nodo. Tocar al aire sigue sin ser gratis (aporrear la pantalla gasta reloj).
+   */
   const sumarFallo = () => {
     setMisses((value) => value + 1)
-    fallosTotalesRef.current += 1
-    fallosPorNodo.set(claveNodo, fallosTotalesRef.current)
+    endsAtRef.current -= echoPenaltyS * 1000
+    restadoMsRef.current += echoPenaltyS * 1000
   }
 
   const reset = useCallback(() => {
@@ -147,6 +145,7 @@ export function SparkRadarRuntimeScreen({
     // todos los intentos, no sólo el último.
     onComezar?.()
     endsAtRef.current = Date.now() + timeLimitS * 1000
+    restadoMsRef.current = 0
     setPhase('playing')
   }
 
@@ -296,27 +295,8 @@ export function SparkRadarRuntimeScreen({
     return () => window.clearTimeout(id)
   }, [phase])
 
-  const continuarLockRef = useRef(false)
-
-  async function continuarRuta() {
-    if (continuarLockRef.current) return
-    continuarLockRef.current = true
-    // Cada señal falsa tocada suma su penalización al tiempo del nodo. Antes
-    // sólo acortaba el cronómetro interno: quien fallaba mucho pero llegaba a
-    // tiempo quedaba igual de bien en la clasificación que quien no falló.
-    // El tiempo lo pone el reloj del nodo, que arranca en Comezar: leer las
-    // instrucciones no puede costar puntos.
-    try {
-      // Cuentan los fallos de TODOS los intentos (revisión 19/10).
-      const superado = await onWin(fallosTotalesRef.current * echoPenaltyS * 1000)
-      if (superado !== false) fallosPorNodo.delete(claveNodo)
-      // No se aceptó: el botón tiene que volver a servir. Antes el candado se
-      // quedaba puesto para siempre y «Continuar» no respondía más.
-      if (superado === false) continuarLockRef.current = false
-    } catch {
-      continuarLockRef.current = false
-    }
-  }
+  // 29/11: la victoria sale al ganar (sin penalización: los fallos ya costaron reloj); «Continuar» sólo cierra.
+  const victoria = useVictoriaAlMomento(phase === 'won', () => onWin(0), onCerrar)
 
   /**
    * Tocar donde no hay nada también cuenta como fallo.
@@ -365,7 +345,6 @@ export function SparkRadarRuntimeScreen({
     sumarFallo()
     setFlash('bad')
     haptics.error()
-    endsAtRef.current -= echoPenaltyS * 1000
   }
 
   useEffect(() => {
@@ -502,22 +481,10 @@ export function SparkRadarRuntimeScreen({
                   {tx.aciertosDespues(hits + misses)}
                 </p>
                 <p style={overlayText}>
-                  {/* 30/10: lo que se cobra son los fallos de TODOS los intentos (`fallosTotalesRef`), no sólo los de
-                      éste: tras salir o recargar decía «Sin penalización» y luego sumaba los de antes. */}
-                  {fallosTotalesRef.current > 0 ? (
-                    <>
-                      {tx.falsasAntes(fallosTotalesRef.current)}
-                      <strong style={{ color: 'var(--mg-warn)' }}>
-                        +{fallosTotalesRef.current * echoPenaltyS}s
-                      </strong>
-                      {tx.falsasDespues}
-                    </>
-                  ) : (
-                    tx.sinFallos
-                  )}
+                  {misses > 0 ? tx.fallosReloj(misses, misses * echoPenaltyS) : tx.sinFallos}
                 </p>
                 <p style={overlayGoal}>
-                  {tx.tiempo(((timeLimitS * 1000 - remainingMs) / 1000).toFixed(1))}
+                  {tx.tiempo((Math.max(0, timeLimitS * 1000 - remainingMs - restadoMsRef.current) / 1000).toFixed(1))}
                 </p>
                 <div style={resumo}>
                   <div style={resumoFila}>
@@ -536,30 +503,21 @@ export function SparkRadarRuntimeScreen({
                       {misses}
                     </b>
                   </div>
-                  <div style={{ ...resumoFila, ...resumoTotal }}>
-                    <span>{tx.filaPenalizacion}</span>
-                    <b
-                      style={{
-                        color:
-                          fallosTotalesRef.current > 0
-                            ? 'var(--mg-warn)'
-                            : 'rgb(var(--theme-done-soft))',
-                      }}
-                    >
-                      {fallosTotalesRef.current > 0
-                        ? `+${fallosTotalesRef.current * echoPenaltyS}s`
-                        : tx.ninguna}
-                    </b>
-                  </div>
                 </div>
 
                 <button
                   type="button"
                   style={{ ...primaryButton, ...(podeContinuar ? null : { opacity: 0.55 }) }}
-                  onClick={continuarRuta}
-                  disabled={submitting || continuarLockRef.current || !podeContinuar}
+                  onClick={victoria.continuar}
+                  disabled={submitting || victoria.estado === 'enviando' || !podeContinuar}
                 >
-                  {submitting ? tx.guardando : podeContinuar ? tx.continuar : tx.leeElResultado}
+                  {submitting || victoria.estado === 'enviando'
+                    ? tx.guardando
+                    : !podeContinuar
+                      ? tx.leeElResultado
+                      : victoria.estado === 'rechazada'
+                        ? tx.reintentar
+                        : tx.continuar}
                 </button>
               </>
             ) : (
@@ -801,13 +759,6 @@ const resumoFila: CSSProperties = {
   gap: 12,
   fontSize: 12.5,
   color: 'rgba(var(--a-texto-rgb, 226, 232, 240), .82)',
-}
-
-const resumoTotal: CSSProperties = {
-  marginTop: 4,
-  paddingTop: 7,
-  borderTop: '1px solid rgba(var(--a-texto-rgb, 255, 255, 255), .14)',
-  fontWeight: 800,
 }
 
 const primaryButton: CSSProperties = {

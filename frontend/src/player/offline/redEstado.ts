@@ -59,7 +59,7 @@ export function notarRespuesta(estado: number): void {
     return
   }
   notarRedOk()
-  // 13/11: un 401 es la clave de la misión que caducó (7 días) o que se cambió: toda la API contesta igual, y la cola
+  // 13/11: un 401 es la clave de la misión que caducó (30 días) o que se cambió: toda la API contesta igual, y la cola
   // se queda guardada pero no sube. Un éxito lo desmiente. (Un 403 lo apunta quien sabe que es de sesión: la cola.)
   if (estado === 401) notarAccesoCaducado()
   else if (estado >= 200 && estado < 300) notarAccesoValido()

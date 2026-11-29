@@ -19,6 +19,8 @@ type Props = {
   elegido: string | null
   pocos: boolean
   onElegir: (id: string) => void
+  /** 27/11: cambia cuando la ficha del móvil cambia de altura: el mapa vuelve a poner al jugador en el hueco que se ve. */
+  recentrar?: string
 }
 
 const CLASE_DE_ESTADO: Record<string, string> = {
@@ -55,7 +57,7 @@ function trazado(stages: AdminReactOverviewStage[]): Array<[number, number]> {
  * su número y cada jugador con su inicial y su estado. Alejado, quien va al mismo nodo se agrupa en un círculo. Ni caminos
  * ni rutas de servicios de fuera: mirar la partida no pide nada que no sea del propio servidor.
  */
-export default function MapaDeCampo({ stages, pines, elegido, pocos, onElegir }: Props) {
+export default function MapaDeCampo({ stages, pines, elegido, pocos, onElegir, recentrar = '' }: Props) {
   const raiz = useRef<HTMLDivElement>(null)
   const mapa = useRef<L.Map | null>(null)
   const capaTeselas = useRef<L.TileLayer | null>(null)
@@ -172,24 +174,42 @@ export default function MapaDeCampo({ stages, pines, elegido, pocos, onElegir }:
     }
   }, [pines, zoom, elegido])
 
-  // Con una ficha abierta, el mapa se centra en el jugador (un poco por encima: la hoja tapa la mitad de abajo).
+  // Con una ficha abierta, el mapa se centra en el jugador. 27/11 (móvil): en el hueco que de verdad se ve, entre la
+  // cabecera y la ficha (antes, un 22 % fijo por encima del centro: con la ficha alta quedaba pegado a la cabecera).
   // 24/11 (panel 2): SIN cambiar de zoom (salvo muy alejado): saltar a 16 pedía otra tanda entera de satélite (medido:
   // 12 teselas, ~340 KB por abrir una ficha). Moverse al mismo zoom sólo pide la franja que entra.
   useEffect(() => {
     const m = mapa.current
     const p = elegido ? pines.find((x) => x.id === elegido) : null
-    if (!m || !p) return
+    if (!m || !p) return undefined
     const ancho = raiz.current?.clientWidth ?? 0
     const alto = raiz.current?.clientHeight ?? 0
     const enEscritorio = ancho >= 900
     const zoom = Math.max(m.getZoom(), 14)
     const objetivo = m.project([p.lat, p.lon], zoom)
     const columna = ancho >= 1280 ? 430 : 210
-    const desplazado = enEscritorio ? objetivo.add([columna, 0]) : objetivo.add([0, Math.round(alto * 0.22)])
-    m.setView(m.unproject(desplazado, zoom), zoom, { animate: true })
-    // Sólo al elegir, no con cada sondeo: si se mueve, el organizador decide si sigue mirándolo.
+    if (enEscritorio) {
+      m.setView(m.unproject(objetivo.add([columna, 0]), zoom), zoom, { animate: true })
+      return undefined
+    }
+    // La ficha cambia de alto con su transición: se mide en el siguiente cuadro, ya colocada.
+    const cuadro = requestAnimationFrame(() => {
+      const caja = raiz.current?.getBoundingClientRect()
+      if (!caja) return
+      const yDe = (selector: string, lado: 'top' | 'bottom', siNo: number) => {
+        const el = document.querySelector(selector)
+        return el ? el.getBoundingClientRect()[lado] - caja.top : siNo
+      }
+      const arriba = Math.max(0, yDe('.campo-arriba', 'bottom', 0))
+      const abajo = Math.min(alto, yDe('.campo-ficha', 'top', alto))
+      const centroVisible = abajo > arriba + 40 ? (arriba + abajo) / 2 : alto * 0.28
+      m.setView(m.unproject(objetivo.add([0, Math.round(alto / 2 - centroVisible)]), zoom), zoom, { animate: true })
+    })
+    return () => cancelAnimationFrame(cuadro)
+    // Sólo al elegir (o al cambiar de alto la ficha), no con cada sondeo: si se mueve, el organizador decide si sigue
+    // mirándolo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [elegido])
+  }, [elegido, recentrar])
 
   return <div ref={raiz} className="campo-mapa" aria-label="Mapa de la partida" />
 }

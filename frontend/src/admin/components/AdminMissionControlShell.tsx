@@ -655,7 +655,7 @@ export default function AdminMissionControlShell({
   // Un solo menú para el escritorio (barra lateral) y el móvil (barra de abajo).
   // Antes había tres sitios con botones repetidos —la barra lateral, la de
   // arriba y la del móvil— y en el móvil sólo cuatro de los once paneles.
-  // 25/11 (propuesta A, elegida por el dueño): por temas, con los mismos grupos, nombres y orden que «Más» del panel de
+  // 25/11 (propuesta A, elegida por el organizador): por temas, con los mismos grupos, nombres y orden que «Más» del panel de
   // campo (ver campo/MasDeCampo.tsx) y una línea debajo de cada entrada. Nada se quita: sólo se reagrupa y se renombra.
   const panelEntrada = (panel: CmsPanel, icono: string, etiqueta: string, detalle?: string): EntradaMenu => ({
     id: panel,

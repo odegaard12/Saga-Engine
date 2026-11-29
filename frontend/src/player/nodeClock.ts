@@ -1,4 +1,4 @@
-import { PREFIJO_PARTIDAS } from './minigames/core/partidasGuardadas'
+import { olvidarPartidasEnMemoria, PREFIJO_PARTIDAS } from './minigames/core/partidasGuardadas'
 import { limparRelojesQr } from './qrClock'
 
 /**
@@ -177,6 +177,7 @@ export function limpiarRelojes(user: string) {
       (k) => k.startsWith(prefijo) || k.startsWith(PREFIJO_PARTIDAS)
     )
     aBorrar.forEach((k) => window.localStorage.removeItem(k))
+    olvidarPartidasEnMemoria()
   } catch {
     // Nada que hacer.
   }

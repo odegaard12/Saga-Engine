@@ -283,11 +283,16 @@ export async function comprarPieza(usuario: string, clave: string): Promise<Resu
       comprada?: boolean
       estado?: unknown
     } | null
-    const estado = normalizarDesbloqueos(cuerpo?.estado)
+    const crudo = normalizarDesbloqueos(cuerpo?.estado)
+    const comprada = (res.ok && cuerpo?.status === 'ok' && cuerpo.comprada !== false) || cuerpo?.detail === 'ya_la_tienes'
+    // 27/11: lo que acabas de comprar ya lo has visto. Llegaba como «nuevo» y, al cerrar la tienda, el mapa anunciaba
+    // «¡Desbloqueado!» la pieza que acababas de pagar (la tienda ya dijo «Ya es tuya»).
+    const estado = crudo && comprada ? { ...crudo, nuevos: crudo.nuevos.filter((k) => k !== clave) } : crudo
     if (estado) {
       guardarCopia(usuario, estado)
       window.dispatchEvent(new CustomEvent(EVENTO_DESBLOQUEOS, { detail: estado }))
     }
+    if (comprada && crudo?.nuevos.includes(clave)) void marcarVisto(usuario, { claves: [clave] })
     // `comprada: false` = el servidor no cobró ni dio nada (antes se daba por buena y decía «Ya es tuya»).
     if (res.ok && cuerpo?.status === 'ok') {
       return cuerpo.comprada === false ? { ok: false, detalle: 'no_concedida', estado } : { ok: true, detalle: '', estado }

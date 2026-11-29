@@ -40,6 +40,9 @@ import {
   SALIDA_MS,
   elegirMarcha,
   pasoDeMarcha,
+  amplitudDelPaso,
+  rumboConMargen,
+  desfaseDeReposo,
   type MarchaDelCuerpo,
   giroDelMotor,
   estadoDeMarcha,
@@ -81,6 +84,8 @@ export type JugadorAvatar = {
   tenue?: boolean
   /** 24/11: su velocidad de VERDAD (m/s, `FuentePosicion.velocidadReal`): el clip anda a su paso aunque su punto se ponga al día. */
   velocidad?: number | null
+  /** 27/11: su tamaño (1, o menos con mucha gente dentro del halo de un nodo). */
+  escala?: number
 }
 
 type Entrada = {
@@ -484,6 +489,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
   function construir(e: Entrada) {
     quitarModelo(e)
     const av = crearAvatarMapa(e.jugador.aspecto)
+    av.desfasarReposo(desfaseDeReposo(e.clave))
     // 25/10: tú también en la primera pasada, con profundidad. En la segunda (encima de todo) se te veía de pie
     // sobre el cubo o el poste de un nodo que tenías DELANTE (el organizador: «personajes encima de nodo... mal»).
     e.holder.add(av.root)
@@ -780,7 +786,8 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       const ry = mc.y - ctx.origen.y
 
       // Pies y coronilla en pantalla (para saber a quién se toca).
-      _v.set(rx, ry, mc.z + ESTATURA_REAL_M * m * k * crece, 1).applyMatrix4(ctx.proyeccion)
+      const tam = m * k * crece * (j.escala ?? 1)
+      _v.set(rx, ry, mc.z + ESTATURA_REAL_M * tam, 1).applyMatrix4(ctx.proyeccion)
       const cabezaY = _v.w > 0 ? (0.5 - _v.y / _v.w / 2) * alto : Number.NaN
       _v.set(rx, ry, mc.z, 1).applyMatrix4(ctx.proyeccion)
       e.pantalla =
@@ -788,7 +795,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
           ? { x: (0.5 + _v.x / _v.w / 2) * ancho, pies: (0.5 - _v.y / _v.w / 2) * alto, cabeza: cabezaY }
           : null
 
-      _s.makeScale(m * k * crece, -m * k * crece, m * k * crece)
+      _s.makeScale(tam, -tam, tam)
       _colocacion.makeTranslation(rx, ry, mc.z).multiply(_s).multiply(_r)
       // 23/11: quieto y barato (pose congelada) con la MISMA colocación que el fotograma anterior (orbitar, inclinar, mover el mapa
       // no la cambia): ni se rehacen sus 65 huesos ni se suben a la GPU. Se descongela en cuanto algo cambia.
@@ -825,7 +832,12 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       const av = e.avatar as AvatarMotor
       // El clip, por la velocidad REAL con histéresis (24/11, `elegirMarcha`: correr sólo sostenido); el ritmo del paso, por la
       // que se VE (el muñeco va mucho más grande que una persona).
-      av.setSpeed(vm, pasoDeMarcha(marcha, vm, k))
+      // 27/11: con el tamaño al que se dibuja de verdad (encogido con mucha gente en el halo), y la zancada recortada a lo que
+      // cubre el suelo (`amplitudDelPaso`): el pie apoyado patina mucho menos.
+      const kVisto = k * (j.escala ?? 1)
+      const paso = pasoDeMarcha(marcha, vm, kVisto)
+      av.setSpeed(vm, paso)
+      av.amplitud = marcha === 'andar' ? amplitudDelPaso(vm, kVisto, paso) : 1
       // Girar en el sitio también es movimiento: con los fotogramas de reposo (uno cada 250 ms) se vería a saltos.
       if (v > 0.05 || av.v > 0.05 || av.turn) hayMovimiento = true
       // 20/11: hacia dónde mira en el MUNDO (brújula del móvil quieto, rumbo GPS andando), nunca según la cámara.
@@ -843,7 +855,8 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
         av.goal = -ctx.rumbo
       } else {
         // Sin rumbo conocido: el de reposo FIJO en el mundo (nunca el de la cámara: girar el mapa no lo gira).
-        av.goal = giroDelMotor(rumboCuerpo)
+        // 27/11: quieto, el ruido del rumbo (menos de 12°) no le hace pivotar.
+        av.goal = rumboConMargen(giroDelMotor(rumboCuerpo), av.goal, e.andando)
       }
       // Recién llegado: ya mirando hacia donde toca, sin girar delante de todos.
       // 24/11: y aplicado ya al cuerpo: uno rehecho quieto y barato (pose congelada) no pasa por `update` y se quedaba a 0 rad.

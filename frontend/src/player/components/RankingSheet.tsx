@@ -28,6 +28,7 @@ import {
   ordenarClasificacion,
   puestosDe,
   sinEmpezar,
+  tiempoConocido,
   totalDeNodos,
   type Distancia,
 } from './clasificacion'
@@ -563,7 +564,8 @@ const Fila = memo(function Fila(p: {
         )}
       </span>
       <span style={{ textAlign: 'right', display: 'grid', gap: 2, flexShrink: 0 }}>
-        <Tiempo ms={p.ms} quieto={quieto} />
+        {/* 27/11: tiempo 0 = «no se sabe» (clasificacion.ts), no «0m 00s» al lado de alguien que ya lleva nodos. */}
+        <Tiempo ms={p.ms} quieto={quieto || !tiempoConocido(p.ms)} />
         <small style={meta}>{p.detalle}</small>
       </span>
     </div>
@@ -622,7 +624,7 @@ function TuCarrera({
         </small>
       </div>
       <div style={{ display: 'grid', justifyItems: 'end', gap: 6, flexShrink: 0 }}>
-        <b style={tiempoFila}>{sinEmpezar(yo) ? '—' : formatearTiempo(yo.total_time_ms || 0)}</b>
+        <b style={tiempoFila}>{sinEmpezar(yo) || !tiempoConocido(yo.total_time_ms) ? '—' : formatearTiempo(yo.total_time_ms || 0)}</b>
         <Tramos hechos={nodosHechos(yo, total)} total={total} ancho={52} tx={tx} />
       </div>
     </div>

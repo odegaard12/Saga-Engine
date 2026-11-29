@@ -142,7 +142,8 @@ def test_el_estado_en_vivo_dice_sin_cambios_si_nada_se_movio(panel):
     a = panel.post("/api/admin/mission-status", json={}).json()
     assert a["status"] == "ok" and a["etag"] and len(a["profiles"]) == 2
     b = panel.post("/api/admin/mission-status", json={"etag": a["etag"]}).json()
-    assert b == {"status": "sin_cambios", "server_ts": b["server_ts"], "etag": a["etag"]}
+    # 26/11: más `servidor` (quién contesta: si cambia, el panel reenvía sus últimas acciones).
+    assert b == {"status": "sin_cambios", "server_ts": b["server_ts"], "etag": a["etag"], "servidor": b["servidor"]}
     # Un cambio (alguien avanza) trae la lista entera con otra huella.
     panel.niveles["ARR_B"] = 2
     c = panel.post("/api/admin/mission-status", json={"etag": a["etag"]}).json()

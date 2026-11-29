@@ -499,6 +499,7 @@
     },
     {
       "id": "spark_radar",
+      "hard_floor": "spark_spawns",
       "title": "Chispas",
       "icon": "📡",
       "family": "circuit_matrix",
@@ -1018,6 +1019,7 @@
     },
     {
       "id": "shake_charge",
+      "hard_floor": "motion_phases",
       "title": "Dinamo",
       "icon": "📳",
       "family": "motion_challenge",

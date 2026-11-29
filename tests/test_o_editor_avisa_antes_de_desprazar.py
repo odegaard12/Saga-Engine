@@ -2,7 +2,7 @@
 """Borrar un nodo puede saltar o rematar la misión a quien va detrás — y antes
 de este cambio, nadie se enteraba hasta que ya estaba guardado.
 
-De docs/plan-de-mejora.md, 1.2 «Editor de nodos»:
+Del plan de mejora del «Editor de nodos»:
 
     El progreso de un jugador se guarda como ÍNDICE en la lista de nodos, no
     como id del nodo. Borrar un nodo anterior hace que el jugador se salte

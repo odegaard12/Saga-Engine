@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """La pantalla de carga baja TODO lo que hace falta para jugar sin cobertura, y nada más.
 
-Regla del dueño: «la pantalla de carga era la idea siempre: bajar todo offline en
+Regla del organizador: «la pantalla de carga era la idea siempre: bajar todo offline en
 ella, no de fondo mientras se jugaba». Antes:
 
 * al entrar sólo se bajaba el MAPA, y sólo si no estaba al 98 % (una ruta cambiada
@@ -163,7 +163,8 @@ def test_un_nodo_movido_rehace_el_mapa_pero_solo_pide_las_teselas_nuevas(r):
     assert v["archivosDeApp"] == 0
     # 5.53.1: lotes de 30 (antes 120) para que el porcentaje avance: hay unas 4 veces más.
     # 31/10: con z18 en todo el corredor, mover un nodo rehace su tramo a z18 (antes sólo 50 teselas junto al nodo).
-    assert 0 < v["lotes"] < 200
+    # 27/11: y su tramo a z19 pegado al camino (la z19 nítida): ~200 lotes.
+    assert 0 < v["lotes"] < 260
     assert v["pedidasAhora"] > r["cargaEntera"]["totalDeTeselas"]
     assert v["completo"] is True
     # Y la red de caminos se vuelve a bajar: la ruta es otra.
@@ -391,7 +392,8 @@ def test_el_almacenamiento_reconoce_la_cuota_y_pide_persistir(r):
     a = r["almacenamiento"]
     assert a["cuota"]["nombre"] and a["cuota"]["firefox"] and a["cuota"]["codigo22"] and a["cuota"]["mensaje"]
     assert not a["cuota"]["otro"] and not a["cuota"]["nulo"]
-    assert a["espacio"] == {"justo": "justo", "sobra": "ok", "desconocido": "desconocido"}
+    assert a["espacio"] == {"justo": "justo", "sobra": "ok", "desconocido": "desconocido",
+                            "justoSinLiberar": "justo", "okConLoQueSeLibera": "ok"}
     assert a["formato"]["mb"] == "143 MB" and a["formato"]["gb"] == "2,1 GB"
 
     p = r["persistencia"]
@@ -535,6 +537,28 @@ def test_el_codigo_ya_no_baja_nada_de_fondo():
 # ---------------------------------------------------------------------------
 
 
+def test_las_teselas_viejas_se_borran_solo_con_el_mapa_nuevo_completo(r):
+    """28/11: con las teselas dobles (~435 MB por móvil), las sencillas de 256 px no pueden quedarse ocupando sitio.
+
+    Se borran al acabar una descarga COMPLETA del plan nuevo; si se corta, se quedan (sin red sigue habiendo mapa).
+    """
+    v = r["teselas"]["viejas"]
+    assert v["reconoce"] is True and v["noConfunde"] is False, "ni las dobles, ni el relieve, ni la ruta de Esri"
+    assert v["liberables"] == 3 * v["porTesela"]
+    assert v["completo"] is True and v["quedanTrasCompleto"] == 0 and v["liberablesDespues"] == 0
+    assert v["cortadoCompleto"] is False and v["quedanTrasCortado"] == 3
+
+
+def test_la_comprobacion_de_espacio_cuenta_lo_que_se_liberara(r):
+    e = r["almacenamiento"]["espacio"]
+    assert e["justoSinLiberar"] == "justo" and e["okConLoQueSeLibera"] == "ok"
+    prep = (FRONT / "src" / "player" / "offline" / "usePreparacion.ts").read_text(encoding="utf-8")
+    assert "Promise.all([estadoDelAlmacenamiento(), bytesDeTeselasViejas()])" in prep
+    assert "nivel: evaluarEspacio(estado, liberables)" in prep
+    cache = (FRONT / "src" / "player" / "offline" / "mapTileCache.ts").read_text(encoding="utf-8")
+    assert "if (completo) await podarTeselasViejas()" in cache, "sólo con el mapa nuevo entero"
+
+
 def test_una_respuesta_de_tesela_tiene_que_ser_un_exito_con_imagen(r):
     v = r["teselas"]["validacion"]
     assert v["ok"] is True and v["binario"] is True
@@ -548,12 +572,14 @@ def test_una_tesela_con_error_no_se_guarda_como_buena_y_el_hueco_se_rellena(r):
     con_fallos = t["conFallos"]
     assert con_fallos["guardadas502"] == 0, "un 502 quedaba como tesela permanente"
     assert con_fallos["completo"] is False
-    # 31/10: z18 va en todo el corredor y ya no hay z19: fallan TODAS las de z18 del plan (eran 50 + 50 junto a los nodos).
-    assert t["plan"]["z19"] == 0 and con_fallos["faltan"] == t["plan"]["z18"] > 100
+    # 31/10: z18 va en todo el corredor: fallan TODAS las de z18 del plan (eran 50 + 50 junto a los nodos).
+    # 27/11: y las de z19, que vuelven al plan pegadas al camino (la z19 nítida).
+    assert 0 < t["plan"]["z19"] < t["plan"]["z18"]
+    assert con_fallos["faltan"] == t["plan"]["z18"] + t["plan"]["z19"] and t["plan"]["z18"] > 100
 
     rellenado = t["huecosRellenados"]
     assert rellenado["completo"] is True and rellenado["faltan"] == 0
-    assert rellenado["solicitadasEnLote"] == t["plan"]["z18"], "solo se piden los huecos"
+    assert rellenado["solicitadasEnLote"] == t["plan"]["z18"] + t["plan"]["z19"], "solo se piden los huecos"
     assert rellenado["guardadasAhora"] == t["plan"]["n"]
 
 

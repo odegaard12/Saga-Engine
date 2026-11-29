@@ -46,13 +46,6 @@ export const estilosAdminParte1 = `
   text-transform: uppercase;
 }
 
-.admin-login-card h1 {
-  margin: 0;
-  font-size: 42px;
-  line-height: 0.95;
-  letter-spacing: -0.07em;
-}
-
 .admin-login-card p {
   margin: 8px 0 0;
   color: var(--a-texto-3, #94a3b8);
@@ -176,123 +169,192 @@ export const estilosAdminParte1 = `
   .admin-root {
     padding: 8px;
   }
+}
 
-  .admin-login-card h1 {
-    font-size: 34px;
-  }
+/* 27/11: entrada del panel con la piel del juego (la de la puerta de la misión): centrada, tarjeta redonda,
+   etiquetas legibles, campos de 52 px y «Entrar» en píldora. Con el tema Día, clara (los --a-*). */
+/* Doble clase: gana a «.admin-root:not(...)» (100vh y overflow oculto: «Entrar» quedaba fuera con el teclado). */
+.admin-root.admin-root:has(> .admin-login-minimal) {
+  --l-fondo: var(--a-fondo, #050c16);
+  --l-texto: var(--a-texto, #f8fafc);
+  --l-texto-2: var(--a-texto-2, #cbd5e1);
+  --l-texto-3: var(--a-texto-3, #94a3b8);
+  --l-acento: var(--a-acento, #38bdf8);
+  --l-acento-texto: var(--a-acento-texto, #052033);
+  --l-error: var(--a-error, #fecaca);
+  height: auto;
+  overflow: visible;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding:
+    max(16px, env(safe-area-inset-top, 0px))
+    max(16px, env(safe-area-inset-right, 0px))
+    max(16px, env(safe-area-inset-bottom, 0px))
+    max(16px, env(safe-area-inset-left, 0px));
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(var(--a-acento-rgb, 56, 189, 248), 0.16), transparent 60%),
+    var(--l-fondo);
 }
 
 .admin-login-minimal {
   position: relative;
-  width: min(430px, 100%);
-  /* Centrada: en escritorio quedaba pegada arriba a la izquierda. */
-  margin: max(8vh, 24px) auto 0;
+  width: min(420px, 100%);
+  margin: 0 auto;
 }
 
 .admin-login-card-minimal {
   position: relative;
   z-index: 2;
-  min-height: auto;
-  padding: 24px;
-  border-radius: 34px;
-  border: 1px solid rgba(var(--a-texto-rgb, 255, 255, 255), 0.62);
-  background:
-    linear-gradient(180deg, rgba(var(--a-texto-rgb, 255, 255, 255), 0.72), rgba(var(--a-texto-rgb, 255, 255, 255), 0.42)),
-    rgba(var(--a-texto-rgb, 255, 255, 255), 0.36);
-  box-shadow:
-    0 30px 90px rgba(var(--a-superficie-rgb, 15, 23, 42), 0.22),
-    inset 0 1px 0 rgba(255,255,255,0.74);
-  backdrop-filter: blur(28px) saturate(160%);
-  -webkit-backdrop-filter: blur(28px) saturate(160%);
-  color: var(--a-acento-texto, #0f172a);
+  gap: 0;
+  padding: 28px 24px 22px;
+  border-radius: 24px;
+  border: 1px solid rgba(var(--a-acento-rgb, 56, 189, 248), 0.28);
+  background: rgba(var(--a-superficie-rgb, 11, 22, 34), 0.94);
+  box-shadow: 0 24px 70px rgba(var(--a-fondo-rgb, 0, 0, 0), 0.5);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: var(--l-texto);
 }
 
-.admin-login-card-minimal .admin-brand {
-  background: rgba(var(--a-acento-rgb, 14, 165, 233), 0.12);
-  border-color: rgba(var(--a-acento-rgb, 14, 165, 233), 0.18);
-  color: #0369a1;
+.admin-root .admin-login-minimal .admin-login-card-minimal .admin-brand {
+  margin: 0 auto;
+  padding: 7px 12px;
+  background: rgba(var(--a-acento-rgb, 56, 189, 248), 0.12);
+  border-color: rgba(var(--a-acento-rgb, 56, 189, 248), 0.3);
+  color: var(--l-acento);
+  font-size: 11px;
 }
 
 .admin-login-copy {
   display: grid;
-  gap: 8px;
-  margin: 20px 0 18px;
+  gap: 6px;
+  margin: 18px 0 22px;
+  text-align: center;
 }
 
 .admin-login-card-minimal h1 {
   margin: 0;
-  color: var(--a-acento-texto, #0f172a);
-  font-size: 42px;
-  line-height: 0.92;
-  letter-spacing: -0.08em;
+  color: var(--l-texto);
+  font-size: clamp(28px, 7.5vw, 34px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
 }
 
 .admin-login-card-minimal p {
   margin: 0;
-  color: #475569;
-  font-size: 14px;
+  color: var(--l-texto-3);
+  font-size: 15px;
+}
+
+.admin-login-card-minimal .admin-login-form {
+  gap: 12px;
 }
 
 .admin-login-card-minimal .admin-login-form label {
-  color: #0369a1;
+  color: var(--l-texto-2);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
-.admin-login-card-minimal .admin-login-form input {
-  height: 48px;
-  border-color: rgba(var(--a-superficie-rgb, 15, 23, 42), 0.12);
-  background: rgba(var(--a-texto-rgb, 255, 255, 255), 0.62);
-  color: var(--a-acento-texto, #0f172a);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.70);
+.admin-login-card-minimal .admin-login-form label:has(input[type='checkbox']) {
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.admin-login-card-minimal .admin-login-form input[type='checkbox'] {
+  accent-color: var(--l-acento);
+}
+
+.admin-login-card-minimal .admin-login-form input:not([type='checkbox']) {
+  height: 52px;
+  border: 1px solid rgba(var(--a-texto-rgb, 226, 232, 240), 0.18);
+  border-radius: 14px;
+  background: rgba(var(--a-fondo-rgb, 5, 12, 22), 0.7);
+  color: var(--l-texto);
+  /* 16 px: con menos, el iPhone amplía la página. */
+  font-size: 16px;
+  padding: 0 14px;
+  box-shadow: none;
+  scroll-margin-bottom: 160px;
 }
 
 .admin-login-card-minimal .admin-login-form input::placeholder {
-  color: var(--a-texto-3, #64748b);
+  color: var(--l-texto-3);
 }
 
 .admin-login-card-minimal .admin-login-form input:focus {
-  border-color: rgba(var(--a-acento-rgb, 14, 165, 233), 0.52);
-  box-shadow:
-    0 0 0 4px rgba(var(--a-acento-rgb, 14, 165, 233), 0.12),
-    inset 0 1px 0 rgba(255,255,255,0.70);
+  border-color: var(--l-acento);
+  box-shadow: 0 0 0 3px rgba(var(--a-acento-rgb, 56, 189, 248), 0.22);
 }
 
 .admin-login-card-minimal .admin-login-form button {
-  height: 48px;
-  box-shadow: 0 14px 30px rgba(59,130,246,0.28);
+  min-height: 56px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: var(--l-acento);
+  color: var(--l-acento-texto);
+  font-size: 17px;
+  box-shadow: 0 10px 28px rgba(var(--a-acento-rgb, 56, 189, 248), 0.32);
+}
+
+.admin-login-card-minimal .admin-login-form button:disabled {
+  opacity: 0.6;
+  box-shadow: none;
+}
+
+/* «Ver/Ocultar»: secundario, a la altura del campo. */
+.admin-login-card-minimal .admin-login-form button[type='button'] {
+  min-height: 52px;
+  min-width: 84px;
+  margin-top: 0;
+  border: 1px solid rgba(var(--a-texto-rgb, 226, 232, 240), 0.22);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--l-texto);
+  font-size: 15px;
+  box-shadow: none;
 }
 
 .admin-login-card-minimal .admin-error {
-  border-color: rgba(var(--a-error-rgb, 239, 68, 68), 0.25);
-  background: rgba(254,226,226,0.72);
-  color: #7f1d1d;
+  border-color: rgba(var(--a-error-rgb, 248, 113, 113), 0.4);
+  background: rgba(var(--a-error-rgb, 248, 113, 113), 0.12);
+  color: var(--l-error);
+  font-size: 14px;
 }
 
 .admin-login-foot {
   display: grid;
-  gap: 12px;
-  margin-top: 20px;
-  color: var(--a-texto-3, #64748b);
-  font-size: 12px;
+  gap: 10px;
+  justify-items: center;
+  margin-top: 22px;
+  color: var(--l-texto-3);
+  font-size: 13px;
+  text-align: center;
 }
 
 .admin-login-foot > div {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
 }
 
 .admin-login-foot a {
-  min-height: 34px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0 11px;
+  padding: 0 16px;
   border-radius: 999px;
-  border: 1px solid rgba(var(--a-superficie-rgb, 15, 23, 42), 0.10);
-  background: rgba(var(--a-texto-rgb, 255, 255, 255), 0.38);
-  color: #334155;
+  border: 1px solid rgba(var(--a-texto-rgb, 226, 232, 240), 0.18);
+  background: transparent;
+  color: var(--l-texto-2);
   text-decoration: none;
-  font-weight: 850;
+  font-weight: 700;
 }
 
 .admin-login-orb {
@@ -300,38 +362,55 @@ export const estilosAdminParte1 = `
   z-index: 1;
   border-radius: 999px;
   filter: blur(2px);
-  opacity: 0.72;
+  opacity: 0.5;
   pointer-events: none;
 }
 
 .admin-login-orb-a {
   width: 180px;
   height: 180px;
-  left: -64px;
-  top: -62px;
-  background: radial-gradient(circle, rgba(var(--a-acento-rgb, 56, 189, 248), 0.60), transparent 68%);
+  left: -60px;
+  top: -60px;
+  background: radial-gradient(circle, rgba(var(--a-acento-rgb, 56, 189, 248), 0.5), transparent 68%);
 }
 
 .admin-login-orb-b {
-  width: 220px;
-  height: 220px;
-  right: -86px;
-  bottom: -82px;
-  background: radial-gradient(circle, rgba(129,140,248,0.45), transparent 70%);
+  width: 200px;
+  height: 200px;
+  right: -70px;
+  bottom: -70px;
+  background: radial-gradient(circle, rgba(var(--a-acento-rgb, 56, 189, 248), 0.3), transparent 70%);
 }
 
-@media (max-width: 700px) {
+/* 360 px y pantallas bajas (horizontal, teclado): menos aire y arriba. */
+@media (max-width: 380px) {
+  .admin-login-card-minimal {
+    padding: 22px 18px 18px;
+    border-radius: 20px;
+  }
+}
+
+@media (max-height: 560px) {
+  .admin-root.admin-root:has(> .admin-login-minimal) {
+    place-items: start center;
+  }
 
   .admin-login-card-minimal {
-    border-radius: 28px;
-    padding: 20px;
+    padding-top: 16px;
+  }
+
+  .admin-login-copy {
+    margin: 8px 0 12px;
   }
 
   .admin-login-card-minimal h1 {
-    font-size: 36px;
+    font-size: 26px;
+  }
+
+  .admin-login-foot {
+    margin-top: 12px;
   }
 }
-
 
 /* Unlocked workspace glass pass */
 .admin-root:not(.admin-root-login-only) {

@@ -59,7 +59,7 @@ def test_el_plan_del_servidor_es_el_del_movil(nombre):
 def test_el_plan_cubre_la_ruta_y_no_es_enorme():
     plan = plan_teselas.plan_de_satelite(RUTAS["con_trazado"])
     zooms = {z for z, _, _ in plan}
-    assert zooms == set(range(3, 19)), "del continente al detalle (z18, el maxzoom del mapa)"
+    assert zooms == set(range(3, 20)), "del continente al detalle (27/11: z19, la compuesta, pegada al camino)"
     assert 800 < len(plan) < 6000
 
 
@@ -90,38 +90,7 @@ class _IgnFalso:
         return _Resp(200, b"\xff\xd8teselafalsa", "image/jpeg")
 
 
-def test_calentar_el_satelite_baja_el_plan_a_la_cache_de_la_pi(tmp_path, monkeypatch):
-    from backend.app.runtime import mapa3d, teselas
-
-    monkeypatch.setattr(teselas, "PNOA_EN_EL_MAPA", True)  # prueba del camino de la PNOA (5.54 la apaga)
-
-    nodos = RUTAS["dos_nodos"]
-    plan = plan_teselas.plan_de_satelite(nodos)
-    ign = _IgnFalso()
-    # La primera de PNOA falla una vez (red) y se reintenta.
-    z, x, y = next(t for t in plan if teselas.origen_satelite(*t) == "pnoa")
-    ign.fallar_una_vez.add(teselas.url_satelite("pnoa", z, x, y))
-    avisos = []
-    r = mapa3d.preparar_satelite(ign, nodos, tmp_path, lambda **k: avisos.append(k), espera=lambda s: None, hilos=4)
-
-    assert r["teselas"] == len(plan) and r["ya_estaban"] == 0
-    assert r["bajadas"] + r["fallos"] == len(plan)
-    assert (tmp_path / "tile_cache_pnoa" / str(z) / str(x) / ("%d.bin" % y)).exists(), "reintentada y guardada"
-    pnoa = [t for t in plan if teselas.origen_satelite(*t) == "pnoa"]
-    assert pnoa and all(
-        (tmp_path / "tile_cache_pnoa" / str(t[0]) / str(t[1]) / ("%d.bin" % t[2])).exists() or "tilematrix=13&" in teselas.url_satelite("pnoa", *t)
-        for t in pnoa
-    )
-    assert not list((tmp_path / "tile_cache_pnoa").rglob("*.bin")) or all(
-        f.read_bytes() == b"\xff\xd8teselafalsa" for f in (tmp_path / "tile_cache_pnoa").rglob("*.bin")
-    ), "una página de error no se guarda como tesela"
-    assert avisos and avisos[-1]["hechas"] == len(plan) and "satélite" in avisos[-1]["fase"]
-
-    # Segunda vez: lo que ya está en disco no se vuelve a pedir.
-    ign2 = _IgnFalso()
-    r2 = mapa3d.preparar_satelite(ign2, nodos, tmp_path, lambda **k: None, espera=lambda s: None)
-    assert r2["ya_estaban"] == r["bajadas"] and len(ign2.pedidas) >= r2["teselas"] - r2["ya_estaban"]
-    assert len(ign2.pedidas) < len(ign.pedidas)
+# 28/11: la fase satélite baja las hijas y monta las teselas dobles: ver tests/test_mapa_maximo_28_11.py.
 
 
 def test_calentar_solo_el_satelite_no_cambia_la_version_del_mapa3d(tmp_path):

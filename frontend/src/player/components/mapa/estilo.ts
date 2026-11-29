@@ -4,10 +4,12 @@
  */
 import type * as maplibregl from 'maplibre-gl'
 import { CENTRO_HALO_3D_PX, DESPLAZAMIENTO_ANCLA_PX } from '../bolaRenderizada'
-import { sufijoDelRelieve, urlDeEdificios, ZOOM_MAXIMO_DESCARGADO } from '../../offline/mapTileCache'
+import { sufijoDelRelieve, urlDeEdificios, ZOOM_MAXIMO_INCLINADO, ZOOM_MAXIMO_SATELITE } from '../../offline/mapTileCache'
+import { redPidePocosDatos } from '../../../admin/lib/pocosDatos'
 import { DESPLAZAMIENTO_PIES_PX } from '../../avatares/retratoDeMapa'
-import { FUENTE_TESELAS, CAPA_TESELAS, CAPA_FONDO, COLOR_FONDO_SIN_TESELA, FUENTE_RELIEVE, CAPA_SOMBRAS, FUENTE_RADIO, CAPA_RADIO_RELLENO, CAPA_RADIO_BORDE, FUENTE_RUTA, CAPA_RUTA, CAPA_RUTA_BORDE, FUENTE_NODOS_VOLUMEN, FUENTE_RELIEVE_SOMBRAS, FUENTE_EDIFICIOS, CAPA_EDIFICIOS, EDIFICIOS_EN_EL_MAPA, SIN_TRANSICION, FUENTE_NODOS_ICONOS, FUENTE_FOTOS, CAPA_RUTA_PULSO, FUENTE_JUGADOR, CAPA_JUGADOR, CAPA_AURA, CAPA_TU_SITIO_REAL, CAPA_SUELO_JUGADOR, CAPA_SUELO_OTROS, CAPA_RUTA_FLECHAS, ICONO_FLECHA_RUTA, CAPA_RUTA_FLECHAS_LEJOS, ICONO_FLECHA_LEJOS, CAPA_GUIA_FLECHAS, CAPA_GUIA_SIN_CAMINO, FUENTE_CELEBRACION, CAPA_CELEB_ONDA, CAPA_CELEB_BRILLO, CAPA_CELEB_CHISPAS, CAPA_CELEB_INSIGNIA, ICONO_CELEB_ONDA, ICONO_CELEB_BRILLO, ICONO_CELEB_CHISPA, ICONO_CELEB_INSIGNIA, FUENTE_OTROS, FUENTE_OTROS_LINEAS, CAPA_OTROS_LINEAS, CAPA_OTROS, FUENTE_GUIA, CAPA_GUIA, CAPA_FOTOS, CAPA_NODOS_ICONOS, CAPA_NODOS_HALO, CAPA_NODOS_MONEDA, CAPA_NODOS_MONEDAS_2D, OPACIDAD_DEL_HALO, ICONO_HALO, ALTURA_SIMBOLOS_M, ALTURA_JUGADORES_M, ALTURA_NODOS_M, CAPA_NODOS_SUELO, CAPA_NODO_ENTRADA, RADIO_ENTRADA_PX, TAMANO_NODOS, TAMANO_FOTOS, TAMANO_JUGADOR, TAMANO_CELEBRACION, TAMANO_CHISPAS, OPACIDAD_SIN_TRES_D, VISTO_SIN_CUERPO, CAPA_FOTOS_PILA, TAMANO_PILA, ZOOM_FOTOS_REPARTIDAS, DESPLAZAMIENTO_FOTOS, CAPA_NODOS_VOLUMEN, colorDeLaRuta, COLOR_RUTA_CONTORNO, COLOR_GUIA, COLOR_RADIO } from './capas'
+import { FUENTE_TESELAS, CAPA_TESELAS, FUENTE_TESELAS_CERCA, CAPA_TESELAS_CERCA, CAPA_FONDO, COLOR_FONDO_SIN_TESELA, FUENTE_RELIEVE, CAPA_SOMBRAS, FUENTE_RADIO, CAPA_RADIO_RELLENO, CAPA_RADIO_BORDE, FUENTE_RUTA, CAPA_RUTA, CAPA_RUTA_BORDE, FUENTE_NODOS_VOLUMEN, FUENTE_RELIEVE_SOMBRAS, FUENTE_EDIFICIOS, CAPA_EDIFICIOS, EDIFICIOS_EN_EL_MAPA, SIN_TRANSICION, FUENTE_NODOS_ICONOS, FUENTE_FOTOS, CAPA_RUTA_PULSO, FUENTE_JUGADOR, CAPA_JUGADOR, CAPA_AURA, CAPA_TU_SITIO_REAL, CAPA_SUELO_JUGADOR, CAPA_SUELO_OTROS, CAPA_RUTA_FLECHAS, ICONO_FLECHA_RUTA, CAPA_RUTA_FLECHAS_LEJOS, ICONO_FLECHA_LEJOS, CAPA_GUIA_FLECHAS, CAPA_GUIA_SIN_CAMINO, FUENTE_CELEBRACION, CAPA_CELEB_ONDA, CAPA_CELEB_BRILLO, CAPA_CELEB_CHISPAS, CAPA_CELEB_INSIGNIA, ICONO_CELEB_ONDA, ICONO_CELEB_BRILLO, ICONO_CELEB_CHISPA, ICONO_CELEB_INSIGNIA, FUENTE_OTROS, FUENTE_OTROS_LINEAS, CAPA_OTROS_LINEAS, CAPA_OTROS, FUENTE_GUIA, CAPA_GUIA, CAPA_GUIA_BORDE, CAPA_FOTOS, CAPA_NODOS_ICONOS, CAPA_NODOS_HALO, CAPA_NODOS_MONEDA, CAPA_NODOS_MONEDAS_2D, OPACIDAD_DEL_HALO, ICONO_HALO, ALTURA_SIMBOLOS_M, ALTURA_JUGADORES_M, ALTURA_NODOS_M, CAPA_NODOS_SUELO, CAPA_NODO_ENTRADA, RADIO_ENTRADA_PX, TAMANO_NODOS, TAMANO_FOTOS, TAMANO_JUGADOR, TAMANO_CELEBRACION, TAMANO_CHISPAS, OPACIDAD_SIN_TRES_D, VISTO_SIN_CUERPO, CAPA_FOTOS_PILA, TAMANO_PILA, ZOOM_FOTOS_REPARTIDAS, DESPLAZAMIENTO_FOTOS, CAPA_NODOS_VOLUMEN, colorDeLaRuta, COLOR_RUTA_CONTORNO, COLOR_GUIA, COLOR_RADIO } from './capas'
 import { COLECCION_VACIA } from './guia'
+import { CAPAS_HILOS, CAPAS_RADIOS_SUELO, FUENTE_HILOS_2D, FUENTE_RADIOS_2D } from './radiosDeEntrada'
 import { tamanoDelHalo } from '../jugadoresEnMapa'
 
 /**
@@ -19,19 +21,55 @@ import { tamanoDelHalo } from '../jugadoresEnMapa'
  */
 export const ZOOM_MAXIMO_GEOJSON = 16
 
+/**
+ * 29/11 (poca cobertura: «el mapa aparecía sin cargar, después cargó, pero no se veía bien»): el MISMO satélite, hasta
+ * z15, por debajo de todo, y MapLibre lo amplía. A z17 la vista pide unas diez teselas y, con la red lenta, la pantalla
+ * quedaba lisa hasta que llegaban; ésta la cubre con una o dos (las primeras que salen: la cola del service worker va de
+ * los zooms bajos a los altos), borrosa primero y nítida después, y donde una tesela falla se ve ésta y no un hueco. Es
+ * la misma dirección que guarda la pantalla de carga: con el mapa bajado sale al instante. Sólo desde z16 (más lejos la
+ * capa de siempre ya es de z15 o menos): no pide nada dos veces.
+ */
+export const FUENTE_TESELAS_BASE = 'saga-raster-base'
+export const CAPA_TESELAS_BASE = 'saga-raster-base-capa'
+export const ZOOM_TESELAS_BASE = 15
+
 export function estiloBase(): maplibregl.StyleSpecification {
+  // Con el ahorro de datos del móvil (o 2G), sin el satélite de cerca: sólo lo que baja la pantalla de carga.
+  const cerca = !redPidePocosDatos((navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection)
+  const teselasDobles = [`${window.location.origin}/map-tiles/2x/{z}/{x}/{y}.png`]
   return {
     version: 8,
       sources: {
+        [FUENTE_TESELAS_BASE]: {
+          type: 'raster',
+          tiles: teselasDobles,
+          tileSize: 256,
+          maxzoom: ZOOM_TESELAS_BASE,
+        },
+        /**
+         * 28/11: teselas DOBLES (512 px en una tesela de 256: dos píxeles de foto por píxel de pantalla) de la PNOA
+         * hasta z18, que lleva el detalle de z19. Un solo vuelo en todos los zooms: inclinado, la banda cercana y la
+         * lejana son la misma foto (con la aérea de Esri sólo cerca había una costura de color).
+         */
         [FUENTE_TESELAS]: {
           type: 'raster',
-          tiles: [`${window.location.origin}/map-tiles/{z}/{x}/{y}.png`],
+          tiles: teselasDobles,
           tileSize: 256,
-          // 31/10: el zoom más alto del paquete offline; por encima MapLibre amplía ése (sin red, z19 salía en blanco).
-          maxzoom: ZOOM_MAXIMO_DESCARGADO,
-          // Esri, como en 5.51.1: la PNOA de 5.52 se veía borrosa en el iPhone (ver runtime/teselas.py).
-          attribution: 'Imágenes &copy; Esri',
+          maxzoom: ZOOM_MAXIMO_INCLINADO,
+          attribution: 'Ortofoto PNOA &copy; IGN / Xunta (CC BY 4.0) · Imágenes &copy; Esri',
         },
+        // 28/11: y de cerca, con el mapa plano, z19 doble: la ortofoto de Esri de z20 (ver CAPA_TESELAS_CERCA).
+        ...(cerca
+          ? {
+              [FUENTE_TESELAS_CERCA]: {
+                type: 'raster' as const,
+                tiles: teselasDobles,
+                tileSize: 256,
+                minzoom: ZOOM_MAXIMO_SATELITE,
+                maxzoom: ZOOM_MAXIMO_SATELITE,
+              },
+            }
+          : {}),
         /**
          * Elevación del terreno. Esto es lo que hace que se vea el
          * DESNIVEL: inclinar la cámara sobre una foto plana no es 3D,
@@ -70,6 +108,9 @@ export function estiloBase(): maplibregl.StyleSpecification {
         [FUENTE_OTROS_LINEAS]: { type: 'geojson', data: COLECCION_VACIA, maxzoom: ZOOM_MAXIMO_GEOJSON },
         [FUENTE_CELEBRACION]: { type: 'geojson', data: COLECCION_VACIA, maxzoom: ZOOM_MAXIMO_GEOJSON },
         [FUENTE_GUIA]: { type: 'geojson', data: COLECCION_VACIA, maxzoom: ZOOM_MAXIMO_GEOJSON },
+        // 29/11: el radio de entrada real y los hilos de las estaciones apartadas, en 2D (radiosDeEntrada.ts).
+        [FUENTE_RADIOS_2D]: { type: 'geojson', data: COLECCION_VACIA, maxzoom: ZOOM_MAXIMO_GEOJSON },
+        [FUENTE_HILOS_2D]: { type: 'geojson', data: COLECCION_VACIA, maxzoom: ZOOM_MAXIMO_GEOJSON },
         [FUENTE_RELIEVE]: {
           type: 'raster-dem',
           attribution:
@@ -79,7 +120,7 @@ export function estiloBase(): maplibregl.StyleSpecification {
           /**
            * La FORMA del terreno, otra vez sólo hasta z12, como en 5.51.1. 5.52
            * la subió a z14 (MDT05: taludes, el cauce) y desde entonces el iPhone
-           * del dueño ve el mapa borroso de cerca, «otro mapa». En WebKit de
+           * del organizador ve el mapa borroso de cerca, «otro mapa». En WebKit de
            * escritorio no se reproduce (r20: misma nitidez que 5.51.1, quieto y
            * siguiendo al jugador), así que se vuelve a lo que se veía bien en el
            * iPhone. El detalle del MDT05 sigue en el sombreado (z14, abajo):
@@ -120,6 +161,13 @@ export function estiloBase(): maplibregl.StyleSpecification {
       },
       layers: [
         { id: CAPA_FONDO, type: 'background', paint: { 'background-color': COLOR_FONDO_SIN_TESELA } },
+        {
+          id: CAPA_TESELAS_BASE,
+          type: 'raster',
+          source: FUENTE_TESELAS_BASE,
+          minzoom: ZOOM_TESELAS_BASE + 1,
+          paint: { 'raster-fade-duration': 0, 'raster-saturation': 0.12 },
+        },
         // Sin fundido: las teselas salen de la caché al instante, y el
         // fundido de 300 ms era lo que hacía parecer que el mapa cargaba.
         {
@@ -128,8 +176,27 @@ export function estiloBase(): maplibregl.StyleSpecification {
           source: FUENTE_TESELAS,
           paint: {
             'raster-fade-duration': 0,
+            // La PNOA sale algo más gris que Esri: un punto de color.
+            'raster-saturation': 0.12,
           },
         },
+        /**
+         * 28/11: el satélite de cerca, encima, desde el zoom 18,5 y sólo con el mapa PLANO (MapSurfaceGL la enciende
+         * con las monedas y la apaga al inclinar: inclinado, la banda cercana sería otro vuelo). Debajo queda la PNOA
+         * de z18, que se ve mientras carga o sin red.
+         */
+        ...(cerca
+          ? [
+              {
+                id: CAPA_TESELAS_CERCA,
+                type: 'raster' as const,
+                source: FUENTE_TESELAS_CERCA,
+                minzoom: 18.5,
+                layout: { visibility: 'none' as const },
+                paint: { 'raster-fade-duration': 0 },
+              },
+            ]
+          : []),
         // Sombreado de laderas: marca el relieve aunque la foto satélite
         // sea plana. Sin esto el monte está ahí pero no se lee.
         {
@@ -155,7 +222,9 @@ export function estiloBase(): maplibregl.StyleSpecification {
            */
           'hillshade-method': 'multidirectional',
           // 0,55 (era 0,8 con Terrarium): el MDT05 trae diez veces más ribazos y, a 0,8, todo era sombra.
-          'hillshade-exaggeration': 0.8,
+          // 28/11: más suave al alejarse (era 0,8 en todos): a z13 oscurecía medio mapa y marcaba los escalones
+          // del relieve («pixelado y no más claro»). Donde se juega (17+) sigue fuerte.
+          'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 12, 0.3, 15, 0.5, 17, 0.8],
           'hillshade-illumination-direction': [315, 45, 270, 0],
           'hillshade-illumination-altitude': [38, 30, 30, 26],
           /**
@@ -241,7 +310,8 @@ export function estiloBase(): maplibregl.StyleSpecification {
           // bien sobre relieve en MapLibre, y aquí lo primero es que se vea.
         },
         },
-        {
+        ...CAPAS_RADIOS_SUELO,
+      {
         id: CAPA_RUTA_BORDE,
         type: 'line',
         source: FUENTE_RUTA,
@@ -360,6 +430,23 @@ export function estiloBase(): maplibregl.StyleSpecification {
       },
       {
         /**
+         * 27/11: halo blanco y continuo bajo la guía. Sólo los trazos azules de 2-3,5 px se perdían de lejos sobre la
+         * foto (y en 3D, donde la línea se pinta en la textura del relieve, aún más finos y borrosos).
+         */
+        id: CAPA_GUIA_BORDE,
+        type: 'line',
+        source: FUENTE_GUIA,
+        // 28/11: también bajo el tramo «sin camino»: un solo halo de punta a punta, y encima puntos (de ti al camino
+        // más cercano) y luego trazos (por caminos). La unión es limpia y el cambio se lee como hecho a propósito.
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': '#ffffff', // no-tema: halo de contraste sobre la foto, con cualquier piel
+          'line-opacity': 0.85,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 6, 16, 8.5, 19, 11],
+        },
+      },
+      {
+        /**
          * La guía: una línea a trazos de ti al nodo que toca, con los
          * trazos avanzando hacia él (ver el bucle del pulso). Es la
          * animación "entre el jugador y el nodo" que había en el motor de
@@ -375,7 +462,8 @@ export function estiloBase(): maplibregl.StyleSpecification {
           'line-color': COLOR_GUIA,
           'line-opacity': 0.9,
           'line-opacity-transition': SIN_TRANSICION,
-          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 2, 16, 3.5, 19, 5],
+          // 27/11: más gruesa (era 2 → 3,5 → 5): el trazo se mide en anchos de línea y a 2 px eran rayas de 4 px.
+          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 3.5, 16, 5, 19, 7],
           // 22/11 (el organizador): vuelve la guía de trazos de siempre; la continua con degradado de 6.12.4 «quedó fatal».
           // Trazo fijo: cambiarlo al vuelo recarga la fuente entera (ver `latir`).
           'line-dasharray': [2, 1.2],
@@ -400,8 +488,9 @@ export function estiloBase(): maplibregl.StyleSpecification {
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
           'line-color': COLOR_GUIA,
-          'line-opacity': 0.85,
-          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1.5, 16, 2.5, 19, 3.5],
+          'line-opacity': 1,
+          // 27/11: puntos más grandes (eran de 1,5-3,5 px): de lejos no se veían.
+          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 3.5, 16, 4.5, 19, 6],
           'line-dasharray': [0.1, 2],
         },
       },
@@ -575,6 +664,7 @@ export function estiloBase(): maplibregl.StyleSpecification {
         },
         paint: { 'icon-opacity': 1, 'icon-opacity-transition': SIN_TRANSICION },
       },
+      ...CAPAS_HILOS,
       {
         // 20/11: la moneda 2D, con diseño FIJO (ver `aplicarModo`). Mismo filtro, tamaño y orden que el poste.
         id: CAPA_NODOS_MONEDAS_2D,

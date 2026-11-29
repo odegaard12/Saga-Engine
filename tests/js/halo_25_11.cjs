@@ -63,7 +63,7 @@ for (const z of [16, 17.5, 19]) {
           const dentro = d <= R
           const ok = dentro ? g >= a - 0.05 && g <= Math.max(a, H - f) + 0.05 : g >= H + f - 0.05
           if (!ok) out.mal.push({ z, vista, nombre, yo: yoP, id: x.id, d: r2(d), g: r2(g), a: r2(a), H: r2(H), f: r2(f) })
-          if (dentro && x.id !== 'yo') dentroDib.push(x.dib)
+          if (dentro && x.id !== 'yo' && !fu.abanico(x.id)) dentroDib.push(x.dib)
           if (x.id === 'yo' && m(fu.real('yo', t), yo) > 0.001) out.mal.push({ realMovido: true })
         }
         for (let i = 0; i < dentroDib.length; i++) for (let j = i + 1; j < dentroDib.length; j++) sepMin = Math.min(sepMin, m(dentroDib[i], dentroDib[j]))

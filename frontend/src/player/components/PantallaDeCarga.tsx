@@ -9,6 +9,7 @@ import {
   parteEnCurso,
   partesSinCompletar,
   porcentajeDeLaBarra,
+  porcentajeVisible,
   todoListo,
   type EstadoDeCarga,
   type FaseDeCarga,
@@ -36,7 +37,7 @@ import {
  * tenerlo todo; pasado un momento aparece «Entrar igualmente», con una línea
  * corta de lo que faltará sin cobertura.
  *
- * El dueño la quería sin textos de sobra: una barra y, debajo, qué se está
+ * El organizador la quería sin textos de sobra: una barra y, debajo, qué se está
  * preparando dicho en palabras («Bajando el mapa de la ruta…», «Casi listo…»).
  * El tiempo sólo si la espera es larga, y amable («unos 3 minutos»). Los
  * errores sí se dicen, siempre.
@@ -174,6 +175,29 @@ interface Props {
  * saltaría; con esto arranca donde iba y se ve llegar al final.
  */
 let ultimoPctMostrado = 0
+/**
+ * 27/11: y tras recargar la página a mitad de la descarga (en esta pestaña), para que la barra siga desde ahí en vez de
+ * volver atrás. Se borra al llegar al 100.
+ */
+const CLAVE_SUELO = 'saga:carga:pct'
+function sueloGuardado(): number {
+  try {
+    const n = Number(window.sessionStorage.getItem(CLAVE_SUELO))
+    return n > 0 && n < 100 ? n : 0
+  } catch {
+    return 0
+  }
+}
+function guardarSuelo(pct: number) {
+  try {
+    if (pct >= 100) window.sessionStorage.removeItem(CLAVE_SUELO)
+    else window.sessionStorage.setItem(CLAVE_SUELO, String(pct))
+  } catch {
+    // sin almacenamiento (modo privado): sólo vale dentro de esta carga
+  }
+}
+/** 27/11: sin moverse la cifra este rato, la barra late despacio (que no parezca colgada; la cifra no baja). */
+const PARADA_MS = 6000
 /** Y lo que decía «Entrar…» si estaba a la vista (null: no estaba): tras la carga se apaga diciendo lo mismo. */
 let ultimoEntrar: { boton: string; nota: string } | null = null
 
@@ -242,14 +266,14 @@ export function PantallaDeCarga({
 
   // La barra nunca retrocede: el mapa cambia de fase (teselas, caminos, casas) y
   // una fase sin número no puede hacer que lo ya bajado parezca perdido.
-  const [maximo, setMaximo] = useState(() => (continuar ? ultimoPctMostrado : 0))
+  const [maximo, setMaximo] = useState(() => (continuar ? ultimoPctMostrado : modo === 'entrada' ? sueloGuardado() : 0))
   // 23/11: una sola barra también para preparar el mapa tras la descarga (ver `porcentajeDeLaBarra`).
   const calculado = porcentajeDeLaBarra(partes, {
     entrada: modo === 'entrada',
     mapaHecho: continuar && (mapaListo ?? !preparandoMapa),
   })
   if (calculado !== null && calculado > maximo) setMaximo(calculado)
-  const real = calculado === null ? null : Math.max(maximo, calculado)
+  const real = porcentajeVisible(calculado, maximo)
   // Recién montada tras la carga, el primer fotograma pinta la barra donde se
   // quedó; el siguiente la lleva a lo real con la transición de su ancho.
   const [desde, setDesde] = useState<number | null>(() => (continuar ? ultimoPctMostrado : null))
@@ -271,8 +295,18 @@ export function PantallaDeCarga({
   // 23/11: preparando el mapa también con número (el último tramo de la barra, ver `tope`), no llena y sin cifra.
   const pct = real === null ? null : desde === null ? real : Math.min(real, desde)
   useEffect(() => {
-    if (real !== null) ultimoPctMostrado = real
-  }, [real])
+    if (real === null) return
+    ultimoPctMostrado = real
+    if (modo === 'entrada') guardarSuelo(real)
+  }, [real, modo])
+  // La cifra que lleva PARADA_MS sin cambiar (bajando por tandas con poca cobertura): la barra late hasta que cambie.
+  const [paradaEn, setParadaEn] = useState<number | null>(null)
+  useEffect(() => {
+    if (pct === null || listo || fallo) return undefined
+    const id = window.setTimeout(() => setParadaEn(pct), PARADA_MS)
+    return () => window.clearTimeout(id)
+  }, [pct, listo, fallo])
+  const parada = pct !== null && paradaEn === pct && !listo && !fallo
 
   // «Actualizando» cuando ya se tenía algo y ha cambiado; «Preparando» la primera vez.
   const soloCambios =
@@ -393,7 +427,7 @@ export function PantallaDeCarga({
                     ...relleno,
                     // Preparando el mapa, la barra NO vuelve a empezar: sigue donde iba (el último tramo) y late.
                     width: pct === null ? '38%' : `${pct}%`,
-                    animation: mapaEnCurso
+                    animation: mapaEnCurso || parada
                       ? LATIDO_DE_LA_BARRA
                       : pct === null
                         ? 'sagaCargaDesliza 1.4s infinite ease-in-out'

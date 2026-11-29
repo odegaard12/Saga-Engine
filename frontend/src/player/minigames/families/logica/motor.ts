@@ -121,13 +121,14 @@ export function generarCaso(
   // ponytail: en la práctica sale en pocas vueltas; de reserva, un caso fijo resoluble.
   return {
     nombres: NOMBRES.slice(0, 3),
+    // 27/11: el de antes valía con 1 y con 2. Este sólo con 1 (lo comprueba tests/js/juegos_27_11.cjs).
     dichos: [
       { tipo: 'tiene', sobre: 1 },
-      { tipo: 'no_tiene', sobre: 1 },
+      { tipo: 'tiene', sobre: 0 },
       { tipo: 'tiene', sobre: 0 },
     ],
     regla: 'una_verdad',
-    culpable: 2,
+    culpable: 1,
   }
 }
 

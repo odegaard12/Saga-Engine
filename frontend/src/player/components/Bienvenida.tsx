@@ -325,7 +325,7 @@ export function Bienvenida({ usuario }: { usuario: string }) {
         >
           {tx.cambiar}
         </button>
-        {/* 24/11 (dueño): entrada al panel siempre visible y discreta; el panel pide su usuario y contraseña. */}
+        {/* 24/11 (organizador): entrada al panel siempre visible y discreta; el panel pide su usuario y contraseña. */}
         <a href="/admin-react" data-saga-panel-admin style={adminEnlace}>
           {tx.admin}
         </a>

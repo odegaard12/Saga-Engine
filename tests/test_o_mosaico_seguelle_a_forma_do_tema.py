@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""placeMosaic era el peor caso de docs/plan-de-mejora.md, 4.2: 1236 líneas,
+"""placeMosaic era el peor caso de la revisión de minijuegos: 1236 líneas,
 20 formas en línea y **una sola** referencia al tema en todo el fichero. Un
 tema podía cambiar todos los colores que quisiera; la cara del minijuego
 seguía siendo la misma porque las esquinas estaban clavadas en píxeles.

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """main.py exponía 77 símbolos a los routers y se venía bajando de uno en
-uno para romper el import circular (ver docs/plan-de-mejora.md, «Deuda que
-no corre prisa»). El cronómetro y el progreso del jugador (`load_player_timers`,
+uno para romper el import circular (deuda técnica
+sin prisa). El cronómetro y el progreso del jugador (`load_player_timers`,
 `set_player_progress_level`, y el resto del bloque) se mueven a
 `backend/app/runtime/player_timers.py`.
 

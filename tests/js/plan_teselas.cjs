@@ -10,5 +10,5 @@ const mapa = e.cargar('src/player/offline/mapTileCache.ts')
 const plan = mapa.planificarTeselas(nodos)
 const salida = plan.urls
   .filter((u) => u.startsWith('/map-tiles/'))
-  .map((u) => u.replace('/map-tiles/', '').replace('.png', '').split('/').map(Number))
+  .map((u) => u.replace(/^\/map-tiles\/(2x\/)?/, '').replace('.png', '').split('/').map(Number))
 process.stdout.write(JSON.stringify(salida))

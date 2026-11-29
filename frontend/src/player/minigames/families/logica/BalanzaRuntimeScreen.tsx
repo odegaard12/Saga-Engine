@@ -8,6 +8,7 @@ import {
   Cabecera,
   Confeti,
   anotarPartida,
+  anotarPrueba,
   quieto,
   usePartida,
   useTextosDeLogica,
@@ -115,14 +116,19 @@ export function BalanzaRuntimeScreen({ resolved, stage, submitting, onWin, onCom
       if (b === pesada) setDestello(b)
       if (b === pesada && ronda < rondas) {
         setAviso({ tono: 'bien', texto: tx.interrogatorio.bien })
+        setLados({})
         cambiar((p) => {
+          anotarPrueba(p, ronda, b)
           p.datos.ronda = ronda + 1
           p.datos.historial = []
         })
         return
       }
       if (b === pesada) {
-        cambiar((p) => (p.datos.resuelto = true))
+        cambiar((p) => {
+          anotarPrueba(p, ronda, b)
+          p.datos.resuelto = true
+        })
         void ganar()
         return
       }

@@ -40,7 +40,7 @@ const TEXTO_MINIMO_PX = 11
  * un viaje por elemento, y con varios cientos de nodos eso tarda más que la
  * propia prueba.
  */
-async function auditar(page, pantalla) {
+export async function auditar(page, pantalla) {
   // Con SAGA_FOTOS=<carpeta>, una captura por pantalla auditada: el número
   // dice QUÉ falla, la foto dice DÓNDE.
   if (process.env.SAGA_FOTOS) {

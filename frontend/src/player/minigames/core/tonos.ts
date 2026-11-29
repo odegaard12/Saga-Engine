@@ -76,7 +76,8 @@ export function crearReproductorDeTonos(
 
   function despertar(ctx: ContextoDeAudio) {
     // En iOS el contexto nace «suspended» hasta que un gesto lo despierta.
-    if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined)
+    // 27/11: Safari lo deja en «interrupted» tras una llamada o al volver del fondo, y así se quedaba mudo.
+    if (ctx.state !== 'running' && ctx.state !== 'closed') void ctx.resume().catch(() => undefined)
   }
 
   return {

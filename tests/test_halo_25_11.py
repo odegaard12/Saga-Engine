@@ -42,7 +42,10 @@ def test_el_halo_es_el_radio_real_salvo_que_no_quepa_nadie(d):
 
 def test_con_mucha_gente_dentro_se_juntan_sin_salir(d):
     s = d["sepMinDentro"]
-    assert s["17.53D"]["minimaM"] > 10 and s["17.52D"]["minimaM"] > 10 and s["193D"]["minimaM"] > 9, s
+    # 25/11 (hoja 8): dentro basta con que no se pisen las huellas (a z19 en 3D, 8,7 m), no la separación general.
+    # 27/11 (hoja 9): con 15 dentro encogen (0,7) y nadie se pisa: la distancia mínima es la de dos huellas encogidas; quien
+    # no cabe va a la burbuja «+N» (no cuenta aquí).
+    assert s["17.53D"]["minimaM"] > 10 and s["17.52D"]["minimaM"] > 10 and s["193D"]["minimaM"] > 6, s
 
 
 def test_el_camino_en_el_mapa():

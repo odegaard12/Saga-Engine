@@ -3,7 +3,7 @@ import type { PlayerStage } from '../../../../types/player'
 import { useSinRetoEnPantalla } from '../../../hooks/useSinRetoEnPantalla'
 import type { ResolvedMinigame } from '../../core/resolver'
 import { semillaDelIntento } from '../sequenceCode/semilla'
-import { Aviso, Cabecera, anotarPartida, usePartida, useTextosDeLogica } from './comun'
+import { Aviso, Cabecera, anotarPartida, anotarPrueba, usePartida, useTextosDeLogica } from './comun'
 import { generarCodigo, pistas } from './motor'
 
 interface Props {
@@ -49,7 +49,8 @@ export function MastermindRuntimeScreen({ resolved, stage, submitting, onWin, on
   const largo = Math.max(3, Math.min(5, Number(cfg.code_length) || 5))
   const simbolos = Math.max(4, Math.min(8, Number(cfg.symbols) || 6))
   const maximo = Math.max(1, Number(cfg.max_attempts) || 10)
-  const repetir = cfg.repeats === true
+  // 27/11: con más posiciones que símbolos el código lleva repetidos (generarCodigo): sin dejar repetir no se ganaba.
+  const repetir = cfg.repeats === true || largo > simbolos
   const penaS = Math.max(0, Number(cfg.penalty_s) || 30)
   const { partida, cambiar, olvidar } = usePartida(stage?.id, 'mastermind')
   const rondas = Math.max(1, Number(cfg.rounds) || 1)
@@ -83,6 +84,7 @@ export function MastermindRuntimeScreen({ resolved, stage, submitting, onWin, on
     if (p.exactas === largo && ronda < rondas) {
       setAviso({ tono: 'bien', texto: tx.interrogatorio.bien })
       cambiar((q) => {
+        anotarPrueba(q, ronda, fila)
         q.datos.ronda = ronda + 1
         q.datos.intentos = []
       })
@@ -90,6 +92,7 @@ export function MastermindRuntimeScreen({ resolved, stage, submitting, onWin, on
     }
     if (p.exactas === largo) {
       cambiar((q) => {
+        anotarPrueba(q, ronda, fila)
         q.datos.intentos = [...intentos, fila]
         q.datos.resuelto = true
       })

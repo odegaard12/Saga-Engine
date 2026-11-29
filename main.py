@@ -556,7 +556,7 @@ def dias_de_retencion(cfg):
         dias = RETENCION_PRUEBAS_DIAS
     return max(0, min(365, dias))  # PIN por jugador, fase 2: runtime/pines_jugador.py
 MISSION_COOKIE = "saga_mission"
-MISSION_COOKIE_TTL_SECONDS = 60 * 60 * 24 * 7  # 7 días sin usarla (el organizador, 11/11; 24 h desde el 15/10): la comprueba el servidor
+MISSION_COOKIE_TTL_SECONDS = 60 * 60 * 24 * 30  # 30 días sin usarla (27/11; 7 días desde el 11/11, 24 h desde el 15/10): la comprueba el servidor
 MISSION_UNLOCK_WINDOW_SECONDS = 600
 # 5 cada 10 min por DISPOSITIVO, con bloqueo progresivo (auditoría 15/10; antes 10). Desde la revisión 22/10 cuenta
 # por la marca de la cookie MISSION_DEVICE_COOKIE, no por IP: ver mission_unlock en routers/public.py.
@@ -573,12 +573,12 @@ ADMIN_SESSION_COOKIE = "saga_admin_session"
 ADMIN_SESSION_TTL_SECONDS = int(os.getenv("ADMIN_SESSION_TTL_SECONDS", "3600") or "3600")
 ADMIN_SESSIONS = {}
 PLAYER_SESSION_COOKIE = "saga_player_session"
-# Una semana. Eran doce horas, y en una gimcana que se prepara un dia y se juega
+# 30 días sin usarla, como la clave de la misión (27/11; antes una semana). Eran doce horas, y en una gimcana que se prepara un dia y se juega
 # al siguiente el pase caducaba entre medias: el servidor rechazaba el avance
 # con un 403, el nodo no se guardaba, y el movil lo daba por bueno igual. Aqui
 # no hay nada delicado que proteger -es un juego de catorce personas-, y que
 # caduque a mitad de la ruta cuesta mucho mas que lo que ahorra.
-PLAYER_SESSION_TTL_SECONDS = int(os.getenv("PLAYER_SESSION_TTL_SECONDS", "604800") or "604800")
+PLAYER_SESSION_TTL_SECONDS = int(os.getenv("PLAYER_SESSION_TTL_SECONDS", "2592000") or "2592000")
 PLAYER_RATE_LIMIT_WINDOW_SECONDS = int(os.getenv("PLAYER_RATE_LIMIT_WINDOW_SECONDS", "60") or "60")
 ADVANCE_RATE_LIMIT_MAX = int(os.getenv("ADVANCE_RATE_LIMIT_MAX", "24") or "24")
 EVENT_SYNC_RATE_LIMIT_MAX = int(os.getenv("EVENT_SYNC_RATE_LIMIT_MAX", "12") or "12")
@@ -896,7 +896,7 @@ if not TRUST_PROXY_HEADERS:
     # TRUSTED_PROXY_IPS con la IP del proxy (p.ej. 127.0.0.1).
     print(
         "[WARN] TRUST_PROXY_HEADERS=0: si SAGA corre tras un proxy, el "
-        "lockout de login admin es global (DoS trivial). Ver docs/security/client-ip.md"
+        "lockout de login admin es global (DoS trivial). Ver docs/seguridad.md"
     )
 
 _split_env_csv = client_ip_security.split_env_csv
@@ -1209,7 +1209,7 @@ def aviso_sin_entrada(profile_id, node, code, manual, evidencia, proximidad) -> 
     # (ni en la evidencia ni un latido reciente) no vale: `{code: OK, evidence: {abierto_ms}}` seis veces terminaba la
     # ruta desde el sofá. El rescate de quien no tiene GPS es el código de respaldo (paga su penalización) o el «saltar
     # nodo» del organizador; QR y códigos de verdad no son «OK» y no llegan aquí. Apagado (por defecto), como siempre.
-    # 24/11 tarde (decisión del dueño): el rescate declarado (GPS rendido/denegado, modo prueba de Herramientas) pasa
+    # 24/11 tarde (decisión del organizador): el rescate declarado (GPS rendido/denegado, modo prueba de Herramientas) pasa
     # como antes del arreglo y queda la sospecha `proximity_no_gps_rescue`; sólo el «OK» sin posición NI marca se rechaza.
     exigido = isinstance(proximidad, dict) and bool(proximidad.get("exigir"))
     rescate = isinstance(proximidad, dict) and bool(proximidad.get("rescate"))
@@ -2193,6 +2193,9 @@ def penalizacion_minima(penalty_ms, manual=False, evidencia=None, node_id=None):
 #: 15/11 (M2): los nodos que no cuestan tiempo de juego por sí mismos y por eso pagan el respaldo sin GPS. El minijuego
 #: no: su reto ya se mide con el reloj, con GPS o sin él.
 KINDS_QUE_PAGAN_SIN_GPS = ("checkpoint", "qr", "coleccionable", "mapa_mudo")
+#: 27/11: y los minijuegos cuyo reto ES estar en el sitio. «Cuenta las señales» sin GPS abría la pregunta en cualquier
+#: parte y gratis: un compañero podía pasar los recuentos por mensaje.
+JUEGOS_QUE_PAGAN_SIN_GPS = ("cuenta_senales",)
 
 
 def penalizacion_checkpoint_sin_gps(penalty_ms, node, proximidad):
@@ -2212,7 +2215,10 @@ def penalizacion_checkpoint_sin_gps(penalty_ms, node, proximidad):
 
     if not COBRAR_CHECKPOINT_SIN_GPS or not isinstance(node, dict) or not isinstance(proximidad, dict):
         return penalty_ms
-    if proximidad.get("veredicto") != _prox.SIN_GPS or _mision.kind_del_nodo(node) not in KINDS_QUE_PAGAN_SIN_GPS:
+    if proximidad.get("veredicto") != _prox.SIN_GPS:
+        return penalty_ms
+    juego = str((_mision._config_del_nodo(node) or {}).get("game_id") or "").lower()
+    if _mision.kind_del_nodo(node) not in KINDS_QUE_PAGAN_SIN_GPS and juego not in JUEGOS_QUE_PAGAN_SIN_GPS:
         return penalty_ms
     return max(int(penalty_ms or 0), penalizacion_de_respaldo_ms(node.get("id")))
 

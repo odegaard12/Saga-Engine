@@ -1,75 +1,47 @@
-# Security Policy
+# Política de seguridad
 
-## Reporting a Vulnerability
+## Informar de una vulnerabilidad
 
-If you discover a security issue affecting this project, please do not publish full exploit details immediately.
+Si encuentras un fallo de seguridad, no publiques los detalles completos de inmediato. Avisa antes en privado al
+mantenedor por un canal privado (por ejemplo, un aviso de seguridad privado de GitHub) para que se pueda revisar y arreglar
+antes de hacerlo público.
 
-Please report it privately to the maintainer first so the issue can be reviewed and fixed before public disclosure.
+Conviene incluir:
 
-Recommended report content:
+- la versión (la de `/api/version`) o el commit afectado;
+- una descripción clara del fallo;
+- los pasos para reproducirlo;
+- el impacto esperado;
+- una propuesta de arreglo, si la tienes.
 
-- affected version / commit
-- clear description of the issue
-- reproduction steps
-- expected impact
-- suggested fix if available
+No incluyas en una issue pública secretos, contraseñas, tokens, datos reales de una misión, coordenadas privadas ni
+datos personales.
 
-## Scope
+## Alcance
 
-The most security-sensitive areas of this project are:
+Las partes más sensibles:
 
-- `/admin` authentication and password-reset flows (see `docs/security/admin-auth.md`: lockouts per device and per IP, sliding session, `ADMIN_RESET`)
-- public API payload exposure
-- runtime node normalization / validation
-- deployment and environment configuration
+- la entrada al panel y el restablecimiento de su contraseña (bloqueos por dispositivo y por IP, sesión que se renueva
+  con el uso, `ADMIN_RESET`);
+- la clave de misión, los PIN y las sesiones de jugador;
+- lo que la API pública deja ver (lista de jugadores, fotos, teselas de la zona);
+- la validación de los nodos y de los avances;
+- la configuración del despliegue (proxy, HTTPS, variables de entorno).
 
+Cómo funciona cada una, y qué comprueba el servidor por su cuenta y qué no, está en
+[docs/seguridad.md](docs/seguridad.md). Lo relativo a datos personales, en [docs/privacidad.md](docs/privacidad.md).
 
-## What the server enforces (and what it does not)
+## Antes de abrir o aceptar un PR
 
-Qué comprueba el servidor por su cuenta y qué queda en manos del móvil del jugador. Conviene saberlo antes de dar un
-premio por una partida.
+Comprueba que no incluye:
 
-Se comprueba siempre en el servidor:
+- contraseñas, tokens, cookies ni secretos reales;
+- ficheros `.env` ni de configuración local;
+- datos de una misión real, coordenadas privadas ni copias de seguridad;
+- `admin_auth.json`, `gamestate.json`, `positions.json` ni bases SQLite;
+- direcciones de red reales más allá de ejemplos genéricos;
+- correos, teléfonos ni datos de participantes;
+- carpetas de copias locales como `_backups/`.
 
-- La clave de misión, cuando hay una puesta (mínimo 10 caracteres): sin su cookie, toda `/api/*` responde 401 y las
-  teselas del mapa (`/map-tiles`, `/dem-tiles`, `GET /api/teselas/lote/...`) no dicen dónde está la ruta (la misma
-  tesela vacía en todas partes, o 401).
-- La sesión de cada jugador (firmada con una clave aleatoria del servidor, independiente de la contraseña del panel) y,
-  si están puestos, los PIN.
-- La sesión del panel en cada ruta de `/api/admin`, con bloqueo por intentos (ver `docs/security/admin-auth.md`).
-- El orden de los nodos, los códigos de cada nodo, el horario de la misión, el ritmo de peticiones y el tamaño de los
-  cuerpos.
-- El tipo real de cada imagen subida, y que se guarda sin metadatos (EXIF/GPS).
-
-NO se exige por defecto:
-
-- **Que el jugador esté físicamente en el nodo.** La proximidad la calcula el servidor con las posiciones que manda el
-  móvil y, por defecto, sólo ANOTA la sospecha «lejos del nodo» para que la revise el organizador: el avance se acepta.
-  Es deliberado, para no dejar a nadie atascado en el monte con un GPS malo. Para que el servidor RECHACE esos avances
-  hay que encender `require_server_proximity` (apagado por defecto): en el panel, Ajustes → «Exigir estar cerca»
-  (o «Más» en el panel de campo), o `"require_server_proximity": true` en `config.json`. Aun encendido sólo se rechaza cuando
-  hay al menos una muestra de GPS con precisión fiable (≤ 100 m) y todas quedan fuera; el modo prueba y el rescate sin
-  GPS no se bloquean nunca (ver `backend/app/runtime/proximidad.py`).
-- La posición la declara el móvil: un GPS simulado en el propio teléfono no se puede distinguir desde el servidor. El
-  resto del antitrampas (saltos imposibles, tiempos, salidas de la app) anota sospechas, no bloquea.
-- Los minijuegos se juegan en el móvil: el servidor revisa la evidencia que este manda (respuestas, rondas, GPS, QR)
-  contra la configuración del nodo y anota lo que no cuadra, pero no ve la partida.
-
-## Reporting guidance
-
-No incluyas secretos, contraseñas, tokens, datos reales de misión, coordenadas privadas ni datos personales en issues públicos. Para reportes sensibles, contacta al mantenedor por un canal privado antes de publicar detalles técnicos.
-
-## Public repository guard checklist
-
-Before opening or merging a public PR, verify that it does not include:
-
-- real admin passwords, API tokens, cookies or secrets
-- `.env` files or local override files
-- real live mission data, private coordinates or private backups
-- `admin_auth.json`, `gamestate.json` or `positions.json`
-- local IP topology beyond generic development examples
-- personal emails, phone numbers or private participant data
-- generated local backup folders such as `_backups/`
-
-Public examples should stay generic. Real runtime data should live outside the repository, preferably through `SAGA_DATA_DIR`.
-
+Los ejemplos públicos deben ser genéricos. Los datos reales viven fuera del repositorio, en la carpeta de
+`SAGA_DATA_DIR`. `python scripts/check_repo_privacy.py` comprueba buena parte de esto.

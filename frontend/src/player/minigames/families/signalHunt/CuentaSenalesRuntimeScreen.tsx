@@ -7,6 +7,7 @@ import { useTextos } from '../../core/useTextos'
 import { registrarEvidencia } from '../../../avance/evidencia'
 import { partidasGuardadas } from '../../core/partidasGuardadas'
 import { useSinRetoEnPantalla } from '../../../hooks/useSinRetoEnPantalla'
+import { sigueDentro } from '../../../gps/decisiones'
 
 interface Props {
   resolved: ResolvedSignalHuntMinigame
@@ -16,6 +17,8 @@ interface Props {
   onWin: (penaltyMs?: number) => Promise<void>
   /** Posición que ya conoce la app (GPS real o modo debug). */
   appPosition?: { lat: number; lon: number } | null
+  /** Precisión (m) de `appPosition`. */
+  appAccuracy?: number | null
 }
 
 type GpsState = 'idle' | 'requesting' | 'tracking' | 'denied' | 'unsupported' | 'missing_source'
@@ -283,7 +286,14 @@ const STYLES = `
 }
 `
 
-export function CuentaSenalesRuntimeScreen({ resolved, stage, submitting, onWin, appPosition = null }: Props) {
+export function CuentaSenalesRuntimeScreen({
+  resolved,
+  stage,
+  submitting,
+  onWin,
+  appPosition = null,
+  appAccuracy = null,
+}: Props) {
   const { t } = useI18n()
   const tx = useTextos().cuentaSenales
   const cfg = resolved.config as unknown as Record<string, unknown>
@@ -325,7 +335,9 @@ export function CuentaSenalesRuntimeScreen({ resolved, stage, submitting, onWin,
   const hasSource = source !== null
   const stageRadius = toNumber((stage as unknown as Record<string, unknown>).radius)
   const radius = Math.max(5, Number(stageRadius ?? 50) || 50)
-  const requireProximity = (stage as unknown as Record<string, unknown>).require_proximity !== false
+  // 27/11: va dentro de `entry`, como en el punto de control (CheckpointRuntimeScreen); en la raíz no está nunca.
+  const entrada = stage as unknown as { entry?: Record<string, unknown>; require_proximity?: unknown }
+  const requireProximity = entrada.entry?.require_proximity !== false && entrada.require_proximity !== false
 
   const [gpsState, setGpsState] = useState<GpsState>(hasSource ? 'idle' : 'missing_source')
   const [ownPosition, setOwnPosition] = useState<LatLon | null>(null)
@@ -368,7 +380,8 @@ export function CuentaSenalesRuntimeScreen({ resolved, stage, submitting, onWin,
     }
   }, [hasSource, requireProximity, appPosition])
 
-  const inRange = distance !== null && distance <= radius
+  // 27/11: con el margen de la precisión, como el mapa al abrir el nodo: con ±35 m la hoja se quedaba en «Acércate».
+  const inRange = distance !== null && sigueDentro(distance, radius, appPosition ? appAccuracy : null, true)
   /**
    * 22/11: una vez en el punto, la pregunta se queda. En el borde del radio el GPS baila unos metros y la pantalla
    * saltaba de la pregunta a «Acércate» y vuelta con el dedo en el teclado.
@@ -440,7 +453,8 @@ export function CuentaSenalesRuntimeScreen({ resolved, stage, submitting, onWin,
     setChecking(true)
     setPista(null)
     try {
-      const candidate = await sha256Hex(`${salt}:${digits}`)
+      // 27/11: «07» es 7 (el servidor guarda el hash de `str(int)`): con el cero delante contaba como fallo.
+      const candidate = await sha256Hex(`${salt}:${String(Number(digits))}`)
       const correct = answerHashes.includes(candidate)
 
       respuestasRef.current.push(Number(digits))

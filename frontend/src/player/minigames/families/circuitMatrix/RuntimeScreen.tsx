@@ -4,8 +4,10 @@ import type { PlayerStage } from '../../../../types/player'
 import type { ResolvedCircuitMatrixMinigame } from '../../core/resolver'
 import { normalizeCircuitConfig } from './circuitConfig'
 import { buildCircuitPath, isCircuitPathValid, type CellKey } from './circuitPath'
+import { registrarEvidencia } from '../../../avance/evidencia'
 import { useRegenerarAoOcultar } from '../../core/useRegenerarAoOcultar'
 import { useTextos } from '../../core/useTextos'
+import { useVictoriaAlMomento } from '../../core/victoriaAlMomento'
 import { useSinRetoEnPantalla } from '../../../hooks/useSinRetoEnPantalla'
 import { usePresencia, useValorCongelado } from '../../../ui/movimiento'
 
@@ -18,6 +20,8 @@ interface Props {
   onWin: (penaltyMs?: number) => Promise<void | boolean>
   /** El reloj del nodo no corre hasta aquí: lo arranca Comenzar. */
   onComezar?: () => void
+  /** Cierra la hoja: la victoria ya salió al ganar. */
+  onCerrar?: () => void
 }
 
 type Phase = 'ready' | 'preview' | 'playing' | 'success' | 'failed'
@@ -160,6 +164,7 @@ const STYLES = `
 
 @media (prefers-reduced-motion: reduce) {
   .circuit-cell.done.last { animation: none; }
+  .circuit-cell.preview { animation: none; }
 }
 
 .circuit-cell.wrong {
@@ -326,6 +331,12 @@ const STYLES = `
  * intento: fallar mucho y reiniciar salía gratis. Se borra al ganar.
  */
 const fallosPorNodo = partidasGuardadas<number>('logic_circuit')
+/**
+ * 28/11 (tercera pasada): el camino es `<semilla del jugador>:<intento>` y no Date.now()+Math.random(), para que el
+ * servidor lo rehaga (patrones_servidor.py). El intento se guarda y SIEMPRE sube (al montar y al empezar): recargar
+ * no vuelve a enseñar un camino ya visto, que era lo que daba el Date.now().
+ */
+const intentosPorNodo = partidasGuardadas<number>('logic_circuit_intento')
 
 export function CircuitMatrixRuntimeScreen({
   resolved,
@@ -334,6 +345,7 @@ export function CircuitMatrixRuntimeScreen({
   submitting,
   onWin,
   onComezar,
+  onCerrar,
 }: Props) {
   const textos = useTextos()
   const t = textos.circuit
@@ -349,7 +361,15 @@ export function CircuitMatrixRuntimeScreen({
   const { rows, cols, pathLength, previewCellMs, maxErrors, seed, patternMode, fixedPath } =
     runtimeConfig
 
-  const [runSeed, setRunSeed] = useState(() => `${seed}:${Date.now()}:${Math.random()}`)
+  const claveDelNodo = String(stageRecord.id ?? stageRecord.stage_id ?? '')
+  const intentoRef = useRef(0)
+  const siguienteSemilla = () => {
+    const n = (Number(intentosPorNodo.get(claveDelNodo)) || 0) + 1
+    intentosPorNodo.set(claveDelNodo, n)
+    intentoRef.current = n
+    return `${seed}:${n}`
+  }
+  const [runSeed, setRunSeed] = useState(siguienteSemilla)
 
   const randomPath = useMemo(
     () => buildCircuitPath(rows, cols, pathLength, runSeed),
@@ -383,9 +403,8 @@ export function CircuitMatrixRuntimeScreen({
   const fallosTotalesRef = useRef(fallosPorNodo.get(claveNodo) ?? 0)
   const [wrongKey, setWrongKey] = useState<CellKey | null>(null)
   const [previewIndex, setPreviewIndex] = useState(-1)
-  const [continuing, setContinuing] = useState(false)
-  const continueLockRef = useRef(false)
   const lastTapAtRef = useRef(0)
+  const ultimaCeldaRef = useRef<CellKey | null>(null)
 
   const canTapBoard = phase === 'playing'
 
@@ -434,9 +453,7 @@ export function CircuitMatrixRuntimeScreen({
   }, [path, phase, previewCellMs])
 
   const reset = useCallback(() => {
-    continueLockRef.current = false
     lastTapAtRef.current = 0
-    setContinuing(false)
     setPhase('ready')
     setSelected([])
     setErrors(0)
@@ -485,12 +502,10 @@ export function CircuitMatrixRuntimeScreen({
   useSinRetoEnPantalla(phase !== 'preview' && phase !== 'playing')
 
   const start = useCallback(() => {
-    continueLockRef.current = false
     lastTapAtRef.current = 0
-    setContinuing(false)
 
     if (patternMode === 'random_each_game') {
-      setRunSeed(`${seed}:${Date.now()}:${Math.random()}`)
+      setRunSeed(siguienteSemilla())
     }
 
     onComezar?.()
@@ -499,6 +514,7 @@ export function CircuitMatrixRuntimeScreen({
     setErrors(0)
     setWrongKey(null)
     setPreviewIndex(-1)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- siguienteSemilla sólo lee la semilla y el nodo
   }, [patternMode, seed, onComezar])
 
   /**
@@ -543,9 +559,12 @@ export function CircuitMatrixRuntimeScreen({
     (key: CellKey) => {
       if (!canTapBoard) return
 
+      // 29/11: sólo el rebote en la MISMA casilla (un fallo contado dos veces). El tope era para cualquier toque: dos
+      // casillas buenas tocadas rápido perdían la segunda sin aviso y el camino quedaba a medias.
       const now = window.performance.now()
-      if (now - lastTapAtRef.current < 160) return
+      if (ultimaCeldaRef.current === key && now - lastTapAtRef.current < 160) return
       lastTapAtRef.current = now
+      ultimaCeldaRef.current = key
 
       if (selected.includes(key)) return
 
@@ -579,41 +598,28 @@ export function CircuitMatrixRuntimeScreen({
       setSelected(nextSelected)
 
       if (nextSelected.length === path.length) {
-        continueLockRef.current = false
-        setContinuing(false)
         setPhase('success')
       }
     },
     [alReves, canTapBoard, claveNodo, maxErrors, path, selected]
   )
 
-  const continueRoute = useCallback(async () => {
-    if (phase !== 'success' || submitting || continuing || continueLockRef.current) {
-      return
-    }
-
-    continueLockRef.current = true
-    setContinuing(true)
-
-    try {
-      // Cada fallo suma 5 s al tiempo del nodo. Antes sólo gastaba intentos:
-      // quien acertaba a la tercera quedaba igual que quien clavó el recorrido
-      // a la primera. Cuentan los fallos de TODOS los intentos (revisión 19/10).
+  // 29/11: la victoria sale al ganar (o a la cola sin red), una vez; «Continuar» sólo cierra la hoja. Antes se
+  // enviaba aquí y cerrar con la X o recargar en esta pantalla obligaba a repetir el juego.
+  const victoria = useVictoriaAlMomento(
+    phase === 'success',
+    async () => {
+      // Cada fallo suma 5 s al tiempo del nodo; cuentan los de TODOS los intentos (revisión 19/10).
+      if (patternMode === 'random_each_game')
+        registrarEvidencia(claveNodo, { game: 'logic_circuit', i: intentoRef.current, camino: path })
       const superado = await onWin(fallosTotalesRef.current * 5000)
       if (superado !== false) fallosPorNodo.delete(claveNodo)
-
-      // El nodo no se aceptó: se suelta el «Guardando…» y Continuar vuelve a
-      // servir, en vez de quedarse pegado.
-      if (superado === false) {
-        continueLockRef.current = false
-        setContinuing(false)
-      }
-    } catch (error) {
-      continueLockRef.current = false
-      setContinuing(false)
-      throw error
-    }
-  }, [claveNodo, continuing, onWin, phase, submitting])
+      return superado
+    },
+    onCerrar
+  )
+  const continuing = victoria.estado === 'enviando'
+  const continueRoute = async () => victoria.continuar()
 
   if (fixedPatternInvalid) {
     return (

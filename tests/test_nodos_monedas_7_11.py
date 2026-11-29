@@ -39,9 +39,11 @@ def test_en_2d_el_nodo_es_su_moneda_sin_poste_y_el_estado_va_en_el_tamano():
     m = mapa()
     assert "function dibujarMoneda(" in m
     cuerpo = m.split("function dibujarMoneda(", 1)[1][:2900]
-    assert "const r = estado === 'actual' ? 21 : estado === 'siguiente' ? 18 : 15.5" in cuerpo
-    assert "ctx.globalAlpha = estado === 'pendiente' ? 0.82 : 1" in cuerpo
-    assert "if (hecho) {" in cuerpo and "lineTo(x + 3.4, y - 2.6)" in cuerpo  # la chapa ✓
+    # 29/11: la «estación»: el tamaño por estado (fichaDeNodo.ts), el en juego relleno del color del tipo, los demás con
+    # anillo, y los hechos un punto verde con ✓.
+    assert "const r = radioDeFicha(estado)" in cuerpo and "const anillo = anilloDeFicha(estado)" in cuerpo
+    assert "discoLleno(ctx, c, c, r - anillo, actual ? color : '#ffffff')" in cuerpo
+    assert "if (estado === 'hecho' || estado === 'oro') {" in cuerpo and "marcaDeHecho(ctx, c, c, 5.4)" in cuerpo
     assert "icono: `moneda-${indice + 1}-${estadoMoneda(indice)}-${tipoDelNodo(nodo)}`," in m
     # 20/11: la moneda 2D va en su capa (centrada) y el poste en la suya; el modo sólo cambia opacidades.
     assert "ponerDiseno(vivo, CAPA_NODOS_ICONOS, 'icon-anchor', 'bottom')" in m and "id: CAPA_NODOS_MONEDAS_2D," in m

@@ -81,7 +81,8 @@ def test_la_primera_vez_trae_las_fichas_y_las_posiciones_relativas(panel):
 def test_sin_cambios_solo_viaja_la_hora_y_andando_solo_las_posiciones(panel):
     a = panel.post("/api/admin/mission-status", json={"v": 2}).json()
     b = panel.post("/api/admin/mission-status", json={"v": 2, "e": a["e"], "q": a["q"]}).json()
-    assert set(b) == {"status", "v", "server_ts", "e", "q", "a"} and b["e"] == a["e"]
+    # 26/11: más `servidor` (6 caracteres): si cambia, el panel reenvía sus últimas acciones.
+    assert set(b) == {"status", "v", "server_ts", "e", "q", "a", "servidor"} and b["e"] == a["e"]
     # Un latido nuevo sin moverse 10 m no cambia nada.
     panel.posiciones["PD_A"]["last_seen"] += 5
     panel.posiciones["PD_A"]["lat"] += 0.00003

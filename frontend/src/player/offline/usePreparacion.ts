@@ -12,6 +12,7 @@ import {
 } from './almacenamiento'
 import { cargarTodo, type ResultadoDeCarga } from './cargaCompleta'
 import { cargaInicial, type EstadoDeCarga } from './motorDeCarga'
+import { bytesDeTeselasViejas } from './mapTileCache'
 
 /**
  * «Prepararse antes de salir»: la misma comprobación y descarga que la pantalla
@@ -91,13 +92,14 @@ export function usePreparacion(args: {
   const medirEspacio = useCallback(async (pedirPersistencia: boolean) => {
     setEspacio((actual) => ({ ...actual, fase: 'pidiendo' }))
     const resultado = pedirPersistencia ? await pedirAlmacenamientoPersistente() : null
-    const estado = await estadoDelAlmacenamiento()
+    // 28/11: con lo que liberará borrar las teselas viejas (tras una descarga completa ya no queda ninguna).
+    const [estado, liberables] = await Promise.all([estadoDelAlmacenamiento(), bytesDeTeselasViejas()])
     setEspacio((actual) => ({
       ...actual,
       ...estado,
       fase: 'hecho',
       resultado: resultado ?? actual.resultado,
-      nivel: evaluarEspacio(estado),
+      nivel: evaluarEspacio(estado, liberables),
     }))
   }, [])
 

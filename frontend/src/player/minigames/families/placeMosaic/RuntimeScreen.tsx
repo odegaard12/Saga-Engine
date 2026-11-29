@@ -4,12 +4,22 @@ import type { ResolvedCircuitMatrixMinigame } from '../../core/resolver'
 import { partidasGuardadas } from '../../core/partidasGuardadas'
 import { useRegenerarAoOcultar } from '../../core/useRegenerarAoOcultar'
 import { useTextos } from '../../core/useTextos'
+import { useVictoriaAlMomento } from '../../core/victoriaAlMomento'
 import { sha256Hex } from '../../../utils/sha256'
+import { registrarEvidencia } from '../../../avance/evidencia'
+import { girosDelMosaico, ordenDelMosaico } from './barajado'
 import { useSinRetoEnPantalla } from '../../../hooks/useSinRetoEnPantalla'
 import { useSalidaDePantalla } from '../../../ui/movimiento'
 
 /** 30/10: la penalización de la pregunta final, por nodo; antes vivía en un ref y cerrar la hoja o recargar la borraba. */
 const penalPregunta = partidasGuardadas<number>('place_mosaic')
+/**
+ * 28/11: el tablero a medias (orden, giros, movimientos y fase). Cerrar y abrir la hoja (o recargar) daba un tablero
+ * nuevo con 0 movimientos: «Mezclar» (+30 s) salía gratis y se saltaba «Sin movimientos». Al volver no hay vista previa
+ * (sería una ayuda gratis). Se borra al superar el nodo.
+ */
+type TableroGuardado = { order: number[]; giros: number[]; moves: number; phase: Phase; intento?: number }
+const tableros = partidasGuardadas<TableroGuardado>('place_mosaic_tablero')
 
 interface Props {
   resolved: ResolvedCircuitMatrixMinigame
@@ -20,6 +30,8 @@ interface Props {
   onWin: (penaltyMs?: number) => Promise<void | boolean>
   /** El reloj del nodo no corre hasta aquí: lo arranca Comenzar. */
   onComezar?: () => void
+  /** Cierra la hoja: la victoria ya salió al ganar. */
+  onCerrar?: () => void
 }
 
 type Phase = 'preview' | 'playing' | 'completed' | 'question' | 'success' | 'failed'
@@ -671,39 +683,8 @@ function choicesOf(value: unknown) {
     : []
 }
 
-function shuffledOrder(count: number) {
-  const minimumMisplaced = count <= 4 ? Math.min(3, count) : Math.ceil(count * 0.62)
-
-  for (let attempt = 0; attempt < 18; attempt += 1) {
-    const values = Array.from({ length: count }, (_, index) => index)
-
-    for (let index = values.length - 1; index > 0; index -= 1) {
-      const swapIndex = Math.floor(Math.random() * (index + 1))
-
-      ;[values[index], values[swapIndex]] = [values[swapIndex], values[index]]
-    }
-
-    const misplaced = values.reduce((total, value, index) => total + (value === index ? 0 : 1), 0)
-
-    if (misplaced >= minimumMisplaced) {
-      return values
-    }
-  }
-
-  return Array.from({ length: count }, (_, index) => (index + 1) % count)
-}
-
-/** `giros` cuenta cuartos de vuelta SIN volver a 0 (22/11: con la transición, de 270° a 0° giraba hacia atrás): derecha = múltiplo de 4. */
 function solvedOrder(order: number[], giros?: number[]) {
   return order.every((value, index) => value === index && !((giros?.[value] ?? 0) % 4))
-}
-
-/** Niveles 4-5: cada pieza empieza girada 90°, 180° o 270° (alguna derecha, pero no todas). */
-function girosIniciales(count: number, girar: boolean): number[] {
-  if (!girar) return Array.from({ length: count }, () => 0)
-  const giros: number[] = Array.from({ length: count }, () => Math.floor(Math.random() * 4))
-  if (!giros.some((g) => g !== 0)) giros[0] = 1
-  return giros
 }
 
 function haptic(pattern: number | number[]) {
@@ -719,6 +700,7 @@ export function PlaceMosaicRuntimeScreen({
   submitting,
   onWin,
   onComezar,
+  onCerrar,
 }: Props) {
   const textos = useTextos()
   const t = textos.mosaic
@@ -737,12 +719,9 @@ export function PlaceMosaicRuntimeScreen({
 
   const configuredPreviewMs = clampInteger(config.preview_ms, 5000, 0, 6000)
 
-  const previewMs =
-    configuredPreviewMs <= 0
-      ? 0
-      : configuredPreviewMs <= 2500
-        ? 5000
-        : Math.max(4000, configuredPreviewMs)
+  // 27/11: la del nivel, tal cual. Antes 2,5 s se convertía en 5 s y el nivel 1 (4 s) enseñaba la foto MENOS que los
+  // niveles 2-4.
+  const previewMs = configuredPreviewMs
 
   const maxMoves = clampInteger(config.max_moves, 0, 0, 500)
 
@@ -793,15 +772,45 @@ export function PlaceMosaicRuntimeScreen({
     !validImage(imageData) ||
     (requireQuestion && (finalQuestion.length < 3 || finalChoices.length < 2))
 
-  const [order, setOrder] = useState<number[]>(() => shuffledOrder(totalPieces))
+  const [tableroGuardado] = useState(() => {
+    const g = tableros.get(claveNodo)
+    return g && g.order?.length === totalPieces && g.giros?.length === totalPieces ? g : undefined
+  })
+  const restauradoRef = useRef(Boolean(tableroGuardado))
+  // 28/11 (tercera pasada): cada tablero es `<semilla del jugador>:<intento>`; el servidor lo rehace (ver barajado.ts).
+  const intentoRef = useRef(tableroGuardado?.intento ?? 0)
+  const semillaBase = String((config as unknown as Record<string, unknown>).seed ?? '') || `nodo-${claveNodo}`
+  const semillaDe = (intento: number) => `${semillaBase}:${intento}`
+
+  const [order, setOrder] = useState<number[]>(
+    () => tableroGuardado?.order ?? ordenDelMosaico(totalPieces, semillaDe(intentoRef.current))
+  )
 
   const [selected, setSelected] = useState<number | null>(null)
 
-  const [giros, setGiros] = useState<number[]>(() => girosIniciales(totalPieces, girarPiezas))
+  const [giros, setGiros] = useState<number[]>(
+    () => tableroGuardado?.giros ?? girosDelMosaico(totalPieces, girarPiezas, semillaDe(intentoRef.current))
+  )
 
-  const [moves, setMoves] = useState(0)
+  const [moves, setMoves] = useState(tableroGuardado?.moves ?? 0)
 
-  const [phase, setPhase] = useState<Phase>(previewMs > 0 ? 'preview' : 'playing')
+  const [phase, setPhase] = useState<Phase>(
+    tableroGuardado?.phase ?? (previewMs > 0 ? 'preview' : 'playing')
+  )
+
+  useEffect(() => {
+    if (invalidConfig) return
+    tableros.set(claveNodo, {
+      order,
+      giros,
+      moves,
+      phase: phase === 'preview' ? 'playing' : phase,
+      intento: intentoRef.current,
+    })
+    // Resuelto: lo que el servidor necesita para ver que no se hizo en menos movimientos de los posibles.
+    if (phase === 'completed') registrarEvidencia(claveNodo, { game: 'place_mosaic', i: intentoRef.current, moves })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- se guarda lo que cambia en el tablero
+  }, [order, giros, moves, phase])
 
   /**
    * Aqui el reloj arranca al entrar, no con un boton.
@@ -820,7 +829,6 @@ export function PlaceMosaicRuntimeScreen({
 
   const [message, setMessage] = useState('')
 
-  const [continuing, setContinuing] = useState(false)
 
   const [previewKind, setPreviewKind] = useState<'intro' | 'peek'>('intro')
 
@@ -833,7 +841,6 @@ export function PlaceMosaicRuntimeScreen({
    */
   const [intento, setIntento] = useState(0)
 
-  const continueLockRef = useRef(false)
 
   const activePreviewDuration = previewKind === 'peek' ? 1400 : previewMs
 
@@ -846,8 +853,17 @@ export function PlaceMosaicRuntimeScreen({
 
   const reset = useCallback(
     (showPreview = true) => {
-      setOrder(shuffledOrder(totalPieces))
-      setGiros(girosIniciales(totalPieces, girarPiezas))
+      intentoRef.current += 1
+      const nuevoOrden = ordenDelMosaico(totalPieces, semillaDe(intentoRef.current))
+      const nuevosGiros = girosDelMosaico(totalPieces, girarPiezas, semillaDe(intentoRef.current))
+      const fase: Phase = showPreview && previewMs > 0 ? 'preview' : 'playing'
+      // 29/11: guardado YA, no en el efecto del siguiente render. Una salida cobrada vuelve a montar el juego (la `key`
+      // de la hoja) en el mismo toque y ese render no llegaba: el montaje nuevo recuperaba el tablero de antes de
+      // salir, el de la captura. Con vista previa: tras barajar, la referencia del tablero nuevo se ve (no es gratis).
+      if (!invalidConfig)
+        tableros.set(claveNodo, { order: nuevoOrden, giros: nuevosGiros, moves: 0, phase: fase, intento: intentoRef.current })
+      setOrder(nuevoOrden)
+      setGiros(nuevosGiros)
       setSelected(null)
       setMoves(0)
       setAnswerIndex(null)
@@ -855,9 +871,10 @@ export function PlaceMosaicRuntimeScreen({
       setPreviewKind('intro')
       setPreviewRemainingMs(previewMs)
       setIntento((n) => n + 1)
-      setPhase(showPreview && previewMs > 0 ? 'preview' : 'playing')
+      setPhase(fase)
     },
-    [previewMs, totalPieces, girarPiezas]
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- semillaDe sólo depende de la semilla y el nodo
+    [previewMs, totalPieces, girarPiezas, semillaBase, claveNodo, invalidConfig]
   )
 
   /**
@@ -877,6 +894,11 @@ export function PlaceMosaicRuntimeScreen({
   useSinRetoEnPantalla(phase !== 'preview' && phase !== 'playing' && phase !== 'question')
 
   useEffect(() => {
+    // Con un tablero guardado, la primera vez se sigue donde se dejó (sin barajar ni vista previa).
+    if (restauradoRef.current) {
+      restauradoRef.current = false
+      return
+    }
     reset(true)
   }, [imageData, gridSize, reset])
 
@@ -1009,29 +1031,22 @@ export function PlaceMosaicRuntimeScreen({
 
   const canContinue = phase === 'success' || (phase === 'completed' && !requireQuestion)
 
-  const continueRoute = useCallback(async () => {
-    if (!canContinue || submitting || continuing || continueLockRef.current) {
-      return
-    }
-
-    continueLockRef.current = true
-    setContinuing(true)
-
-    try {
+  // 29/11: la victoria sale al ganar (o a la cola sin red), una vez; «Continuar» sólo cierra la hoja. Antes se
+  // enviaba aquí y cerrar con la X o recargar en esta pantalla obligaba a repetir el juego.
+  const victoria = useVictoriaAlMomento(
+    canContinue,
+    async () => {
       const superado = await onWin(penaltyPreguntaRef.current || undefined)
-      if (superado !== false) penalPregunta.delete(claveNodo)
-
-      // El nodo no se aceptó: se suelta «Avanzando…» y Continuar vuelve a servir.
-      if (superado === false) {
-        continueLockRef.current = false
-        setContinuing(false)
+      if (superado !== false) {
+        penalPregunta.delete(claveNodo)
+        tableros.delete(claveNodo)
       }
-    } catch (error) {
-      continueLockRef.current = false
-      setContinuing(false)
-      throw error
-    }
-  }, [canContinue, claveNodo, continuing, onWin, submitting])
+      return superado
+    },
+    onCerrar
+  )
+  const continuing = victoria.estado === 'enviando'
+  const continueRoute = async () => victoria.continuar()
 
   // 22/11: cada pantalla entra fundida (`mosaic-entra`) y ahora también se va fundida: la de antes se pinta un
   // momento más (useSalidaDePantalla). Sólo el dibujo; la fase, los relojes y `onWin` ya van con la nueva.

@@ -214,9 +214,9 @@ def test_el_panel_pide_los_lotes_con_su_cookie_y_el_movil_al_mismo_origen():
     # propio origen y sin `transformRequest` que les quite la cookie.
     descargas = (RAIZ / "frontend/src/player/offline/mapTileCache.ts").read_text(encoding="utf-8")
     assert "credentials: 'omit'" not in descargas
-    assert "return `/api/teselas/lote/${version}?t=" in descargas and "return `/map-tiles/${zoom}/" in descargas
+    assert "return `/api/teselas/lote/${version}?t=" in descargas and "return `/map-tiles/2x/${zoom}/" in descargas
     estilo = (RAIZ / "frontend/src/player/components/mapa/estilo.ts").read_text(encoding="utf-8")
-    assert "`${window.location.origin}/map-tiles/{z}/{x}/{y}.png`" in estilo
+    assert "`${window.location.origin}/map-tiles/2x/{z}/{x}/{y}.png`" in estilo
     assert "${window.location.origin}/dem-tiles/{z}/{x}/{y}.png" in estilo
     mapa = (RAIZ / "frontend/src/player/components/MapSurfaceGL.tsx").read_text(encoding="utf-8")
     assert "transformRequest" not in estilo and "transformRequest" not in mapa

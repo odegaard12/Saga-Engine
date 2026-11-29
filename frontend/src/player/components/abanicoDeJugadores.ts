@@ -40,8 +40,10 @@ function contenido(el: HTMLElement, a: Abanico, locale: string) {
   a.miembros.slice(0, 3).forEach((m, i, vis) => {
     const r = elementoDeRetrato(m.mx, m.color, LADO_PILA, m.foto)
     r.classList.add('saga-abanico-foto')
-    const giro = vis.length === 1 ? 0 : (i - (vis.length - 1) / 2) * 14
-    r.style.transform = `translateX(${(i - (vis.length - 1) / 2) * 15}px) rotate(${giro}deg)`
+    // 27/11: con dos, uno al lado del otro (apilados parecían dos retratos pisándose); con más, en abanico.
+    const dos = vis.length === 2
+    const giro = vis.length === 1 || dos ? 0 : (i - (vis.length - 1) / 2) * 14
+    r.style.transform = `translateX(${(i - (vis.length - 1) / 2) * (dos ? LADO_PILA + 4 : 15)}px) rotate(${giro}deg)`
     r.style.zIndex = String(3 - i)
     pila.appendChild(r)
   })

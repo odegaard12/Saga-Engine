@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Quinto paso bajando los símbolos de main.py (ver docs/plan-de-mejora.md,
-«Deuda que no corre prisa» — cronómetro en 4.9.41, perfiles en 4.9.42, latido
+"""Quinto paso bajando los símbolos de main.py (deuda técnica
+sin prisa — cronómetro en 4.9.41, perfiles en 4.9.42, latido
 en 4.9.44, ahora la parte PURA de los eventos). `sanitize_event_text`,
 `sanitize_event_payload`, `normalize_player_event` y `event_payload_code`
 pasan a `backend/app/runtime/player_events.py`.

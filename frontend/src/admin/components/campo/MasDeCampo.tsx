@@ -68,7 +68,7 @@ function Fila({ titulo, detalle, estado, children, onClick, peligro }: { titulo:
 }
 
 /**
- * «Más» del panel de campo. 25/11 (propuesta A, elegida por el dueño): los mismos grupos, nombres y orden que el menú
+ * «Más» del panel de campo. 25/11 (propuesta A, elegida por el organizador): los mismos grupos, nombres y orden que el menú
  * del editor en el PC (ver AdminMissionControlShell, `gruposMenu`), con una línea debajo de cada entrada. Lo que no
  * cabe en el móvil (mover nodos, trazado, rastros, QR, copia de respaldo, novedades) sigue en «Editor completo».
  */

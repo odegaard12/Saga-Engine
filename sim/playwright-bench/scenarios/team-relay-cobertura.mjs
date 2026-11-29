@@ -9,7 +9,7 @@
 // aunque el otro esté al lado-.
 //
 // Esto responde de forma medida, no adivinada, a la pregunta que se
-// contestó a ojo en plan-de-mejora.md 0.4/0.6: "necesita cobertura de los
+// contestó a ojo en una revisión anterior: "necesita cobertura de los
 // dos a la vez" — aquí se ve el efecto real en pantalla, con capturas.
 
 import { chromium } from 'playwright'

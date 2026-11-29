@@ -8,6 +8,7 @@ import {
 } from './adminApi'
 import { calidadDeRed, type CalidadDeRed } from './calidadDeRed'
 import { pocosDatosActivo } from './pocosDatos'
+import { servidorVisto } from './accionesDeJugador'
 
 /**
  * Dónde va cada jugador, para la lista de Jugadores y los puntos del mapa (revisión 24/10/2026).
@@ -202,6 +203,8 @@ async function pedir() {
       tengo ? huella : null
     )) as RespuestaCompacta & { profiles?: AdminPerfilEnVivo[]; etag?: string }
     ultimaDuracionMs = Date.now() - pedidoMs
+    // 26/11: si el servidor ha cambiado, el panel reenvía sus últimas acciones (ver accionesDeJugador.ts).
+    void servidorVisto((datos as { servidor?: unknown }).servidor)
     const serverTs = typeof datos.server_ts === 'number' ? datos.server_ts : estado.serverTs
     if (datos.v === 2) {
       const r = aplicarCompacto({ fichas, orden, posiciones }, datos)

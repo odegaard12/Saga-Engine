@@ -3,6 +3,7 @@
  */
 import { COLOR_TIPO, OSCURO_TIPO } from '../bolaRenderizada'
 import { type TipoDeNodo } from '../nodosTresD'
+import { anilloDeFicha, radioDeFicha, type EstadoDeFicha } from './fichaDeNodo'
 import { DESPLAZAMIENTO_PIES_PX } from '../../avatares/retratoDeMapa'
 import { RADIO_ENTRADA_PX, COLOR_NODO_ACTUAL } from './capas'
 
@@ -238,17 +239,39 @@ export function dibujarBola(numero: string, estado: 'hecho' | 'actual' | 'pendie
   return ctx.getImageData(0, 0, lienzo.width, lienzo.height)
 }
 
+function discoLleno(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
+  ctx.beginPath()
+  ctx.arc(x, y, r, 0, Math.PI * 2)
+  ctx.fillStyle = color
+  ctx.fill()
+}
+
+function conSombra(ctx: CanvasRenderingContext2D, si: boolean) {
+  ctx.shadowColor = si ? 'rgba(0,0,0,.45)' : 'transparent' // no-tema: sombra horneada en la imagen del nodo
+  ctx.shadowBlur = si ? 4 : 0
+  ctx.shadowOffsetY = si ? 1.5 : 0
+}
+
+function marcaDeHecho(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  ctx.strokeStyle = '#ffffff' // no-tema: horneado en la imagen del nodo
+  ctx.lineWidth = s * 0.32
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  ctx.beginPath()
+  ctx.moveTo(x - s * 0.45, y + s * 0.02)
+  ctx.lineTo(x - s * 0.12, y + s * 0.36)
+  ctx.lineTo(x + s * 0.5, y - s * 0.34)
+  ctx.stroke()
+}
+
 /**
- * 7/11 (el organizador eligió la A): en 2D, o con el mapa sin inclinar, el nodo es SÓLO su moneda con el número, centrada en
- * su punto, sin poste ni peana. El estado va en el tamaño: el actual, grande y con su halo; el siguiente, normal; los
- * pendientes, más pequeños y apagados; los hechos, grises y pequeños con una chapa verde ✓. Lienzo de 80 px a escala
- * 3 (moneda normal de 36 px de diámetro a tamaño 1, como la bola de la chincheta), horneado una vez por nombre.
+ * 29/11 (el organizador eligió la C de tres propuestas, «estación»): en 2D el nodo es una parada sobre la línea, centrada en su
+ * punto. El en juego, disco del color del tipo con borde blanco y el número en blanco; el siguiente y los pendientes,
+ * disco blanco con anillo del color del tipo y el número oscuro (el siguiente, más grande y con el anillo más grueso);
+ * los hechos, un punto verde con ✓ (dorado mientras dura la celebración). El radio de entrada lo pinta aparte el mapa,
+ * en metros (radiosDeEntrada.ts). Medidas en fichaDeNodo.ts. Lienzo de 80 px a escala 3, horneado una vez por nombre.
  */
-export function dibujarMoneda(
-  numero: string,
-  estado: 'hecho' | 'actual' | 'siguiente' | 'pendiente' | 'oro',
-  tipo: TipoDeNodo
-): ImageData | null {
+export function dibujarMoneda(numero: string, estado: EstadoDeFicha, tipo: TipoDeNodo): ImageData | null {
   const escala = 3
   const lado = 80
   const lienzo = document.createElement('canvas')
@@ -257,63 +280,78 @@ export function dibujarMoneda(
   const ctx = lienzo.getContext('2d')
   if (!ctx) return null
   ctx.scale(escala, escala)
-  const oro = estado === 'oro' // el hecho recién completado: dorado sólo mientras dura la celebración
-  const hecho = estado === 'hecho' || oro
-  const color = oro ? '#fbbf24' : hecho ? '#94a3b8' : COLOR_TIPO[tipo] // no-tema: color horneado en la imagen del nodo
-  const oscuro = oro ? '#b45309' : hecho ? '#475569' : OSCURO_TIPO[tipo] // no-tema: color horneado en la imagen del nodo
   const c = lado / 2
-  const r = estado === 'actual' ? 21 : estado === 'siguiente' ? 18 : 15.5
-  if (estado === 'actual') {
-    const halo = ctx.createRadialGradient(c, c, r * 0.7, c, c, r * 1.65)
-    halo.addColorStop(0, color + 'b0')
-    halo.addColorStop(1, color + '00')
-    ctx.fillStyle = halo
-    ctx.beginPath()
-    ctx.arc(c, c, r * 1.65, 0, Math.PI * 2)
-    ctx.fill()
+  const r = radioDeFicha(estado)
+  const anillo = anilloDeFicha(estado)
+  if (estado === 'hecho' || estado === 'oro') {
+    discoLleno(ctx, c, c, r, '#ffffff') // no-tema: horneado en la imagen del nodo
+    discoLleno(ctx, c, c, r - anillo, estado === 'oro' ? '#f59e0b' : '#16a34a') // no-tema: punto de hecho horneado
+    marcaDeHecho(ctx, c, c, 5.4)
+    return ctx.getImageData(0, 0, lienzo.width, lienzo.height)
   }
-  ctx.globalAlpha = estado === 'pendiente' ? 0.82 : 1
-  const luz = ctx.createRadialGradient(c - r * 0.35, c - r * 0.4, r * 0.1, c, c, r * 1.05)
-  luz.addColorStop(0, 'rgba(255,255,255,.95)') // no-tema: horneado en la imagen del nodo
-  luz.addColorStop(0.28, color)
-  luz.addColorStop(1, oscuro)
-  ctx.fillStyle = luz
-  ctx.beginPath()
-  ctx.arc(c, c, r, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.lineWidth = 1.5
-  ctx.strokeStyle = 'rgba(11,18,32,.55)' // no-tema: horneado en la imagen del nodo
-  ctx.stroke()
-  const rd = r * 0.62
-  ctx.beginPath()
-  ctx.arc(c, c, rd, 0, Math.PI * 2)
-  ctx.fillStyle = 'rgba(255,255,255,.95)' // no-tema: horneado en la imagen del nodo
-  ctx.fill()
-  ctx.fillStyle = '#0b1220' // no-tema: número horneado en la imagen del nodo
-  ctx.font = `900 ${numero.length > 1 ? rd * 1.15 : rd * 1.35}px system-ui, -apple-system, sans-serif`
+  const color = COLOR_TIPO[tipo] // no-tema: color horneado en la imagen del nodo
+  const actual = estado === 'actual'
+  conSombra(ctx, true)
+  discoLleno(ctx, c, c, r, actual ? '#ffffff' : color) // no-tema: horneado en la imagen del nodo
+  conSombra(ctx, false)
+  discoLleno(ctx, c, c, r - anillo, actual ? color : '#ffffff') // no-tema: horneado en la imagen del nodo
+  ctx.fillStyle = actual ? '#ffffff' : '#0b1220' // no-tema: número horneado en la imagen del nodo
+  const alto = r * (actual ? 1.05 : 0.95)
+  ctx.font = `900 ${numero.length > 1 ? alto * 0.86 : alto}px system-ui, -apple-system, "Segoe UI", sans-serif`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText(numero, c, c + 0.5)
-  ctx.globalAlpha = 1
-  if (hecho) {
-    const x = c + r * 0.72
-    const y = c + r * 0.72
+  ctx.fillText(numero, c, c + alto * 0.04)
+  return ctx.getImageData(0, 0, lienzo.width, lienzo.height)
+}
+
+/**
+ * 28/11 (organizador: «no un disco negro»): un grupo de nodos a vista de comarca es una pila de monedas con los colores de sus
+ * nodos (hasta 3, `capas` de abajo arriba como «estado.tipo») y el número en la de encima. Mismo lienzo y centro que
+ * `dibujarMoneda`, así comparte capa y tamaño con las monedas sueltas.
+ */
+export function dibujarPilaDeMonedas(cuantos: number, capas: readonly { estado: string; tipo: TipoDeNodo }[]): ImageData | null {
+  const escala = 3
+  const lado = 80
+  const lienzo = document.createElement('canvas')
+  lienzo.width = lado * escala
+  lienzo.height = lado * escala
+  const ctx = lienzo.getContext('2d')
+  if (!ctx) return null
+  ctx.scale(escala, escala)
+  const r = 15.5
+  const lista = capas.slice(0, 3)
+  lista.forEach((capa, i) => {
+    // De abajo arriba: cada moneda, un poco más arriba y a la derecha que la anterior.
+    const desfase = (i - (lista.length - 1) / 2) * 5
+    const x = lado / 2 + desfase
+    const y = lado / 2 - desfase
+    const hecho = capa.estado === 'hecho'
+    const color = hecho ? '#94a3b8' : COLOR_TIPO[capa.tipo] // no-tema: color horneado en la imagen del nodo
+    const oscuro = hecho ? '#475569' : OSCURO_TIPO[capa.tipo] // no-tema: color horneado en la imagen del nodo
+    const luz = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r * 1.05)
+    luz.addColorStop(0, 'rgba(255,255,255,.95)') // no-tema: horneado en la imagen del nodo
+    luz.addColorStop(0.28, color)
+    luz.addColorStop(1, oscuro)
+    ctx.fillStyle = luz
     ctx.beginPath()
-    ctx.arc(x, y, 7, 0, Math.PI * 2)
-    ctx.fillStyle = '#16a34a' // no-tema: chapa de hecho horneada en la imagen del nodo
+    ctx.arc(x, y, r, 0, Math.PI * 2)
     ctx.fill()
     ctx.lineWidth = 1.5
-    ctx.strokeStyle = '#ffffff' // no-tema: horneado en la imagen del nodo
+    ctx.strokeStyle = 'rgba(11,18,32,.55)' // no-tema: horneado en la imagen del nodo
     ctx.stroke()
-    ctx.lineWidth = 2
-    ctx.lineCap = 'round'
-    ctx.lineJoin = 'round'
+    if (i < lista.length - 1) return
+    const rd = r * 0.62
     ctx.beginPath()
-    ctx.moveTo(x - 3, y)
-    ctx.lineTo(x - 0.8, y + 2.6)
-    ctx.lineTo(x + 3.4, y - 2.6)
-    ctx.stroke()
-  }
+    ctx.arc(x, y, rd, 0, Math.PI * 2)
+    ctx.fillStyle = 'rgba(255,255,255,.95)' // no-tema: horneado en la imagen del nodo
+    ctx.fill()
+    ctx.fillStyle = '#0b1220' // no-tema: número horneado en la imagen del nodo
+    const texto = String(Math.min(cuantos, 99))
+    ctx.font = `900 ${texto.length > 1 ? rd * 1.15 : rd * 1.35}px system-ui, -apple-system, sans-serif`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(texto, x, y + 0.5)
+  })
   return ctx.getImageData(0, 0, lienzo.width, lienzo.height)
 }
 

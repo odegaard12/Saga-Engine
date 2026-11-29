@@ -37,6 +37,7 @@ const escenarios = {
   transiciones: () => import('./scenarios/transiciones.mjs'),
   'verificar-deslizamiento-gps': () => import('./scenarios/verificar-deslizamiento-gps.mjs'),
   'partida-justa': () => import('./scenarios/partida-justa.mjs'),
+  'jugar-entero': () => import('./scenarios/jugar-entero.mjs'),
 }
 
 const cargar = escenarios[nombre]

@@ -8,10 +8,13 @@ Blocks common accidental leaks:
 - private keys
 - common token formats
 - runtime state files that should stay local
+- infrastructure of a concrete deployment (machine addresses, floating IP,
+  failover daemon, personal paths, place names)
 """
 
 from __future__ import annotations
 
+import codecs
 import os
 import re
 import subprocess
@@ -63,6 +66,34 @@ MISSION_CONTENT_PATTERNS = [
         "trazado de ruta capturado",
     ),
 ]
+
+# Infraestructura propia de un despliegue: no tiene sitio en el repositorio publico
+# (ver docs/privacidad.md). Las palabras van en rot13 para que el propio guardian
+# no las lleve escritas en claro y no salte por si mismo ni por su test.
+def _r13(texto: str) -> str:
+    return codecs.decode(texto, "rot13")
+
+
+INFRA_CONTENT_PATTERNS = [
+    (
+        # Terminaciones 101-108 y 200-206 (maquinas y direcciones compartidas de un despliegue), en
+        # contexto de IP: una direccion entera o la forma corta de las notas (un punto y la terminacion
+        # sueltos). Medidas y versiones (segundos, rem, numeros de version) no cuentan.
+        re.compile(
+            r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.(?:10[1-8]|20[0-6])\b"
+            r"|(?<![\w.,(\[])\.(?:10[1-8]|20[0-6])\b(?![\d.]*\s*[),\]*/+-])(?!\s*(?:px|rem|em|%|ms|s)\b)"
+        ),
+        "direccion de una maquina del despliegue",
+    ),
+    (re.compile(r"\b" + _r13("IVC") + r"\b"), "direccion IP flotante (" + _r13("IVC") + ")"),
+    (re.compile(_r13("xrrcnyvirq"), re.IGNORECASE), _r13("xrrcnyvirq")),
+    (re.compile(r"\bPC[ ]de\b"), "ordenador personal de alguien"),
+    (re.compile(r"\b[Cc]:[\\/]+Users[\\/]"), "ruta personal de Windows"),
+    (re.compile(_r13("pngbven"), re.IGNORECASE), "toponimo del despliegue"),
+]
+# Ficheros donde una regla de infraestructura no aplica (la licencia lleva el nombre y lugar del autor).
+INFRA_EXEMPT = {"LICENSE": {"toponimo del despliegue"}}
+
 
 # Palabras propias de la mision (nombres de jugadores, toponimos, codigos).
 #
@@ -146,6 +177,8 @@ TEXT_EXTENSIONS = {
     ".sh",
     ".ps1",
     ".txt",
+    ".example",
+    "",
 }
 
 SKIP_CONTENT_SCAN_FILENAMES = {
@@ -235,7 +268,9 @@ def scan_content(path: Path) -> list[str]:
     # (casefold: superconjunto de IGNORECASE), mucho mas barata que el regex.
     plegado = text.casefold()
     palabras = [p for p in palabras if _literal(p) in plegado]
-    todos = [p for p, _ in SECRET_CONTENT_PATTERNS] + [p for p, _ in MISSION_CONTENT_PATTERNS] + palabras
+    exentas = INFRA_EXEMPT.get(path.as_posix(), set())
+    infra = [(p, label) for p, label in INFRA_CONTENT_PATTERNS if label not in exentas]
+    todos = [p for p, _ in SECRET_CONTENT_PATTERNS] + [p for p, _ in MISSION_CONTENT_PATTERNS] + [p for p, _ in infra] + palabras
     if not any(p.search(text) for p in todos):
         return findings
 
@@ -249,6 +284,10 @@ def scan_content(path: Path) -> list[str]:
                 findings.append(
                     f"{path.as_posix()}:{line_no}: contenido de una mision concreta ({label})"
                 )
+
+        for pattern, label in infra:
+            if pattern.search(line):
+                findings.append(f"{path.as_posix()}:{line_no}: infraestructura del despliegue ({label})")
 
         for palabra in palabras:
             if palabra.search(line):

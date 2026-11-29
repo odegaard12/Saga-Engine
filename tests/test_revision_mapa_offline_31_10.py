@@ -26,14 +26,17 @@ def r():
 
 def test_el_mapa_no_pide_un_zoom_que_no_se_bajo(r):
     """Sin red, z19 sólo estaba junto a los nodos: entre nodos el mapa salía en blanco a zoom 18-19."""
-    assert r["maximo"] == max(r["zooms"]) == 18, "el plan llega justo al maxzoom del mapa, ni más ni menos"
+    # 27/11: se baja hasta z19 (pegado al camino) y el satélite pide hasta z20; sin red, MapLibre pinta la de abajo
+    # (ver tests/test_mapa_nitido_27_11.py). Con «pocos datos», el maxzoom es el último zoom bajado.
+    assert r["maximo"] == max(r["zooms"]) == 19, "el plan llega justo al zoom compuesto, ni más ni menos"
     mapa = fuente_del_mapa()
-    assert "maxzoom: ZOOM_MAXIMO_DESCARGADO," in mapa, "la fuente de satélite amplía el último zoom bajado"
+    # 28/11: inclinado, hasta z18 doble (la PNOA); plano y de cerca, z19 doble (la aérea de Esri de z20).
+    assert "maxzoom: ZOOM_MAXIMO_INCLINADO," in mapa and "minzoom: ZOOM_MAXIMO_SATELITE," in mapa
 
 
 def test_el_paquete_cubre_la_ruta_con_margen_en_cada_zoom(r):
     """A 500 m de la ruta a z18 (y más lejos cuanto más bajo el zoom) tiene que haber tesela guardada."""
-    assert r["fuera"] == {str(z): 0 for z in range(13, 19)}, r["fuera"]
+    assert r["fuera"] == {str(z): 0 for z in range(13, 20)}, r["fuera"]
 
 
 def test_la_pantalla_de_carga_comprueba_que_esta_todo(r):

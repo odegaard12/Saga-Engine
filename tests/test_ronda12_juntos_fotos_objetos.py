@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""5.52 (ronda 12): lo que pidió el dueño tras probar en su iPhone.
+"""5.52 (ronda 12): lo que pidió el organizador tras probar en su iPhone.
 
 1. «Al ampliar mucho, los otros jugadores están como asociados a mí»: el corro ya no va en pantalla ni respecto
    a ti (ver también tests/test_jugadores_zoom_camara_30_09.py, que lo EJECUTA), y cada compañero mira hacia donde

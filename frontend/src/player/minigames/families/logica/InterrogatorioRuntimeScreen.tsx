@@ -8,11 +8,13 @@ import {
   Cabecera,
   Confeti,
   anotarPartida,
+  anotarPrueba,
   quieto,
   usePartida,
   useTextosDeLogica,
 } from './comun'
 import { generarCaso } from './motor'
+import { sha256Hex } from '../../../utils/sha256'
 
 interface Props {
   resolved: ResolvedMinigame
@@ -27,7 +29,17 @@ type CasoPropio = {
   pregunta: string
   regla: string
   sospechosos: { nombre: string; frase: string }[]
-  culpable: number
+  /** Paquetes de antes del 28/11. Desde entonces llega su hash salado (project_interrogatorio_for_player). */
+  culpable?: number
+  culpable_hash?: string
+  culpable_salt?: string
+}
+
+/** El culpable de un caso propio: el índice cuyo hash cuadra (sin red también). -1 si ninguno. */
+export function culpableDelCaso(caso: CasoPropio): number {
+  if (typeof caso.culpable === 'number') return caso.culpable
+  if (!caso.culpable_hash || !caso.culpable_salt) return -1
+  return caso.sospechosos.findIndex((_, i) => sha256Hex(`${caso.culpable_salt}:${i}`) === caso.culpable_hash)
 }
 
 /** Un tono por sospechoso para el avatar (no son colores de estado: ni verde ni ámbar ni rojo). */
@@ -95,7 +107,7 @@ export function InterrogatorioRuntimeScreen({
         frases: propio.sospechosos.map((s) => s.frase),
         regla: propio.regla,
         pregunta: propio.pregunta || t.pregunta,
-        culpable: propio.culpable,
+        culpable: culpableDelCaso(propio),
       }
     : {
         nombres: generado.nombres,
@@ -164,12 +176,18 @@ export function InterrogatorioRuntimeScreen({
     if (submitting) return
     if (k === actual.culpable) {
       if (caso >= casos) {
-        cambiar((p) => (p.datos.resuelto = true))
+        cambiar((p) => {
+          anotarPrueba(p, caso, k)
+          p.datos.resuelto = true
+        })
         void ganar()
         return
       }
       setAviso({ tono: 'bien', texto: t.bien })
-      cambiar((p) => (p.datos.caso = caso + 1))
+      cambiar((p) => {
+        anotarPrueba(p, caso, k)
+        p.datos.caso = caso + 1
+      })
       return
     }
     setAviso({ tono: 'mal', texto: propio ? t.malPropio(penaS) : t.mal(penaS) })

@@ -50,7 +50,7 @@ type Props = {
   pendientes: Operacion[]
   onAccion: (accion: string, extra?: ExtraDeAccion) => void
   onAjustar: (segundos: number, motivo: string, extra?: ExtraDeAjuste) => void
-  /** El ajuste de tiempo libre (cifra y motivo escritos a mano), plegado bajo «Más». */
+  /** El ajuste de tiempo libre (cifra y motivo escritos a mano), plegado bajo «Otras acciones». */
   ajusteLibre: React.ReactNode
   /**
    * 24/11, panel de campo: «campo» pone las cuatro acciones de siempre en una rejilla de botones grandes (+1 min, +30 s,
@@ -369,13 +369,13 @@ export default function FichaDeCampo(props: Props) {
           disabled={aLaVez}
           onClick={() => setDando(true)}
         >
-          <strong>Dar objeto o accesorio…</strong>
-          <small>Mochila, accesorios y estrellas, con buscador</small>
+          <strong>Dar o quitar…</strong>
+          <small>Objetos, accesorios y estrellas, con buscador</small>
         </button>
       </section>
 
       <details className="r8-datos">
-        <summary>Más</summary>
+        <summary>Otras acciones</summary>
         <div className="r8-mas">
           <button
             type="button"

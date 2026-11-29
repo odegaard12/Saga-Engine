@@ -3,8 +3,8 @@
 La parte pura de la cola de eventos: qué tipos existen, cómo se recorta un
 payload que puede venir de un cliente hostil o simplemente viejo, y cómo se
 convierte en el evento que se guarda. Movido de main.py para seguir bajando
-sus símbolos de superficie (ver docs/plan-de-mejora.md, «Deuda que no corre
-prisa»).
+sus símbolos de superficie (deuda
+técnica sin prisa).
 
 Deliberadamente NO se lleva `apply_synced_player_event` ni
 `find_existing_player_client_event`: esas dos sí tocan datos -avanzan el

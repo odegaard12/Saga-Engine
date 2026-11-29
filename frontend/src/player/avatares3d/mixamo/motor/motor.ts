@@ -172,6 +172,8 @@ export class Motor {
     return { groups, mirrored: key.includes(':m'), main }
   }
   walkTo(h) { this.goal = h }
+  // en que punto del reposo empieza (0-1): cada cuerpo respira a su aire
+  desfasarReposo(f) { const s = this.src['loco.idle']; if (s) for (const a of Object.values(s.acts)) a.time = (f % 1) * s.dur }
   // v: velocidad real (m/s); vis: la que se VE en pantalla (la que manda la locomocion). Sin vis, la misma.
   setSpeed(v, vis) { this.vt = v; this.vvt = vis === undefined ? v : vis }
   face(h) { this.goal = h }
@@ -205,11 +207,14 @@ export class Motor {
     const vw = Math.max(vi, Math.min(v, 1.2) * Math.min(1, vi / 0.3))
     const S = AJUSTES.suave ? smoother : smooth, [q0, q1] = AJUSTES.quieto, [c0, c1] = AJUSTES.correr
     const wi = 1 - S((vw - q0) / q1), wr = S((vw - c0) / c1), ww = Math.max(0, 1 - wi - wr)
-    const WS = { idle: wi, walk: ww, run: wr }
+    // zancada: la parte del andar que se ve (el resto, reposo) para que el pie no patine cuando el ciclo va más deprisa que el suelo
+    const am = this.amplitud === undefined ? 1 : this.amplitud
+    this.amp = this.amp === undefined ? am : this.amp + (am - this.amp) * Math.min(1, dt * 4)
+    const WS = { idle: wi + ww * (1 - this.amp), walk: ww * this.amp, run: wr }
     const L = this.shared.clips, W = this.src['loco.walk'].dur, R = this.src['loco.run'].dur
     // ritmo del paso: el de cada clip escalado para que el pie apoyado no patine (ZANCADA), mezclado con el mismo peso
     // con el que se mezclan andar y correr
-    const fW = 1 / W, fR = 1 / R, fAndar = fW * Math.max(0.35, vi / ZANCADA.walk), fCorrer = fR * Math.max(0.6, vi / ZANCADA.run)
+    const fW = 1 / W, fR = 1 / R, fAndar = fW * Math.max(0.28, vi / ZANCADA.walk), fCorrer = fR * Math.max(0.6, vi / ZANCADA.run)
     const f = fAndar + (fCorrer - fAndar) * wr
     if (vi < 0.05) this.phase = 0; else this.phase = (this.phase + f * dt) % 1
     // gestos: envolventes

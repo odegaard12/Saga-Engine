@@ -32,6 +32,11 @@ interface QuickProofPanelProps {
   missionQr?: ReadonlyArray<HuellaQr | null>
   /** Índice del nodo activo en `missionQr`. */
   currentStageIndex?: number | null
+  /**
+   * El nodo activo entrega su propio objeto al superarse (`objetoDePegatina`): la pegatina leída NO entra además como
+   * objeto con el id sacado de su texto (el código impreso acababa en la mochila como un objeto «k7q2...»).
+   */
+  pegatinaConObjeto?: boolean
 }
 
 type ParsedQrItem = {
@@ -146,6 +151,7 @@ export function QuickProofPanel({
   onQrValidated,
   missionQr,
   currentStageIndex = null,
+  pegatinaConObjeto = false,
 }: QuickProofPanelProps) {
   // Los avisos del escáner en un solo idioma: mezclaban castellano y gallego.
   const tPantallas = useTextosDePantallas()
@@ -502,6 +508,8 @@ export function QuickProofPanel({
   // la última renderización (nodo y `onQrValidated` al día), no el del arranque.
   const saveQrItemRef = useRef(saveQrItem)
   saveQrItemRef.current = saveQrItem
+  const pegatinaConObjetoRef = useRef(Boolean(pegatinaConObjeto))
+  pegatinaConObjetoRef.current = Boolean(pegatinaConObjeto)
 
   async function saveQrItem(value: string) {
     // Ver el comentario de `processingRef` arriba: el bucle continuo y el
@@ -547,10 +555,16 @@ export function QuickProofPanel({
     }
 
     try {
+      // La pegatina del nodo que toca no es sólo un objeto: es la prueba de
+      // haber llegado, así que completa el nodo. Sin esto el jugador veía
+      // "guardado" y se quedaba atascado en el mismo punto.
+      const completesNode = clase.tipo === 'nodo_actual'
       // Una vez por pegatina: escanear la misma dos veces (la lectura que se
       // repite, volver a abrir la cámara) metía otra unidad en la mochila y
-      // otra recogida en la cola.
-      const { snapshot } = entregarUnaVez({
+      // otra recogida en la cola. La del nodo con objeto propio la entrega el avance (enviarCodigo).
+      const { snapshot } = completesNode && pegatinaConObjetoRef.current
+        ? { snapshot: { items: [] as unknown[] } }
+        : entregarUnaVez({
         user,
         item_id: parsed.item_id,
         label: parsed.label,
@@ -565,10 +579,6 @@ export function QuickProofPanel({
         },
       })
 
-      // La pegatina del nodo que toca no es sólo un objeto: es la prueba de
-      // haber llegado, así que completa el nodo. Sin esto el jugador veía
-      // "guardado" y se quedaba atascado en el mismo punto.
-      const completesNode = clase.tipo === 'nodo_actual'
 
       /**
        * La confirmación se da AQUÍ, en la propia cámara, y se cierra sola.

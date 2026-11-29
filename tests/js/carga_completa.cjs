@@ -291,6 +291,9 @@ async function almacenamiento() {
     espacio: {
       justo: a.evaluarEspacio(est(100 * 1024 * 1024)),
       sobra: a.evaluarEspacio(est(2 * 1024 * 1024 * 1024)),
+      // 28/11: lo que liberan las teselas viejas cuenta como libre.
+      justoSinLiberar: a.evaluarEspacio(est(650 * 1024 * 1024)),
+      okConLoQueSeLibera: a.evaluarEspacio(est(650 * 1024 * 1024), 100 * 1024 * 1024),
       desconocido: a.evaluarEspacio({ persistente: null, usoBytes: null, cuotaBytes: null, libreBytes: null }),
     },
     formato: {
@@ -744,6 +747,34 @@ async function teselas() {
     completo: r3.completo,
     guardadas: viejo.e.caches.contenido('saga-route-tile-coverage-v5.55-terrarium').filter((u) => u !== '/api/edificios').length,
     pedidas: r3.requested,
+  }
+
+  // 28/11: las teselas sencillas de antes (256 px) se borran SÓLO con el mapa nuevo completo.
+  const VIEJAS = ['/map-tiles/17/1/2.png', '/map-tiles/18/3/4.png', '/map-tiles/19/5/6.png']
+  const conViejas = async (m) => {
+    const cache = await m.e.caches.open('saga-route-tile-coverage-v5.55-terrarium')
+    for (const ruta of VIEJAS) await cache.put(new Request('http://x.test' + ruta), new Response('jpg', { headers: { 'Content-Type': 'image/jpeg' } }))
+  }
+  const quedan = (m) => m.e.caches.contenido('saga-route-tile-coverage-v5.55-terrarium').filter((u) => VIEJAS.includes(u)).length
+  const bien = mundo()
+  await conViejas(bien)
+  const liberables = await bien.mapa.bytesDeTeselasViejas()
+  const rBien = await bien.mapa.prefetchMissionMapTiles(stages, undefined, {})
+  const cortado = mundo()
+  await conViejas(cortado)
+  cortado.srv.loteSinDatos = (ruta) => /\/18\//.test(ruta)
+  cortado.srv.teselaMala = (ruta) => /\/18\//.test(ruta)
+  const rCortado = await cortado.mapa.prefetchMissionMapTiles(stages, undefined, {})
+  res.viejas = {
+    reconoce: VIEJAS.every((u) => bien.mapa.esTeselaSencillaVieja(u)),
+    noConfunde: ['/map-tiles/2x/17/1/2.png', '/dem-tiles/12/1/2.png', '/map-tiles/esri/17/1/2.png'].some((u) => bien.mapa.esTeselaSencillaVieja(u)),
+    liberables,
+    porTesela: bien.mapa.BYTES_POR_TESELA_SENCILLA,
+    completo: rBien.completo,
+    quedanTrasCompleto: quedan(bien),
+    liberablesDespues: await bien.mapa.bytesDeTeselasViejas(),
+    cortadoCompleto: rCortado.completo,
+    quedanTrasCortado: quedan(cortado),
   }
 
   // Sin espacio: se dice, no se sigue y NO se da por listo.
@@ -1895,8 +1926,9 @@ async function renderizado() {
     res.pantallaEnMarcha = {
       // 5.58: el hueco del botón está desde el principio, invisible: «ofrecido» = el texto y sin visibility:hidden.
       entrarIgualmente: html2.includes('Entrar igualmente') && !html2.includes('visibility:hidden'),
-      // 30 % de la app, sobre el 97 de la entrada (ver arriba).
-      porcentaje: html2.includes('>29 %<'),
+      // 30 % de la app con la misión y el mapa ya guardados (27/11: cuentan como hechos), sobre el 97 de la entrada:
+      // (4 x 30 + 1 x 100 + 15 x 100) / 20 = 86 -> 83.
+      porcentaje: html2.includes('>83 %<'),
       // 21/11 (C1): con jugador conocido, la cabecera de la bienvenida («Hola, …») en lugar del título; sin él, el título.
       titulo: /Hola, [^<]+</.test(html2) || html2.includes('Preparando tu partida'),
     }
@@ -2145,8 +2177,8 @@ async function mapa3d() {
   const porZoom = (prefijo, z) => plan.urls.filter((u) => u.startsWith(`/${prefijo}/${z}/`)).length
   const caja11 = mapa.cajaDeTeselas(stages, 11, 40)
   res.plan = {
-    sat11: porZoom('map-tiles', 11),
-    sat12: porZoom('map-tiles', 12),
+    sat11: porZoom('map-tiles/2x', 11),
+    sat12: porZoom('map-tiles/2x', 12),
     dem11: porZoom('dem-tiles', 11),
     dem12: porZoom('dem-tiles', 12),
     dem14: porZoom('dem-tiles', 14),
@@ -2187,6 +2219,8 @@ async function ritmo() {
   const bajando = (id, hecho) => ({ ...motor.parteVacia(id), estado: 'descargando', hecho, total: 100 })
   res.fases = {
     comprobando: motor.faseDeCarga(motor.cargaInicial()),
+    // 27/11: tras recargar, con la cifra del suelo guardado y aún mirando lo guardado.
+    recargando: motor.faseDeCarga(carga(listo('app'), motor.parteVacia('mision'), motor.parteVacia('mapa')), 95),
     app: motor.faseDeCarga(carga(bajando('app', 10), { ...motor.parteVacia('mision'), estado: 'pendiente' }, { ...motor.parteVacia('mapa'), estado: 'pendiente' })),
     mapa: motor.faseDeCarga(carga(listo('app'), listo('mision'), bajando('mapa', 50))),
     casi: motor.faseDeCarga(carga(listo('app'), listo('mision'), bajando('mapa', 95))),

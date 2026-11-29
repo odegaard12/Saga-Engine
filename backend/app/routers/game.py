@@ -759,7 +759,8 @@ def _procesar_latido(request: Request, data: dict):
 
     # Fase 3 (auditoría 15/10): quien ya terminó la ruta no deja rastro. Se sigue anotando que está conectado,
     # pero sin coordenadas (y fuera las que quedaran).
-    if terminado(profile_id):
+    # 27/11: tampoco antes de la salida: quien prepara el móvil días antes lo hace en casa.
+    if terminado(profile_id) or main.mission_is_locked(cfg):
         lat = lon = None
         for clave in ("lat", "lon", "accuracy"):
             current.pop(clave, None)

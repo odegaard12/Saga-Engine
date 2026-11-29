@@ -108,6 +108,7 @@ const es = {
     instrucciones: 'Sopla o haz ruido cerca del micrófono para cargar la barra.',
     activar: 'Activar micrófono',
     sinMicrofono: 'No se pudo acceder al micrófono. Asegúrate de dar permisos.',
+    microfonoCortado: 'El micrófono se cortó (una llamada u otra app). Vuelve a activarlo.',
   },
 
   pulso: {
@@ -341,6 +342,9 @@ const es = {
     titulo: 'Trampa de palabras',
     leeConCalma: 'Lee con calma: hay opciones casi idénticas.',
     preparando: 'Preparando las preguntas trampa…',
+    reglas: (rondas: number, segundos: number, pena: number) =>
+      `${rondas} preguntas trampa, con opciones casi idénticas. Tienes ${segundos} s para cada una y el reloj empieza al pulsar «Empezar». Cada fallo o pregunta sin contestar suma ${pena} s.`,
+    empezar: 'Empezar',
   },
 
   spark: {
@@ -355,18 +359,18 @@ const es = {
     reglaEntre: '. Evita las ',
     rojas: 'rojas',
     reglaDespues: (segundos: number) =>
-      `: son señales falsas. Cada roja y cada toque al aire suman +${segundos} s.`,
+      `: son señales falsas. Cada roja y cada toque al aire te quitan ${segundos} s de la cuenta atrás.`,
     objetivo: (aciertos: number, segundos: number) => `${aciertos} señales en ${segundos}s`,
     comenzar: 'Empezar',
     recuperada: '✅ Señal recuperada',
     aciertosAntes: 'Aciertos: ',
     aciertosDespues: (toques: number) => `/${toques} toques.`,
-    falsasAntes: (n: number) => `${n} ${n === 1 ? 'señal falsa' : 'señales falsas'}: `,
-    falsasDespues: ' a tu tiempo.',
-    sinFallos: 'Ni un solo fallo. Sin penalización.',
+    fallosReloj: (n: number, segundos: number) =>
+      `${n} ${n === 1 ? 'fallo' : 'fallos'}: −${segundos} s de la cuenta atrás. No suman a tu tiempo.`,
+    sinFallos: 'Ni un solo fallo.',
     tiempo: (segundos: string) => `Tiempo: ${segundos}s`,
     filaCazadas: 'Señales cazadas',
-    filaFalsas: 'Falsas tocadas',
+    filaFalsas: 'Fallos',
     filaPenalizacion: 'Penalización',
     ninguna: 'ninguna',
     guardando: 'Guardando…',
@@ -467,6 +471,7 @@ const gl: Textos = {
     instrucciones: 'Sopra ou fai ruído preto do micrófono para cargar a barra.',
     activar: 'Activar micrófono',
     sinMicrofono: 'Non se puido acceder ao micrófono. Asegúrate de dar os permisos.',
+    microfonoCortado: 'O micrófono cortouse (unha chamada ou outra app). Volve activalo.',
   },
 
   pulso: {
@@ -698,6 +703,9 @@ const gl: Textos = {
     titulo: 'Trampa de palabras',
     leeConCalma: 'Le con calma: hai opcións case idénticas.',
     preparando: 'Preparando as preguntas trampa…',
+    reglas: (rondas: number, segundos: number, pena: number) =>
+      `${rondas} preguntas trampa, con opcións case idénticas. Tes ${segundos} s para cada unha e o reloxo empeza ao premer «Comezar». Cada fallo ou pregunta sen contestar suma ${pena} s.`,
+    empezar: 'Comezar',
   },
 
   spark: {
@@ -712,18 +720,18 @@ const gl: Textos = {
     reglaEntre: '. Evita as ',
     rojas: 'vermellas',
     reglaDespues: (segundos: number) =>
-      `: son sinais falsas. Cada vermella e cada toque ao aire soman +${segundos} s.`,
+      `: son sinais falsas. Cada vermella e cada toque ao aire quítanche ${segundos} s da conta atrás.`,
     objetivo: (aciertos: number, segundos: number) => `${aciertos} sinais en ${segundos}s`,
     comenzar: 'Comezar',
     recuperada: '✅ Sinal recuperado',
     aciertosAntes: 'Acertos: ',
     aciertosDespues: (toques: number) => `/${toques} toques.`,
-    falsasAntes: (n: number) => `${n} ${n === 1 ? 'sinal falsa' : 'sinais falsas'}: `,
-    falsasDespues: ' ao teu tempo.',
-    sinFallos: 'Sen un só fallo. Sen penalización.',
+    fallosReloj: (n: number, segundos: number) =>
+      `${n} ${n === 1 ? 'fallo' : 'fallos'}: −${segundos} s da conta atrás. Non soman ao teu tempo.`,
+    sinFallos: 'Sen un só fallo.',
     tiempo: (segundos: string) => `Tempo: ${segundos}s`,
     filaCazadas: 'Sinais cazadas',
-    filaFalsas: 'Falsas tocadas',
+    filaFalsas: 'Fallos',
     filaPenalizacion: 'Penalización',
     ninguna: 'ningunha',
     guardando: 'Gardando…',

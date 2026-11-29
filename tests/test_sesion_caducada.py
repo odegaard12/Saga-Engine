@@ -19,7 +19,7 @@ import main  # noqa: E402
 def test_o_pase_dura_toda_a_saga():
     # Una gimcana que se monta un día y se juega al siguiente necesita más de un
     # día de margen.
-    assert main.PLAYER_SESSION_TTL_SECONDS >= 48 * 3600
+    assert main.PLAYER_SESSION_TTL_SECONDS == main.MISSION_COOKIE_TTL_SECONDS == 30 * 24 * 3600  # 27/11
 
 
 def test_un_pase_recen_dado_vale():

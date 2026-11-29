@@ -90,6 +90,7 @@ import {
   operacionesPendientes,
   reanudarCola,
   suscribirOperaciones,
+  suscribirReenvio,
   type EventoDeOperacion,
 } from './lib/accionesDeJugador'
 import { etiquetaDeSegundos, preguntaDeAjuste } from './lib/ajusteDeTiempo'
@@ -425,7 +426,20 @@ export default function AdminApp() {
   useEffect(() => {
     const dejar = suscribirOperaciones((evento) => alOperacionRef.current(evento))
     if (operacionesPendientes().length > 0) reanudarCola()
-    return dejar
+    // 26/11: tras un cambio de servidor el panel reenvía sus últimas acciones; sólo se dice algo si hacía falta.
+    const dejarReenvio = suscribirReenvio((r) => {
+      if (!r.aplicadas && !r.descartadas) return
+      const partes = [
+        r.aplicadas ? `se han vuelto a aplicar ${r.aplicadas} ${r.aplicadas === 1 ? 'acción reciente' : 'acciones recientes'}` : '',
+        r.descartadas ? `${r.descartadas} ya no ${r.descartadas === 1 ? 'hacía' : 'hacían'} falta` : '',
+      ].filter(Boolean)
+      setLocalNotice(`El servidor ha cambiado: ${partes.join(' y ')}.`)
+      refrescarEstadoEnVivo()
+    })
+    return () => {
+      dejar()
+      dejarReenvio()
+    }
   }, [])
 
   async function seguirConectado() {
@@ -932,6 +946,7 @@ export default function AdminApp() {
 
     // Desde la ficha ya se confirmó en una hoja (con lo que se entrega y el tiempo); con otras vías, el `confirm` de siempre.
     const nombre = profiles.find((profile) => String(profile.id) === cleanId)?.display_name || cleanId
+    const nivelAntes = profiles.find((profile) => String(profile.id) === cleanId)?.level
     const pregunta = extra?.confirmado ? null : confirmacionDeAccion(accionBase, nombre)
     if (pregunta && !window.confirm(pregunta)) {
       return
@@ -984,6 +999,11 @@ export default function AdminApp() {
           ? { tiempo_ms: extra.tiempo_ms }
           : {}),
         ...(extra?.tiempo_modo === 'nodo' && extra.nodo_id ? { nodo_id: extra.nodo_id } : {}),
+        // 26/11: el nodo en que estaba al pulsar. Sólo cuenta si se reenvía tras un cambio de servidor: si para entonces
+        // ya va por otro, el servidor no lo aplica (ver accionesDeJugador.ts, `reenviarConfirmadas`).
+        ...(['level_next', 'level_prev', 'mark_finished'].includes(accionBase) && typeof nivelAntes === 'number'
+          ? { nivel_antes: nivelAntes }
+          : {}),
       },
       etiqueta: hechoLabel,
     })

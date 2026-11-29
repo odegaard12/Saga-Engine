@@ -7,7 +7,7 @@ import { usePresencia, useValorCongelado } from '../ui/movimiento'
 
 /**
  * El tiempo en la zona de la misión (`/api/tiempo`, ver
- * backend/app/runtime/integraciones/tiempo.py), servido por MeteoLocal:
+ * backend/app/runtime/integraciones/tiempo.py). 27/11: la tarjeta ya no lleva marca («servido por …»):
  *
  *  - `TiempoDelJuego`: un chip discreto en el mapa (cielo, temperatura, viento)
  *    y un aviso si viene lluvia fuerte, tormenta o viento fuerte.
@@ -84,7 +84,6 @@ const TEXTOS = {
     prevision: 'Tiempo para la partida',
     datoDe: (hora: string) => `Datos de las ${hora}`,
     chip: 'Tiempo en la zona de la misión',
-    servidoPor: 'servido por',
     // La previsión por horas es de Open-Meteo: se dice, en pequeño.
     datosDe: 'datos de Open-Meteo',
     etiqueta: {
@@ -110,7 +109,6 @@ const TEXTOS = {
     prevision: 'Tempo para a partida',
     datoDe: (hora: string) => `Datos das ${hora}`,
     chip: 'Tempo na zona da misión',
-    servidoPor: 'servido por',
     datosDe: 'datos de Open-Meteo',
     etiqueta: {
       lluvia: (min: number) => (min <= 5 ? 'Choiva forte xa' : `Choiva en ${min} min`),
@@ -222,24 +220,6 @@ function IconoAviso({ tipo, size = 16 }: { tipo: AvisoDelTiempo['tipo']; size?: 
     <IconoViento size={size} />
   ) : (
     <IconoCielo cielo={tipo} size={size} />
-  )
-}
-
-/** La marca de la estación: «Meteo» en el color del tema y «Local» en blanco. */
-function Marca() {
-  return (
-    <span
-      style={{
-        fontSize: 13.5,
-        fontWeight: 900,
-        letterSpacing: '-.01em',
-        color: 'var(--s-texto)',
-        whiteSpace: 'nowrap',
-      }}
-      translate="no"
-    >
-      <span style={{ color: 'var(--theme-primary)' }}>Meteo</span>Local
-    </span>
   )
 }
 
@@ -484,7 +464,7 @@ export function PrevisionDePartida() {
       </span>
     ) : null
 
-  // 5.59: la tarjeta sólo dice «servido por MeteoLocal»; Open-Meteo se cita al pie, con los créditos del mapa
+  // 27/11: sin marca en la tarjeta; Open-Meteo se cita al pie, con los créditos del mapa
   // (creditosMapa.ts). Aquí sólo queda, si el dato es viejo, de cuándo es.
   const pie = viejo ? (
     <span style={atribucion} data-saga-tiempo="atribucion">
@@ -495,12 +475,7 @@ export function PrevisionDePartida() {
   return (
     <section style={tarjeta} data-saga-tiempo="prevision" aria-label={tx.prevision}>
       <div style={cabecera}>
-        <div style={{ display: 'grid', gap: 3, minWidth: 0 }}>
-          <span style={rotulo}>{tx.prevision}</span>
-          <span style={servido} data-saga-tiempo="marca">
-            {tx.servidoPor} <Marca />
-          </span>
-        </div>
+        <span style={rotulo}>{tx.prevision}</span>
         {ahoraTexto}
       </div>
 
@@ -644,16 +619,6 @@ const rotulo: CSSProperties = {
   textTransform: 'uppercase',
   whiteSpace: 'nowrap',
   color: 'var(--theme-primary)',
-}
-
-const servido: CSSProperties = {
-  display: 'inline-flex',
-  whiteSpace: 'nowrap',
-  alignItems: 'baseline',
-  gap: 5,
-  fontSize: 12,
-  fontWeight: 600,
-  color: 'rgb(var(--theme-line))',
 }
 
 const ahoraEstilo: CSSProperties = {

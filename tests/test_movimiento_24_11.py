@@ -52,7 +52,8 @@ def test_correr_solo_sostenido_y_sin_parpadeo(d):
 
 def test_el_paso_nunca_mezcla_correr_andando(d):
     p = d["paso"]
-    assert p["quieto"] == 0 and p["andarLento"] == 0.6, p
+    # 27/11 (noche): el paso más lento, 0,45 (antes 0,6), con la zancada mínima de 0,8.
+    assert p["quieto"] == 0 and p["andarLento"] == 0.45, p
     # Andando, por debajo de donde el motor empieza a mezclar el correr (1,8); corriendo, el clip de correr (>= 3,2).
     assert p["andarDeCercaRapido"] == 1.7 and p["correrDeLejos"] == 3.2 and p["correrDeCerca"] == 4, p
 
@@ -90,7 +91,8 @@ def test_el_cuerpo_elige_el_clip_con_la_velocidad_real():
     capa = leer("avatares3d/mixamo/capaAvatares.ts")
     # 24/11 (tarde): con la velocidad de VERDAD si su punto se mueve (tu filtro, o un compañero poniéndose al día).
     assert "const marcha = elegirMarcha(e.marcha, vm, ctx.ahora, reducido)" in capa
-    assert "av.setSpeed(vm, pasoDeMarcha(marcha, vm, k))" in capa
+    # 27/11: el paso, con el tamaño al que se dibuja de verdad (`kVisto`); el clip sigue con la velocidad real.
+    assert "const paso = pasoDeMarcha(marcha, vm, kVisto)" in capa and "av.setSpeed(vm, paso)" in capa
     assert "marcha: { marcha: 'quieto', rapidaDesde: Number.NaN }" in capa, "el estado vive en la entrada: nada por fotograma"
 
 

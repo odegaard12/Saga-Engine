@@ -321,7 +321,7 @@ export type JugadorDesplazado = {
  * A quién le cambia el nodo con este guardado, sin migrar nada.
  *
  * El progreso de un jugador se guarda como ÍNDICE en la lista de nodos, no
- * como id del nodo (ver docs/plan-de-mejora.md, 1.2). Borrar un nodo antes de
+ * como id del nodo. Borrar un nodo antes de
  * donde va alguien no le baja el nivel: su nivel 5 sigue siendo 5, pero ese
  * puesto en la lista ahora lo ocupa el nodo que antes era el 6. Se salta uno
  * entero y nadie se entera. Y si el nodo que desaparece es justo el último

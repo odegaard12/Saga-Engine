@@ -19,6 +19,21 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.21
+
+**Entrar y ver el mapa con poca cobertura, nodos 2D nuevos y cuarta pasada de los juegos**
+
+- **Poca cobertura:** las teselas no guardadas salen por una cola con prioridad (zooms bajos primero) y tantas a la vez como aguanta la red; con red lenta se piden sencillas y sin z19. Lo descargado en la pantalla de carga no cambia.
+- **Sin huecos:** debajo del mapa va la ortofoto hasta z15, y al volver la red el mapa repinta lo que falló, sin recargar.
+- **Arranque robusto:** si un paquete de la app no llega, la portada lo dice y reintenta sola; un 52x sin copia muestra una página propia con «Reintentar».
+- **«Entrar igualmente» corta de verdad la descarga del mapa**, para no robar la red al juego.
+- **Nodos en 2D de estación:** color del tipo en el nodo en juego, disco blanco con anillo en los pendientes, check verde en los hechos y el radio de entrada pintado a su tamaño real en metros.
+- **Juegos:** Mosaico rebaraja de verdad al volver; Matriz no pierde toques rápidos; en Chispas cada fallo cuesta una vez; la victoria se guarda nada más ganar (cerrar o recargar ya no obliga a repetir); el micrófono cortado por una llamada se puede reactivar.
+- **Acceso de 30 días**, todas las monedas visibles al ver la ruta y la carga dice qué está haciendo.
+- **Documentación** unificada en castellano y comprobación de privacidad ampliada.
+
+---
+
 ## 6.12.20
 
 **Panel ordenado por temas, el nodo en 3D limpio y el halo que dice quién está dentro**
@@ -1352,7 +1367,7 @@ Auditoría externa del 15/10/2026, **fase 0: clave de acceso temporal para toda 
 
 ## 5.56.3
 
-- **El fondo borroso en el iPhone, de verdad.** Los logs del servidor enseñaron que el móvil pedía las teselas de alrededor del jugador y el servidor contestaba 404: el proxy sólo sirve foto detallada hasta 10 km de la ruta, y el dueño probaba a decenas de km de la ruta de prueba. Alrededor del jugador sólo llegaban teselas de zoom 12 (margen de 60 km), estiradas: fondo borroso y muñeco nítido. Además, con el relieve activo, un 404 a la vista hace que MapLibre degrade toda la capa de foto ([maplibre #4692](https://github.com/maplibre/maplibre-gl-js/issues/4692)). Ahora el detalle se sirve hasta 60 km de la ruta (120 km para zoom medio) y, más allá, una tesela en blanco con 200 en vez de un 404. Ni el código del mapa ni MapLibre ni iOS tenían la culpa.
+- **El fondo borroso en el iPhone, de verdad.** Los logs del servidor enseñaron que el móvil pedía las teselas de alrededor del jugador y el servidor contestaba 404: el proxy sólo sirve foto detallada hasta 10 km de la ruta, y el organizador probaba a decenas de km de la ruta de prueba. Alrededor del jugador sólo llegaban teselas de zoom 12 (margen de 60 km), estiradas: fondo borroso y muñeco nítido. Además, con el relieve activo, un 404 a la vista hace que MapLibre degrade toda la capa de foto ([maplibre #4692](https://github.com/maplibre/maplibre-gl-js/issues/4692)). Ahora el detalle se sirve hasta 60 km de la ruta (120 km para zoom medio) y, más allá, una tesela en blanco con 200 en vez de un 404. Ni el código del mapa ni MapLibre ni iOS tenían la culpa.
 
 - **Causa del mapa borroso en el iPhone: la caché de Cloudflare.** Cloudflare guardó las teselas de la foto del IGN (24 h) y del relieve del IGN (7 días) cuando estuvieron activas, y siguió sirviéndolas a los móviles aunque el servidor ya diese Esri y Terrarium: por eso el fondo salía borroso con cualquier versión, incluida la 5.51.1. Las teselas llevan ahora `CDN-Cache-Control: no-store`: Cloudflare no las guarda y el móvil recibe siempre lo que sirve el servidor. Hace falta vaciar la caché de Cloudflare una vez.
 
@@ -1920,7 +1935,7 @@ Revisión de la 5.46.0 con el iPhone de prueba en la mano.
 
 ## 5.46.0
 
-Revisión de la 5.45.0 con el móvil del dueño en la mano.
+Revisión de la 5.45.0 con el móvil del organizador en la mano.
 
 - **Dependabot: `brace-expansion` (alerta media) fuera.** `npm audit fix` sólo toca
   `frontend/package-lock.json` (1.1.21 / 5.0.12): `npm audit` da 0 vulnerabilidades y el build sale igual.
@@ -2447,7 +2462,7 @@ Revisión de la 5.45.0 con el móvil del dueño en la mano.
   `test_o_cambio_de_contrasinal_e_o_bloqueo_admin.py`.
 
 - **Una sola pantalla de carga que lo baja TODO: App, Misión y Mapa, cada una con su
-  barra.** Regla del dueño: «la pantalla de carga era la idea siempre: bajar todo
+  barra.** Regla del organizador: «la pantalla de carga era la idea siempre: bajar todo
   offline en ella, no de fondo mientras se jugaba». Al abrir la aplicación con
   cobertura hay UNA comprobación de lo que tiene el móvil frente a lo último
   publicado: (a) la app, si cada paquete de `/player-precache.json` está en la

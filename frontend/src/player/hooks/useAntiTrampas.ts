@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { fueDentroDeUnaPeticionDePermisoPropia } from '../utils/permissionPromptGuard'
+import { partidasGuardadas } from '../minigames/core/partidasGuardadas'
 import {
   crearVigilanteDeSalidas,
   salidaCuenta,
@@ -91,8 +92,30 @@ export type AntiTrampas = {
  *   salida que ya había empezado se cuenta aunque el juego cambie de fase
  *   mientras la página está oculta.
  */
+/**
+ * 27/11: las salidas ya cobradas, por nodo. Estaban sólo en memoria: salir 40 s a buscar la respuesta (+30 s) y
+ * recargar dejaba la cuenta a 0 y el nodo llegaba al servidor sin la penalización. Se borran con las partidas
+ * (`limpiarRelojes`); al pasar de nodo, la clave es otra.
+ */
+const salidasGuardadas = partidasGuardadas<number>('salidas')
+
+/**
+ * 28/11 (tercera pasada): cuándo cobró el antitrampas la última salida. Tras cobrarla vuelve a montar el juego (`key`
+ * de la hoja), y un juego que cobra por «reabrir» (Eco rítmico) no sabía distinguir eso de cerrar y abrir la hoja:
+ * con una salida sin ocultar la página (vista de tareas de Android) cobraba sus +10 s además de los +30 s.
+ */
+let ultimaSalidaCobradaEn = 0
+
+export function msDesdeLaUltimaSalidaCobrada(ahora = Date.now()): number {
+  return ahora - ultimaSalidaCobradaEn
+}
+
+function salidasDe(nodoId: string): number {
+  return (nodoId && Number(salidasGuardadas.get(nodoId))) || 0
+}
+
 export function useAntiTrampas(activo: boolean, nodoId: string, sinReto = false): AntiTrampas {
-  const [salidas, setSalidas] = useState(0)
+  const [salidas, setSalidas] = useState(() => salidasDe(nodoId))
   const [acabaDeVolver, setAcabaDeVolver] = useState(false)
   const [eventos, setEventos] = useState<EventoSalida[]>([])
 
@@ -111,7 +134,7 @@ export function useAntiTrampas(activo: boolean, nodoId: string, sinReto = false)
 
   // Nodo nuevo, cuenta nueva.
   useEffect(() => {
-    setSalidas(0)
+    setSalidas(salidasDe(nodoId))
     setAcabaDeVolver(false)
     setEventos([])
     vigilanteRef.current?.descartar()
@@ -145,7 +168,10 @@ export function useAntiTrampas(activo: boolean, nodoId: string, sinReto = false)
       const evento = vigilante?.terminar()
       if (!evento) return
 
-      setSalidas((n) => n + 1)
+      const total = salidasDe(nodoId) + 1
+      ultimaSalidaCobradaEn = Date.now()
+      if (nodoId) salidasGuardadas.set(nodoId, total)
+      setSalidas(total)
       setAcabaDeVolver(true)
       setEventos((lista) => [...lista, evento])
     }

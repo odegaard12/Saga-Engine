@@ -87,8 +87,17 @@ export function GestorDePersonaje({
       if (d) setDesbloqueos(d)
     }
     window.addEventListener(EVENTO_DESBLOQUEOS, alLlegar)
+    // 27/11: con la tienda abierta, lo que regala el organizador (o se gana) se ve sin cerrarla: antes seguía con su
+    // candado hasta la siguiente apertura (el aviso del mapa sólo pregunta cada 5 min).
+    const mirar = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine !== false) void pedirDesbloqueos(usuario)
+    }
+    const reloj = window.setInterval(mirar, 30_000)
+    document.addEventListener('visibilitychange', mirar)
     return () => {
       vivo = false
+      window.clearInterval(reloj)
+      document.removeEventListener('visibilitychange', mirar)
       window.removeEventListener(EVENTO_DESBLOQUEOS, alLlegar)
     }
   }, [usuario])

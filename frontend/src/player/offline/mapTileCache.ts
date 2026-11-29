@@ -161,18 +161,30 @@ const MISSION_AREA_RADIUS_KM = 10 // zona jugable amplia, zoom medio
 const ROUTE_CORRIDOR_KM = 2 // ancho alrededor de la ruta
 const NODE_DETAIL_RADIUS_KM = 0.5 // detalle alto alrededor de nodos
 /**
- * 31/10: el zoom más alto que se baja, y el `maxzoom` de la fuente del mapa (MapSurfaceGL). Por encima, MapLibre
- * amplía el de z18 en vez de pedir z19: sin red, z19 sólo estaba pegado a los nodos y el resto salía en blanco.
+ * El zoom más alto que se baja. 27/11: z19, sólo pegado al camino (la z19 nítida que el servidor hace con cuatro de
+ * z20). Con «pocos datos» (ahorro de datos del móvil o 2G) es también el `maxzoom` del satélite: nada que no esté bajado.
  */
-export const ZOOM_MAXIMO_DESCARGADO = 18
+export const ZOOM_MAXIMO_DESCARGADO = 19
+/**
+ * 28/11: las teselas son DOBLES (512 px con las cuatro hijas de z+1, ver tileUrl), así que cada zoom lleva el detalle
+ * del siguiente. Con el mapa INCLINADO, hasta z18 (detalle de z19, la PNOA: un solo vuelo en todos los zooms, sin
+ * costura de color entre la banda cercana y la lejana). Con el mapa PLANO y acercado (desde 18,5), z19: detalle de z20,
+ * la ortofoto de Esri, la más nítida. Sin red y sin esa tesela, MapLibre pinta la de abajo que sí está.
+ */
+export const ZOOM_MAXIMO_INCLINADO = 18
+export const ZOOM_MAXIMO_SATELITE = 19
 /** 31/10: cuánto puede desviarse alguien de la ruta y seguir con el mapa a z18 (todo el corredor, no sólo los nodos). */
 export const MARGEN_A_PIE_KM = 0.5
-/** 31/10: el corredor de cada zoom: [zoom, ancho a cada lado en km, paso de muestreo en m, tope de teselas nuevas]. */
+/**
+ * 31/10: el corredor de cada zoom: [zoom, ancho a cada lado en km, paso de muestreo en m, tope de teselas nuevas].
+ * 27/11: z19 sólo a 150 m del camino (~1000 teselas y ~20 MB en una ruta de 9 km), en segunda fila (`rangoDeTesela`).
+ */
 export const CORREDORES: ReadonlyArray<readonly [number, number, number, number]> = [
   [15, 5, 1600, 1500],
   [16, 3, 1100, 2000],
   [17, 1.5, 850, 2500],
   [18, MARGEN_A_PIE_KM + 0.25, 400, 3000],
+  [19, 0.15, 150, 1500],
 ]
 
 export type OfflineMapTileProgress = {
@@ -196,7 +208,7 @@ export interface AvanceDelMapa {
 }
 
 /**
- * 23/11 (el dueño: «llega al 100 y luego sigue cargando cosas»): las fases del mapa en UNA escala fija de 1000, que
+ * 23/11 (el organizador: «llega al 100 y luego sigue cargando cosas»): las fases del mapa en UNA escala fija de 1000, que
  * sólo avanza. Antes sólo las teselas llevaban número: al acabarlas el mapa estaba al 100 % y seguían la red de
  * caminos y las casas; y cada fase sin número la ponía a 0. Teselas 0-850 (por cuenta), red de caminos 850-970 (por
  * MB bajados, acercándose sin llegar: no se sabe cuánto ocupa), casas 970-990. El 100 lo pone quien recibe el final.
@@ -294,7 +306,8 @@ function tileUrl(zoom: number, x: number, y: number) {
   const n = 2 ** zoom
   const wrappedX = ((x % n) + n) % n
   const clampedY = Math.max(0, Math.min(n - 1, y))
-  return `/map-tiles/${zoom}/${wrappedX}/${clampedY}.png`
+  // 28/11: la tesela DOBLE (512 px con sus cuatro hijas): dos píxeles de foto por píxel de pantalla.
+  return `/map-tiles/2x/${zoom}/${wrappedX}/${clampedY}.png`
 }
 
 /**
@@ -370,7 +383,9 @@ const FIRMA_DEL_PLAN = JSON.stringify({
   // 7 (5.54): el satélite vuelve a Esri, como en 5.51.1 (otra caché otra vez:
   // la PNOA guardada se veía borrosa en el iPhone y, si no, seguiría saliendo).
   // 9 (31/10): z18 en todo el corredor, sin z19 (el mapa amplía z18) y corredores con más presupuesto.
-  plan: 9,
+  // 10 (27/11): z19 nítida pegada al camino.
+  // 11 (28/11): teselas dobles (`/map-tiles/2x/`) y PNOA hasta z19.
+  plan: 11,
   corredores: CORREDORES,
   edificios: 1,
   // 7: relieve lejano (z11-z12) sólo a RELIEVE_LEJANO_KM de la ruta.
@@ -1012,7 +1027,7 @@ async function fetchAndCacheUrls(
           const pedir = url.startsWith('/dem-tiles/') ? `${url}${url.includes('?') ? '&' : '?'}f=webp` : url
           const { respuesta, cuerpo } = await fetchSinParon(
             pedir,
-            { method: 'GET', cache: 'reload' },
+            { method: 'GET', cache: 'reload', signal: corte.signal },
             { esperaMs: ESPERA_AL_PRIMER_BYTE_MS / 2, maximoMs: ESPERA_AL_PRIMER_BYTE_MS * 2 }
           )
           if (respuesta.status === 404) {
@@ -1091,14 +1106,23 @@ async function fetchAndCacheUrls(
     }
     try {
       if (loteGet) {
-        const r = await fetchSinParon(urlDeLote(opciones.versionLotes ?? '', lista), { method: 'GET' }, tiempos)
+        const r = await fetchSinParon(
+          urlDeLote(opciones.versionLotes ?? '', lista),
+          { method: 'GET', signal: corte.signal },
+          tiempos
+        )
         if (r.respuesta.status === 404 || r.respuesta.status === 405) loteGet = false
         else return await leer(r)
       }
       return await leer(
         await fetchSinParon(
           '/api/teselas/lote',
-          { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ teselas: lista }) },
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ teselas: lista }),
+            signal: corte.signal,
+          },
           tiempos
         )
       )
@@ -1144,12 +1168,17 @@ async function fetchAndCacheUrls(
    * reintenta dos veces con pausa antes de dejarlo para la vuelta de una en una.
    */
   // 20/11 (QA: «Entrar igualmente» no entraba con red lenta): al pulsarlo se esperaba a que acabasen los lotes en
-  // vuelo (hasta decenas de segundos a 400 kbps). Ahora se deja de esperarlos: el lote sigue por detrás y se guarda igual.
+  // vuelo (hasta decenas de segundos a 400 kbps). Ahora se deja de esperarlos.
+  // 29/11 (poca cobertura: «entré en el juego y el mapa aparecía sin cargar»): y se CORTAN. Seguían bajando por detrás
+  // (cuatro lotes de 30 teselas dobles, ~6 MB: minutos con una barra) y el mapa del juego esperaba detrás de ellos. Lo
+  // que ya llegó entero se guarda igual (`aMedias`); la descarga, sólo en la pantalla de carga.
   // 22/11: UN vigilante para todos los lotes en vuelo (antes, un setInterval de 250 ms por lote: 78 en una descarga).
   // ponytail: sigue mirando `cancelado()` cada 250 ms; sin sondeo haría falta que la carga pasase una AbortSignal.
   const alCancelar = new Set<() => void>()
+  const corte = new AbortController()
   const vigilante = window.setInterval(() => {
     if (!cancelado()) return
+    corte.abort()
     for (const soltar of alCancelar) soltar()
     alCancelar.clear()
   }, 250)
@@ -1261,6 +1290,47 @@ async function podarRelieveViejo(planUrls: string[]): Promise<number> {
     }
   } catch {
     // Ocupa, pero no deja a nadie sin mapa.
+  }
+  return quitadas
+}
+
+/**
+ * 28/11: las teselas sencillas de 256 px (`/map-tiles/z/x/y.png`) de antes de las dobles. El plan 11 ya no las pide y
+ * sólo ocupan sitio (unos 85 MB en una ruta de 9 km).
+ */
+export function esTeselaSencillaVieja(ruta: string): boolean {
+  return /^\/map-tiles\/\d+\/\d+\/\d+\.png$/.test(ruta)
+}
+/** Lo que pesa de media una tesela sencilla (medido: 12,6-14,9 KB). Para estimar sin leer miles de ficheros. */
+export const BYTES_POR_TESELA_SENCILLA = 14 * 1024
+
+async function teselasSencillasGuardadas(): Promise<{ cache: Cache; viejas: Request[] } | null> {
+  if (typeof caches === 'undefined') return null
+  try {
+    const cache = await caches.open(TILE_CACHE_NAME)
+    const viejas = (await cache.keys()).filter((peticion) => esTeselaSencillaVieja(new URL(peticion.url).pathname))
+    return { cache, viejas }
+  } catch {
+    return null
+  }
+}
+
+/** Cuánto se liberará al borrar las teselas sencillas (estimado): lo cuenta la comprobación de espacio. */
+export async function bytesDeTeselasViejas(): Promise<number> {
+  const guardadas = await teselasSencillasGuardadas()
+  return guardadas ? guardadas.viejas.length * BYTES_POR_TESELA_SENCILLA : 0
+}
+
+/**
+ * Borra las teselas sencillas. Sólo con el mapa nuevo COMPLETO (ver prefetchMissionMapTiles): una descarga cortada
+ * deja las viejas, y sin red se sigue teniendo mapa.
+ */
+async function podarTeselasViejas(): Promise<number> {
+  const guardadas = await teselasSencillasGuardadas()
+  if (!guardadas) return 0
+  let quitadas = 0
+  for (const peticion of guardadas.viejas) {
+    if (await guardadas.cache.delete(peticion).catch(() => false)) quitadas += 1
   }
   return quitadas
 }
@@ -1475,9 +1545,9 @@ export interface PlanDeTeselas {
  * 4: el contexto lejano (comarca, región, país, continente) y su relieve.
  */
 export function rangoDeTesela(etiqueta: string): number {
-  // z19 pegado al nodo va en segunda fila: con z18 se ve casi igual y son 36 teselas por nodo.
-  if (/^(node-z18|corridor-)/.test(etiqueta)) return 0
-  if (/^(node-z19|mission-z1[456])$/.test(etiqueta)) return 1
+  // z19 va en segunda fila: se juega con z18 y es lo que más pesa del corredor.
+  if (/^(node-z18|corridor-z1[5-8])/.test(etiqueta)) return 0
+  if (/^(node-z19|corridor-z19|mission-z1[456])$/.test(etiqueta)) return 1
   if (/^relieve-z1[34]$/.test(etiqueta)) return 2
   if (/^(mission-|relieve-z12$|nivel-entorno)/.test(etiqueta)) return 3
   return 4
@@ -1560,7 +1630,7 @@ export function planificarTeselas(stages: PlayerStage[]): PlanDeTeselas {
       )
     )
     for (const clave of Array.from(urls.keys())) {
-      const trozos = /^\/map-tiles\/(\d+)\/(\d+)\/(\d+)\.png$/.exec(clave)
+      const trozos = /^\/map-tiles\/2x\/(\d+)\/(\d+)\/(\d+)\.png$/.exec(clave)
       if (!trozos) continue
       const z = Number(trozos[1])
       if (!ZOOMS_RELIEVE.includes(z)) continue
@@ -1836,6 +1906,8 @@ export async function prefetchMissionMapTiles(
   const completo = resultado.faltan.length === 0 && grafo !== 'error' && !sinEspacio && edificios
 
   if (resultado.faltan.length === 0 && !resultado.sinEspacio) await podarRelieveViejo(plan.urls)
+  // 28/11: las sencillas de antes, sólo con el mapa nuevo entero: nunca se queda nadie sin mapa a medias.
+  if (completo) await podarTeselasViejas()
 
   const summary: OfflineMapTileSummary = {
     firma: firmaDelPlan(),

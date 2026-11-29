@@ -3,7 +3,9 @@ import type { PlayerStage } from '../../../../types/player'
 import type { ResolvedCircuitMatrixMinigame } from '../../core/resolver'
 import { useRegenerarAoOcultar } from '../../core/useRegenerarAoOcultar'
 import { useTextos } from '../../core/useTextos'
+import { useVictoriaAlMomento } from '../../core/victoriaAlMomento'
 import { useSinRetoEnPantalla } from '../../../hooks/useSinRetoEnPantalla'
+import { registrarEvidencia } from '../../../avance/evidencia'
 import { avisarPeticionDePermisoPropia } from '../../../utils/permissionPromptGuard'
 import { anguloDePantalla, ejesDePantalla } from './ejesDePantalla'
 import {
@@ -35,6 +37,8 @@ type Props = {
   onWin: (penaltyMs?: number, tempoDaPartidaMs?: number) => Promise<void | boolean>
   /** El reloj del nodo no corre hasta aquí: lo arranca Comenzar. */
   onComezar?: () => void
+  /** Cierra la hoja: la victoria ya salió al ganar. */
+  onCerrar?: () => void
 }
 
 type Phase = 'ready' | 'playing' | 'success' | 'failed'
@@ -83,6 +87,7 @@ const CSS = `
   --tilt-llave: #f6c453;
   --tilt-meta: #a3e635;
 }
+.tilt-aviso{display:none;position:absolute;left:6px;right:6px;bottom:6px;z-index:4;padding:6px 8px;border-radius:var(--theme-radius-card, 10px);background:rgba(var(--theme-ink-deep, 0, 0, 0), .78);color:rgba(var(--a-texto-rgb, 255, 255, 255), .95);font-size:12px;font-weight:800;line-height:1.3;text-align:center;pointer-events:none}
 .tilt-ball-layer{position:absolute;top:50%;left:50%;display:grid;place-items:center;pointer-events:none;z-index:3;transform:translate(-50%,-50%)}
 /* La bola NO sigue al tema, a proposito: es una bola, tiene que rodar y leerse
    como una bola. Es informacion (el objeto que mueves), no decoracion, igual
@@ -114,6 +119,7 @@ const CSS = `
 @media(max-height:900px){
   .tilt-head p{display:none}
   .tilt-help{display:none}
+  .tilt-aviso{display:block}
   .tilt-body{gap:8px;padding:10px}
   .tilt-head h2{font-size:clamp(19px,5.5vw,24px)}
 }
@@ -305,6 +311,7 @@ export function TiltMazeRuntimeScreen({
   submitting,
   onWin,
   onComezar,
+  onCerrar,
 }: Props) {
   const textos = useTextos()
   const t = textos.tilt
@@ -387,6 +394,8 @@ export function TiltMazeRuntimeScreen({
    */
 
   const [phase, setPhase] = useState<Phase>('ready')
+  const pasosRef = useRef(0)
+  const inicioJuegoRef = useRef(Date.now())
 
   const [position, setPosition] = useState(maze.start)
 
@@ -428,7 +437,6 @@ export function TiltMazeRuntimeScreen({
   // En reglas, resultado o fallo no hay laberinto que memorizar: salir no cuenta.
   useSinRetoEnPantalla(phase !== 'playing')
 
-  const [continuing, setContinuing] = useState(false)
 
   /**
    * Los botones van escondidos y sólo aparecen si se piden.
@@ -458,7 +466,6 @@ export function TiltMazeRuntimeScreen({
   } | null>(null)
 
   const lastStepRef = useRef(0)
-  const continueLockRef = useRef(false)
 
   const moveRef = useRef<(direction: TiltDirection) => void>(() => undefined)
 
@@ -499,6 +506,7 @@ export function TiltMazeRuntimeScreen({
         setMessage(t.pared)
         return
       }
+      pasosRef.current += 1
 
       const nextCollected = new Set(collected)
 
@@ -535,6 +543,15 @@ export function TiltMazeRuntimeScreen({
       if (next === maze.goal) {
         if (nextCollected.size >= maze.collectibles.length) {
           haptic([20, 35, 80])
+          // 28/11: el servidor rehace el laberinto y mira llaves, meta y el mínimo de pasos y de tiempo.
+          registrarEvidencia(String(stage?.id ?? ''), {
+            game: 'tilt_maze',
+            semilla: sessionSeed,
+            meta: maze.goal,
+            llaves: maze.collectibles,
+            pasos: pasosRef.current,
+            ms: Math.max(0, Date.now() - inicioJuegoRef.current),
+          })
           setPhase('success')
           return
         }
@@ -542,7 +559,7 @@ export function TiltMazeRuntimeScreen({
         setMessage(t.salidaCerrada)
       }
     },
-    [phase, maze, position, collected, siguienteLlave, itemSet, holeSet, lives, t]
+    [phase, maze, position, collected, siguienteLlave, itemSet, holeSet, lives, t, sessionSeed, stage?.id]
   )
 
   useEffect(() => {
@@ -753,9 +770,9 @@ export function TiltMazeRuntimeScreen({
     setCollected(new Set())
     setMessage('')
     setFailure('')
-    continueLockRef.current = false
-    setContinuing(false)
     onComezar?.()
+    pasosRef.current = 0
+    inicioJuegoRef.current = Date.now()
     setPhase('playing')
 
     // El sensor se activa SIN esperar. Si el permiso de orientación se cuelga o
@@ -767,38 +784,21 @@ export function TiltMazeRuntimeScreen({
     if (!botonesVisibles) void enableSensor()
   }
 
-  const continueRoute = useCallback(async () => {
-    if (phase !== 'success' || submitting || continuing || continueLockRef.current) {
-      return
-    }
-
-    continueLockRef.current = true
-    setContinuing(true)
-
-    try {
-      // Sin tiempo propio: la hoja usa el reloj del nodo, que cuenta desde el
-      // primer «Iniciar» y por todos los intentos (ver arriba).
+  // 29/11: la victoria sale al ganar (o a la cola sin red), una vez; «Continuar» sólo cierra la hoja. Antes se
+  // enviaba aquí y cerrar con la X o recargar en esta pantalla obligaba a repetir el juego.
+  const victoria = useVictoriaAlMomento(
+    phase === 'success',
+    async () => {
       // Con la cruceta (modo alternativo) cuesta el minuto y queda en la evidencia. 15/11: aquí se queda en 60 s a
-      // propósito (no los 25 s de Faros/Pulso): con botones cada toque es un paso y se cruza MÁS rápido que
-      // inclinando, así que bajarlo regalaría ventaja a quien deniegue el permiso del sensor.
+      // propósito (no los 25 s de Faros/Pulso): con botones cada toque es un paso y se cruza MÁS rápido que inclinando.
       const conBotones = botonesVisibles && !sensorApagadoPorElNodo
       if (conBotones) marcarModoAlternativo(stage.id, estadoSensor)
-      const superado = await (conBotones ? onWin(penalizacionDelModo(true)) : onWin())
-
-      // El nodo no se aceptó (sin cobertura y sin poder guardar en el móvil, o
-      // un rechazo del servidor): se suelta «Avanzando…» y el botón vuelve a
-      // estar disponible. Antes se quedaba pegado para siempre. `undefined`
-      // = había otro envío en marcha; ese ya acabará solo.
-      if (superado === false) {
-        continueLockRef.current = false
-        setContinuing(false)
-      }
-    } catch (error) {
-      continueLockRef.current = false
-      setContinuing(false)
-      throw error
-    }
-  }, [phase, submitting, continuing, onWin, botonesVisibles, sensorApagadoPorElNodo, stage.id, estadoSensor])
+      return conBotones ? onWin(penalizacionDelModo(true)) : onWin()
+    },
+    onCerrar
+  )
+  const continuing = victoria.estado === 'enviando'
+  const continueRoute = async () => victoria.continuar()
 
   const title = stage.title || t.titulo
 
@@ -932,6 +932,12 @@ export function TiltMazeRuntimeScreen({
             <div className="tilt-ball-layer" style={{ width: `${100 / VISTA}%`, height: `${100 / VISTA}%` }}>
               <div className="tilt-ball" />
             </div>
+            {/* 27/11: en el móvil la ayuda de abajo va oculta (no cabe): los avisos que importan, sobre el tablero. */}
+            {message && message !== t.pared ? (
+              <div className="tilt-aviso" role="status">
+                {message}
+              </div>
+            ) : null}
           </div>
         </div>
 

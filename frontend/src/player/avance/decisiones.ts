@@ -134,6 +134,37 @@ export function premioDelNodo(stage: PlayerStage | null | undefined): PremioDelN
   }
 }
 
+/**
+ * El objeto de una pegatina (coleccionable, pista o extra) al superar su nodo: el del NODO (`physical_item_id`).
+ *
+ * 25/11 (ensayo general): el escáner metía en la mochila un objeto con el id sacado del TEXTO leído. El editor imprime
+ * un código corto al azar (shared/qrPayload.ts), no `SAGA1:ITEM:<id>`, así que la «Llave» acababa en la mochila como
+ * `k7q2...` y el nodo-puerta que pedía `llave` decía «Falta un objeto» para siempre: los ocho jugadores del ensayo se
+ * quedaron atascados ahí. Con el código de respaldo ni siquiera entraba nada. Ahora el objeto es el del nodo, entre
+ * igual por cámara, por respaldo o sin red, y una sola vez (`grantId` por nodo).
+ */
+export function objetoDePegatina(stage: PlayerStage | null | undefined): PremioDelNodo | null {
+  if (!stage) return null
+  const raw = stage as unknown as Record<string, unknown>
+  const config = comoObjeto(raw.config)
+  const fisico = comoObjeto(raw.physical_qr)
+  const clase = String(raw.physical_node_kind || raw.physical_item_kind || fisico.kind || '').toLowerCase()
+  if (!['collectible', 'clue', 'bonus'].includes(clase)) return null
+  // Sólo pegatinas: un coleccionable de mapa ya entrega su objeto al pulsar «Recoger» (objetoDelNodo).
+  if (raw.is_map_collectible === true || config.is_map_collectible === true) return null
+  if (!(raw.qr_payload || raw.qr_hashes || raw.physical_qr || config.qr_payload)) return null
+  const itemId = String(raw.physical_item_id || config.physical_item_id || fisico.item_id || '').trim()
+  if (!itemId) return null
+  const cantidad = Number(raw.physical_item_quantity ?? config.physical_item_quantity ?? 1)
+  return {
+    itemId,
+    label: String(raw.physical_item_label || fisico.label || stage.title || itemId),
+    quantity: Math.max(1, Math.min(99, Math.round(Number.isFinite(cantidad) ? cantidad : 1) || 1)),
+    message: '',
+    grantId: `qr-nodo:${String(stage.id ?? '')}`,
+  }
+}
+
 /** Lo que se enseña al recibir el premio. */
 export function avisoDePremio(premio: PremioDelNodo, locale: Locale = getLocale()): string {
   return premio.message || avisos(locale).premio(premio.label)

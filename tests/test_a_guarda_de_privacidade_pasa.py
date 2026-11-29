@@ -98,3 +98,38 @@ def test_o_texto_do_motor_non_describe_unha_mision_concreta():
         assert pista not in bloque, (
             f"la portada del motor sigue contando una misión concreta: {pista!r}"
         )
+
+
+def test_la_guarda_caza_la_infraestructura_de_un_despliegue(tmp_path):
+    """Direcciones de las maquinas, IP flotante, su demonio, el ordenador de alguien, rutas de Windows y el toponimo (salvo en LICENSE).
+
+    Las muestras se arman por trozos: escritas enteras, este mismo fichero haria saltar la guarda.
+    """
+    def git(*args):
+        subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q")
+    malos = {
+        "ip.md": "el servidor en 10.0.0." + "104",
+        "corta.md": "entra la ." + "201 y responde",
+        "flotante.md": "la " + "V" + "IP salta",
+        "demonio.conf": "Kee" + "palived manda",
+        "pc.md": "en el " + "PC" + " de Ana",
+        "ruta.py": "RUTA = 'C:" + "\\" + "Users" + "\\" + "ana'",
+        "lugar.txt": "una ruta por " + "Cat" + "oira",
+    }
+    buenos = {
+        "medidas.md": "tarda 0.103 s, va por la 5.101.2 y mide 1.105rem; vip_count",
+        "LICENSE": "Copyright (c) 2026 Alguien de " + "Cat" + "oira",
+    }
+    for nombre, texto in {**malos, **buenos}.items():
+        (tmp_path / nombre).write_text(texto + "\n", encoding="utf-8")
+    git("add", ".")
+
+    salida = subprocess.run([sys.executable, str(GUARDA)], cwd=tmp_path, capture_output=True, text=True)
+
+    assert salida.returncode == 1
+    for nombre in malos:
+        assert f"- {nombre}:1: infraestructura del despliegue" in salida.stdout, (nombre, salida.stdout)
+    for nombre in buenos:
+        assert f"- {nombre}:" not in salida.stdout, (nombre, salida.stdout)

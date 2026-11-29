@@ -14,6 +14,7 @@ type T = {
   malFicha: (s: number) => string
   malRitmo: (s: number, raya: boolean) => string
   salio: (s: number) => string
+  reabierta: (s: number) => string
   otra: string
   resuelto: string
   enviando: string
@@ -45,6 +46,7 @@ const es: T = {
   malRitmo: (s, raya) =>
     `La ficha bien, pero era ${raya ? 'una raya: deja el dedo' : 'un punto: toca y suelta'}. +${s} s. Es la misma secuencia.`,
   salio: (s) => `Saliste a mitad. +${s} s. Es la misma secuencia.`,
+  reabierta: (s) => `Has vuelto a abrirla: cuenta como verla otra vez. +${s} s.`,
   otra: 'Verla otra vez',
   resuelto: '¡Eco perfecto!',
   enviando: 'Enviando…',
@@ -76,6 +78,7 @@ const gl: T = {
   malRitmo: (s, raya) =>
     `A ficha ben, pero era ${raya ? 'unha raia: deixa o dedo' : 'un punto: toca e solta'}. +${s} s. É a mesma secuencia.`,
   salio: (s) => `Saíches a metade. +${s} s. É a mesma secuencia.`,
+  reabierta: (s) => `Volviches abrila: conta como vela outra vez. +${s} s.`,
   otra: 'Velo de novo',
   resuelto: 'Eco perfecto!',
   enviando: 'Enviando…',

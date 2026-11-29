@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Sexto paso bajando los símbolos de main.py (ver docs/plan-de-mejora.md,
-«Deuda que no corre prisa»). El resumen que ve el panel -un nodo o un
+"""Sexto paso bajando los símbolos de main.py (deuda técnica
+sin prisa). El resumen que ve el panel -un nodo o un
 jugador, aplanados para la tabla de `react-overview`- pasa a
 `backend/app/runtime/admin_overview.py` como `admin_stage_summary` y
 `admin_profile_summary`; `main.py` se queda con los nombres viejos

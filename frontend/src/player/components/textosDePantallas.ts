@@ -309,6 +309,11 @@ const es = {
       'El mapa se ve más sencillo para que dure la batería; por completo, al cerrar y abrir la app.',
     ahorroSinBateria: ' En este móvil el automático no puede leer la batería: sólo se activa si el mapa va muy lento.',
     cambiarJugador: 'Cambiar de jugador',
+    // 27/11: «Cambiar de jugador» va aparte (Sesión) y pide confirmación: saca de la partida en este móvil.
+    sesion: 'Sesión',
+    cambiarJugadorPregunta: '¿Salir de esta partida en este móvil? Tu progreso queda guardado en el servidor.',
+    cambiarJugadorSi: 'Sí, cambiar',
+    cancelar: 'Cancelar',
   },
 
   /** Avisos del avance de nodo (`player/avance/decisiones.ts` y `enviarCodigo.ts`). */
@@ -774,6 +779,10 @@ const gl: TextosDePantallas = {
       'O mapa vese máis sinxelo para que dure a batería; por completo, ao pechar e abrir a app.',
     ahorroSinBateria: ' Neste móbil o automático non pode ler a batería: só se activa se o mapa vai moi lento.',
     cambiarJugador: 'Cambiar de xogador',
+    sesion: 'Sesión',
+    cambiarJugadorPregunta: 'Saír desta partida neste móbil? O teu progreso queda gardado no servidor.',
+    cambiarJugadorSi: 'Si, cambiar',
+    cancelar: 'Cancelar',
   },
 
   avance: {
