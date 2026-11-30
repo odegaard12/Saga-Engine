@@ -119,7 +119,7 @@ const TEXTOS_PANEL = {
     pocoEspacio: (libre: string) => `Queda poco espacio libre (${libre}). Libera espacio.`,
     instalarTitulo: 'Añádela a la pantalla de inicio',
     instalarCuerpo:
-      'En iPhone, Safari borra los datos de una web que no está instalada si pasan 7 días sin abrirla. Toca Compartir › Añadir a pantalla de inicio y ábrela desde su icono.',
+      'En iPhone, Safari borra los datos de una web que no está instalada si pasan 7 días sin abrirla. Toca Compartir › Añadir a pantalla de inicio y ábrela desde su icono. Prepárate desde el icono: lo bajado en Safari no lo ve la app del icono (cada una guarda lo suyo).',
     listaFinal: 'Lista final',
     lista: {
       app: 'App',
@@ -166,7 +166,7 @@ const TEXTOS_PANEL = {
     pocoEspacio: (libre: string) => `Queda pouco espazo libre (${libre}). Libera espazo.`,
     instalarTitulo: 'Engádea á pantalla de inicio',
     instalarCuerpo:
-      'No iPhone, Safari borra os datos dunha web que non está instalada se pasan 7 días sen abrila. Toca Compartir › Engadir á pantalla de inicio e ábrea desde a súa icona.',
+      'No iPhone, Safari borra os datos dunha web que non está instalada se pasan 7 días sen abrila. Toca Compartir › Engadir á pantalla de inicio e ábrea desde a súa icona. Prepárate desde a icona: o baixado en Safari non o ve a app da icona (cada unha garda o seu).',
     listaFinal: 'Lista final',
     lista: {
       app: 'App',

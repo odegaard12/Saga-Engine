@@ -12,12 +12,21 @@ import {
 import { useI18n } from '../../../i18n/useI18n'
 import { textosDePantallasDe } from '../../components/textosDePantallas'
 import { cadaMientrasVisible } from '../../../shared/cadaMientrasVisible'
+import { sinRedAhora, VENTANA_SIN_RED_LARGA_MS } from '../../offline/redEstado'
+import { EnCarril } from '../../ui/CarrilDeAvisos'
+import { GRUPO_SIN_RED, PRIORIDAD_EN_CARRIL } from '../../ui/logicaCarrilDeAvisos'
 
 /**
  * «Faltan personajes por descargar · Descargar». Pequeño, sobre el mapa. Sólo sale si el mapa intentó leer el
  * modelo de un personaje de la caché del móvil y no estaba. Al tocarlo baja lo que falta con su barra (acción
  * visible y voluntaria; el mapa nunca pide modelos por su cuenta) y al terminar recoge los modelos.
+ *
+ * 30/11: va en el carril de avisos (ui/logicaCarrilDeAvisos.ts), el último. «Sin red» es también lo que dice el chip de
+ * cobertura (las peticiones fallan aunque el navegador diga que hay red): entonces no ofrece «Descargar», que no
+ * llegaría, y comparte grupo con el chip, así que sólo sale si el chip no está.
  */
+
+const hayRed = () => (typeof navigator === 'undefined' || navigator.onLine !== false) && !sinRedAhora(VENTANA_SIN_RED_LARGA_MS)
 
 const rutasDe = (mx: MxId): string[] => {
   const cara = urlDeCara(mx)
@@ -30,17 +39,20 @@ export function AvisoPersonajes({ comp }: { comp: () => ComplementoDeAvatares | 
   const [faltan, setFaltan] = useState<MxId[]>([])
   const [bajando, setBajando] = useState(false)
   const [fallo, setFallo] = useState(false)
-  const [enLinea, setEnLinea] = useState(() => typeof navigator === 'undefined' || navigator.onLine !== false)
+  const [enLinea, setEnLinea] = useState(hayRed)
   const [progreso, setProgreso] = useState({ hecho: 0, total: 0 })
   const vivo = useRef(true)
 
   useEffect(() => {
     vivo.current = true
-    const mirar = () => setFaltan((antes) => {
-      const ahora = comp()?.modelosPerdidos() ?? []
-      return antes.length === ahora.length && antes.every((m, i) => m === ahora[i]) ? antes : ahora
-    })
-    const alRed = () => setEnLinea(navigator.onLine !== false)
+    const alRed = () => setEnLinea(hayRed())
+    const mirar = () => {
+      alRed()
+      setFaltan((antes) => {
+        const ahora = comp()?.modelosPerdidos() ?? []
+        return antes.length === ahora.length && antes.every((m, i) => m === ahora[i]) ? antes : ahora
+      })
+    }
     mirar()
     // 13/11: cada 5 s (era 1,5): el resultado casi nunca cambia y `mirar` no repinta si es igual.
     const parar = cadaMientrasVisible(mirar, 5000)
@@ -77,58 +89,68 @@ export function AvisoPersonajes({ comp }: { comp: () => ComplementoDeAvatares | 
   if (fase === 'oculto') return null
   const pct = progreso.total > 0 ? Math.round((progreso.hecho / progreso.total) * 100) : 0
   return (
-    <div
-      role="status"
-      data-saga-aviso-personajes={fase}
-      style={{
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        top: 'calc(env(safe-area-inset-top, 0px) + 112px)',
-        width: 'fit-content',
-        maxWidth: 'calc(100% - 32px)',
-        margin: '0 auto',
-        padding: '6px 8px 6px 12px',
-        borderRadius: 999,
-        background: 'rgba(var(--theme-ink), .82)',
-        color: '#ffffff',
-        border: '1px solid rgba(255,255,255,.35)',
-        font: '700 12px/1.25 system-ui, sans-serif',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        zIndex: 5,
-      }}
+    <EnCarril
+      id="personajes"
+      prioridad={PRIORIDAD_EN_CARRIL.personajes}
+      grupo={fase === 'sinRed' ? GRUPO_SIN_RED : undefined}
     >
-      <span>
-        {textoDelAviso(fase, progreso, locale)}
-        {fase === 'bajando' ? (
-          <span
-            aria-hidden="true"
-            style={{ display: 'block', height: 3, marginTop: 4, borderRadius: 2, background: 'rgba(255,255,255,.25)' }}
+      <div
+        role="status"
+        data-saga-aviso-personajes={fase}
+        style={{
+          // En el carril: sin posición ni capa propias. La piel del chip de cobertura (pizarra translúcida).
+          boxSizing: 'border-box',
+          maxWidth: '100%',
+          minHeight: 26,
+          padding: haceFaltaBoton(fase) ? '3px 3px 3px 11px' : '5px 11px',
+          borderRadius: 18,
+          background: 'var(--saga-glass-bg, var(--theme-card))',
+          color: '#f8fafc',
+          border: '1px solid var(--saga-glass-border, var(--theme-hairline))',
+          backdropFilter: 'var(--theme-blur)',
+          WebkitBackdropFilter: 'var(--theme-blur)',
+          boxShadow: 'var(--saga-sombra-1)',
+          fontSize: 'var(--saga-texto-xs)',
+          fontWeight: 700,
+          lineHeight: 1.2,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          pointerEvents: 'auto',
+        }}
+      >
+        <span>
+          {textoDelAviso(fase, progreso, locale)}
+          {fase === 'bajando' ? (
+            <span
+              aria-hidden="true"
+              style={{ display: 'block', height: 3, marginTop: 4, borderRadius: 2, background: 'rgba(255,255,255,.25)' }}
+            >
+              <span style={{ display: 'block', height: '100%', width: `${pct}%`, borderRadius: 2, background: '#fff' }} />
+            </span>
+          ) : null}
+        </span>
+        {haceFaltaBoton(fase) ? (
+          <button
+            type="button"
+            onClick={() => void descargar()}
+            style={{
+              flex: 'none',
+              minHeight: 36,
+              padding: '0 12px',
+              borderRadius: 999,
+              border: 0,
+              background: 'var(--theme-primary)',
+              color: 'var(--theme-on-primary)',
+              fontSize: 'var(--saga-texto-xs)',
+              fontWeight: 800,
+              cursor: 'pointer',
+            }}
           >
-            <span style={{ display: 'block', height: '100%', width: `${pct}%`, borderRadius: 2, background: '#fff' }} />
-          </span>
+            {fase === 'fallo' ? tx.reintentar : tx.descargar}
+          </button>
         ) : null}
-      </span>
-      {haceFaltaBoton(fase) ? (
-        <button
-          type="button"
-          onClick={() => void descargar()}
-          style={{
-            minHeight: 44,
-            padding: '0 14px',
-            borderRadius: 999,
-            border: '1px solid rgba(255,255,255,.5)',
-            background: 'rgba(255,255,255,.18)',
-            color: '#fff',
-            font: '800 12px system-ui, sans-serif',
-            cursor: 'pointer',
-          }}
-        >
-          {fase === 'fallo' ? tx.reintentar : tx.descargar}
-        </button>
-      ) : null}
-    </div>
+      </div>
+    </EnCarril>
   )
 }

@@ -1709,7 +1709,7 @@ async function serviceWorker() {
     const mismaVersionSinRed = e.peticiones.length === marca
     marca = e.peticiones.length
     const nueva = await pedir(oyentes, '/dem-tiles/12/3/3.png?v=bbb')
-    const versionNuevaALaRed = e.peticiones.length === marca + 1
+    const versionNuevaSinEsperarALaRed = e.peticiones.length === marca
     const servidor = e.servidor
     e.servidor = async () => null
     const sinRedOtraVersion = await pedir(oyentes, '/dem-tiles/12/3/3.png?v=ccc')
@@ -1721,7 +1721,7 @@ async function serviceWorker() {
     const edificiosGuardados = await pedir(oyentes, '/api/edificios?v=ddd')
     res.versionado = {
       mismaVersionSinRed,
-      versionNuevaALaRed,
+      versionNuevaSinEsperarALaRed,
       nuevaDevuelve: nueva && nueva.status,
       sinRedOtraVersion: sinRedOtraVersion && sinRedOtraVersion.status,
       edificiosSinRed: edificiosSinRed && edificiosSinRed.status,
@@ -2175,7 +2175,7 @@ async function mapa3d() {
   mapa.fijarVersionDelMapa3d('')
   const plan = mapa.planificarTeselas(stages)
   const porZoom = (prefijo, z) => plan.urls.filter((u) => u.startsWith(`/${prefijo}/${z}/`)).length
-  const caja11 = mapa.cajaDeTeselas(stages, 11, 40)
+  const caja11 = mapa.cajaDeTeselas(stages, 11, 90) // 30/11: 90 km (RELIEVE_LEJANO_KM, plan 12)
   res.plan = {
     sat11: porZoom('map-tiles/2x', 11),
     sat12: porZoom('map-tiles/2x', 12),

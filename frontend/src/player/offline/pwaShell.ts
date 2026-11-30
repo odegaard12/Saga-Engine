@@ -1,5 +1,5 @@
 import { esErrorDeCuota } from './almacenamiento'
-import { esperarAQueSePuedaBajar, fetchConLimite } from './peticiones'
+import { CABECERA_DE_CARGA, esperarAQueSePuedaBajar, fetchConLimite } from './peticiones'
 import { recargarCuandoSeaSeguro } from './recargaSegura'
 
 /**
@@ -471,12 +471,7 @@ const RUTA_DE_AVATARES = '/assets/avatares/'
 /** Cuántas descargas a la vez: con cobertura justa, 40 en paralelo se ahogan entre sí. */
 const DESCARGAS_A_LA_VEZ = 4
 
-/**
- * 22/11 (cargas): las descargas de la pantalla de carga llevan esta cabecera y el service worker las deja pasar sin
- * tocarlas (ver `X-Saga-Carga` en public/sw.js). Pasaban por su «caché primero»: recorría las cachés buscándolas, las
- * guardaba él y después las guardaba otra vez esta página (cada modelo de avatar escrito dos veces en el disco).
- */
-export const CABECERA_DE_CARGA: Readonly<Record<string, string>> = { 'X-Saga-Carga': '1' }
+export { CABECERA_DE_CARGA }
 
 /**
  * Cómo pedir cada fichero de la pantalla de carga. Los de /assets/ llevan su huella en el nombre: la primera ronda
@@ -533,6 +528,34 @@ export interface InformeDeDescarga extends InformeDePaquetes {
    * sin ellos los compañeros se ven como retratos. Los 404 no cuentan (el servidor no los tiene).
    */
   avataresSinBajar: string[]
+  /**
+   * 30/11: la lista bajada es de OTRA versión que la de esta página (sus paquetes no están en ella): la versión nueva
+   * ya está guardada, pero lo que corre ahora es la vieja (ver `estaPaginaEsDeOtraVersion`).
+   */
+  paginaVieja?: boolean
+}
+
+/**
+ * 30/11 (offline total): las páginas recién guardadas mandan. Una copia de la MISMA página con otra query
+ * (`/player/ANA?x=1`, de otra apertura) es de otra versión, y el service worker la sirve antes por casar exacta: sin
+ * red se abría la versión vieja, con su mapa viejo. Como `quitarOtrasVariantes` de sw.js, pero tras la descarga.
+ */
+async function quitarOtrasVariantesDe(cache: Cache, paginas: ReadonlySet<string>): Promise<void> {
+  for (const clave of await cache.keys()) {
+    const url = new URL(clave.url)
+    if (url.search && paginas.has(url.pathname)) await cache.delete(clave)
+  }
+}
+
+/**
+ * 30/11 (offline total): ¿esta página es de otra versión que la lista de paquetes? Tras un despliegue la primera
+ * apertura corre la página GUARDADA (la vieja) mientras la pantalla de carga baja la nueva: lo que se comprueba y baja
+ * del mapa es lo de la vieja (su plan de teselas), y la nueva, al abrirla sin red, pedía lo que nadie había bajado.
+ */
+export function estaPaginaEsDeOtraVersion(lista: readonly string[]): boolean {
+  const listados = new Set(lista.map((r) => r.split('?')[0]))
+  const mios = paquetesDeEstaPagina()
+  return mios.length > 0 && mios.some((ruta) => !listados.has(ruta))
 }
 
 const pausa = (ms: number) => new Promise<void>((resolver) => window.setTimeout(resolver, ms))
@@ -673,6 +696,7 @@ export async function descargarPaquetesDelJugador(
   const obligatorios = faltan.filter((r) => !esDeAvatar(r))
   if (lista && leida && !leida.deCopia && obligatorios.length === 0 && !cancelado()) {
     await podarPaquetesViejos(cache, lista).catch(() => undefined)
+    await quitarOtrasVariantesDe(cache, paginas).catch(() => undefined)
   }
   return {
     total: esperados.length,
@@ -683,6 +707,7 @@ export async function descargarPaquetesDelJugador(
     sinLista: !lista,
     sinEspacio,
     avataresSinBajar: faltan.filter((r) => esDeAvatar(r) && !ausentes.has(r)),
+    paginaVieja: Boolean(lista && leida && !leida.deCopia && estaPaginaEsDeOtraVersion(lista)),
   }
 }
 

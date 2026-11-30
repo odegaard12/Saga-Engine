@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { tokens } from '../ui/tokens'
+import { EnCarril } from '../ui/CarrilDeAvisos'
+import { PRIORIDAD_EN_CARRIL } from '../ui/logicaCarrilDeAvisos'
 
 export type UiNoticeTone = 'info' | 'warn' | 'success'
 export type UiNotice = {
@@ -143,8 +145,10 @@ export function ToastNotice({ notice }: { notice: UiNotice }) {
 
   if (carteles.length === 0) return null
 
+  // 30/11: en el carril de avisos, como un aviso más (ui/logicaCarrilDeAvisos.ts): ya no en un hueco propio a 150 px que
+  // otros avisos pisaban.
   return (
-    <>
+    <EnCarril id="carteles" prioridad={PRIORIDAD_EN_CARRIL.carteles}>
       {carteles.map((c) => (
         <div
           key={c.clave}
@@ -168,7 +172,7 @@ export function ToastNotice({ notice }: { notice: UiNotice }) {
           {c.notice.message}
         </div>
       ))}
-    </>
+    </EnCarril>
   )
 }
 
@@ -177,7 +181,8 @@ const toastWrap: CSSProperties = {
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
-  maxWidth: 'min(92vw, 420px)',
+  maxWidth: '100%',
+  boxSizing: 'border-box',
   padding: '9px 14px',
   borderRadius: tokens.radius.pill,
   boxShadow: tokens.shadow.soft,

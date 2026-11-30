@@ -115,6 +115,7 @@ import {
 import { AvisoDeLoGuardado, AvisoDeNodosNoAceptados } from './components/AvisosDeDatos'
 import { PrevisionDePartida, TiempoDelJuego } from './components/TiempoDelJuego'
 import { ChipDeCobertura } from './components/ChipDeCobertura'
+import { CarrilDeAvisos } from './ui/CarrilDeAvisos'
 import { deriveStageRuntime, type PlayerPanel } from './runtime'
 import { tiempoDelNodo } from './nodeClock'
 import { marcarInicioQr } from './qrClock'
@@ -203,7 +204,6 @@ import {
   getMapQuickControlsStyle,
   getTopOverlayStyle,
   getTopScrimStyle,
-  getToastOverlayStyle,
   getQuietOverlayStyle,
   floatingTrophyButton,
 } from './components/PlayerLayout'
@@ -2903,9 +2903,10 @@ export default function PlayerApp() {
         <PlayerShell payload={payload} currentStage={currentStage} />
       </div>
 
-      <div style={getToastOverlayStyle(isPhone)}>
-        <ToastNotice notice={uiNotice} />
-      </div>
+      {/* 30/11: TODOS los avisos de arriba (carteles, red, tiempo, personajes, datos) van a este carril, uno bajo otro y
+          sin pisarse ni tapar la brújula (ui/logicaCarrilDeAvisos.ts). Cada uno se mete con <EnCarril>. */}
+      <CarrilDeAvisos mobile={isPhone} />
+      <ToastNotice notice={uiNotice} />
 
       {/*
         Mientras el avance esta EN VUELO, la linea callada lo dice.
@@ -2963,7 +2964,7 @@ export default function PlayerApp() {
         rumboMapa={rumboMapa}
         mobile={isPhone}
       />
-      {payload.finished ? null : <ChipDeCobertura user={payload.user} mobile={isPhone} />}
+      {payload.finished ? null : <ChipDeCobertura user={payload.user} />}
       <AvisoInstalar oculto={interactionOpen || rankingOpen || toolsOpen || activePanel !== null} />
 
       {/* Sin cobertura: que se vea que se juega igual y que se guarda todo (16/10). */}

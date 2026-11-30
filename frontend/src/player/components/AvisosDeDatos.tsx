@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { createPortal } from 'react-dom'
 import { useI18n } from '../../i18n/useI18n'
 import type { PlayerStage } from '../../types/player'
 import {
@@ -11,6 +10,8 @@ import type { EstadoDeLoGuardado } from '../offline/revisiones'
 import { usePresencia, useValorCongelado } from '../ui/movimiento'
 import { borrarFotoPendente, listarFotosFallidas, type OfflinePhoto } from '../offline/localFirst'
 import { motivoDeRechazo } from './textosDePantallas'
+import { EnCarril } from '../ui/CarrilDeAvisos'
+import { GRUPO_SIN_RED, PRIORIDAD_EN_CARRIL } from '../ui/logicaCarrilDeAvisos'
 
 /**
  * Dos avisos que antes no existían y que el jugador necesita ver:
@@ -22,6 +23,9 @@ import { motivoDeRechazo } from './textosDePantallas'
  *  - «Sin cobertura: entras con lo guardado»: qué le pasa a lo que hay en el móvil
  *    (incompleto, viejo, faltan archivos o mapa), para no jugar creyendo que
  *    está todo.
+ *
+ * 30/11: van al carril de avisos (ui/logicaCarrilDeAvisos.ts), cada uno con su prioridad: antes cada caja tenía su `top`
+ * (64, 72, 140, 200 px) y se pisaban con la barra, la brújula y los chips.
  */
 
 const TEXTOS = {
@@ -51,7 +55,7 @@ const TEXTOS = {
     sinEspacioTitulo: 'El móvil se ha quedado sin espacio',
     sinEspacioMochila: 'Lo último que has recogido no se pudo guardar.',
     sinEspacioFoto: 'La última foto no se pudo guardar.',
-    sinEspacioPie: 'Libera espacio (fotos, vídeos o aplicaciones) y vuelve a intentarlo.',
+    sinEspacioPie: 'Libera espacio y vuelve a intentarlo.',
   },
   gl: {
     noAceptados: (n: number) =>
@@ -79,7 +83,7 @@ const TEXTOS = {
     sinEspacioTitulo: 'O móbil quedou sen espazo',
     sinEspacioMochila: 'O último que recolliches non se puido gardar.',
     sinEspacioFoto: 'A última foto non se puido gardar.',
-    sinEspacioPie: 'Libera espazo (fotos, vídeos ou aplicacións) e téntao de novo.',
+    sinEspacioPie: 'Libera espazo e téntao de novo.',
   },
 }
 
@@ -156,7 +160,7 @@ export function AvisoDeSinEspacio({ mobile }: { mobile: boolean }) {
       data-estado={presencia.estado}
       data-animando={presencia.animando ? 'true' : 'false'}
       onTransitionEnd={presencia.alTerminar}
-      style={{ ...caja(mobile), top: 'calc(env(safe-area-inset-top) + 200px)' }}
+      style={caja(mobile)}
       role="alert"
       data-saga-aviso="sin-espacio"
     >
@@ -171,7 +175,11 @@ export function AvisoDeSinEspacio({ mobile }: { mobile: boolean }) {
     </div>
   )
 
-  return typeof document === 'undefined' ? cuerpo : createPortal(cuerpo, document.body)
+  return (
+    <EnCarril id="sin-espacio" prioridad={PRIORIDAD_EN_CARRIL.sinEspacio}>
+      {cuerpo}
+    </EnCarril>
+  )
 }
 
 /**
@@ -207,7 +215,7 @@ export function AvisoDeFotosFallidas({ user, mobile }: { user: string; mobile: b
       data-estado={presencia.estado}
       data-animando={presencia.animando ? 'true' : 'false'}
       onTransitionEnd={presencia.alTerminar}
-      style={{ ...caja(mobile), top: 'calc(env(safe-area-inset-top) + 140px)' }}
+      style={caja(mobile)}
       role="alert"
       data-saga-aviso="fotos-fallidas"
     >
@@ -231,7 +239,11 @@ export function AvisoDeFotosFallidas({ user, mobile }: { user: string; mobile: b
     </div>
   )
 
-  return typeof document === 'undefined' ? cuerpo : createPortal(cuerpo, document.body)
+  return (
+    <EnCarril id="fotos-fallidas" prioridad={PRIORIDAD_EN_CARRIL.fotosFallidas}>
+      {cuerpo}
+    </EnCarril>
+  )
 }
 
 function AvisoDeRechazos({ user, stages, level, mobile }: PropsDeRechazos) {
@@ -313,7 +325,11 @@ function AvisoDeRechazos({ user, stages, level, mobile }: PropsDeRechazos) {
     </div>
   )
 
-  return typeof document === 'undefined' ? cuerpo : createPortal(cuerpo, document.body)
+  return (
+    <EnCarril id="nodos-no-aceptados" prioridad={PRIORIDAD_EN_CARRIL.nodosNoAceptados}>
+      {cuerpo}
+    </EnCarril>
+  )
 }
 
 /* ------------------------------------------------------------------ *
@@ -360,7 +376,7 @@ export function AvisoDeLoGuardado({ estado, mobile, onCerrar }: PropsDeGuardado)
       data-estado={presencia.estado}
       data-animando={presencia.animando ? 'true' : 'false'}
       onTransitionEnd={presencia.alTerminar}
-      style={{ ...caja(mobile), top: 'calc(env(safe-area-inset-top) + 72px)' }}
+      style={caja(mobile)}
       role="status"
       data-saga-aviso="lo-guardado"
     >
@@ -379,28 +395,33 @@ export function AvisoDeLoGuardado({ estado, mobile, onCerrar }: PropsDeGuardado)
     </div>
   )
 
-  return typeof document === 'undefined' ? cuerpo : createPortal(cuerpo, document.body)
+  return (
+    <EnCarril id="lo-guardado" prioridad={PRIORIDAD_EN_CARRIL.loGuardado} grupo={GRUPO_SIN_RED}>
+      {cuerpo}
+    </EnCarril>
+  )
 }
 
+// 30/11: en el carril (sin posición ni capa propias) y con la piel de la barra: pizarra oscura translúcida; el ámbar
+// queda en el borde y el título (antes, caja ámbar opaca que no casaba con nada del mapa).
 function caja(mobile: boolean): CSSProperties {
   return {
-    position: 'fixed',
-    top: 'calc(env(safe-area-inset-top) + 64px)',
-    left: 12,
-    right: 12,
-    zIndex: 4700,
-    margin: '0 auto',
+    alignSelf: 'stretch',
+    boxSizing: 'border-box',
     maxWidth: mobile ? 380 : 440,
+    pointerEvents: 'auto',
     display: 'grid',
-    gap: 8,
-    padding: '12px 14px',
+    gap: 6,
+    padding: '10px 12px',
     borderRadius: 14,
     fontSize: 12.5,
     lineHeight: 1.45,
-    color: '#fef3c7',
-    background: 'rgba(56, 38, 4, .94)',
-    border: '1px solid rgba(250, 204, 21, .55)',
-    boxShadow: '0 12px 32px rgba(0,0,0,.45)',
+    color: '#f8fafc',
+    background: 'var(--saga-glass-bg, var(--theme-card))',
+    border: '1px solid rgba(250, 204, 21, .45)', // no-tema: ámbar = aviso
+    backdropFilter: 'var(--theme-blur)',
+    WebkitBackdropFilter: 'var(--theme-blur)',
+    boxShadow: 'var(--saga-sombra-1)',
   }
 }
 

@@ -18,7 +18,7 @@ from __future__ import annotations
 import math
 from typing import Any, Iterable
 
-MAX_TILE_URLS = 12000
+MAX_TILE_URLS = 16000
 
 #: (zoom, radio máximo en km, presupuesto de teselas). Igual que NIVELES del cliente.
 NIVELES = [
@@ -29,9 +29,9 @@ NIVELES = [
     (7, 700, 49),
     (8, 400, 25),
     (9, 260, 49),
-    (10, 180, 49),
-    (11, 110, 81),
-    (12, 60, 81),
+    (10, 180, 121),
+    (11, 110, 169),
+    (12, 60, 169),
 ]
 MISSION_AREA_RADIUS_KM = 10
 ROUTE_CORRIDOR_KM = 2
@@ -40,10 +40,10 @@ NODE_DETAIL_RADIUS_KM = 0.5
 MARGEN_A_PIE_KM = 0.5
 #: 27/11: z19 (la compuesta nítida, ver teselas.ZOOM_COMPUESTO) sólo pegada al camino, y en segunda fila.
 CORREDORES = [
-    (15, 5, 1600, 1500),
-    (16, 3, 1100, 2000),
-    (17, 1.5, 850, 2500),
-    (18, MARGEN_A_PIE_KM + 0.25, 400, 3000),
+    (15, 7, 1600, 1500),
+    (16, 4, 1100, 3000),
+    (17, 2, 850, 4000),
+    (18, MARGEN_A_PIE_KM + 0.8, 400, 6000),
     (19, 0.15, 150, 1500),
 ]
 
@@ -176,7 +176,9 @@ class _Plan:
                 for dy in range(-r, r + 1):
                     if len(self.urls) - antes >= max_nuevas:
                         return
-                    self.anadir(z, cx + dx, cy + dy)
+                    # 30/11: un círculo, no un cuadrado (igual que el cliente).
+                    if dx * dx + dy * dy <= (r + 1) * (r + 1):
+                        self.anadir(z, cx + dx, cy + dy)
 
 
 def _muestras(puntos: list[Punto], paso_m: float) -> list[Punto]:
@@ -204,9 +206,9 @@ def plan_de_satelite(nodos: Iterable[Any]) -> list[tuple[int, int, int]]:
         plan.cuadrado(centro, z, radio, presupuesto)
     plan.rango = 3
     plan.caja(puntos, 12, MISSION_AREA_RADIUS_KM, 200)
-    plan.caja(puntos, 13, 15, 400)
+    plan.caja(puntos, 13, 25, 800)
     plan.rango = 1
-    plan.caja(puntos, 14, min(MISSION_AREA_RADIUS_KM, 25), 280)
+    plan.caja(puntos, 14, 13, 450)
     plan.caja(puntos, 15, min(MISSION_AREA_RADIUS_KM, 3), 360)
     plan.caja(puntos, 16, min(MISSION_AREA_RADIUS_KM, 1.8), 560)
     for z, km, paso, tope in CORREDORES:

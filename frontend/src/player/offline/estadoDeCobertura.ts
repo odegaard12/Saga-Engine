@@ -35,7 +35,7 @@ export type TextosDeCobertura = {
 
 export const TEXTOS_DE_COBERTURA: Record<'es' | 'gl', TextosDeCobertura> = {
   es: {
-    sinRed: 'Sin cobertura · todo se guarda en tu móvil',
+    sinRed: 'Sin cobertura · todo se guarda',
     esperando: (n) => `${n} ${n === 1 ? 'avance esperando' : 'avances esperando'} cobertura`,
     sincronizando: (n) => `Sincronizando… ${n}`,
     accesoCaducado: 'Tu acceso ha caducado · entra de nuevo desde la portada',
@@ -43,7 +43,7 @@ export const TEXTOS_DE_COBERTURA: Record<'es' | 'gl', TextosDeCobertura> = {
     ajustePanel: 'El organizador ha ajustado tu partida',
   },
   gl: {
-    sinRed: 'Sen cobertura · todo se garda no teu móbil',
+    sinRed: 'Sen cobertura · todo se garda',
     esperando: (n) => `${n} ${n === 1 ? 'avance agardando' : 'avances agardando'} cobertura`,
     sincronizando: (n) => `Sincronizando… ${n}`,
     accesoCaducado: 'O teu acceso caducou · entra de novo desde a portada',

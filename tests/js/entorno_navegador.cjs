@@ -344,6 +344,7 @@ function crearEntorno() {
       metodo,
       cuerpo: init && init.body,
       cache: init && init.cache,
+      carga: new Headers((init && init.headers) || {}).get('X-Saga-Carga'),
     })
     if (init && init.signal && init.signal.aborted) throw new ErrorDeDominio('AbortError')
     if (!entorno.servidor) throw new TypeError('Failed to fetch')

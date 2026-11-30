@@ -35,7 +35,8 @@ maplibregl.setMaxParallelImageRequests(32)
 import type { FieldProof, TeamProfileLiveStatus } from '../../types/player'
 import { getPlayerAvatarUrl, getPlayerColor } from '../../shared/playerIdentity'
 import type { MapSurfacePropsGL } from './mapSurfaceContract'
-import { repintarAlVolverLaRed } from './mapa/repintarAlVolverLaRed'
+import { repintarAlVolverLaRed, repintarTeselas } from './mapa/repintarAlVolverLaRed'
+import { fijarTeselasDeCerca, registrarProtocoloDeCerca } from './mapa/teselasDeCerca'
 import { crearRedDeCaminos, type RedDeCaminos } from '../routing/redDeCaminos'
 import {
   ALTO_BOLA_PX,
@@ -459,6 +460,12 @@ export function MapSurfaceGL({
   const [giroDeLaVista, setGiroDeLaVista] = useState(0)
   const contenedorRef = useRef<HTMLDivElement | null>(null)
   const mapaRef = useRef<maplibregl.Map | null>(null)
+  // 30/11 (offline total): el satélite de cerca, sólo donde lo baja la pantalla de carga (mapa/teselasDeCerca.ts). Se
+  // fija al pintar, antes de crear el mapa; si la ruta cambia con el mapa ya puesto, se vuelven a pedir sus teselas.
+  const cercaCambio = fijarTeselasDeCerca(missionStages)
+  useEffect(() => {
+    if (cercaCambio && mapaRef.current) repintarTeselas(mapaRef.current)
+  }, [cercaCambio, missionStages])
   /** El aviso de "pintado" se da una vez; la prop puede cambiar de identidad entre renders. */
   const onListoRef = useRef(onListo)
   onListoRef.current = onListo
@@ -728,6 +735,7 @@ export function MapSurfaceGL({
     // 6/11: los colores del tema, ANTES de construir el estilo: así no hace falta ningún setPaintProperty al montar.
     refrescarColoresDelMapa()
     const pixelRatioForzado = pixelRatioDelMapa(conmutadoresActivos, window.devicePixelRatio)
+    registrarProtocoloDeCerca(maplibregl.addProtocol)
     if (hayWebGL) {
       try {
         mapaCreado = new maplibregl.Map({

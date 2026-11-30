@@ -261,22 +261,6 @@ export function getTopOverlayStyle(mobile: boolean): CSSProperties {
   }
 }
 
-export function getToastOverlayStyle(mobile: boolean): CSSProperties {
-  return {
-    position: 'absolute',
-    top: mobile ? 'calc(env(safe-area-inset-top, 0px) + 150px)' : 130,
-    left: 0,
-    right: 0,
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: 8,
-    zIndex: 500,
-    pointerEvents: 'none',
-    padding: '0 16px',
-  }
-}
-
 /**
  * El sitio de los avisos callados, aparte del cartel.
  *

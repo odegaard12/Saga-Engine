@@ -1564,7 +1564,8 @@ body.theme-dia [data-saga-tiempo='chip'] span[style*='color'] {
 }
 
 /* 22/11 · Mini brújula (BrujulaMini.tsx): la piel del chip del tiempo, también en Día. Cuelga del chip del tiempo; si
-   no hay chip del tiempo sube a su sitio, y si se ve el de cobertura (que va en ese hueco) baja bajo él. */
+   no hay chip del tiempo sube a su sitio, y el carril de avisos (CarrilDeAvisos.tsx, 30/11) con ella, a su izquierda.
+   El chip de cobertura ya no comparte su hueco: va en el carril, así que la brújula no se mueve por él. */
 body.theme-dia [data-saga-brujula] {
   color: var(--s-texto-2) !important;
 }
@@ -1574,11 +1575,9 @@ body.theme-dia [data-saga-brujula] b {
 body.theme-dia [data-saga-brujula] [data-flecha] {
   color: var(--s-acento) !important;
 }
-body:not(:has([data-saga-tiempo='chip'])) [data-saga-brujula] {
+body:not(:has([data-saga-tiempo='chip'])) [data-saga-brujula],
+body:not(:has([data-saga-tiempo='chip'])) [data-carril-avisos] {
   --saga-brujula-ajuste: -36px;
-}
-body:has([data-cobertura]) [data-saga-brujula] {
-  --saga-brujula-ajuste: 32px;
 }
 @media (prefers-reduced-motion: reduce) {
   [data-saga-brujula] g {

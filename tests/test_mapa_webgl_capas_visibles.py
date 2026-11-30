@@ -268,7 +268,7 @@ def test_as_xemelas_de_relevo_van_despois_do_corredor() -> None:
     assert fonte.index("of CORREDORES)") < fonte.index("Relieve: las gemelas de lo que ya se va a bajar")
     # Teselas de 256 px: el mapa pide un nivel MÁS que el zoom que enseña.
     assert "'mission-z15'" in fonte and "'mission-z16'" in fonte and "'node-z19'" not in fonte  # 31/10: z18 en todo el corredor
-    assert "plan: 11," in fonte and "edificios: 1," in fonte  # 8: Terrarium otra vez (5.55); 10: z19 nítida
+    assert "plan: 12," in fonte and "edificios: 1," in fonte  # 8: Terrarium otra vez (5.55); 10: z19 nítida; 12: offline total
 
 
 def test_o_paquete_offline_ten_niveis_por_distancia() -> None:
@@ -286,7 +286,7 @@ def test_o_paquete_offline_ten_niveis_por_distancia() -> None:
     assert "if (!esEntornoZ12 && !/^(mission|corridor|nivel-comarca|nivel-region)/.test(etiqueta)) continue" in fonte
     # El relieve z12 (el que usa la forma del terreno) entra también desde "entorno".
     assert "const esEntornoZ12 = z === 12 && etiqueta.startsWith('nivel-entorno')" in fonte
-    assert "const MAX_TILE_URLS = 12000" in fonte, (
+    assert "const MAX_TILE_URLS = 16000" in fonte, (
         "con 1500 el corredor y el detalle de nodos se quedaban fuera por orden de llegada"
     )
 
