@@ -137,7 +137,9 @@ def estilo():
 def test_el_satelite_es_doble_y_el_de_cerca_solo_va_con_el_mapa_plano(estilo):
     # 28/11: teselas dobles de la PNOA hasta z18 (detalle de z19) y, de cerca y plano, z19 doble (la aérea de z20).
     assert estilo["satelite"] == teselas.ZOOM_MAXIMO_2X == 19 and estilo["inclinado"] == estilo["maxzoom"] == 18
-    assert all("/map-tiles/2x/{z}/{x}/{y}.png" in u for u in estilo["tiles"] + estilo["cerca"]["tiles"])
+    assert all("/map-tiles/2x/{z}/{x}/{y}.png" in u for u in estilo["tiles"])
+    # 30/11: la de cerca, por su protocolo: sólo la que se bajó (mapa/teselasDeCerca.ts), que es la doble de z19.
+    assert estilo["cerca"]["tiles"] == ["saga-cerca://cerca/{z}/{x}/{y}"]
     assert (estilo["cerca"]["minzoom"], estilo["cerca"]["maxzoom"]) == (19, 19) and estilo["cercaAhorro"] is False
     assert estilo["capaCerca"]["minzoom"] == 18.5 and estilo["capaCerca"]["layout"]["visibility"] == "none"
     # 29/11: debajo de todo, la misma PNOA a zoom bajo (la que se ve mientras llega la buena, ver estilo.ts).

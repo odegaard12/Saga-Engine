@@ -4,6 +4,8 @@ import { fetchConLimite } from '../offline/peticiones'
 import { sinCoberturaAhora } from '../offline/redEstado'
 import { pizarra } from './PlayerShell'
 import { usePresencia, useValorCongelado } from '../ui/movimiento'
+import { EnCarril } from '../ui/CarrilDeAvisos'
+import { PRIORIDAD_EN_CARRIL } from '../ui/logicaCarrilDeAvisos'
 
 /**
  * El tiempo en la zona de la misión (`/api/tiempo`, ver
@@ -404,12 +406,16 @@ export function TiempoDelJuego({ mobile }: { mobile: boolean }) {
     </div>
   ) : null
 
-  // Sin portal: dentro de la capa del jugador, para quedar SIEMPRE por debajo de
-  // la carga, la cámara, las hojas, los minijuegos y los menús (que van encima).
+  // Dentro de la capa del jugador, para quedar SIEMPRE por debajo de la carga, la cámara, las hojas, los minijuegos y
+  // los menús (que van encima). 30/11: el aviso, en el carril de avisos (el carril también está en esa capa).
   return (
     <>
       {chip}
-      {banner}
+      {banner ? (
+        <EnCarril id="tiempo" prioridad={PRIORIDAD_EN_CARRIL.tiempo}>
+          {banner}
+        </EnCarril>
+      ) : null}
     </>
   )
 }
@@ -546,13 +552,9 @@ const chipSeparado: CSSProperties = {
 
 function estiloAviso(mobile: boolean): CSSProperties {
   return {
-    position: 'fixed',
-    // Debajo del chip, que sigue a la vista con el aviso abierto.
-    top: 'calc(env(safe-area-inset-top) + 122px)',
-    left: mobile ? 20 : 12,
-    right: mobile ? 20 : 12,
-    zIndex: 1150, // por debajo de las hojas (4000+), la cámara y la carga
-    margin: '0 auto',
+    // 30/11: en el carril de avisos, bajo el chip (que sigue a la vista con el aviso abierto); sin posición propia.
+    alignSelf: 'stretch',
+    pointerEvents: 'auto',
     maxWidth: mobile ? 380 : 440,
     boxSizing: 'border-box',
     display: 'grid',

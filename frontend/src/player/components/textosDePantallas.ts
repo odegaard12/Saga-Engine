@@ -433,8 +433,8 @@ const es = {
   personajes: {
     faltan: 'Faltan personajes por descargar',
     bajando: (hecho: number, total: number) => `Descargando personajes ${hecho} de ${total}`,
-    sinRed: 'Sin cobertura: los compañeros se verán como retratos hasta que haya cobertura',
-    fallo: 'No se pudieron bajar todos los personajes',
+    sinRed: 'Sin cobertura: verás a los demás como retratos',
+    fallo: 'No se descargaron todos los personajes',
     descargar: 'Descargar',
     reintentar: 'Reintentar',
   },
@@ -893,8 +893,8 @@ const gl: TextosDePantallas = {
   personajes: {
     faltan: 'Faltan personaxes por descargar',
     bajando: (hecho: number, total: number) => `Descargando personaxes ${hecho} de ${total}`,
-    sinRed: 'Sen cobertura: verás os compañeiros como retratos ata que haxa cobertura',
-    fallo: 'Non se puideron baixar todos os personaxes',
+    sinRed: 'Sen cobertura: verás aos demais como retratos',
+    fallo: 'Non se descargaron todos os personaxes',
     descargar: 'Descargar',
     reintentar: 'Reintentar',
   },

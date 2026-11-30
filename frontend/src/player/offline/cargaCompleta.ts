@@ -145,6 +145,8 @@ interface Contexto {
   detenido(): boolean
   /** «Prepararse»: además, se refrescan los otros jugadores de este móvil. */
   refrescarOtros: boolean
+  /** 30/11: la parte «App» bajó una versión que no es la de esta página (ver `recargarEnLaVersionNueva`). */
+  versionNuevaBajada?: boolean
 }
 
 /* ------------------------------------------------------------------ *
@@ -215,6 +217,7 @@ function parteApp(ctx: Contexto): ParteDeCarga {
         cancelado: ctx.detenido,
         primeros: modelosPropios(ctx),
       })
+      if (informe.completo && informe.paginaVieja) ctx.versionNuevaBajada = true
 
       if (informe.completo && informe.avataresSinBajar.length > 0 && !ctx.detenido()) {
         // Los modelos de los personajes SÍ están en el servidor y no llegaron: sin ellos los compañeros se
@@ -596,6 +599,26 @@ export function conLimiteDeTiempo<T>(promesa: Promise<T>, ms: number): Promise<T
   })
 }
 
+/**
+ * 30/11: recarga la página para abrir la versión recién bajada, UNA vez por versión (si la nueva no llegara a abrirse,
+ * no se entra en bucle: se sigue con ésta). `false` si no recarga.
+ */
+const CLAVE_RECARGA_DE_VERSION = 'saga:recarga-a-la-version-nueva'
+export function recargarEnLaVersionNueva(
+  entorno: { almacen?: Storage; recargar?: () => void; huella?: string } = {}
+): boolean {
+  try {
+    const almacen = entorno.almacen ?? window.sessionStorage
+    const huella = entorno.huella ?? Array.from(document.scripts, (s) => s.src).join('|')
+    if (almacen.getItem(CLAVE_RECARGA_DE_VERSION) === huella) return false
+    almacen.setItem(CLAVE_RECARGA_DE_VERSION, huella)
+    ;(entorno.recargar ?? (() => window.location.reload()))()
+    return true
+  } catch {
+    return false
+  }
+}
+
 export async function cargarTodo(
   user: string,
   opciones: OpcionesDeCarga
@@ -626,6 +649,12 @@ async function cargarTodoInterno(
   const detenido = () => opciones.cancelado() || opciones.entrarIgualmente()
 
   opciones.alCambiar(null, textosDePantallasDe(getLocale()).ui.carga.conectando)
+  // 22/11 (cargas): el almacenamiento persistente sólo se pedía en «Prepararse»; quien entraba directo bajaba los
+  // ~70 MB en una caché que el navegador puede vaciar al ir justo de espacio (Safari, a los 7 días sin abrir). Se pide
+  // sin esperar la respuesta: Chrome decide solo y Firefox pregunta sin frenar la descarga.
+  // 30/11 (offline total): en CADA apertura, no sólo cuando hay algo que bajar. Chrome lo concede según el uso (y la
+  // app instalada): quien lo bajó todo el primer día y luego sólo abre se quedaba sin pedirlo nunca más.
+  void pedirAlmacenamientoPersistente()
 
   const guardado = await getStoredMissionPack(user).catch(() => null)
   // 13/11: con avances en la cola que el paquete no recogió (sin espacio al guardarlo), el paquete va a su nivel real.
@@ -797,10 +826,6 @@ async function cargarTodoInterno(
 
   /* ---- Hay algo que bajar: pantalla de carga, una barra por parte. ---- */
   opciones.alCambiar(estadoInicial, '')
-  // 22/11 (cargas): el almacenamiento persistente sólo se pedía en «Prepararse»; quien entraba directo bajaba los
-  // ~70 MB en una caché que el navegador puede vaciar al ir justo de espacio (Safari, a los 7 días sin abrir). Se pide
-  // aquí también, sin esperar la respuesta: Chrome decide solo y Firefox pregunta sin frenar la descarga.
-  void pedirAlmacenamientoPersistente()
 
   let final = await descargarPartes(partes, estadoInicial, {
     cancelado: detenido,
@@ -839,6 +864,13 @@ async function cargarTodoInterno(
       }
       await new Promise<void>((resolver) => setTimeout(resolver, 250))
     }
+  }
+
+  // 30/11 (offline total): con la versión nueva ya bajada y lo de esta página entero, se abre la nueva AQUÍ, en la
+  // pantalla de carga: ella comprueba y baja lo suyo (su plan de teselas). Antes decía «Todo listo» con el mapa de la
+  // versión vieja y la nueva, al abrirla sin red, no tenía su mapa: «lo tenía descargado y el mapa cargó mal».
+  if (!enPreparacion && contexto.versionNuevaBajada && !algunaFallo(final) && !detenido()) {
+    if (recargarEnLaVersionNueva()) return new Promise<ResultadoDeCarga>(() => undefined)
   }
 
   // «Prepararse» revisa además a los otros jugadores de este móvil aunque la

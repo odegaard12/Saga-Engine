@@ -240,24 +240,6 @@ async function customCacheFirst(cacheName, request, opciones) {
   return response
 }
 
-async function edificiosRedPrimero(request) {
-  const cache = await caches.open(TILE_CACHE_NAME)
-  try {
-    const response = await fetchWithTimeout(request, 4000)
-    if (esJsonValido(response)) {
-      await cache.put(request, response.clone()).catch(() => {})
-      return response
-    }
-  } catch (error) {
-    // Sin red: lo guardado.
-  }
-  const guardada = await cache.match(request, SIN_QUERY_OPCIONES)
-  if (guardada) return guardada
-  return new Response('{"type":"FeatureCollection","features":[]}', {
-    headers: { 'Content-Type': 'application/json' },
-  })
-}
-
 /**
  * 29/11 (poca cobertura: «el mapa aparecía sin cargar, después cargó, pero no cargaba bien»). Las teselas que NO están
  * guardadas salen a la red por una sola cola:
@@ -459,6 +441,19 @@ async function teselaPrimeroGuardada(request) {
   const doble = /^\/map-tiles\/2x\/(\d+)\/(\d+)\/(\d+)\.png$/.exec(url.pathname)
   const zoom = Number((/\/(\d+)\/\d+\/\d+\.png$/.exec(url.pathname) || [])[1] || 0)
   const sencilla = doble ? new Request(`${url.origin}/map-tiles/${doble[1]}/${doble[2]}/${doble[3]}.png`) : null
+  /**
+   * 30/11 (offline total: «lo tenía descargado y el mapa cargó mal»): lo de ANTES sirve hasta tener lo nuevo. Con un
+   * plan nuevo (las dobles del plan 11) la doble aún no está, pero la sencilla de la descarga anterior sí: sale YA de la
+   * caché, sin esperar a una red que no se sabe buena (sin medir, con una barra, la doble se esperaba hasta 20 s por
+   * tesela). Con la red medida buena se pide la doble; al medirse buena después, el mapa las vuelve a pedir (`rebajadas`).
+   */
+  if (sencilla && calidadDeLaRed(request) !== 'buena') {
+    const vieja = await cache.match(sencilla, SIN_QUERY_OPCIONES)
+    if (vieja) {
+      DE_MENOS.rebajadas = true
+      return vieja
+    }
+  }
   let pidioSencilla = false
   const elegir = async () => {
     const calidad = calidadDeLaRed(request)
@@ -506,6 +501,11 @@ async function versionadoPrimero(cacheName, request, esValida, vacio, prioridadE
   const cache = await caches.open(cacheName)
   const exacta = await cache.match(request, { ignoreMethod: true, ignoreVary: true })
   if (exacta) return exacta
+  // 30/11 (offline total): la de otra versión que ya está, ANTES que la red. La versión nueva la baja la pantalla de
+  // carga (la versión va en la firma del plan); mientras, con una barra, cada tesela de relieve esperaba 8 s a la red
+  // antes de caer a la que había y el monte salía plano a trozos.
+  const guardada = await buscarEn(cacheName, request)
+  if (guardada) return guardada
   try {
     // 13/11: con tope (8 s hasta la cabecera), como las teselas de imagen: una tesela de relieve que no estaba
     // guardada no se queda colgada ocupando un hueco de MapLibre.
@@ -515,14 +515,15 @@ async function versionadoPrimero(cacheName, request, esValida, vacio, prioridadE
       : await fetchWithTimeout(request, 8000)
     if (esValida(response)) {
       await cache.put(request, response.clone()).catch(() => {})
+      // Al índice sin query de esta caché (ver `buscarEn`), sin rehacerlo: rehacerlo por cada tesela nueva era 6.12.4.
+      const indice = _indices.get(cacheName)
+      if (indice) indice.mapa.set(claveSinQuery(request), request)
       return response
     }
     if (response.status === 404) return response
   } catch {
     // Sin red: abajo.
   }
-  const otraVersion = await buscarEn(cacheName, request)
-  if (otraVersion) return otraVersion
   if (vacio) return vacio()
   return new Response('', { status: 504 })
 }
@@ -655,9 +656,31 @@ async function paquetesQueFaltan(html) {
  */
 const ESPERA_DE_LA_PAGINA_MS = 800
 
+/**
+ * 30/11 (offline total): la copia de la página que ARRANCA con lo guardado. La de esta dirección exacta puede ser de
+ * otra versión (`/player/ANA?user=ANA`, guardada en otra apertura) mientras la pantalla de carga guardó la nueva como
+ * `/player/ANA`: sin red se abría la vieja, sus trozos ya podados y su mapa viejo. Se prefiere, por orden, la exacta,
+ * la de la misma ruta sin query y la portada, la primera con todos sus paquetes de arranque en la caché.
+ */
+async function copiaQueArranca(request) {
+  const url = new URL(typeof request === 'string' ? request : request.url, self.location.origin)
+  let primera
+  for (const candidata of [request, url.origin + url.pathname, DEFAULT_SHELL_URL]) {
+    const copia = await buscarRapido(candidata)
+    if (!copia) continue
+    if (!primera) primera = copia
+    try {
+      if ((await paquetesQueFaltan(await copia.clone().text())) === 0) return copia
+    } catch {
+      // Una copia ilegible: la siguiente.
+    }
+  }
+  return primera
+}
+
 async function navegarConCopiaALaVista(request, event) {
   const porLaRed = navigationNetworkFirst(request)
-  const copia = (await buscarRapido(request)) || (await buscarRapido(DEFAULT_SHELL_URL))
+  const copia = await copiaQueArranca(request)
   if (!copia) return porLaRed
   if (event) event.waitUntil(porLaRed.catch(() => undefined))
   let reloj
@@ -679,9 +702,7 @@ async function navigationNetworkFirst(request) {
     )
 
     if (esCaidaDelServidor(response)) {
-      const guardada =
-        (await buscarRapido(request)) ||
-        (await buscarRapido(DEFAULT_SHELL_URL))
+      const guardada = await copiaQueArranca(request)
       if (guardada) return guardada
       // 29/11: sin copia, la página de error de Cloudflare era una página muerta: ahora la de reintentar sola.
       return respuestaSinCopia(true, true)
@@ -696,7 +717,7 @@ async function navigationNetworkFirst(request) {
       const html = await leerCuerpoConTope(response.clone(), 8000)
       const faltan = await paquetesQueFaltan(html)
       if (faltan > 0) {
-        const guardada = await buscarRapido(request)
+        const guardada = await copiaQueArranca(request)
         if (guardada) return guardada
         return response
       }
@@ -705,11 +726,7 @@ async function navigationNetworkFirst(request) {
     if (response && response.ok) await quitarOtrasVariantes(request)
     return response
   } catch {
-    return (
-      (await buscarRapido(request)) ||
-      (await buscarRapido(DEFAULT_SHELL_URL)) ||
-      respuestaSinCopia(true)
-    )
+    return (await copiaQueArranca(request)) || respuestaSinCopia(true)
   }
 }
 
@@ -1119,6 +1136,13 @@ self.addEventListener('sync', (event) => {
 self.addEventListener('fetch', (event) => {
   const request = event.request
   if (request.method !== 'GET') return
+  /**
+   * 30/11 (offline total): lo que baja la pantalla de carga (`X-Saga-Carga`) va DIRECTO a la red, sea lo que sea. Las
+   * teselas sueltas de la descarga pasaban por la cola de abajo: con la red medida lenta o media, el service worker
+   * contestaba a la `/map-tiles/2x/…` con la SENCILLA (o, a z19, con un píxel vacío) y la pantalla de carga lo guardaba
+   * bajo la dirección doble para siempre: sin red, menos calidad o un hueco teniendo el mapa «completo».
+   */
+  if (request.headers.get('X-Saga-Carga') === '1') return
 
   const url = new URL(request.url)
 
@@ -1139,22 +1163,17 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // Los edificios del mapa 3D: red primero (el panel puede volver a preparar la
-  // zona) con poco tiempo de espera, y sin red lo guardado con el paquete. Si no
-  // hay nada, una colección vacía: el mapa sigue sin casas, sin errores.
+  // Los edificios del mapa 3D: primero lo guardado (5.53: con versión; 30/11: también sin ella, cuando el panel aún no
+  // preparó el mapa 3D: iban red primero y con una barra esperaban 4 s a cada apertura). Los baja y los renueva la
+  // pantalla de carga. Si no hay nada, una colección vacía: el mapa sigue sin casas, sin errores.
   if (url.pathname === '/api/edificios') {
-    // Con versión (5.53): primero lo guardado de esa versión, sin pedir red al jugar.
-    if (url.searchParams.has('v')) {
-      event.respondWith(
-        versionadoPrimero(TILE_CACHE_NAME, request, esJsonValido, () =>
-          new Response('{"type":"FeatureCollection","features":[]}', {
-            headers: { 'Content-Type': 'application/json' },
-          })
-        )
+    event.respondWith(
+      versionadoPrimero(TILE_CACHE_NAME, request, esJsonValido, () =>
+        new Response('{"type":"FeatureCollection","features":[]}', {
+          headers: { 'Content-Type': 'application/json' },
+        })
       )
-      return
-    }
-    event.respondWith(edificiosRedPrimero(request))
+    )
     return
   }
 
@@ -1246,9 +1265,8 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // 22/11: la pantalla de carga baja y guarda ella misma (con `X-Saga-Carga`): pasa directa a la red. Por aquí se
-  // buscaba en todas las cachés y se guardaba dos veces cada fichero (aquí y en la página).
-  if (isShellAsset(url) && request.headers.get('X-Saga-Carga') !== '1') {
+  // 22/11: lo que baja la pantalla de carga (con `X-Saga-Carga`) ya salió directo a la red al principio.
+  if (isShellAsset(url)) {
     event.respondWith(cacheFirst(request))
   }
 })

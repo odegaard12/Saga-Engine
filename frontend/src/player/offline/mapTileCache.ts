@@ -1,6 +1,6 @@
 import type { PlayerStage } from '../../types/player'
 import { esErrorDeCuota } from './almacenamiento'
-import { esperarAQueSePuedaBajar, fetchConLimite, fetchSinParon, noSePuedeBajarAhora } from './peticiones'
+import { CABECERA_DE_CARGA, esperarAQueSePuedaBajar, fetchConLimite, fetchSinParon, noSePuedeBajarAhora } from './peticiones'
 import {
   evaluarMapaPorResumen,
   firmaDePuntos,
@@ -39,7 +39,8 @@ const TILE_SUMMARY_KEY = 'saga:offline-map-tiles:v3'
  * El paquete completo ronda las 4300 teselas; 8000 deja margen para
  * rutas más largas sin volver a recortar en silencio.
  */
-const MAX_TILE_URLS = 12000 // 31/10: +z18 en todo el corredor (antes 8000)
+// 31/10: +z18 en todo el corredor (antes 8000). 30/11: 16000, con lo que pide el 3D desde el margen (plan 12).
+const MAX_TILE_URLS = 16000
 
 /**
  * Los niveles de contexto, de lejos a cerca: zoom, radio máximo en km y
@@ -62,9 +63,11 @@ const NIVELES: Array<[number, number, number, string]> = [
    */
   [8, 400, 25, 'nivel-region-z8'],
   [9, 260, 49, 'nivel-region-z9'],
-  [10, 180, 49, 'nivel-comarca-z10'],
-  [11, 110, 81, 'nivel-comarca-z11'],
-  [12, 60, 81, 'nivel-entorno-z12'],
+  // 30/11 (offline total): z10-z12 algo más anchos. Con el mapa inclinado y alejado (z11-z12) el horizonte pedía
+  // teselas de estos zooms más allá del cuadrado (tests/js/mapa_offline_total.cjs).
+  [10, 180, 121, 'nivel-comarca-z10'],
+  [11, 110, 169, 'nivel-comarca-z11'],
+  [12, 60, 169, 'nivel-entorno-z12'],
 ]
 
 /**
@@ -78,7 +81,8 @@ const NIVELES: Array<[number, number, number, string]> = [
  * de la ruta, y z12 no pasa de los 15 km. Con esto el monte del horizonte es el
  * mismo con y sin cobertura, por ~7 MB en vez de 41.
  */
-const RELIEVE_LEJANO_KM: Record<number, number> = { 11: 40, 12: 15 }
+// 30/11: 90 y 60 km (eran 40 y 15): el sombreado (hasta z14) del horizonte inclinado desde z11-z13 llegaba más lejos.
+const RELIEVE_LEJANO_KM: Record<number, number> = { 11: 90, 12: 60 }
 
 /**
  * La versión del mapa 3D que preparó el panel (`mapa3d_version` de /api/config).
@@ -180,10 +184,15 @@ export const MARGEN_A_PIE_KM = 0.5
  * 27/11: z19 sólo a 150 m del camino (~1000 teselas y ~20 MB en una ruta de 9 km), en segunda fila (`rangoDeTesela`).
  */
 export const CORREDORES: ReadonlyArray<readonly [number, number, number, number]> = [
-  [15, 5, 1600, 1500],
-  [16, 3, 1100, 2000],
-  [17, 1.5, 850, 2500],
-  [18, MARGEN_A_PIE_KM + 0.25, 400, 3000],
+  [15, 7, 1600, 1500],
+  [16, 4, 1100, 3000],
+  [17, 2, 850, 4000],
+  // 30/11 (offline total): z15 a 7 km (era 5), z16 a 4 (era 3), z17 a 2 (era 1,5) y z18 a MARGEN + 0,8 (era
+  // + 0,25). Inclinado y desde el margen, MapLibre pide z18 hasta ~400 m por delante y z17 hasta ~560 (con relieve
+  // baja el zoom de lo lejano), más una tesela de holgura: medido con su `coveringTiles` (mapa_offline_total.cjs).
+  [18, MARGEN_A_PIE_KM + 0.8, 400, 6000],
+  // z19 (el detalle de z20, sólo con el mapa plano y desde z18,5) se queda pegado al camino: fuera de lo bajado el
+  // mapa ni lo pide (mapa/teselasDeCerca.ts) y se ve la z18 doble de debajo, con red y sin ella.
   [19, 0.15, 150, 1500],
 ]
 
@@ -385,7 +394,9 @@ const FIRMA_DEL_PLAN = JSON.stringify({
   // 9 (31/10): z18 en todo el corredor, sin z19 (el mapa amplía z18) y corredores con más presupuesto.
   // 10 (27/11): z19 nítida pegada al camino.
   // 11 (28/11): teselas dobles (`/map-tiles/2x/`) y PNOA hasta z19.
-  plan: 11,
+  // 12 (30/11): todo lo que el mapa pide en la ruta y su margen, en 2D y 3D (tests/js/mapa_offline_total.cjs). Lo de
+  // antes no se tira: sólo se baja lo que falta.
+  plan: 12,
   corredores: CORREDORES,
   edificios: 1,
   // 7: relieve lejano (z11-z12) sólo a RELIEVE_LEJANO_KM de la ruta.
@@ -654,7 +665,9 @@ function addRouteCorridor(
     for (let dx = -radiusTiles; dx <= radiusTiles; dx += 1) {
       for (let dy = -radiusTiles; dy <= radiusTiles; dy += 1) {
         if (urls.size - before >= maxNewTiles) return
-        addTile(urls, zoom, center.x + dx, center.y + dy, priority)
+        // 30/11: un círculo alrededor de cada muestra, no un cuadrado: las esquinas del cuadrado (a √2 veces el ancho)
+        // no las pide el mapa desde la ruta ni su margen (tests/js/mapa_offline_total.cjs) y eran ~1 de cada 6 teselas.
+        if (dx * dx + dy * dy <= (radiusTiles + 1) * (radiusTiles + 1)) addTile(urls, zoom, center.x + dx, center.y + dy, priority)
       }
     }
   }
@@ -1027,7 +1040,9 @@ async function fetchAndCacheUrls(
           const pedir = url.startsWith('/dem-tiles/') ? `${url}${url.includes('?') ? '&' : '?'}f=webp` : url
           const { respuesta, cuerpo } = await fetchSinParon(
             pedir,
-            { method: 'GET', cache: 'reload', signal: corte.signal },
+            // 30/11: directa a la red (ver `X-Saga-Carga` en sw.js): por la cola del service worker, con la red lenta,
+            // llegaba la sencilla o un píxel vacío y se guardaba como la doble.
+            { method: 'GET', cache: 'reload', signal: corte.signal, headers: CABECERA_DE_CARGA },
             { esperaMs: ESPERA_AL_PRIMER_BYTE_MS / 2, maximoMs: ESPERA_AL_PRIMER_BYTE_MS * 2 }
           )
           if (respuesta.status === 404) {
@@ -1036,7 +1051,8 @@ async function fetchAndCacheUrls(
             resuelta = true
           } else if (
             // 22/11: el PNG en blanco de fuera de la zona no se guarda (igual que el service worker): sería para siempre.
-            respuesta.headers.get('X-Saga-Tesela') !== 'fuera-de-zona' &&
+            // 30/11: ni ninguna otra marcada (`aplazada`: el píxel vacío que da el service worker con poca red).
+            !respuesta.headers.get('X-Saga-Tesela') &&
             respuestaDeTeselaValida({
               ok: respuesta.ok,
               status: respuesta.status,
@@ -1431,7 +1447,7 @@ async function descargarRedDeCaminos(
 
     onProgress?.({ label: 'Red de caminos', done: 0, total: 0, detail: 'Red de caminos para la guía…' })
 
-    const respuesta = await fetchConLimite(URL_RED_DE_CAMINOS, { cache: 'reload' }, 30000)
+    const respuesta = await fetchConLimite(URL_RED_DE_CAMINOS, { cache: 'reload', headers: CABECERA_DE_CARGA }, 30000)
     // Sin red construida en el servidor: la guía va recta, y no es un fallo.
     if (respuesta.status === 404) return 'no_disponible'
     if (!respuesta.ok || !respuesta.body) return 'error'
@@ -1501,7 +1517,8 @@ async function descargarEdificios(
       detail: 'Casas del Catastro para el mapa 3D…',
     })
     const url = urlDeEdificios()
-    const respuesta = await fetchConLimite(url, { cache: 'reload' }, 30000)
+    // 30/11: directa a la red: por el service worker salía la copia guardada y «volver a bajarlos» no los cambiaba.
+    const respuesta = await fetchConLimite(url, { cache: 'reload', headers: CABECERA_DE_CARGA }, 30000)
     if (!respuesta.ok || !/json/i.test(respuesta.headers.get('content-type') || '')) {
       return edificiosGuardados()
     }
@@ -1589,15 +1606,10 @@ export function planificarTeselas(stages: PlayerStage[]): PlanDeTeselas {
 
     // Zona amplia de misión.
     addBBoxTilesWithBudget(urls, routePoints, 12, MISSION_AREA_RADIUS_KM, 200, 'mission-z12')
-    addBBoxTilesWithBudget(urls, routePoints, 13, 15, 400, 'mission-z13') // 31/10: 15 km (era 10): a z12 el móvil ve ~35 km de alto
-    addBBoxTilesWithBudget(
-      urls,
-      routePoints,
-      14,
-      Math.min(MISSION_AREA_RADIUS_KM, 25),
-      280,
-      'mission-z14'
-    )
+    // 31/10: 15 km (era 10): a z12 el móvil ve ~35 km de alto. 30/11: 25 km y 800: inclinado desde z12-z13, el horizonte.
+    addBBoxTilesWithBudget(urls, routePoints, 13, 25, 800, 'mission-z13')
+    // 30/11: 13 km y 450 (eran 10 y 280), por el horizonte inclinado desde z13-z14.
+    addBBoxTilesWithBudget(urls, routePoints, 14, 13, 450, 'mission-z14')
 
     // Zona de misión también a z15 y z16, con menos margen: es lo que el
     // mapa pide al desampliar hasta ver todos los nodos (ver FIRMA, plan 3).
@@ -1764,17 +1776,22 @@ export async function comprobarMapaGuardado(
     }
   }
 
-  // El resumen dice que está todo: se comprueba de verdad con una muestra.
+  /**
+   * El resumen dice que está todo: se comprueba de verdad.
+   * 30/11 (offline total): TODAS las teselas del plan, no una muestra de 24. El resumen vive en localStorage y las
+   * teselas en la caché: el navegador puede vaciar una sin la otra, una escritura pudo no llegar al disco, y con 24 de
+   * ~2500 un hueco pasaba por «al día» y salía en blanco sin red. Con la red se puede arreglar: se cuentan todas
+   * (consultas exactas en paralelo, ~1 s por cada 3000). Sin red no hay nada que bajar: basta la muestra para avisar.
+   */
+  let guardadasYa: Set<string> | null = null
   if (evaluacion.estado === 'ok' && 'caches' in window) {
     try {
       const cache = await caches.open(TILE_CACHE_NAME)
-      const muestra = muestraDeTeselas(plan.urls.filter((url) => !inexistentes.has(url)))
-      for (const url of muestra) {
-        if (!(await cache.match(url))) {
-          evaluacion = { estado: 'incompleto', motivo: 'incompleto' }
-          break
-        }
-      }
+      const delPlan = plan.urls.filter((url) => !inexistentes.has(url))
+      const mirar = opciones.sinRed ? muestraDeTeselas(delPlan) : delPlan
+      guardadasYa = await urlsYaGuardadas(cache, mirar)
+      if (mirar.some((url) => !guardadasYa?.has(url))) evaluacion = { estado: 'incompleto', motivo: 'incompleto' }
+      if (opciones.sinRed) guardadasYa = null
     } catch {
       evaluacion = { estado: 'incompleto', motivo: 'incompleto' }
     }
@@ -1799,7 +1816,7 @@ export async function comprobarMapaGuardado(
   if ('caches' in window) {
     try {
       const cache = await caches.open(TILE_CACHE_NAME)
-      const guardadas = await urlsYaGuardadas(cache, plan.urls)
+      const guardadas = guardadasYa ?? (await urlsYaGuardadas(cache, plan.urls))
       faltan = plan.urls.filter((url) => !guardadas.has(url) && !inexistentes.has(url)).length
     } catch {
       faltan = plan.urls.length

@@ -51,7 +51,7 @@ export function notarRedOk(): void {
 /**
  * Lo que contestó el servidor, por su código. 502-504 y los 52x son la pasarela (Cloudflare) diciendo que no llega a
  * el servidor: para el jugador eso es «sin cobertura», no «hay red». 5/11: con los servidores caídos la app decía
- * «Sincronizando…» para siempre en vez de «Sin cobertura · todo se guarda en tu móvil».
+ * «Sincronizando…» para siempre en vez de «Sin cobertura · todo se guarda».
  */
 export function notarRespuesta(estado: number): void {
   if (estado >= 502 && estado <= 599) {

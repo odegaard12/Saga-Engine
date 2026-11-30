@@ -19,6 +19,19 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.22
+
+**El mapa descargado se ve igual sin red y los avisos ya no se pisan**
+
+- **Offline de verdad:** lo descargado sale siempre de la caché primero, también tras un despliegue (lo viejo sirve hasta tener lo nuevo); con red mala o 52x ya no se espera a la red.
+- **La descarga cubre todo lo que se ve:** horizonte del 3D, z18 con el mapa inclinado desde el margen y z19 de cerca donde se descargó (plan 12, corredores en círculo).
+- **Tras bajar una versión nueva,** la pantalla de carga abre la nueva una vez para comprobar y bajar su propio mapa; la comprobación mira todas las teselas y se pide almacenamiento persistente en cada apertura.
+- **Arreglado:** con red lenta, la descarga podía guardar teselas sencillas bajo la dirección doble.
+- **Descarga más ligera sin perder nitidez:** teselas dobles en JPEG progresivo (los mismos píxeles, −4 %).
+- **Avisos del mapa en un solo carril** bajo la barra de misión: no se pisan, no tapan la brújula, se juntan los que dicen lo mismo y tienen la misma piel.
+
+---
+
 ## 6.12.21
 
 **Entrar y ver el mapa con poca cobertura, nodos 2D nuevos y cuarta pasada de los juegos**

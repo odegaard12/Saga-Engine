@@ -7,13 +7,15 @@ import { estadoDeCobertura, TEXTOS_DE_COBERTURA, type EstadoDeCobertura } from '
 import { EVENTO_AJUSTE_DEL_PANEL } from '../offline/cambiosDelPanel'
 import { pizarra } from './PlayerShell'
 import { usePresencia, useValorCongelado } from '../ui/movimiento'
+import { EnCarril } from '../ui/CarrilDeAvisos'
+import { GRUPO_SIN_RED, PRIORIDAD_EN_CARRIL } from '../ui/logicaCarrilDeAvisos'
 
 /**
- * Un chip bajo el del tiempo que sólo aparece cuando hace falta: sin cobertura, o con avances de nodo esperando en el móvil.
+ * Un chip en el carril de avisos (30/11, ver ui/logicaCarrilDeAvisos.ts) que sólo aparece cuando hace falta: sin cobertura, o con avances de nodo esperando en el móvil.
  * Lee el estado de red y la cola que ya existen; no hace ninguna petición. Se refresca cada 6 s mientras la página
  * está a la vista y al cambiar online/offline.
  */
-export function ChipDeCobertura({ user, mobile }: { user: string; mobile: boolean }) {
+export function ChipDeCobertura({ user }: { user: string }) {
   const { locale } = useI18n()
   const tx = TEXTOS_DE_COBERTURA[locale]
   const [estado, setEstado] = useState<EstadoDeCobertura | null>(null)
@@ -78,21 +80,24 @@ export function ChipDeCobertura({ user, mobile }: { user: string; mobile: boolea
               ? tx.ajustePanel
               : tx.sincronizando(visto.n)
   const punto = visto.tipo === 'sincronizando' || visto.tipo === 'ajuste_panel' ? 'rgb(var(--theme-info))' : AMBAR
+  // Sin red lo dicen también la caja de lo guardado y el aviso de personajes: del grupo sólo sale uno.
+  const sinRed = visto.tipo === 'sin_red' || visto.tipo === 'esperando'
   return (
-    <div
-      className="saga-aviso"
-      data-estado={presencia.estado}
-      data-animando={presencia.animando ? 'true' : 'false'}
-      onTransitionEnd={presencia.alTerminar}
-      role="status"
-      aria-live="polite"
-      data-cobertura={visto.tipo}
-      title={texto}
-      style={chip(mobile)}
-    >
-      <i style={{ ...puntoBase, background: punto }} aria-hidden="true" />
-      {texto}
-    </div>
+    <EnCarril id="cobertura" prioridad={PRIORIDAD_EN_CARRIL.cobertura} grupo={sinRed ? GRUPO_SIN_RED : undefined}>
+      <div
+        className="saga-aviso"
+        data-estado={presencia.estado}
+        data-animando={presencia.animando ? 'true' : 'false'}
+        onTransitionEnd={presencia.alTerminar}
+        role="status"
+        aria-live="polite"
+        data-cobertura={visto.tipo}
+        style={chip}
+      >
+        <i style={{ ...puntoBase, background: punto }} aria-hidden="true" />
+        {texto}
+      </div>
+    </EnCarril>
   )
 }
 
@@ -100,31 +105,24 @@ const AJUSTE_DEL_PANEL: EstadoDeCobertura = { tipo: 'ajuste_panel', n: 0 }
 const AMBAR ='#fbbf24' // no-tema: ámbar = aviso (D1: verde sólo «hecho», rojo sólo error)
 const puntoBase: CSSProperties = { width: 8, height: 8, borderRadius: 999, flex: 'none' }
 
-function chip(mobile: boolean): CSSProperties {
-  return {
-    position: 'fixed',
-    right: mobile ? 20 : 16,
-    // Debajo del chip del tiempo (78 + 30 + 6), y del reloj de la pegatina si se ve.
-    top: 'calc(max(env(safe-area-inset-top) + 114px, var(--saga-reloj-qr-bajo, 0px) + 44px))',
-    zIndex: 600,
-    boxSizing: 'border-box',
-    maxWidth: 'calc(100% - 40px)',
-    minHeight: 26,
-    display: 'flex',
-    alignItems: 'center',
-    gap: 7,
-    padding: '5px 11px',
-    borderRadius: 'var(--saga-radio-pildora)',
-    fontSize: 'var(--saga-texto-xs)',
-    fontWeight: 700,
-    lineHeight: 1.2,
-    color: '#f8fafc',
-    background: pizarra.background,
-    border: pizarra.border,
-    boxShadow: 'var(--saga-sombra-1)',
-    pointerEvents: 'none',
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-  }
+// En el carril: ni posición ni capa propias. Si no cabe en una línea, parte en dos (antes se cortaba con «…»).
+const chip: CSSProperties = {
+  boxSizing: 'border-box',
+  maxWidth: '100%',
+  minHeight: 26,
+  display: 'flex',
+  alignItems: 'center',
+  gap: 7,
+  padding: '5px 11px',
+  borderRadius: 'var(--saga-radio-pildora)',
+  fontSize: 'var(--saga-texto-xs)',
+  fontWeight: 700,
+  lineHeight: 1.2,
+  color: '#f8fafc',
+  background: pizarra.background,
+  border: pizarra.border,
+  boxShadow: 'var(--saga-sombra-1)',
+  backdropFilter: pizarra.backdropFilter,
+  WebkitBackdropFilter: pizarra.WebkitBackdropFilter,
+  pointerEvents: 'none',
 }

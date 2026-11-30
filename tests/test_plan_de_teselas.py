@@ -60,7 +60,8 @@ def test_el_plan_cubre_la_ruta_y_no_es_enorme():
     plan = plan_teselas.plan_de_satelite(RUTAS["con_trazado"])
     zooms = {z for z, _, _ in plan}
     assert zooms == set(range(3, 20)), "del continente al detalle (27/11: z19, la compuesta, pegada al camino)"
-    assert 800 < len(plan) < 6000
+    # 30/11 (plan 12): con todo lo que pide el 3D desde el margen (tests/test_offline_total.py), unas 8000 en esta ruta.
+    assert 800 < len(plan) < 10000
 
 
 # ---------------------------------------------------------------------------

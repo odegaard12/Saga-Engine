@@ -70,9 +70,11 @@ def test_el_movil_baja_otra_vez_solo_el_relieve_y_quita_el_viejo(r):  # noqa: F8
 
 def test_el_relieve_lejano_solo_alrededor_de_la_ruta(r):  # noqa: F811
     p = r["mapa3d"]["plan"]
-    assert p["sat11"] == 81 and p["sat12"] == 81, "comarca y entorno: 9x9 teselas (eran 17x17)"
-    assert 0 < p["dem11"] <= 64 and 0 < p["dem12"] <= 49, p
-    assert p["dem11"] + p["dem12"] < 120, "el relieve lejano era 578 teselas (41 MB)"
+    # 30/11 (plan 12): 13x13 (eran 9x9): el horizonte inclinado desde z11-z12 (tests/test_offline_total.py).
+    assert p["sat11"] == 169 and p["sat12"] == 169, "comarca y entorno: 13x13 teselas (eran 17x17, luego 9x9)"
+    # 30/11 (plan 12): el sombreado del horizonte inclinado desde z11-z13 llega a 90 y 60 km (tests/test_offline_total.py).
+    assert 0 < p["dem11"] <= 169 and 0 < p["dem12"] <= 169, p
+    assert p["dem11"] + p["dem12"] < 400, "el relieve lejano era 578 teselas (41 MB)"
     assert p["dem11DentroDeLaCaja"]
     assert p["dem14"] > 100, "la zona de la misión sigue con su relieve"
 
@@ -80,7 +82,9 @@ def test_el_relieve_lejano_solo_alrededor_de_la_ruta(r):  # noqa: F811
 def test_el_service_worker_respeta_la_version_y_sin_red_tira_de_la_vieja(r):  # noqa: F811
     v = r["serviceWorker"]["versionado"]
     assert v["mismaVersionSinRed"], "la misma versión sale de la caché, sin pedir red"
-    assert v["versionNuevaALaRed"] and v["nuevaDevuelve"] == 200
+    # 30/11 (offline total): con otra versión guardada sale ésa YA, sin esperar a la red (la nueva la baja la pantalla
+    # de carga: la versión va en la firma del plan). Antes cada tesela esperaba a la red, y con una barra, 8 s.
+    assert v["versionNuevaSinEsperarALaRed"] and v["nuevaDevuelve"] == 200
     assert v["sinRedOtraVersion"] == 200, "sin red, el relieve de otra versión antes que un monte plano"
     assert v["edificiosSinRed"] == 200
     assert v["edificiosGuardadosSinPedir"], "los edificios guardados no piden red mientras se juega"

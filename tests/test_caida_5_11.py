@@ -40,7 +40,11 @@ def test_la_navegacion_no_acepta_un_5xx_de_cloudflare_como_buena():
     nav = sw[sw.index("async function navigationNetworkFirst("):]
     nav = nav[: nav.index("\n}\n")]
     assert "if (esCaidaDelServidor(response))" in nav
-    assert "buscarRapido(DEFAULT_SHELL_URL)" in nav  # 20/11: búsqueda rápida (sin ignoreSearch sobre todas las cachés)
+    # 20/11: búsqueda rápida (sin ignoreSearch sobre todas las cachés). 30/11: la copia que arranca (ver copiaQueArranca),
+    # que sigue mirando la portada con buscarRapido.
+    assert "copiaQueArranca(request)" in nav
+    copia = sw[sw.index("async function copiaQueArranca("):]
+    assert "[request, url.origin + url.pathname, DEFAULT_SHELL_URL]" in copia and "buscarRapido(candidata)" in copia
     assert "return response.status >= 500 && response.status <= 599" in sw.replace("Boolean(response) && ", "")
 
 

@@ -164,7 +164,8 @@ def test_un_nodo_movido_rehace_el_mapa_pero_solo_pide_las_teselas_nuevas(r):
     # 5.53.1: lotes de 30 (antes 120) para que el porcentaje avance: hay unas 4 veces más.
     # 31/10: con z18 en todo el corredor, mover un nodo rehace su tramo a z18 (antes sólo 50 teselas junto al nodo).
     # 27/11: y su tramo a z19 pegado al camino (la z19 nítida): ~200 lotes.
-    assert 0 < v["lotes"] < 260
+    # 30/11 (plan 12): el tramo, con lo que pide el 3D desde el margen: unos 270.
+    assert 0 < v["lotes"] < 330
     assert v["pedidasAhora"] > r["cargaEntera"]["totalDeTeselas"]
     assert v["completo"] is True
     # Y la red de caminos se vuelve a bajar: la ruta es otra.

@@ -1,4 +1,12 @@
 /**
+ * 22/11 (cargas): las descargas de la pantalla de carga llevan esta cabecera y el service worker las deja pasar sin
+ * tocarlas (ver `X-Saga-Carga` en public/sw.js). Pasaban por su «caché primero»: recorría las cachés buscándolas, las
+ * guardaba él y después las guardaba otra vez esta página (cada modelo de avatar escrito dos veces en el disco).
+ * 30/11: también las teselas sueltas, la red de caminos y las casas del mapa (ver mapTileCache.ts).
+ */
+export const CABECERA_DE_CARGA: Readonly<Record<string, string>> = { 'X-Saga-Carga': '1' }
+
+/**
  * Una petición con límite de tiempo.
  *
  * Con la cobertura del monte una conexión no falla: se queda colgada. Sin límite,

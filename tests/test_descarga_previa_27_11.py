@@ -97,7 +97,7 @@ def test_el_mapa_guardado_sobrevive_a_un_despliegue():
     instalar = SW[SW.index("self.addEventListener('install'"):SW.index("async function mudarCachesViejas")]
     assert "TILE_CACHE_NAME" not in instalar, "la instalación de un worker nuevo no toca el mapa"
     # Y sin caducidad: las teselas son «primero lo guardado» (ni fecha ni max-age que las descarte a los días).
-    cache_first = SW[SW.index("async function customCacheFirst"):SW.index("async function edificiosRedPrimero")]
+    cache_first = SW[SW.index("async function customCacheFirst"):SW.index("const ENLACE = ")]
     assert not re.search(r"Date\.now|max-age|maxAge|expir", cache_first)
 
 

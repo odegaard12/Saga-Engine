@@ -140,7 +140,8 @@ def test_la_pantalla_de_carga_pide_la_app_sin_pasar_por_el_service_worker():
     assert r["vistos"] and all(v["carga"] == "1" for v in r["vistos"]), r["vistos"]
     assert {v["ruta"]: v["cache"] for v in r["vistos"]}["/assets/index-aaaaaaaa.js"] == "default"
     sw = (RAIZ / "frontend/public/sw.js").read_text(encoding="utf-8")
-    assert "request.headers.get('X-Saga-Carga') !== '1'" in sw
+    # 30/11: TODO lo que baja la pantalla de carga sale directo a la red (también las teselas sueltas).
+    assert "if (request.headers.get('X-Saga-Carga') === '1') return" in sw
     # Con la pantalla apagada o sin red no se gastan los reintentos: se espera a que vuelva.
     assert r["sePuede"] == {
         "visible": False, "oculta": True, "esperaConOculta": True, "sinRed": True,
@@ -154,8 +155,9 @@ def test_la_pantalla_de_carga_pide_la_app_sin_pasar_por_el_service_worker():
 
 
 def test_al_entrar_con_descarga_se_pide_el_almacenamiento_persistente():
+    # 30/11: en cada apertura (con red o sin ella), antes de comprobar nada; no sólo cuando hay algo que bajar.
     fuente = (RAIZ / "frontend/src/player/offline/cargaCompleta.ts").read_text(encoding="utf-8")
-    i_pantalla = fuente.index("opciones.alCambiar(estadoInicial, '')")
-    i_persistir = fuente.index("void pedirAlmacenamientoPersistente()")
-    i_descarga = fuente.index("let final = await descargarPartes(")
-    assert i_pantalla < i_persistir < i_descarga
+    interno = fuente[fuente.index("async function cargarTodoInterno("):]
+    i_persistir = interno.index("void pedirAlmacenamientoPersistente()")
+    assert i_persistir < interno.index("const guardado = await getStoredMissionPack(user)")
+    assert interno.count("void pedirAlmacenamientoPersistente()") == 1
