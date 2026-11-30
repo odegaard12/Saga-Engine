@@ -34,7 +34,7 @@ import CampoNumero from '../CampoNumero'
 
 type Seccion = 'catalogo' | 'reglas' | 'estrellas' | 'jugadores' | 'eventos'
 
-const TIPOS_PIEZA = ['mx', 'ropa', 'hair', 'calzado', 'item', 'gesto']
+const TIPOS_PIEZA = ['mx', 'ropa', 'estilo', 'hair', 'calzado', 'item', 'gesto']
 
 /**
  * Panel «Desbloqueables»: el vestuario que se gana jugando.

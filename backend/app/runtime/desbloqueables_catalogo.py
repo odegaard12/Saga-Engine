@@ -5,7 +5,10 @@ Cada pieza de la tienda tiene una CLAVE estable:
     mx:Ch01 … mx:Ch37      personaje 3D (los 10 son SIEMPRE libres: decisión del usuario)
     ropa:N                 color de ropa N (vale para camiseta y pantalón: misma paleta)
     hair:N                 color de pelo N
-    calzado:N              color de calzado N (1..8; el 0, «como viene», es siempre libre y no tiene clave)
+    calzado:N              color de calzado N (1..8; el 0, «como viene», es siempre libre y no tiene clave); vale
+                           también para la suela (calzado en dos tonos, como `ropa:N` vale para camiseta y pantalón)
+    estilo:N               estilo de camiseta N (1..17: rayas, cuadros, chubasquero, franja, degradado, ola, monte,
+                           vikinga, equipo; el 0, lisa, no tiene clave)
     item:<id>              complemento (boina, casco, gaita…)
     gesto:<clip>           gesto del menú (ge__clapping…)
 
@@ -62,6 +65,14 @@ NOMBRES_ROPA = (
     "Azul Galicia", "Blanco lino", "Verde pino", "Rojo teja", "Mostaza", "Granate",
     "Gris pizarra", "Marrón tierra", "Arena", "Amarillo chubasquero", "Azul marino",
     "Negro", "Naranja", "Rosa palo", "Tartán verde", "Tartán rojo", "Tartán Galicia",
+    # 30/11: más colores para combinar con los estilos (sólo se añaden al final: el índice es lo que se guarda).
+    "Azul cielo", "Turquesa", "Lavanda", "Verde menta",
+)
+#: Estilos de camiseta (ESTILOS_DE_ROPA de catalogo.ts, mismo orden; el 0, «Lisa», no es una pieza).
+NOMBRES_ESTILO = (
+    "Lisa", "Marinera", "Rayas blancas", "Rayas negras", "Rayas rojas", "Rayas amarillas", "Rayas azules",
+    "Vichy", "Leñador", "Cuadros verdes", "Cuadros marino", "Chubasquero",
+    "Franja", "Degradado", "Ola da ría", "Monte", "Vikinga", "Equipo 7",
 )
 NOMBRES_PELO = ("Negro", "Castaño oscuro", "Castaño", "Rubio", "Pelirrojo", "Canoso", "Blanco", "Azul fantasía")
 NOMBRES_CALZADO = (
@@ -119,6 +130,11 @@ def claves_calzado() -> list[str]:
     return [f"calzado:{i}" for i in range(1, _pj.MIXAMO_COLORES_CALZADO)]
 
 
+def claves_estilo() -> list[str]:
+    """`estilo:1` … `estilo:17`: el 0 (lisa) es la camiseta de siempre, no se bloquea."""
+    return [f"estilo:{i}" for i in range(1, _pj.MIXAMO_ESTILOS)]
+
+
 def clave_mx(mx: str) -> str:
     return f"mx:{mx}"
 
@@ -130,6 +146,7 @@ def todas_las_claves() -> list[str]:
         + [f"ropa:{i}" for i in range(_pj.MIXAMO_COLORES_ROPA)]
         + [f"hair:{i}" for i in range(_pj.MIXAMO_COLORES_PELO)]
         + claves_calzado()
+        + claves_estilo()
         + [f"item:{item}" for hueco in _pj.MIXAMO_COMPLEMENTOS.values() for item in hueco]
         + [f"gesto:{g}" for g in GESTOS]
     )
@@ -153,14 +170,34 @@ BLOQUEADAS_POR_DEFECTO = tuple(c for c in todas_las_claves() if c not in KIT_LIB
 #: Precio en estrellas de cada pieza si el organizador no le pone otro (21/10/2026; rebajado el 02/11: una partida de 13
 #: nodos da 13 estrellas y un conjunto caro, como «Peregrino» o «Vikingo», cuesta 12). Sólo es el valor por defecto: un
 #: precio guardado por el organizador manda siempre (ver normalizar_estrellas).
-PRECIO_POR_TIPO = {"ropa": 2, "hair": 2, "calzado": 2, "gesto": 2, "item": 4}
-#: Lo vistoso (lo vikingo y la gaita) cuesta más.
-PRECIO_ESPECIAL = {"item:casco": 6, "item:hacha": 6, "item:maza": 5, "item:gaita": 6, "item:monteira": 5}
+PRECIO_POR_TIPO = {"ropa": 2, "hair": 2, "calzado": 2, "gesto": 2, "item": 4, "estilo": 3}
+#: Lo vistoso (lo vikingo y la gaita) cuesta más. 30/11: los cuadros más trabajados y la capa de lluvia, un poco más.
+PRECIO_ESPECIAL = {"item:casco": 6, "item:hacha": 6, "item:maza": 5, "item:gaita": 6, "item:monteira": 5,
+                   "estilo:8": 4, "estilo:11": 4, "estilo:13": 4, "estilo:14": 4, "estilo:15": 5, "estilo:16": 6,
+                   "estilo:17": 4}
 
 
 #: Lo que la tienda tiene oculto mientras se arregla (EN_REVISION de catalogo.ts, 19-20/10/2026): sigue siendo válido
 #: en un aspecto guardado, pero no se vende (nadie gastaría estrellas en algo que no se ve ni se pinta).
 EN_REVISION = frozenset({"item:gorra", "item:gorro_lana", "item:gafas_sol", "item:gafas_monte", "item:buff", "item:capa_agua", "item:cantimplora", "item:panuelo_cuello", "item:farol", "item:vieira"})
+
+
+#: Conjuntos que se compran juntos con descuento (30/11): sus piezas. Espejo de los `pack` de CONJUNTOS en catalogo.ts
+#: (lo compara `test_los_packs_son_los_del_movil`): ropa, estilo, calzado (y suela) y complementos, sin personaje ni pelo.
+PACKS: dict[str, tuple[str, ...]] = {
+    "montana": ("ropa:2", "ropa:6", "estilo:15", "calzado:3", "calzado:1", "item:mochila_dia", "item:baston", "item:rinonera"),
+    "lluvia": ("ropa:9", "ropa:10", "estilo:11", "calzado:1", "item:sueste", "item:mochila_dia"),
+    "noche": ("ropa:11", "estilo:12", "calzado:1", "calzado:2", "item:mochila_dia", "item:linterna"),
+    "vikingo": ("ropa:10", "ropa:7", "estilo:16", "calzado:3", "item:mochila_vikinga", "item:hacha"),
+    "mar": ("ropa:10", "ropa:1", "estilo:1", "calzado:2", "item:sueste", "item:faixa"),
+    "peregrino": ("ropa:8", "ropa:7", "calzado:3", "item:mochilaP", "item:bordon", "item:sombrero"),
+}
+
+
+def precio_de_pack(precios) -> int:
+    """Lo que cuestan las piezas que faltan, un 25 % menos (redondeado a favor del jugador). Igual que `precioDePack`."""
+    suma = sum(int(p) for p in precios)
+    return suma - suma // 4
 
 
 def precio_por_defecto(clave: str) -> int:
@@ -182,6 +219,8 @@ def nombre_de(clave: str) -> str:
             return f"Pelo {NOMBRES_PELO[int(valor)].lower()}"
         if tipo == "calzado":
             return f"Calzado {NOMBRES_CALZADO[int(valor)].lower()}"
+        if tipo == "estilo":
+            return f"Camiseta {NOMBRES_ESTILO[int(valor)].lower()}"
         if tipo == "item":
             return NOMBRES_ITEMS.get(valor, valor)
         if tipo == "gesto":
@@ -228,8 +267,11 @@ def claves_de_avatar(avatar: Any) -> set[str]:
             usadas.add(f"ropa:{partes[parte]}")
     if isinstance(partes.get("hair"), int):
         usadas.add(f"hair:{partes['hair']}")
-    if isinstance(partes.get("shoes"), int) and partes["shoes"] > 0:
-        usadas.add(f"calzado:{partes['shoes']}")
+    for parte in ("shoes", "sole"):
+        if isinstance(partes.get(parte), int) and partes[parte] > 0:
+            usadas.add(f"calzado:{partes[parte]}")
+    if isinstance(partes.get("est"), int) and partes["est"] > 0:
+        usadas.add(f"estilo:{partes['est']}")
     for hueco in _pj.MIXAMO_COMPLEMENTOS:
         if partes.get(hueco):
             usadas.add(f"item:{partes[hueco]}")
@@ -237,7 +279,7 @@ def claves_de_avatar(avatar: Any) -> set[str]:
 
 
 #: Sustituto «equivalente» de cada color especial (el más parecido de los libres).
-_ROPA_EQUIVALENTE = {9: 4, 12: 3, 14: 2, 15: 3, 16: 0}
+_ROPA_EQUIVALENTE = {9: 4, 12: 3, 14: 2, 15: 3, 16: 0, 17: 0, 18: 0, 19: 13, 20: 2}
 _PELO_EQUIVALENTE = {7: 0}
 
 
@@ -270,8 +312,11 @@ def sustitutos(avatar: Any, prohibidas: Iterable[str]) -> list[dict]:
     if f"hair:{base['hair']}" in prohibidas:
         equivalente = _PELO_EQUIVALENTE.get(base["hair"])
         base["hair"] = equivalente if equivalente in pelo_libre else pelo_libre[0]
-    if base.get("shoes") and f"calzado:{base['shoes']}" in prohibidas:
-        base["shoes"] = 0  # el calzado «como viene» es siempre libre
+    for parte in ("shoes", "sole"):
+        if base.get(parte) and f"calzado:{base[parte]}" in prohibidas:
+            base.pop(parte)  # el calzado «como viene» es siempre libre
+    if base.get("est") and f"estilo:{base['est']}" in prohibidas:
+        base.pop("est")  # la camiseta lisa es siempre libre
     for hueco, items in _pj.MIXAMO_COMPLEMENTOS.items():
         if base.get(hueco) and f"item:{base[hueco]}" in prohibidas:
             libres = [i for i in items if f"item:{i}" not in prohibidas]

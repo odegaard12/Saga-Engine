@@ -10,6 +10,7 @@ import {
   useEstadoEnVivo,
 } from './lib/estadoEnVivo'
 import { escapeHtml } from './lib/htmlEscape'
+import { esJuegoDeGrupo, getRegistryGame } from '../shared/gameRegistry'
 import { usePocosDatos } from './lib/pocosDatos'
 import { getPhysicalNodeMapLabel, getPhysicalNodeVisual } from './lib/physicalNodeVisuals'
 
@@ -251,6 +252,8 @@ function getFamilyLabel(stage: AdminReactOverviewStage) {
   if (config.is_map_collectible || record.is_map_collectible) return 'Coleccionable'
   if (record.physical_node_kind === 'collectible' || record.physical_item_kind === 'collectible')
     return 'Coleccionable'
+  // 30/11: los juegos de grupo dicen su nombre (y llevan la marca de multijugador en el pin).
+  if (esJuegoDeGrupo(gameId)) return `${getRegistryGame(gameId)?.title || 'Juego'} · de grupo`
   if (gameId === 'simple_checkpoint') return 'Llegada'
   if (gameId === 'logic_circuit') return 'Matriz de circuitos'
   if (gameId === 'sequence_code') return 'Eco rítmico'
@@ -292,6 +295,8 @@ function buildPinHtml(
   const physicalTitle = physicalVisual ? escapeHtml(physicalVisual.label) : ''
   const physicalIcon = physicalVisual ? escapeHtml(physicalVisual.icon) : ''
   const physicalTone = physicalVisual ? escapeHtml(physicalVisual.tone) : ''
+  const record = stage as unknown as { config?: { game_id?: unknown } }
+  const deGrupo = esJuegoDeGrupo(record.config?.game_id)
 
   return `
     <div class="admin-node-pin-shell${selected ? ' admin-node-pin-shell--selected' : ''}">
@@ -301,6 +306,7 @@ function buildPinHtml(
         title="${title} · ${physicalTitle || family}"
       >
         ${physicalVisual ? `<span class="admin-node-pin__physical admin-node-pin__physical--${physicalTone}" title="${physicalTitle}">${physicalIcon}</span>` : ''}
+        ${deGrupo ? '<span class="admin-node-pin__physical admin-node-pin__grupo" title="Juego de grupo">👥</span>' : ''}
         <span class="admin-node-pin__index">${label}</span>
         <span class="admin-node-pin__grip">⋮⋮</span>
       </div>
@@ -2148,6 +2154,11 @@ const mapCss = `
   font-size: 13px;
   line-height: 1;
   z-index: 2;
+}
+
+.admin-node-pin__grupo {
+  right: auto;
+  left: -11px;
 }
 
 .admin-node-pin__physical--collectible {

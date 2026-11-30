@@ -1,6 +1,7 @@
 import type { PlayerStage } from '../../types/player'
 import { teselasQueFaltan } from './mapTileCache'
 import { getStoredMissionPack } from './missionPack'
+import { programarParte } from './parteDePreparacion'
 import { asegurarPaquetesDelJugador, verificarPaquetesDelJugador } from './pwaShell'
 
 /**
@@ -61,6 +62,7 @@ export async function comprobarTodoDescargado(user: string): Promise<Comprobacio
       ? navigator.storage.estimate().catch(() => null)
       : Promise.resolve(null),
   ])
+  programarParte(user) // 30/11: lo comprobado puede haber cambiado (ver parteDePreparacion.ts)
   return {
     paquetesQueFaltan: paquetes.length,
     teselasQueFaltan: teselas.faltan,

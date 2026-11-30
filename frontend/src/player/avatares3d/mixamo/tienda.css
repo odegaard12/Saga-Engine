@@ -1749,3 +1749,289 @@ html.saga-ahorro .saga-tienda-cambia { animation: none; }
 .saga-tienda-escenario[data-visto] > canvas {
   opacity: 1;
 }
+
+/* ===== 30/11/2026: tienda nueva (estilos de camiseta, calzado en dos tonos, procedencia de los complementos, estrellas
+   sin red y camino de premios). Misma pizarra y mismas cartas que el resto de la Vitrina. ============================ */
+.saga-tienda-vitrina {
+  --tn-1: rgb(58, 66, 80);
+  --tn-2: #ffffff;
+  --tn-3: #fde047;
+  --tn-4: rgba(255, 255, 255, 0.18);
+  --tn-5: #facc15;
+  --tn-6: #e879f9;
+  --tn-7: rgba(255, 255, 255, 0.7);
+  --tn-8: rgba(255, 255, 255, 0.72);
+  --tn-9: rgba(255, 255, 255, 0.2);
+  --tn-10: rgba(255, 255, 255, 0.6);
+  --tn-11: #1c1400;
+  --tn-12: rgba(255, 255, 255, 0.85);
+  --tn-13: rgba(255, 255, 255, 0.65);
+  --tn-14: rgba(255, 255, 255, 0.07);
+  --tn-15: rgba(146, 64, 14, 0.55);
+  --tn-16: #fde68a;
+}
+.saga-tienda-vitrina .saga-tienda-estilo {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 70px;
+  padding: 6px 4px 5px;
+  border-radius: 14px;
+  border: 2px solid rgba(var(--theme-line, 148, 163, 184), 0.3);
+  background: var(--tn-1);
+  background: color-mix(in srgb, rgb(var(--theme-shell-a, 84, 91, 104)) 55%, rgb(var(--theme-ink-soft, 30, 41, 59)));
+  color: var(--tn-2);
+  box-shadow: 0 4px 12px rgba(var(--theme-ink-deep, 2, 6, 23), 0.22);
+  cursor: pointer;
+}
+.saga-tienda-vitrina .saga-tienda-estilo-activo {
+  border: 3px solid rgb(var(--theme-info, 56, 189, 248));
+}
+.saga-tienda-muestra-estilo {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 34px;
+  font-size: 15px;
+  /* la silueta de una camiseta */
+  clip-path: polygon(30% 0, 70% 0, 100% 22%, 88% 42%, 80% 36%, 80% 100%, 20% 100%, 20% 36%, 12% 42%, 0 22%);
+}
+.saga-tienda-estilo-nombre {
+  font: 700 11px/1.1 system-ui, sans-serif;
+  text-align: center;
+}
+.saga-tienda-estilo small {
+  color: var(--tn-3);
+  font: 800 10.5px/1.2 system-ui, sans-serif;
+}
+.saga-tienda-estilo-activo small {
+  color: rgb(var(--theme-info, 56, 189, 248));
+}
+.saga-tienda-estilo.saga-tienda-color-bloqueado .saga-tienda-muestra-estilo {
+  filter: saturate(0.6) brightness(0.85);
+}
+.saga-tienda-muestra-igual {
+  display: grid;
+  place-items: center;
+  background: repeating-linear-gradient(135deg, var(--tn-4) 0 4px, transparent 4px 8px);
+  color: var(--tn-2);
+  font: 900 18px system-ui, sans-serif;
+}
+/* Lo comprado sin red que aún no ha confirmado el servidor. */
+.saga-tienda-sin-confirmar {
+  position: absolute;
+  z-index: 2;
+  top: -6px;
+  right: -6px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: rgb(var(--theme-ink, 17, 24, 39));
+  font-size: 11px;
+  line-height: 1.5;
+}
+/* Procedencia: una marca de color a la izquierda de cada carta y la leyenda encima. */
+.saga-tienda-vitrina [data-procedencia="tienda"] { --procedencia: rgb(var(--theme-info, 56, 189, 248)); }
+.saga-tienda-vitrina [data-procedencia="ruta"] { --procedencia: var(--tn-5); }
+.saga-tienda-vitrina [data-procedencia="grupo"] { --procedencia: var(--tn-6); }
+.saga-tienda-vitrina [data-procedencia="secreto"] { --procedencia: rgb(var(--theme-line, 148, 163, 184)); }
+.saga-tienda-vitrina .saga-tienda-tarjeta[data-procedencia] {
+  box-shadow: inset 4px 0 0 var(--procedencia), 0 6px 16px rgba(var(--theme-ink-deep, 2, 6, 23), 0.22);
+}
+.saga-tienda-procedencia {
+  color: var(--procedencia, var(--tn-2));
+  font: 800 10.5px/1.2 system-ui, sans-serif;
+}
+.saga-tienda-vitrina .saga-tienda-sin-foto {
+  display: grid;
+  place-items: center;
+  color: var(--tn-7);
+  font: 900 30px system-ui, sans-serif;
+}
+.saga-tienda-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0 calc(14px + var(--tienda-dcha)) 0 calc(14px + var(--tienda-izq));
+  padding: 3px 10px;
+  align-self: flex-start;
+  border-radius: 999px;
+  background: rgba(var(--theme-ink, 15, 23, 42), 0.72);
+  color: var(--tn-2);
+  font: 700 11px/1.4 system-ui, sans-serif;
+}
+.saga-tienda-leyenda span::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--procedencia);
+}
+/* El saldo de arriba se toca: abre «Tus estrellas». */
+.saga-tienda-arriba button.saga-tienda-estrellas {
+  min-height: 36px;
+  cursor: pointer;
+}
+.saga-tienda-arriba button.saga-tienda-estrellas[aria-pressed="true"] {
+  border-color: var(--tn-5);
+}
+.saga-tienda-estrellas-panel {
+  margin: 0 calc(14px + var(--tienda-dcha)) 0 calc(14px + var(--tienda-izq));
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(var(--theme-ink, 15, 23, 42), 0.92);
+  border: 1px solid rgba(var(--theme-line, 148, 163, 184), 0.3);
+  color: var(--tn-2);
+  font: 600 13px/1.3 system-ui, sans-serif;
+}
+.saga-tienda-estrellas-panel h3 {
+  margin: 12px 0 6px;
+  color: var(--tn-7);
+  font: 800 11px/1.2 system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.saga-tienda-estrellas-saldo {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 14px;
+}
+.saga-tienda-estrellas-saldo > b {
+  grid-column: 1 / -1;
+  font: 900 18px/1.2 system-ui, sans-serif;
+}
+.saga-tienda-estrellas-grande {
+  color: var(--tn-3);
+  font: 900 34px/1.1 system-ui, sans-serif;
+}
+.saga-tienda-estrellas-grande i {
+  font-style: normal;
+  color: var(--tn-5);
+}
+.saga-tienda-estrellas-desglose {
+  display: grid;
+}
+.saga-tienda-estrellas-desglose small {
+  color: var(--tn-8);
+  font-size: 12px;
+}
+.saga-tienda-camino {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.saga-tienda-camino li {
+  position: relative;
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  text-align: center;
+}
+/* la vía entre premios */
+.saga-tienda-camino li + li::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 14px;
+  right: 50%;
+  width: 100%;
+  height: 4px;
+  background: var(--tn-9);
+}
+.saga-tienda-camino li[data-estado="tuyo"]::before,
+.saga-tienda-camino li[data-estado="sin-confirmar"]::before {
+  background: var(--tn-5);
+}
+.saga-tienda-camino-punto {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid var(--tn-10);
+  background: rgb(var(--theme-ink, 15, 23, 42));
+  font: 900 12px system-ui, sans-serif;
+}
+.saga-tienda-camino li[data-estado="tuyo"] .saga-tienda-camino-punto {
+  background: var(--tn-5);
+  border-color: var(--tn-5);
+  color: var(--tn-11);
+}
+.saga-tienda-camino li[data-estado="sin-confirmar"] .saga-tienda-camino-punto {
+  border: 2px dashed var(--tn-5);
+  color: var(--tn-3);
+}
+.saga-tienda-camino li[data-estado="proximo"] .saga-tienda-camino-punto {
+  border-color: rgb(var(--theme-info, 56, 189, 248));
+  box-shadow: 0 0 0 3px rgba(var(--theme-info, 56, 189, 248), 0.35);
+}
+.saga-tienda-camino-premio {
+  max-width: 76px;
+  color: var(--tn-12);
+  font: 700 10.5px/1.15 system-ui, sans-serif;
+}
+.saga-tienda-camino-siguiente {
+  display: grid;
+  gap: 2px;
+  margin: 8px 0 0;
+  font-weight: 700;
+}
+.saga-tienda-camino-siguiente small {
+  color: var(--tn-13);
+  font-weight: 600;
+}
+.saga-tienda-como {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.saga-tienda-como li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--tn-14);
+}
+.saga-tienda-como small {
+  color: var(--tn-10);
+}
+.saga-tienda-como b {
+  min-width: 22px;
+  color: var(--tn-3);
+  text-align: right;
+}
+.saga-tienda-aviso-sin-red {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--tn-15);
+  color: var(--tn-16);
+  font: 600 12px/1.35 system-ui, sans-serif;
+}
+.saga-tienda-compra-una {
+  margin: 0 calc(14px + var(--tienda-dcha)) 0 calc(14px + var(--tienda-izq));
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: rgba(var(--theme-ink, 15, 23, 42), 0.9);
+  color: var(--tn-16);
+  font: 700 12.5px/1.3 system-ui, sans-serif;
+}
+.saga-tienda-vitrina .saga-tienda-compra-una,
+.saga-tienda-vitrina .saga-tienda-estrellas-panel {
+  order: 3;
+}
+/* «Tus estrellas» es alto: las burbujas de categoría no se montan encima (se vuelve con «Ver la tienda»). */
+.saga-tienda-viendo-estrellas .saga-tienda-pestanas {
+  visibility: hidden;
+}

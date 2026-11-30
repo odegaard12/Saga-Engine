@@ -1001,6 +1001,12 @@ def _normalize_minigame_config_raw(minigame_type, raw_cfg):
             or "logic_circuit"
         )
 
+        if game_id == "cerradura_tres_llaves":
+            # 30/11: juego de grupo (ver runtime/cerradura.py): sólo el reto y el premio; las llaves salen al proyectar.
+            from backend.app.runtime.cerradura import normalizar_config as _normalizar_cerradura
+
+            return _normalizar_cerradura(raw)
+
         if game_id == "spark_radar":
             # Caza-Señales. Los topes evitan configuraciones injugables desde
             # admin: 60 señales en 5 segundos, o chispas que se apagan antes de

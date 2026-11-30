@@ -417,6 +417,48 @@ body.saga-ahorro .saga-nodo-sale {
   display: block;
 }
 
+/* 30/11: el brillo que respira dentro del aro de entrada del nodo en juego (mapa/pulsoDelNodo.ts). Sólo OPACIDAD, que compone la
+   tarjeta gráfica: nada de box-shadow ni filter animados, ni un solo cambio del estilo del mapa por fotograma. Reposo a media altura. */
+.saga-nodo-pulso {
+  pointer-events: none;
+}
+.saga-nodo-pulso > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  opacity: 0.5;
+  will-change: opacity;
+}
+.saga-nodo-pulso.late > span {
+  animation: saga-nodo-late 1.8s ease-in-out infinite;
+}
+/* Modo ahorro: a pasos (menos fotogramas que componer). */
+.saga-nodo-pulso.late.ahorro > span {
+  animation-timing-function: steps(8, end);
+}
+/* Con el mapa moviéndose, la pestaña oculta o algo encima: congelado donde esté. */
+.saga-nodo-pulso.pausa > span {
+  animation-play-state: paused;
+}
+@keyframes saga-nodo-late {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  22% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .saga-nodo-pulso > span {
+    animation: none !important;
+  }
+}
+
 /* 11/11 (el organizador: «el mío que parpadee»): el aro de tu color que late alrededor de TU retrato (MapSurfaceGL,
    `ponerPulsoPropio`). Sólo opacidad y escala: lo compone el navegador, sin repintar el mapa. */
 .saga-yo-pulso {

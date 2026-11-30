@@ -122,7 +122,7 @@ def test_sin_espacio_avisa_en_mochila_y_en_fotos():
     assert "saga:sin-espacio" in leer("player", "offline", "inventory.ts")
     assert "saga:sin-espacio" in leer("player", "PlayerApp.tsx")
     av = leer("player", "components", "AvisosDeDatos.tsx")
-    assert "AvisoDeSinEspacio" in av and "sinEspacioTitulo" in av and av.count("sinEspacioPie:") == 2
+    assert "AvisoDeSinEspacio" in av and av.count("sinEspacioTitulo:") == 2 and "<Compacta" in av
 
 
 # test_la_carga_no_ensena_el_texto_tecnico_de_una_excepcion: retirada (era texto de motorDeCarga.ts); lo prueba con

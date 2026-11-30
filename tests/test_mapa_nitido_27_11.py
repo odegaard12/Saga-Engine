@@ -180,5 +180,7 @@ def test_la_guia_tiene_halo_continuo_y_trazo_que_se_lee_de_lejos(estilo):
 
 def test_el_latido_de_la_guia_no_la_apaga_y_el_halo_se_oculta_sin_datos():
     gl = (RAIZ / "frontend" / "src" / "player" / "components" / "MapSurfaceGL.tsx").read_text(encoding="utf-8")
-    assert "poner(vivo, CAPA_GUIA, 'line-opacity', 0.8 + 0.2 * intensidad(1.2))" in gl
+    # 30/11: la guía ya no late por `setPaintProperty`: su opacidad fija es la del reposo del latido (0,8 + 0,2 × 0,75).
+    assert "poner(vivo, CAPA_GUIA" not in gl and "intensidad(" not in gl
+    assert "'line-opacity': 0.95" in (RAIZ / "frontend" / "src" / "player" / "components" / "mapa" / "estilo.ts").read_text(encoding="utf-8")
     assert "[FUENTE_GUIA]: [CAPA_GUIA_BORDE, CAPA_GUIA, CAPA_GUIA_FLECHAS, CAPA_GUIA_SIN_CAMINO]" in gl

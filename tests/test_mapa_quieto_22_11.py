@@ -14,10 +14,10 @@ def test_el_halo_tiene_un_solo_dueno_en_3d():
     assert "if (capa === CAPA_NODOS_HALO && enTresD && actual !== 0) continue" in modo
     # 25/11: con expresiones (los nodos dentro del halo, atenuados) se comparan por valor: sin repintar sin fin.
     assert "if (JSON.stringify(actual) !== JSON.stringify(valor)) vivo.setPaintProperty(capa, 'icon-opacity', valor)" in modo
-    # `latir` sigue latiendo el halo y en reposo vuelve a INTENSIDAD_EN_REPOSO.
-    latir = mapa[mapa.index("const latir = () => {") : mapa.index("    latir()\n")]
-    assert "poner(vivo, CAPA_NODOS_HALO, 'icon-opacity', monedasRef.current ? 0 : 0.2 + 0.6 * pulso)" in latir
-    assert "if (reposo) return INTENSIDAD_EN_REPOSO" in mapa
+    # 30/11: el halo (y el resto) ya no late por el estilo: el vigilante no lo toca y su opacidad de reposo es fija.
+    vigilante = mapa[mapa.index("const vigilar = () => {") : mapa.index("    vigilar()\n")]
+    assert "CAPA_NODOS_HALO" not in vigilante and "setPaintProperty" not in vigilante
+    assert "const intensidad = " not in mapa and "INTENSIDAD_EN_REPOSO" not in mapa
 
 
 def test_el_reposo_del_latido_es_la_opacidad_del_modo():

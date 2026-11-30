@@ -120,15 +120,14 @@ def test_cada_oyente_se_quita_del_mismo_objeto_en_que_se_puso():
 def test_el_pulso_late_solo_un_rato_y_luego_no_repinta():
     mapa = fuente_del_mapa()
     assert "const LATIDO_TRAS_CAMBIO_MS = 10_000" in mapa
-    assert "performance.now() > pulsoHastaRef.current" in mapa
-    assert "prefiereMenosMovimiento(" in mapa.split("const intensidad")[1][:600]
-    # En reposo el valor ya está puesto y no se vuelve a tocar el estilo.
-    assert "if (vivo.getPaintProperty(capa, propiedad) !== valor) vivo.setPaintProperty(" in mapa
-    latir = mapa[mapa.index("const latir = () => {") :][:3500]
-    assert "Math.sin" not in latir and "vivo.setPaintProperty(CAPA_RUTA_PULSO" not in latir
+    # 30/11: late por CSS en el DOM (mapa/pulsoDelNodo.ts), sin tocar el estilo: «menos movimiento» lo deja quieto y, pasado el
+    # rato (`despiertoHasta`), el aro queda en su opacidad de reposo.
+    assert "despiertoHasta: () => pulsoHastaRef.current" in mapa and "reducido: () => prefiereMenosMovimiento(" in mapa
+    latir = mapa[mapa.index("const vigilar = () => {") :][:1500]
+    assert "Math.sin" not in latir and "setPaintProperty" not in latir
     # Se despierta con un toque, al volver al mapa y al cambiar de nodo.
     assert mapa.count("despertarPulso()") >= 2
-    assert re.search(r"pulsoHastaRef\.current = performance\.now\(\) \+ LATIDO_TRAS_CAMBIO_MS\s*\}, \[currentLevel\]", mapa)
+    assert re.search(r"pulsoHastaRef\.current = performance\.now\(\) \+ LATIDO_TRAS_CAMBIO_MS\s*pulsoNodoRef\.current\?\.refrescar\(\)\s*\}, \[currentLevel\]", mapa)
 
 
 # 5 -----------------------------------------------------------------------------------------------------------------

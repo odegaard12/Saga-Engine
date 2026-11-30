@@ -6,12 +6,15 @@ import { fetchEstadoPersonaje } from '../../shared/api'
 import { getLocale } from '../../i18n'
 import { clavesOcupadas, leerEstadoDePersonaje } from './avatarConfig'
 import { avatarLocal, guardarPersonaje } from './elegirPersonaje'
-import { comprarPieza } from '../avatares3d/mixamo/desbloqueosTienda'
+import { comprarSinRed, leerCompras } from '../avatares3d/mixamo/desbloqueosTienda'
+import { useEstrellas } from '../avatares3d/mixamo/useEstrellas'
+import { subir } from '../offline/cola'
 import {
   aspectoPorDefecto,
   configDeAspecto,
   partsAAspecto,
   type Aspecto,
+  type Conjunto,
 } from '../avatares3d/mixamo/catalogo'
 import { idiomaDeTienda, TEXTOS_TIENDA } from '../avatares3d/mixamo/textosTienda'
 import {
@@ -108,13 +111,11 @@ export function GestorDePersonaje({
   }, [desbloqueos, usuario])
   // 30/10: Atrás de Android cierra la tienda (como su ×). 4/11: lo lleva la propia tienda (TiendaDeRopa), con su salida.
 
-  /** Compra con estrellas una pieza bloqueada; el estado nuevo (saldo y piezas) se ve al momento. */
+  // 30/11: confirmadas y sin confirmar; lo comprado sin red ya cuenta como tuyo mientras sube.
+  const estrellas = useEstrellas(usuario, desbloqueos)
+  /** Compra con estrellas una pieza bloqueada, con o sin red (va a la cola y el servidor la confirma). */
   const comprar = useCallback(
-    async (clave: string) => {
-      const r = await comprarPieza(usuario, clave)
-      if (r.estado) setDesbloqueos(r.estado)
-      return r
-    },
+    (clave: string, conjunto?: Conjunto) => comprarSinRed(usuario, clave, conjunto),
     [usuario]
   )
 
@@ -142,6 +143,8 @@ export function GestorDePersonaje({
       setGuardando(true)
       setMensaje(null)
       const config = configDeAspecto(aspecto)
+      // Lo comprado sin confirmar sube antes que el aspecto que lo lleva (si no, el servidor diría «bloqueado»).
+      if (leerCompras(usuario).length) await subir(usuario).catch(() => undefined)
       const resultado = await guardarPersonaje(usuario, config)
       setGuardando(false)
       if (resultado === 'ocupado') {
@@ -176,7 +179,8 @@ export function GestorDePersonaje({
         guardando={guardando}
         mensaje={mensaje}
         sinCobertura={sinCobertura}
-        desbloqueos={desbloqueos}
+        desbloqueos={estrellas.estado}
+        estrellas={estrellas}
         alComprar={comprar}
         alConfirmar={(a) => void confirmar(a)}
         alCancelar={

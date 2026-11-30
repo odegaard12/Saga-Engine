@@ -27,6 +27,7 @@ from backend.app.runtime import bitacora as _bitacora
 from backend.app.runtime import descargas as _descargas
 from backend.app.runtime import entradas as _entradas
 from backend.app.runtime import exportar_partida as _exportar
+from backend.app.runtime import listos as _listos
 from backend.app.runtime import registro_analisis as _registro
 from backend.app.runtime.core_engine import _as_bool
 
@@ -216,6 +217,7 @@ async def caja_negra_del_movil(request: Request):
     main.enforce_player_rate_limit("bitacora", request, pedido, main.BITACORA_RATE_LIMIT_MAX)
     perfil = main.get_player_profile(pedido)
     usuario = str(perfil.get("id") or pedido)
+    _listos.tocar(usuario)  # «último contacto» del panel ¿Listo para salir?
     entradas = data.get("entries") if isinstance(data.get("entries"), list) else []
     filas = _bitacora.filas_del_lote(
         entradas,

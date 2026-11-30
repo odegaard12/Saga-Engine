@@ -22,7 +22,8 @@ import { httpErrorFrom } from './adminApi'
 import { describeAdminError, isAdminHttpError, isSessionExpired } from './adminErrors'
 
 // 24/11: `revision` = «Revisado»/«Penalizar» de un aviso del antitrampa (panel de campo). Idempotente en el servidor.
-export type TipoOperacion = 'perfil' | 'tiempo' | 'conceder' | 'retirar' | 'estrellas' | 'revision'
+// 30/11: `visto` = «Lo he visto en su móvil» del panel «¿Listo para salir?» (con la hora del organizador).
+export type TipoOperacion = 'perfil' | 'tiempo' | 'conceder' | 'retirar' | 'estrellas' | 'revision' | 'visto'
 
 export type Operacion = {
   opId: string
@@ -72,6 +73,7 @@ const URL_DE: Record<TipoOperacion, string> = {
   retirar: '/api/admin/desbloqueos/retirar',
   estrellas: '/api/admin/estrellas',
   revision: '/api/admin/anti-cheat-flags/revisar',
+  visto: '/api/admin/listos/visto',
 }
 
 /** Lo que se puede cambiar desde fuera (los tests lo sustituyen: reloj y esperas falsos). */

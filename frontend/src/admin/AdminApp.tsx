@@ -1,3 +1,4 @@
+import { leerModo, type ModoDelPanel } from './lib/modoDelPanel'
 import { FormEvent, Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 
 import { fetchPublicConfig } from '../shared/api'
@@ -128,27 +129,6 @@ const AdminMissionControlShell = lazy(importarShell)
 const importarCampo = () => import('./components/campo/PanelDeCampo')
 const PanelDeCampo = lazy(importarCampo)
 
-/** Qué pantalla del panel está abierta en esta pestaña: el de campo (por defecto) o el editor de siempre. */
-type ModoDelPanel = 'campo' | 'editor'
-const CLAVE_MODO = 'saga:admin:modo'
-// 25/11: en PC se abre el panel de siempre (editor completo: juegos, nodos, ajustes); el de campo es para el móvil. La
-// elección se recuerda en el dispositivo, no solo en la pestaña.
-function modoPorPantalla(): ModoDelPanel {
-  try {
-    return window.matchMedia('(min-width: 1024px) and (pointer: fine)').matches ? 'editor' : 'campo'
-  } catch {
-    return 'campo'
-  }
-}
-function leerModo(): ModoDelPanel {
-  try {
-    const guardado = window.localStorage.getItem(CLAVE_MODO)
-    return guardado === 'editor' || guardado === 'campo' ? guardado : modoPorPantalla()
-  } catch {
-    return modoPorPantalla()
-  }
-}
-
 // 15/11 (poca cobertura): el panel entero se empieza a bajar MIENTRAS se teclea la clave (o a la vez que la entrada), en
 // vez de esperar a que lleguen los datos: con 2G cada ronda en serie cuesta segundos. Se baja una vez; si falla, se
 // reintenta la próxima.
@@ -205,6 +185,7 @@ type CmsPanel =
   | 'tiempos'
   | 'exportar'
   | 'avisos'
+  | 'listos'
 
 const HYDRATION_WARNING =
   'Atención: no se pudo leer el detalle de los nodos guardados, así que los editores pueden enseñar vacíos ' +
@@ -266,14 +247,7 @@ export default function AdminApp() {
   // 25/11: desde «Más» del campo, «Identidad y prólogo» y «Ajustes de la misión» abren Ajustes cada uno por su sitio.
   const [seccionAjustesInicial, setSeccionAjustesInicial] = useState<string | undefined>(undefined)
   const [modo, setModoEstado] = useState<ModoDelPanel>(leerModo)
-  function cambiarModo(nuevo: ModoDelPanel) {
-    try {
-      window.localStorage.setItem(CLAVE_MODO, nuevo)
-    } catch {
-      // sin almacenamiento: vale para esta pantalla
-    }
-    setModoEstado(nuevo)
-  }
+  const cambiarModo = setModoEstado
   const [localNotice, setLocalNotice] = useState<string | null>(null)
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error' | 'dirty'>(
     'idle'

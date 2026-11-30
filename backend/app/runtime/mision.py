@@ -586,6 +586,10 @@ def project_stage_for_player(raw_stage, include_runtime=False, fotos_por_url=Fal
     if kind_real == "mapa_mudo" and completed:
         # Ya jugado: se ve como un checkpoint normal, sin nada que ocultar.
         out["kind"] = "checkpoint"
+    # 30/11: el cofre de la Cerradura de tres llaves se dibuja como cofre (2D y 3D). Sigue siendo «minijuego»: su reloj
+    # arranca al teclear, como el «Comenzar» de los demás.
+    if str(_config_del_nodo(node).get("game_id") or "").lower() == "cerradura_tres_llaves":
+        out["juego_de_grupo"] = "cerradura"
 
     if include_runtime:
         config_efectiva = _config_sen_duplicados(node)
@@ -654,6 +658,22 @@ def project_stage_for_player(raw_stage, include_runtime=False, fotos_por_url=Fal
                     "config": {
                         **minigame_efectivo["config"],
                         **project_interrogatorio_for_player(minigame_efectivo["config"], node["id"]),
+                    },
+                }
+
+        # 30/11: Cerradura de tres llaves: la cerradura de este jugador, los dueños de cada una y las semillas de SU
+        # grupo (ver runtime/cerradura.py). Las de otros equipos no viajan.
+        if str(_config_del_nodo(node).get("game_id") or "").lower() == "cerradura_tres_llaves":
+            from backend.app.runtime import cerradura as _cerradura
+
+            if isinstance(config_efectiva, dict):
+                config_efectiva = {**config_efectiva, **_cerradura.proyectar(config_efectiva, node["id"], player_id)}
+            if isinstance(minigame_efectivo, dict) and isinstance(minigame_efectivo.get("config"), dict):
+                minigame_efectivo = {
+                    **minigame_efectivo,
+                    "config": {
+                        **minigame_efectivo["config"],
+                        **_cerradura.proyectar(minigame_efectivo["config"], node["id"], player_id),
                     },
                 }
 

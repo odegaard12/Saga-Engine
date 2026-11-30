@@ -9,6 +9,8 @@ import {
 
 import type { NodoCercano } from './nodosCercanos'
 
+import type { RespuestaListos } from './listos'
+
 export type AdminPhysicalNodeKind = 'collectible' | 'requirement' | 'clue' | 'bonus'
 
 export type AdminReactOverviewStage = {
@@ -331,6 +333,11 @@ export type IncidenciasDeJugador = {
 
 export function fetchIncidencias() {
   return adminPostJson<{ status: string; jugadores: IncidenciasDeJugador[] }>('/api/admin/incidencias', {})
+}
+
+/** 30/11: panel «¿Listo para salir?», por diferencias (ver lib/listos.ts y backend/app/runtime/listos.py). */
+export function fetchListos(peticion: { since: number; h: string; mr: string }) {
+  return adminPostJson<RespuestaListos>('/api/admin/listos', peticion)
 }
 
 export function devolverTiempo(user: string, ms: number) {
@@ -966,6 +973,52 @@ export type AdminDatosPersonalesResponse = {
 }
 
 /** Sólo cuenta lo que hay guardado (fotos, posiciones GPS): no borra nada. */
+/** 30/11: Equipos (backend/app/routers/equipos.py). */
+export type AdminEquipos = {
+  lista: { id: string; nombre: string; color: string }[]
+  modo: 'media' | 'peor'
+  asignacion: Record<string, string>
+  cerrada?: boolean
+  cerrada_ms?: number
+}
+export type AdminFilaDeEquipo = {
+  id: string
+  nombre: string
+  color: string
+  puesto: number
+  tiempo_ms: number | null
+  miembros: string[]
+  terminados: number
+  faltan: { user: string; nombre: string; visto_ms: number; nodo: number }[]
+}
+export type AdminEquiposRespuesta = {
+  status: string
+  equipos: AdminEquipos
+  jugadores: { id: string; display_name: string; color: string; avatar_initials: string }[]
+  bloqueados: boolean
+  clasificacion: { activos: boolean; definitiva?: boolean; cerrada?: boolean; equipos?: AdminFilaDeEquipo[] }
+  cofres?: {
+    nodo: string
+    titulo?: string
+    equipo: string
+    miembros: string[]
+    completo: boolean
+    aperturas: Record<string, { estado: 'confirmado' | 'pendiente' | 'dudoso'; motivos: string[] }>
+  }[]
+}
+
+export function fetchEquipos() {
+  return adminPostJson<AdminEquiposRespuesta>('/api/admin/equipos', { accion: 'ver' })
+}
+
+export function guardarEquipos(equipos: AdminEquipos, forzar = false) {
+  return adminPostJson<AdminEquiposRespuesta>('/api/admin/equipos', { accion: 'guardar', equipos, forzar })
+}
+
+export function cerrarClasificacionDeEquipos(cerrada: boolean) {
+  return adminPostJson<AdminEquiposRespuesta>('/api/admin/equipos', { accion: 'cerrar', cerrada })
+}
+
 export function fetchDatosPersonales() {
   return adminPostJson<AdminDatosPersonalesResponse>('/api/admin/datos-personales', {})
 }

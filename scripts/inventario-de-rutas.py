@@ -64,6 +64,8 @@ RUTAS = [
     ("POST", "/api/admin/change-password"),
     ("POST", "/api/admin/react-overview"),
     ("POST", "/api/admin/mission-status"),
+    ("POST", "/api/admin/listos"),
+    ("POST", "/api/admin/listos/visto"),
     ("POST", "/api/admin/stages"),
     ("POST", "/api/admin/save"),
     ("POST", "/api/admin/save-config"),

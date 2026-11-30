@@ -26,6 +26,13 @@ export const OBJETOS_DE_MANO = new Set(Object.keys(HOLD_COVER))
  * pies, en reposo) donde cambia de una a otra. Ch02: sudadera y pantalon corto en la misma malla.
  */
 export const DOS_PRENDAS = { Ch02: { Cloth: 0.955 } }
+/**
+ * Calzado en dos tonos (30/11): la suela es lo que queda por debajo de esta altura (m) sobre el punto mas bajo del
+ * zapato. Se puede afinar por personaje si una suela es mas gruesa o mas fina.
+ */
+export const SUELA = { _: 0.022 }
+/** Radio con que se cuentan las vueltas de los estampados (ver PATRON en look.js): 2*pi*r da un numero entero de cuadros. */
+const VUELTA_TRONCO = 1 / (2 * Math.PI), VUELTA_BRAZO = 0.3 / (2 * Math.PI)
 /** Prendas que van DEBAJO de otra que ya lleva el color de arriba: conservan el suyo (la camisa bajo la americana). */
 const DEBAJO = { Ch23: ['Shirt'] }
 const CUERPOS = {}            // id -> { snap, lm }
@@ -85,13 +92,20 @@ export class Avatar extends Motor {
     const X = new Float32Array(total), Y = new Float32Array(total), Z = new Float32Array(total), K = new Array(total), B = new Uint8Array(total)   // B: 1 = brazo
     let w = 0
     const dos = DOS_PRENDAS[this.id] || {}
-    for (const p of usadas) { p.mesh.skeleton.update(); const n = p.mesh.geometry.attributes.position.count, corte = dos[p.key], ropa = corte !== undefined && !p.mesh.geometry.attributes.aRopa ? new Float32Array(n) : null
+    const est = []   // prendas con estampado posible: { p, w0, n }
+    for (const p of usadas) { p.mesh.skeleton.update(); const n = p.mesh.geometry.attributes.position.count, w0 = w
+      // la suela del zapato (dos tonos) es la parte de abajo de una malla de dos partes, como el pantalon corto de Ch02
+      let suela
+      if (p.kind === 's') { let mn = 9; for (let i = 0; i < n; i++) { p.mesh.getVertexPosition(i, v); v.applyMatrix4(p.mesh.matrixWorld); this.lean.worldToLocal(v); if (v.y < mn) mn = v.y } suela = mn + (SUELA[this.id] ?? SUELA._) }
+      const corte = dos[p.key] ?? suela, ancho = suela !== undefined && dos[p.key] === undefined ? .006 : .024, ropa = corte !== undefined && !p.mesh.geometry.attributes.aRopa ? new Float32Array(n) : null
       const si = p.mesh.geometry.attributes.skinIndex, sw = p.mesh.geometry.attributes.skinWeight, huesos = p.mesh.skeleton.bones, brazo = huesos.map(b => /Arm|Hand|Shoulder/.test(b.name))
       for (let i = 0; i < n; i++) { p.mesh.getVertexPosition(i, v); v.applyMatrix4(p.mesh.matrixWorld); this.lean.worldToLocal(v); X[w] = v.x; Y[w] = v.y; Z[w] = v.z; K[w] = p.kind
         if (si && sw) { let mj = 0, mw = -1; for (let k = 0; k < 4; k++) { const wk = sw.getComponent(i, k); if (wk > mw) { mw = wk; mj = si.getComponent(i, k) } } B[w] = brazo[mj] ? 1 : 0 }
         w++
-        if (ropa) { const t = Math.min(1, Math.max(0, (corte + .012 - v.y) / .024)); ropa[i] = t * t * (3 - 2 * t) } }
-      if (ropa) p.mesh.geometry.setAttribute('aRopa', new THREE.BufferAttribute(ropa, 1)) }
+        if (ropa) { const t = Math.min(1, Math.max(0, (corte + ancho / 2 - v.y) / ancho)); ropa[i] = t * t * (3 - 2 * t) } }
+      if (ropa) p.mesh.geometry.setAttribute('aRopa', new THREE.BufferAttribute(ropa, 1))
+      if (p.kind === 'c' && !p.mesh.geometry.attributes.aEst) est.push({ p, w0, n }) }
+    this.estampar(est, X, Y, Z, B, total, lp0('Spine2'))
     // la piel de la cabeza (para encajar los tocados: ver ajusteCabeza en acc.js)
     const nk = [], yCuello = lp0('Neck').y + .02; for (let i = 0; i < total; i++) if (K[i] === 'k' && Y[i] > yCuello) nk.push(X[i], Y[i], Z[i])
     const box = (x0, x1, y0, y1, z0, z1, ks = 'kc') => { const o = { minx: 9, maxx: -9, miny: 9, maxy: -9, minz: 9, maxz: -9, n: 0 }
@@ -133,6 +147,25 @@ export class Avatar extends Motor {
       Lm.foot[side] = { len: fb.maxz - fb.minz + .012, w: fb.maxx - fb.minx + .008, cx: (fb.minx + fb.maxx) / 2, z0: fb.minz - .014, top: kb.n ? Math.max(.02, kb.miny) : .04, hasShoe: sb.n > 0, hasFoot: kb.n > 0 } }
     this.lm = Lm
     CUERPOS[this.id] = { snap: this.snap, lm: Lm }
+  }
+  /**
+   * Coordenadas de los estampados (`aEst`, ver PATRON en look.js) de cada prenda, en reposo y en metros: x = vuelta
+   * alrededor del tronco (0 en el centro del pecho; en las mangas, alrededor del brazo +10) y y = altura sobre el pecho. La vuelta se cuenta con un radio fijo para que dar la
+   * vuelta entera sea un numero entero de cuadros: la costura (en la espalda y por dentro del brazo) casi no se nota.
+   */
+  estampar(est, X, Y, Z, B, total, c0) {
+    if (!est.length) return
+    // centro de cada brazo por franjas de 3 cm (los brazos cuelgan en reposo: cada franja es casi un circulo)
+    const franjas = new Map(), clave = (i) => (X[i] > 0 ? 'L' : 'R') + Math.floor(Y[i] / .03)
+    for (let i = 0; i < total; i++) { if (!B[i]) continue; const k = clave(i), f = franjas.get(k) || { x: 0, z: 0, n: 0 }; f.x += X[i]; f.z += Z[i]; f.n++; franjas.set(k, f) }
+    for (const { p, w0, n } of est) {
+      const a = new Float32Array(n * 2)
+      for (let j = 0; j < n; j++) { const i = w0 + j, f = B[i] ? franjas.get(clave(i)) : null
+        // mangas: +10 (multiplo de todos los periodos) para que la franja, el escudo o el numero no salgan en el brazo
+        a[j * 2] = f ? 10 + Math.atan2(X[i] - f.x / f.n, Z[i] - f.z / f.n) * VUELTA_BRAZO : Math.atan2(X[i] - c0.x, Z[i] - c0.z) * VUELTA_TRONCO
+        a[j * 2 + 1] = Y[i] - c0.y }
+      p.mesh.geometry.setAttribute('aEst', new THREE.BufferAttribute(a, 2))
+    }
   }
   mountBone(obj, boneName) { const loc = this.snap.bones['mixamorig' + boneName].clone().invert().multiply(this.snap.lean); loc.decompose(obj.position, obj.quaternion, obj.scale); this.bones['mixamorig' + boneName].add(obj) }
 
@@ -181,7 +214,10 @@ export class Avatar extends Motor {
       if (dos[k] !== undefined) { if (!(p.mat.defines && p.mat.defines.RC_DOS)) lookDoble(p.mat); look(p.mat, l.top, l.pants) }
       else if (/^(Shirt|Hoodie|Hoody|Cloth|Sweater|Suit)$/.test(k) || (k === this.id && /body1/i.test(p.mat.name))) look(p.mat, l.top)
       else if (/^_?Pants$/.test(k)) look(p.mat, l.pants)
-      else if (/^(Sneakers|Shoes|Heels)$/.test(k)) look(p.mat, l.shoes) }
+      else if (/^(Sneakers|Shoes|Heels)$/.test(k)) {
+        // dos tonos (30/11): la suela con su color (la malla ya lleva `aRopa`, ver medir)
+        if (l.sole && p.mesh.geometry.attributes.aRopa) { if (!(p.mat.defines && p.mat.defines.RC_DOS)) lookDoble(p.mat); look(p.mat, l.shoes, l.sole) }
+        else look(p.mat, l.shoes) } }
   }
 
   // ---------- complementos ----------

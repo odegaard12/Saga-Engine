@@ -1,0 +1,98 @@
+"""Panel · Equipos (30/11): formar 2 o 3 equipos, cómo se puntúan, congelarlos con la misión y cerrar la clasificación.
+
+Una sola ruta con `accion` (como datos-personales): `ver`, `guardar` y `cerrar`. El servidor valida todo: equipos de 2 o
+3, nombres y colores, jugadores que existen y, con la misión en marcha (alguien ya superó un nodo), no deja cambiar
+quién va con quién sin `forzar` (cambiar a alguien de equipo a mitad de ruta le cambia las llaves de los cofres y la
+media de dos equipos).
+"""
+from fastapi import APIRouter, Request
+from fastapi.concurrency import run_in_threadpool
+
+from backend.app.routers.admin import _auditar, _autorizado, _clave_por_cambiar, _error
+from backend.app.runtime import cerradura as _cerradura
+from backend.app.runtime import entradas as _entradas
+from backend.app.runtime import equipos as _equipos
+
+router = APIRouter()
+
+
+def _estado(main, cfg=None):
+    cfg = cfg if isinstance(cfg, dict) else main.load_config()
+    ids = _equipos.ids_de_perfiles(main, cfg)
+    return {
+        "status": "ok",
+        "equipos": _equipos.normalizar(cfg.get("equipos"), ids),
+        "jugadores": [
+            {"id": str(p.get("id")), "display_name": p.get("display_name") or p.get("id"),
+             "color": p.get("color") or "", "avatar_initials": p.get("avatar_initials") or ""}
+            for p in main.get_player_profiles(cfg)
+        ],
+        "bloqueados": _equipos.bloqueados(main),
+        "clasificacion": _equipos.clasificacion(main, cfg),
+        "cofres": _cerradura.informe(main, cfg),
+    }
+
+
+def _guardar(main, data):
+    cfg = main.load_config()
+    ids = _equipos.ids_de_perfiles(main, cfg)
+    antes = _equipos.normalizar(cfg.get("equipos"), ids)
+    pedido = data.get("equipos") if isinstance(data.get("equipos"), dict) else {}
+    lista = pedido.get("lista") if isinstance(pedido.get("lista"), list) else []
+    if len(lista) not in (0, 2, 3):
+        return _error(400, "numero_de_equipos", "Elige sin equipos, 2 o 3.")
+    nombres = [str((e or {}).get("nombre") or "").strip().casefold() for e in lista if isinstance(e, dict)]
+    if len(nombres) != len(lista) or any(not n for n in nombres) or len(set(nombres)) != len(nombres):
+        return _error(400, "nombres", "Cada equipo necesita un nombre, distinto de los demás.")
+    desconocidos = sorted(set((pedido.get("asignacion") or {}).keys()) - set(ids)) if isinstance(pedido.get("asignacion"), dict) else []
+    if desconocidos:
+        return _error(400, "jugador_desconocido", "Hay jugadores que ya no existen: " + ", ".join(desconocidos[:5]))
+    nuevo = _equipos.normalizar({**pedido, "cerrada": antes["cerrada"], "cerrada_ms": antes["cerrada_ms"]}, ids)
+    if nuevo["modo"] == "peor" and not _equipos.equipos_iguales(nuevo):
+        return _error(400, "peor_desigual", "«Peor por nodo» solo con equipos iguales: usa «Media» o iguala los equipos.")
+    cambia_reparto = (nuevo["lista"], nuevo["asignacion"]) != (antes["lista"], antes["asignacion"])
+    if cambia_reparto and _equipos.bloqueados(main) and not data.get("forzar"):
+        return _error(
+            409, "bloqueados",
+            "La misión ya está en marcha: los equipos están congelados. Cambiarlos ahora cambia las llaves de los "
+            "cofres y la media de los equipos. Si de verdad hace falta, confirma el cambio.",
+        )
+    cfg["equipos"] = nuevo
+    main.save_config(cfg)
+    return _estado(main, cfg)
+
+
+def _cerrar(main, data):
+    cfg = main.load_config()
+    eq = _equipos.normalizar(cfg.get("equipos"), _equipos.ids_de_perfiles(main, cfg))
+    if not _equipos.hay_equipos(eq):
+        return _error(400, "sin_equipos", "No hay equipos que clasificar.")
+    import time
+
+    cerrar = bool(data.get("cerrada", True))
+    cfg["equipos"] = {**eq, "cerrada": cerrar, "cerrada_ms": int(time.time() * 1000) if cerrar else 0}
+    main.save_config(cfg)
+    return _estado(main, cfg)
+
+
+@router.post("/api/admin/equipos")
+async def admin_equipos(request: Request):
+    import main
+
+    data = await _entradas.leer_cuerpo_json(request)
+    if not await _autorizado(main, request, data):
+        return _error(403, "bad password", "Vuelve a entrar en el panel.")
+    if (bloqueo := _clave_por_cambiar(main)):
+        return bloqueo
+    accion = str(data.get("accion") or "ver")
+    if accion == "ver":
+        return await run_in_threadpool(_estado, main)
+    if accion == "guardar":
+        respuesta = await run_in_threadpool(_guardar, main, data)
+    elif accion == "cerrar":
+        respuesta = await run_in_threadpool(_cerrar, main, data)
+    else:
+        return _error(400, "accion", "Acción desconocida.")
+    ok = isinstance(respuesta, dict)
+    _auditar(request, f"equipos_{accion}", "", {"forzar": bool(data.get("forzar"))}, "ok" if ok else "error")
+    return respuesta

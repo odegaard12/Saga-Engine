@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { EVENTO_DESBLOQUEOS, leerCopia, type Desbloqueos } from './desbloqueosTienda'
+import { useEstrellas } from './useEstrellas'
 
 /**
  * «★ N» sobre el botón de la tienda del mapa (2/11, a petición del organizador: «dónde se ve el saldo»).
@@ -24,12 +25,16 @@ export function SaldoDeEstrellas({ usuario }: { usuario: string }) {
     window.addEventListener(EVENTO_DESBLOQUEOS, alLlegar)
     return () => window.removeEventListener(EVENTO_DESBLOQUEOS, alLlegar)
   }, [usuario])
-  const saldo = saldoVisible(datos)
+  // 30/11: lo disponible (confirmadas + lo ganado o gastado sin red); con algo sin confirmar, el borde discontinuo.
+  const { monedero } = useEstrellas(usuario, datos)
+  const sinConfirmar = monedero.ganadasSinConfirmar > 0 || monedero.gastoSinConfirmar > 0
+  const saldo = saldoVisible(datos) === null ? null : monedero.disponible
   if (saldo === null) return null
   return (
     <span
       aria-hidden="true"
       data-saga-saldo-estrellas=""
+      data-sin-confirmar={sinConfirmar ? '' : undefined}
       style={{
         position: 'absolute',
         top: -8,
@@ -41,6 +46,8 @@ export function SaldoDeEstrellas({ usuario }: { usuario: string }) {
         color: '#1c1400',
         font: '800 11px/1.3 system-ui, sans-serif',
         boxShadow: '0 2px 6px rgba(0, 0, 0, 0.4)',
+        outline: sinConfirmar ? '1.5px dashed #1c1400' : undefined,  // no-tema: como el resto de la chapa
+        outlineOffset: -3,
         pointerEvents: 'none',
         whiteSpace: 'nowrap',
       }}

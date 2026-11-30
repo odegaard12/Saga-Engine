@@ -84,6 +84,9 @@ def mission_revision(
         "mapa": [cfg.get("map_center")],  # map_zoom no: nadie lo lee en el móvil y cambiarlo forzaba una recarga pesada a todos
         "caminos": _firma_fichero(road_graph_path) if road_graph_path else "-",
     }
+    # 30/11: sólo con equipos (sin ellos la huella no cambia respecto a antes).
+    if isinstance(cfg.get("equipos"), dict) and cfg["equipos"].get("lista"):
+        partes["equipos"] = [cfg["equipos"].get("lista"), cfg["equipos"].get("asignacion")]
     serializado = json.dumps(partes, sort_keys=True, default=str, ensure_ascii=False)
     return hashlib.sha256(serializado.encode("utf-8")).hexdigest()[:16]
 

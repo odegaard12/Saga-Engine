@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 
 from backend.app.runtime import desbloqueos_glue as _desbloqueos_glue
 from backend.app.runtime import entradas as _entradas
+from backend.app.runtime import listos as _listos
 from backend.app.runtime import mision as _mision
 from backend.app.runtime import mochila as _mochila
 from backend.app.runtime import motivos_de_rechazo as _motivos_de_rechazo
@@ -162,6 +163,21 @@ def apply_synced_player_event(normalized_event, user, profile, active=None):
     if active is None:
         active = main.match_log_is_active()
 
+    if event.get("type") == "preparacion":
+        # 30/11: el parte del panel «¿Listo para salir?». Sólo se guarda el último de cada jugador (ver runtime/listos.py),
+        # sin Registro de partida ni fila en el histórico de eventos: no es nada que haya pasado en la ruta.
+        payload = event.get("payload") if isinstance(event.get("payload"), dict) else {}
+        _listos.guardar_parte(
+            main,
+            main._as_str(profile.get("id") or user).strip(),
+            payload,
+            main._iso_a_ms(payload.get("local_created_at")),
+        )
+        return {**event, "status": "synced"}
+
+    if event.get("type") == _desbloqueos_glue.EVENTO_COMPRA:
+        return _desbloqueos_glue.compra_de_la_cola(event, main._as_str(profile.get("id") or user).strip() or "PLAYER 1", profile)
+
     if event.get("type") != "node_completed":
         # Anti-trampas del CLIENTE durante un minijuego (salir de la app /
         # abrir el selector de apps: ver useAntiTrampas.ts). Llega por esta
@@ -204,6 +220,17 @@ def apply_synced_player_event(normalized_event, user, profile, active=None):
             )
 
         contexto = main.match_log_offline_context(payload)
+        if event.get("type") == "llave_ganada":
+            from backend.app.runtime import cerradura as _cerradura
+
+            _cerradura.anotar_llave(
+                main,
+                profile_id_evento,
+                main._as_str(event.get("node_id")),
+                payload.get("simbolo"),
+                main._iso_a_ms(payload.get("local_created_at")) or main._now_ms(),
+                payload.get("evidence"),
+            )
         if event.get("type") == "qr_scanned":
             # Vestuario: un QR aceptado puede cerrar una regla (ver runtime/desbloqueos.py).
             main.desbloqueos_tras_evento(profile_id_evento, main._as_str(event.get("client_event_id")) or "qr")
@@ -495,6 +522,8 @@ def apply_synced_player_event(normalized_event, user, profile, active=None):
         penalty_ms=penalizacion_ms if "penalty_ms" in payload else None,
         manual=manual_evento,
     )
+    # 30/11: el cofre abierto queda anotado para revisar al grupo (ver runtime/cerradura.py).
+    hallazgos = list(hallazgos or []) + main.anotar_cofre_abierto(profile_id, current_node, evidencia, manual_evento, creado_ms)
 
     # El tiempo del nodo lo decide el servidor (ver runtime/tiempos_de_nodo.py):
     # max(declarado, observado entre la apertura y este avance), con la hora en

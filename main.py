@@ -64,6 +64,7 @@ from backend.app.runtime.minigames import (
     build_stage_minigame_runtime
 )
 from backend.app.runtime import player_timers as _player_timers
+from backend.app.runtime import cerradura as _cerradura
 from backend.app.runtime import motivos_de_rechazo as _motivos_de_rechazo
 from backend.app.runtime import tiempos_de_nodo as _tiempos_de_nodo
 from backend.app.runtime import player_profiles as _player_profiles
@@ -104,6 +105,8 @@ app.include_router(admin.router)
 app.include_router(game.router)
 app.include_router(desbloqueos.router)
 app.include_router(admin_jugador.router)
+from backend.app.routers import equipos as equipos_router  # noqa: E402
+app.include_router(equipos_router.router)
 app.include_router(assets.router)
 app.include_router(public.router)
 from backend.app.routers import integraciones  # noqa: E402
@@ -2187,7 +2190,22 @@ def penalizacion_minima(penalty_ms, manual=False, evidencia=None, node_id=None):
             salidas = 0
         if salidas > 0:
             base = max(base, PENALIZACION_POR_SALIDA_MS * min(salidas, SALIDAS_COBRABLES_MAX))
+        # 30/11: Cerradura de tres llaves: +1 min por cada llave de un compañero jugada por ti.
+        base = max(base, _cerradura.penalizacion_minima(evidencia))
     return base
+
+
+def anotar_cofre_abierto(profile_id, node, evidencia, manual, abierto_ms):
+    """Si el nodo es un cofre, anota la apertura (avance ya aceptado) y devuelve lo que ya se sabe que es dudoso."""
+    if manual or not _cerradura.es_cerradura(node) or not isinstance(evidencia, dict) or not evidencia.get("cofre"):
+        return []
+    import sys
+
+    try:
+        return _cerradura.anotar_apertura(sys.modules[__name__], profile_id, node, evidencia, abierto_ms)
+    except Exception:  # pragma: no cover - el avance manda; anotar el cofre no puede tirarlo
+        logging.getLogger("saga").exception("cofre: no se pudo anotar la apertura de %s", profile_id)
+        return []
 
 
 #: 15/11 (M2): los nodos que no cuestan tiempo de juego por sí mismos y por eso pagan el respaldo sin GPS. El minijuego

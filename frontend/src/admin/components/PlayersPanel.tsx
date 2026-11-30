@@ -20,6 +20,7 @@ import {
 } from '../lib/accionesDeJugador'
 import { RetratoDePersonaje } from './RetratoDePersonaje'
 import AjusteDeTiempo from './AjusteDeTiempo'
+import EquiposPanel from './EquiposPanel'
 import { Chips } from './Chip'
 import Deshacer from './Deshacer'
 import FichaDeCampo, { type ExtraDeAccion, type ExtraDeAjuste } from './FichaDeCampo'
@@ -642,6 +643,8 @@ Para confirmar, escribe BORRAR:`)
       </div>
 
       <PendientesDeEnvio pendientes={pendientes} nombreDe={nombreDe} />
+
+      <EquiposPanel />
 
       {viejosS !== null ? (
         <p className="r8-estado espera" role="status">

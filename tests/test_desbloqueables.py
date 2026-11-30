@@ -136,8 +136,9 @@ def test_el_catalogo_de_claves_es_el_mismo_que_el_del_movil(js):
     assert sorted(cat.HUECO_DE_ITEM) == sorted(js["complementos"])
     assert len(cat.NOMBRES_ROPA) == js["coloresRopa"] and len(cat.NOMBRES_PELO) == js["coloresPelo"]
     claves = cat.todas_las_claves()
-    assert len(claves) == len(set(claves)) == 10 + js["coloresRopa"] + js["coloresPelo"] + (js["coloresCalzado"] - 1) + len(js["complementos"]) + len(js["gestos"])
-    assert all(c.split(":")[0] in {"mx", "ropa", "hair", "calzado", "item", "gesto"} for c in claves)
+    assert len(claves) == len(set(claves)) == 10 + js["coloresRopa"] + js["coloresPelo"] + (js["coloresCalzado"] - 1) + (js["estilos"] - 1) + len(js["complementos"]) + len(js["gestos"])
+    assert all(c.split(":")[0] in {"mx", "ropa", "hair", "calzado", "estilo", "item", "gesto"} for c in claves)
+    assert len(cat.NOMBRES_ESTILO) == js["estilos"]
     assert len(cat.NOMBRES_CALZADO) == js["coloresCalzado"]
 
 

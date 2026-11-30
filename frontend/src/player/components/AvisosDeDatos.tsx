@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { useI18n } from '../../i18n/useI18n'
 import type { PlayerStage } from '../../types/player'
 import {
@@ -30,60 +30,50 @@ import { GRUPO_SIN_RED, PRIORIDAD_EN_CARRIL } from '../ui/logicaCarrilDeAvisos'
 
 const TEXTOS = {
   es: {
-    noAceptados: (n: number) =>
-      n === 1
-        ? '1 nodo no contó. Toca «Ver cuáles» para saber por qué y repítelo.'
-        : `${n} nodos no contaron. Toca «Ver cuáles» para saber por qué y repítelos.`,
+    noAceptados: (n: number) => (n === 1 ? '1 nodo no contó: repítelo' : `${n} nodos no contaron: repítelos`),
     entendido: 'Entendido',
     verLista: 'Ver cuáles',
     ocultar: 'Ocultar',
     nodo: 'Nodo',
-    sinCoberturaTitulo: 'Sin cobertura: entras con lo guardado en el móvil',
+    sinCoberturaTitulo: 'Sin cobertura: entras con lo guardado',
     paqueteIncompleto: 'La misión guardada está incompleta (le faltan nodos o fotos).',
     paqueteViejo: (dias: number) => `La misión guardada es de hace ${dias} días.`,
     faltanArchivos: (n: number) => `Faltan partes de la app (${n}).`,
     mapaIncompleto: 'El mapa guardado no está completo para esta ruta.',
     conCobertura: 'Con cobertura se actualizará todo al abrir la aplicación.',
-    fotosFallidas: (n: number) =>
-      n === 1 ? '1 foto no se pudo subir' : `${n} fotos no se pudieron subir`,
+    fotosFallidas: (n: number) => (n === 1 ? '1 foto no se subirá' : `${n} fotos no se subirán`),
     fotoMotivo: {
       rechazada: 'el servidor no la acepta',
       demasiado_grande: 'es demasiado grande',
       cupo_lleno: 'has llegado al máximo de fotos',
     } as Record<string, string>,
-    quitarDelMovil: 'Quitar del móvil',
-    sinEspacioTitulo: 'El móvil se ha quedado sin espacio',
-    sinEspacioMochila: 'Lo último que has recogido no se pudo guardar.',
-    sinEspacioFoto: 'La última foto no se pudo guardar.',
-    sinEspacioPie: 'Libera espacio y vuelve a intentarlo.',
+    quitarDelMovil: 'Quitar',
+    sinEspacioTitulo: 'Sin espacio: libera espacio en el móvil',
+    sinEspacioMochila: 'No se guardó lo último que recogiste.',
+    sinEspacioFoto: 'No se guardó la última foto.',
   },
   gl: {
-    noAceptados: (n: number) =>
-      n === 1
-        ? '1 nodo non contou. Toca «Ver cales» para saber por que e repíteo.'
-        : `${n} nodos non contaron. Toca «Ver cales» para saber por que e repíteos.`,
+    noAceptados: (n: number) => (n === 1 ? '1 nodo non contou: repíteo' : `${n} nodos non contaron: repíteos`),
     entendido: 'Entendido',
     verLista: 'Ver cales',
     ocultar: 'Agochar',
     nodo: 'Nodo',
-    sinCoberturaTitulo: 'Sen cobertura: entras co gardado no móbil',
+    sinCoberturaTitulo: 'Sen cobertura: entras co gardado',
     paqueteIncompleto: 'A misión gardada está incompleta (faltanlle nodos ou fotos).',
     paqueteViejo: (dias: number) => `A misión gardada é de hai ${dias} días.`,
     faltanArchivos: (n: number) => `Faltan partes da app (${n}).`,
     mapaIncompleto: 'O mapa gardado non está completo para esta ruta.',
     conCobertura: 'Con cobertura actualizarase todo ao abrir a aplicación.',
-    fotosFallidas: (n: number) =>
-      n === 1 ? '1 foto non se puido subir' : `${n} fotos non se puideron subir`,
+    fotosFallidas: (n: number) => (n === 1 ? '1 foto non se subirá' : `${n} fotos non se subirán`),
     fotoMotivo: {
       rechazada: 'o servidor non a acepta',
       demasiado_grande: 'é demasiado grande',
       cupo_lleno: 'chegaches ao máximo de fotos',
     } as Record<string, string>,
-    quitarDelMovil: 'Quitar do móbil',
-    sinEspacioTitulo: 'O móbil quedou sen espazo',
-    sinEspacioMochila: 'O último que recolliches non se puido gardar.',
-    sinEspacioFoto: 'A última foto non se puido gardar.',
-    sinEspacioPie: 'Libera espazo e téntao de novo.',
+    quitarDelMovil: 'Quitar',
+    sinEspacioTitulo: 'Sen espazo: libera espazo no móbil',
+    sinEspacioMochila: 'Non se gardou o último que recolliches.',
+    sinEspacioFoto: 'Non se gardou a última foto.',
   },
 }
 
@@ -164,14 +154,12 @@ export function AvisoDeSinEspacio({ mobile }: { mobile: boolean }) {
       role="alert"
       data-saga-aviso="sin-espacio"
     >
-      <strong style={tituloCaja}>{tx.sinEspacioTitulo}</strong>
-      <span>{queVisto === 'foto' ? tx.sinEspacioFoto : tx.sinEspacioMochila}</span>
-      <span style={pieCaja}>{tx.sinEspacioPie}</span>
-      <div style={acciones}>
-        <button type="button" className="saga-toque" style={botonCaja} onClick={() => setQue(null)}>
-          {tx.entendido}
-        </button>
-      </div>
+      <Compacta
+        texto={tx.sinEspacioTitulo}
+        detalle={queVisto === 'foto' ? tx.sinEspacioFoto : tx.sinEspacioMochila}
+        cerrar={tx.entendido}
+        onCerrar={() => setQue(null)}
+      />
     </div>
   )
 
@@ -219,9 +207,7 @@ export function AvisoDeFotosFallidas({ user, mobile }: { user: string; mobile: b
       role="alert"
       data-saga-aviso="fotos-fallidas"
     >
-      <strong style={tituloCaja}>{tx.fotosFallidas(fallidasVistas.length)}</strong>
-      {motivos.length ? <span style={pieCaja}>{motivos.join(' · ')}</span> : null}
-      <div style={acciones}>
+      <Compacta texto={tx.fotosFallidas(fallidasVistas.length)} detalle={motivos.join(' · ')}>
         <button
           type="button"
           className="saga-toque"
@@ -235,7 +221,7 @@ export function AvisoDeFotosFallidas({ user, mobile }: { user: string; mobile: b
         >
           {tx.quitarDelMovil}
         </button>
-      </div>
+      </Compacta>
     </div>
   )
 
@@ -292,7 +278,20 @@ function AvisoDeRechazos({ user, stages, level, mobile }: PropsDeRechazos) {
       role="alert"
       data-saga-aviso="nodos-no-aceptados"
     >
-      <strong style={tituloCaja}>{tx.noAceptados(visibles.length)}</strong>
+      <Compacta
+        texto={tx.noAceptados(visibles.length)}
+        cerrar={tx.entendido}
+        onCerrar={() => {
+          void descartarRechazos(
+            user,
+            visibles.map((r) => r.id)
+          ).then(leer)
+        }}
+      >
+        <button type="button" className="saga-toque" style={botonCaja} onClick={() => setAbierta((valor) => !valor)}>
+          {abierta ? tx.ocultar : tx.verLista}
+        </button>
+      </Compacta>
 
       {abierta ? (
         <ul style={listaCaja}>
@@ -303,25 +302,6 @@ function AvisoDeRechazos({ user, stages, level, mobile }: PropsDeRechazos) {
           ))}
         </ul>
       ) : null}
-
-      <div style={acciones}>
-        <button type="button" className="saga-toque" style={botonCaja} onClick={() => setAbierta((valor) => !valor)}>
-          {abierta ? tx.ocultar : tx.verLista}
-        </button>
-        <button
-          type="button"
-          className="saga-toque"
-          style={botonCaja}
-          onClick={() => {
-            void descartarRechazos(
-              user,
-              visibles.map((r) => r.id)
-            ).then(leer)
-          }}
-        >
-          {tx.entendido}
-        </button>
-      </div>
     </div>
   )
 
@@ -380,18 +360,12 @@ export function AvisoDeLoGuardado({ estado, mobile, onCerrar }: PropsDeGuardado)
       role="status"
       data-saga-aviso="lo-guardado"
     >
-      <strong style={tituloCaja}>{tx.sinCoberturaTitulo}</strong>
-      <ul style={listaCaja}>
-        {frases.map((frase) => (
-          <li key={frase}>{frase}</li>
-        ))}
-      </ul>
-      <span style={pieCaja}>{tx.conCobertura}</span>
-      <div style={acciones}>
-        <button type="button" className="saga-toque" style={botonCaja} onClick={() => setCerrando(true)}>
-          {tx.entendido}
-        </button>
-      </div>
+      <Compacta
+        texto={tx.sinCoberturaTitulo}
+        detalle={[...frases, tx.conCobertura].join(' ')}
+        cerrar={tx.entendido}
+        onCerrar={() => setCerrando(true)}
+      />
     </div>
   )
 
@@ -402,20 +376,64 @@ export function AvisoDeLoGuardado({ estado, mobile, onCerrar }: PropsDeGuardado)
   )
 }
 
+/**
+ * 30/11 (b): compactas como los chips del carril: un icono, una línea (dos como mucho) y un botón pequeño o una ✕.
+ * Antes eran cajas de tres o cuatro líneas con botones de 36 px que tapaban medio mapa.
+ */
+function Compacta({
+  texto,
+  detalle,
+  cerrar,
+  onCerrar,
+  children,
+}: {
+  texto: string
+  detalle?: string
+  cerrar?: string
+  onCerrar?: () => void
+  children?: ReactNode
+}) {
+  return (
+    <>
+      <span style={icono} aria-hidden="true">
+        !
+      </span>
+      <span style={textos}>
+        <strong style={tituloCaja}>{texto}</strong>
+        {detalle ? <span style={pieCaja}>{detalle}</span> : null}
+      </span>
+      {children}
+      {onCerrar ? (
+        <button
+          type="button"
+          className="saga-toque"
+          style={botonCerrar}
+          aria-label={cerrar}
+          title={cerrar}
+          onClick={onCerrar}
+        >
+          ✕
+        </button>
+      ) : null}
+    </>
+  )
+}
+
 // 30/11: en el carril (sin posición ni capa propias) y con la piel de la barra: pizarra oscura translúcida; el ámbar
-// queda en el borde y el título (antes, caja ámbar opaca que no casaba con nada del mapa).
+// queda en el borde y el icono.
 function caja(mobile: boolean): CSSProperties {
   return {
-    alignSelf: 'stretch',
     boxSizing: 'border-box',
-    maxWidth: mobile ? 380 : 440,
+    maxWidth: mobile ? 340 : 400,
     pointerEvents: 'auto',
-    display: 'grid',
-    gap: 6,
-    padding: '10px 12px',
-    borderRadius: 14,
-    fontSize: 12.5,
-    lineHeight: 1.45,
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: '4px 8px',
+    padding: '4px 4px 4px 8px',
+    borderRadius: 16,
+    fontSize: 'var(--saga-texto-xs)',
+    lineHeight: 1.25,
     color: '#f8fafc',
     background: 'var(--saga-glass-bg, var(--theme-card))',
     border: '1px solid rgba(250, 204, 21, .45)', // no-tema: ámbar = aviso
@@ -425,22 +443,38 @@ function caja(mobile: boolean): CSSProperties {
   }
 }
 
-const tituloCaja: CSSProperties = { fontSize: 13.5, color: '#fde68a' }
+const icono: CSSProperties = {
+  flex: 'none',
+  width: 18,
+  height: 18,
+  borderRadius: 999,
+  display: 'grid',
+  placeItems: 'center',
+  background: '#fbbf24', // no-tema: ámbar = aviso
+  color: '#1f2937',
+  fontSize: 12,
+  fontWeight: 900,
+}
 
-const listaCaja: CSSProperties = { margin: 0, paddingLeft: 18, display: 'grid', gap: 3 }
+const textos: CSSProperties = { flex: '1 1 0', minWidth: 0, display: 'grid', gap: 1, padding: '3px 0' }
 
-const pieCaja: CSSProperties = { fontSize: 11.5, opacity: 0.8 }
+const tituloCaja: CSSProperties = { fontWeight: 700 }
 
-const acciones: CSSProperties = { display: 'flex', gap: 8, justifyContent: 'flex-end' }
+const listaCaja: CSSProperties = { flexBasis: '100%', margin: 0, padding: '0 8px 4px 26px', display: 'grid', gap: 3 }
+
+const pieCaja: CSSProperties = { fontSize: 11, opacity: 0.75 }
 
 const botonCaja: CSSProperties = {
-  minHeight: 36,
-  padding: '0 14px',
-  borderRadius: 10,
+  flex: 'none',
+  minHeight: 28,
+  padding: '0 10px',
+  borderRadius: 999,
   border: '1px solid rgba(250, 204, 21, .5)',
   background: 'transparent',
   color: '#fde68a',
-  fontSize: 12,
+  fontSize: 11.5,
   fontWeight: 800,
   cursor: 'pointer',
 }
+
+const botonCerrar: CSSProperties = { ...botonCaja, width: 28, padding: 0, border: 'none', color: '#f8fafc', fontSize: 13 }

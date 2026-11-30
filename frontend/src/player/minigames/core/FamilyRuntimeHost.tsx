@@ -61,6 +61,10 @@ const cargarMastermind = () =>
 const MastermindRuntimeScreen = lazySeguro(cargarMastermind)
 const cargarBalanza = () => import('../families/logica/BalanzaRuntimeScreen').then((m) => ({ default: m.BalanzaRuntimeScreen }))
 const BalanzaRuntimeScreen = lazySeguro(cargarBalanza)
+// 30/11: Cerradura de tres llaves (juego de grupo; su reto corto es otro juego de los de siempre).
+const cargarCerradura = () =>
+  import('../families/cerradura/CerraduraRuntimeScreen').then((m) => ({ default: m.CerraduraRuntimeScreen }))
+const CerraduraRuntimeScreen = lazySeguro(cargarCerradura)
 const PANTALLAS_DE_LOGICA = {
   interrogatorio: InterrogatorioRuntimeScreen,
   mastermind: MastermindRuntimeScreen,
@@ -101,6 +105,8 @@ export interface FamilyRuntimeHostProps {
   appPosition?: { lat: number; lon: number } | null
   /** Precisión (m) de `appPosition`. */
   appAccuracy?: number | null
+  /** 30/11: quién juega (la Cerradura encola «gané mi llave» y guarda sus llaves por jugador). */
+  user?: string
 }
 
 function FamilyRuntimeHostInterno({
@@ -113,6 +119,7 @@ function FamilyRuntimeHostInterno({
   onCerrar,
   appPosition = null,
   appAccuracy = null,
+  user = '',
 }: FamilyRuntimeHostProps) {
   // 29/11: los juegos con pantalla de resultado y «Continuar» mandan la victoria al ganar y la hoja sigue abierta.
   const onWinAlMomento = (penaltyMs?: number, tempoDaPartidaMs?: number) => onWin(penaltyMs, tempoDaPartidaMs, true)
@@ -126,6 +133,19 @@ function FamilyRuntimeHostInterno({
   }
 
   const juegoDeLogica = String((resolved.config as unknown as { game_id?: string }).game_id ?? '') as keyof typeof PANTALLAS_DE_LOGICA
+  if (resolved.family === 'circuit_matrix' && String(juegoDeLogica) === 'cerradura_tres_llaves') {
+    return (
+      <CerraduraRuntimeScreen
+        resolved={resolved}
+        stage={stage}
+        user={user}
+        submitting={submitting}
+        onWin={(penaltyMs, tecleoMs) => onWin(penaltyMs, tecleoMs)}
+        onComezar={onComezar}
+        onCerrar={onCerrar}
+      />
+    )
+  }
   if (resolved.family === 'circuit_matrix' && juegoDeLogica in PANTALLAS_DE_LOGICA) {
     const Pantalla = PANTALLAS_DE_LOGICA[juegoDeLogica]
     return <Pantalla resolved={resolved} stage={stage} submitting={submitting} onWin={onWin} onComezar={onComezar} />
@@ -348,6 +368,7 @@ export function precargarJuego(resolved: ResolvedMinigame | null | undefined): v
   const cargas: Array<() => Promise<unknown>> = []
   if (resolved.family === 'circuit_matrix') {
     if (juego && juego in CARGAS_DE_LOGICA) cargas.push(CARGAS_DE_LOGICA[juego])
+    else if (juego === 'cerradura_tres_llaves') cargas.push(cargarCerradura, cargarSparkRadarRuntimeScreen)
     else if (juego === 'spark_radar') cargas.push(cargarSparkRadarRuntimeScreen)
     else if (juego === 'tilt_maze') cargas.push(cargarTiltMazeRuntimeScreen)
     else if (juego === 'place_mosaic') cargas.push(cargarPlaceMosaicRuntimeScreen)

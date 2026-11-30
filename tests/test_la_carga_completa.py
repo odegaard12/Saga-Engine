@@ -763,7 +763,8 @@ def test_el_aviso_de_nodos_no_aceptados_esta_en_pantalla():
     aviso = _fuente("src", "player", "components", "AvisosDeDatos.tsx")
 
     assert "<AvisoDeNodosNoAceptados" in app
-    assert "Toca «Ver cuáles» para saber por qué" in aviso and "Toca «Ver cales» para saber por que" in aviso
+    assert "nodos no contaron: repítelos" in aviso and "nodos non contaron: repíteos" in aviso
+    assert "Ver cuáles" in aviso and "Ver cales" in aviso
 
 
 def test_un_objeto_forjado_y_gastado_sin_cobertura_llega_al_servidor_para_validar_el_nodo(r):

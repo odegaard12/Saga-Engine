@@ -31,6 +31,7 @@ out.legacyValidos = Object.values(C.MX_LEGACY).every((p) => P.esPersonaje(p))
 out.coloresRopa = C.COLORES_DE_ROPA.length
 out.coloresPelo = C.COLORES_DE_PELO.length
 out.coloresCalzado = C.COLORES_DE_CALZADO.length
+out.estilos = C.ESTILOS_DE_ROPA.length
 out.hexValidos = [...C.COLORES_DE_ROPA, ...C.COLORES_DE_PELO].every((c) => /^#[0-9a-f]{6}$/.test(c.tint) && c.amt > 0 && c.amt <= 1)
 out.huecos = Object.fromEntries(C.HUECOS.map((h) => [h.clave, [...h.items]]))
 out.complementos = Object.fromEntries(Object.entries(C.COMPLEMENTOS).map(([k, v]) => [k, { hueco: v.hueco, ocupa: [...v.ocupa] }]))
@@ -53,7 +54,7 @@ const rechazar = (p) => C.partsAAspecto(p) === null
 out.rechazos = {
   sinMx: rechazar({ top: 1 }),
   mxFalso: rechazar({ mx: 'Ch99' }),
-  colorFuera: rechazar({ mx: 'Ch01', top: 17 }),
+  colorFuera: rechazar({ mx: 'Ch01', top: 21 }),
   colorNegativo: rechazar({ mx: 'Ch01', pants: -1 }),
   colorFraccion: rechazar({ mx: 'Ch01', hair: 1.5 }),
   pelo: rechazar({ mx: 'Ch01', hair: 8 }),

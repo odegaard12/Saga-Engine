@@ -103,7 +103,8 @@ def test_los_objetos_nuevos_estan_en_movil_servidor_y_desbloqueables():
     limpio = pj.normalizar_avatar({"character": "vikingo", "parts": {"mx": "Ch31", "manoD": "hacha", "dos": "gaita"}}, sanear=True)
     assert limpio["parts"].get("manoD") == "hacha" and "dos" not in limpio["parts"]
     cat = leer(FRONT / "player" / "avatares3d" / "mixamo" / "catalogo.ts")
-    assert "items: ['casco', 'mochila_vikinga', 'hacha']" in cat
+    # 30/11: el casco es pieza de grupo (no se compra): el pack «Vikingo» lleva el escudo a la espalda y el hacha.
+    assert "items: ['mochila_vikinga', 'hacha']" in cat
 
 
 def test_los_objetos_hechos_por_codigo_usan_un_agarre_horneado():

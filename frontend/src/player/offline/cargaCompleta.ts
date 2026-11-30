@@ -44,6 +44,7 @@ import { urlDeAgarre, urlDeAnimaciones, urlDePersonaje } from '../avatares3d/mix
 import { descargarPaquetesDelJugador, verificarPaquetesDelJugador } from './pwaShell'
 import { registrarHoraDelServidor } from './relojDelServidor'
 import { notarRedLenta } from './redEstado'
+import { programarParte } from './parteDePreparacion'
 import { aplicarResetDelServidor } from './reseteoDelServidor'
 import { getLocale } from '../../i18n'
 import { textosDePantallasDe } from '../components/textosDePantallas'
@@ -635,7 +636,11 @@ export async function cargarTodo(
   }
 
   try {
-    return await cargarTodoInterno(user, envuelto)
+    const resultado = await cargarTodoInterno(user, envuelto)
+    // 30/11: acabada la comprobación, el parte para el panel «¿Listo para salir?» (sale si cambió algo o, al abrir la
+    // app, si el último tiene más de 3 h).
+    programarParte(user, undefined, true)
+    return resultado
   } finally {
     cerrado = true
   }

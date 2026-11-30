@@ -104,6 +104,13 @@ export async function reintentarPendiente(usuario: string): Promise<boolean> {
   const elegido = avatarLocal(usuario)
   if (!elegido || !hayPendiente(usuario)) return true
   try {
+    // 30/11: lo comprado sin red sube antes que el aspecto que lo lleva (si no, el servidor lo da por «bloqueado»).
+    const { leerCompras } = await import('../avatares3d/mixamo/desbloqueosTienda')
+    if (leerCompras(usuario).length) await (await import('../offline/cola')).subir(usuario)
+  } catch {
+    // Sin cola: se intenta igual.
+  }
+  try {
     await enviarAlServidor(usuario, elegido)
     escribir(clavePendiente(usuario), null)
     return true
