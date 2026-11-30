@@ -1,9 +1,11 @@
 import type { DesbloqueosDelJugador } from '../../../types/player'
+import { monedero, puedeComprar, resolverCompras, type CompraDevuelta, type CompraPendiente } from './monedero'
 import {
   COLORES_DE_CALZADO,
   COLORES_DE_PELO,
   COLORES_DE_ROPA,
   COMPLEMENTOS,
+  ESTILOS_DE_ROPA,
   GESTOS,
   GESTOS_RETIRADOS,
   MX_NOMBRES,
@@ -33,6 +35,8 @@ export const claveHair = (i: number) => `hair:${i}`
 /** El calzado 0 es «como viene»: no es una pieza y nunca tiene clave (ni se bloquea). */
 export const claveCalzado = (i: number) => `calzado:${i}`
 export const claveItem = (c: string) => `item:${c}`
+/** El estilo 0 (lisa) es la camiseta de siempre: no es una pieza y nunca tiene clave. */
+export const claveEstilo = (i: number) => `estilo:${i}`
 export const claveGesto = (clip: string) => `gesto:${clip}`
 
 const lista = (v: unknown): string[] =>
@@ -72,7 +76,15 @@ export function normalizarDesbloqueos(crudo: unknown): Desbloqueos | null {
       ? d.avisos.filter((a) => a && typeof a === 'object' && typeof a.texto === 'string')
       : [],
     estrellas: normalizarEstrellas(d.estrellas),
+    compras: normalizarCompras(d.compras),
   }
+}
+
+function normalizarCompras(crudo: unknown): Record<string, string> {
+  const salida: Record<string, string> = {}
+  if (crudo && typeof crudo === 'object')
+    for (const [k, v] of Object.entries(crudo as Record<string, unknown>)) if (typeof v === 'string') salida[k] = v
+  return salida
 }
 
 function normalizarEstrellas(crudo: unknown): Desbloqueos['estrellas'] {
@@ -109,8 +121,41 @@ export function estaBloqueada(d: Desbloqueos | null | undefined, clave: string):
 export function clavesDeAspecto(a: Aspecto): string[] {
   const salida = [claveMx(a.mx), claveRopa(a.top), claveRopa(a.pants), claveHair(a.hair)]
   if (a.shoes > 0) salida.push(claveCalzado(a.shoes))
+  if ((a.sole ?? 0) > 0) salida.push(claveCalzado(a.sole ?? 0))
+  if ((a.est ?? 0) > 0) salida.push(claveEstilo(a.est ?? 0))
   for (const c of Object.values(a.items)) if (c) salida.push(claveItem(c))
   return [...new Set(salida)]
+}
+
+/** 30/11: las piezas de un conjunto (sin personaje ni pelo): lo que se compra con un pack. */
+export function clavesDeConjunto(c: Conjunto): string[] {
+  const salida = [claveRopa(c.top), claveRopa(c.pants)]
+  if (c.est) salida.push(claveEstilo(c.est))
+  if (c.shoes) salida.push(claveCalzado(c.shoes))
+  if (c.sole) salida.push(claveCalzado(c.sole))
+  for (const i of c.items) salida.push(claveItem(i))
+  return [...new Set(salida)]
+}
+
+/** El precio de un pack: lo que cuestan sus piezas, un 25 % menos (redondeado a favor del jugador). Igual en el servidor. */
+export function precioDePack(precios: readonly number[]): number {
+  const suma = precios.reduce((s, p) => s + p, 0)
+  return suma - Math.floor(suma / 4)
+}
+
+/**
+ * Lo que costaría el pack de un conjunto a este jugador: sólo lo que aún no tiene. `null` si no es un pack, los
+ * desbloqueos están apagados o alguna pieza que falta no se compra (se gana jugando). `precio: 0` = ya lo tiene todo.
+ */
+export function packDe(
+  d: Desbloqueos | null | undefined,
+  c: Conjunto
+): { claves: string[]; precio: number; sinDescuento: number } | null {
+  if (!c.pack || !d?.activos) return null
+  const claves = clavesDeConjunto(c).filter((k) => estaBloqueada(d, k))
+  const precios = claves.map((k) => precioDe(d, k))
+  if (precios.some((p) => p <= 0)) return null
+  return { claves, precio: claves.length ? precioDePack(precios) : 0, sinDescuento: precios.reduce((s, p) => s + p, 0) }
 }
 
 /**
@@ -189,6 +234,10 @@ export function nombreDeClave(clave: string, idioma: 'es' | 'gl'): string {
     const c = COLORES_DE_CALZADO[n]
     return idioma === 'gl' ? `Calzado ${c.gl.toLowerCase()}` : `Calzado ${c.es.toLowerCase()}`
   }
+  if (tipo === 'estilo' && ESTILOS_DE_ROPA[n]) {
+    const e = ESTILOS_DE_ROPA[n]
+    return idioma === 'gl' ? `Camiseta ${e.gl.toLowerCase()}` : `Camiseta ${e.es.toLowerCase()}`
+  }
   if (tipo === 'item' && valor in COMPLEMENTOS) {
     const c = COMPLEMENTOS[valor as Complemento]
     return idioma === 'gl' ? c.gl : c.es
@@ -234,12 +283,91 @@ export function guardarCopia(usuario: string, d: Desbloqueos): void {
 /** Avisa a quien muestre candados (tienda, menú de gestos, aviso del mapa) de que hay datos nuevos. */
 export const EVENTO_DESBLOQUEOS = 'saga:desbloqueos'
 
+// ---------------------------------------------------------------- compras con estrellas sin red (30/11)
+
+const claveCompras = (usuario: string) => `saga:compras:${usuario}`
+const claveDevueltas = (usuario: string) => `saga:compras-devueltas:${usuario}`
+/** Avisa a quien enseñe el saldo (tienda, botón del mapa) de que cambió algo de lo comprado sin confirmar. */
+export const EVENTO_COMPRAS = 'saga:compras'
+
+function leerLista<T>(clave: string): T[] {
+  try {
+    const v: unknown = JSON.parse(window.localStorage.getItem(clave) || '[]')
+    return Array.isArray(v) ? (v as T[]) : []
+  } catch {
+    return []
+  }
+}
+function guardarLista<T>(clave: string, lista: T[]): void {
+  try {
+    if (lista.length) window.localStorage.setItem(clave, JSON.stringify(lista.slice(-40)))
+    else window.localStorage.removeItem(clave)
+  } catch {
+    // Sin almacenamiento: la compra sigue en la cola y el servidor la confirma igual.
+  }
+}
+
+/** Las compras hechas en este móvil que el servidor aún no ha confirmado ni devuelto. */
+export function leerCompras(usuario: string): CompraPendiente[] {
+  return leerLista<CompraPendiente>(claveCompras(usuario)).filter(
+    (c) => c && typeof c.id === 'string' && typeof c.clave === 'string' && Number(c.precio) > 0
+  )
+}
+/** Las devueltas que aún no se han enseñado. */
+export function leerDevueltas(usuario: string): CompraDevuelta[] {
+  return leerLista<CompraDevuelta>(claveDevueltas(usuario)).filter((x) => x && x.compra)
+}
+export function olvidarDevueltas(usuario: string): void {
+  guardarLista(claveDevueltas(usuario), [])
+}
+
+/** Avances (nodos) que aún no han subido: cada uno da `por_nodo` estrellas sin confirmar. */
+export async function avancesSinSubir(usuario: string): Promise<number> {
+  try {
+    const { contarAvancesPendentes } = await import('../../offline/cola')
+    return await contarAvancesPendentes(usuario)
+  } catch {
+    return 0
+  }
+}
+
+async function idsEnCola(usuario: string): Promise<Set<string> | undefined> {
+  try {
+    const { getQueuedOfflineEvents } = await import('../../offline/missionPack')
+    return new Set((await getQueuedOfflineEvents(usuario)).map((e) => e.id))
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Confirma o devuelve las compras guardadas con lo que sabe el servidor (ver `resolverCompras`). Lo comprado ya lo ha
+ * visto quien lo compró: no llega como «nuevo» (si no, el mapa anunciaba «¡Desbloqueado!» lo que se acababa de pagar,
+ * como ya se evitó el 27/11 en la compra con red). Devuelve el estado que hay que guardar.
+ */
+function conciliarCompras(usuario: string, d: Desbloqueos, enCola?: Set<string>): Desbloqueos {
+  const lista = leerCompras(usuario)
+  if (!lista.length) return d
+  const r = resolverCompras(d, lista, enCola)
+  if (!r.confirmadas.length && !r.devueltas.length) return d
+  guardarLista(claveCompras(usuario), r.vivas)
+  if (r.devueltas.length) guardarLista(claveDevueltas(usuario), [...leerDevueltas(usuario), ...r.devueltas])
+  window.dispatchEvent(new CustomEvent(EVENTO_COMPRAS))
+  const compradas = new Set(r.confirmadas.flatMap((c) => c.claves ?? [c.clave]))
+  const vistas = d.nuevos.filter((k) => compradas.has(k))
+  if (!vistas.length) return d
+  void marcarVisto(usuario, { claves: vistas })
+  return { ...d, nuevos: d.nuevos.filter((k) => !compradas.has(k)) }
+}
+
 /** Lo de ahora del servidor (y se guarda la copia); sin red o con error, la copia. */
 export async function pedirDesbloqueos(
   usuario: string,
   timeoutMs = 4000
 ): Promise<Desbloqueos | null> {
   if (!usuario) return null
+  // Lo que está en la cola ANTES de preguntar: lo que ya no esté y el servidor no conozca se perdió (se devuelve).
+  const enCola = leerCompras(usuario).length ? await idsEnCola(usuario) : undefined
   const corte = new AbortController()
   const reloj = window.setTimeout(() => corte.abort(), timeoutMs)
   try {
@@ -248,8 +376,11 @@ export async function pedirDesbloqueos(
       signal: corte.signal,
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const d = normalizarDesbloqueos(await res.json())
-    if (!d) throw new Error('sin forma')
+    const crudo = normalizarDesbloqueos(await res.json())
+    if (!crudo) throw new Error('sin forma')
+    // Antes de guardar la copia: marcarVisto la reescribe sobre la última conocida.
+    ultima = crudo
+    const d = conciliarCompras(usuario, crudo, enCola)
     guardarCopia(usuario, d)
     window.dispatchEvent(new CustomEvent(EVENTO_DESBLOQUEOS, { detail: d }))
     return d
@@ -263,9 +394,59 @@ export async function pedirDesbloqueos(
 export type ResultadoDeCompra = { ok: boolean; detalle: string; estado: Desbloqueos | null }
 
 /**
- * Compra una pieza bloqueada con estrellas. Las estrellas viven en el servidor (así nadie las gasta dos veces
- * ni en dos móviles): sin cobertura no se compra, y la tienda lo dice. Con respuesta (también el 409) se guarda
- * el estado nuevo: el saldo y lo que ya es suyo se ven al momento.
+ * Compra con estrellas, con red o sin ella (30/11): la compra se apunta en el móvil y va a la cola de eventos con un
+ * id estable; la pieza es tuya «sin confirmar» desde ya. Al subir, el servidor la valida (su saldo, su precio, sin
+ * compras dobles) y `pedirDesbloqueos` la confirma o devuelve las estrellas. Nunca deja gastar más de lo disponible.
+ * `detalle`: `pendiente` (apuntada), `ya_la_tienes`, `faltan_estrellas`, `no_se_compra` o `transitorio`.
+ */
+export async function comprarSinRed(
+  usuario: string,
+  clave: string,
+  /** 30/11: un pack (conjunto con descuento): todas sus piezas que faltan por un solo precio. */
+  conjunto?: Conjunto
+): Promise<ResultadoDeCompra> {
+  const d = ultima ?? leerCopia(usuario)
+  const pack = conjunto ? packDe(d, conjunto) : null
+  const precio = conjunto ? (pack?.precio ?? 0) : precioDe(d, clave)
+  if (!d?.activos || precio <= 0) return { ok: false, detalle: 'no_se_compra', estado: d }
+  const vivas = resolverCompras(d, leerCompras(usuario)).vivas
+  const claves = pack ? pack.claves : [clave]
+  const yaApuntadas = new Set(vivas.flatMap((c) => c.claves ?? [c.clave]))
+  if (claves.every((k) => d.mios.includes(k) || yaApuntadas.has(k)))
+    return { ok: true, detalle: 'ya_la_tienes', estado: d }
+  if (claves.some((k) => yaApuntadas.has(k))) return { ok: false, detalle: 'transitorio', estado: d }
+  if (!puedeComprar(monedero(d, vivas, await avancesSinSubir(usuario)), precio))
+    return { ok: false, detalle: 'faltan_estrellas', estado: d }
+  const compra: CompraPendiente = {
+    id: `${usuario}:estrellas_compra:${clave}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`,
+    clave,
+    precio,
+    ms: Date.now(),
+    ...(pack ? { claves } : null),
+  }
+  guardarLista(claveCompras(usuario), [...leerCompras(usuario), compra])
+  try {
+    const { encolar, subir } = await import('../../offline/cola')
+    const payload = conjunto ? { pack: conjunto.pack as string, precio } : { clave, precio }
+    await encolar({ user: usuario, type: 'estrellas_compra', payload, id: compra.id, source: 'tienda' })
+    // Con red sube ya (y se confirma en un momento); sin red, cuando vuelva, con el resto de la cola.
+    void subir(usuario)
+      .then(() => pedirDesbloqueos(usuario))
+      .catch(() => undefined)
+  } catch {
+    guardarLista(
+      claveCompras(usuario),
+      leerCompras(usuario).filter((c) => c.id !== compra.id)
+    )
+    return { ok: false, detalle: 'transitorio', estado: d }
+  }
+  window.dispatchEvent(new CustomEvent(EVENTO_COMPRAS))
+  return { ok: true, detalle: 'pendiente', estado: d }
+}
+
+/**
+ * La compra directa de antes (sólo con red, sin cola). Se queda para quien la llame todavía; la tienda usa
+ * `comprarSinRed`.
  */
 export async function comprarPieza(usuario: string, clave: string): Promise<ResultadoDeCompra> {
   const corte = new AbortController()

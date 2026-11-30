@@ -74,7 +74,7 @@ def test_el_sombreador_del_cuerpo(js):
     assert g["funciones"] == 5 and g["seleccion"] and g["atributo"]
     assert g["antesDeMain"] and g["tintesAntesDelMapa"]
     assert g["llavesIguales"] and g["parentesisIguales"]
-    assert js["claveDeProgramaCuerpo"] == "fcuerpo5"
+    assert js["claveDeProgramaCuerpo"] == "fcuerpo25"
 
 
 def test_el_pelo_conserva_el_sombreador_del_motor_con_el_parche(js):
@@ -92,7 +92,7 @@ def test_es_idempotente_y_las_firmas_distinguen(js):
     assert js["segundaLlamada"] == 0
     assert js["firmas"] == {"igual": True, "otraTextura": True, "conDefineDeDosPartes": True, "pelo": True}
     assert js["concatenar"] == [0, 1, 2, 10, 12, 11]
-    assert js["glslN"] == {"uno": 1, "seis": 6, "uniformes": True, "plano": True, "claveLisa": "fcuerpo1f"}
+    assert js["glslN"] == {"uno": 1, "seis": 6, "uniformes": True, "plano": True, "claveLisa": "fcuerpo21f"}
 
 
 def test_solo_se_juntan_esqueletos_equivalentes(js):

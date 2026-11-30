@@ -53,8 +53,8 @@ def test_la_entrada_del_panel_marca_la_pagina_oculta_como_la_del_jugador():
 
 
 def test_en_el_pc_se_abre_el_editor_completo_y_desde_el_campo_se_llega_a_todo():
-    app = leer("admin", "AdminApp.tsx")
-    assert "window.matchMedia('(min-width: 1024px) and (pointer: fine)').matches ? 'editor' : 'campo'" in app
+    modo = leer("admin", "lib", "modoDelPanel.ts")
+    assert "w.matchMedia('(min-width: 1024px) and (pointer: fine)').matches ? 'editor' : 'campo'" in modo
     mas = leer("admin", "components", "campo", "MasDeCampo.tsx")
     for panel in ("'players'", "'match-log'", "'tiempos'", "'avisos'", "'exportar'", "'none'", "'mission'"):
         assert "p.onAbrirEditor(" + panel in mas, panel

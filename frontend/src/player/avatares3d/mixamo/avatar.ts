@@ -4,8 +4,12 @@ import {
   COLORES_DE_CALZADO,
   COLORES_DE_PELO,
   COLORES_DE_ROPA,
+  complementoValePara,
   EN_REVISION,
+  ESTILOS_DE_ROPA,
+  estiloQueSePinta,
   HUECOS,
+  PATRON_EN_SOMBREADOR,
   SE_AGARRAN,
   type Aspecto,
   type Complemento,
@@ -50,7 +54,7 @@ export interface AvatarMotor {
   gest: unknown[]
   /** El giro en el sitio en curso (o null). */
   turn: unknown
-  setLook(look: { top: unknown; pants: unknown; hair: unknown; shoes?: unknown }): void
+  setLook(look: { top: unknown; pants: unknown; hair: unknown; shoes?: unknown; sole?: unknown }): void
   setItems(lista: string[], opciones?: Record<string, unknown>): void
   clearItems(): void
   /** Los objetos de mano ya puestos del todo (sin la animación de sacarlos). */
@@ -70,21 +74,42 @@ export function objetosDeAspecto(a: Aspecto, conManos = true): Complemento[] {
     const c = a.items[h.clave]
     if (!c) continue
     if (!conManos && OBJETOS_DE_MANO.has(c)) continue
-    if (EN_REVISION.has(c)) continue
+    if (EN_REVISION.has(c) || !complementoValePara(a.mx, c)) continue
     salida.push(c)
   }
   return salida
 }
 
+/**
+ * Lo que se le pide al motor para un aspecto: el tinte de cada prenda (con el estampado de la camiseta y la suela del
+ * calzado en dos tonos), los complementos y sus opciones. (La capucha del motor se probó con el chubasquero en los
+ * 10 personajes, 30/11: quedaba como un halo plano detrás de la cabeza y recortaba el pelo; el chubasquero va sin ella
+ * y el sombrero de lluvia es el sueste.) Un estilo que no vale en ese personaje se pinta liso (`estiloQueSePinta`).
+ */
+export function vestuarioDeAspecto(a: Aspecto, conManos = true) {
+  const estilo = ESTILOS_DE_ROPA[estiloQueSePinta(a)]
+  const color = COLORES_DE_ROPA[a.top]
+  const patron = PATRON_EN_SOMBREADOR[estilo.patron]
+  const items: string[] = objetosDeAspecto(a, conManos)
+  const opciones: Record<string, unknown> = {}
+  return {
+    look: {
+      top: patron ? { ...color, patron, color2: estilo.color2 } : color,
+      pants: COLORES_DE_ROPA[a.pants],
+      hair: COLORES_DE_PELO[a.hair],
+      shoes: a.shoes ? COLORES_DE_CALZADO[a.shoes] : null,
+      sole: a.sole ? COLORES_DE_CALZADO[a.sole] : null,
+    },
+    items,
+    opciones,
+  }
+}
+
 /** Colores y complementos de un aspecto sobre un avatar ya creado. */
 export function aplicarAspecto(av: AvatarMotor, a: Aspecto, conManos = true): void {
-  av.setLook({
-    top: COLORES_DE_ROPA[a.top],
-    pants: COLORES_DE_ROPA[a.pants],
-    hair: COLORES_DE_PELO[a.hair],
-    shoes: a.shoes ? COLORES_DE_CALZADO[a.shoes] : null,
-  })
-  av.setItems(objetosDeAspecto(a, conManos), {})
+  const v = vestuarioDeAspecto(a, conManos)
+  av.setLook(v.look)
+  av.setItems(v.items, v.opciones)
 }
 
 /**
@@ -242,6 +267,7 @@ export function ponerMalla(av: AvatarMotor, malla: 'completa' | 'baja'): void {
       // Lo que `espejar`/`dosPasadas` y el segundo tinte añaden DESPUÉS a la completa (grupos de las dos pasadas, `aRopa`).
       g.groups = completa.groups.map((x) => ({ ...x }))
       if (completa.attributes.aRopa && !g.attributes.aRopa) g.setAttribute('aRopa', completa.attributes.aRopa)
+      if (completa.attributes.aEst && !g.attributes.aEst) g.setAttribute('aEst', completa.attributes.aEst)
     }
     if (m.geometry !== g) m.geometry = g
   })
@@ -257,6 +283,8 @@ function geometriaDeMapa(g: THREE.BufferGeometry, conPiel: boolean): THREE.Buffe
   // El segundo tinte (`aRopa`, la prenda con dos partes) se crea al medir el primer avatar: si el índice del mapa
   // se preparó antes, se le añade ahora (comparten el búfer).
   if (f && g.attributes.aRopa && !f.attributes.aRopa) f.setAttribute('aRopa', g.attributes.aRopa)
+  // Lo mismo con las coordenadas de los estampados (`aEst`, 30/11).
+  if (f && g.attributes.aEst && !f.attributes.aEst) f.setAttribute('aEst', g.attributes.aEst)
   if (!f) {
     f = new THREE.BufferGeometry()
     for (const k in g.attributes) f.setAttribute(k, g.attributes[k])

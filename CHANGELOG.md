@@ -19,6 +19,19 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.23
+
+**Tienda nueva, equipos, juego de grupo, panel «¿Listo para salir?» y halo fluido**
+
+- **Tienda:** 17 estilos de camiseta (rayas, marinera, vichy, leñador, chubasquero, franja, degradado, ola, camuflaje, vikinga, número), calzado en dos tonos, procedencia de cada complemento (tienda, ruta, grupo, secreto), 15 conjuntos con 6 packs con descuento, camino de premios y estrellas que se gastan sin red (se confirman al volver la cobertura).
+- **Equipos:** 2 o 3 equipos con clasificación Individual / Equipos (media del equipo; «Peor por nodo» solo con equipos iguales), reparto en el panel y resultados provisionales con cobertura mixta.
+- **Cerradura de tres llaves:** juego de grupo sin red. El nodo es el cubo de siempre con una chapa de multijugador; el cofre se ve dentro del juego.
+- **Panel de admin:** «¿Listo para salir?» (parte de preparación de cada móvil, con hora y último contacto) y el móvil arranca siempre en el panel de campo, con botón «Editor».
+- **Avisos del mapa** más compactos (una línea con icono para «sin espacio» y similares).
+- **El halo y el nodo activo laten sin tirones:** la animación sale del hilo del mapa (opacidad por CSS en la GPU); la ruta y la guía quedan fijas.
+
+---
+
 ## 6.12.22
 
 **El mapa descargado se ve igual sin red y los avisos ya no se pisan**

@@ -3,6 +3,7 @@ import { guardarHorneada, leerHorneadas } from '../offline/horneadas'
 import { entornoPorMaterial, salaDeEstudio } from './salaDeEstudio'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { EstadoDeNodo, TipoDeNodo } from './nodosTresD'
+import { FONDO_GRUPO, FONDO_GRUPO_HECHO, pintarSiluetas } from './mapa/marcaDeGrupo'
 
 /**
  * El nodo como POKÉPARADA, renderizada una vez con three.js.
@@ -440,6 +441,36 @@ export function dibujarSuelo(estado: EstadoDeNodo, tipo: TipoDeNodo): ImageData 
   return g.getImageData(0, 0, lado, lado)
 }
 
+/** La chapa de grupo: borde blanco, fondo oscuro y tres siluetas (marcaDeGrupo.ts), como la del ✓ de los hechos. */
+function chapaDeGrupo(apagado: boolean): THREE.Group {
+  const R = 0.62
+  const chapa = new THREE.Group()
+  const cuerpo = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.22, 64), [
+    plastico(0xffffff),
+    plastico(0xffffff),
+    plastico(0xffffff),
+  ])
+  cuerpo.rotation.x = Math.PI / 2
+  const cara = new THREE.Mesh(
+    new THREE.CircleGeometry(R * 0.86, 64),
+    new THREE.MeshStandardMaterial({
+      map: lienzo(256, (g) => {
+        g.fillStyle = apagado ? FONDO_GRUPO_HECHO : FONDO_GRUPO
+        g.fillRect(0, 0, 256, 256)
+        pintarSiluetas(g, 128, 134, 92)
+      }),
+      roughness: 0.35,
+      envMapIntensity: 0.5,
+    })
+  )
+  cara.position.z = 0.112
+  chapa.add(cuerpo, cara)
+  // Esquina de arriba a la derecha del cubo, un poco por delante y mirando a la cámara (32° sobre el horizonte).
+  chapa.position.set(LADO_CUBO * 0.62, CENTRO_CUBO + LADO_CUBO * 0.5, LADO_CUBO * 0.7)
+  chapa.rotation.x = -PHI * 0.5
+  return chapa
+}
+
 function texCheck(): THREE.CanvasTexture {
   return lienzo(256, (g) => {
     g.fillStyle = VERDE_CHECK
@@ -496,7 +527,8 @@ function construir(
   numero: number,
   estado: EstadoDeNodo,
   tipo: TipoDeNodo,
-  oro = false
+  oro = false,
+  grupo = false
 ): { base: THREE.Group; moneda: THREE.Group } {
   // `oro`: sólo la MONEDA del nodo hecho recién completado, dorada mientras dura la celebración (misma geometría y ✓).
   const c = oro ? new THREE.Color(0xfbbf24) : colorDe(tipo, estado)
@@ -540,6 +572,9 @@ function construir(
   cubo.position.y = CENTRO_CUBO
   cubo.rotation.set(0.12, Math.PI / 4 - 0.15, 0)
   base.add(cubo)
+  // 30/11 (organizador): juego de grupo = el cubo de siempre con una chapa de multijugador en su esquina de arriba a la
+  // derecha, de cara a la cámara: se ve de lejos y no tapa el icono del tipo.
+  if (grupo) base.add(chapaDeGrupo(estado === 'hecho'))
 
   // La moneda: canto metálico del color del tipo y cara con el número.
   const cuerpo = new THREE.Mesh(new THREE.CylinderGeometry(RADIO_MONEDA, RADIO_MONEDA, 0.24, 96), [
@@ -613,9 +648,10 @@ export function renderizarBola(
   estado: EstadoDeNodo,
   tipo: TipoDeNodo,
   parte: ParteDeNodo = 'base',
-  oro = false
+  oro = false,
+  grupo = false
 ): ImageData | null {
-  const clave = `${numero}-${estado}-${tipo}-${parte}${oro ? '-oro' : ''}`
+  const clave = `${numero}-${estado}-${tipo}-${parte}${oro ? '-oro' : ''}${grupo && parte === 'base' ? '-grupo' : ''}`
   if (cache.has(clave)) return cache.get(clave) ?? null
   const r = asegurarRenderer()
   if (!r) {
@@ -630,7 +666,7 @@ export function renderizarBola(
     escena.add(sol)
     escena.add(new THREE.HemisphereLight(0xffffff, 0x445533, 0.5))
 
-    const { base, moneda } = construir(escena, numero, estado, tipo, oro)
+    const { base, moneda } = construir(escena, numero, estado, tipo, oro, grupo)
     entornoPorMaterial(escena, entorno)
     base.visible = parte === 'base'
     moneda.visible = parte === 'moneda'

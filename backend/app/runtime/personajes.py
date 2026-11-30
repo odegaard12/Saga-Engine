@@ -89,10 +89,13 @@ MIXAMO_IDS: tuple[str, ...] = (
     "Ch01", "Ch02", "Ch08", "Ch21", "Ch22", "Ch23", "Ch26", "Ch28", "Ch31", "Ch37",
 )
 #: Cuántos colores de ropa y de pelo hay (índices 0..n-1).
-MIXAMO_COLORES_ROPA = 17
+MIXAMO_COLORES_ROPA = 21
 MIXAMO_COLORES_PELO = 8
 #: Colores del calzado del propio modelo (0 = como viene). 19/10/2026: sustituye a los zapatos hechos por código.
 MIXAMO_COLORES_CALZADO = 9
+#: Estilos de la camiseta (30/11/2026; 0 = lisa): rayas, cuadros, chubasquero, escudo…, hechos por sombreado (ESTILOS_DE_ROPA de catalogo.ts).
+#: `est` es el estilo de la camiseta y `sole` el color de la suela (calzado en dos tonos; 0 = como el resto del zapato).
+MIXAMO_ESTILOS = 18
 #: Complementos por hueco. `manoD`/`manoI` ocupan una mano; `dos`, las dos.
 MIXAMO_COMPLEMENTOS: dict[str, tuple[str, ...]] = {
     # 19/10: el mismo orden que la tienda (catalogo.ts): primero lo de ruta de hoy, lo tradicional detrás.
@@ -105,7 +108,7 @@ MIXAMO_COMPLEMENTOS: dict[str, tuple[str, ...]] = {
     "manoI": ("cesta",),
     "dos": ("gaita",),
 }
-_MIXAMO_CLAVES = {"mx", "top", "pants", "hair", "shoes", *MIXAMO_COMPLEMENTOS}
+_MIXAMO_CLAVES = {"mx", "top", "pants", "hair", "shoes", "est", "sole", *MIXAMO_COMPLEMENTOS}
 #: Huecos retirados: lo guardado con ellos se lee sin ellos (19/10: el calzado hecho por código, «pies»).
 MIXAMO_HUECOS_RETIRADOS = frozenset({"pies"})
 
@@ -120,7 +123,8 @@ def mixamo_valido(partes: dict) -> bool:
         return False
     if not set(partes) <= _MIXAMO_CLAVES:
         return False
-    for clave, n in (("top", MIXAMO_COLORES_ROPA), ("pants", MIXAMO_COLORES_ROPA), ("hair", MIXAMO_COLORES_PELO), ("shoes", MIXAMO_COLORES_CALZADO)):
+    for clave, n in (("top", MIXAMO_COLORES_ROPA), ("pants", MIXAMO_COLORES_ROPA), ("hair", MIXAMO_COLORES_PELO), ("shoes", MIXAMO_COLORES_CALZADO),
+                     ("est", MIXAMO_ESTILOS), ("sole", MIXAMO_COLORES_CALZADO)):
         if clave in partes and not _entero_en_rango(partes[clave], n):
             return False
     for hueco, permitidos in MIXAMO_COMPLEMENTOS.items():

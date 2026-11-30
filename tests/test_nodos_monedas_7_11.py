@@ -44,7 +44,7 @@ def test_en_2d_el_nodo_es_su_moneda_sin_poste_y_el_estado_va_en_el_tamano():
     assert "const r = radioDeFicha(estado)" in cuerpo and "const anillo = anilloDeFicha(estado)" in cuerpo
     assert "discoLleno(ctx, c, c, r - anillo, actual ? color : '#ffffff')" in cuerpo
     assert "if (estado === 'hecho' || estado === 'oro') {" in cuerpo and "marcaDeHecho(ctx, c, c, 5.4)" in cuerpo
-    assert "icono: `moneda-${indice + 1}-${estadoMoneda(indice)}-${tipoDelNodo(nodo)}`," in m
+    assert "icono: `moneda-${indice + 1}-${estadoMoneda(indice)}-${tipoDelNodo(nodo)}${grupoDe(nodo)}`," in m  # 30/11: + marca de grupo
     # 20/11: la moneda 2D va en su capa (centrada) y el poste en la suya; el modo sólo cambia opacidades.
     assert "ponerDiseno(vivo, CAPA_NODOS_ICONOS, 'icon-anchor', 'bottom')" in m and "id: CAPA_NODOS_MONEDAS_2D," in m
     assert "ponerDiseno(vivo, CAPA_NODOS_VOLUMEN, 'visibility', 'none')" in m  # sin disco de suelo

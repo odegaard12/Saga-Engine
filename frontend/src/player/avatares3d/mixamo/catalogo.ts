@@ -119,6 +119,11 @@ export const COLORES_DE_ROPA: readonly ColorDeRopa[] = [
     ...C('Tartán Galicia', 'Tartán Galicia', '#0d5fb3', 0.96),
     plaid: { a: '#06306a', b: '#f2f2f2', c: '#9ec4ee', s: 6 },
   },
+  // 30/11 (tienda nueva): más colores para combinar con los estilos. Sólo al final: lo guardado es el índice.
+  C('Azul cielo', 'Azul ceo', '#5e9fd8'),  // no-tema: color de la tela
+  C('Turquesa', 'Turquesa', '#1f9a96'),  // no-tema: color de la tela
+  C('Lavanda', 'Lavanda', '#8f7cc2'),  // no-tema: color de la tela
+  C('Verde menta', 'Verde menta', '#7fc3a0', 0.94),  // no-tema: color de la tela
 ]
 
 /**
@@ -128,8 +133,9 @@ export const COLORES_DE_ROPA: readonly ColorDeRopa[] = [
  */
 export const ORDEN_DE_COLORES_DE_ROPA: readonly number[] = [
   1, 8, 6, 11, // neutros: blanco, arena, gris, negro
-  0, 10, // azules
-  2, // verde
+  0, 17, 10, 18, // azules: Galicia, cielo, marino, turquesa
+  2, 20, // verdes: pino, menta
+  19, // lavanda
   9, 4, 12, 3, 5, 13, 7, // cálidos: amarillo, mostaza, naranja, rojo, granate, rosa, marrón
   14, 15, 16, // tartanes
 ]
@@ -160,6 +166,103 @@ export const COLORES_DE_PELO: readonly ColorDeRopa[] = [
   C('Blanco', 'Branco', '#d8d6d0', 0.9),
   C('Azul fantasía', 'Azul fantasía', '#2a5aa8', 0.9),
 ]
+
+/**
+ * 30/11/2026 (tienda nueva, aprobada por el organizador): ESTILOS de la camiseta, dibujados por sombreado sobre la
+ * propia prenda de cada personaje (sin mallas nuevas: ver `PATRON` en motor/look.ts). El color de la prenda sigue
+ * siendo el de `top`; el estilo pone encima su segundo color (`color2`). «Chubasquero» es la camiseta como
+ * impermeable (tela lisa de plástico y cremallera); con el sueste, el traje de agua.
+ *
+ * Lo que se guarda es el ÍNDICE (`est` en `parts`; 0 = lisa): sólo se añade al final, nunca se reordena. Espejo de
+ * NOMBRES_ESTILO en backend/app/runtime/desbloqueables_catalogo.py (clave `estilo:N`).
+ */
+export type Patron =
+  | 'lisa'
+  | 'rayas'
+  | 'finas'
+  | 'cuadros'
+  | 'lenador'
+  | 'franja'
+  | 'degradado'
+  | 'ola'
+  | 'camuflaje'
+  | 'escudo'
+  | 'numero'
+  | 'chubasquero'
+/** El número de cada patrón en el sombreador (`uPlO`: 0 nada, 1 tartán por UV, 2.. los de aquí; ver PATRON en look.ts). */
+export const PATRON_EN_SOMBREADOR: Record<Patron, number> = {
+  lisa: 0,
+  rayas: 2,
+  finas: 3,
+  cuadros: 4,
+  lenador: 5,
+  franja: 6,
+  degradado: 7,
+  ola: 8,
+  camuflaje: 9,
+  escudo: 10,
+  numero: 11,
+  chubasquero: 12,
+}
+export type EstiloDeRopa = { es: string; gl: string; patron: Patron; color2: string }
+const E = (es: string, gl: string, patron: Patron, color2 = '#f3efe4'): EstiloDeRopa => ({  // no-tema: color de la tela
+  es,
+  gl,
+  patron,
+  color2,
+})
+export const ESTILOS_DE_ROPA: readonly EstiloDeRopa[] = [
+  E('Lisa', 'Lisa', 'lisa'),
+  E('Marinera', 'Mariñeira', 'finas'),
+  E('Rayas blancas', 'Raias brancas', 'rayas'),
+  E('Rayas negras', 'Raias negras', 'rayas', '#1c1c1f'),  // no-tema: color de la tela
+  E('Rayas rojas', 'Raias vermellas', 'rayas', '#b3322a'),  // no-tema: color de la tela
+  E('Rayas amarillas', 'Raias amarelas', 'rayas', '#f2c200'),  // no-tema: color de la tela
+  E('Rayas azules', 'Raias azuis', 'rayas', '#1e2a4a'),  // no-tema: color de la tela
+  E('Vichy', 'Vichy', 'cuadros'),
+  E('Leñador', 'Leñador', 'lenador', '#1c1c1f'),  // no-tema: color de la tela
+  E('Cuadros verdes', 'Cadros verdes', 'cuadros', '#2f5d3a'),  // no-tema: color de la tela
+  E('Cuadros marino', 'Cadros mariños', 'cuadros', '#1e2a4a'),  // no-tema: color de la tela
+  E('Chubasquero', 'Chuvasqueiro', 'chubasquero'),
+  E('Franja', 'Franxa', 'franja'),
+  E('Degradado', 'Degradado', 'degradado', '#e0892f'),  // no-tema: color de la tela
+  E('Ola da ría', 'Onda da ría', 'ola'),
+  E('Monte', 'Monte', 'camuflaje', '#3a4a2a'),  // no-tema: color de la tela
+  E('Vikinga', 'Viquinga', 'escudo', '#d9a521'),  // no-tema: color de la tela
+  E('Equipo 7', 'Equipo 7', 'numero'),
+]
+/**
+ * Los estilos que NO se ofrecen en un personaje porque no aguantan en su ropa (revisados con captura uno a uno, 30/11).
+ * Uno guardado así se pinta liso (ver `estiloQueSePinta`), nunca roto.
+ */
+export const ESTILOS_QUE_NO_VALEN: Readonly<Partial<Record<MxId, readonly Patron[]>>> = {
+  // Martiño lleva la americana abierta: la franja, el escudo y el número caen en la camisa de debajo (que no se tiñe), y
+  // una americana no pasa por chubasquero.
+  Ch23: ['franja', 'escudo', 'numero', 'chubasquero'],
+}
+/**
+ * 30/11: complementos que no se ofrecen en un personaje (revisados con captura, los 25 a la venta en los 10): la cinta
+ * de deporte queda tapada por el pelo de Brais, Uxía y Carme. Uno guardado así simplemente no se pinta.
+ */
+export const COMPLEMENTOS_QUE_NO_VALEN: Readonly<Partial<Record<MxId, readonly Complemento[]>>> = {
+  Ch08: ['cinta'],
+  Ch21: ['cinta'],
+  Ch26: ['cinta'],
+}
+export function complementoValePara(mx: MxId, c: Complemento): boolean {
+  return !(COMPLEMENTOS_QUE_NO_VALEN[mx] ?? []).includes(c)
+}
+
+/** ¿Se ofrece el estilo `i` en este personaje? */
+export function estiloValePara(mx: MxId, i: number): boolean {
+  const e = ESTILOS_DE_ROPA[i]
+  return Boolean(e) && (i === 0 || !(ESTILOS_QUE_NO_VALEN[mx] ?? []).includes(e.patron))
+}
+/** El estilo que de verdad se pinta (0 si el guardado no vale en este personaje). */
+export function estiloQueSePinta(a: { mx: MxId; est?: number }): number {
+  const i = a.est ?? 0
+  return estiloValePara(a.mx, i) ? i : 0
+}
 
 export type Hueco = 'cabeza' | 'cara' | 'cuello' | 'espalda' | 'cintura' | 'manoD' | 'manoI' | 'dos'
 export type Complemento =
@@ -477,6 +580,10 @@ export type Aspecto = {
   hair: number
   /** Color del calzado del modelo (COLORES_DE_CALZADO; 0 = como viene). */
   shoes: number
+  /** 30/11: estilo de la camiseta (ESTILOS_DE_ROPA; 0 o sin poner = lisa). */
+  est?: number
+  /** 30/11: color de la suela, calzado en dos tonos (COLORES_DE_CALZADO; 0 o sin poner = como el resto). */
+  sole?: number
   items: Partial<Record<Hueco, Complemento>>
 }
 
@@ -571,6 +678,8 @@ export function aspectoAParts(a: Aspecto): Record<string, ParteDeAvatar> {
   }
   // Sólo si se tiñen: así lo guardado antes (sin `shoes`) sigue siendo exactamente igual.
   if (a.shoes) parts.shoes = a.shoes
+  if (a.est) parts.est = a.est
+  if (a.sole) parts.sole = a.sole
   for (const h of HUECOS) {
     const c = a.items[h.clave]
     if (c) parts[h.clave] = c
@@ -591,11 +700,15 @@ export function partsAAspecto(parts: unknown): Aspecto | null {
   const pants = p.pants === undefined ? ASPECTO_BASE.pants : p.pants
   const hair = p.hair === undefined ? ASPECTO_BASE.hair : p.hair
   const shoes = p.shoes === undefined ? ASPECTO_BASE.shoes : p.shoes
+  const est = p.est === undefined ? 0 : p.est
+  const sole = p.sole === undefined ? 0 : p.sole
   if (
     !entero(top, COLORES_DE_ROPA.length) ||
     !entero(pants, COLORES_DE_ROPA.length) ||
     !entero(hair, COLORES_DE_PELO.length) ||
-    !entero(shoes, COLORES_DE_CALZADO.length)
+    !entero(shoes, COLORES_DE_CALZADO.length) ||
+    !entero(est, ESTILOS_DE_ROPA.length) ||
+    !entero(sole, COLORES_DE_CALZADO.length)
   )
     return null
   const items: Partial<Record<Hueco, Complemento>> = {}
@@ -605,7 +718,16 @@ export function partsAAspecto(parts: unknown): Aspecto | null {
     if (typeof v !== 'string' || !(h.items as readonly string[]).includes(v)) return null
     items[h.clave] = v as Complemento
   }
-  return { mx: p.mx, top, pants, hair, shoes, items: sanearManos(items) }
+  return {
+    mx: p.mx,
+    top,
+    pants,
+    hair,
+    shoes,
+    ...(est ? { est } : null),
+    ...(sole ? { sole } : null),
+    items: sanearManos(items),
+  }
 }
 
 /** FNV-1a de los bytes UTF-8 (la misma cuenta que `personajePorDefecto`). */
@@ -694,9 +816,16 @@ export function aspectoDe(ficha: ConAvatar): Aspecto {
 
 /** Clave estable de un aspecto (para saber si cambió y hay que reconstruir). */
 export function claveDeAspecto(a: Aspecto): string {
-  return [a.mx, a.top, a.pants, a.hair, a.shoes, ...HUECOS.map((h) => a.items[h.clave] ?? '')].join(
-    '|'
-  )
+  return [
+    a.mx,
+    a.top,
+    a.pants,
+    a.hair,
+    a.shoes,
+    ...HUECOS.map((h) => a.items[h.clave] ?? ''),
+    // 30/11: sólo si los hay, para que la clave de lo guardado antes no cambie (retratos ya horneados).
+    ...(a.est || a.sole ? [a.est ?? 0, a.sole ?? 0] : []),
+  ].join('|')
 }
 
 export type Conjunto = {
@@ -706,6 +835,14 @@ export type Conjunto = {
   pants: number
   /** Color del calzado (por defecto, como viene). */
   shoes?: number
+  /** 30/11: estilo de camiseta y suela (por defecto, lisa y de un tono). */
+  est?: number
+  sole?: number
+  /**
+   * 30/11: se compra junto, con descuento (`precioDePack`). Espejo de PACKS en
+   * backend/app/runtime/desbloqueables_catalogo.py: las piezas las saca `clavesDeConjunto`.
+   */
+  pack?: string
   items: readonly Complemento[]
 }
 
@@ -718,13 +855,18 @@ export type Conjunto = {
 // «Peregrino con cabaza» (= «Peregrino» con otro color o una calabaza). Un conjunto no se guarda con su nombre: el aspecto
 // guarda colores y complementos, así que nadie pierde nada y no hace falta dejar alias.
 export const CONJUNTOS: readonly Conjunto[] = [
+  // 30/11: los seis primeros son PACKS (se compran juntos con un 25 % menos), revisados en los 10 personajes: cada pieza
+  // en su sitio (cabeza, espalda, cintura, una mano) y nada que se pise. Los demás, como siempre.
   {
-    es: 'Senderista',
-    gl: 'Sendeirista',
+    es: 'Montaña',
+    gl: 'Montaña',
     top: 2,
     pants: 6,
     shoes: 3,
-    items: ['mochila_dia', 'baston'],
+    sole: 1,
+    est: 15,
+    pack: 'montana',
+    items: ['mochila_dia', 'baston', 'rinonera'],
   },
   {
     es: 'Día de lluvia',
@@ -732,15 +874,50 @@ export const CONJUNTOS: readonly Conjunto[] = [
     top: 9,
     pants: 10,
     shoes: 1,
-    items: ['mochila_dia', 'paraguas'],
+    est: 11,
+    pack: 'lluvia',
+    items: ['sueste', 'mochila_dia'],
   },
   {
-    es: 'Ruta de madrugada',
-    gl: 'Ruta de madrugada',
-    top: 10,
+    es: 'Ruta de noche',
+    gl: 'Ruta de noite',
+    top: 11,
     pants: 11,
     shoes: 1,
+    sole: 2,
+    est: 12,
+    pack: 'noche',
     items: ['mochila_dia', 'linterna'],
+  },
+  {
+    es: 'Vikingo',
+    gl: 'Viquingo',
+    top: 10,
+    pants: 7,
+    shoes: 3,
+    est: 16,
+    pack: 'vikingo',
+    items: ['mochila_vikinga', 'hacha'],
+  },
+  {
+    es: 'Mariñeiro',
+    gl: 'Mariñeiro',
+    top: 10,
+    pants: 1,
+    shoes: 2,
+    est: 1,
+    pack: 'mar',
+    items: ['sueste', 'faixa'],
+  },
+  {
+    es: 'Peregrino',
+    gl: 'Peregrino',
+    top: 8,
+    pants: 7,
+    shoes: 3,
+    pack: 'peregrino',
+    // (sin calabaza al cinto: el bordón ya lleva la suya)
+    items: ['mochilaP', 'bordon', 'sombrero'],
   },
   {
     // 2/11: antes «A la carrera»: los modelos sólo tienen manga larga y pantalón largo, y el nombre prometía ropa de correr.
@@ -750,13 +927,6 @@ export const CONJUNTOS: readonly Conjunto[] = [
     pants: 11,
     shoes: 2,
     items: ['cinta', 'rinonera'],
-  },
-  {
-    es: 'Peregrino',
-    gl: 'Peregrino',
-    top: 2,
-    pants: 8,
-    items: ['mochilaP', 'bordon', 'sombrero'],
   },
   {
     es: 'Día de mercado',
@@ -791,24 +961,11 @@ export const CONJUNTOS: readonly Conjunto[] = [
   {
     es: 'Labrego con caxato',
     gl: 'Labrego con caxato',
-    top: 15,
+    top: 7,
     pants: 7,
     shoes: 3,
+    est: 8,
     items: ['bordon', 'boina'],
-  },
-  {
-    es: 'Vikingo',
-    gl: 'Viquingo',
-    top: 3,
-    pants: 7,
-    items: ['casco', 'mochila_vikinga', 'hacha'],
-  },
-  {
-    es: 'Mariñeiro',
-    gl: 'Mariñeiro',
-    top: 9,
-    pants: 10,
-    items: ['sueste', 'faixa'],
   },
   {
     es: 'Labrega con coroza',
@@ -825,19 +982,13 @@ export const CONJUNTOS: readonly Conjunto[] = [
     pants: 11,
     items: ['monteira', 'faixa', 'gaita'],
   },
-  {
-    es: 'De ruta',
-    gl: 'De ruta',
-    top: 12,
-    pants: 6,
-    items: ['mochila'],
-  },
 ]
 
 export function aplicarConjunto(a: Aspecto, c: Conjunto): Aspecto {
   const items: Partial<Record<Hueco, Complemento>> = {}
   for (const it of c.items) items[COMPLEMENTOS[it].hueco] = it
-  return { ...a, top: c.top, pants: c.pants, shoes: c.shoes ?? 0, items }
+  // 30/11: un conjunto es la ropa entera: camiseta lisa y calzado de un solo tono.
+  return { ...a, top: c.top, pants: c.pants, shoes: c.shoes ?? 0, est: c.est ?? 0, sole: c.sole ?? 0, items }
 }
 
 /** Dos aspectos iguales (misma ropa, mismo pelo, mismos complementos, mismo personaje). */

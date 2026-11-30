@@ -47,6 +47,7 @@ import Deshacer from '../Deshacer'
 import FichaDeCampo, { type ExtraDeAccion, type ExtraDeAjuste } from '../FichaDeCampo'
 import AvisosDeCampo from './AvisosDeCampo'
 import MapaDeCampo, { type PinDeCampo } from './MapaDeCampo'
+import ListosParaSalirPanel from '../ListosParaSalirPanel'
 import MasDeCampo, { type PanelDelEditor } from './MasDeCampo'
 import '../../styles/admin-r8-ficha.css'
 import '../../styles/admin-campo.css'
@@ -73,7 +74,7 @@ type Props = {
   onLogout: () => void
 }
 
-type Pestana = 'mapa' | 'avisos' | 'mas'
+type Pestana = 'mapa' | 'avisos' | 'mas' | 'listos'
 /** 27/11 (móvil): plegada (cabecera y acciones, el mapa entero a la vista; así abre), a media altura o entera. */
 type AlturaDeFicha = 'tira' | 'media' | 'alta'
 
@@ -387,6 +388,9 @@ export default function PanelDeCampo(props: Props) {
         <div className="campo-arriba-linea">
           <strong>En directo</strong>
           {estadoDeLaRed}
+          <button type="button" className="campo-editor" onClick={() => props.onAbrirEditor('none')}>
+            Editor
+          </button>
         </div>
         <div className="campo-contadores" role="group" aria-label="Filtrar jugadores">
           {(['ruta', 'atencion', 'fin'] as Grupo[]).map((g) => (
@@ -604,6 +608,22 @@ export default function PanelDeCampo(props: Props) {
           />
         ) : null}
 
+        {pestana === 'listos' ? (
+          <section className="campo-panel campo-mas" aria-label="¿Listo para salir?">
+            <header className="campo-panel-cabeza">
+              <div className="campo-panel-titulo">
+                <h2>¿Listo para salir?</h2>
+                <button type="button" className="campo-boton campo-volver" onClick={() => setPestana('mas')}>
+                  ‹ Más
+                </button>
+              </div>
+            </header>
+            <div className="campo-panel-cuerpo campo-listos">
+              <ListosParaSalirPanel />
+            </div>
+          </section>
+        ) : null}
+
         {pestana === 'mas' ? (
           <MasDeCampo
             pocos={pocos}
@@ -615,6 +635,7 @@ export default function PanelDeCampo(props: Props) {
             errorAjustes={props.settingsSaveState === 'error' ? props.settingsSaveError : null}
             onGuardarAjustes={props.onSaveSettings}
             onAbrirEditor={props.onAbrirEditor}
+            onAbrirListos={() => setPestana('listos')}
             onAnadirNodo={props.onAnadirNodo}
             onSalir={props.onLogout}
             dosColumnas={columnas.ancha ? { activa: columnas.activa, onCambio: columnas.fijar } : undefined}
@@ -656,7 +677,7 @@ export default function PanelDeCampo(props: Props) {
             <button
               key={clave}
               type="button"
-              aria-current={pestana === clave ? 'page' : undefined}
+              aria-current={pestana === clave || (clave === 'mas' && pestana === 'listos') ? 'page' : undefined}
               onClick={() => {
                 setPestana(clave)
                 if (clave === 'mapa') setElegido(null)

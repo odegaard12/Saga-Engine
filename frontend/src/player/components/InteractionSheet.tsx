@@ -225,6 +225,8 @@ export function InteractionSheet({
     'rumbo_doble',
     // 28/11: Trampa de palabras ya tiene reglas con «Empezar».
     'trampa_palabras',
+    // 30/11: el cofre arranca al teclear: esperar al grupo no cuenta (ver runtime/cerradura.py).
+    'cerradura_tres_llaves',
   ]
   // 4/11: Dinamo es cualquier reto de movimiento con objetivo «agitar» (la misma regla que MotionChallengeRuntimeScreen).
   const cfgJuego = (resolvedRuntime?.config ?? {}) as { game_id?: unknown; objective?: unknown }
@@ -1018,6 +1020,7 @@ export function InteractionSheet({
                     onCerrar={handleClose}
                     appPosition={appPosition}
                     appAccuracy={appAccuracy}
+                    user={user}
                   />
                 </SinRetoContext.Provider>
               </FronteraLocal>

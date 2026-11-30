@@ -94,3 +94,9 @@ const gamesById = new Map<string, RegistryGame>(registryGames.map((game) => [gam
 export function getRegistryGame(gameId: unknown): RegistryGame | undefined {
   return typeof gameId === 'string' ? gamesById.get(gameId) : undefined
 }
+
+/** 30/11: juego de grupo (categoría «team», sin retirar): el nodo lleva la marca de multijugador en el mapa y el panel. */
+export function esJuegoDeGrupo(gameId: unknown): boolean {
+  const juego = getRegistryGame(gameId)
+  return Boolean(juego && juego.category === 'team' && !juego.retired_for)
+}

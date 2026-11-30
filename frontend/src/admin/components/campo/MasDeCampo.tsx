@@ -12,6 +12,7 @@ export type PanelDelEditor =
   | 'tiempos'
   | 'avisos'
   | 'exportar'
+  | 'listos'
   | 'activity'
   | 'builder'
   | 'labels'
@@ -30,6 +31,8 @@ type Props = {
   onGuardarAjustes: () => void
   /** `seccion`: la de Ajustes a la que bajar (Historia y textos → identidad). */
   onAbrirEditor: (panel: PanelDelEditor, seccion?: string) => void
+  /** «¿Listo para salir?» se abre aquí mismo, sin pasar al editor. */
+  onAbrirListos: () => void
   /** «＋ Añadir nodo»: crea el nodo y abre el editor con él. */
   onAnadirNodo?: () => void
   onSalir: () => void
@@ -84,6 +87,7 @@ export default function MasDeCampo(p: Props) {
       <div className="campo-panel-cuerpo">
         <h3 className="campo-seccion">Partida en directo</h3>
         <ul className="campo-ajustes">
+          <Fila titulo="¿Listo para salir?" detalle="Qué móvil está preparado, con su hora" onClick={p.onAbrirListos} />
           <Fila titulo="Jugadores y equipos" detalle="Altas, nombres, fotos y su ficha" onClick={() => p.onAbrirEditor('players')} />
           <Fila titulo="Actividad" detalle="Lo último que ha pasado y los avisos" onClick={() => p.onAbrirEditor('activity')} />
           <Fila titulo="Registro de partida" detalle="Todo lo que pasó, con su hora" onClick={() => p.onAbrirEditor('match-log')} />

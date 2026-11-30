@@ -159,6 +159,8 @@ export interface DesbloqueosDelJugador {
     por_nodo: number
     precios: Record<string, number>
   }
+  /** 30/11: compras con estrellas que ya pasaron por el servidor (`{id: "ok" | motivo}`): confirma o devuelve las de sin red. */
+  compras?: Record<string, string>
 }
 
 export interface TeamProfileLiveStatus extends PlayerLiveStatus {
@@ -169,6 +171,8 @@ export interface TeamProfileLiveStatus extends PlayerLiveStatus {
   heading?: number | null
   /** Su último gesto o mensaje rápido, si es reciente (5.59, ver /api/reaccion). */
   reaccion?: { id: string; gesto: string | null; mensaje: string | null; edad_s: number } | null
+  /** 30/11: su equipo (id), sólo si hay equipos. */
+  equipo?: string
 }
 
 export interface TeamStatusPayload {
@@ -202,6 +206,8 @@ export interface PlayerGamePayload {
    * hace falta volver a bajarlos. Ver `pedirPartida` en offline/missionSync.ts.
    */
   stages_rev?: string
+  /** 30/11: los equipos (nombre, color, el tuyo), sólo si el organizador formó equipos. */
+  equipos?: { lista: { id: string; nombre: string; color: string }[]; modo?: 'media' | 'peor'; mio?: string; asignacion?: Record<string, string> }
   /**
    * Revisión de la misión (contrato 5): cambia con los nodos, con lo que el
    * servidor proyecta a ESTE jugador y con la configuración. La pantalla de carga

@@ -40,6 +40,7 @@ import { fijarTeselasDeCerca, registrarProtocoloDeCerca } from './mapa/teselasDe
 import { crearRedDeCaminos, type RedDeCaminos } from '../routing/redDeCaminos'
 import {
   ALTO_BOLA_PX,
+  COLOR_TIPO,
   ANCHO_BOLA_PX,
   CENTRO_HALO_3D_PX,
   DESPLAZAMIENTO_ANCLA_PX,
@@ -151,6 +152,7 @@ import { EVENTO_ORGANIZADOR, organizadorActivo } from '../utils/modoOrganizador'
 import { crearOcultadoresDeNodos, siluetasDeNodos } from './ocultarTrasNodos'
 import { agruparNodosA, agruparNodosLejos, repartirNodos } from './repartoDeNodos'
 import { pintarRadiosDeEntrada } from './mapa/radiosDeEntrada'
+import { crearPulsoDelNodo, type PulsoDelNodo } from './mapa/pulsoDelNodo'
 import { AvisoPersonajes } from '../avatares3d/mixamo/AvisoPersonajes'
 import { bajarModelosQueFaltan, debeMostrarseElPanel, hayDepuracionDeMapa, instalarPanelDeDepuracion } from '../avatares3d/mixamo/panelDepuracion'
 import { motivoDeRetrato, type FilaDeDiagnostico } from '../avatares3d/mixamo/diagnosticoMapa'
@@ -213,7 +215,6 @@ import {
   FUENTE_FOTOS,
   CAPA_RUTA_PULSO,
   LATIDO_TRAS_CAMBIO_MS,
-  INTENSIDAD_EN_REPOSO,
   FUENTE_JUGADOR,
   CAPA_JUGADOR,
   CAPA_AURA,
@@ -437,11 +438,23 @@ export function MapSurfaceGL({
   debugRef.current = { activo: debugSimulation, alPosicionar: onDebugSetPosition, alNodo: onNodeTap }
   const etapaActualRef = useRef(currentStage)
   etapaActualRef.current = currentStage
-  /** Hasta cuándo late el pulso del tramo (`performance.now()`); después, quieto. Ver `latir`. */
+  /** Hasta cuándo late el aro del nodo en juego (`performance.now()`); después, quieto. Ver mapa/pulsoDelNodo.ts. */
   const pulsoHastaRef = useRef(0)
+  /** El aro que late en el DOM (animación CSS de opacidad, sin tocar el estilo del mapa). Se crea con el primer nodo en juego. */
+  const pulsoNodoRef = useRef<PulsoDelNodo | null>(null)
+  if (!pulsoNodoRef.current) {
+    pulsoNodoRef.current = crearPulsoDelNodo({
+      crearMarcador: (el) => new maplibregl.Marker({ element: el, anchor: 'center', pitchAlignment: 'map', rotationAlignment: 'map' }),
+      despiertoHasta: () => pulsoHastaRef.current,
+      ahora: () => performance.now(),
+      reducido: () => prefiereMenosMovimiento(typeof window !== 'undefined' ? window.matchMedia?.bind(window) : undefined),
+      ahorro: () => ahorroActivo(window.localStorage),
+    })
+  }
   // Nodo nuevo (y al montar): que se vea dónde está.
   useEffect(() => {
     pulsoHastaRef.current = performance.now() + LATIDO_TRAS_CAMBIO_MS
+    pulsoNodoRef.current?.refrescar()
   }, [currentLevel])
   /** Una foto tocada no cuenta como toque al mapa (ni mueve al jugador en modo prueba). */
   const fotoTocadaRef = useRef(false)
@@ -1002,21 +1015,27 @@ export function MapSurfaceGL({
         mapa.addImage(evento.id, imagen ?? new ImageData(1, 1), { pixelRatio: 3 })
         return
       }
-      const bola3d = /^nodo3d-(\d+)-(hecho|actual|pendiente|oro)-(checkpoint|qr|minijuego|coleccionable)$/.exec(evento.id)
+      const bola3d = /^nodo3d-(\d+)-(hecho|actual|pendiente|oro)-(checkpoint|qr|minijuego|coleccionable)(-grupo)?$/.exec(evento.id)
       if (bola3d) {
         if (mapa.hasImage(evento.id)) return
         const estado3d = bola3d[2] as 'hecho' | 'actual' | 'pendiente' | 'oro'
         const tipo3d = bola3d[3] as TipoDeNodo
         // Objeto 3D renderizado una vez; si este navegador no puede, la bola dibujada. La base del 'oro' es la del hecho de siempre (dorada es la moneda).
         const imagen =
-          renderizarBola(Number(bola3d[1]), estado3d === 'oro' ? 'hecho' : estado3d, tipo3d, 'base') ?? dibujarBola(bola3d[1], estado3d, tipo3d)
+          renderizarBola(Number(bola3d[1]), estado3d === 'oro' ? 'hecho' : estado3d, tipo3d, 'base', false, Boolean(bola3d[4])) ??
+          dibujarBola(bola3d[1], estado3d, tipo3d)
         if (imagen) mapa.addImage(evento.id, imagen, { pixelRatio: 3 })
         return
       }
-      const moneda = /^moneda-(\d+)-(hecho|actual|siguiente|pendiente|oro)-(checkpoint|qr|minijuego|coleccionable)$/.exec(evento.id)
+      const moneda = /^moneda-(\d+)-(hecho|actual|siguiente|pendiente|oro)-(checkpoint|qr|minijuego|coleccionable)(-grupo)?$/.exec(evento.id)
       if (moneda) {
         if (mapa.hasImage(evento.id)) return
-        const imagen = dibujarMoneda(moneda[1], moneda[2] as 'hecho' | 'actual' | 'siguiente' | 'pendiente' | 'oro', moneda[3] as TipoDeNodo)
+        const imagen = dibujarMoneda(
+          moneda[1],
+          moneda[2] as 'hecho' | 'actual' | 'siguiente' | 'pendiente' | 'oro',
+          moneda[3] as TipoDeNodo,
+          Boolean(moneda[4])
+        )
         if (imagen) mapa.addImage(evento.id, imagen, { pixelRatio: 3 })
         return
       }
@@ -1284,114 +1303,42 @@ export function MapSurfaceGL({
       }
     }
     /**
-     * El pulso del tramo en juego.
+     * Vigilante del mapa: una vez por segundo, SIN animar nada.
      *
-     * MapLibre no anima propiedades solo; se cambia la opacidad de la capa
-     * unas diez veces por segundo con una senoide. Sólo con la pestaña
-     * visible: en segundo plano no hay nadie mirando y sí batería.
+     * 30/11: aquí latían la ruta, el resplandor, el aro de entrada y la guía cambiando su opacidad con `setPaintProperty` unas 16
+     * veces por segundo. Con el relieve, cada cambio repinta el mapa entero (50-500 ms a CPU 4x): eran los tirones del halo y del
+     * parpadeo del nodo en el iPhone. Ahora esas capas tienen su opacidad FIJA en el estilo (estilo.ts, la del reposo) y el
+     * aro del nodo late por CSS en un marcador del DOM (mapa/pulsoDelNodo.ts). Lo único que queda aquí es mirar si el
+     * medidor de los avatares ha bajado a «baja» para quitar las casas: una lectura, sin tocar el estilo en cada vuelta.
      */
     let pulsoVivo = true
-    /**
-     * Mientras el mapa se mueve, nada de animar.
-     *
-     * Cada `setPaintProperty` da el estilo por cambiado y, con relieve,
-     * MapLibre tira entonces TODAS las texturas del terreno -la foto, el
-     * sombreado y las líneas pintadas encima- y las repinta en el
-     * fotograma siguiente. Diez veces por segundo, en pleno pellizco: eran
-     * los tirones al ampliar y desampliar. Parado no se nota; moviéndose,
-     * se pausa hasta un momento después de soltar.
-     */
-    let ultimoMovimiento = 0
-    const enMovimiento = (m: maplibregl.Map) => {
-      const ahora = performance.now()
-      if (m.isMoving()) ultimoMovimiento = ahora
-      return ahora - ultimoMovimiento < 300
-    }
-    /**
-     * Auditoría 23/10: el pulso latía SIEMPRE, cuatro veces por segundo, y cada latido es un `setPaintProperty`
-     * que repinta el terreno entero y despierta a los avatares de su reposo (capaAvatares.ts). Ahora late sólo
-     * unos segundos tras algo que merece llamar la atención —cambio de nodo, tocar el mapa, volver al mapa tras
-     * una hoja o un reto— y después se queda quieto en un instante normal del latido: el tramo y el nodo se siguen
-     * distinguiendo, y como el valor ya está puesto no se vuelve a tocar el estilo (ver `poner`).
-     * Con «menos movimiento» en el sistema no late nunca.
-     */
-    const intensidad = (periodoS: number) => {
-      const reposo =
-        performance.now() > pulsoHastaRef.current ||
-        prefiereMenosMovimiento(typeof window !== 'undefined' ? window.matchMedia?.bind(window) : undefined)
-      if (reposo) return INTENSIDAD_EN_REPOSO
-      return 0.5 + 0.5 * Math.sin((performance.now() / 1000) * ((Math.PI * 2) / periodoS))
-    }
     const despertarPulso = () => {
       pulsoHastaRef.current = performance.now() + LATIDO_TRAS_CAMBIO_MS
+      pulsoNodoRef.current?.refrescar()
     }
-    // Sólo se toca el estilo si el valor cambia: en reposo, cero repintados.
-    const poner = (vivo: maplibregl.Map, capa: string, propiedad: 'line-opacity' | 'icon-opacity', valor: number) => {
-      if (vivo.getPaintProperty(capa, propiedad) !== valor) vivo.setPaintProperty(capa, propiedad, valor)
-    }
-    const latir = () => {
+    const vigilar = () => {
       if (!pulsoVivo) return
       const vivo = mapaRef.current
-      /**
-       * Con algo encima -un minijuego a pantalla completa, una hoja con el
-       * fondo desenfocado, la pantalla final- nadie ve el pulso, y cada cambio
-       * de opacidad hace que MapLibre repinte el terreno entero: en un móvil de
-       * gama baja eso es lo que más pesa, justo cuando hay un juego que
-       * necesita el procesador. Se para el pulso y se vuelve a mirar cada medio
-       * segundo (ver hooks/useCubreElMapa.ts).
-       */
-      const cubierto = mapaCubierto()
       // El móvil no llega (el medidor de los avatares bajó a «baja»): fuera las casas, como si hubiera empezado así.
-      if (vivo && EDIFICIOS_EN_EL_MAPA && avataresRef.current?.calidad() === 'baja') {
+      if (vivo && document.visibilityState === 'visible' && EDIFICIOS_EN_EL_MAPA && avataresRef.current?.calidad() === 'baja') {
         try {
           if (vivo.getLayer(CAPA_EDIFICIOS) && vivo.getLayoutProperty(CAPA_EDIFICIOS, 'visibility') !== 'none') {
             vivo.setLayoutProperty(CAPA_EDIFICIOS, 'visibility', 'none')
           }
         } catch {
-          // Estilo a medias: se mira en el siguiente latido.
+          // Estilo a medias: se mira en la siguiente vuelta.
         }
       }
-      if (vivo && !cubierto && document.visibilityState === 'visible' && !enMovimiento(vivo)) {
-        try {
-          if (vivo.getLayer(CAPA_RUTA_PULSO)) {
-            poner(vivo, CAPA_RUTA_PULSO, 'line-opacity', 0.12 + 0.5 * intensidad(1.6))
-          }
-          if (vivo.getLayer(CAPA_NODOS_HALO)) {
-            const pulso = intensidad(1.8)
-            // 20/11: en 2D el halo va apagado por opacidad (ver `aplicarModo`): el latido no lo enciende.
-            poner(vivo, CAPA_NODOS_HALO, 'icon-opacity', monedasRef.current ? 0 : 0.2 + 0.6 * pulso)
-            if (vivo.getLayer(CAPA_NODO_ENTRADA)) {
-              poner(vivo, CAPA_NODO_ENTRADA, 'icon-opacity', 0.6 + 0.35 * pulso)
-            }
-          }
-          // Revisión 19/10 de batería: la moneda ya no flota (era adorno y eran dos setPaintProperty más por latido).
-          if (vivo.getLayer(CAPA_GUIA)) {
-            /**
-             * La guía late en opacidad. Antes el trazo "crecía" cambiando
-             * `line-dasharray`, y esa propiedad no es una más: MapLibre
-             * recarga la fuente entera cada vez que cambia -cada 160 ms-,
-             * con su reteselado en el worker y el terreno repintado.
-             */
-            // 27/11: entre 0,8 y 1 (era 0,55-0,95): en lo más bajo del latido la guía casi se perdía de lejos.
-            poner(vivo, CAPA_GUIA, 'line-opacity', 0.8 + 0.2 * intensidad(1.2))
-          }
-        } catch {
-          // Entre un rehecho del estilo y el siguiente la capa puede no estar.
-        }
-      }
-      // Tapado o con la pantalla apagada / la pestaña oculta: ni pintar ni despertar al procesador 10 veces por segundo.
-      // Revisión 19/10 de batería: cada latido repinta el mapa entero; a 100 ms eran 10 repintados/s en reposo. A 250 ms
-      // el pulso (periodos de 1,2-1,8 s) se sigue viendo latir.
-      // Quieto (en reposo) basta con mirar cada medio segundo: no pinta nada, sólo comprueba.
-      const quieto = cubierto || document.visibilityState !== 'visible' || performance.now() > pulsoHastaRef.current
-      window.setTimeout(latir, quieto ? 500 : 250)
+      window.setTimeout(vigilar, 1000)
     }
-    latir()
+    vigilar()
 
     // La animación de los nodos 3D (si la capa está puesta) también se para.
     capaNodosRef.current?.pausar(mapaCubierto())
+    pulsoNodoRef.current?.pausar('cubierta', mapaCubierto())
     const dejarDeVigilarCobertura = alCambiarCoberturaDelMapa((cubierto) => {
       capaNodosRef.current?.pausar(cubierto)
+      pulsoNodoRef.current?.pausar('cubierta', cubierto)
       // Se vuelve al mapa (se cerró la hoja del nodo o el reto): un latido para encontrar el sitio.
       if (!cubierto) despertarPulso()
     })
@@ -2058,6 +2005,7 @@ export function MapSurfaceGL({
       firmaAbanicosRef.current = ''
       pulsoPropioRef.current?.marcador.remove()
       pulsoPropioRef.current = null
+      pulsoNodoRef.current?.destruir()
       soltarRepintado()
       ligero.destruir()
       mapa.remove()
@@ -3376,6 +3324,8 @@ export function MapSurfaceGL({
     const dentroDelHaloDelActual = (nodo: (typeof nodos)[number]) =>
       Boolean(actual && typeof nodo.lat === 'number' && typeof nodo.lon === 'number' && typeof actual.lat === 'number' && typeof actual.lon === 'number') &&
       distanciaEnMetros({ lat: nodo.lat as number, lon: nodo.lon as number }, { lat: actual.lat as number, lon: actual.lon as number }) <= alcanceHalo
+    // 30/11 (organizador): un juego de grupo es el nodo de siempre (cubo en 3D, estación en 2D) con la marca de multijugador.
+    const grupoDe = (nodo: (typeof nodos)[number]) => ((nodo as { juego_de_grupo?: string }).juego_de_grupo ? '-grupo' : '')
     const base = nodos.map((nodo, indice) => ({
       clave: String(indice),
       lat: nodo.lat as number,
@@ -3399,8 +3349,8 @@ export function MapSurfaceGL({
       props: {
         // Número, estado y tipo van en el nombre: la imagen se hornea al vuelo con los tres (ver `styleimagemissing`).
         // En 2D, la moneda (dibujarMoneda); con el mapa inclinado, el nodo 3D de siempre.
-        icono: `moneda-${indice + 1}-${estadoMoneda(indice)}-${tipoDelNodo(nodo)}`,
-        icono3d: `nodo3d-${indice + 1}-${estado(indice)}-${tipoDelNodo(nodo)}`,
+        icono: `moneda-${indice + 1}-${estadoMoneda(indice)}-${tipoDelNodo(nodo)}${grupoDe(nodo)}`,
+        icono3d: `nodo3d-${indice + 1}-${estado(indice)}-${tipoDelNodo(nodo)}${grupoDe(nodo)}`,
         icono3dm: `nodo3dm-${indice + 1}-${estado(indice)}-${tipoDelNodo(nodo)}`,
         iconoSuelo: `suelo-${estado(indice)}-${tipoDelNodo(nodo)}`,
         iconoEntrada: `entrada-${tipoDelNodo(nodo)}`,
@@ -3416,13 +3366,13 @@ export function MapSurfaceGL({
       },
       // Las imágenes de la moneda dorada (celebración): sólo cambia el icono, el estado de la ruta y los filtros no.
       oroIconos: {
-        icono: `moneda-${indice + 1}-oro-${tipoDelNodo(nodo)}`,
-        icono3d: `nodo3d-${indice + 1}-oro-${tipoDelNodo(nodo)}`,
+        icono: `moneda-${indice + 1}-oro-${tipoDelNodo(nodo)}${grupoDe(nodo)}`,
+        icono3d: `nodo3d-${indice + 1}-oro-${tipoDelNodo(nodo)}${grupoDe(nodo)}`,
         icono3dm: `nodo3dm-${indice + 1}-oro-${tipoDelNodo(nodo)}`,
       },
       silueta: {
         icono: `nodo-${indice + 1}-${estado(indice)}-${tipoDelNodo(nodo)}`,
-        icono3d: `nodo3d-${indice + 1}-${estado(indice)}-${tipoDelNodo(nodo)}`,
+        icono3d: `nodo3d-${indice + 1}-${estado(indice)}-${tipoDelNodo(nodo)}${grupoDe(nodo)}`,
         icono3dm: `nodo3dm-${indice + 1}-${estado(indice)}-${tipoDelNodo(nodo)}`,
       },
     }))
@@ -3494,6 +3444,15 @@ export function MapSurfaceGL({
       }
       const actual = repartibles.find((n) => n.actual)
       sitioDelActualRef.current = actual ? sitioDe(actual) : null
+      // 30/11: el aro de entrada del nodo en juego late en el DOM (mapa/pulsoDelNodo.ts), sólo en 3D, donde está CAPA_NODO_ENTRADA.
+      if (vivo) {
+        pulsoNodoRef.current?.poner(
+          vivo,
+          actual && !actual.mudo && !planos
+            ? { lat: actual.lat, lon: actual.lon, color: COLOR_TIPO[actual.tipo], ladoPx: (z) => (2 * radioDelHaloM(z, actual.radio, actual.lat)) / metrosPorPixel(z, actual.lat) }
+            : null
+        )
+      }
     }
     pintarNodosRef.current()
     nodosParaHornearRef.current = nodos.map((nodo, indice) => ({

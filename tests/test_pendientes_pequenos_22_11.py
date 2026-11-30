@@ -75,7 +75,7 @@ def test_zonas_de_toque_de_44_en_el_jugador():
     assert 'className="mg-respaldo-boton saga-toque"' in hoja
     assert hoja.count('className="saga-toque" style={reintentarEnvioBoton}') == 3
     comp = SRC / "player" / "components"
-    assert leer(comp / "AvisosDeDatos.tsx").count('className="saga-toque"') >= 4
+    assert leer(comp / "AvisosDeDatos.tsx").count('className="saga-toque"') >= 3  # 30/11: la ✕ de las compactas es una sola
     assert 'className="saga-toque" style={deleteButton}' in leer(comp / "FieldPhotoViewer.tsx")
     assert 'className="saga-toque" style={boton} onClick={onOpenDownload}' in leer(comp / "MissionLockScreen.tsx")
     assert 'className="saga-toque"\n        style={botonAviso}' in leer(comp / "TiempoDelJuego.tsx")

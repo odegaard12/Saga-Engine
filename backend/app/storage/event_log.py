@@ -33,6 +33,8 @@ VALID_EVENT_TYPES = {
     "minigame_finished",
     "minigame_restarted",
     "position_track",
+    # 30/11: compra con estrellas por la cola (ver desbloqueos_glue.compra_de_la_cola).
+    "estrellas_compra",
 }
 
 VALID_EVENT_STATUS = {

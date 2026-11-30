@@ -40,6 +40,14 @@ PLAYER_EVENT_TYPES = {
     # Posiciones que el móvil fue guardando mientras el latido no llegaba
     # (sin cobertura): se suben en bloque con su hora original.
     "position_track",
+    # Parte de preparación del móvil para el panel «¿Listo para salir?» (ver runtime/listos.py).
+    "preparacion",
+    # Compra con estrellas (30/11): va por la cola para poder comprar sin red; el servidor la valida al llegar
+    # (saldo y precio suyos, sin compras dobles). Ver desbloqueos_glue.compra_de_la_cola.
+    "estrellas_compra",
+    # 30/11: Cerradura de tres llaves: «gané mi llave» (cuándo y dónde). El servidor lo cruza con las aperturas del
+    # grupo (runtime/cerradura.py); no mueve el progreso.
+    "llave_ganada",
 }
 
 #: Claves del payload que llevan estructura (listas de objetos) y no pueden

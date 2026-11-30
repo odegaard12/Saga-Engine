@@ -156,9 +156,9 @@ def test_dos_letras_tinta_y_hace_cuanto(datos):
 def test_al_entrar_se_ve_el_panel_de_campo_y_el_editor_sigue_a_un_toque():
     app = leer("AdminApp.tsx")
     assert "const importarCampo = () => import('./components/campo/PanelDeCampo')" in app
-    # 25/11: por defecto, el editor completo en PC y el de campo en el móvil; la elección se recuerda en el dispositivo.
-    assert "'(min-width: 1024px) and (pointer: fine)').matches ? 'editor' : 'campo'" in app
-    assert "window.localStorage.setItem(CLAVE_MODO, nuevo)" in app
+    # 30/11: el modo no se guarda (ver tests/test_admin_campo_30_11.py).
+    assert "'(min-width: 1024px) and (pointer: fine)').matches ? 'editor' : 'campo'" in leer("lib", "modoDelPanel.ts")
+    assert "setItem" not in app
     assert "{modo === 'campo' ? (" in app and "cambiarModo('editor')" in app and "cambiarModo('campo')" in app
     # Lo que se baja mientras se teclea la clave es lo que se va a ver (el de campo, no el editor entero).
     assert "(leerModo() === 'editor' ? importarShell() : importarCampo())" in app

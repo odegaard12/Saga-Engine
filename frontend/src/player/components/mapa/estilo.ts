@@ -8,6 +8,7 @@ import { sufijoDelRelieve, urlDeEdificios, ZOOM_MAXIMO_INCLINADO, ZOOM_MAXIMO_SA
 import { redPidePocosDatos } from '../../../admin/lib/pocosDatos'
 import { PLANTILLA_CERCA } from './teselasDeCerca'
 import { DESPLAZAMIENTO_PIES_PX } from '../../avatares/retratoDeMapa'
+import { OPACIDAD_BASE_DEL_ARO } from './pulsoDelNodo'
 import { FUENTE_TESELAS, CAPA_TESELAS, FUENTE_TESELAS_CERCA, CAPA_TESELAS_CERCA, CAPA_FONDO, COLOR_FONDO_SIN_TESELA, FUENTE_RELIEVE, CAPA_SOMBRAS, FUENTE_RADIO, CAPA_RADIO_RELLENO, CAPA_RADIO_BORDE, FUENTE_RUTA, CAPA_RUTA, CAPA_RUTA_BORDE, FUENTE_NODOS_VOLUMEN, FUENTE_RELIEVE_SOMBRAS, FUENTE_EDIFICIOS, CAPA_EDIFICIOS, EDIFICIOS_EN_EL_MAPA, SIN_TRANSICION, FUENTE_NODOS_ICONOS, FUENTE_FOTOS, CAPA_RUTA_PULSO, FUENTE_JUGADOR, CAPA_JUGADOR, CAPA_AURA, CAPA_TU_SITIO_REAL, CAPA_SUELO_JUGADOR, CAPA_SUELO_OTROS, CAPA_RUTA_FLECHAS, ICONO_FLECHA_RUTA, CAPA_RUTA_FLECHAS_LEJOS, ICONO_FLECHA_LEJOS, CAPA_GUIA_FLECHAS, CAPA_GUIA_SIN_CAMINO, FUENTE_CELEBRACION, CAPA_CELEB_ONDA, CAPA_CELEB_BRILLO, CAPA_CELEB_CHISPAS, CAPA_CELEB_INSIGNIA, ICONO_CELEB_ONDA, ICONO_CELEB_BRILLO, ICONO_CELEB_CHISPA, ICONO_CELEB_INSIGNIA, FUENTE_OTROS, FUENTE_OTROS_LINEAS, CAPA_OTROS_LINEAS, CAPA_OTROS, FUENTE_GUIA, CAPA_GUIA, CAPA_GUIA_BORDE, CAPA_FOTOS, CAPA_NODOS_ICONOS, CAPA_NODOS_HALO, CAPA_NODOS_MONEDA, CAPA_NODOS_MONEDAS_2D, OPACIDAD_DEL_HALO, ICONO_HALO, ALTURA_SIMBOLOS_M, ALTURA_JUGADORES_M, ALTURA_NODOS_M, CAPA_NODOS_SUELO, CAPA_NODO_ENTRADA, RADIO_ENTRADA_PX, TAMANO_NODOS, TAMANO_FOTOS, TAMANO_JUGADOR, TAMANO_CELEBRACION, TAMANO_CHISPAS, OPACIDAD_SIN_TRES_D, VISTO_SIN_CUERPO, CAPA_FOTOS_PILA, TAMANO_PILA, ZOOM_FOTOS_REPARTIDAS, DESPLAZAMIENTO_FOTOS, CAPA_NODOS_VOLUMEN, colorDeLaRuta, COLOR_RUTA_CONTORNO, COLOR_GUIA, COLOR_RADIO } from './capas'
 import { COLECCION_VACIA } from './guia'
 import { CAPAS_HILOS, CAPAS_RADIOS_SUELO, FUENTE_HILOS_2D, FUENTE_RADIOS_2D } from './radiosDeEntrada'
@@ -423,8 +424,8 @@ export function estiloBase(): maplibregl.StyleSpecification {
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
           'line-color': '#ffffff',
-          'line-opacity': 0.4,
-          // Sin transición: el pulso ya cambia 10 veces por segundo (ver SIN_TRANSICION).
+          // 30/11: fija, la del reposo del antiguo latido (0,12 + 0,5 × 0,75): ya no late (cada cambio repintaba el mapa entero).
+          'line-opacity': 0.495,
           'line-opacity-transition': SIN_TRANSICION,
           'line-width': ['interpolate', ['linear'], ['zoom'], 12, 6, 16, 11, 19, 18],
           'line-blur': 3,
@@ -462,7 +463,8 @@ export function estiloBase(): maplibregl.StyleSpecification {
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
           'line-color': COLOR_GUIA,
-          'line-opacity': 0.9,
+          // 30/11: fija, la del reposo del antiguo latido (0,8 + 0,2 × 0,75).
+          'line-opacity': 0.95,
           'line-opacity-transition': SIN_TRANSICION,
           // 27/11: más gruesa (era 2 → 3,5 → 5): el trazo se mide en anchos de línea y a 2 px eran rayas de 4 px.
           'line-width': ['interpolate', ['linear'], ['zoom'], 12, 3.5, 16, 5, 19, 7],
@@ -522,7 +524,8 @@ export function estiloBase(): maplibregl.StyleSpecification {
           // 25/11: el radio real de entrada, nunca más pequeño que la peana o la moneda más un jugador (`tamanoDelHalo`).
           'icon-size': tamanoDelHalo(RADIO_ENTRADA_PX),
         },
-        paint: { 'icon-opacity': 0.9, 'icon-opacity-transition': SIN_TRANSICION },
+        // 30/11: fija (la del reposo); el brillo que respira dentro lo pone un marcador del DOM (mapa/pulsoDelNodo.ts).
+        paint: { 'icon-opacity': OPACIDAD_BASE_DEL_ARO, 'icon-opacity-transition': SIN_TRANSICION },
       },
       {
         /**

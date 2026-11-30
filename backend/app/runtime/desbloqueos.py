@@ -30,6 +30,12 @@ Tipos de disparador CERRADOS (nada de expresiones libres):
     primera_foto                   subir la primera foto de campo
     km          {km}               andar km con GPS real (ni manual ni depuración)
     regalo_admin                   nunca automático: lo aplica el organizador
+    estrellas_ganadas {n}          camino de premios: n estrellas GANADAS en total (nodos y
+                                   regalos; gastarlas no hace retroceder)
+    secreto     {nodo: "<id>"}     como `nodo`, pero la pista no lo dice («Búscalo en la ruta»):
+                                   el cofre escondido. No se compra con estrellas
+    juego_grupo                    pieza de grupo: bloqueada hasta que exista el juego de grupo
+                                   (nunca se cumple todavía). No se compra con estrellas
 
 CONTRATO DE LA API (para la tienda; ver routers/desbloqueos.py):
 
@@ -71,7 +77,15 @@ TIPOS: dict[str, dict] = {
     "primera_foto": {"etiqueta": "Subir la primera foto", "parametros": []},
     "km": {"etiqueta": "Andar N km (GPS real)", "parametros": ["km"]},
     "regalo_admin": {"etiqueta": "Regalo de la organización (manual)", "parametros": []},
+    # 30/11 (tienda nueva): el camino de premios, el cofre escondido y lo de grupo.
+    "estrellas_ganadas": {"etiqueta": "Camino de premios: N estrellas ganadas", "parametros": ["n"]},
+    "secreto": {"etiqueta": "Secreto: completar un nodo escondido", "parametros": ["nodo"]},
+    "juego_grupo": {"etiqueta": "Juego de grupo (bloqueado hasta que exista)", "parametros": []},
 }
+#: Lo que nunca se cumple solo (lo da el organizador, o aún no existe el juego).
+_NUNCA_AUTOMATICO = ("regalo_admin", "juego_grupo")
+#: Lo que da una regla de estos tipos se consigue jugando, nunca comprando (ni aunque tenga precio).
+TIPOS_SIN_COMPRA = ("secreto", "juego_grupo")
 
 MAX_REGLAS = 80
 MAX_CLAVES_POR_REGLA = 12
@@ -109,12 +123,12 @@ def normalizar_regla(raw: Any, indice: int = 0) -> tuple[dict | None, str | None
     if not _ID_VALIDO.match(rid):
         return None, f"id de regla no válido: {rid}"
     limpio: dict[str, Any] = {"tipo": tipo}
-    if tipo == "nodo":
+    if tipo in ("nodo", "secreto"):
         nodo = str(cuando.get("nodo") or "").strip()[:120]
         if not nodo:
             return None, "falta el id del nodo"
         limpio["nodo"] = nodo
-    elif tipo in ("nodos", "minijuego_perfecto", "racha_perfecta"):
+    elif tipo in ("nodos", "minijuego_perfecto", "racha_perfecta", "estrellas_ganadas"):
         limpio["n"] = _entero(cuando.get("n"), 1)
     elif tipo == "km":
         try:
@@ -207,6 +221,8 @@ def hechos(
     ids_por_nivel: list[str] | None = None,
     fotos: int = 0,
     metros: int = 0,
+    por_nodo: int = 1,
+    extra: int = 0,
 ) -> dict:
     """Los hechos de un jugador a partir de sus registros por nodo.
 
@@ -249,6 +265,8 @@ def hechos(
         "terminada": int(total_nodos or 0) > 0 and int(nivel or 0) >= int(total_nodos) and not hubo_prueba,
         "fotos": max(0, int(fotos or 0)),
         "metros": max(0, int(metros or 0)),
+        # Las ganadas en total (camino de premios): las de los nodos y lo regalado; gastar no resta.
+        "estrellas": len(nodos) * max(0, int(por_nodo or 0)) + max(0, int(extra or 0)),
     }
 
 
@@ -273,7 +291,7 @@ def _medir(cuando: dict, h: dict) -> tuple[float, float, list[dict]]:
     nodos = h["nodos"]
     if tipo == "primer_nodo":
         return min(1, len(nodos)), 1, nodos[:1]
-    if tipo == "nodo":
+    if tipo in ("nodo", "secreto"):
         hechos_nodo = [n for n in nodos if n["id"] == str(cuando.get("nodo"))]
         return (1 if hechos_nodo else 0), 1, hechos_nodo[:1]
     if tipo == "nodos":
@@ -302,7 +320,10 @@ def _medir(cuando: dict, h: dict) -> tuple[float, float, list[dict]]:
     if tipo == "km":
         meta = float(cuando.get("km") or 0)
         return round(min(meta, h["metros"] / 1000.0), 2), meta, []
-    return 0, 1, []  # regalo_admin: nunca automático
+    if tipo == "estrellas_ganadas":
+        n = int(cuando.get("n") or 1)
+        return min(n, int(h.get("estrellas") or 0)), n, []
+    return 0, 1, []  # regalo_admin y juego_grupo: nunca automático
 
 
 def evaluar(h: dict, reglas: Iterable[dict]) -> list[dict]:
@@ -315,7 +336,7 @@ def evaluar(h: dict, reglas: Iterable[dict]) -> list[dict]:
     cumplidas = []
     for regla in reglas:
         cuando = regla.get("cuando") or {}
-        if cuando.get("tipo") == "regalo_admin":
+        if cuando.get("tipo") in _NUNCA_AUTOMATICO:
             continue
         actual, meta, justifican = _medir(cuando, h)
         if meta and actual >= meta:
@@ -331,7 +352,7 @@ def progreso(h: dict, reglas: Iterable[dict]) -> dict:
     salida = {}
     for regla in reglas:
         cuando = regla.get("cuando") or {}
-        if cuando.get("tipo") == "regalo_admin":
+        if cuando.get("tipo") in _NUNCA_AUTOMATICO:
             continue
         actual, meta, _ = _medir(cuando, h)
         salida[regla["id"]] = {"actual": actual, "meta": meta}
@@ -356,6 +377,9 @@ _TEXTOS_REGLA = {
         "primera_foto": "Sube tu primera foto de campo",
         "km": "Anda {km} km durante la partida",
         "regalo_admin": "Regalo de la organización",
+        "estrellas_ganadas": "Gana {n} estrellas en total",
+        "secreto": "Búscalo en la ruta",
+        "juego_grupo": "Juego de grupo (muy pronto)",
         "otro": "Jugando",
         "se_consigue": "Se consigue: ",
         "lo_regala": "Lo regala la organización",
@@ -374,6 +398,9 @@ _TEXTOS_REGLA = {
         "primera_foto": "Sube a túa primeira foto de campo",
         "km": "Anda {km} km durante a partida",
         "regalo_admin": "Agasallo da organización",
+        "estrellas_ganadas": "Gaña {n} estrelas en total",
+        "secreto": "Búscao na ruta",
+        "juego_grupo": "Xogo de grupo (moi pronto)",
         "otro": "Xogando",
         "se_consigue": "Conséguese: ",
         "lo_regala": "Agasállao a organización",
@@ -392,11 +419,12 @@ def texto_de_regla(regla: dict, titulos_de_nodos: dict[str, str] | None = None, 
     if tipo == "minijuego_perfecto":
         n = cuando.get("n") or 1
         return t["perfecto_1"] if n == 1 else t["perfecto_n"].format(n=n)
-    if tipo in ("nodos", "racha_perfecta"):
+    if tipo in ("nodos", "racha_perfecta", "estrellas_ganadas"):
         return t[tipo].format(n=cuando.get("n"))
     if tipo == "km":
         return t["km"].format(km=cuando.get("km"))
-    if tipo in ("primer_nodo", "mitad_mision", "final_mision", "final_sin_emergencia", "primera_foto", "regalo_admin"):
+    if tipo in ("primer_nodo", "mitad_mision", "final_mision", "final_sin_emergencia", "primera_foto", "regalo_admin",
+                "secreto", "juego_grupo"):
         return t[tipo]
     return t["otro"]
 
@@ -429,4 +457,16 @@ def propuesta_de_reglas() -> list[dict]:
         {"id": "km-3", "cuando": {"tipo": "km", "km": 3}, "da": ["item:paraguas"]},
         {"id": "km-5", "cuando": {"tipo": "km", "km": 5}, "da": ["ropa:9"]},
         {"id": "regalo", "cuando": {"tipo": "regalo_admin"}, "da": ["ropa:16", "hair:7"]},
+        # 30/11: el camino de premios (estrellas GANADAS, no gastadas) y la pieza de grupo, bloqueada hasta que
+        # exista el juego. El cofre secreto (`secreto`) depende de la ruta: se pone desde las reglas con su nodo.
+        {"id": "camino-3", "cuando": {"tipo": "estrellas_ganadas", "n": 3}, "da": ["estilo:1"]},
+        {"id": "camino-6", "cuando": {"tipo": "estrellas_ganadas", "n": 6}, "da": ["estilo:8"]},
+        {"id": "camino-9", "cuando": {"tipo": "estrellas_ganadas", "n": 9}, "da": ["estilo:11"]},
+        {"id": "camino-12", "cuando": {"tipo": "estrellas_ganadas", "n": 12}, "da": ["item:coroza"]},
+        {"id": "grupo-casco", "cuando": {"tipo": "juego_grupo"}, "da": ["item:casco"]},
     ]
+
+
+def claves_sin_compra(reglas: Iterable[dict]) -> set[str]:
+    """Las piezas que da una regla de cofre secreto o de grupo: se ganan, no se compran."""
+    return {c for r in reglas if (r.get("cuando") or {}).get("tipo") in TIPOS_SIN_COMPRA for c in (r.get("da") or [])}

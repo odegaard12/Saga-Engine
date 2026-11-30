@@ -183,7 +183,8 @@ def test_o_trazado_leva_estado_e_pulso(fonte: str) -> None:
     assert "cortarTrazado(" in fonte and "linea('andado'" in fonte
     assert "id: CAPA_RUTA_PULSO" in fonte
     assert "filter: ['==', ['get', 'estado'], 'actual']" in fonte
-    assert "poner(vivo, CAPA_RUTA_PULSO, 'line-opacity'" in fonte
+    # 30/11: ya no late por `setPaintProperty` (repintaba el mapa entero): opacidad fija en el estilo.
+    assert "poner(vivo, CAPA_RUTA_PULSO, 'line-opacity'" not in fonte
 
 
 def test_o_paquete_offline_cobre_o_relevo_ata_z14(fonte: str) -> None:
@@ -328,10 +329,8 @@ def test_a_guia_do_xogador_ao_nodo_vai_polo_camino(fonte: str) -> None:
     assert "id: CAPA_GUIA" in fonte
     # Late en opacidad: cambiar `line-dasharray` recarga la fuente entera.
     assert "setPaintProperty(CAPA_GUIA, 'line-dasharray'" not in fonte
-    assert "poner(vivo, CAPA_GUIA, 'line-opacity'" in fonte
-    # Y nada se anima con el mapa en movimiento: cada cambio de estilo
-    # repinta todas las texturas del relieve (tirones al hacer zoom).
-    assert "document.visibilityState === 'visible' && !enMovimiento(vivo)" in fonte
+    # 30/11: tampoco la guía late por el estilo (cada cambio repinta todas las texturas del relieve: tirones): opacidad fija.
+    assert "poner(vivo, CAPA_GUIA, 'line-opacity'" not in fonte and "!enMovimiento(vivo)" not in fonte
     # Ni se vuelve a meter en una fuente lo que ya tiene: `styledata` salta
     # con cada cambio de estilo y reteselaba todo diez veces por segundo.
     assert "previo.fuente === fuente && previo.datos === datos" in fonte
@@ -487,7 +486,7 @@ def test_os_nodos_son_modelos_3d_dentro_do_mapa(fonte: str) -> None:
     # La capa three.js en vivo NO va al mapa (serrada y parpadeando en el
     # móvil). En 3D, objetos 3D renderizados una vez como símbolos.
     assert "vivo.addLayer(capaNodosRef.current.capa)" not in fonte
-    assert "renderizarBola(Number(bola3d[1]), estado3d === 'oro' ? 'hecho' : estado3d, tipo3d, 'base')" in fonte
+    assert "renderizarBola(Number(bola3d[1]), estado3d === 'oro' ? 'hecho' : estado3d, tipo3d, 'base', false, Boolean(bola3d[4]))" in fonte
     assert "ponerDiseno(vivo, CAPA_NODOS_ICONOS, 'icon-image', ['get', 'icono3d'])" in fonte
     assert "[CAPA_NODOS_MONEDAS_2D, enTresD ? 0 : visto]," in fonte
     bola = (COMPONENTE.parent / "bolaRenderizada.ts").read_text(encoding="utf-8")
@@ -498,7 +497,7 @@ def test_os_nodos_son_modelos_3d_dentro_do_mapa(fonte: str) -> None:
     # moneda con el número en su propia capa (quieta desde la revisión 19/10 de batería: flotar era adorno).
     assert "COLOR_TIPO" in bola and "new RoundedBoxGeometry(" in bola and "salaDeEstudio()" in bola
     assert "id: CAPA_NODOS_MONEDA" in fonte and "setPaintProperty(CAPA_NODOS_MONEDA, 'icon-translate'" not in fonte
-    assert "'moneda', dorada3d)" in fonte and "'base') ?? dibujarBola(" in fonte
+    assert "'moneda', dorada3d)" in fonte and "Boolean(bola3d[4])) ??" in fonte and "dibujarBola(bola3d[1], estado3d, tipo3d)" in fonte
     # La red de caminos se baja SÓLO en la pantalla de carga (o al «volver a bajar
     # el mapa», a mano), nunca en una pasada de fondo mientras se juega; y sólo si
     # no está ya guardada.
@@ -535,7 +534,7 @@ def test_os_nodos_son_modelos_3d_dentro_do_mapa(fonte: str) -> None:
     assert "blendSrc: THREE.OneFactor" in capa and "blendDst: THREE.OneMinusSrcAlphaFactor" in capa
     assert "function dibujarBola(" in fonte and "function dibujarHalo(" in fonte
     assert "mapa.addImage(evento.id, imagen, { pixelRatio: 3 })" in fonte
-    assert "id: CAPA_NODOS_HALO" in fonte and "poner(vivo, CAPA_NODOS_HALO, 'icon-opacity'" in fonte
+    assert "id: CAPA_NODOS_HALO" in fonte and "poner(vivo, CAPA_NODOS_HALO, 'icon-opacity'" not in fonte
     assert "antialias: true" not in fonte and "maxZoom: 19.5," in fonte
     # Repintado a treinta por segundo: ni a tirones ni sin parar.
     assert "enAhorro ? MS_ENTRE_FOTOGRAMAS_AHORRO : 33" in capa and "}, 50)" not in capa

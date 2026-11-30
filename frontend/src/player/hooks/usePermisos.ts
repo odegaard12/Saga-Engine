@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { avisarPeticionDePermisoPropia } from '../utils/permissionPromptGuard'
+import { reprogramarParte } from '../offline/parteDePreparacion'
 
 /**
  * Los permisos que la ruta necesita: cámara y movimiento.
@@ -79,6 +80,7 @@ function recordar(clave: string) {
   } catch {
     // Sin almacenamiento (modo privado): se pedirá otra vez, sin más.
   }
+  reprogramarParte() // 30/11: el parte de preparación lleva los permisos
 }
 
 /**

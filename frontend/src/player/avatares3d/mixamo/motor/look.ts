@@ -16,12 +16,53 @@ import { THREE } from './stage'
 
 const PLAID = `
         #ifdef USE_MAP
-        if (uPlO > 0.5) { vec2 f = fract(vMapUv * uPlS);
+        if (uPlO > 0.5 && uPlO < 1.5) { vec2 f = fract(vMapUv * uPlS);
           float A = clamp(smoothstep(0.17,0.13,abs(f.x-0.25)) + smoothstep(0.17,0.13,abs(f.y-0.25)),0.,1.) * 0.62;
           float B = clamp(smoothstep(0.07,0.045,abs(f.x-0.62)) + smoothstep(0.07,0.045,abs(f.y-0.62)),0.,1.) * 0.75;
           float C = clamp(smoothstep(0.02,0.012,abs(f.x-0.86)) + smoothstep(0.02,0.012,abs(f.y-0.86)),0.,1.) * 0.9;
           base = mix(base, uPlA, A); base = mix(base, uPlB, B); base = mix(base, uPlC, C); base *= 0.93 + 0.07 * sin((vMapUv.x + vMapUv.y) * uPlS * 40.0); }
         #endif`
+
+// Estampados de la camiseta (30/11, tienda nueva): rayas, marinera, cuadros, franja, degradado, ola, camuflaje, escudo
+// vikingo, numero en el pecho e impermeable (chubasquero: mas contraste y cremallera), sobre la prenda de CADA personaje
+// sin mallas nuevas. Van en las coordenadas de la prenda en reposo (`aEst`, en metros: vuelta alrededor del tronco o
+// del brazo y altura; las mide avatar.js al medir el cuerpo), asi siguen a la tela al andar y no dependen de como esten
+// repartidas las UV de cada modelo. `uPlO` dice cual (2 rayas, 3 marinera, 4 cuadros, 5 leñador, 6 franja, 7 degradado,
+// 8 ola, 9 camuflaje, 10 escudo, 11 numero, 12 impermeable; 1 es el tartan por UV de siempre) y `uPlA` es el segundo
+// color. La altura va referida al pecho (0 = hueso Spine2) y la vuelta es 0 en el centro del pecho: el escudo y el
+// numero caen en el mismo sitio en los 10 personajes. Las mangas llevan la vuelta desplazada +10 (fuera del pecho). El borde se suaviza con fwidth y, cuando las rayas son mas finas que
+// un pixel (lejos en el mapa), se funden en su color medio en vez de hacer muare.
+export const PATRON = `
+        if (uPlO > 1.5) { vec2 e = vRcE; float m = 0.0;
+          l = mix(l, 0.3, 0.97);
+          if (uPlO < 5.5) { float per = uPlO < 2.5 ? 0.075 : uPlO < 3.5 ? 0.036 : uPlO < 4.5 ? 0.05 : 0.1;
+            float an = uPlO > 2.5 && uPlO < 3.5 ? 0.42 : 0.5;
+            vec2 q = e / per, w = max(fwidth(q), vec2(1e-4)), d = abs(fract(q) - 0.5);
+            vec2 ke = clamp((an * 0.5 - d) / w + 0.5, 0.0, 1.0); ke = mix(ke, vec2(an), clamp(w * 2.0 - 0.6, 0.0, 1.0));
+            m = uPlO < 3.5 ? ke.y : 0.5 * (ke.x + ke.y);
+          } else if (uPlO < 6.5) { m = clamp((0.035 - abs(e.x)) / (fwidth(e.x) + 1e-4) + 0.5, 0.0, 1.0);
+          } else if (uPlO < 7.5) { m = smoothstep(0.1, -0.4, e.y);
+          } else if (uPlO < 8.5) { float qo = (e.y + 0.012 * sin(e.x * 62.83185)) / 0.06, wo = max(fwidth(qo), 1e-4);
+            m = mix(clamp((0.16 - abs(fract(qo) - 0.5)) / wo + 0.5, 0.0, 1.0), 0.32, clamp(wo * 2.0 - 0.6, 0.0, 1.0));
+          } else if (uPlO < 9.5) { float nr = 0.0, am = 0.65; vec2 pr = e * 9.0;
+            for (int o = 0; o < 2; o++) { vec2 i0 = floor(pr), f0 = fract(pr); f0 = f0 * f0 * (3.0 - 2.0 * f0);
+              float h00 = fract(sin(dot(i0, vec2(127.1, 311.7))) * 43758.5453), h10 = fract(sin(dot(i0 + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5453);
+              float h01 = fract(sin(dot(i0 + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5453), h11 = fract(sin(dot(i0 + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);
+              nr += am * mix(mix(h00, h10, f0.x), mix(h01, h11, f0.x), f0.y); am = 0.35; pr = pr * 2.3 + 7.1; }
+            m = smoothstep(0.55, 0.58, nr); base = mix(base, base * 0.55, smoothstep(0.4, 0.43, nr) * (1.0 - m));
+          } else if (uPlO < 11.5) { vec2 p = vec2(e.x, e.y + 0.06) / 0.07; float wp = max(fwidth(p.y), 1e-4);
+            if (uPlO < 10.5) { float an2 = p.y > -0.2 ? 1.0 : 1.0 + (p.y + 0.2);
+              float ds = max(max(abs(p.x) - an2, p.y - 1.0), -1.2 - p.y);
+              float dentro = clamp(-ds / wp + 0.5, 0.0, 1.0), borde = clamp((ds + 0.2) / wp + 0.5, 0.0, 1.0);
+              float aspa = clamp((0.16 - min(abs(p.x - p.y * 0.85 + 0.08), abs(p.x + p.y * 0.85 - 0.08))) / wp + 0.5, 0.0, 1.0);
+              base = mix(base, mix(mix(vec3(0.70, 0.2, 0.17), vec3(0.96, 0.95, 0.9), aspa), uPlA, borde), dentro);
+            } else { vec2 a1 = vec2(-0.6, 0.9), b1 = vec2(0.6, 0.9), b2 = vec2(-0.15, -1.1);
+              vec2 pa = p - a1, ba = b1 - a1, pb = p - b1, bb = b2 - b1;
+              float d1 = length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)), d2 = length(pb - bb * clamp(dot(pb, bb) / dot(bb, bb), 0.0, 1.0));
+              m = clamp((0.2 - min(d1, d2)) / wp + 0.5, 0.0, 1.0); }
+          } else { l = min(1.0, pow(max(l, 0.0), 1.5) * 1.35);
+            base = mix(base, vec3(0.1), clamp((0.006 - abs(e.x)) / (fwidth(e.x) + 1e-4) + 0.5, 0.0, 1.0) * step(e.y, 0.25)); }
+          base = mix(base, uPlA, m); c = base * (0.12 + 1.15 * sqrt(max(l, 0.0))); }`
 
 // Borde del pelo (tarjetas con alfa) sin dientes ni puntitos (con RC_PELO, ver `suavizar`):
 //  - el alfa de los niveles de mip lejanos se reescala (los mechones finos se promedian con el hueco y, con un
@@ -66,8 +107,9 @@ function preparar(m) {
     Object.assign(s.uniforms, { uHue: A.hue, uSat: A.sat, uVal: A.val, uTint: A.tint, uAmt: A.amt, uPlA: A.plA, uPlB: A.plB, uPlC: A.plC, uPlO: A.plO, uPlS: A.plS,
       uHue2: B.hue, uSat2: B.sat, uVal2: B.val, uTint2: B.tint, uAmt2: B.amt, uPlA2: B.plA, uPlB2: B.plB, uPlC2: B.plC, uPlO2: B.plO, uPlS2: B.plS,
       uDos: U.dos, uClipOn: U.clipOn, uClipM: U.clipM, uClipR: U.clipR })
-    s.vertexShader = 'uniform mat4 uClipM; uniform float uDos; varying vec3 vRcP; varying float vRopa;\n#ifdef RC_DOS\nattribute float aRopa;\n#endif\n' + s.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+    s.vertexShader = 'uniform mat4 uClipM; uniform float uDos; varying vec3 vRcP; varying float vRopa; attribute vec2 aEst; varying vec2 vRcE;\n#ifdef RC_DOS\nattribute float aRopa;\n#endif\n' + s.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
       vRcP = (uClipM * vec4(transformed, 1.0)).xyz;
+      vRcE = aEst;
       #ifdef RC_DOS
       vRopa = aRopa * uDos;
       #else
@@ -76,10 +118,10 @@ function preparar(m) {
     const una = (suf) => `{ vec3 c = diffuseColor.rgb; vec3 k = vec3(0.57735); float cs = cos(uHue${suf}), sn = sin(uHue${suf});
         c = c * cs + cross(k, c) * sn + k * dot(k, c) * (1.0 - cs);
         float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, uSat${suf}) * uVal${suf};
-        vec3 base = uTint${suf};` + PLAID.replaceAll('uPlO', 'uPlO' + suf).replaceAll('uPlS', 'uPlS' + suf).replaceAll('uPlA', 'uPlA' + suf).replaceAll('uPlB', 'uPlB' + suf).replaceAll('uPlC', 'uPlC' + suf) + `
+        vec3 base = uTint${suf};` + PLAID.replaceAll('uPlO', 'uPlO' + suf).replaceAll('uPlS', 'uPlS' + suf).replaceAll('uPlA', 'uPlA' + suf).replaceAll('uPlB', 'uPlB' + suf).replaceAll('uPlC', 'uPlC' + suf) + PATRON.replaceAll('uPlO', 'uPlO' + suf).replaceAll('uPlA', 'uPlA' + suf) + `
         vec3 tg = base * (0.12 + 1.15 * sqrt(max(l, 0.0)));
         rc${suf || '1'} = mix(c, tg, uAmt${suf}); }`
-    s.fragmentShader = 'uniform float uHue,uSat,uVal,uAmt,uPlO,uPlS,uHue2,uSat2,uVal2,uAmt2,uPlO2,uPlS2,uClipOn;uniform vec3 uTint,uPlA,uPlB,uPlC,uTint2,uPlA2,uPlB2,uPlC2,uClipR;varying vec3 vRcP;varying float vRopa;\n' +
+    s.fragmentShader = 'uniform float uHue,uSat,uVal,uAmt,uPlO,uPlS,uHue2,uSat2,uVal2,uAmt2,uPlO2,uPlS2,uClipOn;uniform vec3 uTint,uPlA,uPlB,uPlC,uTint2,uPlA2,uPlB2,uPlC2,uClipR;varying vec3 vRcP;varying float vRopa;varying vec2 vRcE;\n' +
       s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
       float rcVer = 1.0;
       if (uClipOn > 0.5) {
@@ -101,7 +143,7 @@ function preparar(m) {
         if (vRopa > 0.001) ${una('2')}
         diffuseColor.rgb = mix(rc1, rc2, clamp(vRopa, 0.0, 1.0)); }`)
   }
-  m.customProgramCacheKey = () => 'rc5' + (m.defines && m.defines.RC_DOS ? 'd' : '') + (m.defines && m.defines.RC_PELO ? 'p' : '') + (m.defines && m.defines.RC_A2C ? 'a' : '')
+  m.customProgramCacheKey = () => 'rc6' + (m.defines && m.defines.RC_DOS ? 'd' : '') + (m.defines && m.defines.RC_PELO ? 'p' : '') + (m.defines && m.defines.RC_A2C ? 'a' : '')
   m.needsUpdate = true
   return U
 }
@@ -109,7 +151,8 @@ function preparar(m) {
 function poner(S, p) {
   p = p || {}
   S.hue.value = (p.hue || 0) * Math.PI / 180; S.sat.value = p.sat ?? 1; S.val.value = p.val ?? 1; S.tint.value.set(p.tint || '#ffffff'); S.amt.value = p.amt || 0
-  S.plO.value = p.plaid ? 1 : 0; if (p.plaid) { S.plA.value.set(p.plaid.a); S.plB.value.set(p.plaid.b); S.plC.value.set(p.plaid.c); S.plS.value = p.plaid.s || 6 }
+  S.plO.value = p.patron ? p.patron : p.plaid ? 1 : 0; if (p.plaid) { S.plA.value.set(p.plaid.a); S.plB.value.set(p.plaid.b); S.plC.value.set(p.plaid.c); S.plS.value = p.plaid.s || 6 }
+  if (p.patron) S.plA.value.set(p.color2 || 'white')   // estampado (ver PATRON): manda sobre el tartan
 }
 
 /** Tinte de una prenda. Con `abajo` (y una malla con `aRopa`), la parte de abajo lleva su propio tinte. */

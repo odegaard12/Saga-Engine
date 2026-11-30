@@ -34,6 +34,7 @@ import {
 } from './clasificacion'
 import type { TextosDePantallas } from './textosDePantallas'
 import { useTextosDePantallas } from './useTextosDePantallas'
+import { PestanasDeClasificacion, TablaDeEquipos, type EquiposDelMovil } from './ClasificacionDeEquipos'
 
 interface RankingSheetProps {
   open: boolean
@@ -41,6 +42,8 @@ interface RankingSheetProps {
   onClose: () => void
   /** Quien esta mirando. Sin esto no habia forma de saber cual eres tu. */
   selfUser?: string
+  /** 30/11: los equipos del paquete de la misión; con 2 o 3, la hoja tiene pestañas Individual / Equipos. */
+  equipos?: EquiposDelMovil
 }
 
 type J = TeamProfileLiveStatus
@@ -364,12 +367,19 @@ function useSinRed(activo: boolean): boolean {
  */
 export const RankingSheet = memo(
   HojaDeClasificacion,
-  (a, b) => a.open === b.open && a.selfUser === b.selfUser && firmaDeLaHoja(a.players) === firmaDeLaHoja(b.players)
+  (a, b) =>
+    a.open === b.open &&
+    a.selfUser === b.selfUser &&
+    a.equipos === b.equipos &&
+    firmaDeLaHoja(a.players) === firmaDeLaHoja(b.players)
 )
 
-function HojaDeClasificacion({ open, players, onClose, selfUser }: RankingSheetProps) {
+function HojaDeClasificacion({ open, players, onClose, selfUser, equipos }: RankingSheetProps) {
   const tx = useTextosDePantallas().clasificacion
   const sinRed = useSinRed(open)
+  const conEquipos = (equipos?.lista?.length || 0) >= 2
+  const [pestana, setPestana] = useState<'individual' | 'equipos'>('individual')
+  const verEquipos = conEquipos && pestana === 'equipos'
   /**
    * NO se hace `if (!open) return null`.
    *
@@ -430,7 +440,19 @@ function HojaDeClasificacion({ open, players, onClose, selfUser }: RankingSheetP
         </button>
       </div>
 
-      {sorted.length === 0 ? (
+      {conEquipos ? <PestanasDeClasificacion pestana={pestana} onCambio={setPestana} /> : null}
+
+      {verEquipos ? (
+        <TablaDeEquipos
+          user={selfUser || ''}
+          mio={equipos?.mio}
+          activa={open}
+          cara={(u, color) => {
+            const j = sorted.find((x) => x.user === u)
+            return j ? <Cara {...caraDe(j, color)} lado={34} /> : null
+          }}
+        />
+      ) : sorted.length === 0 ? (
         <div style={emptyState}>
           <div style={{ fontSize: 32, marginBottom: 8, opacity: 0.5 }}>🏆</div>
           <div style={{ fontWeight: 800, color: '#f8fafc', fontSize: 15 }}>{tx.vacioTitulo}</div>
@@ -439,7 +461,7 @@ function HojaDeClasificacion({ open, players, onClose, selfUser }: RankingSheetP
           </div>
         </div>
       ) : (
-        <Tabla sorted={sorted} selfUser={selfUser} tx={tx} key={selfUser || ''} />
+        <Tabla sorted={sorted} selfUser={selfUser} tx={tx} key={selfUser || ''} equipos={conEquipos ? equipos : undefined} />
       )}
     </SwipeableSheet>
   )
@@ -450,7 +472,12 @@ function HojaDeClasificacion({ open, players, onClose, selfUser }: RankingSheetP
  * esto sí: se monta al abrir, así que «la última vez que miraste» es de verdad la última apertura, y las filas se
  * deslizan cada vez que se abre, no sólo la primera.
  */
-function Tabla({ sorted, selfUser, tx }: { sorted: J[]; selfUser?: string; tx: Tx }) {
+function Tabla({ sorted, selfUser, tx, equipos }: { sorted: J[]; selfUser?: string; tx: Tx; equipos?: EquiposDelMovil }) {
+  // 30/11: la etiqueta de su equipo (el de la tabla del latido; sin red, el del paquete de la misión).
+  const equipoDe = (j: J) => {
+    const id = (j as J & { equipo?: string }).equipo || equipos?.asignacion?.[j.user]
+    return id ? equipos?.lista.find((e) => e.id === id) : undefined
+  }
   const total = totalDeNodos(sorted)
   const antes = usePuestosAnteriores(sorted, selfUser)
   const lista = useRef<HTMLDivElement | null>(null)
@@ -508,6 +535,8 @@ function Tabla({ sorted, selfUser, tx }: { sorted: J[]; selfUser?: string; tx: T
               ms={j.total_time_ms || 0}
               detalle={i === 0 ? (quieto ? '' : tx.enCabeza) : textoDeFila(distanciaAlDeDelante(sorted[i - 1], j, total), tx)}
               tx={tx}
+              equipoNombre={equipoDe(j)?.nombre}
+              equipoColor={equipoDe(j)?.color}
               {...caraDe(j, yo ? 'var(--theme-primary)' : undefined)}
             />
           )
@@ -536,6 +565,8 @@ const Fila = memo(function Fila(p: {
   ms: number
   detalle: string
   tx: Tx
+  equipoNombre?: string
+  equipoColor?: string
 } & DatosDeCara) {
   const { i, quieto, tx } = p
   return (
@@ -555,6 +586,9 @@ const Fila = memo(function Fila(p: {
         <span style={nombreFila}>
           <span style={recorte}>{p.nombre}</span>
           {p.enLinea ? <span style={puntoEnLinea} /> : null}
+          {p.equipoNombre ? (
+            <span style={{ ...etiquetaEquipo, borderColor: p.equipoColor, color: p.equipoColor }}>{p.equipoNombre}</span>
+          ) : null}
           <Cambio key={p.cambioMarca} n={p.cambioN} tx={tx} vivo={p.vivo} />
         </span>
         {quieto ? (
@@ -775,6 +809,16 @@ const chipCambio: CSSProperties = {
   background: 'rgba(var(--theme-ink-deep), .35)',
   fontVariantNumeric: 'tabular-nums',
   whiteSpace: 'nowrap',
+}
+
+const etiquetaEquipo: CSSProperties = {
+  flexShrink: 0,
+  padding: '0 6px',
+  borderRadius: 999,
+  border: '1px solid',
+  fontSize: 10,
+  fontWeight: 800,
+  lineHeight: '15px',
 }
 
 const puntoEnLinea: CSSProperties = {

@@ -185,13 +185,13 @@ def test_el_mapa_sabe_cuando_algo_lo_tapa(js):
 
 def test_el_pulso_del_mapa_se_para_con_una_hoja_encima():
     mapa = sin_comentarios(COMPONENTES / "MapSurfaceGL.tsx")
-    inicio = mapa.index("const latir = () => {")
-    latir = mapa[inicio : inicio + 3500]
-    assert "const cubierto = mapaCubierto()" in latir
-    assert "!cubierto && document.visibilityState === 'visible'" in latir
-    # Cubierto o en reposo, mira cada medio segundo; latiendo, cada 250 ms (revisión 19/10 de batería: antes 100).
-    assert "const quieto = cubierto || document.visibilityState !== 'visible' || performance.now() > pulsoHastaRef.current" in latir
-    assert "window.setTimeout(latir, quieto ? 500 : 250)" in latir
+    # 30/11: el aro del nodo late por CSS en el DOM (mapa/pulsoDelNodo.ts) y se pausa con la hoja encima, la pestaña oculta o el mapa
+    # moviéndose; el vigilante del mapa ya no anima (una vuelta por segundo, sin tocar el estilo).
+    assert "pulsoNodoRef.current?.pausar('cubierta', cubierto)" in mapa
+    assert "pulsoNodoRef.current?.pausar('cubierta', mapaCubierto())" in mapa
+    assert "window.setTimeout(vigilar, 1000)" in mapa and "const latir = () => {" not in mapa
+    modulo = sin_comentarios(COMPONENTES / "mapa" / "pulsoDelNodo.ts")
+    assert "'oculta'" in modulo and "'cubierta'" in modulo and "'movimiento'" in modulo
     # La capa 3D de los nodos también se pausa, y la pantalla se mantiene encendida.
     assert "capaNodosRef.current?.pausar(" in mapa and "alCambiarCoberturaDelMapa(" in mapa
     # 26/10 (antitrampas V2): el mapa ya no retiene la pantalla; sólo la hoja del reto, mientras está abierta.

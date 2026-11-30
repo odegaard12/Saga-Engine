@@ -5,7 +5,9 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from backend.app.runtime import cambios_del_jugador as _cambios
 from backend.app.runtime import entradas as _entradas
+from backend.app.runtime import equipos as _equipos
 from backend.app.runtime import equipo_delta as _equipo_delta
+from backend.app.runtime import listos as _listos
 from backend.app.runtime import live_positions as _live_positions
 from backend.app.runtime import motivos_de_rechazo as _motivos
 from backend.app.runtime import registro_analisis as _registro_analisis
@@ -243,6 +245,10 @@ def get_game_payload(user: str, request: Request, offline_pack: bool = False, fo
         # cobertura. Mismo contenido que GET /api/desbloqueos/{user}.
         "desbloqueos": main._desbloqueos_glue.estado_para_jugador(profile_id, runtime_stages),
     }
+    # 30/11: los equipos (nombre, color, el suyo): van en el paquete para verlos sin red.
+    equipos_del_movil = _equipos.para_el_movil(main, main.load_config(), _as_str(profile_id))
+    if equipos_del_movil:
+        payload["equipos"] = equipos_del_movil
     # 25/10 (auditoría): el GPS de depuración del móvil (`?debug=1`, debugGeolocationShim.ts) sólo se activa si esto
     # viene a true, y sólo viene con la sesión del panel en el mismo navegador. Antes cualquier jugador se plantaba
     # en el nodo desde casa y el servidor lo tomaba por GPS real.
@@ -299,6 +305,8 @@ def construir_tabla_de_equipo(user, cfg=None, timers=None, progress=None, difere
     profiles = []
     # Una sola lectura de los personajes elegidos para toda la tabla.
     personajes, defectos = main.personajes_de_la_mision(cfg)
+    # 30/11: el equipo de cada uno (la etiqueta de la clasificación individual). Sin equipos no viaja nada.
+    asignacion = _equipos.de_la_config(cfg)["asignacion"]
     for profile in main.get_player_profiles(cfg):
         projected = main.project_live_profile_status(
             profile,
@@ -309,6 +317,8 @@ def construir_tabla_de_equipo(user, cfg=None, timers=None, progress=None, difere
             progress=progress,
         )
         projected["is_self"] = _as_str(profile.get("id")).strip() == _as_str(current_profile_id).strip()
+        if asignacion.get(_as_str(profile.get("id"))):
+            projected["equipo"] = asignacion[_as_str(profile.get("id"))]
         # Las fotos van por su propio endpoint cacheable: aquí sólo la referencia.
         # Esta respuesta se pide cada 5 segundos y era 87% foto repetida.
         profiles.append(main.con_personaje(main.aligerar_avatar(projected), personajes, defectos))
@@ -425,6 +435,15 @@ def get_team_payload(user: str, request: Request):
     return construir_tabla_de_equipo(propio or user)
 
 
+@router.get("/api/equipos/clasificacion")
+def clasificacion_de_equipos(request: Request):
+    """La clasificación por equipos (30/11): se pide al abrir la pestaña «Equipos», no en cada latido."""
+    import main
+
+    main.exigir_ser_del_grupo(request)
+    return _equipos.clasificacion(main)
+
+
 @router.get("/media/nodo/{stage_id}/{huella}.{extension}")
 def stage_image(stage_id: str, huella: str, extension: str):
     """La foto de un nodo, por su propia URL y cacheable para siempre.
@@ -510,6 +529,7 @@ def _procesar_sync(request: Request, data: dict):
     profile = main.resolve_known_player_profile(user)
     if not profile:
         raise HTTPException(status_code=403, detail="unknown player")
+    _listos.tocar(profile.get("id") or user)  # «último contacto» del panel ¿Listo para salir?
 
     with candado_del_jugador(profile.get("id") or user):
         return _sync_con_candado(main, data, user, profile)
@@ -1104,6 +1124,9 @@ def _avance_con_candado(main, data, user, profile, profile_id, code, time_spent_
 
             # 14/11: un punto de control sin GPS paga lo mismo que el código de respaldo (ver la función).
             penalty_ms = main.penalizacion_checkpoint_sin_gps(penalty_ms, current_node, proximidad)
+            # 30/11: las llaves del cofre jugadas por un compañero cuestan +1 min cada una, lo diga o no el móvil.
+            if isinstance(evidencia, dict) and isinstance(evidencia.get("cofre"), dict):
+                penalty_ms = main.penalizacion_minima(penalty_ms, evidencia=evidencia, node_id=current_node.get("id"))
 
             # 11/11: el aviso «OK» de un nodo que ni abrió ni pisó no vale (ver main.aviso_sin_entrada).
             if main.aviso_sin_entrada(profile_id, current_node, code, codigo_a_mano, evidencia, proximidad):
@@ -1137,6 +1160,10 @@ def _avance_con_candado(main, data, user, profile, profile_id, code, time_spent_
                 evidencia,
                 penalty_ms=penalty_ms,
                 manual=codigo_a_mano,
+            )
+            # 30/11: el cofre abierto queda anotado para revisar al grupo (ver runtime/cerradura.py).
+            hallazgos = list(hallazgos or []) + main.anotar_cofre_abierto(
+                profile_id, current_node, evidencia, codigo_a_mano, main._now_ms()
             )
 
             # Sólo FLAG: ¿cabe el tiempo que declara el móvil entre el avance

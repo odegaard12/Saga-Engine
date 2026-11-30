@@ -1316,3 +1316,38 @@ body:has(.campo) .saga-build-info--floating {
     transition: none;
   }
 }
+
+/* 30/11: acceso claro al editor completo desde campo, y de vuelta. */
+.campo-editor {
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  border: var(--c-grosor) solid var(--c-linea);
+  border-radius: 10px;
+  background: var(--c-sup);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.saga-admin-shell .saga-cmd-campo {
+  margin-left: auto;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1.5px solid currentColor;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.campo-volver {
+  min-height: 40px;
+  min-width: 0;
+}
+
+.campo-listos {
+  padding: 0 14px 16px;
+}

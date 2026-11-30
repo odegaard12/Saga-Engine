@@ -13,6 +13,7 @@ import BarraDeNodos from './BarraDeNodos'
 import AvisoNodosCercanos from './AvisoNodosCercanos'
 import ExportarPartidaPanel from './ExportarPartidaPanel'
 import AvisosPanel from './AvisosPanel'
+import ListosParaSalirPanel from './ListosParaSalirPanel'
 import { instalarVistaTrasTeclado, reponerTrasTeclado } from '../../player/utils/vistaTrasTeclado'
 import type {
   AdminProfileAction,
@@ -75,6 +76,7 @@ type CmsPanel =
   | 'tiempos'
   | 'exportar'
   | 'avisos'
+  | 'listos'
 type StandardSaveState = 'idle' | 'saving' | 'saved' | 'error'
 type MissionSaveState = StandardSaveState | 'dirty'
 
@@ -676,6 +678,7 @@ export default function AdminMissionControlShell({
         ...(onAbrirCampo
           ? [{ id: 'campo', icono: '◉', etiqueta: 'Panel de campo', detalle: 'Mapa, jugadores y avisos en vivo', accion: onAbrirCampo, titulo: 'Mapa, jugadores y avisos de la partida' }]
           : []),
+        panelEntrada('listos', '✅', '¿Listo para salir?', 'Qué móvil está preparado, con su hora'),
         panelEntrada('players', '👥', 'Jugadores y equipos', 'Altas, nombres, fotos y su ficha'),
         panelEntrada('activity', '📋', 'Actividad', 'Lo último que ha pasado y los avisos'),
         panelEntrada('match-log', '🕵️', 'Registro de partida', 'Todo lo que pasó, con su hora'),
@@ -859,6 +862,11 @@ export default function AdminMissionControlShell({
             <strong>SAGA Engine</strong>
             <small>{t('admin.missionPanel')}</small>
           </div>
+          {onAbrirCampo ? (
+            <button type="button" className="saga-cmd-campo" onClick={onAbrirCampo}>
+              Panel de campo
+            </button>
+          ) : null}
         </div>
 
         <section className="saga-mission-card">
@@ -1232,6 +1240,8 @@ export default function AdminMissionControlShell({
                                   ? 'Exportar partida'
                                   : cmsPanel === 'avisos'
                                     ? 'Avisos al organizador'
+                                    : cmsPanel === 'listos'
+                                      ? '¿Listo para salir?'
                                     : seccionAjustes === 'identidad'
                                       ? 'Historia y textos'
                                       : 'Ajustes de la misión'}
@@ -1318,6 +1328,8 @@ export default function AdminMissionControlShell({
             {cmsPanel === 'exportar' ? <ExportarPartidaPanel /> : null}
 
             {cmsPanel === 'avisos' ? <AvisosPanel /> : null}
+
+            {cmsPanel === 'listos' ? <ListosParaSalirPanel /> : null}
           </div>
         </aside>
       ) : null}

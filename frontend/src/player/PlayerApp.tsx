@@ -3354,6 +3354,7 @@ export default function PlayerApp() {
           players={rankingPlayers}
           onClose={closeRanking}
           selfUser={payload.user}
+          equipos={payload.equipos}
         />
       </PanelDiferido>
 

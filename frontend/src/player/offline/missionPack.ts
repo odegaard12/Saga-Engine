@@ -331,7 +331,8 @@ export async function contarAvancesPendentes(user: string): Promise<number> {
 /** Todo lo que falta por subir, del tipo que sea. Es lo que se le enseña. */
 export async function contarPendientes(user: string): Promise<number> {
   const events = await getQueuedOfflineEvents(user).catch(() => [])
-  return events.length
+  // 30/11: el parte de preparación (panel del organizador) no es nada del jugador: no enciende «pendientes».
+  return events.filter((event) => event.type !== 'preparacion').length
 }
 
 /**
@@ -1162,6 +1163,8 @@ export async function queueOfflineEvent(args: {
   id?: string
   /** La hora en que PASÓ, si no es ahora (un recibo que se repone: ver `reponerRecibos`). */
   created_at?: string
+  /** 30/11: sin Background Sync: sale con el siguiente envío de la cola, sin despertar nada (el parte de preparación). */
+  sinDespertar?: boolean
 }) {
   const seq = await siguienteSeq()
 
@@ -1201,7 +1204,7 @@ export async function queueOfflineEvent(args: {
   // guardaba el móvil al acabar, no subía hasta volver a abrir. El candado de la cola, compartido por la página y el
   // SW, ya impide subirla dos veces a la vez.
   const escrito = await writeRecord(STORE_EVENT_QUEUE, event)
-  void rexistrarSyncDeFondo()
+  if (!args.sinDespertar) void rexistrarSyncDeFondo()
   return escrito
 }
 

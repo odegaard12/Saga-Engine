@@ -6,6 +6,7 @@ import { type TipoDeNodo } from '../nodosTresD'
 import { anilloDeFicha, radioDeFicha, type EstadoDeFicha } from './fichaDeNodo'
 import { DESPLAZAMIENTO_PIES_PX } from '../../avatares/retratoDeMapa'
 import { RADIO_ENTRADA_PX, COLOR_NODO_ACTUAL } from './capas'
+import { pintarChapitaDeGrupo } from './marcaDeGrupo'
 
 /**
  * Dibuja una chincheta con el número dentro, en un canvas.
@@ -271,7 +272,8 @@ function marcaDeHecho(ctx: CanvasRenderingContext2D, x: number, y: number, s: nu
  * los hechos, un punto verde con ✓ (dorado mientras dura la celebración). El radio de entrada lo pinta aparte el mapa,
  * en metros (radiosDeEntrada.ts). Medidas en fichaDeNodo.ts. Lienzo de 80 px a escala 3, horneado una vez por nombre.
  */
-export function dibujarMoneda(numero: string, estado: EstadoDeFicha, tipo: TipoDeNodo): ImageData | null {
+/** `grupo`: juego de grupo (30/11): la estación de siempre con la chapita de siluetas arriba a la derecha (marcaDeGrupo.ts). */
+export function dibujarMoneda(numero: string, estado: EstadoDeFicha, tipo: TipoDeNodo, grupo = false): ImageData | null {
   const escala = 3
   const lado = 80
   const lienzo = document.createElement('canvas')
@@ -287,6 +289,7 @@ export function dibujarMoneda(numero: string, estado: EstadoDeFicha, tipo: TipoD
     discoLleno(ctx, c, c, r, '#ffffff') // no-tema: horneado en la imagen del nodo
     discoLleno(ctx, c, c, r - anillo, estado === 'oro' ? '#f59e0b' : '#16a34a') // no-tema: punto de hecho horneado
     marcaDeHecho(ctx, c, c, 5.4)
+    if (grupo) pintarChapitaDeGrupo(ctx, c + r * 0.82, c - r * 0.82, 7, true)
     return ctx.getImageData(0, 0, lienzo.width, lienzo.height)
   }
   const color = COLOR_TIPO[tipo] // no-tema: color horneado en la imagen del nodo
@@ -301,6 +304,7 @@ export function dibujarMoneda(numero: string, estado: EstadoDeFicha, tipo: TipoD
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(numero, c, c + alto * 0.04)
+  if (grupo) pintarChapitaDeGrupo(ctx, c + r * 0.82, c - r * 0.82, actual ? 9.5 : 8, false)
   return ctx.getImageData(0, 0, lienzo.width, lienzo.height)
 }
 

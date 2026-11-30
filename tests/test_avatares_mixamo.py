@@ -150,7 +150,7 @@ def test_cada_complemento_lleva_id_y_categoria_estables(js):
 
 
 def test_los_conjuntos_son_validos_y_no_cambian_de_personaje(js):
-    assert js["conjuntos"] == 16 and js["conjuntosValidos"] and js["conjuntoNoCambiaElPersonaje"]
+    assert js["conjuntos"] == 15 and js["conjuntosValidos"] and js["conjuntoNoCambiaElPersonaje"]
     assert js["conjuntoNoCambiaElPelo"], "ponerse un conjunto de ropa cambiaba el color de pelo"
 
 
@@ -183,7 +183,7 @@ def test_el_servidor_acepta_un_avatar_3d_bien_formado():
 @pytest.mark.parametrize("malo", [
     {"mx": "Ch99"},
     {"mx": "ch01"},
-    {"mx": "Ch01", "top": 17},
+    {"mx": "Ch01", "top": 21},
     {"mx": "Ch01", "pants": -1},
     {"mx": "Ch01", "hair": 8},
     {"mx": "Ch01", "top": "0"},

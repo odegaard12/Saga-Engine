@@ -104,6 +104,7 @@ export function formatoHora(ms: number | null | undefined): string {
 export const ETIQUETA_TIPO_PIEZA: Record<string, string> = {
   mx: 'Personajes',
   ropa: 'Colores de ropa',
+  estilo: 'Estilos de camiseta',
   hair: 'Colores de pelo',
   calzado: 'Colores de calzado',
   item: 'Complementos',

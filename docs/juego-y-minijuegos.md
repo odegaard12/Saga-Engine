@@ -137,6 +137,35 @@ Las sospechas se revisan en el panel y decide el organizador.
   dejar el mapa en blanco. No hay comunicación directa entre móviles.
 - El **Relevo de equipo** (`team_relay`) es el único juego que pide varios jugadores a la vez; está en estado parcial.
 
+### Equipos
+
+Desde «Jugadores y equipos» del panel: sin equipos, 2 o 3 (nombre y color), arrastrar jugadores o «Repartir al azar»
+(`backend/app/runtime/equipos.py`, `/api/admin/equipos`). El `team_id` de los eventos sigue siendo el jugador; el
+reparto vive en `config.equipos`. Con la misión en marcha (alguien ya superó un nodo) el reparto queda congelado y
+cambiarlo pide confirmar: cambia las llaves de los cofres y la media de dos equipos.
+
+- **Media** (por defecto): tiempo del equipo = media de los totales individuales. **Peor por nodo**: en cada nodo, el más
+  lento (castiga al equipo grande; mejor con equipos iguales).
+- Mientras se juega, lo que le falta a alguien se estima con la mediana de quienes ya lo hicieron: la pestaña «Equipos»
+  dice «Provisional · datos de HH:MM» y nombra lo que falta. Sin red, el móvil enseña su última copia.
+- Al cerrar la clasificación (panel), quien no acabó paga en cada nodo que le falta `max(mediana + 2 min, el más
+  lento + 1 min)`: no acabar nunca sale mejor que ir lento. Es definitiva cuando todos han acabado y están al día, o al
+  cerrarla.
+
+### Cerradura de tres llaves
+
+Juego de grupo (`cerradura_tres_llaves`, `backend/app/runtime/cerradura.py`, `families/cerradura/`). Cada miembro del
+grupo (su equipo; sin equipos, toda la misión) tiene una cerradura (◆ ● ▲, por turnos) y gana su llave (0-9) con un
+reto corto (Chispas). Las llaves se dicen en voz alta y cada uno teclea las tres en su móvil: su cofre se abre allí, sin
+red. «Jugar su llave» cuesta +1 min; una cerradura sin dueño (grupo de 1 o 2) se juega gratis.
+
+- La llave sale de una semilla del servidor (HMAC) que viaja en el paquete: el servidor la rehace.
+- El reloj del nodo empieza al teclear: esperar al grupo no cuesta (si costase, compensaría dejar atrás al compañero).
+- Al sincronizar, el servidor cruza aperturas y llaves (`llave_ganada` por la cola): combinación ajena, una llave
+  tecleada antes de que su dueño la ganase o ganada lejos del cofre quedan **dudosas**. Se anota, no se bloquea: el
+  nodo y el tiempo no cambian; el premio (estrellas por abrir, más el de cofre completo del grupo) se quita solo.
+- Tras tres fallos el teclado espera 10 s, 20 s…: probar a ciegas no compensa.
+
 ## Personajes y tienda
 
 Cada jugador elige personaje 3D, ropa, objetos y gestos. Parte del vestuario se gana jugando (desbloqueables) y parte

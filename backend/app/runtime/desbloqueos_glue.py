@@ -78,9 +78,10 @@ def _fotos_de(profile_id: str) -> int:
     return sum(1 for e in eventos if str(e.get("source") or "") == "player")
 
 
-def hechos_de(profile_id: str, stages=None, timers=None) -> dict:
+def hechos_de(profile_id: str, stages=None, timers=None, cfg=None) -> dict:
     import main
 
+    cfg = cfg if cfg is not None else config()
     stages = stages if stages is not None else main.get_runtime_stages()
     timers = timers if timers is not None else main.load_player_timers()
     entrada = timers.get(str(profile_id)) if isinstance(timers, dict) else None
@@ -93,6 +94,9 @@ def hechos_de(profile_id: str, stages=None, timers=None) -> dict:
         ids_por_nivel=[str(s.get("id")) for s in stages if isinstance(s, dict)],
         fotos=_fotos_de(profile_id),
         metros=_store.metros(db_path(), profile_id),
+        # Para el camino de premios (`estrellas_ganadas`): lo ganado en total, sin restar lo gastado.
+        por_nodo=int((cfg.get("estrellas") or {}).get("por_nodo", 1)),
+        extra=_store.estrellas_extra(db_path(), str(profile_id)),
     )
 
 
@@ -126,7 +130,7 @@ def desbloqueos_tras_evento(profile_id, evento_ref="") -> list[str]:
         cfg = config()
         if not cfg["activos"] or main.es_modo_prueba(profile_id):
             return []
-        cumplidas = _reglas.evaluar(hechos_de(profile_id), cfg["reglas"])
+        cumplidas = _reglas.evaluar(hechos_de(profile_id, cfg=cfg), cfg["reglas"])
         return _conceder_cumplidas(str(profile_id), cumplidas, evento_ref)
     except Exception:  # pragma: no cover - el avance manda; esto no puede tirarlo
         _log.exception("desbloqueos: fallo al evaluar %s", profile_id)
@@ -139,14 +143,22 @@ def estrellas_de(profile_id, cfg=None, hechos=None, stages=None) -> dict:
     cfg = cfg if cfg is not None else config()
     est = cfg.get("estrellas") or {}
     pid = str(profile_id)
-    h = hechos if hechos is not None else hechos_de(pid, stages)
+    h = hechos if hechos is not None else hechos_de(pid, stages, cfg=cfg)
     ganadas = len(h.get("nodos", [])) * int(est.get("por_nodo", 1))
+    # 30/11: el premio de la Cerradura de tres llaves (calculado: si el servidor la ve dudosa, se quita solo).
+    from backend.app.runtime import cerradura as _cerradura
+    import main
+
+    ganadas += _cerradura.estrellas_de_cofres(main, pid)
     extra = _store.estrellas_extra(db_path(), pid)
     gastadas = _store.estrellas_gastadas(db_path(), pid)
+    # 30/11: lo del cofre secreto y lo de grupo se gana jugando: no tiene precio aunque el organizador le pusiera uno.
+    sin_compra = _reglas.claves_sin_compra(cfg.get("reglas") or [])
     return {
         "ganadas": ganadas, "extra": extra, "gastadas": gastadas,
         "saldo": max(0, ganadas + extra - gastadas),
-        "por_nodo": int(est.get("por_nodo", 1)), "precios": {k: int(n) for k, n in (est.get("precios") or {}).items() if int(n) > 0},
+        "por_nodo": int(est.get("por_nodo", 1)),
+        "precios": {k: int(n) for k, n in (est.get("precios") or {}).items() if int(n) > 0 and k not in sin_compra},
     }
 
 
@@ -170,9 +182,13 @@ def _pistas_con_precio(pistas: dict, precios: dict, idioma: str = "es") -> dict:
     return salida
 
 
-def comprar(profile_id, clave) -> dict:
+def comprar(profile_id, clave, precio_esperado=None) -> dict:
     """Compra una pieza bloqueada con estrellas. Quien llama debe tener el candado del jugador (dos compras a la vez
-    no pueden gastar la misma estrella)."""
+    no pueden gastar la misma estrella).
+
+    El saldo y el precio son SIEMPRE los del servidor: el móvil no manda cuántas estrellas tiene. Con `precio_esperado`
+    (la compra que viaja en la cola, hecha con o sin red) sólo vale si el precio sigue siendo ese: si el organizador
+    lo cambió, o el móvil manda otro, se rechaza y no se cobra nada (el móvil devuelve las estrellas)."""
     cfg = config()
     pid, clave = str(profile_id), str(clave)
     if not cfg["activos"]:
@@ -180,8 +196,10 @@ def comprar(profile_id, clave) -> dict:
     if clave not in _catalogo.CLAVES:
         return {"status": "error", "detail": "pieza_desconocida"}
     precio = int((cfg.get("estrellas") or {}).get("precios", {}).get(clave, 0))
-    if precio <= 0:
+    if precio <= 0 or clave in _reglas.claves_sin_compra(cfg["reglas"]):
         return {"status": "error", "detail": "no_se_compra"}
+    if precio_esperado is not None and precio_esperado != precio:
+        return {"status": "error", "detail": "precio_cambiado", "precio": precio}
     if clave in _store.claves_de(db_path(), pid):
         return {"status": "error", "detail": "ya_la_tienes"}
     if clave not in _reglas.bloqueadas(cfg):
@@ -198,6 +216,107 @@ def comprar(profile_id, clave) -> dict:
     return {"status": "ok", "comprada": bool(nuevas), "clave": clave, "precio": precio}
 
 
+def comprar_pack(profile_id, pack, precio_esperado) -> dict:
+    """Compra de golpe las piezas que le faltan de un conjunto (pack), con descuento (`precio_de_pack`). Mismas
+    garantías que `comprar`: saldo y precios del servidor, sin compras dobles, y el precio tiene que ser el que vio el
+    móvil. Si alguna pieza que falta no se vende (se gana jugando), el pack no se compra."""
+    cfg = config()
+    pid = str(profile_id)
+    if not cfg["activos"]:
+        return {"status": "error", "detail": "desbloqueos_apagados"}
+    claves = _catalogo.PACKS.get(str(pack))
+    if not claves:
+        return {"status": "error", "detail": "pieza_desconocida"}
+    mias = _store.claves_de(db_path(), pid)
+    faltan = [c for c in claves if c in _reglas.bloqueadas(cfg) and c not in mias]
+    if not faltan:
+        return {"status": "error", "detail": "ya_la_tienes"}
+    monedero = estrellas_de(pid, cfg)
+    precios = [int(monedero["precios"].get(c, 0)) for c in faltan]
+    if any(p <= 0 for p in precios):
+        return {"status": "error", "detail": "no_se_compra"}
+    total = _catalogo.precio_de_pack(precios)
+    if precio_esperado != total:
+        return {"status": "error", "detail": "precio_cambiado", "precio": total}
+    if monedero["saldo"] < total:
+        return {"status": "error", "detail": "faltan_estrellas", "saldo": monedero["saldo"], "precio": total}
+    # El descuento se reparte entre las piezas (lo gastado es la suma de lo que costó cada una: retirar una devuelve lo suyo).
+    suma, repartido = sum(precios), 0
+    for i, (clave, precio) in enumerate(zip(faltan, precios)):
+        coste = total - repartido if i == len(faltan) - 1 else precio * total // suma
+        repartido += coste
+        _store.conceder(db_path(), pid, [clave], fuente="compra", por="jugador", coste=coste,
+                        motivo=f"pack {pack}: {coste} estrellas", reconceder=True)
+    from backend.app.storage.sqlite_store import asegurar_durabilidad
+
+    asegurar_durabilidad(db_path())
+    return {"status": "ok", "comprada": True, "pack": str(pack), "claves": faltan, "precio": total}
+
+
+#: El evento de la cola con una compra con estrellas. Ver `compra_de_la_cola`.
+EVENTO_COMPRA = "estrellas_compra"
+
+
+def _precio_de_la_cola(valor):
+    """El precio que vio el móvil: un entero de verdad (ni texto, ni decimales, ni booleano) o None."""
+    if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+        return None
+    return int(valor) if float(valor).is_integer() else None
+
+
+def compra_de_la_cola(event: dict, profile_id, profile) -> dict:
+    """Aplica una compra que llega por /api/events/sync (hecha con o sin red) y guarda el evento con su resultado.
+
+    Quien llama tiene el candado del jugador (el de la sincronización). Repetirla no cobra dos veces: el mismo
+    `client_event_id` lo devuelve la sincronización como duplicado, y otra compra de la misma pieza da `ya_la_tienes`.
+    Aceptada: `synced`. Rechazada: `ignored` (definitivo: el móvil la cierra y devuelve las estrellas) con
+    `error = "compra_rechazada:<motivo>"`.
+    """
+    import main
+
+    # `jugador`: el id de perfil, que es con lo que se buscan después (el `user` del evento es con el que entró).
+    payload = {**(event.get("payload") if isinstance(event.get("payload"), dict) else {}), "jugador": str(profile_id)}
+    clave = str(payload.get("clave") or "").strip()[:60]
+    precio = _precio_de_la_cola(payload.get("precio"))
+    pack = str(payload.get("pack") or "").strip()[:40]
+    if precio is None:
+        resultado = {"status": "error", "detail": "precio_invalido"}
+    else:
+        resultado = comprar_pack(profile_id, pack, precio) if pack else comprar(profile_id, clave, precio)
+    if resultado.get("status") == "ok" and resultado.get("comprada"):
+        event["status"] = "synced"
+        event["payload"] = {**payload, "compra": "ok"}
+        main.match_log_record(
+            "estrellas_gastadas", str(profile_id), payload={"clave": clave or f"pack:{pack}", "precio": precio, "via": "cola"},
+            profile=profile
+        )
+    else:
+        motivo = str(resultado.get("detail") or "no_concedida")
+        event["status"] = "ignored"
+        event["error"] = f"compra_rechazada:{motivo}"
+        event["payload"] = {**payload, "compra": motivo}
+    return main.append_event(main.EVENT_LOG_DB, event)
+
+
+def compras_resueltas(profile_id, limite=80) -> dict:
+    """`{id de la compra: "ok" | motivo}` de las compras que ya pasaron por el servidor (las últimas `limite`). Con
+    esto el móvil confirma lo que compró sin red, o devuelve las estrellas, aunque la respuesta de la sincronización
+    se perdiera o la subiera el service worker."""
+    import main
+    from backend.app.storage.event_store import list_events
+
+    salida = {}
+    # Por tipo (pocas: una por compra) y del jugador por su id de perfil.
+    eventos = [e for e in list_events(main.EVENT_LOG_DB, event_type=EVENTO_COMPRA)
+               if isinstance(e.get("payload"), dict) and e["payload"].get("jugador") == str(profile_id)]
+    for e in eventos[-limite:]:
+        payload = e["payload"]
+        cid = str(e.get("client_event_id") or payload.get("client_event_id") or "")
+        if cid:
+            salida[cid] = "ok" if e.get("status") == "synced" else str(payload.get("compra") or "no_concedida")
+    return salida
+
+
 def regalar_estrellas(jugadores, delta) -> dict:
     """Regalo (o quita, con negativo) del organizador: devuelve el saldo de cada uno."""
     cfg = config()
@@ -210,6 +329,9 @@ def regalar_estrellas(jugadores, delta) -> dict:
             delta_pid = max(delta_pid, -estrellas_de(str(pid), cfg)["saldo"])
         if delta_pid:
             _store.sumar_estrellas_extra(db_path(), str(pid), delta_pid)
+            # Lo regalado cuenta para el camino de premios (`estrellas_ganadas`).
+            if delta_pid > 0:
+                desbloqueos_tras_evento(str(pid), "admin:estrellas")
         salida[str(pid)] = estrellas_de(str(pid), cfg)["saldo"]
     return salida
 
@@ -236,7 +358,7 @@ def estado_para_jugador(profile_id, stages=None) -> dict:
     titulos = _titulos_de_nodos(stages)
     filas = _store.listar(db_path(), pid)
     reglas = [r for r in cfg["reglas"]]
-    hechos_pid = hechos_de(pid, stages)
+    hechos_pid = hechos_de(pid, stages, cfg=cfg)
     monedero = estrellas_de(pid, cfg, hechos_pid)
     # 4/11: en modo prueba (jugador simulado o GPS manual) superar un nodo no da estrellas (ver `hechos_de`): el «+1 ★»
     # del «¡Superado!» lee `por_nodo`, así que a ese jugador se le dice 0 y no ve una estrella que no va a recibir.
@@ -258,6 +380,8 @@ def estado_para_jugador(profile_id, stages=None) -> dict:
         # a quien ya la lee (y a las copias guardadas en los móviles).
         "pistas_gl": _pistas_con_precio(_reglas.pistas(reglas, sorted(bloq), titulos, "gl"), monedero["precios"], "gl"),
         "avisos": _store.avisos_pendientes(db_path(), pid),
+        # 30/11: las compras con estrellas que ya pasaron por el servidor (ver `compras_resueltas`).
+        "compras": compras_resueltas(pid),
     }
 
 
@@ -293,6 +417,7 @@ def ensayar(reglas) -> dict:
 
     stages = main.get_runtime_stages()
     timers = main.load_player_timers()
+    cfg = config()
     salida = {}
     for perfil in _perfiles():
         pid = str(perfil["id"])
@@ -301,7 +426,7 @@ def ensayar(reglas) -> dict:
         tiene = _store.claves_de(db_path(), pid) | _store.retiradas_de(db_path(), pid)
         claves = []
         sospecha = False
-        for cumplida in _reglas.evaluar(hechos_de(pid, stages, timers), reglas):
+        for cumplida in _reglas.evaluar(hechos_de(pid, stages, timers, cfg), reglas):
             for clave in cumplida["claves"]:
                 if clave not in tiene and clave not in claves:
                     claves.append(clave)
@@ -317,12 +442,13 @@ def aplicar(reglas, evento_ref="admin:aplicar") -> dict:
 
     stages = main.get_runtime_stages()
     timers = main.load_player_timers()
+    cfg = config()
     salida = {}
     for perfil in _perfiles():
         pid = str(perfil["id"])
         if pid.upper().startswith("SIM_"):
             continue
-        nuevas = _conceder_cumplidas(pid, _reglas.evaluar(hechos_de(pid, stages, timers), reglas), evento_ref)
+        nuevas = _conceder_cumplidas(pid, _reglas.evaluar(hechos_de(pid, stages, timers, cfg), reglas), evento_ref)
         if nuevas:
             salida[pid] = nuevas
     return salida

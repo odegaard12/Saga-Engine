@@ -1,5 +1,5 @@
 import { ahorroActivo } from '../../components/conmutadoresMapa'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { getLocale } from '../../../i18n'
@@ -12,11 +12,14 @@ import {
   ORDEN_DE_COLORES_DE_ROPA,
   EN_REVISION,
   COMPLEMENTOS,
+  complementoValePara,
   conComplemento,
   configDeAspecto,
   CONJUNTOS,
   DE_ESPALDAS,
   DE_FRENTE,
+  ESTILOS_DE_ROPA,
+  estiloValePara,
   GESTOS,
   HUECOS,
   MX_IDS,
@@ -26,7 +29,9 @@ import {
   sustituidosPor,
   type Aspecto,
   type ColorDeRopa,
+  type EstiloDeRopa,
   type Complemento,
+  type Conjunto,
   type Hueco,
   type MxId,
 } from './catalogo'
@@ -39,12 +44,14 @@ import {
   bloqueadasDeAspecto,
   claveGesto,
   claveCalzado,
+  claveEstilo,
   claveHair,
   claveItem,
   claveRopa,
   estaBloqueada,
   faltaDeConjunto,
   nombreDeClave,
+  packDe,
   pistaDe,
   precioDe,
   progresoDe,
@@ -52,6 +59,14 @@ import {
   type ResultadoDeCompra,
 } from './desbloqueosTienda'
 import { idiomaDeTienda, TEXTOS_TIENDA, type IdiomaTienda } from './textosTienda'
+import {
+  caminoDePremios,
+  procedenciaDe,
+  siguientePremio,
+  type CompraDevuelta,
+  type CompraPendiente,
+  type Monedero,
+} from './monedero'
 import './tienda.css'
 import type { EscenaDeTienda } from './escenaTienda'
 
@@ -123,6 +138,46 @@ function rafagaDeEstrellas(origen: HTMLElement | null, raiz: HTMLElement | null)
   }
 }
 
+/**
+ * 30/11: la muestra de un estilo de camiseta con el color puesto (lo mismo que dibuja el sombreador, en CSS).
+ */
+function MuestraEstilo({ estilo, color }: { estilo: EstiloDeRopa; color: string }) {
+  const c2 = estilo.color2
+  const medio = `color-mix(in srgb, ${c2} 55%, transparent)`
+  const cuadros = (px: number) =>
+    `linear-gradient(90deg, ${medio} 50%, transparent 50%) 0 0 / ${px}px ${px}px, linear-gradient(0deg, ${medio} 50%, transparent 50%) 0 0 / ${px}px ${px}px, ${color}`
+  const fondo =
+    estilo.patron === 'rayas'
+      ? `repeating-linear-gradient(180deg, ${color} 0 5px, ${c2} 5px 10px)`
+      : estilo.patron === 'finas'
+        ? `repeating-linear-gradient(180deg, ${color} 0 3px, ${c2} 3px 5px)`
+        : estilo.patron === 'cuadros'
+          ? cuadros(8)
+          : estilo.patron === 'lenador'
+            ? cuadros(14)
+            : estilo.patron === 'chubasquero'
+              ? `radial-gradient(circle at 30% 25%, rgba(255,255,255,.55), transparent 45%), linear-gradient(90deg, transparent 47%, #1a1a1a 47% 53%, transparent 53%), ${color}`  // no-tema: dibujo de la muestra
+              : estilo.patron === 'franja'
+                ? `linear-gradient(90deg, ${color} 42%, ${c2} 42% 58%, ${color} 58%)`
+                : estilo.patron === 'degradado'
+                  ? `linear-gradient(180deg, ${color} 20%, ${c2})`
+                  : estilo.patron === 'ola'
+                    ? `radial-gradient(ellipse 6px 3px at 50% 100%, transparent 70%, ${c2} 72% 95%, transparent 97%) 0 0 / 12px 9px, ${color}`
+                    : estilo.patron === 'camuflaje'
+                      ? `radial-gradient(circle at 25% 30%, ${c2} 18%, transparent 19%), radial-gradient(circle at 70% 65%, ${c2} 20%, transparent 21%), radial-gradient(circle at 60% 20%, rgba(0,0,0,.35) 14%, transparent 15%), ${color}`  // no-tema: dibujo de la muestra
+                      : estilo.patron === 'escudo'
+                        ? `radial-gradient(circle at 50% 55%, #b3322a 24%, ${c2} 25% 32%, transparent 33%), ${color}`  // no-tema: dibujo de la muestra
+                        : color
+  return (
+    <span className="saga-tienda-muestra-estilo" style={{ background: fondo }} aria-hidden="true">
+      {estilo.patron === 'numero' ? '7' : null}
+    </span>
+  )
+}
+
+/** Lo comprado sin red que el servidor aún no ha confirmado (claves): lo marca `Marca`. */
+const SinConfirmar = createContext<ReadonlySet<string>>(new Set())
+
 function Muestra({ color }: { color: ColorDeRopa }) {
   const fondo = color.plaid
     ? `repeating-linear-gradient(45deg,${color.plaid.a} 0 4px,${color.tint} 4px 8px,${color.plaid.b} 8px 9px,${color.tint} 9px 14px)`
@@ -148,6 +203,7 @@ function Marca({
   conPrecio?: boolean
 }) {
   const bloqueada = estaBloqueada(d, clave)
+  const sinConfirmar = useContext(SinConfirmar).has(clave)
   // Candado que se abre (~400 ms) cuando la pieza deja de estar bloqueada con la tienda abierta (la compra).
   const estabaBloqueada = useRef(bloqueada)
   const [abriendo, setAbriendo] = useState(false)
@@ -182,6 +238,12 @@ function Marca({
     return (
       <span className="saga-tienda-candado saga-tienda-candado-abre" aria-hidden="true">
         🔓
+      </span>
+    )
+  if (sinConfirmar)
+    return (
+      <span className="saga-tienda-sin-confirmar" title={t.marcaSinConfirmar} aria-label={t.marcaSinConfirmar}>
+        ⏳
       </span>
     )
   if (d?.activos && d.nuevos.includes(clave))
@@ -302,6 +364,7 @@ export function TiendaDeRopa({
   mensaje,
   sinCobertura,
   desbloqueos,
+  estrellas,
   alComprar,
   alConfirmar,
   alCancelar,
@@ -317,8 +380,15 @@ export function TiendaDeRopa({
   sinCobertura?: boolean
   /** El vestuario desbloqueable (o la copia del móvil). Sin él, o con `activos` apagado, todo es libre. */
   desbloqueos?: Desbloqueos | null
-  /** Compra una pieza bloqueada con estrellas (ver `comprarPieza`). Sin él, la tienda no ofrece comprar. */
-  alComprar?: (clave: string) => Promise<ResultadoDeCompra>
+  /** 30/11: el monedero con lo de sin red (ver useEstrellas): confirmadas, sin confirmar y lo devuelto. */
+  estrellas?: {
+    monedero: Monedero
+    vivas: readonly CompraPendiente[]
+    devueltas: readonly CompraDevuelta[]
+    verDevueltas: () => void
+  }
+  /** Compra una pieza bloqueada con estrellas, con o sin red (ver `comprarSinRed`). Sin él, la tienda no ofrece comprar. */
+  alComprar?: (clave: string, conjunto?: Conjunto) => Promise<ResultadoDeCompra>
   alConfirmar: (aspecto: Aspecto) => void
   alCancelar?: () => void
 }) {
@@ -513,7 +583,22 @@ export function TiendaDeRopa({
   // Lo que lleva puesto y aún no ha ganado: se puede probar, pero «Listo» dice qué quitar.
   const sinGanar = bloqueadasDeAspecto(aspecto, desbloqueos)
   // Estrellas (20/10): lo que se lleva puesto, aún no es suyo y tiene precio se puede comprar ahí mismo.
-  const saldo = desbloqueos?.estrellas?.saldo ?? 0
+  // 30/11: lo disponible cuenta lo ganado y lo gastado sin red (sin confirmar); nunca se gasta más.
+  const confirmadas = estrellas?.monedero.confirmadas ?? desbloqueos?.estrellas?.saldo ?? 0
+  const saldo = estrellas?.monedero.disponible ?? confirmadas
+  const pendientesDeConfirmar = saldo - confirmadas
+  const sinConfirmarClaves = new Set((estrellas?.vivas ?? []).flatMap((c) => c.claves ?? [c.clave]))
+  // Cuando el servidor confirma (o devuelve) lo comprado sin red, el aviso «sin confirmar» ya no es verdad: se quita.
+  const vivasAntes = useRef(sinConfirmarClaves.size)
+  useEffect(() => {
+    if (sinConfirmarClaves.size < vivasAntes.current) setAvisoCompra(null)
+    vivasAntes.current = sinConfirmarClaves.size
+  }, [sinConfirmarClaves.size])
+  const [verEstrellas, setVerEstrellas] = useState(false)
+  // Lo que el servidor devolvió se enseña una vez: al cerrar la tienda deja de ser nuevo.
+  const devueltas = estrellas?.devueltas ?? []
+  const verDevueltas = estrellas?.verDevueltas
+  useEffect(() => () => verDevueltas?.(), [verDevueltas])
   const hayEstrellas = Boolean(
     desbloqueos?.activos && Object.keys(desbloqueos.estrellas?.precios ?? {}).length > 0
   )
@@ -546,13 +631,17 @@ export function TiendaDeRopa({
     window.setTimeout(acabarSalida, 700)
   }
   useAtrasCierra(!pleno && Boolean(alCancelar), () => salir(() => alCancelar?.()))
-  const comprar = async (clave: string, origen?: HTMLElement | null) => {
+  const comprar = async (clave: string, origen?: HTMLElement | null, conjunto?: Conjunto) => {
     if (!alComprar || comprando) return
     setComprando(clave)
     setAvisoCompra(null)
-    const r = await alComprar(clave)
+    const r = await alComprar(clave, conjunto)
     setComprando(null)
-    if (r.ok) {
+    if (r.ok && r.detalle === 'pendiente') {
+      setAvisoCompra(t.compradaSinConfirmar(conjunto ? (idioma === 'gl' ? conjunto.gl : conjunto.es) : nombreDeClave(clave, idioma)))
+      rafagaDeEstrellas(origen ?? null, raizRef.current)
+      rebotar(raizRef.current?.querySelector<HTMLElement>('.saga-tienda-estrellas') ?? null)
+    } else if (r.ok) {
       setAvisoCompra(t.comprada(nombreDeClave(clave, idioma), r.estado?.estrellas?.saldo))
       rafagaDeEstrellas(origen ?? null, raizRef.current)
       rebotar(raizRef.current?.querySelector<HTMLElement>('.saga-tienda-estrellas') ?? null)
@@ -561,8 +650,7 @@ export function TiendaDeRopa({
     } else if (r.detalle === 'transitorio') {
       setAvisoCompra(t.compraReintentar)
     } else if (r.detalle === 'faltan_estrellas') {
-      const e = r.estado ?? desbloqueos
-      setAvisoCompra(t.faltan(Math.max(1, precioDe(e, clave) - (e?.estrellas?.saldo ?? 0))))
+      setAvisoCompra(t.faltan(Math.max(1, precioDe(desbloqueos, clave) - saldo)))
     } else {
       setAvisoCompra(t.compraNoDisponible)
     }
@@ -573,6 +661,7 @@ export function TiendaDeRopa({
   )
 
   const nombreColor = (c: ColorDeRopa) => (idioma === 'gl' ? c.gl : c.es)
+  const nombreEstilo = (e: EstiloDeRopa) => (idioma === 'gl' ? e.gl : e.es)
   /**
    * Lo que se quitará al ponerlo por ocupar la misma mano desde otro hueco (la gaita y el bordón, por ejemplo).
    * Nada se bloquea: elegir un objeto para una mano ocupada SUSTITUYE al anterior (ver `conComplemento`).
@@ -592,17 +681,22 @@ export function TiendaDeRopa({
       <div key={h.clave} className="saga-tienda-hueco" data-hueco={h.clave}>
         <div className="saga-tienda-tarjetas">
           {h.items
-            .filter((c) => !EN_REVISION.has(c))
+            .filter((c) => !EN_REVISION.has(c) && complementoValePara(aspecto.mx, c))
             .map((c) => {
               const puesto = aspecto.items[h.clave] === c
               const motivo = queSustituye(c)
-              const precio = estaBloqueada(desbloqueos, claveItem(c)) ? precioDe(desbloqueos, claveItem(c)) : 0
+              const bloqueada = estaBloqueada(desbloqueos, claveItem(c))
+              const precio = bloqueada ? precioDe(desbloqueos, claveItem(c)) : 0
+              // 30/11: de dónde sale (tienda, ruta, grupo o secreto). Lo secreto no se enseña hasta tenerlo.
+              const procedencia = procedenciaDe(desbloqueos, claveItem(c))
+              const oculto = procedencia === 'secreto' && bloqueada
               return (
                 <button
                   key={c}
                   type="button"
                   data-complemento={COMPLEMENTOS[c].id}
                   data-categoria={COMPLEMENTOS[c].categoria}
+                  data-procedencia={procedencia}
                   aria-pressed={puesto}
                   className={`saga-tienda-tarjeta${puesto ? ' saga-tienda-tarjeta-puesta' : ''}${estaBloqueada(desbloqueos, claveItem(c)) ? ' saga-tienda-tarjeta-bloqueada-dv' : ''}`}
                   onClick={() => {
@@ -612,19 +706,30 @@ export function TiendaDeRopa({
                     }))
                   }}
                 >
-                  {miniaturas[c] ? (
+                  {miniaturas[c] && !oculto ? (
                     <img src={miniaturas[c]} alt="" draggable={false} />
                   ) : (
-                    <span className="saga-tienda-sin-foto" aria-hidden="true" />
+                    <span className="saga-tienda-sin-foto" aria-hidden="true">
+                      {oculto ? '?' : null}
+                    </span>
                   )}
                   <span className="saga-tienda-tarjeta-nombre">
-                    {idioma === 'gl' ? COMPLEMENTOS[c].gl : COMPLEMENTOS[c].es}
+                    {oculto ? t.secreto : idioma === 'gl' ? COMPLEMENTOS[c].gl : COMPLEMENTOS[c].es}
                   </span>
+                  {desbloqueos?.activos ? (
+                    <span className="saga-tienda-procedencia">{t.procedencias[procedencia]}</span>
+                  ) : null}
                   {puesto ? <span className="saga-tienda-puesto">{t.equipado}</span> : null}
                   {precio > 0 ? <span className="saga-tienda-precio">★ {precio}</span> : null}
                   {motivo ? <span className="saga-tienda-motivo">{motivo}</span> : null}
                   <Marca d={desbloqueos} clave={claveItem(c)} t={t} />
-                  <InfoBloqueo d={desbloqueos} clave={claveItem(c)} t={t} compacta />
+                  {oculto ? (
+                    <span className="saga-tienda-info-bloqueo saga-tienda-info-bloqueo-compacta">
+                      <span>{t.secretoPista}</span>
+                    </span>
+                  ) : (
+                    <InfoBloqueo d={desbloqueos} clave={claveItem(c)} t={t} compacta />
+                  )}
                 </button>
               )
             })}
@@ -722,6 +827,48 @@ export function TiendaDeRopa({
         <>
           {sub === 'top' ? (
             <>
+            {/* 30/11: estilos (rayas, cuadros, lluvia) con el color puesto; sólo los que aguantan en este personaje. */}
+            <h2>
+              {t.estilo} <b>{nombreEstilo(ESTILOS_DE_ROPA[aspecto.est ?? 0])}</b>
+            </h2>
+            <FilaDeColores activo={aspecto.est ?? 0}>
+              {ESTILOS_DE_ROPA.map((e, i) => [e, i] as const)
+                .filter(([, i]) => estiloValePara(aspecto.mx, i))
+                .map(([e, i]) => {
+                  const clave = claveEstilo(i)
+                  const puesto = (aspecto.est ?? 0) === i
+                  const bloqueada = i > 0 && estaBloqueada(desbloqueos, clave)
+                  const precio = bloqueada ? precioDe(desbloqueos, clave) : 0
+                  const guardado = (aspectoInicial.est ?? 0) === i
+                  return (
+                    <button
+                      key={`e${i}`}
+                      type="button"
+                      data-estilo={e.patron}
+                      className={`saga-tienda-estilo${puesto ? ' saga-tienda-estilo-activo' : ''}${bloqueada ? ' saga-tienda-color-bloqueado' : ''}`}
+                      aria-label={bloqueada ? `${nombreEstilo(e)} (${t.bloqueado})` : nombreEstilo(e)}
+                      aria-pressed={puesto}
+                      onClick={() => cambiar({ est: i })}
+                    >
+                      <MuestraEstilo estilo={e} color={COLORES_DE_ROPA[aspecto.top].tint} />
+                      <span className="saga-tienda-estilo-nombre">{nombreEstilo(e)}</span>
+                      <small>
+                        {puesto && guardado
+                          ? t.puesta
+                          : puesto
+                            ? t.probando
+                            : precio > 0
+                              ? `★ ${precio}`
+                              : bloqueada
+                                ? '🔒'
+                                : '\u00a0'}
+                      </small>
+                      {i > 0 && !bloqueada ? <Marca d={desbloqueos} clave={clave} t={t} /> : null}
+                    </button>
+                  )
+                })}
+            </FilaDeColores>
+            {(aspecto.est ?? 0) > 0 ? <InfoBloqueo d={desbloqueos} clave={claveEstilo(aspecto.est ?? 0)} t={t} /> : null}
             <h2>
               {t.colorCamiseta} <b>{nombreColor(COLORES_DE_ROPA[aspecto.top])}</b>
             </h2>
@@ -803,6 +950,32 @@ export function TiendaDeRopa({
             {aspecto.shoes > 0 ? (
               <InfoBloqueo d={desbloqueos} clave={claveCalzado(aspecto.shoes)} t={t} />
             ) : null}
+            {/* 30/11: calzado en dos tonos: la suela con su propio color (0 = como el resto del zapato). */}
+            <h2>
+              {t.suela} <b>{(aspecto.sole ?? 0) > 0 ? nombreColor(COLORES_DE_CALZADO[aspecto.sole ?? 0]) : t.suelaIgual}</b>
+            </h2>
+            <FilaDeColores activo={aspecto.sole ?? 0}>
+              {COLORES_DE_CALZADO.map((c, i) => (
+                <button
+                  key={`s${i}`}
+                  type="button"
+                  data-suela={i}
+                  className={`saga-tienda-color${i === (aspecto.sole ?? 0) ? ' saga-tienda-color-activo' : ''}${i > 0 && estaBloqueada(desbloqueos, claveCalzado(i)) ? ' saga-tienda-color-bloqueado' : ''}`}
+                  aria-label={i === 0 ? t.suelaIgual : nombreColor(c)}
+                  aria-pressed={i === (aspecto.sole ?? 0)}
+                  onClick={() => cambiar({ sole: i })}
+                >
+                  {i === 0 ? (
+                    <span className="saga-tienda-muestra-color saga-tienda-muestra-igual" aria-hidden="true">
+                      =
+                    </span>
+                  ) : (
+                    <Muestra color={c} />
+                  )}
+                  {i > 0 ? <Marca d={desbloqueos} clave={claveCalzado(i)} t={t} conPrecio /> : null}
+                </button>
+              ))}
+            </FilaDeColores>
             </>
           ) : null}
         </>
@@ -817,6 +990,7 @@ export function TiendaDeRopa({
             {CONJUNTOS.map((c) => {
               const puesto = mismoAspecto(aplicarConjunto(aspecto, c), aspecto)
               const falta = faltaDeConjunto(aspecto, c, desbloqueos)
+              const pack = packDe(desbloqueos, c)
               return (
                 <button
                   key={c.es}
@@ -848,7 +1022,12 @@ export function TiendaDeRopa({
                       )
                     )}
                   </span>
-                  {falta ? (
+                  {pack && pack.precio > 0 ? (
+                    // 30/11: pack: lo que falta del conjunto, junto y con descuento.
+                    <span className="saga-tienda-conjunto-coste saga-tienda-conjunto-pack">
+                      {t.pack(pack.precio, pack.sinDescuento)}
+                    </span>
+                  ) : falta ? (
                     <span
                       className={`saga-tienda-conjunto-coste${falta.piezas === 0 ? ' saga-tienda-conjunto-coste-ok' : ''}`}
                     >
@@ -864,7 +1043,21 @@ export function TiendaDeRopa({
         </>
       )
     if (pestana === 'obj')
-      return <>{huecosVisibles.filter((h) => h.clave === sub).map(huecoDeTarjetas)}</>
+      return (
+        <>
+          {desbloqueos?.activos ? (
+            // 30/11: de dónde sale cada complemento (la marca de color de cada carta).
+            <p className="saga-tienda-leyenda" aria-label={t.procedencia}>
+              {(['tienda', 'ruta', 'grupo', 'secreto'] as const).map((p) => (
+                <span key={p} data-procedencia={p}>
+                  {t.procedencias[p]}
+                </span>
+              ))}
+            </p>
+          ) : null}
+          {huecosVisibles.filter((h) => h.clave === sub).map(huecoDeTarjetas)}
+        </>
+      )
     return (
       <>
         <h2 className="saga-tienda-solo-lector">{t.gestos}</h2>
@@ -897,10 +1090,93 @@ export function TiendaDeRopa({
     )
   })()
 
+  // 30/11: «Tus estrellas»: confirmadas y sin confirmar, el camino de premios y cómo se ganan.
+  const camino = caminoDePremios(desbloqueos, estrellas?.monedero.ganadasEnTotal ?? desbloqueos?.estrellas?.ganadas ?? 0)
+  const proximo = siguientePremio(camino)
+  const nombreDePaso = (claves: string[]) =>
+    claves.length ? nombreDeClave(claves[0], idioma) + (claves.length > 1 ? ` +${claves.length - 1}` : '') : ''
+  const panelDeEstrellas = (
+    <div className="saga-tienda-estrellas-panel" role="region" aria-label={t.tusEstrellas}>
+      <div className="saga-tienda-estrellas-saldo">
+        <b>{t.tusEstrellas}</b>
+        <span className="saga-tienda-estrellas-grande">
+          <i aria-hidden="true">★</i> {saldo}
+        </span>
+        <span className="saga-tienda-estrellas-desglose">
+          <span>{t.confirmadas(confirmadas)}</span>
+          {pendientesDeConfirmar !== 0 ? (
+            <small>
+              {t.sinConfirmar(pendientesDeConfirmar)} · {t.seConfirmanConRed}
+            </small>
+          ) : null}
+        </span>
+      </div>
+      {camino.length ? (
+        <>
+          <h3>{t.camino}</h3>
+          <ol className="saga-tienda-camino">
+            {camino.map((p) => (
+              <li
+                key={p.n}
+                data-estado={p.confirmado ? 'tuyo' : p.alcanzado ? 'sin-confirmar' : proximo === p ? 'proximo' : 'lejos'}
+              >
+                <span className="saga-tienda-camino-punto">{p.n}</span>
+                <span className="saga-tienda-camino-premio">{nombreDePaso(p.claves)}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="saga-tienda-camino-siguiente">
+            {proximo
+              ? t.caminoSiguiente(
+                  nombreDePaso(proximo.claves),
+                  proximo.n - (estrellas?.monedero.ganadasEnTotal ?? desbloqueos?.estrellas?.ganadas ?? 0)
+                )
+              : t.caminoCompleto}
+            <small>{t.caminoAyuda}</small>
+          </p>
+        </>
+      ) : null}
+      <h3>{t.comoSeGanan}</h3>
+      <ul className="saga-tienda-como">
+        <li>
+          <span>{t.ganaNodo}</span>
+          <small>{t.tambienSinRed}</small>
+          <b>+{desbloqueos?.estrellas?.por_nodo ?? 1}</b>
+        </li>
+        <li>
+          <span>{t.ganaGrupo}</span>
+          <small>{t.muyPronto}</small>
+          <b>—</b>
+        </li>
+        <li>
+          <span>{t.ganaRegalo}</span>
+          <small>{t.cuandoToque}</small>
+          <b>+</b>
+        </li>
+      </ul>
+      <p className="saga-tienda-aviso-sin-red">{t.avisoSinRed}</p>
+    </div>
+  )
+  // La compra de una sola pieza va en el botón grande (como en la propuesta); con varias, la lista de siempre.
+  // En «Conjuntos», el conjunto puesto que es un pack se compra entero, con descuento, desde el mismo botón.
+  const conjuntoPuesto =
+    alComprar && pestana === 'con' ? CONJUNTOS.find((c) => mismoAspecto(aplicarConjunto(aspecto, c), aspecto)) : undefined
+  const packPuesto = conjuntoPuesto ? packDe(desbloqueos, conjuntoPuesto) : null
+  const unaCompra =
+    packPuesto && packPuesto.precio > 0 && conjuntoPuesto
+      ? `pack:${conjuntoPuesto.pack}`
+      : comprables.length === 1 && sinGanar.length === 1
+        ? comprables[0]
+        : null
+  const precioDeUna = packPuesto && unaCompra?.startsWith('pack:') ? packPuesto.precio : unaCompra ? precioDe(desbloqueos, unaCompra) : 0
+  const nombreDeUna = (k: string) =>
+    k.startsWith('pack:') && conjuntoPuesto ? (idioma === 'gl' ? conjuntoPuesto.gl : conjuntoPuesto.es) : nombreDeClave(k, idioma)
+
   return createPortal(
+    <SinConfirmar.Provider value={sinConfirmarClaves}>
     <div
       ref={raizRef}
-      className={`saga-tienda saga-tienda-vitrina${pleno ? ' saga-tienda-pleno' : ''}${hayEstrellas && !pleno ? ' saga-tienda-con-estrellas' : ''}${saliendoTienda ? ' saga-tienda-sale' : ''}`}
+      className={`saga-tienda saga-tienda-vitrina${pleno ? ' saga-tienda-pleno' : ''}${hayEstrellas && !pleno ? ' saga-tienda-con-estrellas' : ''}${saliendoTienda ? ' saga-tienda-sale' : ''}${verEstrellas ? ' saga-tienda-viendo-estrellas' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={pleno ? t.tituloPrimera : t.titulo}
@@ -952,11 +1228,24 @@ export function TiendaDeRopa({
           </div>
         ) : hayEstrellas ? (
           <>
-            <span className="saga-tienda-estrellas">
+            {/* 30/11: toca el saldo para ver «Tus estrellas» (confirmadas, sin confirmar y el camino de premios). */}
+            <button
+              type="button"
+              className="saga-tienda-estrellas"
+              aria-pressed={verEstrellas}
+              aria-label={`${t.estrellas(saldo)} · ${t.verEstrellas}`}
+              onClick={() => setVerEstrellas((v) => !v)}
+            >
               <i aria-hidden="true">★</i> {t.estrellas(saldo)}
-            </span>
+            </button>
             {/* 2/11: cómo van las estrellas, a la vista y fijo (antes sólo en un `title` que el dedo no ve). */}
-            <span className="saga-tienda-estrellas-ayuda">{saldo === 0 ? t.sinEstrellas : t.estrellasFija}</span>
+            <span className="saga-tienda-estrellas-ayuda">
+              {pendientesDeConfirmar !== 0
+                ? `${t.confirmadas(confirmadas)} · ${t.sinConfirmar(pendientesDeConfirmar)}`
+                : saldo === 0
+                  ? t.sinEstrellas
+                  : t.estrellasFija}
+            </span>
           </>
         ) : null}
       </div>
@@ -993,7 +1282,22 @@ export function TiendaDeRopa({
           if (b) rebotar(b)
         }}
       >
-        {comprables.length ? (
+        {devueltas.length ? (
+          <div className="saga-tienda-aviso" role="alert">
+            {t.devueltas(
+              devueltas.map((x) => nombreDeClave(x.compra.clave, idioma)).join(', '),
+              devueltas.reduce((s, x) => s + x.compra.precio, 0)
+            )}
+          </div>
+        ) : null}
+        {verEstrellas ? panelDeEstrellas : null}
+        {verEstrellas ? null : unaCompra ? (
+          precioDeUna <= saldo ? (
+            <p className="saga-tienda-compra-una">
+              {t.teQuedarian(nombreDeUna(unaCompra), precioDeUna, saldo - precioDeUna)}
+            </p>
+          ) : null
+        ) : comprables.length ? (
           <div className="saga-tienda-compra">
             <b>{t.llevasConPrecio}</b>
             {comprables.map((k) => {
@@ -1022,11 +1326,11 @@ export function TiendaDeRopa({
             {avisoCompra}
           </div>
         ) : null}
-        {sinGanar.length ? (
+        {verEstrellas ? null : sinGanar.length && !unaCompra ? (
           <div className="saga-tienda-aviso" role="alert">
             {t.quitaParaGuardar(sinGanar.map((k) => nombreDeClave(k, idioma)).join(', '))}
           </div>
-        ) : tomado ? (
+        ) : unaCompra ? null : tomado ? (
           <div className="saga-tienda-aviso" role="alert">
             {t.ocupado}
           </div>
@@ -1037,7 +1341,7 @@ export function TiendaDeRopa({
         ) : sinCobertura ? (
           <div className="saga-tienda-aviso saga-tienda-aviso-suave">{t.sinCobertura}</div>
         ) : null}
-        {pildoras.length ? (
+        {pildoras.length && !verEstrellas ? (
           // Grupo de botones con aria-pressed, no «tablist»: una lista de pestañas sin `tab` dentro no se anuncia.
           <div className="saga-tienda-atajos" role="group" aria-label={t.pestanas[pestana]}>
             {pildoras.map((x) => (
@@ -1052,19 +1356,39 @@ export function TiendaDeRopa({
             ))}
           </div>
         ) : null}
-        <div className="saga-tienda-cuerpo saga-tienda-cambia" key={pestana}>
-          {cuerpo}
-        </div>
-        <button
-          type="button"
-          className="saga-tienda-listo"
-          disabled={guardando || tomado || sinGanar.length > 0}
-          onClick={() => alConfirmar(aspecto)}
-        >
-          {guardando ? t.guardando : `✓ ${t.listo}`}
-        </button>
+        {verEstrellas ? null : (
+          <div className="saga-tienda-cuerpo saga-tienda-cambia" key={pestana}>
+            {cuerpo}
+          </div>
+        )}
+        {verEstrellas ? (
+          <button type="button" className="saga-tienda-listo" onClick={() => setVerEstrellas(false)}>
+            {t.verTienda}
+          </button>
+        ) : unaCompra ? (
+          <button
+            type="button"
+            className="saga-tienda-listo saga-tienda-listo-compra"
+            disabled={Boolean(comprando) || precioDeUna > saldo}
+            onClick={(ev) =>
+              void comprar(unaCompra, ev.currentTarget, unaCompra.startsWith('pack:') ? conjuntoPuesto : undefined)
+            }
+          >
+            {comprando ? t.comprando : precioDeUna > saldo ? t.faltan(precioDeUna - saldo) : t.comprarPor(precioDeUna)}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="saga-tienda-listo"
+            disabled={guardando || tomado || sinGanar.length > 0}
+            onClick={() => alConfirmar(aspecto)}
+          >
+            {guardando ? t.guardando : `✓ ${t.listo}`}
+          </button>
+        )}
       </div>
-    </div>,
+    </div>
+    </SinConfirmar.Provider>,
     document.body
   )
 }

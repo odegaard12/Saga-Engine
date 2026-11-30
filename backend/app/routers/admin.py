@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse, Response
 from backend.app.runtime import caducidad_de_rastros as _caducidad_rastros
 from backend.app.runtime import cambios_del_jugador as _cambios_del_jugador
 from backend.app.runtime import descargas as _descargas
+from backend.app.runtime import listos as _listos
 from backend.app.runtime import entradas as _entradas
 from backend.app.runtime import mission_schedule as _mission_schedule
 from backend.app.runtime import nodos_cercanos as _nodos_cercanos
@@ -920,6 +921,48 @@ async def admin_anti_cheat_flags(request: Request):
 
     etag = data.get("etag")
     return await run_in_threadpool(_sospechas_con_huella, main, etag if isinstance(etag, str) else None)
+
+
+@router.post("/api/admin/listos")
+async def admin_listos(request: Request):
+    """Panel «¿Listo para salir?»: sólo lo que cambió desde `since` (ver runtime/listos.py). Unas decenas de bytes si
+    nada cambió."""
+    import main
+    data = await _entradas.leer_cuerpo_json(request)
+
+    if not await _autorizado(main, request, data):
+        return JSONResponse(status_code=403, content={"status": "error", "detail": "bad password"})
+
+    if (bloqueo := _clave_por_cambiar(main)):
+        return bloqueo
+
+    return await run_in_threadpool(
+        _listos.panel, main, data.get("since"), data.get("h"), data.get("mr"), _engine_version(main)
+    )
+
+
+@router.post("/api/admin/listos/visto")
+async def admin_listos_visto(request: Request):
+    """«Lo he visto en su móvil»: deja anotada la comprobación a mano con la hora del organizador (`hora_ms`).
+    Idempotente por `op_id` (la cola del panel lo reenvía igual si se perdió la respuesta)."""
+    import main
+    data = await _entradas.leer_cuerpo_json(request)
+
+    if not await _autorizado(main, request, data):
+        return JSONResponse(status_code=403, content={"status": "error", "detail": "bad password"})
+
+    if (bloqueo := _clave_por_cambiar(main)):
+        return bloqueo
+
+    usuario = _entradas.texto_seguro(data.get("user"), 120).strip()
+    perfil = next((p for p in main.get_player_profiles() if usuario and str(p.get("id") or "") == usuario), None)
+    if not perfil:
+        raise HTTPException(status_code=404, detail="unknown player")
+    op_id = _entradas.texto_seguro(data.get("op_id"), 80).strip()
+    resultado = await run_in_threadpool(_listos.marcar_visto, main, str(perfil["id"]), data.get("hora_ms"), op_id)
+    if not resultado.get("repetida"):
+        _auditar(request, "listos_visto", str(perfil["id"]))
+    return resultado
 
 
 @router.post("/api/admin/anti-cheat-flags/revisar")

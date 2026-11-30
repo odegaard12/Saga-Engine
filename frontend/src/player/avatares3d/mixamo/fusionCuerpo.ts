@@ -89,7 +89,7 @@ export function esquemaDeGeometria(g: THREE.BufferGeometry): string | null {
   if (!g.index || Object.keys(g.morphAttributes).length > 0) return null
   const t: string[] = []
   for (const k of Object.keys(g.attributes).sort()) {
-    if (k === 'aRopa') continue
+    if (k === 'aRopa' || k === 'aEst') continue
     // (los atributos de los GLB de gltfpack suelen venir ENTRELAZADOS en un solo búfer: se desentrelazan al fusionar)
     const a = g.attributes[k] as THREE.BufferAttribute
     t.push(`${k}:${a.itemSize}:${(a.array as { constructor: { name: string } }).constructor.name}:${a.normalized ? 1 : 0}`)
@@ -191,7 +191,7 @@ export function fusionarGeometrias(
   }
   const geometria = new THREE.BufferGeometry()
   for (const k of Object.keys(partes[0].attributes)) {
-    if (k === 'aRopa') continue
+    if (k === 'aRopa' || k === 'aEst') continue
     if (k === 'position') {
       // Float32 en las coordenadas del primer esqueleto (ver `transformacionAlEsqueleto`): cada parte las traía cuantizadas a su manera.
       const pos = new Float32Array(total * 3)
@@ -221,6 +221,15 @@ export function fusionarGeometrias(
     geometria.setAttribute(k, new THREE.BufferAttribute(arr, a0.itemSize, a0.normalized))
   }
   for (const k of Object.keys(extras)) geometria.setAttribute(k, new THREE.BufferAttribute(extras[k], 1))
+  // 30/11: las coordenadas de los estampados de cada prenda (0 en lo que no lleva: la piel, los zapatos).
+  if (partes.some((g) => g.attributes.aEst)) {
+    const est = new Float32Array(total * 2)
+    partes.forEach((g, i) => {
+      const a = g.attributes.aEst
+      if (a) for (let n = 0; n < a.count; n += 1) est.set([a.getX(n), a.getY(n)], (desplazamientos[i] + n) * 2)
+    })
+    geometria.setAttribute('aEst', new THREE.BufferAttribute(est, 2))
+  }
   geometria.setIndex(new THREE.BufferAttribute(concatenarIndices(partes.map((g) => g.index!.array), desplazamientos), 1))
   // Misma marca que las geometrías del mapa: `espejar` no vuelve a invertirla.
   geometria.userData = { espejo: true, fusion: true }
@@ -234,17 +243,50 @@ export function fusionarGeometrias(
 /** Idéntico al de motor/look.ts (tartán procedural de una prenda). */
 const PLAID = `
         #ifdef USE_MAP
-        if (uPlO > 0.5) { vec2 f = fract(vMapUv * uPlS);
+        if (uPlO > 0.5 && uPlO < 1.5) { vec2 f = fract(vMapUv * uPlS);
           float A = clamp(smoothstep(0.17,0.13,abs(f.x-0.25)) + smoothstep(0.17,0.13,abs(f.y-0.25)),0.,1.) * 0.62;
           float B = clamp(smoothstep(0.07,0.045,abs(f.x-0.62)) + smoothstep(0.07,0.045,abs(f.y-0.62)),0.,1.) * 0.75;
           float C = clamp(smoothstep(0.02,0.012,abs(f.x-0.86)) + smoothstep(0.02,0.012,abs(f.y-0.86)),0.,1.) * 0.9;
           base = mix(base, uPlA, A); base = mix(base, uPlB, B); base = mix(base, uPlC, C); base *= 0.93 + 0.07 * sin((vMapUv.x + vMapUv.y) * uPlS * 40.0); }
         #endif`
 
+/** Idéntico a `PATRON` de motor/look.ts (estampados de la camiseta, 30/11; lo comprueba tests/js/fusion_cuerpo.cjs). */
+export const PATRON = `
+        if (uPlO > 1.5) { vec2 e = vRcE; float m = 0.0;
+          l = mix(l, 0.3, 0.97);
+          if (uPlO < 5.5) { float per = uPlO < 2.5 ? 0.075 : uPlO < 3.5 ? 0.036 : uPlO < 4.5 ? 0.05 : 0.1;
+            float an = uPlO > 2.5 && uPlO < 3.5 ? 0.42 : 0.5;
+            vec2 q = e / per, w = max(fwidth(q), vec2(1e-4)), d = abs(fract(q) - 0.5);
+            vec2 ke = clamp((an * 0.5 - d) / w + 0.5, 0.0, 1.0); ke = mix(ke, vec2(an), clamp(w * 2.0 - 0.6, 0.0, 1.0));
+            m = uPlO < 3.5 ? ke.y : 0.5 * (ke.x + ke.y);
+          } else if (uPlO < 6.5) { m = clamp((0.035 - abs(e.x)) / (fwidth(e.x) + 1e-4) + 0.5, 0.0, 1.0);
+          } else if (uPlO < 7.5) { m = smoothstep(0.1, -0.4, e.y);
+          } else if (uPlO < 8.5) { float qo = (e.y + 0.012 * sin(e.x * 62.83185)) / 0.06, wo = max(fwidth(qo), 1e-4);
+            m = mix(clamp((0.16 - abs(fract(qo) - 0.5)) / wo + 0.5, 0.0, 1.0), 0.32, clamp(wo * 2.0 - 0.6, 0.0, 1.0));
+          } else if (uPlO < 9.5) { float nr = 0.0, am = 0.65; vec2 pr = e * 9.0;
+            for (int o = 0; o < 2; o++) { vec2 i0 = floor(pr), f0 = fract(pr); f0 = f0 * f0 * (3.0 - 2.0 * f0);
+              float h00 = fract(sin(dot(i0, vec2(127.1, 311.7))) * 43758.5453), h10 = fract(sin(dot(i0 + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5453);
+              float h01 = fract(sin(dot(i0 + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5453), h11 = fract(sin(dot(i0 + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);
+              nr += am * mix(mix(h00, h10, f0.x), mix(h01, h11, f0.x), f0.y); am = 0.35; pr = pr * 2.3 + 7.1; }
+            m = smoothstep(0.55, 0.58, nr); base = mix(base, base * 0.55, smoothstep(0.4, 0.43, nr) * (1.0 - m));
+          } else if (uPlO < 11.5) { vec2 p = vec2(e.x, e.y + 0.06) / 0.07; float wp = max(fwidth(p.y), 1e-4);
+            if (uPlO < 10.5) { float an2 = p.y > -0.2 ? 1.0 : 1.0 + (p.y + 0.2);
+              float ds = max(max(abs(p.x) - an2, p.y - 1.0), -1.2 - p.y);
+              float dentro = clamp(-ds / wp + 0.5, 0.0, 1.0), borde = clamp((ds + 0.2) / wp + 0.5, 0.0, 1.0);
+              float aspa = clamp((0.16 - min(abs(p.x - p.y * 0.85 + 0.08), abs(p.x + p.y * 0.85 - 0.08))) / wp + 0.5, 0.0, 1.0);
+              base = mix(base, mix(mix(vec3(0.70, 0.2, 0.17), vec3(0.96, 0.95, 0.9), aspa), uPlA, borde), dentro);
+            } else { vec2 a1 = vec2(-0.6, 0.9), b1 = vec2(0.6, 0.9), b2 = vec2(-0.15, -1.1);
+              vec2 pa = p - a1, ba = b1 - a1, pb = p - b1, bb = b2 - b1;
+              float d1 = length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)), d2 = length(pb - bb * clamp(dot(pb, bb) / dot(bb, bb), 0.0, 1.0));
+              m = clamp((0.2 - min(d1, d2)) / wp + 0.5, 0.0, 1.0); }
+          } else { l = min(1.0, pow(max(l, 0.0), 1.5) * 1.35);
+            base = mix(base, vec3(0.1), clamp((0.006 - abs(e.x)) / (fwidth(e.x) + 1e-4) + 0.5, 0.0, 1.0) * step(e.y, 0.25)); }
+          base = mix(base, uPlA, m); c = base * (0.12 + 1.15 * sqrt(max(l, 0.0))); }`
+
 /** El tinte del conjunto `k` como función: la misma matemática que `una()` de motor/look.ts. */
 function funcionDeTinte(k: number): string {
   const sufijo = String(k)
-  const plaid = ['uPlO', 'uPlS', 'uPlA', 'uPlB', 'uPlC'].reduce((t, n) => t.split(n).join(n + sufijo), PLAID)
+  const plaid = ['uPlO', 'uPlS', 'uPlA', 'uPlB', 'uPlC'].reduce((t, n) => t.split(n).join(n + sufijo), PLAID + PATRON)
   return `vec3 rcTinte${sufijo}(vec3 c) { vec3 k = vec3(0.57735); float cs = cos(uHue${sufijo}), sn = sin(uHue${sufijo});
         c = c * cs + cross(k, c) * sn + k * dot(k, c) * (1.0 - cs);
         float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, uSat${sufijo}) * uVal${sufijo};
@@ -255,7 +297,7 @@ function funcionDeTinte(k: number): string {
 
 /** Declaraciones, funciones y selección del tinte por vértice para `n` conjuntos (1..n; 0 = sin tinte). */
 export function glslDeTintes(n: number, plano = false): { declaraciones: string; funciones: string; seleccion: string } {
-  const decl: string[] = [(plano ? 'flat ' : '') + 'varying float vSlot;']
+  const decl: string[] = [(plano ? 'flat ' : '') + 'varying float vSlot;', 'varying vec2 vRcE;']
   const funciones: string[] = []
   const elige = (v: string) => {
     let t = ''
@@ -296,8 +338,8 @@ export function materialDeCuerpo(base: THREE.Material, conjuntos: ConjuntoDeTint
       }
     })
     s.vertexShader =
-      'attribute float aSlot; ' + (plano ? 'flat ' : '') + 'varying float vSlot;\n' +
-      s.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n      vSlot = aSlot;')
+      'attribute float aSlot; attribute vec2 aEst; varying vec2 vRcE; ' + (plano ? 'flat ' : '') + 'varying float vSlot;\n' +
+      s.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n      vSlot = aSlot; vRcE = aEst;')
     s.fragmentShader =
       declaraciones +
       '\n' +
@@ -305,7 +347,7 @@ export function materialDeCuerpo(base: THREE.Material, conjuntos: ConjuntoDeTint
         .replace('void main() {', funciones + '\nvoid main() {')
         .replace('#include <map_fragment>', '#include <map_fragment>\n      ' + seleccion)
   }
-  m.customProgramCacheKey = () => 'fcuerpo' + conjuntos.length + (plano ? 'f' : '')
+  m.customProgramCacheKey = () => 'fcuerpo2' + conjuntos.length + (plano ? 'f' : '')
   m.needsUpdate = true
   return m
 }
