@@ -14,7 +14,7 @@ fastapi==0.165.0
 starlette==1.10.0
 pydantic==2.14.4
 uvicorn[standard]==0.54.0
-httpx==0.28.1
+httpx==0.29.0
 # Lectura local del extracto de OpenStreetMap (red de caminos). Rueda arm64.
 osmium==4.3.2
 # Miniaturas de las fotos de campo para el mapa (ver field_proofs.py). Rueda arm64.
