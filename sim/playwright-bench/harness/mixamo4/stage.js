@@ -46,7 +46,9 @@ export async function baseModel(id, tier = '1024') {
 }
 
 // El mapa de Mixamo es de BRILLO (blanco = ojos brillantes, ropa oscura = mate) y viene en el canal de rugosidad, que
-// three.js lee al revés: se convierte una vez por textura a rugosidad = 1 - 0,85 * brillo³ (ojos 0,15, piel ~0,9, ropa mate): sólo brillan ojos y labios.
+// three.js lee al revés: se convierte una vez por textura a rugosidad. 04/12 «parecen mojados»: con 1 - 0,85 * brillo³ la piel
+// y la ropa quedaban en 0,88-0,92 y labios y lagrimales en 0,3-0,5 (brillo de piel húmeda). Ahora 1 - 0,15 * brillo² (piel y
+// tela 0,95-0,97, mate) menos un brillo que sólo entra por encima de 0,8 (ojos ~0,2, el borde de los labios ~0,7).
 // (dentro de cloneModel: el portado a la app sólo copia esa función)
 export function cloneModel(id, tier = '1024') {
   const _rug = cloneModel._rug || (cloneModel._rug = new WeakMap())
@@ -56,7 +58,7 @@ export function cloneModel(id, tier = '1024') {
   if (img && img.width && typeof document !== 'undefined') {
     const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const g = cv.getContext('2d')
     g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, cv.width, cv.height), p = d.data
-    for (let i = 0; i < p.length; i += 4) { const b = p[i + 1] / 255, v = 255 * (1 - 0.85 * b * b * b); p[i] = p[i + 1] = p[i + 2] = v }
+    for (let i = 0; i < p.length; i += 4) { const b = p[i + 1] / 255, s = Math.min(1, Math.max(0, (b - 0.8) / 0.13)), v = 255 * (1 - 0.15 * b * b - 0.8 * s * s * (3 - 2 * s)); p[i] = p[i + 1] = p[i + 2] = v }
     g.putImageData(d, 0, 0); out = new THREE.CanvasTexture(cv); out.flipY = t.flipY; out.wrapS = t.wrapS; out.wrapT = t.wrapT; out.channel = t.channel; out.colorSpace = THREE.NoColorSpace
   }
   _rug.set(t, out); return out
@@ -71,7 +73,7 @@ export function cloneModel(id, tier = '1024') {
         // 20/11 realismo: el mapa de brillo de Mixamo (canal de rugosidad) se conserva en el cuerpo: ojos, labios y piel
         // con su brillo propio (todo a 0,8 mate dejaba los ojos apagados y la piel de cera). Sin metal: la textura no lo lleva.
         m.metalness = 0; m.metalnessMap = null
-        if (hair || !m.roughnessMap) { m.envMapIntensity = 0.5; m.roughness = Math.max(m.roughness, 0.8); m.roughnessMap = null } else { m.envMapIntensity = 0.42; m.roughness = 1; m.roughnessMap = rugosidadDeBrillo(m.roughnessMap) }
+        if (hair || !m.roughnessMap) { m.envMapIntensity = 0.4; m.roughness = Math.max(m.roughness, 0.92); m.roughnessMap = null } else { m.envMapIntensity = 0.42; m.roughness = 1; m.roughnessMap = rugosidadDeBrillo(m.roughnessMap) }
         for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = 4 }
       meshes.push(n) } })
   model.updateMatrixWorld(true)

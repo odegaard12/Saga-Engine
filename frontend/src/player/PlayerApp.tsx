@@ -811,6 +811,9 @@ export default function PlayerApp() {
   // ¿Sin red y con avances esperando? Para la Guía (ver guia/useSinRed.ts).
   const red = useSinRed(user)
 
+  // 4/12: el organizador cerró la clasificación (llega en cada latido; null = aún sin latido, vale lo de /api/game).
+  const [clasificacionCerrada, setClasificacionCerrada] = useState<boolean | null>(null)
+
   // El latido, el refresco de la partida y la cola: ver hooks/useLatidoYCola.ts.
   useLatidoYCola({
     user,
@@ -830,6 +833,7 @@ export default function PlayerApp() {
     setUiNotice,
     N,
     setTeamProfiles,
+    setClasificacionCerrada,
   })
 
   // El ciclo de las fotos vive en useFotosDeCampo.
@@ -3071,8 +3075,9 @@ export default function PlayerApp() {
             selfUser={payload.user}
             players={rankingPlayers}
             totalNodes={payload.stages?.length || 0}
-            photoCount={todasAsFotos.filter((p) => p.user === payload.user).length || 0}
             finConfirmado={!yoEnElEquipo || Boolean(yoEnElEquipo.finished)}
+            cerrada={clasificacionCerrada ?? Boolean(payload.clasificacion_cerrada)}
+            equipos={payload.equipos}
             onDismiss={() => setDismissedFinishScreen(true)}
             // 14/11: «/» entra directo en el jugador recordado; salir de la pantalla final tiene que llegar a la lista.
             onExit={() => {

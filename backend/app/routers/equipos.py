@@ -1,7 +1,7 @@
-"""Panel · Equipos (30/11): formar 2 o 3 equipos, cómo se puntúan, congelarlos con la misión y cerrar la clasificación.
+"""Panel · Equipos (30/11): formar de 2 a 4 equipos, cómo se puntúan, congelarlos con la misión y cerrar la clasificación.
 
-Una sola ruta con `accion` (como datos-personales): `ver`, `guardar` y `cerrar`. El servidor valida todo: equipos de 2 o
-3, nombres y colores, jugadores que existen y, con la misión en marcha (alguien ya superó un nodo), no deja cambiar
+Una sola ruta con `accion` (como datos-personales): `ver`, `guardar` y `cerrar`. El servidor valida todo: equipos de 2 a
+4, nombres y colores, jugadores que existen y, con la misión en marcha (alguien ya superó un nodo), no deja cambiar
 quién va con quién sin `forzar` (cambiar a alguien de equipo a mitad de ruta le cambia las llaves de los cofres y la
 media de dos equipos).
 """
@@ -40,10 +40,20 @@ def _estado(main, cfg=None):
             for p in main.get_player_profiles(cfg)
         ],
         "bloqueados": _equipos.bloqueados(main),
+        # 4/12: el cierre común (individual y equipos) y cuántos han acabado, para la confirmación del panel.
+        "cierre": {**_equipos.cierre(cfg), **_acabados(main, cfg)},
         "clasificacion": _equipos.clasificacion(main, cfg),
         "cofres": _cerradura.informe(main, cfg),
         "juegos_grupo": _grupo.informe(main, cfg),
     }
+
+
+def _acabados(main, cfg):
+    total = main.count_runtime_stages()
+    progreso = main.load_player_progress() or {}
+    ids = _equipos.ids_de_perfiles(main, cfg)
+    hechos = sum(1 for pid in ids if total > 0 and int(progreso.get(pid) or 0) >= total)
+    return {"acabados": hechos, "jugadores": len(ids)}
 
 
 def _guardar(main, data):
@@ -52,8 +62,8 @@ def _guardar(main, data):
     antes = _equipos.normalizar(cfg.get("equipos"), ids)
     pedido = data.get("equipos") if isinstance(data.get("equipos"), dict) else {}
     lista = pedido.get("lista") if isinstance(pedido.get("lista"), list) else []
-    if len(lista) not in (0, 2, 3):
-        return _error(400, "numero_de_equipos", "Elige sin equipos, 2 o 3.")
+    if len(lista) != 0 and not 2 <= len(lista) <= _equipos.MAX_EQUIPOS:
+        return _error(400, "numero_de_equipos", "Elige sin equipos, o de 2 a 4.")
     nombres = [str((e or {}).get("nombre") or "").strip().casefold() for e in lista if isinstance(e, dict)]
     if len(nombres) != len(lista) or any(not n for n in nombres) or len(set(nombres)) != len(nombres):
         return _error(400, "nombres", "Cada equipo necesita un nombre, distinto de los demás.")
@@ -85,14 +95,10 @@ def _guardar(main, data):
 
 
 def _cerrar(main, data):
-    cfg = main.load_config()
-    eq = _equipos.normalizar(cfg.get("equipos"), _equipos.ids_de_perfiles(main, cfg))
-    if not _equipos.hay_equipos(eq):
-        return _error(400, "sin_equipos", "No hay equipos que clasificar.")
+    """4/12: un solo cierre para la clasificación individual y la de equipos (haya equipos o no). Reversible."""
     import time
 
-    cerrar = bool(data.get("cerrada", True))
-    cfg["equipos"] = {**eq, "cerrada": cerrar, "cerrada_ms": int(time.time() * 1000) if cerrar else 0}
+    cfg = _equipos.poner_cierre(main.load_config(), bool(data.get("cerrada", True)), int(time.time() * 1000))
     main.save_config(cfg)
     return _estado(main, cfg)
 
@@ -109,7 +115,8 @@ async def admin_equipos(request: Request):
     accion = str(data.get("accion") or "ver")
     if accion == "ver":
         return await run_in_threadpool(_estado, main)
-    if (bloqueo := _congelada(main)):
+    # 4/12: cerrar la clasificación no edita la misión: vale también con la misión congelada (el día de la ruta).
+    if accion != "cerrar" and (bloqueo := _congelada(main)):
         return bloqueo
     if accion == "guardar":
         respuesta = await run_in_threadpool(_guardar, main, data)

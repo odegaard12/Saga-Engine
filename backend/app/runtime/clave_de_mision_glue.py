@@ -54,6 +54,8 @@ def set_mission_password(password):
             "salt": hashed["salt"],
             "password_hash": hashed["password_hash"],
             "iterations": hashed["iterations"],
+            # 04/12: la misma clave sin mayúsculas ni espacios, para aceptarla tecleada en MAYÚSCULAS o por grupos.
+            "hash_normalizado": _pbkdf2(clave_normalizada(value), hashed["salt"], hashed["iterations"]),
             # Clave nueva: no existe ninguna cookie del formato viejo para ella.
             "formato_viejo_hasta": 0,
         }
@@ -147,7 +149,19 @@ def require_mission_unlocked(request: Request):
         raise main.HTTPException(status_code=403, detail="mission locked")
 
 
+def clave_normalizada(texto) -> str:
+    """04/12 (decisión del organizador): la clave de misión no distingue mayúsculas ni espacios."""
+    return "".join(str(texto or "").split()).casefold()
+
+
+def _pbkdf2(texto, salt, iteraciones) -> str:
+    return hashlib.pbkdf2_hmac("sha256", str(texto).encode("utf-8"), str(salt).encode("utf-8"), int(iteraciones or 200000)).hex()
+
+
 def check_mission_password(password) -> bool:
+    """La clave tal cual o, normalizada (`clave_normalizada`), contra `hash_normalizado`. Una clave guardada antes de
+    que existiera ese hash se acepta tal cual o con sus letras todas en mayúsculas o en minúsculas, y al acertar se le
+    añade el hash normalizado (ya se conoce la clave). Siempre UN intento: el móvil no prueba variantes."""
     import main
     auth = main.load_mission_auth()
     salt = auth.get("salt")
@@ -159,13 +173,19 @@ def check_mission_password(password) -> bool:
     candidate = str(password or "").strip()
     if not candidate:
         return False
-    dk = hashlib.pbkdf2_hmac(
-        "sha256",
-        candidate.encode("utf-8"),
-        str(salt).encode("utf-8"),
-        int(auth.get("iterations") or 200000),
-    ).hex()
-    return hmac.compare_digest(dk, str(expected))
+    vueltas = auth.get("iterations") or 200000
+    if hmac.compare_digest(_pbkdf2(candidate, salt, vueltas), str(expected)):
+        if not auth.get("hash_normalizado"):
+            main.save_mission_auth({**auth, "hash_normalizado": _pbkdf2(clave_normalizada(candidate), salt, vueltas)})
+        return True
+    normalizado = auth.get("hash_normalizado")
+    if normalizado:
+        return hmac.compare_digest(_pbkdf2(clave_normalizada(candidate), salt, vueltas), str(normalizado))
+    for variante in {candidate.upper(), candidate.lower()} - {candidate}:
+        if hmac.compare_digest(_pbkdf2(variante, salt, vueltas), str(expected)):
+            main.save_mission_auth({**auth, "hash_normalizado": _pbkdf2(clave_normalizada(variante), salt, vueltas)})
+            return True
+    return False
 
 
 def set_mission_cookie(response: Response, request: Request, valor=None):

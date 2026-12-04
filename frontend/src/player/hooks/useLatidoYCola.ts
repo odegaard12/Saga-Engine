@@ -60,6 +60,7 @@ export function useLatidoYCola({
   setUiNotice,
   N,
   setTeamProfiles,
+  setClasificacionCerrada,
 }: {
   user: string
   status: LoadState['status']
@@ -78,6 +79,8 @@ export function useLatidoYCola({
   setUiNotice: Dispatch<SetStateAction<UiNotice>>
   N: (typeof NOTICES)[keyof typeof NOTICES]
   setTeamProfiles: (profiles: TeamProfileLiveStatus[]) => void
+  /** 4/12: lo que dice cada latido del cierre de la clasificación (sin el campo, abierta). */
+  setClasificacionCerrada?: (cerrada: boolean) => void
 }) {
   /**
    * Coordina el refresco pesado (`pedirPartida`, ~214 KB) con el latido
@@ -539,6 +542,7 @@ export function useLatidoYCola({
         })
 
         fallosSeguidos = 0
+        setClasificacionCerrada?.(Boolean(respuesta?.clasificacion_cerrada))
         const equipo = respuesta?.team
         if (esPorDiferencias(equipo)) {
           const nuevo = fusionarEquipo(equipoRef.current, equipo)

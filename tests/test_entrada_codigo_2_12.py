@@ -40,7 +40,7 @@ def test_cualquier_formato_de_pegado_llega_limpio(js):
 
 def test_no_se_toca_lo_que_es_parte_de_la_clave(js):
     n = js["normalizado"]
-    # El servidor distingue mayúsculas y minúsculas: la limpieza NO las cambia.
+    # La limpieza no cambia mayúsculas (04/12: el servidor ya no las distingue; normaliza él).
     assert n["minusculas_se_respetan"] == "faro-de-cabo-26"
     # Una clave puede llevar espacios (uno) y empezar por «clave» sin que sea una etiqueta.
     assert n["clave_con_espacios_dentro"] == "clave de ria"
@@ -60,9 +60,11 @@ def test_al_teclear_no_se_comen_los_espacios_pero_si_los_guiones_largos(js):
     assert js["tecleado"] == {"guion": "AB-CD", "espacio_final_se_queda": "Faro ", "igual": "ACDEF"}
 
 
-def test_con_espacios_dentro_se_prueba_tambien_sin_ellos(js):
-    assert js["variantes"]["con_espacios"] == ["ACDEF GHJKM", "ACDEFGHJKM"]
-    assert js["variantes"]["sin_espacios"] == ["ACDEFGHJKM"]
+def test_una_pulsacion_es_un_solo_intento():
+    # 04/12: antes, con espacios dentro, se probaba también sin ellos y un fallo gastaba DOS intentos del bloqueo.
+    t = _puerta()
+    cuerpo = t[t.index("async function abrirConClave"):t.index("function claveInicial")]
+    assert cuerpo.count("unlockMission(") == 1 and "for (" not in cuerpo and "variantesDeClave" not in t
 
 
 def test_enlace_de_invitacion(js):
@@ -81,8 +83,8 @@ def test_la_pista_del_fallo_es_lo_mas_concreto_que_se_sabe(js):
         "ABC": "corto",
         "ACDEFGHJK": "corto",
         "ACDEFGHJKM": "general",
-        "acdefghjkm": "minusculas",
-        "ACDEF GHJKM": "espacios",
+        "acdefghjkm": "general",
+        "ACDEF GHJKM": "general",
         "ACDEF0HJKM": "ambiguos",
         "AcDEFGHJKM": "general",
     }
@@ -105,7 +107,7 @@ def test_el_campo_tiene_los_atributos_del_movil():
 
 def test_las_casillas_ensenan_lo_escrito_sin_cambiar_las_mayusculas():
     t = _puerta()
-    assert "toUpperCase" not in t  # la clave distingue mayúsculas: lo que se ve es lo que se manda
+    assert "toUpperCase" not in t  # lo que se ve es lo que se manda
     assert "ui-monospace" in t  # 0/O y 1/I/l se distinguen
 
 
@@ -145,9 +147,7 @@ def test_la_clave_de_misión_larga_cabe():
     assert "slice(0, 16)" not in t and "maxLength={16}" not in t
 
 
-def test_el_servidor_sigue_distinguiendo_mayusculas():
-    # La normalización no puede cambiar mayúsculas porque el servidor las distingue (y no se debilita): los mensajes
-    # de fallo lo dicen. Si esto cambiara, hay que revisar `pistaDeClaveIncorrecta` y los textos.
-    glue = (RAIZ / "backend" / "app" / "runtime" / "clave_de_mision_glue.py").read_text(encoding="utf-8")
-    cuerpo = glue[glue.index("def check_mission_password"):glue.index("def set_mission_cookie")]
-    assert ".lower()" not in cuerpo and ".upper()" not in cuerpo and ".casefold()" not in cuerpo
+def test_los_textos_ya_no_dicen_que_distingue_mayusculas():
+    # 04/12 (decisión del organizador): la clave vale en MAYÚSCULAS, minúsculas o por grupos (test_clave_sin_mayusculas.py).
+    t = _puerta()
+    assert "Distingue MAY" not in t and "Distingue MAI" not in t and "minúsculas. Prueba" not in t

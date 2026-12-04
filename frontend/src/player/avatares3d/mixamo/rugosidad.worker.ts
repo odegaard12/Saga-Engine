@@ -24,7 +24,8 @@ ambito.onmessage = (evento) => {
     // La misma cuenta que motor/stage.ts (generado: no se toca).
     for (let i = 0; i < p.length; i += 4) {
       const b = p[i + 1] / 255
-      const v = 255 * (1 - 0.85 * b * b * b)
+      const s = Math.min(1, Math.max(0, (b - 0.8) / 0.13))
+      const v = 255 * (1 - 0.15 * b * b - 0.8 * s * s * (3 - 2 * s))
       p[i] = p[i + 1] = p[i + 2] = v
     }
     ambito.postMessage({ id, ancho: lienzo.width, alto: lienzo.height, datos: p.buffer }, [p.buffer])

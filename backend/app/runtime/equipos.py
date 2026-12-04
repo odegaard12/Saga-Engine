@@ -1,9 +1,9 @@
-"""Equipos (2 o 3) y su clasificación, calculada a partir de la individual.
+"""Equipos (2 a 4) y su clasificación, calculada a partir de la individual.
 
 El `team_id` de los eventos sigue siendo el propio jugador (no se toca). El equipo vive aparte, en la configuración:
 
     cfg["equipos"] = {
-        "lista": [{"id", "nombre", "color"}, ...],   # 0, 2 o 3 equipos
+        "lista": [{"id", "nombre", "color"}, ...],   # 0 o de 2 a 4 equipos (4/12: 4, para 15 jugadores en equipos de 3-4)
         "modo": "media" | "peor",                    # cómo se junta el tiempo del equipo
         "asignacion": {profile_id: equipo_id},
         "cerrada": bool, "cerrada_ms": int,           # «Cerrar clasificación» del organizador
@@ -31,8 +31,10 @@ import unicodedata
 from typing import Any, Iterable
 
 #: Los colores de los bocetos (azul, ámbar, magenta) y los nombres de ejemplo.
-COLORES = ("#38bdf8", "#f59e0b", "#d946ef")
-NOMBRES = ("Faro", "Castro", "Ría")
+COLORES = ("#38bdf8", "#f59e0b", "#d946ef", "#f43f5e")
+NOMBRES = ("Faro", "Castro", "Ría", "Muíño")
+#: 4/12: de 2 a 4 equipos.
+MAX_EQUIPOS = 4
 MODOS = ("media", "peor")
 #: Quien no acaba: mediana + 2 min, y nunca menos que el más lento de ese nodo + 1 min.
 EXTRA_NO_ACABA_MS = 2 * 60 * 1000
@@ -55,7 +57,7 @@ def normalizar(raw: Any, ids_de_jugadores: Iterable[str] | None = None) -> dict:
     """La config de equipos saneada. Con menos de 2 equipos no hay equipos (`lista` vacía)."""
     raw = raw if isinstance(raw, dict) else {}
     lista, vistos = [], set()
-    for i, bruto in enumerate((raw.get("lista") or [])[:3] if isinstance(raw.get("lista"), list) else []):
+    for i, bruto in enumerate((raw.get("lista") or [])[:MAX_EQUIPOS] if isinstance(raw.get("lista"), list) else []):
         bruto = bruto if isinstance(bruto, dict) else {}
         nombre = _texto(bruto.get("nombre"), 24) or NOMBRES[i]
         ident = _slug(bruto.get("id")) or _slug(nombre) or f"e{i + 1}"
@@ -89,6 +91,26 @@ def equipos_iguales(eq: dict) -> bool:
     desiguales castiga al grande (con 5 es más fácil tener a alguien lento que con 4)."""
     cuenta = [list(eq.get("asignacion", {}).values()).count(e["id"]) for e in eq.get("lista") or []]
     return bool(cuenta) and min(cuenta) > 0 and len(set(cuenta)) == 1
+
+
+def cierre(cfg: dict) -> dict:
+    """4/12: «Cerrar clasificación» es UNO para la individual y la de equipos: `cfg["clasificacion_cerrada"]`. Una
+    configuración de antes lo tenía dentro de los equipos (`equipos.cerrada`): también cuenta."""
+    cfg = cfg if isinstance(cfg, dict) else {}
+    comun = cfg.get("clasificacion_cerrada") if isinstance(cfg.get("clasificacion_cerrada"), dict) else {}
+    viejo = cfg.get("equipos") if isinstance(cfg.get("equipos"), dict) else {}
+    origen = comun if comun.get("cerrada") else viejo
+    cerrada = bool(origen.get("cerrada"))
+    return {"cerrada": cerrada, "cerrada_ms": int(origen.get("cerrada_ms") or 0) if cerrada else 0}
+
+
+def poner_cierre(cfg: dict, cerrar: bool, ahora_ms: int) -> dict:
+    """La config con el cierre común puesto o quitado (y el de dentro de los equipos, viejo, siempre fuera)."""
+    cfg = dict(cfg or {})
+    cfg["clasificacion_cerrada"] = {"cerrada": bool(cerrar), "cerrada_ms": int(ahora_ms) if cerrar else 0}
+    if isinstance(cfg.get("equipos"), dict):
+        cfg["equipos"] = {**cfg["equipos"], "cerrada": False, "cerrada_ms": 0}
+    return cfg
 
 
 def de_la_config(cfg: dict) -> dict:
@@ -239,11 +261,9 @@ def reabrir_si_nadie_ha_empezado(main) -> bool:
     desde el primer minuto y cobrando a cada uno, como abandono, los nodos que aún no había tenido tiempo de hacer.
     """
     cfg = main.load_config()
-    eq = cfg.get("equipos")
-    if not (isinstance(eq, dict) and eq.get("cerrada")) or bloqueados(main):
+    if not cierre(cfg)["cerrada"] or bloqueados(main):
         return False
-    cfg["equipos"] = {**eq, "cerrada": False, "cerrada_ms": 0}
-    main.save_config(cfg)
+    main.save_config(poner_cierre(cfg, False, 0))
     return True
 
 
@@ -291,6 +311,7 @@ def clasificacion(main, cfg=None) -> dict:
     eq = normalizar(cfg.get("equipos"), ids_de_perfiles(main, cfg))
     if not hay_equipos(eq):
         return {"activos": False}
+    eq.update(cierre(cfg))
     jugadores, total = jugadores_para_clasificar(main, cfg, eq)
     return clasificar(eq, jugadores, total, int(time.time() * 1000))
 

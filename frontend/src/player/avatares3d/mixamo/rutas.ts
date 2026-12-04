@@ -21,6 +21,8 @@ export const DIRECTORIO_AVATARES = '/assets/avatares/'
 
 type Manifiesto = {
   anims: string
+  /** 04/12: la geometría de los objetos de mano, una sola vez (los `hold-<Ch>` sólo traen cómo se ajusta a cada mano). */
+  objetos?: string
   personajes: Partial<Record<MxId, string>>
   agarres: Partial<Record<MxId, string>>
   caras: Partial<Record<MxId, string>>
@@ -29,7 +31,8 @@ const M = manifiesto as Manifiesto
 
 export const urlDeAnimaciones = () => DIRECTORIO_AVATARES + M.anims
 export const urlDePersonaje = (id: MxId) => DIRECTORIO_AVATARES + (M.personajes[id] ?? `${id}.glb`)
-export const urlDeAgarre = (id: MxId) => DIRECTORIO_AVATARES + (M.agarres[id] ?? `hold-${id}.glb`)
+export const urlDeObjetosDeMano = (): string | null => (M.objetos ? DIRECTORIO_AVATARES + M.objetos : null)
+export const urlDeAgarre =(id: MxId) => DIRECTORIO_AVATARES + (M.agarres[id] ?? `hold-${id}.glb`)
 /** El retrato de la cara de un personaje (redondo en el mapa y en la tienda); `null` si no hay. */
 export const urlDeCara = (id: MxId): string | null =>
   M.caras[id] ? DIRECTORIO_AVATARES + M.caras[id] : null

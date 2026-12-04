@@ -272,6 +272,12 @@ def apply_synced_player_event(normalized_event, user, profile, active=None):
     level_before = _entradas.entero_seguro(raw_payload.get("level_before"), None)
 
     if current_level >= len(stages):
+        # 04/12: terminada por el panel y llega el avance real de un nodo saltado (ver `_recuperar_nodo_saltado`).
+        ids_ = [main._as_str(stage.get("id")) for stage in stages]
+        nivel_ = ids_.index(main._as_str(event.get("node_id"))) if main._as_str(event.get("node_id")) in ids_ else level_before
+        recuperado = _recuperar_nodo_saltado(event, user, profile_id, profile, stages, nivel_, current_level, active)
+        if recuperado is not None:
+            return recuperado
         event["status"] = "ignored"
         event["error"] = "mission_already_complete"
         event["node_id"] = main._nodo_del_evento(event, stages, level_before, current_level)
@@ -325,6 +331,10 @@ def apply_synced_player_event(normalized_event, user, profile, active=None):
         indice_repetido = level_before if isinstance(level_before, int) else None
         if veredicto == "eco" and main._as_str(event.get("node_id")) in ids_de_la_mision:
             indice_repetido = ids_de_la_mision.index(main._as_str(event.get("node_id")))
+        # 04/12: si ese nodo lo saltó el panel y esto es el avance REAL (código, proximidad y entrada válidos), cuenta.
+        recuperado = _recuperar_nodo_saltado(event, user, profile_id, profile, stages, indice_repetido, current_level, active)
+        if recuperado is not None:
+            return recuperado
         if event.get("type") == "node_completed":
             main.completar_avance_repetido(user, profile_id, indice_repetido)
         if veredicto != "eco":
@@ -595,6 +605,84 @@ def apply_synced_player_event(normalized_event, user, profile, active=None):
         active=active,
     )
 
+    return main.append_event(main.EVENT_LOG_DB, event)
+
+
+def _recuperar_nodo_saltado(event, user, profile_id, profile, stages, nivel, current_level, active):
+    """04/12: el organizador pasó a alguien desde el panel («+1 nodo», «Terminar partida») mientras estaba sin cobertura,
+    y luego llega de su cola el avance real de ese nodo. Antes se tiraba como eco y se quedaba con el cobro del salto y
+    la marca «terminada por el panel». Ahora, si la evidencia vale igual que la de cualquier avance (código del nodo,
+    proximidad, entrada, hora anterior a ahora y posterior al último reinicio), el nodo cuenta con su tiempo real: fuera
+    el cobro del salto de ese nodo, fuera la marca si ya no queda ninguno sin jugar, y la hora de fin la real. El nivel no
+    se toca. Devuelve el evento guardado, o None si no aplica (se sigue tratando como eco)."""
+    import main
+    if not isinstance(nivel, int) or not (0 <= nivel < len(stages)):
+        return None
+    if not main._player_timers.nodo_saltado_por_panel(main.TIMERS_DB, profile_id, nivel, current_level):
+        return None
+    payload = event.get("payload") if isinstance(event.get("payload"), dict) else {}
+    creado_ms = main._iso_a_ms(payload.get("local_created_at"))
+    reset_at = main.player_progress_reset_at(profile_id) or main.player_progress_reset_at(user)
+    if not creado_ms or creado_ms > main._now_ms() + 5 * 60 * 1000 or (reset_at and creado_ms < reset_at):
+        return None
+    nodo = stages[nivel]
+    codigo = main._event_payload_code(payload)
+    manual = main._as_bool(payload.get("manual"))
+    evidencia = payload.get("evidence")
+    if not main.stage_accepts_code(nodo, codigo, manual=manual):
+        return None
+    proximidad = main.comprobar_proximidad(profile_id, nodo, evidencia, en_linea=False)
+    if proximidad.get("bloquea") or main.aviso_sin_entrada(profile_id, nodo, codigo, manual, evidencia, proximidad):
+        return None
+
+    node_id = main._as_str(nodo.get("id"))
+    manual_evento = manual or _mision.es_codigo_de_respaldo(nodo, codigo)
+    penalizacion_ms = main.penalizacion_minima(
+        main._clamp_penalty_ms(payload.get("penalty_ms")), manual=manual_evento, evidencia=evidencia, node_id=node_id
+    )
+    penalizacion_ms = main.penalizacion_checkpoint_sin_gps(penalizacion_ms, nodo, proximidad)
+    hallazgos = list(
+        main.anti_cheat_review_evidence(
+            profile_id, nodo, evidencia, penalty_ms=penalizacion_ms if "penalty_ms" in payload else None, manual=manual_evento
+        )
+        or []
+    )
+    sospechas = [
+        main.anti_cheat_check_completion_time(profile_id, nodo, payload.get("time_spent_ms")),
+        main.anti_cheat_check_future_timestamp(profile_id, creado_ms, node_id=node_id),
+    ]
+    main._player_timers.quitar_salto_del_panel(main.TIMERS_DB, profile_id, nivel, current_level)
+    with main.relojes_en_una_escritura(profile_id):
+        main.anotar_tiempo_de_nodo(
+            profile_id, nivel, nodo, payload.get("time_spent_ms"), creado_ms,
+            penalty_ms=penalizacion_ms, manual=manual_evento, origen="offline",
+            sospechas=[s for s in sospechas if s] + hallazgos + ([proximidad["hallazgo"]] if proximidad.get("hallazgo") else []),
+            proximidad=proximidad, evidencia=evidencia,
+            desfase_ms=_entradas.entero_seguro(payload.get("clock_offset_ms"), 0),
+        )
+        main.add_node_penalty(profile_id, nivel, node_id, penalizacion_ms)
+    main._player_timers.cerrar_nodo_recuperado(main.TIMERS_DB, profile_id, nivel, len(stages), min(creado_ms, main._now_ms()))
+    main.desbloqueos_tras_evento(profile_id, main._as_str(event.get("client_event_id")) or f"recuperado:{nivel}")
+
+    event["node_id"] = node_id
+    event["status"] = "synced"
+    event["payload"] = {**payload, "server_applied": True, "recuperado_tras_panel": True, "server_level": current_level}
+    main.match_log_record(
+        "advance",
+        profile_id,
+        payload={
+            **main.payload_de_avance_para_el_registro(
+                nodo, nivel, time_spent_ms=payload.get("time_spent_ms"), penalty_ms=penalizacion_ms, manual=manual,
+                evidencia=evidencia, hallazgos=hallazgos + main.sospecha_de_proximidad(proximidad),
+                via=payload.get("via") or "offline_queue", contexto=main.match_log_offline_context(payload),
+                proximidad=proximidad,
+            ),
+            "recuperado_tras_panel": True,
+        },
+        client_created_at=main._as_str(payload.get("local_created_at")) or None,
+        profile=profile,
+        active=active,
+    )
     return main.append_event(main.EVENT_LOG_DB, event)
 
 

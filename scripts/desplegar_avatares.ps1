@@ -44,6 +44,7 @@ if (-not $Destino) { $Destino = "/home/$Usuario/saga_avatares" }
 $manifiestoRuta = Join-Path $raiz "frontend\src\player\avatares3d\mixamo\manifiesto.json"
 $m = Get-Content $manifiestoRuta -Raw -Encoding UTF8 | ConvertFrom-Json
 $esperados = @($m.anims)
+if ($m.objetos) { $esperados += $m.objetos }
 foreach ($grupo in @($m.personajes, $m.agarres, $m.caras)) {
     foreach ($p in $grupo.PSObject.Properties) { $esperados += $p.Value }
 }

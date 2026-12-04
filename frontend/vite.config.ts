@@ -137,11 +137,12 @@ function listaDePaquetesDelJugador(): Plugin {
       if (existsSync(rutaManifiesto)) {
         const man = JSON.parse(readFileSync(rutaManifiesto, 'utf8')) as {
           anims?: string
+          objetos?: string
           personajes?: Record<string, string>
           agarres?: Record<string, string>
           caras?: Record<string, string>
         }
-        const nombres = [man.anims, ...Object.values(man.personajes ?? {}), ...Object.values(man.agarres ?? {}), ...Object.values(man.caras ?? {})]
+        const nombres = [man.anims, man.objetos, ...Object.values(man.personajes ?? {}), ...Object.values(man.agarres ?? {}), ...Object.values(man.caras ?? {})]
         for (const n of nombres) if (n) avatares.push('/assets/avatares/' + n)
       }
       // 7/11: jszip (96 KB) sólo sirve para «Descargar pruebas de campo» y se pide al pulsarlo: fuera de la caché

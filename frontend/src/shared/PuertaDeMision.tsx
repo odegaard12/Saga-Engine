@@ -15,7 +15,6 @@ import {
   normalizarCodigo,
   normalizarTecleado,
   pistaDeClaveIncorrecta,
-  variantesDeClave,
   type PistaDeFallo,
 } from './pegarCodigo'
 import { disposicion, MIN_CASILLAS, partir } from './casillasDeClave'
@@ -112,13 +111,9 @@ const TEXTOS: Record<Locale, Texto> = {
     mal: (pista, n) =>
       pista === 'corto'
         ? `Parece que falta ${n === MIN_CLAVE - 1 ? 'un carácter' : 'parte de la clave'}. Pega la clave completa.`
-        : pista === 'espacios'
-          ? 'Esa clave no es correcta. Tiene espacios en medio: comprueba que no sobren.'
-          : pista === 'minusculas'
-            ? 'Esa clave no es correcta: la has escrito en minúsculas. Prueba con MAYÚSCULAS.'
-            : pista === 'ambiguos'
-              ? 'Esa clave no es correcta. Ojo con el 0 (cero) y la O, y con el 1, la I y la l.'
-              : 'Esa clave no es correcta. Distingue MAYÚSCULAS y minúsculas: compárala con el mensaje.',
+        : pista === 'ambiguos'
+          ? 'Esa clave no es correcta. Ojo con el 0 (cero) y la O, y con el 1, la I y la l.'
+          : 'Esa clave no es correcta: compárala con el mensaje.',
     muchos: 'Demasiados intentos. Espera unos minutos y vuelve a probar.',
     muchosEspera: (espera) => `Demasiados intentos. Espera ${espera} y vuelve a probar.`,
     red: 'No se ha podido comprobar (poca cobertura). Tu clave sigue aquí: vuelve a pulsar «Abrir la misión».',
@@ -159,13 +154,9 @@ const TEXTOS: Record<Locale, Texto> = {
     mal: (pista, n) =>
       pista === 'corto'
         ? `Semella que falta ${n === MIN_CLAVE - 1 ? 'un carácter' : 'parte da clave'}. Pega a clave completa.`
-        : pista === 'espacios'
-          ? 'Esa clave non é correcta. Ten espazos no medio: comproba que non sobren.'
-          : pista === 'minusculas'
-            ? 'Esa clave non é correcta: escribiches en minúsculas. Proba con MAIÚSCULAS.'
-            : pista === 'ambiguos'
-              ? 'Esa clave non é correcta. Ollo co 0 (cero) e a O, e co 1, a I e a l.'
-              : 'Esa clave non é correcta. Distingue MAIÚSCULAS e minúsculas: compárala coa mensaxe.',
+        : pista === 'ambiguos'
+          ? 'Esa clave non é correcta. Ollo co 0 (cero) e a O, e co 1, a I e a l.'
+          : 'Esa clave non é correcta: compárala coa mensaxe.',
     muchos: 'Demasiados intentos. Agarda uns minutos e volve probar.',
     muchosEspera: (espera) => `Demasiados intentos. Agarda ${espera} e volve probar.`,
     red: 'Non se puido comprobar (pouca cobertura). A túa clave segue aquí: volve premer «Abrir a misión».',
@@ -447,16 +438,12 @@ function guardarBorrador(valor: string): void {
  */
 async function abrirConClave(codigo: string, t: Texto): Promise<{ ok: true } | { ok: false; error: string }> {
   let ultimo: unknown = null
-  // La clave tal cual y, sólo si «incorrecta» y lleva espacios dentro, sin ellos (un código copiado por grupos).
-  for (const intento of variantesDeClave(codigo)) {
-    try {
-      await unlockMission(intento)
-      ultimo = null
-      break
-    } catch (fallo) {
-      ultimo = fallo
-      if (!(fallo instanceof FalloDeEntrada && fallo.motivo === 'incorrecto')) break
-    }
+  // 04/12: UN intento por pulsación. Mayúsculas y espacios ya no cuentan en el servidor; antes, con espacios dentro, se
+  // probaba también sin ellos y una clave mal escrita gastaba dos intentos del bloqueo.
+  try {
+    await unlockMission(codigo)
+  } catch (fallo) {
+    ultimo = fallo
   }
   if (ultimo === null) {
     try {

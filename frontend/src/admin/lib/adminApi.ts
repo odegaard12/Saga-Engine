@@ -1004,6 +1004,8 @@ export type AdminEquiposRespuesta = {
   rev?: string
   jugadores: { id: string; display_name: string; color: string; avatar_initials: string }[]
   bloqueados: boolean
+  /** 4/12: el cierre común de la clasificación (individual y equipos) y cuántos han acabado. */
+  cierre?: { cerrada: boolean; cerrada_ms: number; acabados: number; jugadores: number }
   clasificacion: { activos: boolean; definitiva?: boolean; cerrada?: boolean; equipos?: AdminFilaDeEquipo[] }
   cofres?: {
     nodo: string
@@ -1033,7 +1035,8 @@ export function guardarEquipos(equipos: AdminEquipos, forzar = false, rev = '') 
   return adminPostJson<AdminEquiposRespuesta>('/api/admin/equipos', { accion: 'guardar', equipos, forzar, rev })
 }
 
-export function cerrarClasificacionDeEquipos(cerrada: boolean) {
+/** 4/12: cierra (o reabre) la clasificación individual y la de equipos a la vez. */
+export function cerrarClasificacion(cerrada: boolean) {
   return adminPostJson<AdminEquiposRespuesta>('/api/admin/equipos', { accion: 'cerrar', cerrada })
 }
 

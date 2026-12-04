@@ -51,11 +51,6 @@ export function normalizarTecleado(texto: string): string {
   return limpio === texto ? texto : limpio
 }
 
-/** Lo que se prueba, por orden: la clave tal cual y, si lleva espacios dentro, sin ellos (un código copiado por grupos). */
-export function variantesDeClave(codigo: string): string[] {
-  const sinEspacios = codigo.replace(/\s+/g, '')
-  return sinEspacios && sinEspacios !== codigo ? [codigo, sinEspacios] : [codigo]
-}
 
 /** La clave de un enlace de invitación: `#clave=…` (no viaja al servidor) o `?clave=…`. '' si no hay. */
 export function codigoDeEnlace(hash: string, search: string): string {
@@ -81,13 +76,12 @@ export function direccionSinCodigo(pathname: string, search: string, hash: strin
   return `${pathname}${quitar(search, '?')}${quitar(hash, '#')}`
 }
 
-export type PistaDeFallo = 'corto' | 'espacios' | 'minusculas' | 'ambiguos' | 'general'
+// 04/12: el servidor no distingue mayúsculas ni espacios en la clave: ya no hay pista de minúsculas ni de espacios.
+export type PistaDeFallo = 'corto' | 'ambiguos' | 'general'
 
 /** Por qué puede ser que el servidor diga «incorrecta»: lo más concreto que se sabe sin conocer la clave. */
 export function pistaDeClaveIncorrecta(codigo: string): PistaDeFallo {
   if (codigo.length < MIN_CLAVE) return 'corto'
-  if (codigo.includes(' ')) return 'espacios'
-  if (/[a-z]/.test(codigo) && !/[A-Z]/.test(codigo)) return 'minusculas'
   if (/[0O1Il]/.test(codigo)) return 'ambiguos'
   return 'general'
 }

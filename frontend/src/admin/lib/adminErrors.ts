@@ -229,6 +229,9 @@ export function describeAdminError(err: unknown, context: AdminErrorContext = 'a
       return 'El servidor no encuentra lo que se le pide (¿jugador o nodo borrado?). Recarga el panel.'
     }
     if (status === 400 || status === 422) {
+      // 04/12: los ajustes rechazados traen su explicación para el organizador (p. ej. nombres de jugador repetidos).
+      const explicado = (err.body as { message?: unknown } | null)?.message
+      if (typeof explicado === 'string' && explicado.trim()) return explicado.trim()
       const validaciones = describeValidationErrors(
         (err.body as { errors?: unknown } | null)?.errors
       )

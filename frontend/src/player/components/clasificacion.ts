@@ -1,5 +1,5 @@
 import type { PlayerGamePayload, TeamProfileLiveStatus } from '../../types/player'
-import { leerMarcaDeTiempo } from '../../shared/fechas'
+import { leerMarcaDeTiempo, tiempoDeEquipo } from '../../shared/fechas'
 
 /**
  * El orden de la clasificación, en un solo sitio y sin React: lo comparten la
@@ -121,6 +121,48 @@ export function ordenarClasificacion(players: TeamProfileLiveStatus[]): TeamProf
 export function medallaDe(puesto: number, terminado: boolean): string {
   if (terminado && puesto >= 1 && puesto <= 3) return ['🥇', '🥈', '🥉'][puesto - 1]
   return `#${puesto}`
+}
+
+/** Una fila de la tabla de la pantalla final (4/12, maquetas A y B). */
+export type FilaDelFinal = {
+  user: string
+  /** Puesto entre los que han acabado (1 = primero); null si no ha acabado o, sin confirmar, el tuyo. */
+  puesto: number | null
+  /** Diferencia con el primero: '' (el primero o sin tiempo), '+m:ss' o 'empate' (mismo tiempo que el de delante). */
+  dif: string
+  estado: 'hecho' | 'jugando' | 'sin_senal' | 'no_termino'
+}
+
+/**
+ * Las filas de la pantalla final, ya ordenadas (`ordenarClasificacion`). `cerrada`: el organizador cerró la
+ * clasificación y quien no acabó queda como «no terminó». `yoSinConfirmar`: tu llegada aún no está en el servidor
+ * (estado «¡Llegaste!»): tu puesto sale como «?».
+ */
+export function filasDelFinal(
+  sorted: TeamProfileLiveStatus[],
+  opciones: { yo?: string; yoSinConfirmar?: boolean; cerrada?: boolean } = {}
+): FilaDelFinal[] {
+  const primero = sorted[0]?.finished ? Number(sorted[0]?.total_time_ms) || 0 : 0
+  let puesto = 0
+  return sorted.map((j, i) => {
+    const hecho = Boolean(j.finished)
+    if (hecho) puesto += 1
+    const ms = Number(j.total_time_ms) || 0
+    const anterior = i > 0 && sorted[i - 1].finished ? Number(sorted[i - 1].total_time_ms) || 0 : -1
+    return {
+      user: j.user || '',
+      puesto: hecho && !(j.user === opciones.yo && opciones.yoSinConfirmar) ? puesto : null,
+      dif:
+        !hecho || i === 0 || !primero || !ms
+          ? ''
+          : ms === anterior
+            ? 'empate'
+            : ms > primero
+              ? `+${tiempoDeEquipo(ms - primero)}`
+              : '',
+      estado: hecho ? 'hecho' : opciones.cerrada ? 'no_termino' : j.presence && j.presence !== 'live' ? 'sin_senal' : 'jugando',
+    }
+  })
 }
 
 /** Nadie le ha visto mover ficha: ni nodo hecho ni tiempo. «Nodo 0 · 0m 00s» no decía nada (16/10). */

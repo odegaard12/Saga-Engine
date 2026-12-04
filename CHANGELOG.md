@@ -19,6 +19,21 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.25
+
+**Clasificación siempre al día, pantalla final nueva, personajes mates y 2,1 MB menos**
+
+- **Clasificación siempre al día:** un final tardío sin cobertura se refleja solo en todos los móviles y en el panel; si el organizador había adelantado a ese jugador, su avance real cuenta y se quita el cobro del salto.
+- **Pantalla final:** tu puesto y tu tiempo arriba, tablas de equipos e individual más grandes, «¡Llegaste!» cuando terminas sin cobertura.
+- **Cerrar clasificación** común (individual y equipos) en el panel, reversible; de 2 a 4 equipos.
+- **Entrada:** nombres repetidos rechazados (sin mayúsculas, tildes ni espacios); la clave vale en mayúsculas o minúsculas y gasta un solo intento.
+- **Sin brillo de mojado:** piel, ropa y pelo mates; el brillo queda en los ojos y el borde de los labios.
+- **Manos:** los dedos se relajan al aplaudir; con un objeto en la mano el aplauso pasa a «¡Bien!»; festejo nuevo con los brazos arriba y puños.
+- **Zancada por personaje:** el pie ya no patina al andar ni al correr.
+- **Descarga de personajes de 8,5 a 6,4 MB:** sólo las animaciones en uso, pelo recomprimido y objetos de mano compartidos.
+
+---
+
 ## 6.12.24
 
 **Descarga rápida, entrada nueva, juegos de grupo, final de misión y antitrampas**

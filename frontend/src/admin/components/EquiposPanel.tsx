@@ -3,7 +3,7 @@ import { MOTIVO_CONGELADA, useCongelada } from '../lib/congelacion'
 import { describeAdminError } from '../lib/adminErrors'
 import { tiempoDeEquipo } from '../../shared/fechas'
 import {
-  cerrarClasificacionDeEquipos,
+  cerrarClasificacion,
   fetchEquipos,
   guardarEquipos,
   type AdminEquipos,
@@ -11,13 +11,13 @@ import {
 } from '../lib/adminApi'
 
 /**
- * 30/11: Equipos (boceto v3 05), dentro de «Jugadores y equipos». Sin equipos, 2 o 3; nombre y color; arrastrar
+ * 30/11: Equipos (boceto v3 05), dentro de «Jugadores y equipos». Sin equipos o de 2 a 4 (4/12); nombre y color; arrastrar
  * jugadores (o tocar uno y luego la columna, en el móvil) o «Repartir al azar»; cómo se puntúa. El servidor valida y,
  * con la misión en marcha, congela el reparto (cambiarlo pide confirmar). Debajo, cerrar la clasificación y los cofres.
  */
 
-const COLORES = ['#38bdf8', '#f59e0b', '#d946ef'] // no-tema: los colores de equipo por defecto (los del boceto)
-const NOMBRES = ['Faro', 'Castro', 'Ría']
+const COLORES = ['#38bdf8', '#f59e0b', '#d946ef', '#f43f5e'] // no-tema: los colores de equipo por defecto (los del boceto)
+const NOMBRES = ['Faro', 'Castro', 'Ría', 'Muíño']
 const SIN = '' // la columna «Sin equipo»
 
 function slug(texto: string, i: number) {
@@ -103,7 +103,7 @@ export default function EquiposPanel() {
     setAviso('')
   }
 
-  const numero = (n: 0 | 2 | 3) => {
+  const numero = (n: 0 | 2 | 3 | 4) => {
     const lista = Array.from(
       { length: n },
       (_, i) =>
@@ -171,17 +171,29 @@ export default function EquiposPanel() {
     }
   }
 
+  const cierre = datos.cierre
   const cerrar = async (cerrada: boolean) => {
+    const faltan = cierre ? Math.max(0, cierre.jugadores - cierre.acabados) : 0
     if (
       cerrada &&
       !window.confirm(
-        'Cerrar la clasificación de equipos: quien no ha acabado cuenta con castigo en lo que le falta. ¿Seguro?'
+        `Cerrar la clasificación (individual y equipos).
+
+` +
+          (faltan
+            ? `${faltan === 1 ? 'Queda 1 jugador' : `Quedan ${faltan} jugadores`} sin acabar: ${faltan === 1 ? 'queda' : 'quedan'} como no terminados, detrás de los que acabaron` +
+              (borrador.lista.length ? ', y en su equipo cuenta con castigo lo que le falta.' : '.')
+            : 'Han acabado todos.') +
+          `
+Las pantallas finales de los móviles pasan a «definitiva». Si luego sube el final de alguien que acabó sin red, entra solo. Se puede reabrir.
+
+¿Cerrar?`
       )
     )
       return
     setOcupado(true)
     try {
-      const r = await cerrarClasificacionDeEquipos(cerrada)
+      const r = await cerrarClasificacion(cerrada)
       setDatos(r)
     } catch (e) {
       setAviso(describeAdminError(e))
@@ -211,7 +223,7 @@ export default function EquiposPanel() {
         <span style={{ flex: 1 }} />
         <span style={nota}>Número de equipos</span>
         <div role="group" aria-label="Número de equipos" style={segmentos}>
-          {([0, 2, 3] as const).map((n) => (
+          {([0, 2, 3, 4] as const).map((n) => (
             <button
               key={n}
               type="button"
@@ -388,20 +400,33 @@ export default function EquiposPanel() {
         </p>
       ) : null}
 
+      {cierre ? (
+        <div style={fila} data-panel="cierre-clasificacion">
+          <span style={{ display: 'grid', minWidth: 0 }}>
+            <strong>Clasificación {cierre.cerrada ? 'cerrada' : 'abierta'}</strong>
+            <small style={nota}>
+              {cierre.cerrada
+                ? `Individual y equipos, definitiva desde las ${new Date(cierre.cerrada_ms).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} · ${cierre.acabados} de ${cierre.jugadores} acabaron`
+                : `${cierre.acabados} de ${cierre.jugadores} han acabado · al cerrar, quien falte queda como no terminado`}
+            </small>
+          </span>
+          <span style={{ flex: 1 }} />
+          <button
+            type="button"
+            className="r7-btn"
+            disabled={ocupado}
+            onClick={() => void cerrar(!cierre.cerrada)}
+          >
+            {cierre.cerrada ? 'Reabrir' : 'Cerrar clasificación'}
+          </button>
+        </div>
+      ) : null}
+
       {clasif.activos && clasif.equipos?.length ? (
         <div style={{ display: 'grid', gap: 6 }} data-panel="clasificacion-equipos">
           <div style={fila}>
             <strong>Clasificación de equipos</strong>
             <span style={nota}>{clasif.definitiva ? 'definitiva' : 'provisional'}</span>
-            <span style={{ flex: 1 }} />
-            <button
-              type="button"
-              className="r7-btn"
-              disabled={ocupado}
-              onClick={() => void cerrar(!clasif.cerrada)}
-            >
-              {clasif.cerrada ? 'Reabrir' : 'Cerrar clasificación'}
-            </button>
           </div>
           {clasif.equipos.map((f) => (
             <div key={f.id} style={filaClasif}>

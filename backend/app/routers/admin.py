@@ -321,6 +321,26 @@ def _id_de_foto_por_url(avatar):
     return unquote(texto[len(_PREFIJO_FOTO):].split("?", 1)[0])
 
 
+def nombre_normalizado(texto):
+    """04/12: «Ána », «ana» y «A na» son el mismo nombre: sin mayúsculas, tildes ni espacios."""
+    import unicodedata
+
+    plano = unicodedata.normalize("NFKD", _as_str(texto))
+    return "".join(c for c in plano if not unicodedata.combining(c) and not c.isspace()).casefold()
+
+
+def nombres_repetidos(perfiles):
+    """Pares de nombres (id o nombre visible) que chocan entre fichas DISTINTAS, en el orden en que salen."""
+    vistos, pares = {}, []
+    for indice, perfil in enumerate(perfiles):
+        for nombre in {_as_str(perfil.get("id")).strip(), _as_str(perfil.get("display_name")).strip()} - {""}:
+            clave = nombre_normalizado(nombre)
+            previo = vistos.setdefault(clave, (indice, nombre))
+            if previo[0] != indice and (previo[1], nombre) not in pares:
+                pares.append((previo[1], nombre))
+    return pares
+
+
 def _normalize_incoming_profiles(raw, avisos=None, existentes=None, fotos=None):
     """Valida las fichas de jugador que llegan del panel.
 
@@ -1256,6 +1276,18 @@ async def save_config_endpoint(request: Request):
         if isinstance(p, dict)
     }
     perfiles = _normalize_incoming_profiles(incoming.get("player_profiles"), avisos_de_perfiles, guardados, fotos_guardadas)
+    crudos = incoming.get("player_profiles")
+    if isinstance(crudos, list):
+        repetidos = nombres_repetidos([p for p in crudos[:MAX_PERFILES] if isinstance(p, dict)])
+    else:
+        repetidos = nombres_repetidos([{"id": i} for i in incoming.get("players") or [] if isinstance(i, str)])
+    if repetidos:
+        return _ajuste_invalido(
+            "player_profiles",
+            "Hay jugadores con el mismo nombre (sin contar mayúsculas, tildes ni espacios): "
+            + "; ".join(" y ".join(f"«{n}»" for n in par) for par in repetidos)
+            + ". Cambia uno para que se distingan. No se ha guardado nada.",
+        )
     if perfiles is not None:
         updated["player_profiles"] = perfiles
         updated["players"] = [p["id"] for p in perfiles]
