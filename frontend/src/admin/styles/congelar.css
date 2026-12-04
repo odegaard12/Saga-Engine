@@ -1,0 +1,68 @@
+/* 04/12: «Congelar misión» (CongelarMision.tsx) y la franja del editor. Tokens --r7-* (Ajustes y panel de campo). */
+.congelar-mision {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: var(--r7-radio);
+  background: var(--r7-fondo-2);
+  color: var(--r7-texto);
+}
+
+.congelar-mision-linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.congelar-mision-estado {
+  font-weight: 800;
+}
+
+.congelar-mision-estado.is-congelada {
+  color: var(--r7-acento);
+}
+
+.congelar-mision-boton {
+  min-height: var(--r7-toque);
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--r7-radio-chico);
+  background: var(--r7-fondo-3);
+  color: var(--r7-texto);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.congelar-mision-ayuda {
+  color: var(--r7-texto-3);
+}
+
+/* La franja del editor: discreta, siempre a la vista. En el PC, una fila más de la barra de botones; en el móvil, una
+   línea más de las cifras de la ruta (la barra de botones no se ve). */
+.saga-congelada {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--r7-acento-fondo);
+  color: var(--r7-texto);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.saga-hud-congelada {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .saga-hud-congelada {
+    display: block;
+    flex-basis: 100%;
+    color: var(--r7-acento);
+    font-weight: 800;
+  }
+}

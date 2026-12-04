@@ -23,7 +23,8 @@ export type NodoCercano = {
 
 type ConCoordenadas = { lat?: number | null; lon?: number | null; title?: string }
 
-function metrosEntre(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
+/** Metros entre dos puntos (haversine, radio 6 371 km: lo mismo que `distanceTo` de Leaflet, sin cargar Leaflet). */
+export function metrosEntre(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
   const rad = Math.PI / 180
   const dLat = (b.lat - a.lat) * rad
   const dLon = (b.lon - a.lon) * rad

@@ -26,21 +26,33 @@ export function huecoConTeclado(
 export function useTeclado(): HuecoVisible | null {
   const [hueco, setHueco] = useState<HuecoVisible | null>(null)
   useEffect(() => {
-    const vv = typeof window !== 'undefined' ? window.visualViewport : null
+    // 3/12: si `visualViewport` falla (navegador raro, WebView), no hay medida de teclado y la pantalla sigue como siempre.
+    let vv: VisualViewport | null = null
+    try {
+      vv = typeof window !== 'undefined' ? window.visualViewport : null
+    } catch {
+      vv = null
+    }
     if (!vv) return undefined
+    const visual = vv
     const medir = () => {
-      const nuevo = huecoConTeclado(vv, window.innerHeight)
+      let nuevo: HuecoVisible | null = null
+      try {
+        nuevo = huecoConTeclado(visual, window.innerHeight)
+      } catch {
+        nuevo = null
+      }
       setHueco((previo) =>
         previo?.alto === nuevo?.alto && previo?.arriba === nuevo?.arriba ? previo : nuevo
       )
     }
     medir()
-    vv.addEventListener('resize', medir)
-    vv.addEventListener('scroll', medir)
+    visual.addEventListener('resize', medir)
+    visual.addEventListener('scroll', medir)
     window.addEventListener('resize', medir)
     return () => {
-      vv.removeEventListener('resize', medir)
-      vv.removeEventListener('scroll', medir)
+      visual.removeEventListener('resize', medir)
+      visual.removeEventListener('scroll', medir)
       window.removeEventListener('resize', medir)
     }
   }, [])

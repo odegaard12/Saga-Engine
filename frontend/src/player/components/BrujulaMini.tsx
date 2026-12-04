@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useI18n } from '../../i18n/useI18n'
 import type { LatLon } from '../utils/geo'
 import { formatoDistancia, giroCorto, giroDeLaFlecha, rumboEntre } from '../utils/sinMapa'
-import { pizarra } from './PlayerShell'
+import { pizarra } from './pizarra'
 import { useTextosDePantallas } from './useTextosDePantallas'
 
 /**

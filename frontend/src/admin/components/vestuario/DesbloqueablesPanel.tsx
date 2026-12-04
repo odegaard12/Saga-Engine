@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { MOTIVO_CONGELADA, useCongelada } from '../../lib/congelacion'
 import {
   ensayarDesbloqueables,
   fetchDesbloqueables,
@@ -45,6 +46,7 @@ const TIPOS_PIEZA = ['mx', 'ropa', 'estilo', 'hair', 'calzado', 'item', 'gesto']
  * candados de la tienda del jugador va aparte. Ver backend/app/runtime/desbloqueos.py.
  */
 export default function DesbloqueablesPanel() {
+  const congelada = useCongelada()
   const [datos, setDatos] = useState<DesbloqueablesResponse | null>(null)
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
@@ -112,11 +114,20 @@ export default function DesbloqueablesPanel() {
   const activos = Boolean(datos?.config.activos)
 
   async function guardar(cuerpo: Parameters<typeof guardarDesbloqueables>[0], exito: string) {
+    // 04/12: con la misión congelada no se toca la tienda (el servidor contesta 423).
+    if (congelada) {
+      setError(MOTIVO_CONGELADA)
+      return
+    }
     setOcupado(true)
     setAviso('')
     setError('')
     try {
       const { httpStatus, data } = await guardarDesbloqueables(cuerpo)
+      if (httpStatus === 423) {
+        setError(String((data as { mensaje?: unknown } | null)?.mensaje || MOTIVO_CONGELADA))
+        return
+      }
       if (httpStatus === 409) {
         setError('Otra pestaña guardó antes. Recarga y vuelve a intentarlo.')
         return
@@ -325,7 +336,7 @@ export default function DesbloqueablesPanel() {
     <div className="admin-cms-local-panel admin-settings-panel admin-panel-modern">
       <div className="admin-panel-hero">
         <div>
-          <h2>Personajes y tienda</h2>
+          <h2 className="saga-oculto-visual">Personajes y tienda</h2>
           <p>
             Lo especial de la tienda (tocados, objetos, colores y gestos) se gana jugando. Los 10
             personajes son libres siempre. Lo ganado es para siempre; con sospecha se concede igual

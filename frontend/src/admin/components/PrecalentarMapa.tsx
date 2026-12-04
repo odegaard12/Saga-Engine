@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../../i18n/useI18n'
 import { fijarVersionDelMapa3d, tiempoMaximoDelLote, TESELAS_POR_LOTE, urlsDeLotesDelPlan } from '../../player/offline/mapTileCache'
 import type { PlayerStage } from '../../types/player'
@@ -19,6 +19,30 @@ type InfoPrecalentar = {
   teselas_version?: string
   stages: PlayerStage[]
 }
+
+/** 04/12: el precalentado AUTOMÁTICO del servidor (`GET /api/admin/mapa/precalentado`). */
+type Automatico = {
+  activo: boolean
+  estado: string
+  hecho?: number
+  total?: number
+  hit?: number
+  miss?: number
+  otros?: number
+  errores?: number
+  ultimo_error?: string
+}
+
+const ESTADOS_AUTOMATICO = {
+  en_curso: 'admin.settingsPanel.prewarmAutoEstado_en_curso',
+  esperando: 'admin.settingsPanel.prewarmAutoEstado_esperando',
+  completo: 'admin.settingsPanel.prewarmAutoEstado_completo',
+  pausado: 'admin.settingsPanel.prewarmAutoEstado_pausado',
+  error: 'admin.settingsPanel.prewarmAutoEstado_error',
+  parado: 'admin.settingsPanel.prewarmAutoEstado_parado',
+  sin_ruta: 'admin.settingsPanel.prewarmAutoEstado_sin_ruta',
+  desactivado: 'admin.settingsPanel.prewarmAutoEstado_desactivado',
+} as const
 
 type Progreso = {
   hechos: number
@@ -67,6 +91,33 @@ export default function PrecalentarMapa() {
   const [enCurso, setEnCurso] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const control = useRef<AbortController | null>(null)
+  const [auto, setAuto] = useState<Automatico | null>(null)
+
+  async function leerAutomatico() {
+    try {
+      const res = await fetch('/api/admin/mapa/precalentado', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      if (res.ok) setAuto((await res.json()) as Automatico)
+    } catch {
+      // sin red: se vuelve a mirar en la próxima vuelta
+    }
+  }
+
+  async function reiniciarAutomatico() {
+    await fetch('/api/admin/mapa/precalentado', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: '{}',
+    }).catch(() => undefined)
+    window.setTimeout(() => void leerAutomatico(), 1500)
+  }
+
+  // Se mira al abrir y, mientras está en marcha, cada 15 s.
+  useEffect(() => {
+    void leerAutomatico()
+    const id = window.setInterval(() => void leerAutomatico(), 15000)
+    return () => window.clearInterval(id)
+  }, [])
 
   async function pedirLote(url: string, senal: AbortSignal) {
     const propio = new AbortController()
@@ -232,6 +283,38 @@ export default function PrecalentarMapa() {
           </>
         ) : null}
         {aviso ? <span style={{ fontSize: 12 }}>{aviso}</span> : null}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8 }} data-saga-precalentado-auto>
+          <strong style={{ fontSize: 13 }}>{t('admin.settingsPanel.prewarmAutoTitle')}</strong>
+          {auto && !auto.activo ? (
+            <span style={{ fontSize: 12, opacity: 0.8 }}>{t('admin.settingsPanel.prewarmAutoOff')}</span>
+          ) : null}
+          {auto && auto.estado !== 'desactivado' ? (
+            <span style={{ fontSize: 12 }}>
+              {rellenar(t('admin.settingsPanel.prewarmAutoLine'), {
+                estado: t(ESTADOS_AUTOMATICO[auto.estado as keyof typeof ESTADOS_AUTOMATICO] ?? ESTADOS_AUTOMATICO.desactivado),
+                hecho: auto.hecho ?? 0,
+                total: auto.total ?? 0,
+                hit: auto.hit ?? 0,
+                miss: auto.miss ?? 0,
+                otros: auto.otros ?? 0,
+              })}
+            </span>
+          ) : auto?.activo ? (
+            <span style={{ fontSize: 12 }}>{t('admin.settingsPanel.prewarmAutoEstado_desactivado')}</span>
+          ) : null}
+          {auto?.errores ? (
+            <span style={{ fontSize: 12, color: 'var(--s-error)' }}>
+              {rellenar(t('admin.settingsPanel.prewarmAutoError'), { n: auto.errores, ultimo: auto.ultimo_error ?? '' })}
+            </span>
+          ) : null}
+          {auto?.activo ? (
+            <div>
+              <button type="button" className="admin-btn-modern" onClick={() => void reiniciarAutomatico()}>
+                {t('admin.settingsPanel.prewarmAutoRestart')}
+              </button>
+            </div>
+          ) : null}
+        </div>
       </div>
     </section>
   )

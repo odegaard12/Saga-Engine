@@ -81,25 +81,26 @@
 .saga-admin-shell .saga-hoja-grupo button,
 .saga-admin-shell .saga-rail-pie button {
   background: var(--r5-fondo-3) !important;
-  border: 1px solid var(--r5-borde) !important;
   color: var(--r5-texto) !important;
   font-weight: 700;
   cursor: pointer;
+  border: 0;
 }
 
 .saga-admin-shell .saga-menu-agrupado .saga-menu-botones button:hover:not(:disabled),
 .saga-admin-shell .saga-command-main > button:hover:not(:disabled),
 .saga-admin-shell .saga-barra-nodos button:hover:not(:disabled),
 .saga-admin-shell .saga-hoja-grupo button:hover:not(:disabled) {
-  border-color: var(--r5-acento) !important;
+  border: 0;
+  background: var(--r7-fondo-3) !important;
 }
 
 .saga-admin-shell .saga-menu-agrupado .saga-menu-botones button.active,
 .saga-admin-shell .saga-hoja-grupo button.active,
 .saga-admin-shell .saga-command-main > button.active {
   background: var(--r5-acento-fondo) !important;
-  border-color: var(--r5-acento) !important;
   color: var(--a-acento-fuerte, #e0f2fe) !important;
+  border: 0;
 }
 
 .saga-admin-shell button:focus-visible {
@@ -115,28 +116,34 @@
 .saga-admin-shell .saga-command-main > .saga-command-primary {
   background: var(--a-acento, #e0f2fe) !important;
   color: var(--a-acento-texto, #0b1222) !important;
-  border-color: var(--a-acento, #e0f2fe) !important;
+  border: 0;
 }
 
 .saga-admin-shell .saga-cmd-guardar[data-state='dirty'],
 .saga-admin-shell .saga-nav-movil-guardar[data-state='dirty'] {
   background: #422006 !important;
-  border-color: #eab308 !important;
   color: var(--a-aviso, #fde047) !important;
+  border: 0;
+  background: var(--r7-aviso) !important;
+  color: var(--r7-fondo) !important;
 }
 
 .saga-admin-shell .saga-cmd-guardar[data-state='error'],
 .saga-admin-shell .saga-nav-movil-guardar[data-state='error'] {
   background: #450a0a !important;
-  border-color: #ef4444 !important;
   color: var(--a-error, #fca5a5) !important;
+  border: 0;
+  background: var(--r7-error) !important;
+  color: var(--r7-fondo) !important;
 }
 
 .saga-admin-shell .saga-cmd-guardar[data-state='saved'],
 .saga-admin-shell .saga-nav-movil-guardar[data-state='saved'] {
   background: #052e16 !important;
-  border-color: #22c55e !important;
   color: var(--a-ok, #86efac) !important;
+  border: 0;
+  background: var(--r7-ok) !important;
+  color: var(--r7-fondo) !important;
 }
 
 .saga-admin-shell .saga-cmd-guardar[data-state='saving'] {
@@ -145,8 +152,8 @@
 
 .saga-admin-shell .saga-cmd-forma.active {
   background: #451a03 !important;
-  border-color: #f59e0b !important;
   color: var(--a-aviso, #fcd34d) !important;
+  border: 0;
 }
 
 /* ------------------------------------------------------------------ */
@@ -814,7 +821,6 @@
     justify-content: center;
     gap: 2px;
     border-radius: 12px;
-    border: 1px solid transparent;
     background: transparent;
     color: var(--r5-texto-2);
     /* 16/10: sin esto Safari ponía la letra por defecto del botón (con serifa en algunos iPhone). */
@@ -826,6 +832,7 @@
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  border: 0;
   }
 
   .saga-admin-shell .saga-nav-movil button:active {
@@ -848,7 +855,6 @@
      la de Guardar). */
   .saga-admin-shell .saga-nav-movil button.active {
     background: var(--r5-acento-fondo);
-    box-shadow: inset 0 2px 0 var(--r5-acento);
     color: var(--a-acento-fuerte, #e0f2fe);
   }
 
@@ -936,8 +942,8 @@
     border-radius: 14px;
     font-size: 14px;
     background: transparent !important;
-    border-color: var(--r7-error) !important;
     color: var(--r7-error) !important;
+  border: 0;
   }
 
   /* Paneles: entre la cabecera y la navegación, sin cortarse. */
@@ -1093,7 +1099,6 @@ body:has(.saga-admin-shell .saga-floating-panel) .saga-build-info.saga-build-inf
     text-align: left !important;
     background: transparent !important;
     border: 0 !important;
-    border-left: 3px solid transparent !important;
     border-radius: 8px !important;
     min-height: 32px !important;
     padding: 5px 10px !important;
@@ -1104,7 +1109,6 @@ body:has(.saga-admin-shell .saga-floating-panel) .saga-build-info.saga-build-inf
 
   .saga-admin-shell .saga-menu-agrupado .saga-menu-botones button.active {
     background: var(--r5-acento-fondo) !important;
-    border-left-color: var(--r5-acento) !important;
   }
 
   .saga-admin-shell .saga-left-rail {

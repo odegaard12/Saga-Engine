@@ -380,7 +380,8 @@ def test_sin_espacio_no_se_dice_listo(r):
     v = r["fallosAlBajar"]["sinEspacio"]
     assert v["sinEspacioEnApp"] is True
     assert v["appEstado"] == "error"
-    assert set(v["faltan"]) == {"app", "mision", "mapa"}
+    # 04/12: con la caché llena (no IndexedDB) la misión ya se guardó al llegar (cabe): faltan la app y el mapa.
+    assert {"app", "mapa"} <= set(v["faltan"])
 
     p = r["fallosAlBajar"]["paqueteSinEspacio"]
     assert p["misionEstado"] == "error" and p["misionSinEspacio"] is True
@@ -1100,3 +1101,29 @@ def test_con_indexeddb_llena_falla_solo_la_mision_y_al_liberar_espacio_se_comple
     libre = c["indexedDBLlenaTrasLiberar"]
     assert libre["partes"] == {"app": "al_dia", "mision": "listo", "mapa": "al_dia"}, libre
     assert libre["faltan"] == [] and libre["paqueteCompleto"]
+
+# --- 04/12: la misión se guarda en cuanto llega ------------------------------------------------------------------------
+
+
+def test_la_mision_se_guarda_en_cuanto_llega_y_se_juega_sin_red_aunque_se_cierre_la_app(r):
+    """Con la app y el mapa colgados (primera visita lenta) la misión ya está guardada; al reabrir sin red se entra con
+    ella."""
+    m = r["misionEnCuantoLlega"]
+    assert m["antesDeAcabar"] == {"guardado": True, "nodos": 2, "revision": "R1", "conConfig": True}, m
+    assert m["reabrirSinRed"]["cobertura"] is False and m["reabrirSinRed"]["hayPayload"] is True, m
+    assert m["reabrirSinRed"]["nodos"] == 2
+
+
+def test_una_mision_mas_nueva_sustituye_a_la_vieja_sin_mezclar(r):
+    m = r["misionEnCuantoLlega"]["misionNueva"]
+    assert m["revisionVieja"] == "R1" and m["revision"] == "R2"
+    assert m["ids"] == [11, 12, 13]
+    assert m["progresoDeEsta"] is True
+
+
+def test_el_paquete_y_su_nivel_se_guardan_en_una_transaccion():
+    codigo = (RAIZ / "frontend" / "src" / "player" / "offline" / "missionPack.ts").read_text(encoding="utf-8")
+    cuerpo = codigo.split("export async function saveMissionPack", 1)[1].split("export function getStoredMissionPack", 1)[0]
+    assert "writeRecordsAtomically([" in cuerpo and "STORE_MISSION_PACKS" in cuerpo and "STORE_LOCAL_PROGRESS" in cuerpo
+    atomica = codigo.split("function writeRecordsAtomically", 1)[1].split("function getAllRecords", 1)[0]
+    assert "tx.oncomplete = () => {" in atomica and "tx.onabort" in atomica

@@ -18,6 +18,9 @@
 //                               hojas y esqueleto: duración, estado final, sin
 //                               desplazamiento de diseño y con «reducir movimiento».
 //                               Sin servidor: monta los componentes reales solos
+//   auditoria-juegos         — cada minijuego solo (sin servidor), a 390 y 360 px y CPU ×4:
+//                               bytes, botones < 48 px, desbordes, animaciones caras, p95,
+//                               reducir movimiento, doble toque, recargar y girar
 //   partida-justa            — tres jugadores, misma partida, red buena / modo avión /
 //                               cobertura mala: ¿mismo tiempo en el servidor?
 //   verificar-deslizamiento-gps — ¿el marcador de jugador desliza entre dos
@@ -35,6 +38,7 @@ const escenarios = {
   'auditoria-interfaz': () => import('./scenarios/auditoria-interfaz.mjs'),
   animaciones: () => import('./scenarios/animaciones.mjs'),
   transiciones: () => import('./scenarios/transiciones.mjs'),
+  'auditoria-juegos': () => import('./scenarios/auditoria-juegos.mjs'),
   'verificar-deslizamiento-gps': () => import('./scenarios/verificar-deslizamiento-gps.mjs'),
   'partida-justa': () => import('./scenarios/partida-justa.mjs'),
   'jugar-entero': () => import('./scenarios/jugar-entero.mjs'),

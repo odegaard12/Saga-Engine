@@ -255,6 +255,34 @@ function writeRecord<T>(storeName: string, record: T): Promise<T> {
   )
 }
 
+/**
+ * 04/12: varias filas en UNA transacción, y se da por hecho cuando el navegador la ha cerrado (`oncomplete`), no cuando
+ * la petición contesta: si la app se cierra justo después, o se guarda todo o no se guarda nada (el paquete y su nivel
+ * nunca quedan de dos versiones distintas).
+ */
+function writeRecordsAtomically(entradas: Array<[storeName: string, record: unknown]>): Promise<void> {
+  return openOfflineDb().then(
+    (db) =>
+      new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(
+          Array.from(new Set(entradas.map(([nombre]) => nombre))),
+          'readwrite'
+        )
+        for (const [nombre, record] of entradas) tx.objectStore(nombre).put(record)
+        tx.oncomplete = () => {
+          db.close()
+          resolve()
+        }
+        const fallo = () => {
+          db.close()
+          reject(tx.error || new Error('Transaction failed for the mission pack.'))
+        }
+        tx.onerror = fallo
+        tx.onabort = fallo
+      })
+  )
+}
+
 function getAllRecords<T>(storeName: string): Promise<T[]> {
   return openOfflineDb().then(
     (db) =>
@@ -1062,8 +1090,12 @@ export async function saveMissionPack(args: {
         (mismaConfigQueAntes ? existente?.config_recibida_en : undefined)),
   }
 
-  await writeRecord(STORE_MISSION_PACKS, pack)
-  await saveLocalProgressSnapshot(args.payload)
+  // 04/12: el paquete y su nivel, juntos y del todo (ver writeRecordsAtomically): una versión nueva sustituye a la vieja
+  // entera, sin dejar un paquete de una y el nivel de otra.
+  await writeRecordsAtomically([
+    [STORE_MISSION_PACKS, pack],
+    [STORE_LOCAL_PROGRESS, snapshotDeProgreso(args.payload)],
+  ])
   return pack
 }
 
@@ -1083,8 +1115,8 @@ export function listarPacksGuardados(): Promise<MissionPack[]> {
   return getAllRecords<MissionPack>(STORE_MISSION_PACKS)
 }
 
-export function saveLocalProgressSnapshot(payload: PlayerGamePayload) {
-  const snapshot: LocalProgressSnapshot = {
+function snapshotDeProgreso(payload: PlayerGamePayload): LocalProgressSnapshot {
+  return {
     id: progressId(payload.user),
     user: payload.user,
     updated_at: nowIso(),
@@ -1093,8 +1125,10 @@ export function saveLocalProgressSnapshot(payload: PlayerGamePayload) {
     current_stage_id: payload.current_stage?.id,
     completed_stage_count: Math.max(0, payload.level || 0),
   }
+}
 
-  return writeRecord(STORE_LOCAL_PROGRESS, snapshot)
+export function saveLocalProgressSnapshot(payload: PlayerGamePayload) {
+  return writeRecord(STORE_LOCAL_PROGRESS, snapshotDeProgreso(payload))
 }
 
 export function getLocalProgressSnapshot(user: string) {

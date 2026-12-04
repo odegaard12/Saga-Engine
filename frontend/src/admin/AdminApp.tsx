@@ -86,6 +86,7 @@ import {
 } from './lib/adminConfigVerify'
 import { mergeServerPeople, withoutMissionPass } from './lib/adminOverview'
 import {
+  descartarOperacion,
   lanzarOperacion,
   nuevoOpId,
   operacionesPendientes,
@@ -107,6 +108,8 @@ import type { ExtraDeAccion, ExtraDeAjuste } from './components/FichaDeCampo'
 import { refrescarEstadoEnVivo, sembrarEstadoEnVivo } from './lib/estadoEnVivo'
 import { huellasConocidas, olvidarArranque, resolverArranque } from './lib/arranque'
 import { guardarPublica } from './lib/publicaDelPanel'
+import { anotarPuerta, recordarClave } from './lib/invitacion'
+import { anotarCongelacion } from './lib/congelacion'
 import { getStablePlayerColor, getPlayerInitials } from '../shared/playerIdentity'
 import { TEMA_POR_DEFECTO } from '../shared/tema'
 import { TEXTOS_POR_DEFECTO } from '../shared/textosPorDefecto'
@@ -121,7 +124,12 @@ import {
 
 // 13/11: el panel entero (mapa Leaflet, editores, ajustes...: ~1 MB sin comprimir) se baja al ENTRAR. Quien sólo llega
 // a la pantalla de entrada descargaba todo antes de ver el formulario.
-const importarShell = () => import('./components/AdminMissionControlShell')
+// 03/12: el mapa del editor (Leaflet) va en su propio trozo; se pide A LA VEZ que el editor, no cuando éste ya ha llegado
+// y se pinta (otra ronda en serie: con 3G el mapa salía 1 s más tarde).
+const importarShell = () => {
+  void import('./AdminMissionMap').catch(() => undefined)
+  return import('./components/AdminMissionControlShell')
+}
 const AdminMissionControlShell = lazy(importarShell)
 
 // 24/11: el panel de campo (dirección B) es lo primero que se ve al entrar: el día de partida, mapa y jugadores. Va en su
@@ -229,6 +237,19 @@ export default function AdminApp() {
   const [entradaPrevia] = useState(leerEntradaPrevia)
   const [password, setPassword] = useState(entradaPrevia?.clave ?? '')
   const [overview, setOverview] = useState<AdminReactOverviewResponse | null>(null)
+  // 04/12: lo que se sabe de la clave, para «Invitar jugadores» (también sin red y en «¿Listo para salir?»).
+  const puertaActiva = overview?.config?.mission_pass_enabled
+  const puertaHuella = overview?.config?.mission_pass_huella ?? ''
+  const nombreDeLaMision = overview?.config?.site_name || config?.site_name || ''
+  useEffect(() => {
+    if (typeof puertaActiva !== 'boolean') return
+    anotarPuerta({ activa: puertaActiva, huella: puertaHuella, nombre: nombreDeLaMision })
+  }, [puertaActiva, puertaHuella, nombreDeLaMision])
+  // 04/12: lo que dice el servidor de la congelación, guardado en el dispositivo (se ve también sin red).
+  const misionCongelada = overview?.config?.mision_congelada
+  useEffect(() => {
+    if (typeof misionCongelada === 'string') anotarCongelacion(misionCongelada)
+  }, [misionCongelada])
   const [overviewState, setOverviewState] = useState<OverviewState>('locked')
   const [overviewError, setOverviewError] = useState<string | null>(null)
   /**
@@ -258,15 +279,7 @@ export default function AdminApp() {
   )
   const [settingsSaveError, setSettingsSaveError] = useState<string | null>(null)
   const [missionDraft, setMissionDraft] = useState<Record<string, string>>({})
-  // 6/11 (tanda 3): el panel se viste con el tema de la misión; al cambiarlo en Ajustes se ve al momento, antes de
-  // guardar. Va en `data-tema-admin` y no en la clase `theme-*`, que pintaría el panel con las reglas del jugador.
-  const temaDelPanel = missionDraft.player_theme || config?.player_theme || TEMA_POR_DEFECTO
-  useEffect(() => {
-    document.body.dataset.temaAdmin = temaDelPanel
-    return () => {
-      delete document.body.dataset.temaAdmin
-    }
-  }, [temaDelPanel])
+  // 30/11 (pulido): el panel tiene un solo tema (Pizarra); ya no se viste con el tema del jugador (antes `data-tema-admin`).
   const [playerDrafts, setPlayerDrafts] = useState<PlayerDraft[]>([])
   const [playerSaveState, setPlayerSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>(
     'idle'
@@ -573,6 +586,8 @@ export default function AdminApp() {
       ui_lang: getConfigTextValue(source, 'ui_lang', config?.ui_lang || 'es'),
       // Sólo lectura (los da react-overview): lo que el servidor decide por entorno, para decírselo al organizador.
       mission_pass_from_env: (source as Record<string, unknown>).mission_pass_from_env ? '1' : '',
+      // 04/12: el código de salida (sólo lectura), para dictarlo sin cobertura.
+      salida_codigo: String((source as Record<string, unknown>).salida_codigo || ''),
       position_expiry_active: (source as Record<string, unknown>).position_expiry_active ? '1' : '',
       map_center_lat: String(centerLat ?? 40.4168),
       map_center_lon: String(centerLon ?? -3.7038),
@@ -656,41 +671,6 @@ export default function AdminApp() {
     }
 
     return { payload }
-  }
-
-  async function clearMissionPassword() {
-    if (
-      !window.confirm(
-        'Quitar la clave de misión: los jugadores ya no tendrán que escribirla y cualquiera que ' +
-          'sepa un nombre podrá entrar. Si la vuelves a poner, tendrás que anotar una nueva (la ' +
-          'actual no se puede volver a ver). ¿Seguro?'
-      )
-    ) {
-      return
-    }
-
-    setSettingsSaveState('saving')
-    setSettingsSaveError(null)
-    try {
-      // Solo esa clave: quitarla no debe guardar de paso otros ajustes a medio escribir.
-      const saved = await saveAdminConfig(undefined, { mission_pass: '' })
-      if (saved.status !== 'ok') {
-        throw new Error(saved.message || 'No se pudo quitar la contraseña.')
-      }
-      const refreshed = await fetchAdminReactOverview()
-      if (refreshed.status === 'ok') {
-        if (refreshed.config?.mission_pass_enabled) {
-          throw new Error('El servidor sigue teniendo activa la contraseña de misión.')
-        }
-        setOverview((current) => mergeServerPeople(current, refreshed))
-      }
-      setMissionDraft((current) => ({ ...current, mission_pass: '' }))
-      setSettingsSaveState('saved')
-      setLocalNotice('Contraseña de misión quitada: la entrada ya no la pide.')
-    } catch (error) {
-      setSettingsSaveState('error')
-      setSettingsSaveError(describeAdminError(error, 'guardar'))
-    }
   }
 
   async function saveMissionSettings() {
@@ -784,6 +764,15 @@ export default function AdminApp() {
       )
       setMissionDirty(false)
       setSettingsSaveState('saved')
+      // 04/12: la clave recién guardada (el servidor sólo guarda su hash): el enlace de invitación sale con ella.
+      if (typeof payload.mission_pass === 'string' && payload.mission_pass && refreshed.config?.mission_pass_huella) {
+        recordarClave(payload.mission_pass, refreshed.config.mission_pass_huella, true)
+      }
+      // 03/12: lo guardado manda sobre un «quitar la clave» o «dar la salida» que siguiera esperando red en la cola: si
+      // saliese después, quitaría la clave nueva o pisaría la fecha recién puesta.
+      operacionesPendientes()
+        .filter((o) => o.tipo === 'mision' && (o.accion === 'salida' || 'mission_pass' in payload))
+        .forEach((o) => descartarOperacion(o.opId))
       setLocalNotice('Ajustes guardados y verificados en el servidor.')
     } catch (err) {
       setSettingsSaveState('error')
@@ -1033,6 +1022,52 @@ export default function AdminApp() {
    */
   function alOperacion(evento: EventoDeOperacion) {
     const { op } = evento
+    // 03/12: quitar la clave / dar la salida (AccionesDeMision enseña el estado al lado del botón). La respuesta trae cómo
+    // quedó la misión: se pone en su sitio sin releer la vista general (con 2G eran ~5 KB y otra ida y vuelta).
+    if (op.tipo === 'mision') {
+      if (evento.tipo === 'pendiente') setLocalNotice(textoDePendiente('la misión', op.etiqueta, evento.motivo))
+      if (evento.tipo === 'rechazada') setLocalNotice(`No se pudo: ${op.etiqueta}. ${evento.error}`)
+      if (evento.tipo !== 'hecha') return
+      const d = evento.data as {
+        mission_pass_enabled?: boolean
+        mission_pass_from_env?: boolean
+        mission_launch_at?: string
+        mision_congelada?: string
+      }
+      setOverview((current) =>
+        current
+          ? {
+              ...current,
+              config: {
+                ...(current.config || {}),
+                mission_pass_enabled: Boolean(d.mission_pass_enabled),
+                mision_congelada: String(d.mision_congelada || ''),
+              },
+            }
+          : current
+      )
+      // 04/12: congelar / desbloquear (CongelarMision enseña su propio estado al lado del botón).
+      if (op.accion === 'congelar' || op.accion === 'descongelar') {
+        anotarCongelacion(String(d.mision_congelada || ''))
+        setLocalNotice(d.mision_congelada ? 'Misión congelada: la edición queda bloqueada.' : 'Misión desbloqueada: ya se puede editar.')
+        return
+      }
+      if (op.accion === 'salida' && typeof d.mission_launch_at === 'string') {
+        const at = d.mission_launch_at
+        setConfig((current) => (current ? ({ ...current, mission_launch_at: at } as PublicConfig) : current))
+        // El borrador también: guardar después otros ajustes no puede volver a la fecha de antes.
+        setMissionDraft((current) => ({ ...current, mission_launch_at: fechaParaElInput(at) }))
+      }
+      setLocalNotice(
+        op.accion === 'quitar_clave' && d.mission_pass_enabled
+          ? 'La clave se había quitado, pero después se puso otra y sigue puesta.'
+          : op.accion === 'quitar_clave'
+          ? 'Entrada abierta: la clave de misión está quitada.' +
+              (d.mission_pass_from_env ? ' Ojo: la fija el entorno del servidor y vuelve si el servidor se reinicia.' : '')
+          : 'Salida dada: ya se pueden completar nodos.'
+      )
+      return
+    }
     const id = op.profileId
     const contexto = contextoDeOpRef.current.get(op.opId)
     const etiqueta = contexto?.hecho || op.etiqueta
@@ -2631,7 +2666,6 @@ export default function AdminApp() {
         onUpdateMissionDraft={updateMissionDraft}
         onSaveSettings={saveMissionSettings}
         missionPassEnabled={overview?.config?.mission_pass_enabled ?? false}
-        onClearMissionPass={clearMissionPassword}
         onApplyMissionTemplate={applyMissionTemplate}
         onCreateNodesWithItems={createLocalNodesWithItems}
       />

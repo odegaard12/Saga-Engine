@@ -26,7 +26,6 @@
   min-height: 28px;
   padding: 3px 11px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--r8-tono) 30%, transparent);
   background: color-mix(in srgb, var(--r8-tono) 11%, transparent);
   color: color-mix(in srgb, var(--r8-tono) 52%, var(--r7-texto));
   font-size: 13px;
@@ -35,6 +34,7 @@
   letter-spacing: 0;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  border: 0;
 }
 
 .r8-chip i {
@@ -101,13 +101,13 @@
   justify-items: start;
   min-height: 56px;
   padding: 10px 14px;
-  border: 1px solid var(--r7-borde-fuerte);
   border-radius: 12px;
   background: var(--r7-fondo-3);
   color: var(--r7-texto);
   font: inherit;
   text-align: left;
   cursor: pointer;
+  border: 0;
 }
 
 .r8-boton strong {
@@ -123,7 +123,8 @@
 }
 
 .r8-boton:hover:not(:disabled) {
-  border-color: var(--r7-acento);
+  border: 0;
+  background: var(--r7-fondo-3);
 }
 
 .r8-boton:focus-visible {
@@ -137,12 +138,12 @@
 }
 
 .r8-boton.primario {
-  border-color: color-mix(in srgb, var(--r7-acento) 60%, transparent);
   background: color-mix(in srgb, var(--r7-acento) 16%, var(--r7-fondo-2));
+  border: 0;
 }
 
 .r8-boton.peligro {
-  border-color: color-mix(in srgb, var(--r7-error) 45%, transparent);
+  border: 0;
 }
 
 .r8-boton.peligro strong {
@@ -229,13 +230,13 @@
 .r8-deshacer button {
   min-height: 44px;
   padding: 6px 16px;
-  border: 1px solid color-mix(in srgb, var(--r7-acento) 55%, transparent);
   border-radius: 10px;
   background: color-mix(in srgb, var(--r7-acento) 16%, transparent);
   color: var(--r7-texto);
   font: inherit;
   font-weight: 650;
   cursor: pointer;
+  border: 0;
 }
 
 /* Datos del jugador (el formulario de siempre, plegado) ---------------------------------------------------------- */
@@ -462,11 +463,11 @@
   gap: 1px;
   min-height: 48px;
   padding: 6px 14px;
-  border: 1px solid color-mix(in srgb, var(--r7-acento) 45%, transparent);
   border-radius: 999px;
   background: color-mix(in srgb, var(--r7-acento) 12%, var(--r7-fondo-2));
   color: var(--r7-texto);
   font: inherit;
+  border: 0;
 }
 
 .r8-chip-boton strong {

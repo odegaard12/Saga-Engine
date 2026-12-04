@@ -140,7 +140,13 @@ export function reponerTrasTeclado(): void {
 /** Instala los vigilantes. Devuelve la función que los quita. */
 export function instalarVistaTrasTeclado(): () => void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return () => undefined
-  const vv = window.visualViewport ?? null
+  // 3/12: un navegador sin `visualViewport` (o que lanza al pedirlo) sigue entrando: sin vigilante de teclado y nada más.
+  let vv: VisualViewport | null = null
+  try {
+    vv = window.visualViewport ?? null
+  } catch {
+    vv = null
+  }
   const raiz = document.documentElement
   const pedirFotograma: (f: () => void) => number =
     typeof window.requestAnimationFrame === 'function'

@@ -41,6 +41,7 @@ def test_la_subida_vieja_del_movil_no_resucita_la_mochila(mochila_limpia):
     main.save_player_inventory(
         "JUGADOR_TEST",
         {"user": "JUGADOR_TEST", "updated_at": "", "items": [], "reset_at": reset_ms},
+        desde_admin=True,  # 4/12: la marca sólo la sube el panel
     )
 
     # El móvil sube lo que tenía guardado de antes del reset.
@@ -56,6 +57,7 @@ def test_la_marca_del_reset_sobrevive_a_una_subida_nueva(mochila_limpia):
     main.save_player_inventory(
         "JUGADOR_TEST",
         {"user": "JUGADOR_TEST", "updated_at": "", "items": [], "reset_at": reset_ms},
+        desde_admin=True,  # 4/12: la marca sólo la sube el panel
     )
 
     # Ahora sí: el jugador recoge algo DESPUÉS del reset.
@@ -72,6 +74,7 @@ def test_un_segundo_reset_sustituye_la_marca(mochila_limpia):
     main.save_player_inventory(
         "JUGADOR_TEST",
         {"user": "JUGADOR_TEST", "updated_at": "", "items": [], "reset_at": primero},
+        desde_admin=True,  # 4/12: la marca sólo la sube el panel
     )
     # El jugador vuelve a jugar y sube cosas.
     main.save_player_inventory("JUGADOR_TEST", _mochila_vieja(primero + 60_000))
@@ -81,6 +84,7 @@ def test_un_segundo_reset_sustituye_la_marca(mochila_limpia):
     main.save_player_inventory(
         "JUGADOR_TEST",
         {"user": "JUGADOR_TEST", "updated_at": "", "items": [], "reset_at": segundo},
+        desde_admin=True,  # 4/12: la marca sólo la sube el panel
     )
 
     guardado = main.load_inventory_state()["JUGADOR_TEST"]

@@ -36,10 +36,9 @@
   -webkit-tap-highlight-color: transparent;
   box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.22);
   filter: saturate(0.75) brightness(0.8);
-  transition:
-    transform 0.1s ease,
-    filter 0.1s ease,
-    box-shadow 0.1s ease;
+  /* 4/12: sólo el salto se anima; el brillo (filter) y el aro (box-shadow) cambian en seco, que en un juego de ritmo además
+     marca mejor el golpe. Transicionarlos repintaba la ficha entera en cada fotograma de cada golpe. */
+  transition: transform 0.1s ease;
 }
 .eco-ficha:disabled {
   cursor: default;

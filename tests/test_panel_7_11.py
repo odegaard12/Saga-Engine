@@ -27,10 +27,12 @@ def test_el_bloque_nuevo_no_mete_colores_a_mano():
     assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", b), "sólo variables --r5-*"
 
 
-def test_barra_lateral_en_una_columna_con_raya_en_la_activa():
+def test_barra_lateral_en_una_columna_con_relleno_en_la_activa():
     b = bloque_7_11()
     assert "flex-direction: column !important;" in b
-    assert "border-left-color: var(--r5-acento) !important;" in b
+    # 30/11 (pulido): la entrada activa se distingue por RELLENO, ya no por una raya de color.
+    assert "border-left-color" not in b
+    assert ".saga-menu-botones button.active" in b
     # «Desblo-queables» partido con guion.
     assert "hyphens: none !important;" in b and "white-space: nowrap !important;" in b
 

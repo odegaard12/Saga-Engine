@@ -193,6 +193,44 @@ def _muestras(puntos: list[Punto], paso_m: float) -> list[Punto]:
     return salida
 
 
+#: 02/12: tramos de la ruta en que se parte lo imprescindible de cerca (z17-z18). Igual que TRAMOS_DE_SALIDA del cliente.
+TRAMOS_DE_SALIDA = 6
+
+
+def _muestras_de_salida(puntos: list[Punto], cada_m: float) -> list[Punto]:
+    """Puntos de la ruta cada ~`cada_m` metros (el primero y el último siempre). Igual que `muestrasDeSalida` del cliente."""
+    if not puntos:
+        return []
+    salida = [puntos[0]]
+    acumulado = 0.0
+    for a, b in zip(puntos, puntos[1:]):
+        acumulado += _distancia_m(a, b)
+        if acumulado >= cada_m:
+            salida.append(b)
+            acumulado = 0.0
+    if salida[-1] is not puntos[-1]:
+        salida.append(puntos[-1])
+    return salida
+
+
+def _tramo_de_salida(z: int, x: int, y: int, muestras: list[Punto]) -> int:
+    """1..TRAMOS_DE_SALIDA: el tramo de la ruta (por la muestra más cercana, distancia plana) de una tesela."""
+    if not muestras:
+        return 1
+    n = 2**z
+    centro = (math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (y + 0.5) / n)))), (x + 0.5) / n * 360 - 180)
+    cos_lat = math.cos(math.radians(centro[0]))
+    mejor, distancia = 0, math.inf
+    for k, m in enumerate(muestras):
+        dy = m[0] - centro[0]
+        dx = (m[1] - centro[1]) * cos_lat
+        d = dx * dx + dy * dy
+        if d < distancia:
+            mejor, distancia = k, d
+    avance = mejor / (len(muestras) - 1) if len(muestras) > 1 else 0
+    return 1 + min(TRAMOS_DE_SALIDA - 1, math.floor(avance * TRAMOS_DE_SALIDA))
+
+
 def plan_de_satelite(nodos: Iterable[Any]) -> list[tuple[int, int, int]]:
     """Las teselas (z, x, y) de satélite que pedirá la pantalla de carga, en su orden."""
     puntos = puntos_de_la_ruta(nodos)
@@ -219,5 +257,12 @@ def plan_de_satelite(nodos: Iterable[Any]) -> list[tuple[int, int, int]]:
     for p in puntos:
         plan.rango = 0
         plan.cuadrado(p, 18, NODE_DETAIL_RADIUS_KM, 25)
-    # Estable: dentro de cada importancia, el orden en que entraron.
-    return [t for t, _ in sorted(plan.urls.items(), key=lambda par: par[1])]
+    # Estable: dentro de cada importancia, el orden en que entraron; y lo imprescindible de z17-z18 por tramos de la ruta
+    # (02/12, igual que `tramoDeSalida` del cliente).
+    muestras = _muestras_de_salida(puntos, 200)
+
+    def clave(par):
+        (z, x, y), rango = par
+        return (rango, _tramo_de_salida(z, x, y, muestras) if rango == 0 and z in (17, 18) else 0)
+
+    return [t for t, _ in sorted(plan.urls.items(), key=clave)]

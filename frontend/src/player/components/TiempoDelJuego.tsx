@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { useI18n } from '../../i18n/useI18n'
 import { fetchConLimite } from '../offline/peticiones'
 import { sinCoberturaAhora } from '../offline/redEstado'
-import { pizarra } from './PlayerShell'
+import { pizarra } from './pizarra'
 import { usePresencia, useValorCongelado } from '../ui/movimiento'
 import { EnCarril } from '../ui/CarrilDeAvisos'
 import { PRIORIDAD_EN_CARRIL } from '../ui/logicaCarrilDeAvisos'
@@ -48,6 +48,7 @@ interface Tiempo {
   disponible: true
   actualizado: number
   fuente: string
+  marca?: string
   ahora: {
     temp: number | null
     viento: number | null
@@ -85,6 +86,7 @@ const TEXTOS = {
     aLas: (hora: string) => `a las ${hora}`,
     prevision: 'Tiempo para la partida',
     datoDe: (hora: string) => `Datos de las ${hora}`,
+    servidoPor: (marca: string) => `Servido por ${marca}`,
     chip: 'Tiempo en la zona de la misión',
     // La previsión por horas es de Open-Meteo: se dice, en pequeño.
     datosDe: 'datos de Open-Meteo',
@@ -110,6 +112,7 @@ const TEXTOS = {
     aLas: (hora: string) => `ás ${hora}`,
     prevision: 'Tempo para a partida',
     datoDe: (hora: string) => `Datos das ${hora}`,
+    servidoPor: (marca: string) => `Servido por ${marca}`,
     chip: 'Tempo na zona da misión',
     datosDe: 'datos de Open-Meteo',
     etiqueta: {
@@ -472,11 +475,16 @@ export function PrevisionDePartida() {
 
   // 27/11: sin marca en la tarjeta; Open-Meteo se cita al pie, con los créditos del mapa
   // (creditosMapa.ts). Aquí sólo queda, si el dato es viejo, de cuándo es.
-  const pie = viejo ? (
-    <span style={atribucion} data-saga-tiempo="atribucion">
-      {tx.datoDe(horaCorta(tiempo.actualizado))}
-    </span>
-  ) : null
+  // 04/12: vuelve «Servido por …» si el servidor tiene marca (SAGA_TIEMPO_MARCA).
+  const marca = (tiempo.marca || '').trim()
+  const pie =
+    viejo || marca ? (
+      <span style={atribucion} data-saga-tiempo="atribucion">
+        {[marca ? tx.servidoPor(marca) : '', viejo ? tx.datoDe(horaCorta(tiempo.actualizado)) : '']
+          .filter(Boolean)
+          .join(' · ')}
+      </span>
+    ) : null
 
   return (
     <section style={tarjeta} data-saga-tiempo="prevision" aria-label={tx.prevision}>

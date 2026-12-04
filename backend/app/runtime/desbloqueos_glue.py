@@ -150,6 +150,10 @@ def estrellas_de(profile_id, cfg=None, hechos=None, stages=None) -> dict:
     import main
 
     ganadas += _cerradura.estrellas_de_cofres(main, pid)
+    # 4/12: y los de los juegos de grupo ligeros (Semáforo de brazos, Contrabando), con la misma regla.
+    from backend.app.runtime import grupo as _grupo
+
+    ganadas += _grupo.estrellas_de(main, pid)
     extra = _store.estrellas_extra(db_path(), pid)
     gastadas = _store.estrellas_gastadas(db_path(), pid)
     # 30/11: lo del cofre secreto y lo de grupo se gana jugando: no tiene precio aunque el organizador le pusiera uno.

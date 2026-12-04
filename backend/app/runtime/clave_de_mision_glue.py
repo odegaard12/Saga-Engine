@@ -31,6 +31,16 @@ def mission_gate_enabled():
     return bool(auth.get("password_hash") and auth.get("salt"))
 
 
+def huella_de_clave_de_mision():
+    """04/12: 12 cifras que cambian cuando cambia la clave ('' sin clave). Para que el panel sepa si el enlace de
+    invitación que recuerda sigue valiendo. Sale del hash con su sal (sha256 encima): no deja adivinar la clave."""
+    import main
+    auth = main.load_mission_auth()
+    if not (auth.get("password_hash") and auth.get("salt")):
+        return ""
+    return hashlib.sha256(f"{auth['salt']}:{auth['password_hash']}".encode()).hexdigest()[:12]
+
+
 def set_mission_password(password):
     """Cambia la clave de misión. Cadena vacía = quita la puerta."""
     import main

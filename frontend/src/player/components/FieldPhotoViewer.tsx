@@ -19,14 +19,14 @@ export function FieldPhotoViewer({
   onClose,
   onDelete,
 }: FieldPhotoViewerProps) {
-  // Visor a pantalla completa: el mapa de detrás no necesita latir.
-  useCubreElMapa(open && proofsProp.length > 0)
   const T = useTextosDePantallas().ui.campo
 
   // Entra y sale con el mismo movimiento que el resto. Al cerrar el padre
   // vacia la lista en el mismo instante: se congela mientras se va.
   const proofs = useValorCongelado(proofsProp, open)
   const presencia = usePresencia(open && proofsProp.length > 0)
+  // Visor a pantalla completa: el mapa de detrás no necesita latir (ni mientras se va: ver SwipeableSheet).
+  useCubreElMapa((open && proofsProp.length > 0) || presencia.montada)
 
   const [index, setIndex] = useState(0)
   // 15/11: la foto que se está viendo (por id). Antes, al llegar otra foto el visor volvía a la primera.

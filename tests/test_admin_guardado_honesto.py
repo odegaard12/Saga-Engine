@@ -602,8 +602,8 @@ def test_a16_los_borradores_no_se_reconstruyen_con_cada_cambio_de_la_vista():
     assert "[overviewReady, overview, profiles, config]" not in app
     assert "setOverview(refreshed)" not in app, "la vista entera del servidor pisaba los nodos sin guardar"
     # 14/11: tras una acción de jugador ya no se relee la vista entera (llega el resultado por la cola de operaciones):
-    # una relectura menos que mezclar con `mergeServerPeople`.
-    assert app.count("mergeServerPeople(") >= 3
+    # una relectura menos que mezclar con `mergeServerPeople`. 03/12: quitar la clave tampoco relee (otra menos).
+    assert app.count("mergeServerPeople(") >= 2
 
 
 def test_a16_ids_repetidos_huerfanos_y_cambios_de_id(js):

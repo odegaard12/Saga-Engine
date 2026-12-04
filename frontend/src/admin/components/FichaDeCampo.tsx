@@ -133,6 +133,15 @@ export default function FichaDeCampo(props: Props) {
     onAccion(c.accion === 'remove_item' ? `remove_item:${c.itemId}` : c.accion, extra)
   }
 
+  // 04/12: un avance que llega de la cola DESPUÉS de que el panel lo haya movido se descarta (el servidor ya va por
+  // delante). Adelantar o terminar a quien está sin señal puede tirar los nodos que jugó sin cobertura.
+  const avisoSinSenal =
+    !terminado && vivo?.presence && vivo.presence !== 'live'
+      ? [
+          'Ahora mismo está sin señal: si ha seguido jugando sin cobertura, sus nodos subirán al volver la red. Si lo mueves antes, esos tiempos no cuentan (y, al terminarla, irá detrás de quien acabó jugando).',
+        ]
+      : []
+
   function hojaDe(c: Confirmacion) {
     switch (c.accion) {
       case 'level_next':
@@ -140,7 +149,7 @@ export default function FichaDeCampo(props: Props) {
           titulo: 'Un nodo adelante',
           intro: `${nombre} pasa del nodo ${nivel + 1} al ${nivel + 2}${siguiente?.title ? ` · ${siguiente.title}` : ''}. Lo verá en su móvil al reconectar.`,
           entrega: entregaDeNodo(stage),
-          avisos: [] as string[],
+          avisos: avisoSinSenal,
           conTiempo: true,
           // 24/11: en un nodo con juego se apunta el tiempo que tardó (como si lo hubiera superado), no una penalización.
           tiempoDeNodo: stage?.lleva_tiempo
@@ -164,7 +173,7 @@ export default function FichaDeCampo(props: Props) {
             total - nivel > 1 ? ` (le quedaban ${total - nivel} nodos)` : total - nivel === 1 ? ' (le quedaba 1 nodo)' : ''
           }.`,
           entrega: stages.slice(nivel).flatMap((s) => entregaDeNodo(s)),
-          avisos: [] as string[],
+          avisos: avisoSinSenal,
           conTiempo: true,
           texto: 'Terminar partida',
         }

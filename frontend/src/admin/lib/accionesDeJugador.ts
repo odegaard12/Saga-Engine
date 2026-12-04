@@ -23,7 +23,11 @@ import { describeAdminError, isAdminHttpError, isSessionExpired } from './adminE
 
 // 24/11: `revision` = «Revisado»/«Penalizar» de un aviso del antitrampa (panel de campo). Idempotente en el servidor.
 // 30/11: `visto` = «Lo he visto en su móvil» del panel «¿Listo para salir?» (con la hora del organizador).
-export type TipoOperacion = 'perfil' | 'tiempo' | 'conceder' | 'retirar' | 'estrellas' | 'revision' | 'visto'
+// 03/12: `mision` = las acciones críticas de la misión (quitar la clave, dar la salida): una petición de ~100 B, sin
+// releer la vista general. Van con `profileId` = PERFIL_MISION (en orden entre ellas).
+export type TipoOperacion = 'perfil' | 'tiempo' | 'conceder' | 'retirar' | 'estrellas' | 'revision' | 'visto' | 'mision'
+
+export const PERFIL_MISION = '*mision*'
 
 export type Operacion = {
   opId: string
@@ -74,6 +78,7 @@ const URL_DE: Record<TipoOperacion, string> = {
   estrellas: '/api/admin/estrellas',
   revision: '/api/admin/anti-cheat-flags/revisar',
   visto: '/api/admin/listos/visto',
+  mision: '/api/admin/accion-de-mision',
 }
 
 /** Lo que se puede cambiar desde fuera (los tests lo sustituyen: reloj y esperas falsos). */
@@ -520,6 +525,9 @@ function escribirConfirmadas(lista: Confirmada[]) {
 }
 
 function recordarConfirmada(op: Operacion) {
+  // Las de misión no se reenvían tras un cambio de servidor: un «quitar la clave» reenviado quitaría la clave NUEVA que el
+  // organizador hubiera puesto entretanto (la otra copia no conoce el `op_id`). Si faltase, el panel lo enseña y se repite.
+  if (op.tipo === 'mision') return
   const lista = leerConfirmadas().filter((c) => c.op.opId !== op.opId)
   const { enCola: _c, motivoDeEspera: _m, retenerHastaMs: _r, ...limpia } = op
   void _c

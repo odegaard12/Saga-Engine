@@ -6,6 +6,13 @@ import {
   leerMuestraDeReloj,
   registrarHoraDelServidor,
 } from '../offline/relojDelServidor'
+import {
+  comprobarCodigoDeSalida,
+  limpiarCodigo,
+  marcarSalidaLocal,
+  salidaLocalDada,
+  type ClaveDeSalida,
+} from '../offline/salidaLocal'
 
 interface MissionLockScreenProps {
   /** `mission_launch_at` tal y como viene de /api/config -vacío = sin bloqueo. */
@@ -32,6 +39,11 @@ interface MissionLockScreenProps {
    * en este móvil. Con él la cortina dice «Listo para el día» en vez de pedir que se prepare.
    */
   listo?: boolean
+  /**
+   * 04/12: sal y huella del código de salida (de /api/config). Con ella la cortina ofrece «¿Os han dado el código de
+   * salida?»: el organizador lo dice en voz alta y la misión se abre en este móvil sin red (ver offline/salidaLocal.ts).
+   */
+  salidaClave?: ClaveDeSalida | null
 }
 
 /** El acceso (clave de misión y sesión) caduca a los 30 días SIN USARLO (main.py, MISSION_COOKIE_TTL_SECONDS). */
@@ -59,6 +71,10 @@ const TEXTOS = {
     listoExplicacion: 'Ese día ábrela aunque no haya cobertura: el mapa, los retos y tu personaje ya están guardados.',
     abrirAntes: 'Ábrela al menos una vez al mes hasta el día: el acceso caduca a los 30 días sin usarla.',
     repasar: 'Volver a comprobar',
+    codigoPregunta: '¿El organizador ha dado la salida? Escribe el código que dice en voz alta:',
+    codigoBoton: 'Empezar',
+    codigoMal: 'Ese no es el código de salida. Pídeselo otra vez al organizador.',
+    codigoComprobando: 'Comprobando…',
     lugar: 'es-ES',
   },
   gl: {
@@ -73,6 +89,10 @@ const TEXTOS = {
     listoExplicacion: 'Ese día ábrea aínda que non haxa cobertura: o mapa, os retos e o teu personaxe xa están gardados.',
     abrirAntes: 'Ábrea polo menos unha vez ao mes ata o día: o acceso caduca aos 30 días sen usala.',
     repasar: 'Volver comprobar',
+    codigoPregunta: 'O organizador deu a saída? Escribe o código que di en voz alta:',
+    codigoBoton: 'Comezar',
+    codigoMal: 'Ese non é o código de saída. Pídello outra vez ao organizador.',
+    codigoComprobando: 'Comprobando…',
     lugar: 'gl-ES',
   },
 }
@@ -125,6 +145,7 @@ export function MissionLockScreen({
   onUnlocked,
   onOpenDownload,
   listo,
+  salidaClave,
 }: MissionLockScreenProps) {
   const { locale } = useI18n()
   const tx = locale === 'gl' ? TEXTOS.gl : TEXTOS.es
@@ -151,7 +172,24 @@ export function MissionLockScreen({
   const hora = horaDelServidorAhora(leerMuestraDeReloj(), ahora)
   const faltan = launchAtMs !== null ? launchAtMs - hora.ms : -1
 
-  const desbloqueada = launchAtMs === null || faltan <= 0
+  // 04/12: o el organizador dio la salida con el código (apuntado en este móvil: sobrevive a cerrar la app).
+  const [conCodigo, setConCodigo] = useState(() => salidaLocalDada(salidaClave))
+  const [codigo, setCodigo] = useState('')
+  const [codigoEstado, setCodigoEstado] = useState<'' | 'comprobando' | 'mal'>('')
+  const desbloqueada = launchAtMs === null || faltan <= 0 || conCodigo
+
+  async function probarCodigo() {
+    if (!salidaClave) return
+    setCodigoEstado('comprobando')
+    const vale = await comprobarCodigoDeSalida(codigo, salidaClave).catch(() => false)
+    if (vale) {
+      marcarSalidaLocal(salidaClave)
+      setConCodigo(true)
+      setCodigoEstado('')
+    } else {
+      setCodigoEstado('mal')
+    }
+  }
 
   useEffect(() => {
     if (desbloqueada) onUnlocked()
@@ -192,6 +230,59 @@ export function MissionLockScreen({
         <button type="button" className="saga-toque" style={boton} onClick={onOpenDownload}>
           {listo ? tx.repasar : tx.prepararse}
         </button>
+        {salidaClave ? (
+          <form
+            style={{ display: 'grid', gap: 6, width: '100%', marginTop: 10 }}
+            onSubmit={(evento) => {
+              evento.preventDefault()
+              void probarCodigo()
+            }}
+          >
+            <label style={explicacion} htmlFor="saga-codigo-salida">
+              {tx.codigoPregunta}
+            </label>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input
+                id="saga-codigo-salida"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={9}
+                value={codigo}
+                onChange={(evento) => {
+                  setCodigo(evento.target.value)
+                  setCodigoEstado('')
+                }}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  minHeight: 44,
+                  padding: '0 12px',
+                  borderRadius: 12,
+                  border: '1px solid var(--theme-hairline)',
+                  background: 'transparent',
+                  color: 'inherit',
+                  font: 'inherit',
+                  fontSize: 20,
+                  letterSpacing: '.15em',
+                  textAlign: 'center',
+                }}
+              />
+              <button
+                type="submit"
+                className="saga-toque"
+                style={boton}
+                disabled={limpiarCodigo(codigo).length < 4 || codigoEstado === 'comprobando'}
+              >
+                {codigoEstado === 'comprobando' ? tx.codigoComprobando : tx.codigoBoton}
+              </button>
+            </div>
+            {codigoEstado === 'mal' ? (
+              <small role="alert" style={{ color: 'var(--s-error)' }}>
+                {tx.codigoMal}
+              </small>
+            ) : null}
+          </form>
+        ) : null}
       </section>
     </div>
   )

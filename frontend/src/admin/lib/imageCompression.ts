@@ -15,6 +15,13 @@
 /** Tope de caracteres del data URL. Por debajo del límite del servidor (600 000). */
 export const MAX_IMAGE_LENGTH = 520_000
 
+/**
+ * 4/12 (auditoría de juegos): peso al que se apunta. La foto viaja dentro de la misión que se baja CADA jugador (8-15 móviles,
+ * con poca cobertura): se queda con el primer intento que no pase de ~120 KB y sólo si ninguno llega, con el primero que
+ * quepa en el tope. Antes una foto con mucho detalle salía a 640 px rozando el tope (~390 KB por jugador).
+ */
+export const OBJETIVO_IMAGE_LENGTH = 160_000
+
 const TIPOS_ADMITIDOS = ['image/jpeg', 'image/png', 'image/webp']
 
 function fileDataUrl(file: File): Promise<string> {
@@ -89,16 +96,17 @@ export async function compressImage(file: File): Promise<string> {
     [448, 'image/jpeg', 0.66],
   ]
 
+  let cabe: string | null = null
   for (const [side, mime, quality] of attempts) {
     const output = squareImage(image, side, mime, quality)
 
     const mimeSupported = mime !== 'image/webp' || output.startsWith('data:image/webp')
 
-    if (mimeSupported && output.length <= MAX_IMAGE_LENGTH) {
-      return output
-    }
+    if (mimeSupported && output.length <= OBJETIVO_IMAGE_LENGTH) return output
+    if (mimeSupported && output.length <= MAX_IMAGE_LENGTH) cabe ??= output
   }
 
+  if (cabe) return cabe
   throw new Error(ERROR_FOTO_GRANDE)
 }
 

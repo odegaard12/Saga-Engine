@@ -1555,6 +1555,96 @@
         "locked": "Teclea las tres llaves para abrir el cofre."
       },
       "display_note": "Juego de grupo. Familia técnica circuit_matrix (como los juegos de lógica); su pantalla es propia (families/cerradura)."
+    },
+    {
+      "id": "semaforo_brazos",
+      "title": "Semáforo de brazos",
+      "icon": "🙌",
+      "family": "circuit_matrix",
+      "display_family": "desafio",
+      "category": "team",
+      "difficulty": "Fácil",
+      "duration": "3-5 min",
+      "runtime_status": "runtime_ready",
+      "offline_status": "offline_ready",
+      "completion_method": "team",
+      "node_kind": "minijuego",
+      "custom_editor": false,
+      "hide_guided_keys": false,
+      "extra_guided_keys": [
+        "premio_estrellas"
+      ],
+      "config_keys": [
+        "completion_method",
+        "game_id",
+        "objective",
+        "premio_estrellas"
+      ],
+      "offline_note": "Funciona sin red: el mensaje de cada ronda sale de la clave de quien señala, que ya está en su móvil. El servidor lo rehace al volver la cobertura.",
+      "summary": "Juego de grupo: un mensaje de gestos viaja con los brazos, de lejos, hasta el último de la fila.",
+      "player_goal": "Poneos en fila a 20-30 m, a la vista y sin hablar: el primero señala, los del medio repiten lo que ven, el último comprueba.",
+      "editor_hint": "Pensado para 2-4 jugadores del mismo equipo (con 5 o más se hacen dos filas). Hace falta sitio abierto y a la vista. El premio son estrellas por mensajes que llegan enteros; nunca toca el tiempo.",
+      "default_config": {
+        "objective": "grupo",
+        "game_id": "semaforo_brazos",
+        "completion_method": "team",
+        "premio_estrellas": 2
+      },
+      "content": "Un mensaje de gestos pasa de brazos en brazos hasta el último de la fila, sin una palabra.",
+      "messages": {
+        "hint": "Sólo ve el mensaje quien señala. Los demás, sólo gestos: mirad bien.",
+        "gps_unavailable": "El juego funciona sin GPS cuando el nodo está abierto.",
+        "locked": "Jugad las tres rondas para continuar."
+      },
+      "display_note": "Juego de grupo. Familia técnica circuit_matrix; su pantalla es propia (families/grupo)."
+    },
+    {
+      "id": "dudo_contrabando",
+      "title": "Contrabando: ¡dudo!",
+      "icon": "🎲",
+      "family": "circuit_matrix",
+      "display_family": "desafio",
+      "category": "team",
+      "difficulty": "Media",
+      "duration": "3-5 min",
+      "runtime_status": "runtime_ready",
+      "offline_status": "offline_ready",
+      "completion_method": "team",
+      "node_kind": "minijuego",
+      "custom_editor": false,
+      "hide_guided_keys": false,
+      "extra_guided_keys": [
+        "premio_estrellas",
+        "premio_ganador",
+        "rondas_max"
+      ],
+      "config_keys": [
+        "completion_method",
+        "game_id",
+        "objective",
+        "premio_estrellas",
+        "premio_ganador",
+        "rondas_max"
+      ],
+      "offline_note": "Funciona sin red: los dados de cada uno salen de su clave, que ya está en su móvil. El servidor tiene todas las claves y rehace cada duda al volver la cobertura.",
+      "summary": "Juego de grupo: dados mentirosos. Cada móvil esconde los dados de su dueño y se apuesta en voz alta.",
+      "player_goal": "Apostar cuántos dados de un valor hay entre todos los móviles de la mesa, o dudar de quien apostó. Quien pierde la duda pierde un dado.",
+      "editor_hint": "Pensado para 2-5 jugadores del mismo equipo (con 6 o más se hacen varias mesas). Con 3 o menos, 3 dados cada uno; con más, 2. Premio por jugar y extra por ganar; nunca toca el tiempo.",
+      "default_config": {
+        "objective": "grupo",
+        "game_id": "dudo_contrabando",
+        "completion_method": "team",
+        "premio_estrellas": 2,
+        "premio_ganador": 1,
+        "rondas_max": 10
+      },
+      "content": "Cada uno esconde sus dados en el móvil. Apuesta cuántos hay entre todos, o duda.",
+      "messages": {
+        "hint": "Mantén pulsado para ver tus dados. Mentir al apostar vale; mentir al contar, no.",
+        "gps_unavailable": "El juego funciona sin GPS cuando el nodo está abierto.",
+        "locked": "Terminad la partida para continuar."
+      },
+      "display_note": "Juego de grupo. Familia técnica circuit_matrix; su pantalla es propia (families/grupo)."
     }
   ]
 }

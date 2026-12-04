@@ -1,0 +1,132 @@
+/* 04/12: «Invitar jugadores» (InvitarJugadores.tsx). Mismos tokens en Ajustes y en «¿Listo para salir?» (campo). */
+.invitar {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: var(--r7-radio);
+  background: var(--r7-fondo-2);
+  color: var(--r7-texto);
+}
+
+.invitar > strong {
+  font-size: 15px;
+}
+
+.invitar-suave {
+  margin: 0;
+  color: var(--r7-texto-3);
+  font-size: 13px;
+}
+
+.invitar-aviso,
+.invitar-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.invitar-aviso {
+  color: var(--r7-aviso);
+}
+
+.invitar-error {
+  color: var(--r7-error);
+}
+
+.invitar-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.invitar-campo {
+  display: grid;
+  flex: 1 1 220px;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--r7-texto-2);
+}
+
+.invitar-campo input {
+  min-height: var(--r7-toque);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r7-radio-chico);
+  background: var(--r7-fondo-3);
+  color: var(--r7-texto);
+  font: inherit;
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.08em;
+}
+
+.invitar-boton {
+  min-height: var(--r7-toque);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r7-radio-chico);
+  background: var(--r7-fondo-3);
+  color: var(--r7-texto);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.invitar-boton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.invitar-principal {
+  background: var(--r7-acento);
+  color: var(--r7-fondo);
+}
+
+.invitar-enlace {
+  display: block;
+  padding: 10px 12px;
+  border-radius: var(--r7-radio-chico);
+  background: var(--r7-fondo);
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.invitar-qr {
+  width: min(240px, 100%);
+  aspect-ratio: 1;
+  padding: 10px;
+  border-radius: var(--r7-radio-chico);
+  background: var(--r7-texto);
+}
+
+.invitar-mensaje summary {
+  cursor: pointer;
+  color: var(--r7-texto-2);
+  font-size: 13px;
+}
+
+.invitar-mensaje pre {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  font: inherit;
+  font-size: 13px;
+  color: var(--r7-texto-2);
+}
+
+.invitar-enlace-boton {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--r7-texto-3);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}

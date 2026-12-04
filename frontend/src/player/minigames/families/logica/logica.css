@@ -202,14 +202,26 @@
   }
 }
 .lg-hueco[data-siguiente] {
+  position: relative;
   border-style: solid;
   border-color: var(--theme-primary);
   background: color-mix(in srgb, var(--theme-primary) 12%, transparent);
+}
+/* 4/12: el aro que late es una capa fija que sólo cambia de opacidad (antes se animaba box-shadow en bucle: repintado en
+   cada fotograma mientras se piensa el intento). */
+.lg-hueco[data-siguiente]::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 4px solid color-mix(in srgb, var(--theme-primary) 22%, transparent);
+  opacity: 0;
+  pointer-events: none;
   animation: lg-espera 1.6s ease-in-out infinite;
 }
 @keyframes lg-espera {
   50% {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--theme-primary) 22%, transparent);
+    opacity: 1;
   }
 }
 .lg-paleta {
@@ -581,7 +593,7 @@
   height: 8px;
   border-radius: 50%;
   background: var(--theme-primary);
-  transition: background-color 0.3s ease, box-shadow 0.3s ease;
+  transition: background-color 0.3s ease;
 }
 .lg-puntos i[data-usada] {
   background: transparent;
@@ -718,11 +730,22 @@
   background: var(--mg-warn-fondo);
 }
 .lg-bola[data-eligiendo] .lg-ficha {
+  position: relative;
+}
+/* 4/12: igual que el hueco de Mastermind: aro fijo que late con opacidad, no box-shadow en bucle. */
+.lg-bola[data-eligiendo] .lg-ficha::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 4px solid color-mix(in srgb, var(--mg-warn) 75%, transparent);
+  opacity: 0;
+  pointer-events: none;
   animation: lg-latido 1.2s ease-in-out infinite;
 }
 @keyframes lg-latido {
   50% {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--mg-warn) 75%, transparent);
+    opacity: 1;
   }
 }
 /* Acierto: la bola pesada brilla en verde y suelta confeti. */
@@ -730,20 +753,19 @@
 .lg-ficha-premio {
   color: var(--lg-tinta);
   background: var(--lg-bien);
+  /* 4/12: el brillo final queda fijo; sólo se anima el salto (transform). */
+  box-shadow: 0 0 18px color-mix(in srgb, var(--mg-good) 70%, transparent);
   animation: lg-brillo 1s ease-out both;
 }
 @keyframes lg-brillo {
   0% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--mg-good) 90%, transparent);
   }
   35% {
     transform: scale(1.18);
-    box-shadow: 0 0 0 10px color-mix(in srgb, var(--mg-good) 0%, transparent);
   }
   100% {
     transform: scale(1);
-    box-shadow: 0 0 18px color-mix(in srgb, var(--mg-good) 70%, transparent);
   }
 }
 .lg-premio {
@@ -902,7 +924,6 @@
   transition:
     transform 0.12s ease,
     border-color 0.18s ease,
-    box-shadow 0.18s ease,
     background-color 0.18s ease;
 }
 .lg-sospechoso:active:not(:disabled) {
@@ -916,18 +937,12 @@
   border-color: var(--theme-primary);
   background-color: rgba(var(--theme-info, 56, 189, 248), 0.14);
   box-shadow: 0 0 0 2px var(--theme-primary);
-  animation: lg-ilumina 0.5s ease-out;
+  animation: lg-ilumina 0.3s ease-out;
 }
+/* 4/12: un pulso de escala en vez de la onda de box-shadow (repintaba la tarjeta entera en cada fotograma). */
 @keyframes lg-ilumina {
-  from {
-    box-shadow:
-      0 0 0 2px var(--theme-primary),
-      0 0 0 2px rgba(var(--theme-info, 56, 189, 248), 0.6);
-  }
-  to {
-    box-shadow:
-      0 0 0 2px var(--theme-primary),
-      0 0 0 12px rgba(var(--theme-info, 56, 189, 248), 0);
+  50% {
+    transform: scale(1.02);
   }
 }
 /* Acusado en falso: tiembla en rojo antes de pasar al caso siguiente. */
@@ -1087,7 +1102,8 @@
   .lg-clavija,
   .lg-intento,
   .lg-fila-actual .lg-simbolo,
-  .lg-hueco[data-siguiente],
+  .lg-hueco[data-siguiente]::after,
+  .lg-bola[data-eligiendo] .lg-ficha::after,
   .lg-escena,
   .lg-veredicto,
   .lg-bolas,

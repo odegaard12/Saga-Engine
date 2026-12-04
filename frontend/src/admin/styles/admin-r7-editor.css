@@ -90,10 +90,10 @@
   border-radius: 999px;
   padding: 4px 12px;
   background: var(--r7-fondo-3);
-  border: 1px solid var(--r7-borde);
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
+  border: 0;
 }
 
 .r7-chip.suave {
@@ -188,22 +188,23 @@
   min-width: 44px;
   padding: 8px 18px;
   border-radius: var(--r7-radio-chico);
-  border: 1px solid var(--r7-borde-fuerte) !important;
   background: var(--r7-fondo-3) !important;
   color: var(--r7-texto) !important;
   font-weight: 800;
   font-size: 15px;
   cursor: pointer;
+  border: 0;
 }
 
 .saga-node-editor-host .r7-boton:hover:not(:disabled) {
-  border-color: var(--r7-acento) !important;
+  border: 0;
+  background: var(--r7-fondo-3) !important;
 }
 
 .saga-node-editor-host .r7-boton.primario {
   background: var(--r7-acento) !important;
-  border-color: var(--r7-acento) !important;
   color: var(--a-acento-texto, #04121f) !important;
+  border: 0;
 }
 
 .saga-node-editor-host .r7-boton.suave {
@@ -280,7 +281,6 @@
   gap: 10px;
   min-height: var(--r7-toque);
   padding: 8px 12px;
-  border: 1px solid transparent !important;
   border-radius: var(--r7-radio-chico);
   background: transparent !important;
   color: var(--r7-texto-2) !important;
@@ -288,6 +288,7 @@
   font-size: 14px;
   text-align: left;
   cursor: pointer;
+  border: 0;
 }
 
 .saga-node-editor-host .r7-indice button:hover {

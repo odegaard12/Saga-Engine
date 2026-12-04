@@ -69,7 +69,8 @@ def test_laberinto_fijo_por_jugador_salvo_semilla_del_organizador():
 
 
 def test_laberinto_aleatorio_no_se_toca():
-    assert project_seeds_for_player({"game_id": "tilt_maze", "pattern_mode": "random_each_game"}, 1, "A") == {}
+    # 4/12: «uno nuevo cada partida» lleva la semilla del jugador (el móvil le añade el nº de partida).
+    assert set(project_seeds_for_player({"game_id": "tilt_maze", "pattern_mode": "random_each_game"}, 1, "A")) == {"maze_seed"}
 
 
 def test_audio_trae_umbral_y_sostenido_por_defecto_y_recortados():

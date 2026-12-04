@@ -74,7 +74,8 @@ def test_trampa_marca_la_buena_al_fallar_y_el_aviso_solo_en_la_ronda_fallada():
 
 def test_medallas_grandes_con_brillo_y_entrada():
     m = leer(COMP / "MissionCompleteScreen.tsx")
-    assert "idx < 3 ? 'saga-rank-pos saga-rank-pos--medalla' : 'saga-rank-pos'" in m
+    # 04/12: la medalla, sólo para quien ha terminado (medallaDe); sin medalla, el número.
+    assert "medal.startsWith('#') ? 'saga-rank-pos' : 'saga-rank-pos saga-rank-pos--medalla'" in m
     assert "font-size: 26px;" in m and "drop-shadow(0 0 6px rgba(251, 191, 36, 0.75))" in m
     assert "@keyframes sagaMedallaEntra" in m and ".saga-rank-pos--medalla { animation: none; }" in m
 

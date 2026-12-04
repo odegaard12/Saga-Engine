@@ -695,6 +695,10 @@ def _sync_con_candado(main, data: dict, user: str, profile: dict):
     }
 
 
+#: Jugadores ya anotados por mandar posición a mano sin la sesión del panel (ver `_procesar_latido`).
+_MANUAL_SIN_PANEL: set = set()
+
+
 @router.post("/api/heartbeat")
 async def heartbeat(request: Request):
     import main
@@ -817,6 +821,20 @@ def _procesar_latido(request: Request, data: dict):
     current["source"] = main.normalize_heartbeat_source(
         data.get("source") or current.get("source") or "player"
     )
+    # 4/12 (antitrampas): la posición a mano (modo prueba) sólo la da el móvil con la sesión del panel en el mismo
+    # navegador (`gps_de_prueba` de /api/game) o un jugador simulado. Antes bastaba `source: "manual"` en un latido para
+    # quedar en modo prueba: proximidad sin bloquear, «OK» sin entrada y sin la penalización de nodo sin GPS.
+    if (
+        current["source"] == "manual"
+        and not profile_id.upper().startswith("SIM_")
+        and not main.verify_admin_session_token(request.cookies.get(main.ADMIN_SESSION_COOKIE))
+    ):
+        current["source"] = "player"
+        if _as_str(data.get("source")).strip().lower() == "manual" and profile_id not in _MANUAL_SIN_PANEL:
+            _MANUAL_SIN_PANEL.add(profile_id)  # una nota por jugador y arranque, no una por latido
+            main._anti_cheat.record_suspicion(
+                main.ANTI_CHEAT_DB, profile_id, "manual_gps_outside_test_mode", {"origen": "latido"}, severity="suspicion"
+            )
 
     # Public heartbeat must not be able to toggle debug state remotely.
     current["debug_enabled"] = False

@@ -188,7 +188,13 @@ def resolve_known_player_profile(cfg, user):
     if not user_text:
         return None
 
-    for profile in get_player_profiles(cfg):
+    perfiles = get_player_profiles(cfg)
+    # 4/12: primero el id exacto. Si el nombre visible de un jugador es el id de otro («Luis»), quien entraba como
+    # «Luis» se llevaba la sesión del primero (y luego 403 en todo, con la sesión de otro en el bolsillo).
+    for profile in perfiles:
+        if _as_str(profile.get("id")).strip() == user_text:
+            return profile
+    for profile in perfiles:
         if profile_matches_user(profile, user_text):
             return profile
 

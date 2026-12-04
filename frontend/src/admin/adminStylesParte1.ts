@@ -38,7 +38,7 @@ export const estilosAdminParte1 = `
   padding: 7px 10px;
   border-radius: 999px;
   background: rgba(var(--a-acento-rgb, 56, 189, 248), 0.10);
-  border: 1px solid rgba(var(--a-acento-rgb, 56, 189, 248), 0.22);
+  border: 0;
   color: var(--a-acento-fuerte, #7dd3fc);
   font-size: 10px;
   font-weight: 950;
@@ -98,15 +98,15 @@ export const estilosAdminParte1 = `
 }
 
 .pill.ok {
-  border: 1px solid rgba(var(--a-ok-rgb, 34, 197, 94), 0.26);
   background: rgba(var(--a-ok-rgb, 34, 197, 94), 0.14);
   color: var(--a-ok, #bbf7d0);
+  border: 0;
 }
 
 .pill.warn {
-  border: 1px solid rgba(var(--a-aviso-rgb, 251, 191, 36), 0.26);
   background: rgba(var(--a-aviso-rgb, 251, 191, 36), 0.12);
   color: var(--a-aviso, #fde68a);
+  border: 0;
 }
 
 .admin-error {
@@ -210,9 +210,9 @@ export const estilosAdminParte1 = `
   gap: 0;
   padding: 28px 24px 22px;
   border-radius: 24px;
-  border: 1px solid rgba(var(--a-acento-rgb, 56, 189, 248), 0.28);
+  border: 0;
   background: rgba(var(--a-superficie-rgb, 11, 22, 34), 0.94);
-  box-shadow: 0 24px 70px rgba(var(--a-fondo-rgb, 0, 0, 0), 0.5);
+  box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   color: var(--l-texto);
@@ -222,7 +222,7 @@ export const estilosAdminParte1 = `
   margin: 0 auto;
   padding: 7px 12px;
   background: rgba(var(--a-acento-rgb, 56, 189, 248), 0.12);
-  border-color: rgba(var(--a-acento-rgb, 56, 189, 248), 0.3);
+  border: 0;
   color: var(--l-acento);
   font-size: 11px;
 }
@@ -287,8 +287,10 @@ export const estilosAdminParte1 = `
 }
 
 .admin-login-card-minimal .admin-login-form input:focus {
-  border-color: var(--l-acento);
-  box-shadow: 0 0 0 3px rgba(var(--a-acento-rgb, 56, 189, 248), 0.22);
+  background: rgba(var(--a-texto-rgb, 226, 232, 240), 0.1);
+  outline: 2px solid var(--l-texto-3);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
 .admin-login-card-minimal .admin-login-form button {
@@ -298,7 +300,7 @@ export const estilosAdminParte1 = `
   background: var(--l-acento);
   color: var(--l-acento-texto);
   font-size: 17px;
-  box-shadow: 0 10px 28px rgba(var(--a-acento-rgb, 56, 189, 248), 0.32);
+  box-shadow: none;
 }
 
 .admin-login-card-minimal .admin-login-form button:disabled {
@@ -311,9 +313,9 @@ export const estilosAdminParte1 = `
   min-height: 52px;
   min-width: 84px;
   margin-top: 0;
-  border: 1px solid rgba(var(--a-texto-rgb, 226, 232, 240), 0.22);
+  border: 0;
   border-radius: 14px;
-  background: transparent;
+  background: rgba(var(--a-texto-rgb, 226, 232, 240), 0.1);
   color: var(--l-texto);
   font-size: 15px;
   box-shadow: none;
@@ -350,8 +352,8 @@ export const estilosAdminParte1 = `
   justify-content: center;
   padding: 0 16px;
   border-radius: 999px;
-  border: 1px solid rgba(var(--a-texto-rgb, 226, 232, 240), 0.18);
-  background: transparent;
+  border: 0;
+  background: rgba(var(--a-texto-rgb, 226, 232, 240), 0.1);
   color: var(--l-texto-2);
   text-decoration: none;
   font-weight: 700;
@@ -443,14 +445,14 @@ export const estilosAdminParte1 = `
 
 .admin-root:not(.admin-root-login-only) .pill.ok {
   color: #166534;
-  border-color: rgba(22,101,52,0.16);
   background: rgba(187,247,208,0.62);
+  border: 0;
 }
 
 .admin-root:not(.admin-root-login-only) .pill.warn {
   color: #92400e;
-  border-color: rgba(146,64,14,0.16);
   background: rgba(254,243,199,0.70);
+  border: 0;
 }
 
 .admin-root:not(.admin-root-login-only) .admin-drawer-overlay {

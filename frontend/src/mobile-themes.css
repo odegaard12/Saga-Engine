@@ -1069,7 +1069,6 @@ body {
 }
 
 html.theme-dia,
-body[data-tema-admin='dia'],
 body.theme-dia {
   --s-fondo: #f3efe7;
   --s-superficie: #ffffff;
@@ -1194,7 +1193,7 @@ body.theme-dia {
   --r7-error: var(--s-error);
   --r7-texto-3: var(--s-texto-3);
   --r7-radio: var(--s-radio-tarjeta);
-  /* Tanda 3 (6/11): el panel. Lleva `data-tema-admin` en el body (AdminApp) en vez de la clase, que pintaría el
+  /* Tanda 3 (6/11): el panel. Lleva un atributo propio en el body en vez de la clase, que pintaría el
      panel con las reglas del jugador. Los --a-* sólo existen aquí: en Pizarra no están y el panel usa su respaldo,
      el color de siempre. Los --r7-* se resuelven en :root, así que se vuelven a declarar. */
   --s-texto-rgb: 28, 37, 48;
@@ -1231,7 +1230,6 @@ body.theme-dia {
 }
 
 html.theme-solpor,
-body[data-tema-admin='solpor'],
 body.theme-solpor {
   --s-fondo: #0d2530;
   --s-superficie: #143746;
@@ -1354,7 +1352,7 @@ body.theme-solpor {
   --r7-error: var(--s-error);
   --r7-texto-3: var(--s-texto-3);
   --r7-radio: var(--s-radio-tarjeta);
-  /* Tanda 3 (6/11): el panel. Lleva `data-tema-admin` en el body (AdminApp) en vez de la clase, que pintaría el
+  /* Tanda 3 (6/11): el panel. Lleva un atributo propio en el body en vez de la clase, que pintaría el
      panel con las reglas del jugador. Los --a-* sólo existen aquí: en Pizarra no están y el panel usa su respaldo,
      el color de siempre. Los --r7-* se resuelven en :root, así que se vuelven a declarar. */
   --s-texto-rgb: 255, 244, 232;

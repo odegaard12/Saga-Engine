@@ -4,6 +4,18 @@
    Variables de la pizarra: mobile-themes.css (--saga-pizarra*). Se activa con data-hoja en .mg-capa (InteractionSheet). */
 
 /* ------------------------------------------------------------------ comunes a A, B y C */
+/* 4/12 (auditoría de juegos): tocar rápido dos veces (Mastermind, Balanza, Chispas) seleccionaba texto del juego y en iOS sacaba
+   la lupa o el menú de copiar encima del tablero. Dentro del juego no se selecciona nada, salvo donde se escribe. */
+.mg-capa[data-hoja] .mg-juego {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.mg-capa[data-hoja] .mg-juego input,
+.mg-capa[data-hoja] .mg-juego textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
 .mg-capa[data-hoja] .mg-juego .mosaic-shell,
 .mg-capa[data-hoja] .mg-juego .circuit-shell,
 .mg-capa[data-hoja] .mg-juego .motion-shell,

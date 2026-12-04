@@ -136,7 +136,9 @@ const STYLES = `
   display: grid;
   gap: 4px;
   width: 100%;
-  max-width: min(100%, calc(100dvh - 300px));
+  /* 4/12: con el móvil girado (390 px de alto) quedaban 90 px y las piezas salían como píldoras de 25 px: nunca menos de 240
+     (la hoja se desliza). */
+  max-width: min(100%, max(240px, calc(100dvh - 300px)));
   margin: 0 auto;
   padding: 3px;
   border-radius: var(--theme-radius-card, 17px);
@@ -164,9 +166,8 @@ const STYLES = `
 
 /* 22/11: la pieza girada gira de verdad (antes saltaba 90° en seco) y el aro de la elegida entra fundido. */
 .mosaic-tile {
-  transition:
-    transform var(--saga-dur-media, .24s) var(--saga-curva-entra, cubic-bezier(.2,.8,.3,1)),
-    box-shadow var(--saga-dur-rapida, .14s) ease;
+  /* 4/12: el aro de la elegida aparece sin transición de box-shadow (repintado por fotograma); el giro sí se anima. */
+  transition: transform var(--saga-dur-media, .24s) var(--saga-curva-entra, cubic-bezier(.2,.8,.3,1));
 }
 
 /* 22/11: cada pantalla (memorizar, tablero, completado, pregunta, resultado) entra fundida; antes se cambiaban en seco. */
@@ -238,7 +239,9 @@ const STYLES = `
       rgb(var(--theme-done)),
       rgb(var(--theme-done-soft))
     );
-  transition: width .28s ease;
+  /* 4/12: la barra crece con scaleX (compositor), no con width (maquetación en cada fotograma). */
+  transform-origin: left center;
+  transition: transform .28s ease;
 }
 
 .mosaic-actions {
@@ -296,8 +299,8 @@ const STYLES = `
   padding: 10px 12px;
   border: 1px solid rgba(var(--a-texto-rgb, 255, 255, 255), .12);
   border-radius: var(--theme-radius-card, 12px);
-  background: color-mix(in srgb, var(--mg-deep) 82%, transparent);
-  backdrop-filter: blur(9px);
+  /* 4/12: sin desenfoque de fondo (se rehacía con cada cambio debajo); el fondo casi opaco ya se lee. */
+  background: color-mix(in srgb, var(--mg-deep) 88%, transparent);
   color: var(--mg-text);
   font-size: 12px;
   font-weight: 850;
@@ -385,7 +388,6 @@ const STYLES = `
   font-weight: 950;
   letter-spacing: .03em;
   text-transform: uppercase;
-  backdrop-filter: blur(8px);
 }
 
 .mosaic-completed-badge i {
@@ -616,7 +618,7 @@ const STYLES = `
 
 @media (prefers-reduced-motion: reduce) {
   .mosaic-demo-pieza { animation: none; transform: rotate(90deg); }
-  .mosaic-tile { transition: box-shadow var(--saga-dur-rapida, .14s) ease; }
+  .mosaic-tile { transition: none; }
   @keyframes mosaic-entra { from { opacity: 0; } }
   .mosaic-progress-track i,
   .mosaic-preview-progress i {
@@ -1404,7 +1406,7 @@ export function PlaceMosaicRuntimeScreen({
             <div className="mosaic-progress-track">
               <i
                 style={{
-                  width: `${completionPercent}%`,
+                  transform: `scaleX(${completionPercent / 100})`,
                 }}
               />
             </div>

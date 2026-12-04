@@ -3,7 +3,7 @@
 
 Sin la clave, /map-tiles, /dem-tiles y el lote por GET contestaban imagen de verdad dentro de la zona de la misión y un
 PNG vacío fuera: pidiendo teselas se sacaba la caja de la ruta. Ahora, con clave puesta, quien no la trae recibe lo
-MISMO en todas partes (la tesela vacía en las rutas de imagen, 401 en el lote) y el panel precalienta con su sesión,
+MISMO en todas partes (04/12: un 401 no guardable, antes una tesela vacía con 200; y 401 en el lote) y el panel precalienta con su sesión,
 con el filtro de zona de un móvil. Además: sin `Access-Control-Allow-Origin: *` y con un tope por IP.
 """
 import os
@@ -90,28 +90,27 @@ def _con_la_clave(cliente):
 # M1: sin la clave, lo mismo dentro que fuera de la zona
 # ---------------------------------------------------------------------------
 
-def test_sin_la_clave_la_foto_es_la_misma_tesela_vacia_dentro_y_fuera_de_la_zona(sitio):
+def test_sin_la_clave_la_foto_es_el_mismo_401_dentro_y_fuera_de_la_zona(sitio):
     dentro, fuera = sitio.get(_foto(DENTRO)), sitio.get(_foto(FUERA))
 
-    assert dentro.status_code == 200
+    assert dentro.status_code == 401, "04/12: un 401 que Cloudflare no puede guardar (antes, una tesela vacía con 200)"
     assert _lo_que_se_ve(dentro) == _lo_que_se_ve(fuera), "la respuesta no puede decir dónde está la ruta"
-    assert dentro.content == public._tesela_en_blanco(relieve=False)
-    assert dentro.headers["cache-control"] == "no-store", "si se guardase, seguiría vacía después de teclear la clave"
-    assert dentro.headers["x-saga-tesela"] == "fuera-de-zona", "ni el móvil ni el service worker la guardan"
+    assert dentro.headers["cache-control"] == "no-store" and dentro.headers["cdn-cache-control"] == "no-store"
+    assert dentro.headers["x-saga-tesela"] == "sin-clave", "ni el móvil ni el service worker la guardan"
     assert "set-cookie" not in dentro.headers
     assert _ClienteFalso.llamadas == [], "sin la clave no se toca el origen ni la caché de disco"
 
 
 def test_sin_la_clave_el_relieve_y_la_ruta_esri_tampoco_distinguen_la_zona(sitio):
     assert _lo_que_se_ve(sitio.get(_relieve(DENTRO_DEM))) == _lo_que_se_ve(sitio.get(_relieve(FUERA_DEM)))
-    assert sitio.get(_relieve(DENTRO_DEM)).content == public._tesela_en_blanco(relieve=True)
-    assert sitio.get(_relieve(DENTRO_DEM) + "?f=webp").content == public._tesela_en_blanco(relieve=True)
+    assert sitio.get(_relieve(DENTRO_DEM)).status_code == 401
+    assert sitio.get(_relieve(DENTRO_DEM) + "?f=webp").status_code == 401
     dentro = sitio.get("/map-tiles/esri/16/%d/%d.png" % DENTRO)
     fuera = sitio.get("/map-tiles/esri/16/%d/%d.png" % FUERA)
     assert _lo_que_se_ve(dentro) == _lo_que_se_ve(fuera)
     # Tampoco por el zoom: un zoom que con clave sería un 400/404 sale igual que cualquier otra.
-    assert sitio.get("/map-tiles/25/1/1.png").content == public._tesela_en_blanco(relieve=False)
-    assert sitio.get("/dem-tiles/17/1/1.png").status_code == 200
+    assert sitio.get("/map-tiles/25/1/1.png").status_code == 401
+    assert sitio.get("/dem-tiles/17/1/1.png").status_code == 401
     assert _ClienteFalso.llamadas == []
 
 
@@ -125,7 +124,7 @@ def test_sin_la_clave_el_lote_es_un_401_pida_lo_que_pida(sitio):
 
 def test_una_cookie_de_mision_inventada_no_abre_las_teselas(sitio):
     sitio.cookies.set(main.MISSION_COOKIE, "1700000000.deadbeef")
-    assert sitio.get(_foto(DENTRO)).content == public._tesela_en_blanco(relieve=False)
+    assert sitio.get(_foto(DENTRO)).status_code == 401
     assert sitio.get("/api/teselas/lote/p1abc", params={"t": _foto(DENTRO)}).status_code == 401
 
 

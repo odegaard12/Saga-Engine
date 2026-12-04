@@ -197,7 +197,7 @@ const STYLES = `
   cursor: pointer;
   line-height: 1.3;
   box-shadow: var(--saga-sombra-1);
-  transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease;
+  transition: background-color .18s ease, border-color .18s ease;
 }
 .wtp-letra {
   display: grid;
@@ -235,9 +235,9 @@ const STYLES = `
   border-color: color-mix(in srgb, var(--mg-good) 60%, transparent);
   animation: wtp-buena .42s cubic-bezier(.2,.8,.3,1);
 }
+/* 4/12: un salto de escala en vez de la onda de box-shadow. */
 @keyframes wtp-buena {
-  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--mg-good) 55%, transparent); }
-  to { box-shadow: 0 0 0 10px color-mix(in srgb, var(--mg-good) 0%, transparent); }
+  40% { transform: scale(1.03); }
 }
 @media (prefers-reduced-motion: reduce) {
   .wtp-option.wtp-option-correct { animation: none; }

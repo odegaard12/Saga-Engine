@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { useI18n } from '../../i18n/useI18n'
+import { tiempoDeEquipo } from '../../shared/fechas'
 
 /**
  * 30/11: la pestaña «Equipos» de la clasificación (boceto v3 02). La calcula el servidor a partir de la individual
@@ -98,16 +99,6 @@ function hora(ms: number): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-/** «18:42», «1:05:12». */
-export function tiempoDeEquipo(ms: number): string {
-  const total = Math.round(ms / 1000)
-  const h = Math.floor(total / 3600)
-  const m = Math.floor((total % 3600) / 60)
-  const s = total % 60
-  return h > 0
-    ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-    : `${m}:${String(s).padStart(2, '0')}`
-}
 
 function leerCopia(user: string): ClasificacionDeEquipos | null {
   try {

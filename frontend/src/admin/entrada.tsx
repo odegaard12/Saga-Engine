@@ -15,7 +15,7 @@ import { BuildInfoBadge } from '../shared/BuildInfoBadge'
 import { ErrorBoundary } from '../shared/ErrorBoundary'
 import { instalarReporteDeErrores } from '../shared/reportarErrores'
 import '../styles/mobile-shell.css'
-import '../mobile-themes.css'
+import './styles/admin-base.css'
 import '../saga-lenguaje.css'
 import '../player/components/map-surface.css'
 

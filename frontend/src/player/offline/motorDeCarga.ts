@@ -47,6 +47,10 @@ export interface ProgresoDeParte {
   sinEspacio?: boolean
   /** Mapa: lo imprescindible (corredor y nodos) ya está guardado; se puede entrar sin esperar al resto. */
   esencialListo?: boolean
+  /** 04/12: bytes por segundo de ahora (por lo recibido, también dentro de un lote). */
+  velocidadBps?: number
+  /** 04/12: la descarga va tan lenta que merece un aviso («puedes dejarla puesta con wifi»). */
+  lenta?: boolean
 }
 
 export type EstadoDeCarga = Record<ParteId, ProgresoDeParte>
@@ -116,6 +120,10 @@ export interface AvanceDeParte {
   detalle: string
   bytes?: number
   esencialListo?: boolean
+  velocidadBps?: number
+  /** Si la parte sabe cuánto queda a su velocidad real, lo dice (`null` = aún no sabe); si no, se estima por lo hecho. */
+  restanteMs?: number | null
+  lenta?: boolean
 }
 
 export interface ParteDeCarga {
@@ -239,13 +247,18 @@ export async function descargarPartes(
           bytes: avance.bytes ?? estado[id].bytes,
           // Una vez listo lo esencial, se queda listo aunque el aviso siguiente no lo repita.
           esencialListo: Boolean(avance.esencialListo || estado[id].esencialListo),
-          restanteMs: tiempoRestanteMs({
-            inicioMs: inicio.ms,
-            hechoAlEmpezar: inicio.hecho,
-            ahoraMs: ahora,
-            hecho,
-            total,
-          }),
+          restanteMs:
+            avance.restanteMs !== undefined
+              ? avance.restanteMs
+              : tiempoRestanteMs({
+                  inicioMs: inicio.ms,
+                  hechoAlEmpezar: inicio.hecho,
+                  ahoraMs: ahora,
+                  hecho,
+                  total,
+                }),
+          velocidadBps: avance.velocidadBps,
+          lenta: avance.lenta === true,
         }
         avisar()
       })
@@ -260,6 +273,8 @@ export async function descargarPartes(
             error: undefined,
             sinEspacio: undefined,
             restanteMs: null,
+            velocidadBps: undefined,
+            lenta: false,
           }
         : {
             ...estado[id],

@@ -192,7 +192,10 @@ def get_config(request: Request):
     """
     import main
     import time
+    from backend.app.runtime import codigo_de_salida as _codigo_de_salida
 
+    # 04/12: con fecha de salida, la huella del código de salida va con la configuración (ver codigo_de_salida.py).
+    _codigo_de_salida.asegurar(main)
     cfg = main.load_config()
     mission_open = main.mission_unlocked(request)
 
@@ -216,6 +219,8 @@ def get_config(request: Request):
         "mission_launch_at": cfg.get("mission_launch_at", ""),
         # 27/11: «Listo para el día X» en la cortina de antes de la salida (apagado por defecto; se enciende en config.json).
         "aviso_listo_para_el_dia": cfg.get("aviso_listo_para_el_dia") is True,
+        # 04/12: sal y huella del código de salida que dicta el organizador (nunca el código): abre la cortina sin red.
+        "salida_clave": _codigo_de_salida.publica(cfg),
         "admin_title": _texto_o_defecto(cfg, "admin_title"),
         "admin_subtitle": _texto_o_defecto(cfg, "admin_subtitle"),
         # 14/11: lo que el organizador escribe en «Pantalla de inicio de sesión» (antes no salía de aquí y no llegaba a nadie).
@@ -439,6 +444,13 @@ async def _en_hilo_de_teselas(funcion, *args):
     return await anyio.to_thread.run_sync(functools.partial(funcion, *args), limiter=_HILOS_DE_TESELAS)
 
 
+async def _leer_varias_de_cache(pares):
+    """`_leer_de_cache` de una lista de (binario, tipo, tipo_defecto), de ocho en ocho: un salto de hilo por grupo, no por tesela."""
+    grupos = [pares[i : i + 8] for i in range(0, len(pares), 8)]
+    leidas = await asyncio.gather(*(_en_hilo_de_teselas(_teselas.leer_varias_de_cache, g) for g in grupos))
+    return [t for grupo in leidas for t in grupo]
+
+
 async def _leer_de_cache(ruta_binario, ruta_tipo, tipo_defecto):
     """La tesela del disco del servidor, leída en un hilo y no en el bucle (auditoría M5)."""
     return await _en_hilo_de_teselas(_teselas.leer_de_cache, ruta_binario, ruta_tipo, tipo_defecto)
@@ -628,7 +640,7 @@ async def _servir_satelite(z: int, x: int, y: int, request: Request, origen: str
 
     _ritmo_de_teselas(main, request)
     if await _sin_clave(request):
-        return _respuesta_en_blanco(relieve=False, sin_clave=True)
+        return _respuesta_sin_clave()
 
     if z < 0 or z > (_teselas.ZOOM_MAXIMO_2X if doble else _teselas.ZOOM_MAXIMO_SATELITE):
         raise HTTPException(status_code=400, detail="Invalid zoom")
@@ -653,10 +665,12 @@ async def _servir_satelite(z: int, x: int, y: int, request: Request, origen: str
         media_type=tipo_respuesta,
         headers={
             "Cache-Control": "public, max-age=86400",
-            # 5.56.2: Cloudflare NO guarda teselas. Guardó las de la PNOA (24 h) y el relieve
-            # del IGN (7 días) y las siguió sirviendo a los móviles cuando el servidor ya daba Esri y
-            # Terrarium: el mapa salía borroso con cualquier versión, incluida la 5.51.1.
-            "CDN-Cache-Control": "no-store",
+            # 5.56.2: Cloudflare NO guardaba teselas. Guardó las de la PNOA (24 h) y el relieve del IGN (7 días) y las
+            # siguió sirviendo a los móviles cuando el servidor ya daba Esri y Terrarium: el mapa salía borroso.
+            # 04/12: ahora sí, pero poco rato (`SAGA_TESELAS_EN_BORDE_S`, 6 h; 0 = como antes) y SÓLO una tesela de verdad:
+            # sin clave ya no hay tesela vacía con un 200 que se pueda guardar por error (ver `_respuesta_sin_clave`).
+            # Tras cambiar el origen de las teselas, el organizador purga la caché de Cloudflare.
+            "CDN-Cache-Control": _cdn_de_teselas(),
         },
     )
 
@@ -741,6 +755,29 @@ def _tesela_en_blanco(relieve: bool) -> bytes:
     return _EN_BLANCO[clave]
 
 
+def _cdn_de_teselas() -> str:
+    """`CDN-Cache-Control` de una tesela de verdad (ver `_servir_satelite`): `SAGA_TESELAS_EN_BORDE_S` s, 0 = no guardar."""
+    try:
+        segundos = int(os.getenv("SAGA_TESELAS_EN_BORDE_S") or 21600)
+    except ValueError:
+        segundos = 21600
+    return "public, max-age=%d" % segundos if segundos > 0 else "no-store"
+
+
+def _respuesta_sin_clave() -> Response:
+    """401 para quien no trae la clave de misión: lo MISMO dentro y fuera de la zona, y nunca guardable.
+
+    23/11 (M1): antes era una tesela vacía con un 200 igual en todas partes. Eso impedía poner una regla de caché de
+    Cloudflare a /map-tiles y /dem-tiles: un 200 vacío guardado por error se serviría a todos los móviles. Con un 401
+    `no-store` (Cloudflare no guarda un 401 y aquí además se lo prohibimos) el mapa en vivo puede salir del borde sin
+    envenenarlo. El móvil y el panel siempre traen su cookie; el service worker no guarda lo que no es un 200.
+    """
+    return Response(
+        status_code=401,
+        headers={"Cache-Control": "no-store", "CDN-Cache-Control": "no-store", "X-Saga-Tesela": "sin-clave"},
+    )
+
+
 def _respuesta_en_blanco(relieve: bool, sin_clave: bool = False) -> Response:
     """La tesela vacía. `sin_clave`: la que recibe quien no trae la clave de misión, igual en todas partes.
 
@@ -798,7 +835,7 @@ async def dem_tile_proxy(z: int, x: int, y: int, request: Request):
 
     _ritmo_de_teselas(main, request)
     if await _sin_clave(request):
-        return _respuesta_en_blanco(relieve=True, sin_clave=True)
+        return _respuesta_sin_clave()
 
     if z < 0 or z > 15:
         raise HTTPException(status_code=404, detail="Zoom fuera del rango de elevación")
@@ -829,7 +866,7 @@ async def _relieve_suelto(z: int, x: int, y: int) -> Response:
         return Response(
             content=propia,
             media_type="image/png",
-            headers={"Cache-Control": "public, max-age=604800", "CDN-Cache-Control": "no-store"},
+            headers={"Cache-Control": "public, max-age=604800", "CDN-Cache-Control": _cdn_de_teselas()},
         )
 
     ruta_binario, ruta_tipo = _dem_cache_paths(z, x, y)
@@ -841,7 +878,7 @@ async def _relieve_suelto(z: int, x: int, y: int) -> Response:
             content=contenido,
             media_type=tipo,
             headers={
-                "Cache-Control": "public, max-age=604800", "CDN-Cache-Control": "no-store",
+                "Cache-Control": "public, max-age=604800", "CDN-Cache-Control": _cdn_de_teselas(),
             },
         )
 
@@ -874,7 +911,7 @@ async def _relieve_suelto(z: int, x: int, y: int) -> Response:
         content=resp.content,
         media_type=tipo_respuesta,
         headers={
-            "Cache-Control": "public, max-age=604800", "CDN-Cache-Control": "no-store",
+            "Cache-Control": "public, max-age=604800", "CDN-Cache-Control": _cdn_de_teselas(),
         },
     )
 
@@ -886,6 +923,22 @@ async def _relieve_suelto(z: int, x: int, y: int) -> Response:
 # ruta vuelve tal cual, con su `?v=`, para que el móvil la guarde con esa clave.
 _RE_TESELA_LOTE = re.compile(r"^/(map-tiles/2x|map-tiles|dem-tiles)/(\d{1,2})/(\d{1,7})/(\d{1,7})\.png(?:\?v=[A-Za-z0-9_-]{1,40})?$")
 _MAX_TESELAS_LOTE = 200
+
+
+def _ruta_de_lote_en_disco(tipo: str, z: int, x: int, y: int, relieve_webp: bool):
+    """(binario, None, tipo) donde el lote mira PRIMERO en el disco, o None si ese tipo no tiene atajo.
+
+    Las dobles: su carpeta (`tile_cache_2x`), como `_tesela_doble`. El relieve en WebP: `dem_webp`, como
+    `_convertir_relieve_a_webp`, sólo con el relieve de Terrarium (el del IGN se rehace con el mismo nombre: se
+    convierte cada vez, ver allí).
+    """
+    if tipo == "map-tiles/2x" and 0 <= z <= _teselas.ZOOM_MAXIMO_2X:
+        binario, _ = _tile_cache_paths(z, x, y, "2x")
+        return binario, None, "image/jpeg"  # `tile_cache_2x` sólo guarda JPEG (ver `_tesela_doble`)
+    if tipo == "dem-tiles" and relieve_webp and not _teselas.RELIEVE_IGN_EN_EL_MAPA and 0 <= z <= 15:
+        binario, _ = _ruta_relieve_webp(z, x, y)
+        return binario, None, "image/webp"  # `dem_webp` sólo guarda WebP (ver `_convertir_relieve_a_webp`)
+    return None
 
 
 async def _tesela_para_lote(cliente, tipo: str, z: int, x: int, y: int):
@@ -1009,11 +1062,34 @@ async def teselas_en_lote_cacheable(request: Request, version: str):
     # 23/11 (M1): aquí el panel NO se salta la zona. «Precalentar mapa» pide ya con su sesión de admin (la ruta exige
     # la clave de misión o esa sesión) y su lote tiene que salir igual que el de un móvil: completo y con el mismo
     # filtro de zona, que es lo que Cloudflare guarda por esta URL.
-    contenido, completo = await _lote_de_teselas(
-        request, lista, relieve_webp=request.query_params.get("f") == "webp", el_panel_sale_de_la_zona=False
-    )
+    contenido, completo = await _lote_una_vez(request, lista, request.query_params.get("f") == "webp")
     cabeceras = CABECERAS_LOTE_COMPLETO if completo else CABECERAS_LOTE_INCOMPLETO
     return Response(content=contenido, media_type="application/octet-stream", headers=dict(cabeceras))
+
+
+#: 02/12 (descarga): lotes del GET cacheable que se están armando ahora mismo, por (rutas, relieve en WebP).
+#: Quince móviles que salen a la vez piden los MISMOS lotes en el mismo orden: antes de que Cloudflare tenga el primero (o con
+#: la regla de caché sin poner) cada uno lo armaba por su cuenta (quince lecturas de las mismas treinta teselas). Quien llega
+#: mientras otro lo arma espera ese. No guarda nada: en cuanto acaba, se olvida (lo que se repite después lo guarda Cloudflare).
+_LOTES_EN_CURSO: dict = {}
+
+
+async def _lote_una_vez(request: Request, lista, relieve_webp: bool) -> tuple[bytes, bool]:
+    """`_lote_de_teselas` del GET cacheable, una sola vez a la vez por lote (ver `_LOTES_EN_CURSO`).
+
+    Sólo vale para este GET: su resultado no depende de quién pide (el panel no se salta la zona, ver más arriba), así
+    que lo que sale es idéntico para todos y se puede compartir sin mirar la cookie.
+    """
+    clave = (tuple(lista), relieve_webp)
+    tarea = _LOTES_EN_CURSO.get(clave)
+    if tarea is None or tarea.get_loop() is not asyncio.get_running_loop():
+        tarea = asyncio.ensure_future(
+            _lote_de_teselas(request, lista, relieve_webp=relieve_webp, el_panel_sale_de_la_zona=False)
+        )
+        _LOTES_EN_CURSO[clave] = tarea
+        tarea.add_done_callback(lambda t: _LOTES_EN_CURSO.pop(clave, None) if _LOTES_EN_CURSO.get(clave) is t else None)
+    # `shield`: si el móvil que lo pidió primero se va, los demás siguen esperando el mismo lote.
+    return await asyncio.shield(tarea)
 
 
 def _ruta_relieve_webp(z: int, x: int, y: int) -> tuple[Path, Path]:
@@ -1112,6 +1188,19 @@ async def _lote_de_teselas(
                 continue
         pedidas.append((str(ruta), trozos.group(1), z, x, y))
 
+    # Atajo: lo que ya está en el disco del servidor (las teselas dobles y el relieve en WebP ya convertido) se lee en
+    # bloque, con un salto de hilo por ocho teselas. Lo que no está sigue su camino de siempre (`una`, abajo): origen,
+    # conversión y guardado. Sin el atajo el relieve leía ADEMÁS su PNG entero (más bytes que el propio WebP) sólo para
+    # ver que el WebP ya existía.
+    del_disco: dict[str, tuple] = {}
+    candidatas = [(p, _ruta_de_lote_en_disco(p[1], p[2], p[3], p[4], relieve_webp)) for p in pedidas if p[1] is not None]
+    candidatas = [(p, r) for p, r in candidatas if r is not None]
+    if candidatas:
+        leidas = await _leer_varias_de_cache([r for _, r in candidatas])
+        for (p, _), tesela in zip(candidatas, leidas):
+            if tesela and _es_imagen(_Tesela(*tesela)):
+                del_disco[p[0]] = tesela
+
     # 16, no 8: con la caché del servidor fría el IGN tarda ~3,7 s por tesela y un lote
     # de 120 con 8 a la vez pasaba de 55 s; el móvil lo daba por fallido y repetía
     # cientos de teselas de una en una. «Preparar mapa 3D» calienta la caché antes
@@ -1121,6 +1210,8 @@ async def _lote_de_teselas(
     async def una(cliente, pedida):
         if pedida[1] is None:
             return pedida[0], None
+        if pedida[0] in del_disco:
+            return pedida[0], del_disco[pedida[0]]
         async with semaforo:
             try:
                 tesela = await _tesela_para_lote(cliente, *pedida[1:])

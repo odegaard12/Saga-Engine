@@ -1,0 +1,219 @@
+/*
+ * 30/11 (pulido): arreglos de lo que desentonaba en el admin, sin cambiar su aspecto (curvo, oscuro, con color).
+ *  - iconos de línea con color en la barra de abajo; nodos por familia en una tira (icono + cifra) bajo las cifras de la ruta;
+ *  - paneles y hojas SÓLIDOS (dejaban ver el mapa);
+ *  - filas de la hoja de grupo de la misma altura; tira de pestañas del nodo sin cortar;
+ *  - escala de letra (12 / 14 / 16 / 20) y de pesos (700 / 800) en lo principal.
+ */
+:root {
+  --fs-s: 12px;
+  --fs-m: 14px;
+  --fs-l: 16px;
+  --fs-xl: 20px;
+  --fw-m: 700;
+  --fw-b: 800;
+  --ico-cielo: #7dd3fc;
+  --ico-verde: #34d399;
+  --ico-azul: #38bdf8;
+  --ico-magenta: #e879f9;
+  --ico-ambar: #fbbf24;
+  --ico-gris: #cbd5e1;
+  --ico-violeta: #a5b4fc;
+  --ico-rosa: #f472b6;
+}
+
+.saga-oculto-visual {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ iconos de línea con color */
+
+.saga-ico {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.saga-nav-movil .ico-guardar {
+  color: var(--ico-cielo);
+}
+
+.saga-nav-movil .ico-directo {
+  color: var(--ico-verde);
+}
+
+.saga-nav-movil .ico-ruta {
+  color: var(--ico-azul);
+}
+
+.saga-nav-movil .ico-juegos {
+  color: var(--ico-magenta);
+}
+
+.saga-nav-movil .ico-tienda {
+  color: var(--ico-ambar);
+}
+
+.saga-nav-movil .ico-historia {
+  color: var(--ico-gris);
+}
+
+.saga-nav-movil .ico-ajustes {
+  color: var(--ico-violeta);
+}
+
+.saga-nav-movil button > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ------------------------------------------------------------------ nodos por familia (03/12): icono de color + cifra */
+
+/* Un grupo compacto en una sola fila: el nombre de cada familia va en `title` y para el lector de pantalla. */
+.saga-familias {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 3px;
+  list-style: none;
+  border-radius: 999px;
+  background: var(--r5-fondo);
+  white-space: nowrap;
+}
+
+.saga-familias li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  color: var(--r5-texto);
+  font-size: var(--fs-m);
+  font-weight: var(--fw-b);
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+}
+
+.saga-familias li:hover {
+  background: color-mix(in srgb, var(--r5-texto) 7%, transparent);
+}
+
+.saga-familias .saga-ico {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* Familia sin nodos: atenuada, sigue en su sitio para que las demás no bailen. */
+.saga-familias li.is-cero {
+  opacity: 0.38;
+}
+
+.saga-familias .fam-llegar_y_escanear .saga-ico {
+  color: var(--ico-verde);
+}
+
+.saga-familias .fam-puzles .saga-ico {
+  color: var(--ico-magenta);
+}
+
+.saga-familias .fam-movimiento .saga-ico {
+  color: var(--ico-ambar);
+}
+
+.saga-familias .fam-orientacion .saga-ico {
+  color: var(--ico-azul);
+}
+
+.saga-familias .fam-sonido .saga-ico {
+  color: var(--ico-cielo);
+}
+
+.saga-familias .fam-desafio .saga-ico {
+  color: var(--ico-rosa);
+}
+
+/* Tira bajo las cifras de la ruta, centrada con ellas (la coloca el componente midiendo el cartel). */
+.saga-familias-tira {
+  position: fixed;
+  z-index: 29;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 16px);
+  border-radius: 999px;
+  box-shadow: var(--r5-sombra);
+}
+
+/* Como las cifras de la ruta: con un panel abierto, fuera (quedaban medio tapadas). */
+.saga-admin-shell:has(.saga-floating-panel) .saga-familias-tira {
+  visibility: hidden;
+}
+
+/* ------------------------------------------------------------------ paneles y hojas sólidos (sin ver el mapa detrás) */
+
+.saga-admin-shell .saga-floating-panel,
+.saga-admin-shell .saga-hoja-grupo,
+.saga-admin-shell .saga-barra-nodos,
+.saga-admin-shell .saga-centered-route-hud,
+.saga-admin-shell .saga-left-rail,
+.saga-admin-shell .admin-drawer {
+  background: var(--r5-fondo) !important;
+  backdrop-filter: none !important;
+}
+
+/* ------------------------------------------------------------------ filas iguales y «Cerrar» con el mismo aspecto */
+
+.saga-hoja-grupo-lista {
+  grid-auto-rows: 1fr;
+}
+
+.saga-hoja-grupo-lista button {
+  min-height: 72px;
+}
+
+.saga-hoja-grupo header button,
+.saga-floating-cerrar {
+  min-width: 84px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: var(--fs-m);
+  font-weight: var(--fw-b);
+}
+
+/* ------------------------------------------------------------------ tira de pestañas del editor de nodo: se ve entera */
+
+.saga-node-editor-host .r7-indice {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.saga-node-editor-host .r7-indice button {
+  flex: 1 1 auto;
+}
+
+/* ------------------------------------------------------------------ escala de letra y pesos */
+
+.saga-floating-head strong,
+.saga-hoja-grupo header strong {
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-b);
+}
+
+.saga-nav-movil button > span:last-child {
+  font-size: var(--fs-s);
+  font-weight: var(--fw-b);
+}
+
+.saga-menu-detalle,
+.saga-hoja-grupo-lista small {
+  font-size: var(--fs-s);
+  font-weight: 500;
+}

@@ -12,6 +12,7 @@ Contenido del ZIP:
     resumen.json            qué hay, de cuándo, versión, recuentos
     clasificacion.csv       posición y desglose (nodos + penalizaciones), empates
     nodos_por_jugador.csv   declarado / observado / aplicado por nodo
+    equipos.csv             clasificación de equipos (sólo si hay equipos)
     eventos.jsonl           Registro de partida completo, por orden de ocurrencia
     cola_eventos.jsonl      la cola offline-first (estado y error de cada evento)
     sospechas.csv           motor antitrampas
@@ -481,6 +482,33 @@ def generar(main, destino: str, *, anonimizar: bool = False, origen: str = "") -
             ],
             _filas_nodos(),
         )
+
+        # equipos.csv (04/12): la clasificación de equipos, la misma que ven el panel y los móviles. Sólo con equipos.
+        from backend.app.runtime import equipos as _equipos
+
+        clasif_eq = _equipos.clasificacion(main, cfg)
+        if clasif_eq.get("activos"):
+            z.csv(
+                "equipos.csv",
+                ["puesto", "equipo", "tiempo", "tiempo_ms", "diferencia_ms", "modo", "estado", "estimado",
+                 "terminados", "miembros", "jugadores"],
+                (
+                    {
+                        "puesto": f["puesto"],
+                        "equipo": f["nombre"],
+                        "tiempo": duracion(f["tiempo_ms"]) if f["tiempo_ms"] is not None else "",
+                        "tiempo_ms": f["tiempo_ms"] if f["tiempo_ms"] is not None else "",
+                        "diferencia_ms": f["diferencia_ms"] if f["diferencia_ms"] is not None else "",
+                        "modo": clasif_eq["modo"],
+                        "estado": "cerrada" if clasif_eq["cerrada"] else "definitiva" if clasif_eq["definitiva"] else "provisional",
+                        "estimado": "si" if f.get("estimado") else "no",
+                        "terminados": f["terminados"],
+                        "miembros": len(f["miembros"]),
+                        "jugadores": ", ".join(anon.persona(u) for u in f["miembros"]),
+                    }
+                    for f in clasif_eq["equipos"]
+                ),
+            )
 
         # eventos.jsonl (Registro de partida, por ocurrencia)
         def _eventos():

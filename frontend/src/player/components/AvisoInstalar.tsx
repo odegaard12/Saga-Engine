@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useI18n } from '../../i18n/useI18n'
-import { pizarra } from './PlayerShell'
+import { pizarra } from './pizarra'
 import { usePresencia } from '../ui/movimiento'
 
 /**

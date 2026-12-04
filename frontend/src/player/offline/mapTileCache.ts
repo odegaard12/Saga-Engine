@@ -2,6 +2,13 @@ import type { PlayerStage } from '../../types/player'
 import { esErrorDeCuota } from './almacenamiento'
 import { CABECERA_DE_CARGA, esperarAQueSePuedaBajar, fetchConLimite, fetchSinParon, noSePuedeBajarAhora } from './peticiones'
 import {
+  crearControlDeLotes,
+  crearDetectorDeLentitud,
+  crearMedidorDeVelocidad,
+  LOTES_MAXIMO,
+  restanteSegunVelocidad,
+} from './velocidadDeCarga'
+import {
   evaluarMapaPorResumen,
   firmaDePuntos,
   muestraDeTeselas,
@@ -205,6 +212,12 @@ export type OfflineMapTileProgress = {
   bytes?: number
   /** Ya está guardado lo imprescindible (corredor y nodos): se puede entrar a jugar (16/10). */
   esencialListo?: boolean
+  /** 04/12: bytes por segundo de ahora (por lo RECIBIDO, también dentro de cada lote); `undefined` mientras no se sabe. */
+  velocidadBps?: number
+  /** 04/12: lo que queda a esa velocidad. */
+  restanteMs?: number | null
+  /** 04/12: la descarga va tan lenta que merece un aviso. */
+  lenta?: boolean
 }
 
 /** El avance del mapa en la barra de la pantalla de carga (la forma de `AvanceDeParte` de motorDeCarga). */
@@ -214,6 +227,9 @@ export interface AvanceDelMapa {
   detalle: string
   bytes?: number
   esencialListo?: boolean
+  velocidadBps?: number
+  restanteMs?: number | null
+  lenta?: boolean
 }
 
 /**
@@ -245,6 +261,10 @@ export function crearAvanceDelMapa(): (progreso: OfflineMapTileProgress) => Avan
       detalle: progreso.detail || progreso.label,
       bytes: bytesTeselas + bytesCaminos,
       esencialListo: progreso.esencialListo,
+      // Sólo con las teselas (la red de caminos y las casas no tienen una cuenta fiable).
+      ...(progreso.label === 'Mapa offline'
+        ? { velocidadBps: progreso.velocidadBps, restanteMs: progreso.restanteMs, lenta: progreso.lenta }
+        : {}),
     }
   }
 }
@@ -674,6 +694,25 @@ function addRouteCorridor(
 }
 
 /**
+ * 02/12 (descarga): la comprobación («¿qué falta?») y la descarga que viene detrás contaban las mismas ~8000 teselas con
+ * las mismas consultas, una tras otra (2,5 s cada vez en un PC; más en un móvil). La cuenta de la comprobación se
+ * recuerda unos minutos y la descarga la reutiliza si el plan es el mismo, tesela por tesela.
+ */
+const CUENTA_VALE_MS = 5 * 60 * 1000
+let cuentaReciente: { urls: string[]; guardadas: Set<string>; en: number } | null = null
+
+function recordarCuenta(urls: string[], guardadas: Set<string>): void {
+  cuentaReciente = { urls, guardadas, en: Date.now() }
+}
+
+function cuentaRecordada(urls: string[]): Set<string> | null {
+  const c = cuentaReciente
+  if (!c || Date.now() - c.en > CUENTA_VALE_MS || c.urls.length !== urls.length) return null
+  for (let i = 0; i < urls.length; i += 1) if (c.urls[i] !== urls[i]) return null
+  return c.guardadas
+}
+
+/**
  * Cuáles de estas teselas están ya guardadas.
  *
  * 31/10: era `cache.keys()` (la lista entera de una vez). Con ~3300 teselas medido en Chromium: 116 s de
@@ -817,6 +856,22 @@ export function lotesDeTeselas(urls: string[]): string[][] {
 }
 
 /**
+ * 02/12 (descarga, reanudación): los lotes del plan ENTERO (los mismos, tesela por tesela, que pide cualquier móvil y que
+ * Cloudflare ya tiene guardados) recortados a lo que falta. Antes se partía en lotes de 30 la lista de lo que faltaba: tras
+ * una carga a medias (o una tesela más o menos guardada) los lotes se corrían y NINGUNO coincidía con los de Cloudflare:
+ * todos al servidor de origen. Así, un lote al que no le falta nada se salta, uno al que le falta todo sale con su
+ * dirección de siempre, y sólo los que quedaron a medias salen más pequeños.
+ */
+export function lotesQueFaltan(urls: string[], faltan: ReadonlySet<string>): string[][] {
+  const lotes: string[][] = []
+  for (let i = 0; i < urls.length; i += TESELAS_POR_LOTE) {
+    const lote = urls.slice(i, i + TESELAS_POR_LOTE).filter((url) => faltan.has(url))
+    if (lote.length) lotes.push(lote)
+  }
+  return lotes
+}
+
+/**
  * 22/11: los lotes, en orden, que pide un móvil que llega SIN nada guardado (el punto de encuentro): con nada en la
  * caché, `fetchAndCacheUrls` parte el plan entero tal cual. Lo usa «Precalentar mapa para la partida» del panel.
  * Antes de llamarla hay que fijar la versión del mapa 3D (`fijarVersionDelMapa3d`): va en las URL y en la versión.
@@ -927,7 +982,7 @@ async function fetchAndCacheUrls(
    * abría hasta que terminaban: medido en producción con todo ya guardado, 22
    * segundos de pantalla de carga cada vez que se abre la aplicación.
    */
-  const guardadas = await urlsYaGuardadas(cache, urls)
+  const guardadas = cuentaRecordada(urls) ?? (await urlsYaGuardadas(cache, urls))
 
   /**
    * La comprobación se ENSEÑA, tesela a tesela.
@@ -991,15 +1046,60 @@ async function fetchAndCacheUrls(
   const nuevasInexistentes: string[] = []
   let bytes = 0
 
-  const avisar = () =>
+  /**
+   * 04/12 (incidente 6.12.23): la cuenta avanza POR BYTES RECIBIDOS, también dentro de cada lote. Con Cloudflare frío cada
+   * lote tardaba ~16 s en llegar entero y el porcentaje, que sólo subía al cerrar uno, parecía parado; ahora cada trozo
+   * que llega cuenta como la parte proporcional de sus teselas (hasta que están guardadas; al guardarlas cuentan
+   * enteras, sin sumarse dos veces). Con la velocidad de ahora, el tiempo que queda y el aviso de «va lenta».
+   */
+  const activos = new Set<{ n: number; recibido: number; guardadas: number }>()
+  let recibidoTotal = 0
+  const medidor = crearMedidorDeVelocidad()
+  const detector = crearDetectorDeLentitud()
+  const control = crearControlDeLotes(4)
+  // Lo que pesa una tesela, lo que se vio en los lotes ya cerrados (70 KB hasta entonces): sólo cambia al cerrar un lote.
+  let bytesPorTeselaVisto = 70_000
+  let teselasVistas = 0
+  let bytesVistos = 0
+  const bytesPorTesela = () => bytesPorTeselaVisto
+  const enVuelo = () => {
+    const porTesela = bytesPorTesela()
+    let total = 0
+    for (const a of activos) total += Math.max(0, Math.min(1, a.recibido / (a.n * porTesela)) * a.n - a.guardadas)
+    return total
+  }
+  const avisar = () => {
+    const ahora = Date.now()
+    const hecho = Math.min(resueltas + enVuelo(), totalPorBajar)
+    const bps = medidor.bps(ahora)
+    const restanteMs = restanteSegunVelocidad(Math.max(0, totalPorBajar - hecho) * bytesPorTesela(), bps)
     onProgress?.({
       label: 'Mapa offline',
-      done: Math.min(resueltas, totalPorBajar),
+      done: hecho,
       total: totalPorBajar,
-      bytes,
+      bytes: Math.max(bytes, recibidoTotal),
       detail: `${Math.min(resueltas, totalPorBajar).toLocaleString('es')} de ${totalPorBajar.toLocaleString('es')} teselas`,
       esencialListo: esencialesQueFaltan >= 0 && resueltas >= esencialesQueFaltan,
+      velocidadBps: bps ?? undefined,
+      restanteMs,
+      lenta: detector(bps, restanteMs, ahora),
     })
+  }
+  let ultimoAviso = 0
+  let ultimaMuestra = 0
+  const alRecibir = (activo: { recibido: number }) => (n: number) => {
+    activo.recibido += n
+    recibidoTotal += n
+    const ahora = Date.now()
+    if (ahora - ultimaMuestra >= 200) {
+      ultimaMuestra = ahora
+      medidor.registrar(recibidoTotal, ahora)
+    }
+    if (ahora - ultimoAviso >= 250) {
+      ultimoAviso = ahora
+      avisar()
+    }
+  }
 
   onProgress?.({
     label: 'Mapa offline',
@@ -1106,6 +1206,19 @@ async function fetchAndCacheUrls(
   // 23/11: `cortado` = el cuerpo se paró o se cortó; `faltan` son entonces las que no llegaron ENTERAS (las enteras ya
   // están guardadas: se piden sólo las demás). Sin cortar, `faltan` son las que el lote no trajo. `null`: nada útil.
   async function unLote(lista: string[]): Promise<{ faltan: string[]; cortado: boolean } | null> {
+    const activo = { n: lista.length, recibido: 0, guardadas: 0 }
+    activos.add(activo)
+    try {
+      return await unLoteSuelto(lista, activo)
+    } finally {
+      activos.delete(activo)
+    }
+  }
+
+  async function unLoteSuelto(
+    lista: string[],
+    activo: { n: number; recibido: number; guardadas: number }
+  ): Promise<{ faltan: string[]; cortado: boolean } | null> {
     // 22/11: un lote que se queda colgado a mitad de bajar se aborta y se reintenta, en vez de esperar lo que quiera el
     // navegador. 23/11: pero sólo si se PARA (ver `fetchSinParon`): con poca cobertura un lote sano tarda minutos.
     // Hasta el primer byte, 2 min como poco: medido en Slow 4G, con HTTP/1.1 (6 conexiones) el lote espera EN EL
@@ -1114,10 +1227,11 @@ async function fetchAndCacheUrls(
       esperaMs: Math.max(ESPERA_AL_PRIMER_BYTE_MS, tiempoMaximoDelLote(lista.length)),
       maximoMs: tiempoTopeDelLote(lista.length),
       aMedias: true,
+      alRecibir: alRecibir(activo),
     }
     const leer = async ({ respuesta, cuerpo, cortado }: Awaited<ReturnType<typeof fetchSinParon>>) => {
       if (!respuesta.ok) return null
-      const faltan = await leerLote(cuerpo, lista)
+      const faltan = await leerLote(cuerpo, lista, activo)
       return faltan === null ? null : { faltan, cortado }
     }
     try {
@@ -1148,15 +1262,22 @@ async function fetchAndCacheUrls(
     }
   }
 
-  async function leerLote(buffer: ArrayBuffer, lista: string[]): Promise<string[] | null> {
+  async function leerLote(
+    buffer: ArrayBuffer,
+    lista: string[],
+    activo?: { guardadas: number }
+  ): Promise<string[] | null> {
     const teselas = teselasDelLote(buffer, lista)
     if (!teselas) return null
     const guardadasEnElLote = new Set<string>()
     for (const { ruta, tipo, inicio, largo } of teselas) {
       if (!respuestaDeTeselaValida({ ok: true, tipo: tipo || 'image/png', bytes: largo })) continue
+      // 02/12 (descarga): una vista del mismo buffer, no `buffer.slice` (otra copia de cada tesela: `Response` ya copia).
+      // Guardarlas de a varias a la vez se midió y no compensa: con los cuatro lotes en vuelo el disco ya va a su ritmo
+      // (1,8 ms por tesela en vez de 2,1: unos 2 s de una descarga de más de 90).
       const guardada = await guardar(
         ruta,
-        new Response(buffer.slice(inicio, inicio + largo), {
+        new Response(new Uint8Array(buffer, inicio, largo), {
           headers: { 'Content-Type': tipo || 'image/png', 'Cache-Control': 'public, max-age=86400' },
         })
       )
@@ -1164,7 +1285,13 @@ async function fetchAndCacheUrls(
         guardadasEnElLote.add(ruta)
         resueltas += 1
         bytes += largo
+        if (activo) activo.guardadas += 1
       }
+    }
+    if (guardadasEnElLote.size >= 10) {
+      teselasVistas += guardadasEnElLote.size
+      bytesVistos += teselas.reduce((suma, t) => suma + (guardadasEnElLote.has(t.ruta) ? t.largo : 0), 0)
+      bytesPorTeselaVisto = bytesVistos / teselasVistas
     }
     avisar()
     return lista.filter((url) => !guardadasEnElLote.has(url))
@@ -1173,7 +1300,7 @@ async function fetchAndCacheUrls(
   // Vuelta 1: en lote, cuatro a la vez (el servidor pide lo que no tiene en disco de 16 en 16).
   // 5.53.1: lotes de 30, no de 120. El porcentaje sólo avanza al cerrar un lote: con 120 y la
   // caché del servidor fría se quedaba minutos en 0 % y luego saltaba a 4 %, 7 %…
-  const lotes = lotesDeTeselas(faltan)
+  const lotes = lotesQueFaltan(urls, new Set(faltan))
 
   const sinSalir: string[] = []
   let siguienteLote = 0
@@ -1193,6 +1320,7 @@ async function fetchAndCacheUrls(
   const alCancelar = new Set<() => void>()
   const corte = new AbortController()
   const vigilante = window.setInterval(() => {
+    control.tick(medidor.bps(Date.now()), Date.now())
     if (!cancelado()) return
     corte.abort()
     for (const soltar of alCancelar) soltar()
@@ -1221,9 +1349,14 @@ async function fetchAndCacheUrls(
    * piden sólo las demás; eso no gasta intento (avanzó). Y tras un parón con red, un trabajador menos (de 4 a 2 como
    * poco): cuatro lotes de relieve de 2-3 MB a la vez se ahogan entre ellos con poca cobertura.
    */
-  let lotesALaVez = 4
+  // 04/12: de 2 a LOTES_MAXIMO a la vez, a tientas según el caudal real (ver `crearControlDeLotes`): los trabajadores de más
+  // esperan su turno en vez de salir, para poder volver a entrar si el caudal lo agradece.
   const trabajadorDeLotes = async (n: number) => {
-    while (n < lotesALaVez && siguienteLote < lotes.length && !sinEspacio && !cancelado()) {
+    while (siguienteLote < lotes.length && !sinEspacio && !cancelado()) {
+      if (n >= control.nivel()) {
+        await esperar(300)
+        continue
+      }
       let lista = lotes[siguienteLote]
       siguienteLote += 1
       for (let intento = 0; ; ) {
@@ -1233,7 +1366,7 @@ async function fetchAndCacheUrls(
           sinSalir.push(...r.faltan)
           break
         }
-        if (r && !noSePuedeBajarAhora()) lotesALaVez = Math.max(2, lotesALaVez - 1)
+        if (r && !noSePuedeBajarAhora()) control.bajar(control.nivel() - 1, Date.now())
         if (r && r.faltan.length < lista.length) {
           lista = r.faltan
           if (!lista.length) break
@@ -1253,7 +1386,7 @@ async function fetchAndCacheUrls(
     }
   }
   try {
-    await Promise.all(Array.from({ length: lotesALaVez }, (_, n) => trabajadorDeLotes(n)))
+    await Promise.all(Array.from({ length: LOTES_MAXIMO }, (_, n) => trabajadorDeLotes(n)))
   } finally {
     window.clearInterval(vigilante)
   }
@@ -1557,6 +1690,60 @@ export interface PlanDeTeselas {
 }
 
 /**
+ * 02/12 (descarga): lo imprescindible (rango 0) baja en dos tandas. Primero la base de toda la ruta (z15-z16: poca cosa, y
+ * es lo que sale cuando el detalle aún no ha llegado). Después la foto de cerca (z17-z18 y el detalle de los nodos) por
+ * TRAMOS de la ruta, del primero al último: con poca cobertura, quien sale a las 18:00 tiene el detalle de DONDE EMPIEZA
+ * entero, no un poco de z17 en toda la ruta y nada de z18. El conjunto y el total de `esenciales` no cambian: sólo el orden.
+ * Mismo orden en el servidor (`backend/app/runtime/plan_teselas.py`).
+ */
+export const TRAMOS_DE_SALIDA = 6
+
+/** Puntos de la ruta cada ~`cadaM` metros (el primero y el último siempre): con qué se compara cada tesela. */
+function muestrasDeSalida(points: Point[], cadaM: number): Point[] {
+  if (points.length === 0) return []
+  const salida: Point[] = [points[0]]
+  let acumulado = 0
+  for (let i = 1; i < points.length; i += 1) {
+    acumulado += getDistanceMeters(points[i - 1], points[i])
+    if (acumulado >= cadaM) {
+      salida.push(points[i])
+      acumulado = 0
+    }
+  }
+  const ultimo = points[points.length - 1]
+  if (salida[salida.length - 1] !== ultimo) salida.push(ultimo)
+  return salida
+}
+
+/**
+ * 1..TRAMOS_DE_SALIDA: el tramo de la ruta (por la muestra más cercana) al que pertenece una tesela. Distancia plana
+ * (sin trigonometría por pareja): con ~550 puntos y ~4.000 teselas, la de Haversine costaba 4 s por cada `planificarTeselas`.
+ */
+function tramoDeSalida(url: string, muestras: Point[]): number {
+  const t = /^\/map-tiles\/2x\/(\d+)\/(\d+)\/(\d+)\.png$/.exec(url)
+  if (!t || muestras.length === 0) return 1
+  const n = 2 ** Number(t[1])
+  const centro: Point = {
+    lat: (Math.atan(Math.sinh(Math.PI * (1 - (2 * (Number(t[3]) + 0.5)) / n))) * 180) / Math.PI,
+    lon: ((Number(t[2]) + 0.5) / n) * 360 - 180,
+  }
+  const cosLat = Math.cos((centro.lat * Math.PI) / 180)
+  let mejor = 0
+  let distancia = Infinity
+  for (let k = 0; k < muestras.length; k += 1) {
+    const dy = muestras[k].lat - centro.lat
+    const dx = (muestras[k].lon - centro.lon) * cosLat
+    const d = dx * dx + dy * dy
+    if (d < distancia) {
+      distancia = d
+      mejor = k
+    }
+  }
+  const avance = muestras.length > 1 ? mejor / (muestras.length - 1) : 0
+  return 1 + Math.min(TRAMOS_DE_SALIDA - 1, Math.floor(avance * TRAMOS_DE_SALIDA))
+}
+
+/**
  * Importancia de cada tesela del plan (0 = imprescindible). 0: donde se camina (corredor y nodos a z18); 1: el
  * detalle máximo del nodo (z19) y la zona de misión de cerca; 2: el relieve de cerca (sin él el monte sale plano, pero se juega); 3: la zona amplia;
  * 4: el contexto lejano (comarca, región, país, continente) y su relieve.
@@ -1685,9 +1872,16 @@ export function planificarTeselas(stages: PlayerStage[]): PlanDeTeselas {
    * de cerca a lejos; con lo esencial guardado la pantalla de carga ofrece entrar ya (ver `esenciales`).
    * El conjunto de teselas es el mismo: sólo cambia el orden (y el tope, si se pasara, recorta lo lejano).
    */
+  // 02/12 (descarga): y dentro de lo imprescindible, la foto de cerca (z17-z18) por TRAMOS de la ruta, el primero primero.
+  const muestrasRuta = muestrasDeSalida(routePoints, 200)
   const porImportancia = Array.from(urls.entries())
-    .map(([url, etiqueta], i) => ({ url, rango: rangoDeTesela(etiqueta), i }))
-    .sort((a, b) => a.rango - b.rango || a.i - b.i)
+    .map(([url, etiqueta], i) => ({
+      url,
+      rango: rangoDeTesela(etiqueta),
+      i,
+      tramo: /^(corridor-z1[78]|node-z18)/.test(etiqueta) ? tramoDeSalida(url, muestrasRuta) : 0,
+    }))
+    .sort((a, b) => a.rango - b.rango || a.tramo - b.tramo || a.i - b.i)
   const ordenadas = porImportancia.map((t) => t.url).slice(0, MAX_TILE_URLS)
   const esenciales = porImportancia.filter((t) => t.rango === 0).length
   const detalleDeNodos = Array.from(urls.values()).filter((p) => p === 'node-z18').length
@@ -1817,6 +2011,7 @@ export async function comprobarMapaGuardado(
     try {
       const cache = await caches.open(TILE_CACHE_NAME)
       const guardadas = guardadasYa ?? (await urlsYaGuardadas(cache, plan.urls))
+      recordarCuenta(plan.urls, guardadas)
       faltan = plan.urls.filter((url) => !guardadas.has(url) && !inexistentes.has(url)).length
     } catch {
       faltan = plan.urls.length

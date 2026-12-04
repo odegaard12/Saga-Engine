@@ -47,4 +47,4 @@ def test_la_primera_apertura_compila_en_paralelo_sin_congelar():
     e = leer("avatares3d/mixamo/escenaTienda.ts")
     assert "r.debug.checkShaderErrors = false" in e
     assert "await r.compileAsync(escena, camara)" in e
-    assert "if (!compilando) r.render(escena, camara)" in e
+    assert "if (compilando) return" in e and "r.render(escena, camara)" in e  # 2/12: sin compilar y sólo si hay cambio (reposoDeEscena.ts)

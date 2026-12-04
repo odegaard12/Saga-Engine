@@ -177,6 +177,8 @@ async function elPanel() {
   const t3 = L.fusionar(t, { s: s + 60_000, f: [{ i: 1, t: ahora + 50_000, d: { ...ok, pu: 0 } }], c: [[1, 5]] })
   // «Lo he visto en su móvil» a N.
   const t4 = L.fusionar(t, { s: s + 60_000, f: [{ i: 2, vi: ahora + 30_000 }] })
+  // 4/12: después de verlo, su móvil manda un parte MÁS NUEVO con la versión vieja: manda el parte, no el «visto».
+  const t5 = L.fusionar(t4, { s: s + 120_000, f: [{ i: 2, t: ahora + 90_000, d: { ...ok, v: '6.12.21' } }], c: [[2, 5]] })
   return {
     antes,
     cuenta,
@@ -185,6 +187,7 @@ async function elPanel() {
     bCambiado: estado('b', ahora + 60_000, t3),
     aSinTocar: t3.filas[0] === t.filas[0] ? 'misma' : JSON.stringify(t3.filas[0]) === JSON.stringify(t.filas[0]) ? 'igual' : 'cambiada',
     nVista: estado('n', ahora + 60_000, t4),
+    nVistaYParteNuevo: estado('n', ahora + 120_000, t5),
     peticion: L.peticionDe(t3),
     horas: [L.horaCorta(ahora, ahora), L.horaCorta(ahora - 24 * 3600_000, ahora)].map((h) => h.replace(/\d/g, '9')),
   }

@@ -135,8 +135,20 @@ def _huella(valor: Any) -> str:
     return hashlib.sha1(crudo.encode("utf-8")).hexdigest()[:10]
 
 
-def panel(main, since: Any = 0, huella: Any = "", mr: Any = "", version: str = "") -> dict[str, Any]:
-    """Lo que cambió desde `since` (ver arriba). Índices en vez de ids: `jug` da la lista y su orden."""
+def puerta(main, cfg) -> str:
+    """03/12: la entrada y la salida en una cadena corta: `<k>|<salida>|<código de salida>`. k = 0 sin clave, 1 con clave,
+    2 con clave fijada por el entorno (vuelve al reiniciar el servidor). Así el panel sabe qué ofrecer sin bajar la vista
+    general. 04/12: el código de salida (6 cifras, ver codigo_de_salida.py) sólo lo ve el panel."""
+    from backend.app.runtime import codigo_de_salida as _codigo_de_salida
+
+    k = (2 if getattr(main, "CLAVE_TEMPORAL", "") else 1) if main.mission_gate_enabled() else 0
+    codigo = (_codigo_de_salida.asegurar(main) or {}).get("codigo", "")
+    return f"{k}|{str(cfg.get('mission_launch_at') or '').strip()[:40]}|{codigo}"
+
+
+def panel(main, since: Any = 0, huella: Any = "", mr: Any = "", version: str = "", pk: Any = "") -> dict[str, Any]:
+    """Lo que cambió desde `since` (ver arriba). Índices en vez de ids: `jug` da la lista y su orden. `pk` = la puerta que
+    ya tiene el panel: sólo se repite si cambió."""
     try:
         desde = max(0, int(since or 0))
     except (TypeError, ValueError, OverflowError):
@@ -158,6 +170,9 @@ def panel(main, since: Any = 0, huella: Any = "", mr: Any = "", version: str = "
              for p in main.get_player_profiles(cfg) if p.get("id")]
     indice = {pid: i for i, (pid, _) in enumerate(lista)}
     salida: dict[str, Any] = {"s": ahora}
+    estado_puerta = puerta(main, cfg)
+    if estado_puerta != pk:
+        salida["pk"] = estado_puerta
     h = _huella(lista)
     if h != huella:
         salida["h"] = h

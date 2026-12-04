@@ -85,7 +85,8 @@ def _gps(punto, acc=10, src="real"):
 
 
 def _avanzar(cliente, usuario, gps=None, code="OK", manual=False):
-    evidencia = {"v": 1, "via": "juego"}
+    # 4/12: lo que manda un móvil de ahora al ganar Chispas (sin ello el avance queda dudoso).
+    evidencia = {"v": 1, "via": "juego", "aciertos": 25, "fallos": 0, "ms": 40000}
     if gps is not None:
         evidencia["gps"] = gps
     return cliente.post(
@@ -457,7 +458,8 @@ def test_la_revision_de_tiempos_lista_los_nodos_en_modo_prueba_y_sin_gps(monkeyp
     monkeypatch.setattr(main, "es_modo_prueba", original)
     cliente.post(
         "/api/advance",
-        json={"user": "ProxPanel", "code": "OK", "level_before": 1, "time_spent_ms": 20000, "evidence": {"v": 1}},
+        json={"user": "ProxPanel", "code": "OK", "level_before": 1, "time_spent_ms": 20000,
+              "evidence": {"v": 1, "aciertos": 25, "ms": 40000}},
     )
     datos = router_desbloqueos._tiempos_para_revisar(main)
     jugador = datos["jugadores"][0]

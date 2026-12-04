@@ -7,9 +7,10 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { finishOverlayStyle } from './PlayerLayout'
 import { usePresencia } from '../ui/movimiento'
-import { ordenarPorTiempoTotal } from './clasificacion'
+import { medallaDe, ordenarPorTiempoTotal } from './clasificacion'
 import { useCubreElMapa } from '../hooks/useCubreElMapa'
 import { useTextosDePantallas } from './useTextosDePantallas'
+import { contarPendientes } from '../offline/cola'
 
 /**
  * Pantalla de cierre de la misión.
@@ -183,25 +184,12 @@ export function MissionCompleteScreen({
           </p>
         </div>
 
-        {/*
-          A ruta rematou con tempos que a app mediu mal: reloxos que seguiron
-          correndo mentres ninguén xogaba, e penalizacións de dous minutos que
-          caeron por un fallo do lector de pegatinas, non por saltarse nada.
-          Revisouse nodo a nodo e corrixiuse. Quen mira isto ten dereito a saber
-          que o que ve non e o que lle saiu no monte, e por que.
-        */}
-        {allFinished ? (
-          <div className="saga-rank-aviso">
-            <b>{tx.revisadaTitulo}</b>
-            {tx.revisadaTexto}
-          </div>
-        ) : null}
 
         <ol className="saga-rank-list">
           {sorted.map((player, idx) => {
             const isSelf = player.user === selfUser
             const finished = Boolean(player.finished)
-            const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`
+            const medal = medallaDe(idx + 1, finished)
             const avatarSrc = getPlayerAvatarUrl(player)
 
             /**
@@ -229,8 +217,8 @@ export function MissionCompleteScreen({
             return (
               <li key={player.user} className={clases}>
                 <span
-                  className={idx < 3 ? 'saga-rank-pos saga-rank-pos--medalla' : 'saga-rank-pos'}
-                  style={idx < 3 ? { animationDelay: `${180 + idx * 140}ms` } : undefined}
+                  className={medal.startsWith('#') ? 'saga-rank-pos' : 'saga-rank-pos saga-rank-pos--medalla'}
+                  style={medal.startsWith('#') ? undefined : { animationDelay: `${180 + idx * 140}ms` }}
                 >
                   {medal}
                 </span>
@@ -275,7 +263,16 @@ export function MissionCompleteScreen({
           {tx.verMapa}
         </button>
 
-        <button type="button" className="saga-finish-btn-secondary" onClick={onExit}>
+        <button
+          type="button"
+          className="saga-finish-btn-secondary"
+          onClick={async () => {
+            // 04/12: la cola sólo sube con la app abierta como este jugador (no hay subida en segundo plano), y «Salir»
+            // lo olvida: con algo sin subir (el último nodo hecho sin red), su llegada se quedaba en el móvil.
+            const pendientes = await contarPendientes(selfUser).catch(() => 0)
+            if (!pendientes || window.confirm(tx.salirSinConfirmar)) onExit()
+          }}
+        >
           {tx.salir}
         </button>
       </div>
@@ -291,19 +288,6 @@ const missionCompleteStyle = `
 .saga-finish-card.saga-mov-tarjeta { animation: none; will-change: auto; }
 .saga-finish-overlay.saga-mov-capa[data-animando="true"],
 .saga-finish-card.saga-mov-tarjeta[data-animando="true"] { will-change: transform, opacity; }
-/* O aviso de que a clasificación se revisou. */
-.saga-rank-aviso {
-  margin: 0 0 10px;
-  padding: 9px 11px;
-  border-radius: 11px;
-  background: rgba(var(--theme-info), .14);
-  border: 1px solid rgba(var(--theme-info), .34);
-  font-size: 11.5px;
-  line-height: 1.5;
-  color: #e0f2fe;
-  text-align: left;
-}
-.saga-rank-aviso b { color: rgb(var(--theme-info-soft)); }
 /* A regra do reloxo, en pequeno pero visible. */
 .saga-rank-pendiente {
   display: grid;

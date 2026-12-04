@@ -148,6 +148,8 @@ interface Contexto {
   refrescarOtros: boolean
   /** 30/11: la parte «App» bajó una versión que no es la de esta página (ver `recargarEnLaVersionNueva`). */
   versionNuevaBajada?: boolean
+  /** 04/12: por qué hacía falta la misión cuando `guardarMisionYa` la bajó y guardó en esta carga (la parte la valida). */
+  misionGuardadaYa?: 'primera_vez' | 'mision_cambiada' | 'incompleta' | string
 }
 
 /* ------------------------------------------------------------------ *
@@ -385,11 +387,50 @@ async function refrescarConTope(
   }
 }
 
+/**
+ * 04/12: la misión (~9 KB) se baja y se guarda EN CUANTO se puede, antes de comprobar la app y el mapa (que con la
+ * primera visita tardan minutos). Antes se guardaba al final de la pantalla de carga: quien cerraba la app a medias la
+ * primera vez no tenía nada con que jugar sin red. Guarda de una vez (saveMissionPack: una transacción) y relee; si sale
+ * bien, `ctx.guardado` pasa a ser lo guardado y la parte «Misión» sólo lo valida. Si falla, la parte lo vuelve a
+ * intentar en su turno, como siempre. No guarda ninguna posición del jugador: sólo la partida y la configuración.
+ */
+async function guardarMisionYa(ctx: Contexto): Promise<boolean> {
+  const evaluacion = evaluarMision({ pack: ctx.guardado, ligero: ctx.ligero, config: ctx.config })
+  if (evaluacion.estado === 'ok') return true
+  try {
+    const partida = await pedirPartidaCompleta(ctx.user, { forzarPaquete: true, ligero: ctx.ligero, config: ctx.config })
+    if (ctx.detenido()) return false
+    const payload = await ctx.reconciliar(partida.payload)
+    await saveMissionPack({
+      user: payload.user || ctx.user,
+      config: ctx.config,
+      payload,
+      mission_revision: partida.revision,
+      config_recibida_en: ctx.configRecibidaEn ?? undefined,
+    })
+    const releido = await getStoredMissionPack(payload.user || ctx.user)
+    if (!releido || !paqueteCompleto(releido).completo) return false
+    ctx.misionGuardadaYa = evaluacion.motivo || 'primera_vez'
+    ctx.payloadFinal = payload
+    return true
+  } catch {
+    return false
+  }
+}
+
 function parteMision(ctx: Contexto): ParteDeCarga {
   return {
     id: 'mision',
 
     async comprobar() {
+      // 04/12: ya se bajó y guardó en esta misma carga (guardarMisionYa): sigue contando como «se baja ahora», y su
+      // descarga sólo valida lo guardado.
+      if (ctx.misionGuardadaYa) {
+        const motivo = ctx.misionGuardadaYa
+        const detalle =
+          motivo === 'primera_vez' ? tx().faltaMision : motivo === 'mision_cambiada' ? tx().misionCambiada : tx().misionIncompleta
+        return { pendiente: true, motivo: motivo as 'primera_vez', detalle }
+      }
       const evaluacion = evaluarMision({
         pack: ctx.guardado,
         ligero: ctx.ligero,
@@ -418,6 +459,13 @@ function parteMision(ctx: Contexto): ParteDeCarga {
     },
 
     async descargar(alAvanzar) {
+      // 04/12: guardada ya en esta carga: sólo se valida lo guardado (y se siguen las fotos y los otros jugadores).
+      const yaGuardada = ctx.misionGuardadaYa && ctx.payloadFinal
+        ? await getStoredMissionPack(ctx.payloadFinal.user || ctx.user).catch(() => null)
+        : null
+      if (yaGuardada && paqueteCompleto(yaGuardada).completo && ctx.payloadFinal) {
+        return terminarMision(ctx, ctx.payloadFinal, alAvanzar)
+      }
       alAvanzar({ hecho: 0, total: 4, detalle: tx().bajandoNodos })
 
       // Los nodos enteros (minijuegos, códigos, fotos del mosaico): se piden por
@@ -457,30 +505,38 @@ function parteMision(ctx: Contexto): ParteDeCarga {
         return { ok: false, error: tx().quedoIncompleta }
       }
       ctx.payloadFinal = payload
-
-      alAvanzar({ hecho: 2, total: 4, detalle: tx().guardandoFotos })
-      const fotos = await bajarFotosDeCampo(ctx.user, ctx.detenido)
-      if (fotos.sinEspacio) return { ok: false, sinEspacio: true, error: tx().sinEspacio }
-
-      // Refrescar a los OTROS jugadores nunca bloquea la entrada: sólo se hace en
-      // «Prepararse», y aun así con un tope de tiempo.
-      if (ctx.refrescarOtros) {
-        alAvanzar({
-          hecho: 3,
-          total: 4,
-          detalle: tx().repasandoOtros,
-        })
-        await refrescarConTope({
-          usuarioActual: ctx.user,
-          config: ctx.config,
-          cancelado: ctx.detenido,
-        })
-      }
-
-      alAvanzar({ hecho: 4, total: 4, detalle: tx().nodosGuardados(payload.stages?.length ?? 0) })
-      return { ok: true, detalle: tx().nodosGuardados(payload.stages?.length ?? 0) }
+      return terminarMision(ctx, payload, alAvanzar)
     },
   }
+}
+
+/** Lo que sigue a tener la misión guardada: las fotos de campo y, en «Prepararse», los otros jugadores. */
+async function terminarMision(
+  ctx: Contexto,
+  payload: PlayerGamePayload,
+  alAvanzar: Parameters<ParteDeCarga['descargar']>[0]
+): Promise<Awaited<ReturnType<ParteDeCarga['descargar']>>> {
+  alAvanzar({ hecho: 2, total: 4, detalle: tx().guardandoFotos })
+  const fotos = await bajarFotosDeCampo(ctx.user, ctx.detenido)
+  if (fotos.sinEspacio) return { ok: false, sinEspacio: true, error: tx().sinEspacio }
+
+  // Refrescar a los OTROS jugadores nunca bloquea la entrada: sólo se hace en
+  // «Prepararse», y aun así con un tope de tiempo.
+  if (ctx.refrescarOtros) {
+    alAvanzar({
+      hecho: 3,
+      total: 4,
+      detalle: tx().repasandoOtros,
+    })
+    await refrescarConTope({
+      usuarioActual: ctx.user,
+      config: ctx.config,
+      cancelado: ctx.detenido,
+    })
+  }
+
+  alAvanzar({ hecho: 4, total: 4, detalle: tx().nodosGuardados(payload.stages?.length ?? 0) })
+  return { ok: true, detalle: tx().nodosGuardados(payload.stages?.length ?? 0) }
 }
 
 /* ------------------------------------------------------------------ *
@@ -787,6 +843,9 @@ async function cargarTodoInterno(
     refrescarOtros: enPreparacion,
   }
 
+  // 04/12: la misión primero y guardada del todo (ver guardarMisionYa); después se comprueba lo demás.
+  await guardarMisionYa(contexto)
+
   const partes = [parteApp(contexto), parteMision(contexto), parteMapa(contexto)]
 
   if (!enPreparacion) opciones.alCambiar(null, tx().comprobando)
@@ -811,8 +870,10 @@ async function cargarTodoInterno(
 
   /* ---- Nada cambió: se entra en 1-2 s, sin pantalla. ---- */
   if (!enPreparacion && !hayQueBajar(estadoInicial)) {
-    const payload = await reconciliar(combinado ?? ligero)
-    await guardarNivelDeAhora(payload)
+    // 04/12: si la misión se acaba de guardar (guardarMisionYa), esa es la buena y ya está guardada: la partida ligera
+    // no la sustituye.
+    const payload = contexto.payloadFinal ?? (await reconciliar(combinado ?? ligero))
+    if (!contexto.payloadFinal) await guardarNivelDeAhora(payload)
 
     return {
       cobertura: true,

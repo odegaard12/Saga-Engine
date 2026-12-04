@@ -152,6 +152,7 @@ import { EVENTO_ORGANIZADOR, organizadorActivo } from '../utils/modoOrganizador'
 import { crearOcultadoresDeNodos, siluetasDeNodos } from './ocultarTrasNodos'
 import { agruparNodosA, agruparNodosLejos, repartirNodos } from './repartoDeNodos'
 import { pintarRadiosDeEntrada } from './mapa/radiosDeEntrada'
+import { recortarTransparente } from './mapa/recorteDeImagenes'
 import { crearPulsoDelNodo, type PulsoDelNodo } from './mapa/pulsoDelNodo'
 import { AvisoPersonajes } from '../avatares3d/mixamo/AvisoPersonajes'
 import { bajarModelosQueFaltan, debeMostrarseElPanel, hayDepuracionDeMapa, instalarPanelDeDepuracion } from '../avatares3d/mixamo/panelDepuracion'
@@ -1003,7 +1004,8 @@ export function MapSurfaceGL({
       if (suelo) {
         if (mapa.hasImage(evento.id)) return
         const imagen = dibujarSuelo(suelo[1] as 'hecho' | 'actual' | 'pendiente', suelo[2] as TipoDeNodo)
-        if (imagen) mapa.addImage(evento.id, imagen, { pixelRatio: 3 })
+        // 2/12: sin los bordes transparentes (el ancla es el centro): el atlas de la tesela pesa menos (ver recorteDeImagenes.ts).
+        if (imagen) mapa.addImage(evento.id, recortarTransparente(imagen, 'centro'), { pixelRatio: 3 })
         return
       }
       const moneda3d = /^nodo3dm-(\d+)-(hecho|actual|pendiente|oro)-(checkpoint|qr|minijuego|coleccionable)$/.exec(evento.id)
@@ -1012,7 +1014,7 @@ export function MapSurfaceGL({
         const dorada3d = moneda3d[2] === 'oro'
         const imagen = renderizarBola(Number(moneda3d[1]), dorada3d ? 'hecho' : (moneda3d[2] as 'hecho' | 'actual' | 'pendiente'), moneda3d[3] as TipoDeNodo, 'moneda', dorada3d)
         // Sin WebGL, la base ya lleva la bola dibujada entera: la moneda, vacía.
-        mapa.addImage(evento.id, imagen ?? new ImageData(1, 1), { pixelRatio: 3 })
+        mapa.addImage(evento.id, imagen ? recortarTransparente(imagen, 'abajo') : new ImageData(1, 1), { pixelRatio: 3 })
         return
       }
       const bola3d = /^nodo3d-(\d+)-(hecho|actual|pendiente|oro)-(checkpoint|qr|minijuego|coleccionable)(-grupo)?$/.exec(evento.id)
@@ -1024,7 +1026,7 @@ export function MapSurfaceGL({
         const imagen =
           renderizarBola(Number(bola3d[1]), estado3d === 'oro' ? 'hecho' : estado3d, tipo3d, 'base', false, Boolean(bola3d[4])) ??
           dibujarBola(bola3d[1], estado3d, tipo3d)
-        if (imagen) mapa.addImage(evento.id, imagen, { pixelRatio: 3 })
+        if (imagen) mapa.addImage(evento.id, recortarTransparente(imagen, 'abajo'), { pixelRatio: 3 })
         return
       }
       const moneda = /^moneda-(\d+)-(hecho|actual|siguiente|pendiente|oro)-(checkpoint|qr|minijuego|coleccionable)(-grupo)?$/.exec(evento.id)
@@ -1036,7 +1038,7 @@ export function MapSurfaceGL({
           moneda[3] as TipoDeNodo,
           Boolean(moneda[4])
         )
-        if (imagen) mapa.addImage(evento.id, imagen, { pixelRatio: 3 })
+        if (imagen) mapa.addImage(evento.id, recortarTransparente(imagen, 'centro'), { pixelRatio: 3 })
         return
       }
       const bola = /^nodo-(\d+)-(hecho|actual|pendiente)-(checkpoint|qr|minijuego|coleccionable)$/.exec(evento.id)

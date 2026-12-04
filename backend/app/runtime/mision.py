@@ -451,6 +451,10 @@ def kind_del_nodo(node):
         return "coleccionable"
     if "qr" in juego or "qr" in tipo:
         return "qr"
+    # 4/12 (antitrampas): «Pegatina QR · pista» y «· extra» con su pegatina son nodos QR: se superan escaneándola (o con
+    # el respaldo), no con el aviso «OK» de los minijuegos, que los completaba sin escanear (ver stage_accepts_code).
+    if juego in ("clue_card", "bonus_cache") and stage_qr_payloads(node):
+        return "qr"
     if "collectible" in fisico or "coleccionable" in fisico:
         return "coleccionable"
     return "minijuego"
@@ -590,6 +594,9 @@ def project_stage_for_player(raw_stage, include_runtime=False, fotos_por_url=Fal
     # arranca al teclear, como el «Comenzar» de los demás.
     if str(_config_del_nodo(node).get("game_id") or "").lower() == "cerradura_tres_llaves":
         out["juego_de_grupo"] = "cerradura"
+    # 4/12: Semáforo de brazos y Contrabando: la misma chapa de multijugador sobre el cubo de siempre.
+    elif str(_config_del_nodo(node).get("game_id") or "").lower() in ("semaforo_brazos", "dudo_contrabando"):
+        out["juego_de_grupo"] = "grupo"
 
     if include_runtime:
         config_efectiva = _config_sen_duplicados(node)
@@ -663,6 +670,20 @@ def project_stage_for_player(raw_stage, include_runtime=False, fotos_por_url=Fal
 
         # 30/11: Cerradura de tres llaves: la cerradura de este jugador, los dueños de cada una y las semillas de SU
         # grupo (ver runtime/cerradura.py). Las de otros equipos no viajan.
+        if str(_config_del_nodo(node).get("game_id") or "").lower() in ("semaforo_brazos", "dudo_contrabando"):
+            # 4/12: juegos de grupo ligeros: SU clave secreta y lo que le toca (ver runtime/grupo.py). Nada de los demás.
+            from backend.app.runtime import grupo as _grupo
+
+            if isinstance(config_efectiva, dict):
+                config_efectiva = {**config_efectiva, **_grupo.proyectar(config_efectiva, node["id"], player_id)}
+            if isinstance(minigame_efectivo, dict) and isinstance(minigame_efectivo.get("config"), dict):
+                minigame_efectivo = {
+                    **minigame_efectivo,
+                    "config": {
+                        **minigame_efectivo["config"],
+                        **_grupo.proyectar(minigame_efectivo["config"], node["id"], player_id),
+                    },
+                }
         if str(_config_del_nodo(node).get("game_id") or "").lower() == "cerradura_tres_llaves":
             from backend.app.runtime import cerradura as _cerradura
 

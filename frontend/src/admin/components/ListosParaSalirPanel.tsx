@@ -2,6 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchListos } from '../lib/adminApi'
 import { lanzarOperacion } from '../lib/accionesDeJugador'
 import { usePocosDatos } from '../lib/pocosDatos'
+import AccionesDeMision from './AccionesDeMision'
+import InvitarJugadores from './InvitarJugadores'
+import CongelarMision from './CongelarMision'
+import '../styles/congelar.css'
 import {
   estadoDeFila,
   fusionar,
@@ -148,6 +152,11 @@ export default function ListosParaSalirPanel() {
             </span>
             {tabla.mc ? <span className="listos-suave">misión cambiada {horaCorta(tabla.mc * 1000, ahora).replace(/^(\d)/, 'hoy $1')}</span> : null}
           </div>
+          {/* 03/12: la salida de emergencia de la clave y la salida, a mano aquí (cobertura mínima, ~100 B). */}
+          <div className="listos-caja" style={{ marginTop: 0, marginBottom: 12 }}>
+            <AccionesDeMision puerta={tabla.pk} onHecha={refrescar} />
+            <CongelarMision />
+          </div>
           {tabla.filas.length ? (
             <p className="listos-resumen">
               {cuenta.listos} listos · {cuenta.sinNoticias} sin noticias hoy · {cuenta.problemas} con problemas
@@ -224,6 +233,8 @@ export default function ListosParaSalirPanel() {
               </ul>
             </div>
           ) : null}
+
+          <InvitarJugadores />
         </div>
 
         {ficha >= 0 ? (

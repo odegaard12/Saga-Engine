@@ -65,6 +65,12 @@ const BalanzaRuntimeScreen = lazySeguro(cargarBalanza)
 const cargarCerradura = () =>
   import('../families/cerradura/CerraduraRuntimeScreen').then((m) => ({ default: m.CerraduraRuntimeScreen }))
 const CerraduraRuntimeScreen = lazySeguro(cargarCerradura)
+// 4/12: Semáforo de brazos y Contrabando ¡dudo! (juegos de grupo ligeros; ver runtime/grupo.py).
+const cargarSemaforo = () =>
+  import('../families/grupo/SemaforoRuntimeScreen').then((m) => ({ default: m.SemaforoRuntimeScreen }))
+const SemaforoRuntimeScreen = lazySeguro(cargarSemaforo)
+const cargarDudo = () => import('../families/grupo/DudoRuntimeScreen').then((m) => ({ default: m.DudoRuntimeScreen }))
+const DudoRuntimeScreen = lazySeguro(cargarDudo)
 const PANTALLAS_DE_LOGICA = {
   interrogatorio: InterrogatorioRuntimeScreen,
   mastermind: MastermindRuntimeScreen,
@@ -133,6 +139,32 @@ function FamilyRuntimeHostInterno({
   }
 
   const juegoDeLogica = String((resolved.config as unknown as { game_id?: string }).game_id ?? '') as keyof typeof PANTALLAS_DE_LOGICA
+  if (resolved.family === 'circuit_matrix' && String(juegoDeLogica) === 'semaforo_brazos') {
+    return (
+      <SemaforoRuntimeScreen
+        resolved={resolved}
+        stage={stage}
+        user={user}
+        submitting={submitting}
+        onWin={(penaltyMs, tecleoMs) => onWin(penaltyMs, tecleoMs)}
+        onComezar={onComezar}
+        onCerrar={onCerrar}
+      />
+    )
+  }
+  if (resolved.family === 'circuit_matrix' && String(juegoDeLogica) === 'dudo_contrabando') {
+    return (
+      <DudoRuntimeScreen
+        resolved={resolved}
+        stage={stage}
+        user={user}
+        submitting={submitting}
+        onWin={(penaltyMs, tecleoMs) => onWin(penaltyMs, tecleoMs)}
+        onComezar={onComezar}
+        onCerrar={onCerrar}
+      />
+    )
+  }
   if (resolved.family === 'circuit_matrix' && String(juegoDeLogica) === 'cerradura_tres_llaves') {
     return (
       <CerraduraRuntimeScreen
@@ -369,6 +401,8 @@ export function precargarJuego(resolved: ResolvedMinigame | null | undefined): v
   if (resolved.family === 'circuit_matrix') {
     if (juego && juego in CARGAS_DE_LOGICA) cargas.push(CARGAS_DE_LOGICA[juego])
     else if (juego === 'cerradura_tres_llaves') cargas.push(cargarCerradura, cargarSparkRadarRuntimeScreen)
+    else if (juego === 'semaforo_brazos') cargas.push(cargarSemaforo)
+    else if (juego === 'dudo_contrabando') cargas.push(cargarDudo)
     else if (juego === 'spark_radar') cargas.push(cargarSparkRadarRuntimeScreen)
     else if (juego === 'tilt_maze') cargas.push(cargarTiltMazeRuntimeScreen)
     else if (juego === 'place_mosaic') cargas.push(cargarPlaceMosaicRuntimeScreen)

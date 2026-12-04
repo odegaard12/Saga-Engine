@@ -8,6 +8,7 @@ import {
   type AvatarMotor,
 } from './avatar'
 import { mirarA, ponerCorneas } from './cara'
+import { hayMovimiento, hayQueDibujar, VIGILIA_MS } from './reposoDeEscena'
 import { cargarPersonaje, personajeCargado, recursosDeAvatar } from './cargador'
 import { gestoVigente, type Aspecto, type Complemento, type MxId } from './catalogo'
 import { ITEMS, MANO_PROCEDURAL, objetoDeMano } from './motor/acc'
@@ -157,6 +158,11 @@ export function crearEscenaDeTienda(
     'position:absolute;left:var(--tienda-escena-izq,0px);right:0;top:var(--tienda-escena-arriba,0px);width:calc(100% - var(--tienda-escena-izq,0px));height:calc(100% - var(--tienda-escena-arriba,0px) - var(--tienda-escena-abajo,0px));display:block;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none'
   contenedor.appendChild(r.domElement)
   let perdido = false
+  /** Hasta cuándo se sigue dibujando tras un cambio que viene de fuera (ver reposoDeEscena.ts). */
+  let vigilHasta = 0
+  function despertar() {
+    vigilHasta = performance.now() + VIGILIA_MS
+  }
   r.domElement.addEventListener('webglcontextlost', (ev) => {
     ev.preventDefault()
     perdido = true
@@ -219,6 +225,7 @@ export function crearEscenaDeTienda(
     camara.updateProjectionMatrix()
   }
   function colocarCamara() {
+    despertar()
     const ancho = r.domElement.clientWidth || contenedor.clientWidth || 300
     const alto = r.domElement.clientHeight || contenedor.clientHeight || 300
     camara.aspect = ancho / alto
@@ -237,6 +244,7 @@ export function crearEscenaDeTienda(
   let miniaturasDe: MxId | null = null
 
   async function mostrar(a: Aspecto) {
+    despertar()
     const version = (versionDeMostrar += 1)
     aspectoActual = a
     encuadrar()
@@ -265,6 +273,7 @@ export function crearEscenaDeTienda(
       // Sin compilación en paralelo: se compila al dibujar, como antes.
     } finally {
       compilando = false
+      despertar()
     }
     miniaturas.clear()
     miniaturasDe = null
@@ -276,6 +285,7 @@ export function crearEscenaDeTienda(
     !document.documentElement.classList.contains('saga-ahorro')
   let pulsoDeGiro: { t: number; previo: number } | null = null
   function aplicar(a: Aspecto) {
+    despertar()
     const antes = aspectoActual
     aspectoActual = a
     encuadrar()
@@ -456,6 +466,7 @@ export function crearEscenaDeTienda(
     if (arrastrando || (ev.pointerType === 'mouse' && ev.button !== 0)) return
     arrastrando = { id: ev.pointerId, x: ev.clientX, t: ev.timeStamp }
     velocidad = 0
+    despertar()
     try {
       lienzo.setPointerCapture(ev.pointerId)
     } catch {
@@ -490,6 +501,9 @@ export function crearEscenaDeTienda(
   let ultimo = performance.now()
   let reloj = 0
   let vivo = true
+  let ultimoDibujo = 0
+  // 2/12: la escena sólo se dibuja si algo cambia (ver reposoDeEscena.ts).
+  despertar()
   const bucle = (ahora: number) => {
     if (!vivo) return
     reloj = window.requestAnimationFrame(bucle)
@@ -497,7 +511,25 @@ export function crearEscenaDeTienda(
     if (ahora - ultimo < 30) return
     const dt = Math.min(0.05, (ahora - ultimo) / 1000)
     ultimo = ahora
-    if (av) {
+    const estado = {
+      ahora,
+      vigilHasta,
+      ultimoDibujo,
+      arrastrando: arrastrando !== null,
+      velocidad,
+      pulsoDeGiro: pulsoDeGiro !== null,
+      zoomEnCurso: cerca !== quiereCerca,
+      gestos: av ? av.gest.length : 0,
+      volviendoAlFrente:
+        quiereFrente !== null &&
+        Math.abs(angulo - (quiereFrente + Math.round((angulo - quiereFrente) / (2 * Math.PI)) * 2 * Math.PI)) > 1e-3,
+    }
+    const movimiento = hayMovimiento(estado)
+    let cambioDeMirada = false
+    if (av && !movimiento) {
+      // En reposo sólo vive la mirada: el parpadeo y el vistazo siguen su reloj, sin avanzar el motor ni dibujar.
+      cambioDeMirada = mirarA(av, camara.position, dt)
+    } else if (av) {
       if (!arrastrando) {
         // Inercia: la velocidad vuelve sola al giro lento de siempre. De cerca no gira solo (la cara se iba de
         // perfil): la inercia se apaga y el personaje vuelve despacio a mirar a la cámara.
@@ -532,9 +564,12 @@ export function crearEscenaDeTienda(
             : Math.max(quiereCerca, cerca - paso)
         encuadrar()
       }
-      mirarA(av, camara.position, dt)
+      cambioDeMirada = mirarA(av, camara.position, dt)
     }
-    if (!compilando) r.render(escena, camara)
+    if (compilando) return
+    if (!hayQueDibujar(estado, cambioDeMirada)) return
+    ultimoDibujo = ahora
+    r.render(escena, camara)
   }
   reloj = window.requestAnimationFrame(bucle)
 
@@ -542,12 +577,14 @@ export function crearEscenaDeTienda(
     mostrar,
     aplicar,
     gesto: (clip) => {
+      despertar()
       const vigente = gestoVigente(clip)
       if (vigente) av?.gesture(vigente)
     },
     miniaturaDe: miniatura,
     actual: () => (av ? av.id : (aspectoActual?.mx ?? null)),
     enfocar: (nivel, frente, inmediato) => {
+      despertar()
       quiereCerca = Math.min(1, Math.max(0, nivel))
       quiereFrente = frente ?? null
       // Sin animación si se pidió así: directo al encuadre.
@@ -579,6 +616,7 @@ export function crearEscenaDeTienda(
       colocarCamara()
       if (vivo) return
       vivo = true
+      despertar()
       ultimo = performance.now()
       reloj = window.requestAnimationFrame(bucle)
     },

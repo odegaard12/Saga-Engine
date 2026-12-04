@@ -192,6 +192,7 @@ def test_heartbeat_respecta_a_taxa_dunha_mostraxe_cada_30s(monkeypatch, tmp_path
 
 
 def test_orixe_manual_do_heartbeat_queda_anotado(monkeypatch, tmp_path):
+    monkeypatch.setattr(main, "verify_admin_session_token", lambda token: True)  # 4/12: modo prueba = sesión del panel
     configure_mission(monkeypatch, tmp_path, "2020-01-01T00:00")
     limpar_rexistro("PLAYER 1")
 

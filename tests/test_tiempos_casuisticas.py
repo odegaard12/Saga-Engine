@@ -160,8 +160,9 @@ def test_dos_jugadores_a_la_vez_no_se_mezclan(sitio):
     assert 88 * S <= _tiempo_del_nodo(0, DOS) <= 92 * S
 
 
-def test_el_modo_prueba_cuenta_el_tiempo_pero_queda_marcado(sitio):
+def test_el_modo_prueba_cuenta_el_tiempo_pero_queda_marcado(sitio, monkeypatch):
     """Una posición escrita a mano (modo prueba): el tiempo se cuenta igual y el nodo queda con la marca `prueba`."""
+    monkeypatch.setattr(main, "verify_admin_session_token", lambda token: True)  # 4/12: modo prueba = sesión del panel
     sitio.post("/api/heartbeat", json={"user": UNO, "lat": 40.5, "lon": -3.5, "accuracy": 5, "source": "manual", "gps_status": "ok"})
     ahora = _ahora()
     _sync(sitio, [_abrir("p-o", 101, ahora - 20 * S), _completar("p-c", 0, ahora, 2 * S)])

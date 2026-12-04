@@ -55,7 +55,7 @@ export const PARON_DEL_CUERPO_MS = 20000
 export async function fetchSinParon(
   input: RequestInfo | URL,
   init: RequestInit,
-  tiempos: { esperaMs: number; paronMs?: number; maximoMs: number; aMedias?: boolean }
+  tiempos: { esperaMs: number; paronMs?: number; maximoMs: number; aMedias?: boolean; alRecibir?: (bytes: number) => void }
 ): Promise<{ respuesta: Response; cuerpo: ArrayBuffer; cortado: boolean }> {
   const control = new AbortController()
   // 29/11: y la señal de quien llama (la descarga del mapa al pulsar «Entrar igualmente»), que corta lo que esté en vuelo.
@@ -91,6 +91,7 @@ export async function fetchSinParon(
         trozos.push(leido.value)
         total += leido.value.byteLength
         latido()
+        tiempos.alRecibir?.(leido.value.byteLength)
       }
     }
     if (control.signal.aborted) {

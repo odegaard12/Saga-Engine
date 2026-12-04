@@ -60,9 +60,10 @@ def test_a_barra_de_arriba_usa_o_cristal_do_tema():
     `--theme-glass` es casi sólido y su `--theme-blur` vale `none`- sin
     ninguna regla aparte, mientras cristal y musgo quedan translúcidos.
     """
+    # 04/12: el material de la pizarra vive en pizarra.ts (PlayerShell lo importa) para sacarlo del arranque.
     codigo = (FRONT / "player" / "components" / "PlayerShell.tsx").read_text(
         encoding="utf-8"
-    )
+    ) + (FRONT / "player" / "components" / "pizarra.ts").read_text(encoding="utf-8")
     codigo = re.sub(r"/\*.*?\*/", "", codigo, flags=re.DOTALL)
 
     assert "var(--saga-glass-bg" in codigo, (

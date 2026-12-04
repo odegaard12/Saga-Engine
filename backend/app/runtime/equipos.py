@@ -21,7 +21,7 @@ Reglas (revisión de diseño del 30/11, ver docs/juego-y-minijuegos.md#equipos):
   equipos): así se comparan equipos con distinto avance sin premiar al que va por detrás.
 * Al cerrar, quien no acabó paga en cada nodo que le falta `max(mediana + 2 min, el más lento + 1 min)`: no acabar
   nunca sale mejor que ir lento, ni siquiera que el más lento de todos.
-* Definitiva cuando todos han acabado y están al día, o cuando el organizador cierra la clasificación.
+* Definitiva cuando todos han acabado (su último nodo ya está en el servidor), o cuando el organizador la cierra.
 """
 from __future__ import annotations
 
@@ -107,11 +107,15 @@ def repartir(ids: list[str], equipos: list[str], semilla: Any = None) -> dict:
 
 
 def grupo_de(eq: dict, perfiles: list[str], pid: str) -> tuple[str, list[str]]:
-    """(equipo, miembros en el orden de las fichas). Sin equipos, o sin equipo asignado, el grupo es toda la misión."""
+    """(equipo, miembros en el orden de las fichas). Sin equipos el grupo es toda la misión.
+
+    4/12: con equipos, quien se quedó SIN equipo (dado de alta después de repartir) juega solo (`solo:<id>`). Antes su
+    grupo era toda la misión: su cofre contaba a los de los equipos y sus estrellas de cofre salían dos veces."""
     if hay_equipos(eq):
         mio = eq["asignacion"].get(pid, "")
         if mio:
             return mio, [p for p in perfiles if eq["asignacion"].get(p) == mio]
+        return f"solo:{pid}", [pid]
     return "", list(perfiles)
 
 
@@ -175,7 +179,9 @@ def clasificar(eq: dict, jugadores: list[dict], total_nodos: int, ahora_ms: int)
     cuenta = [sum(1 for j in jugadores if j.get("equipo") == e["id"]) for e in eq.get("lista") or []]
     modo = "peor" if eq.get("modo") == "peor" and cuenta and min(cuenta) > 0 and len(set(cuenta)) == 1 else "media"
     con_equipo = [j for j in jugadores if j.get("equipo")]
-    definitiva = cerrada or (bool(con_equipo) and all(j.get("terminado") and j.get("al_dia") for j in con_equipo))
+    # Quien acabó ya está al día: su último nodo llegó al servidor, y la cola sube en orden. Pedirle además el latido
+    # «en línea» dejaba la clasificación provisional para siempre en cuanto un móvil se guardaba en el bolsillo.
+    definitiva = cerrada or (bool(con_equipo) and all(j.get("terminado") for j in con_equipo))
     filas = []
     for e in eq.get("lista") or []:
         miembros = [j for j in jugadores if j.get("equipo") == e["id"]]
@@ -221,7 +227,24 @@ def ids_de_perfiles(main, cfg) -> list[str]:
 def bloqueados(main) -> bool:
     """Se congelan con la misión: en cuanto alguien ha superado un nodo, cambiar equipos pide `forzar`."""
     progreso = main.load_player_progress()
-    return any(isinstance(v, int) and v > 0 for v in (progreso or {}).values())
+    # 4/12: sólo los jugadores de la ficha: el progreso de uno borrado dejaba los equipos congelados para siempre.
+    ids = set(ids_de_perfiles(main, main.load_config()))
+    return any(k in ids and isinstance(v, int) and v > 0 for k, v in (progreso or {}).items())
+
+
+def reabrir_si_nadie_ha_empezado(main) -> bool:
+    """Tras un reinicio: si ya nadie lleva ningún nodo, la clasificación cerrada era la de otra partida y se reabre.
+
+    Sin esto, cerrar la clasificación en el ensayo y reiniciar a todos dejaba la ruta de verdad «cerrada»: definitiva
+    desde el primer minuto y cobrando a cada uno, como abandono, los nodos que aún no había tenido tiempo de hacer.
+    """
+    cfg = main.load_config()
+    eq = cfg.get("equipos")
+    if not (isinstance(eq, dict) and eq.get("cerrada")) or bloqueados(main):
+        return False
+    cfg["equipos"] = {**eq, "cerrada": False, "cerrada_ms": 0}
+    main.save_config(cfg)
+    return True
 
 
 def jugadores_para_clasificar(main, cfg, eq) -> tuple[list[dict], int]:

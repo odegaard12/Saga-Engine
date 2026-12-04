@@ -108,6 +108,13 @@ const STYLES = `
   gap: 7px;
 }
 
+/* 4/12: en un móvil de 360 px la matriz de 6×6 dejaba casillas de 40 px (por debajo de los 44 del dedo). Con menos hueco entre
+   casillas y menos marco llegan a 44 sin cambiar el tablero. */
+@media (max-width: 380px) {
+  .circuit-board { gap: 4px; }
+  .circuit-board-wrap { padding: 5px !important; }
+}
+
 .circuit-cell {
   position: relative;
   aspect-ratio: 1;
@@ -115,14 +122,14 @@ const STYLES = `
   border-radius: var(--theme-radius-card, 12px);
   border: 1px solid rgba(var(--a-texto-rgb, 255, 255, 255), .07);
   background: var(--mg-cell);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  /* 2/12: sin desenfoque de fondo por casilla (36 superficies que se recomponen al tocar una; el tablero ya se desenfoca entero,
+     o no, en la hoja: debajo hay un fondo liso y se ve igual). Los selectores de minijuegos-hoja.css no llegaban a ganarle. */
   color: var(--mg-text);
   display: grid;
   place-items: center;
   font-weight: 950;
   box-shadow: inset 0 1px 0 rgba(var(--a-texto-rgb, 255, 255, 255), .1), 0 4px 10px rgba(var(--theme-ink-deep, 0, 0, 0), 0.3);
-  transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: pointer;
 }
 
@@ -157,8 +164,9 @@ const STYLES = `
 }
 
 @keyframes circuitAcierto {
-  0% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--mg-good) 90%, transparent); }
-  45% { transform: scale(1.14); box-shadow: 0 0 0 8px color-mix(in srgb, var(--mg-good) 35%, transparent); }
+  /* 4/12: sólo transform (el aro de box-shadow repintaba la casilla en cada fotograma). */
+  0% { transform: scale(1); }
+  45% { transform: scale(1.14); }
   100% { transform: scale(1); }
 }
 

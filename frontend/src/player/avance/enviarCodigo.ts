@@ -6,6 +6,8 @@ import { flushOfflineEvents, syncInventoryToServer } from '../offline/localFirst
 import { advanceLocalProgress, guardarRecibo, reponerRecibos } from '../offline/missionPack'
 import { contarAvancesPendentes, subir } from '../offline/cola'
 import { sinCoberturaAhora } from '../offline/redEstado'
+import { salidaLocalDada } from '../offline/salidaLocal'
+import { getCachedPublicConfig } from '../../shared/offlinePublicConfig'
 import { esErrorDeCuota } from '../offline/almacenamiento'
 import { construirEvidencia, olvidarEvidencia } from './evidencia'
 import { queueManualCode } from '../offline/physicalEvents'
@@ -309,6 +311,19 @@ export async function enviarCodigo(
       countOwnedItems(payload.user, requisito.itemId) >= requisito.quantity
     ) {
       throw new Error('el servidor aún no ve el objeto que el móvil sí tiene')
+    }
+
+    /**
+     * 04/12: el organizador dio la salida con el código (dicho en voz alta, sin cobertura) y su «Dar la salida» aún no
+     * ha llegado al servidor. Bloquear aquí es dejar al jugador parado con el reto ganado: se guarda en el móvil y la
+     * cola lo sube sola en cuanto el servidor esté abierto (el servidor lo reintenta, ver avance.py).
+     */
+    if (
+      result.status !== 'ok' &&
+      result.reason === 'mission_not_started_yet' &&
+      salidaLocalDada(getCachedPublicConfig()?.salida_clave)
+    ) {
+      throw new Error('salida dada con el código: el servidor aún no la sabe')
     }
 
     if (result.status !== 'ok') {

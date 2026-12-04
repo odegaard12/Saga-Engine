@@ -130,8 +130,8 @@ def test_el_servidor_rehace_la_solucion(game_id):
     # Faltan rondas.
     motivos = [h["evidence"].get("motivo") for h in evidencia.verificar_evidencia(nodo, "ANA", {**ev, "pruebas": buenas[:1]}, penalty_ms=0)]
     assert "faltan_rondas" in motivos
-    # Un móvil de antes (sin pruebas) no se revisa.
-    assert evidencia.verificar_evidencia(nodo, "ANA", ev, penalty_ms=0) == []
+    # 4/12: sin pruebas no se puede rehacer: dudoso (antes pasaba sin revisar).
+    assert [h["reason"] for h in evidencia.verificar_evidencia(nodo, "ANA", ev, penalty_ms=0)] == ["evidence_missing"]
 
 
 def test_el_movil_manda_las_pruebas():

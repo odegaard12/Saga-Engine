@@ -58,19 +58,21 @@ def test_en_dia_los_botones_redondos_del_mapa_no_quedan_blanco_sobre_blanco():
     assert re.search(r"body\.theme-dia(?:\.theme-dia)* \[data-saga-map-control\] button[^{]*\{\s*color: var\(--s-texto\)", CSS)
 
 
-def test_tanda3_el_panel_lleva_el_tema_y_pizarra_cae_en_su_color_de_siempre():
-    """El panel lleva `data-tema-admin` (no la clase, que lo pintaría con las reglas del jugador) y sus colores son
-    `var(--a-…, color de hoy)`: los --a-* sólo los declaran Día y Solpor, así que en Pizarra sale el de siempre."""
+def test_tanda3_el_panel_ya_no_sigue_el_tema_del_jugador():
+    """30/11 (pulido): el admin tiene un solo tema (Pizarra). Sin `data-tema-admin`, sin reglas de Día ni Solpor para el
+    panel y sin bajar `mobile-themes.css` en su entrada: sus colores son `var(--a-…, color de hoy)` y en Pizarra sale el
+    de siempre."""
     app = (RAIZ / "frontend/src/admin/AdminApp.tsx").read_text(encoding="utf-8")
-    assert "document.body.dataset.temaAdmin = temaDelPanel" in app
+    assert "temaAdmin" not in app and "data-tema-admin" not in CSS
+    entrada = (RAIZ / "frontend/src/admin/entrada.tsx").read_text(encoding="utf-8")
+    assert "mobile-themes.css" not in entrada and "styles/admin-base.css" in entrada
+    base = (RAIZ / "frontend/src/admin/styles/admin-base.css").read_text(encoding="utf-8")
+    assert len(base.encode("utf-8")) < 12 * 1024, "admin-base.css debe seguir siendo pequeño"
+    assert "html.theme-ria" in base and "--s-ok:" in base and "theme-dia" not in base and "theme-solpor" not in base
     raiz = CSS[: CSS.index("html.theme-dia,")]
     assert "--a-" not in re.sub(r"/\*.*?\*/", "", raiz, flags=re.DOTALL), "los --a-* no pueden existir en Pizarra"
-    for tema in ("dia", "solpor"):
-        assert f"body[data-tema-admin='{tema}']" in CSS
-        assert "--a-texto: var(--s-texto);" in _bloque(f"body.theme-{tema} {{")
     shell = (RAIZ / "frontend/src/admin/styles/admin-modern-shell.css").read_text(encoding="utf-8")
-    # 23/11: eran > 700 con las reglas muertas del admin; sin ellas quedan las que de verdad se pintan (340 hoy).
-    assert shell.count("var(--a-") > 300
+    assert shell.count("var(--a-") > 250
     assert not re.search(r"var\(--a-[a-z0-9-]+\)", shell), "siempre con el color de hoy de respaldo"
 
 

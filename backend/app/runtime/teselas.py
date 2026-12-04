@@ -338,22 +338,47 @@ _RENOVAR_USO_TRAS_S = 3600.0
 
 
 def leer_de_cache(ruta_binario: Path, ruta_tipo: Path, tipo_defecto: str):
-    """(bytes, tipo) de la caché, o None si no hay, está vacía o no se puede leer."""
+    """(bytes, tipo) de la caché, o None si no hay, está vacía o no se puede leer.
+
+    Un solo `open` + `fstat` + `read` del `.bin` y otro `open` del `.ct`: sin los tres `exists()`/`stat()` de antes, que
+    eran llamadas al sistema de más en cada tesela de cada lote.
+    """
     try:
-        if not ruta_binario.exists():
-            return None
-        contenido = ruta_binario.read_bytes()
-        if not contenido:
-            return None  # una tesela vacía de una escritura vieja a medias: se vuelve a pedir
-        tipo = ruta_tipo.read_text(encoding="utf-8").strip() if ruta_tipo.exists() else ""
-        try:
-            if time.time() - ruta_binario.stat().st_mtime > _RENOVAR_USO_TRAS_S:
-                os.utime(ruta_binario, None)
-        except OSError:
-            pass
-        return contenido, tipo or tipo_defecto
+        with open(ruta_binario, "rb") as f:
+            contenido = f.read()
+            modificada = os.fstat(f.fileno()).st_mtime
     except OSError:
         return None
+    if not contenido:
+        return None  # una tesela vacía de una escritura vieja a medias: se vuelve a pedir
+    tipo = ""
+    if ruta_tipo is not None:  # None: la carpeta sólo guarda un tipo (las dobles, el relieve en WebP): sin abrir el `.ct`
+        try:
+            with open(ruta_tipo, "rb") as f:
+                tipo = f.read().decode("utf-8", "replace").strip()
+        except OSError:
+            pass
+    if time.time() - modificada > _RENOVAR_USO_TRAS_S:
+        try:
+            os.utime(ruta_binario, None)
+        except OSError:
+            pass
+    return contenido, tipo or tipo_defecto
+
+
+def leer_varias_de_cache(pares: list) -> list:
+    """`leer_de_cache` de varias teselas en UN salto de hilo: [(binario, tipo, tipo_defecto), ...] -> [(bytes, tipo) | None].
+
+    Un lote son ~30 teselas: con un salto de hilo por tesela, las lecturas de todos los lotes en vuelo se turnaban en un
+    cupo de 4 hilos y cada salto costaba casi tanto como leer el fichero.
+    """
+    salida = []
+    for binario, tipo, defecto in pares:
+        try:
+            salida.append(leer_de_cache(binario, tipo, defecto))
+        except Exception:  # una tesela rara no tumba el lote entero: es un hueco y sigue su camino de siempre
+            salida.append(None)
+    return salida
 
 
 #: 5.55: apagado, relieve Terrarium como en 5.51.1. Con el MDT05 del IGN (5.52-5.54) el organizador

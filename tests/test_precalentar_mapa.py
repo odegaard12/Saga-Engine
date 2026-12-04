@@ -117,7 +117,9 @@ def test_el_panel_usa_la_misma_funcion_que_el_movil():
     # Ni una URL de lote escrita a mano en el panel: sale de urlDeLote, la misma que usa el móvil.
     assert "/api/teselas/lote/" not in panel
     assert "urlDeLote(opciones.versionLotes ?? '', lista)" in mapa
-    assert "const lotes = lotesDeTeselas(faltan)" in mapa
+    # 02/12: el móvil parte el plan ENTERO en los mismos lotes que el panel y los recorta a lo que falta (`lotesQueFaltan`):
+    # con nada guardado salen idénticos; tras una carga a medias siguen siendo los de Cloudflare.
+    assert "const lotes = lotesQueFaltan(urls, new Set(faltan))" in mapa
     assert "lotesDeTeselas(plan.urls).map((lista) => urlDeLote(version, lista))" in mapa
     # Una sola plantilla de URL de lote en todo el frontend.
     plantillas = sum(p.read_text(encoding="utf-8").count("/api/teselas/lote/${") for p in FRONT.rglob("*.ts*"))

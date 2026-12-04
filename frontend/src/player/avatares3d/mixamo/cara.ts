@@ -574,10 +574,14 @@ function anotarPuesta(hueso: THREE.Object3D) {
   POSE.get(hueso)?.puesta.copy(hueso.quaternion)
 }
 
-export function mirarA(av: AvatarMotor, punto: THREE.Vector3, dt: number): void {
+/**
+ * Devuelve si la mirada o el parpadeo han movido algo en este fotograma (más de 0,01°, o un párpado a medio cerrar): quien
+ * dibuja sólo cuando hay cambio (escenaTienda.ts) lo necesita para no perder el parpadeo.
+ */
+export function mirarA(av: AvatarMotor, punto: THREE.Vector3, dt: number): boolean {
   const cuello = av.model.getObjectByName('mixamorigNeck')
   const cabeza = av.model.getObjectByName('mixamorigHead')
-  if (!cuello || !cabeza) return
+  if (!cuello || !cabeza) return false
   partirDeLaAnimacion(cuello)
   partirDeLaAnimacion(cabeza)
   cuello.updateMatrixWorld(true)
@@ -595,7 +599,9 @@ export function mirarA(av: AvatarMotor, punto: THREE.Vector3, dt: number): void 
     m.dx = (Math.random() - 0.5) * 0.16
     m.dy = (Math.random() - 0.5) * 0.08
   }
-  cerrarParpados(av, cierre(m.reloj - m.parpadeo))
+  const cierreAhora = cierre(m.reloj - m.parpadeo)
+  const cierreAntes = cierre(m.reloj - dt - m.parpadeo)
+  cerrarParpados(av, cierreAhora)
   // Hacia dónde queda el punto visto desde la cabeza, en el marco del cuerpo (+z = adelante).
   const desde = cabeza.getWorldPosition(_v)
   const d = av.root.worldToLocal(punto.clone()).sub(av.root.worldToLocal(desde.clone()))
@@ -606,6 +612,8 @@ export function mirarA(av: AvatarMotor, punto: THREE.Vector3, dt: number): void 
   const yawObj = quiere ? Math.max(-LIMITE_YAW, Math.min(LIMITE_YAW, yaw + m.dx)) : 0
   const pitchObj = quiere ? Math.max(-LIMITE_ABAJO, Math.min(LIMITE_ARRIBA, pitch + 0.12 + m.dy)) : 0
   const k = 1 - Math.exp(-dt * 4)
+  const yawAntes = m.yaw
+  const pitchAntes = m.pitch
   m.yaw += (yawObj - m.yaw) * k
   m.pitch += (pitchObj - m.pitch) * k
   av.root.updateMatrixWorld(true)
@@ -618,4 +626,5 @@ export function mirarA(av: AvatarMotor, punto: THREE.Vector3, dt: number): void 
   girarEnMundo(cabeza, lado, m.pitch * 0.6)
   anotarPuesta(cuello)
   anotarPuesta(cabeza)
+  return cierreAhora > 0 || cierreAntes > 0 || Math.abs(m.yaw - yawAntes) + Math.abs(m.pitch - pitchAntes) > 2e-4
 }

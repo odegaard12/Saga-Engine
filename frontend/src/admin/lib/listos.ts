@@ -35,6 +35,8 @@ export type RespuestaListos = {
   v?: string
   f?: { i: number; t?: number; d?: ParteDatos; vi?: number }[]
   c?: [number, number][]
+  /** 03/12: la entrada y la salida (`<k>|<salida>`, ver AccionesDeMision.tsx), sólo si cambió. */
+  pk?: string
 }
 
 export type FilaListos = {
@@ -58,6 +60,8 @@ export type TablaListos = {
   mc: number
   v: string
   filas: FilaListos[]
+  /** 03/12: la entrada y la salida, como la dio el servidor (`<k>|<salida>`). */
+  pk?: string
 }
 
 export const VERDE_MS = 5 * 60_000
@@ -69,8 +73,8 @@ export function tablaVacia(): TablaListos {
   return { s: 0, h: '', mr: '', mc: 0, v: '', filas: [] }
 }
 
-export function peticionDe(t: TablaListos): { since: number; h: string; mr: string } {
-  return { since: t.s, h: t.h, mr: t.mr }
+export function peticionDe(t: TablaListos): { since: number; h: string; mr: string; pk?: string } {
+  return { since: t.s, h: t.h, mr: t.mr, ...(t.pk ? { pk: t.pk } : {}) }
 }
 
 /** Junta una respuesta por diferencias con lo que ya había. No muta `t`. */
@@ -104,6 +108,7 @@ export function fusionar(t: TablaListos, r: RespuestaListos): TablaListos {
     mc: typeof r.mc === 'number' ? r.mc : t.mc,
     v: r.v ?? t.v,
     filas,
+    ...(r.pk !== undefined || t.pk !== undefined ? { pk: r.pk ?? t.pk } : {}),
   }
 }
 
@@ -141,7 +146,10 @@ export function estadoDeFila(f: FilaListos, ahoraMs: number, t: Pick<TablaListos
   const cifrasGrises = Boolean(p) && (parteViejo || contacto === 'gris')
   const misionCambiada = Boolean(p && t.mr && p.mr && p.mr !== t.mr)
   const versionVieja = Boolean(p && t.v && p.v && p.v !== t.v)
-  const vistoAMano = f.vistoMs !== null && ahoraMs - f.vistoMs < VIEJO_MS
+  // 4/12: «Lo he visto en su móvil» vale hasta que el móvil manda un parte MÁS NUEVO: si después cambió la misión o la
+  // versión, o se le cayó la descarga, manda lo que dice ahora (antes lo tapaba 6 horas).
+  const vistoAMano =
+    f.vistoMs !== null && ahoraMs - f.vistoMs < VIEJO_MS && (f.medidoMs === null || f.medidoMs <= f.vistoMs)
 
   const problemas: string[] = []
   if (contacto === 'nunca') problemas.push('preparar el móvil ahora, con red.')

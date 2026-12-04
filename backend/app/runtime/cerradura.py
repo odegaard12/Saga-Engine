@@ -298,10 +298,11 @@ def anotar_apertura(main, pid: str, node: dict, evidencia, abierto_ms: int) -> l
 # ---------------------------------------------------------------------------
 
 
-def revisar(filas: list[dict], miembros: list[str]) -> dict:
+def revisar(filas: list[dict], miembros: list[str], pasados: Any = ()) -> dict:
     """Estado de cada apertura de UN cofre y UN grupo (pura).
 
     `filas`: [{jugador, simbolo, llave_ms, llave_lejos, abierto_ms, combinacion_ok, prestadas: [i]}].
+    `pasados`: los miembros que ya dejaron atrás este cofre (lo abrieron o van por un nodo posterior).
     Devuelve {jugador: {estado: confirmado|pendiente|dudoso, motivos: [...]}, "completo": bool}.
     """
     duenos = cerraduras(miembros)
@@ -321,7 +322,12 @@ def revisar(filas: list[dict], miembros: list[str]) -> dict:
                 continue
             ganadas = [por_jugador[d] for d in duenos[i] if d in por_jugador and por_jugador[d].get("llave_ms")]
             if not ganadas:
-                pendiente = True  # aún no han llegado los datos del compañero
+                # 4/12: si TODOS sus dueños ya pasaron el cofre sin ganarla, esa llave no la oyó de nadie: la jugó él sin
+                # marcarla como prestada (sin el +1 min). Antes quedaba «pendiente» para siempre, con premio.
+                if all(d in pasados for d in duenos[i]):
+                    motivos.append("llave_sin_ganar")
+                else:
+                    pendiente = True  # aún no han llegado los datos del compañero
                 continue
             primera = min(ganadas, key=lambda g: g["llave_ms"])
             if primera["llave_ms"] > f["abierto_ms"] + TOLERANCIA_RELOJ_MS:
@@ -361,6 +367,8 @@ def informe(main, cfg=None) -> list[dict]:
     perfiles = _equipos.ids_de_perfiles(main, cfg)
     eq = _equipos.de_la_config(cfg)
     inventario = main.load_inventory_state()
+    indices = {str(s.get("id")): i for i, s in enumerate(main.get_runtime_stages())}
+    niveles = {p: _entero(main.get_player_progress_level(p, 0), 0) for p in perfiles}
     try:
         with _conexion() as conn:
             filas = _filas(conn, {p: main._marca_de(inventario.get(p), "progress_reset_at") for p in perfiles})
@@ -375,7 +383,10 @@ def informe(main, cfg=None) -> list[dict]:
             grupos.setdefault(e, miembros)
         for equipo, miembros in grupos.items():
             del_grupo = [f for f in filas if f["nodo"] == node_id and f["jugador"] in miembros]
-            estado = revisar(del_grupo, miembros)
+            pasados = {f["jugador"] for f in del_grupo if f.get("abierto_ms")} | {
+                p for p in miembros if niveles.get(p, 0) > indices.get(node_id, 10**9)
+            }
+            estado = revisar(del_grupo, miembros, pasados)
             salida.append({
                 "nodo": node_id, "titulo": (node.get("presentation") or {}).get("title") or node.get("title") or "",
                 "equipo": equipo, "miembros": miembros, "completo": estado.pop("completo"),

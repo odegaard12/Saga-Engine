@@ -198,14 +198,14 @@
   gap: 4px !important;
   background: rgba(var(--a-superficie-rgb, 15, 23, 42), 0.45) !important;
   color: var(--a-texto, #e2e8f0) !important;
-  border: 1px solid rgba(var(--a-texto-rgb, 255, 255, 255), 0.08) !important;
   transition: all 0.2s ease !important;
+  border: 0;
 }
 
 .saga-panel-switcher button:hover {
   background: rgba(var(--a-superficie-rgb, 30, 41, 59), 0.7) !important;
-  border-color: rgba(var(--a-acento-rgb, 125, 211, 252), 0.3) !important;
   transform: translateY(-1px) !important;
+  border: 0;
 }
 
 .saga-command-bar button,
@@ -215,7 +215,6 @@
 .admin-inline-danger {
   min-height: 38px;
   padding: 0 12px;
-  border: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.18);
   border-radius: 999px;
   background: rgba(var(--a-superficie-rgb, 15, 23, 42), 0.74);
   color: var(--a-texto, #e2e8f0);
@@ -227,6 +226,7 @@
     border-color 120ms ease,
     background 120ms ease,
     opacity 120ms ease;
+  border: 0;
 }
 
 .saga-panel-switcher button:hover,
@@ -235,8 +235,8 @@
 .admin-local-actions button:hover,
 .admin-cms-side-action:hover {
   transform: translateY(-1px);
-  border-color: rgba(var(--a-acento-rgb, 125, 211, 252), 0.44);
   background: rgba(var(--a-superficie-rgb, 30, 41, 59), 0.86);
+  border: 0;
 }
 
 .saga-command-bar button:disabled,
@@ -251,20 +251,18 @@
   background: linear-gradient(135deg, var(--a-acento, #e0f2fe), var(--a-acento, #bae6fd)) !important;
   color: var(--a-acento-texto, #020617) !important;
   border-color: transparent !important;
-  box-shadow: 0 12px 28px rgba(var(--a-acento-rgb, 14, 165, 233), 0.22);
 }
 
 .admin-cms-side-action--save {
   color: var(--a-ok, #bbf7d0) !important;
-  border-color: rgba(var(--a-ok-rgb, 34, 197, 94), 0.36) !important;
   background: rgba(20, 83, 45, 0.22) !important;
+  border: 0;
 }
 
 .saga-panel-switcher button.active {
   background: linear-gradient(135deg, var(--a-acento, #38bdf8), #818cf8) !important;
   color: var(--a-acento-texto, #020617) !important;
   border-color: transparent !important;
-  box-shadow: 0 4px 12px rgba(var(--a-acento-rgb, 56, 189, 248), 0.25) !important;
   font-weight: 900 !important;
 }
 
@@ -280,7 +278,8 @@
   right: 18px;
   min-height: 54px;
   display: grid;
-  grid-template-columns: auto minmax(120px, 1fr) auto;
+  /* 03/12: sólo los botones (las familias van en una tira bajo las cifras de la ruta). */
+  grid-template-columns: auto 1fr;
   align-items: center;
   gap: 10px;
   padding: 8px;
@@ -290,25 +289,15 @@
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.24);
 }
 
-.saga-command-main,
-.saga-family-chips {
+.saga-command-main {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.saga-family-chips {
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
-.saga-family-chips span {
-  border-radius: 999px;
-  padding: 8px 10px;
-  background: rgba(var(--a-superficie-rgb, 15, 23, 42), 0.72);
-  color: var(--a-texto-2, #cbd5e1);
-  font-size: 11px;
-  font-weight: 850;
+/* A 1024 px «Añadir nodo» o «Modo normal» se partían en dos líneas: caben enteros en una. */
+.saga-command-main > button {
+  white-space: nowrap;
 }
 
 .saga-toast {
@@ -473,14 +462,12 @@
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.3);
   transition: all 0.15s ease;
   white-space: nowrap;
 }
 
 .saga-pin-confirm-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(22, 163, 74, 0.4);
   background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
 }
 
@@ -575,9 +562,9 @@
 .admin-inline-danger {
   min-height: 34px;
   padding: 0 12px;
-  border-color: rgba(var(--a-error-rgb, 248, 113, 113), 0.24);
   background: rgba(var(--a-error-rgb, 127, 29, 29), 0.18);
   color: var(--a-error, #fecaca);
+  border: 0;
 }
 
 .admin-player-form-grid,
@@ -1056,19 +1043,19 @@
   appearance: none;
   -webkit-appearance: none;
   border-radius: 999px !important;
-  border: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.18) !important;
   background: rgba(var(--a-superficie-rgb, 15, 23, 42), 0.82) !important;
   color: var(--a-texto, #e2e8f0) !important;
   font-weight: 900 !important;
+  border: 0;
 }
 
 .admin-local-actions button:last-child,
 .admin-panel-sticky-actions button:last-child,
 .admin-local-actions .admin-cms-side-action--save,
 .admin-panel-sticky-actions .admin-cms-side-action--save {
-  border-color: rgba(var(--a-ok-rgb, 34, 197, 94), 0.34) !important;
   background: rgba(20, 83, 45, 0.34) !important;
   color: var(--a-ok, #bbf7d0) !important;
+  border: 0;
 }
 
 /* Node editor: less visual dead space and better contained body. */
@@ -1249,8 +1236,7 @@
 
 .saga-rail-brand,
 .saga-mission-card,
-.saga-command-main,
-.saga-family-chips {
+.saga-command-main {
   position: relative;
 }
 
@@ -1288,19 +1274,6 @@
   border-color: rgba(var(--a-acento-rgb, 125, 211, 252), 0.18);
 }
 
-.saga-family-chips span {
-  border: 1px solid rgba(var(--a-texto-rgb, 255, 255, 255), 0.07);
-  transition:
-    transform 140ms ease,
-    border-color 140ms ease,
-    background 140ms ease;
-}
-
-.saga-family-chips span:hover {
-  transform: translateY(-1px);
-  border-color: rgba(196, 181, 253, 0.26);
-  background: rgba(var(--a-superficie-rgb, 30, 41, 59), 0.78);
-}
 
 .saga-toast {
   animation: saga-admin-toast-in 180ms ease-out both;
@@ -1361,8 +1334,7 @@
     animation: none !important;
   }
 
-  .saga-mini-stats span,
-  .saga-family-chips span {
+  .saga-mini-stats span {
     transition: none !important;
   }
 }
@@ -1480,12 +1452,12 @@
 .admin-inline-soft {
   min-height: 34px;
   border-radius: 14px;
-  border: 1px solid rgba(var(--a-texto-rgb, 255, 255, 255), 0.12);
   background: rgba(var(--a-texto-rgb, 255, 255, 255), 0.08);
   color: var(--a-texto, #e2e8f0);
   font-size: 11px;
   font-weight: 900;
   cursor: pointer;
+  border: 0;
 }
 
 /* saga-mission-builder-v1 */
@@ -1695,9 +1667,9 @@
 }
 
 .admin-node-editor-actions .admin-node-delete-visible {
-  border-color: rgba(var(--a-error-rgb, 248, 113, 113), 0.28) !important;
   background: rgba(var(--a-error-rgb, 127, 29, 29), 0.22) !important;
   color: var(--a-error, #fecaca) !important;
+  border: 0;
 }
 
 .admin-drawer-body--modern {
@@ -1833,8 +1805,8 @@
 
 .admin-node-editor-actions .admin-node-delete-visible {
   background: rgba(var(--a-error-rgb, 127, 29, 29), 0.2) !important;
-  border: 1px solid rgba(var(--a-error-rgb, 248, 113, 113), 0.28) !important;
   color: var(--a-error, #fecaca) !important;
+  border: 0;
 }
 
 /* En pantallas medianas/grandes: título a la izquierda y acciones a la derecha */
@@ -2394,7 +2366,6 @@
 
 .saga-map-create-mini button {
   min-height: 34px;
-  border: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.26);
   border-radius: 12px;
   padding: 7px 8px;
   background: rgba(var(--a-superficie-rgb, 30, 41, 59), 0.95);
@@ -2402,11 +2373,12 @@
   font-size: 0.76rem;
   font-weight: 900;
   cursor: pointer;
+  border: 0;
 }
 
 .saga-map-create-mini button:first-child {
-  border-color: rgba(var(--a-ok-rgb, 34, 197, 94), 0.42);
   background: linear-gradient(135deg, rgba(22, 163, 74, 0.96), rgba(5, 150, 105, 0.94));
+  border: 0;
 }
 
 .saga-map-create-mini button:last-child {
@@ -4540,10 +4512,10 @@ button[title*='Avanzado'] {
 
 .saga-guided-v4-catalog-grid button.active,
 .saga-guided-v4-catalog-grid button:hover {
-  border-color: rgba(var(--a-acento-rgb, 56, 189, 248), 0.62) !important;
   background:
     radial-gradient(circle at 50% 0%, rgba(var(--a-acento-rgb, 14, 165, 233), 0.2), transparent 44%),
     rgba(var(--a-superficie-rgb, 15, 23, 42), 0.7) !important;
+  border: 0;
 }
 
 .saga-guided-v4-catalog-grid i {
@@ -4702,21 +4674,21 @@ button[title*='Avanzado'] {
   gap: 6px !important;
   padding: 12px !important;
   border-radius: 18px !important;
-  border: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.16) !important;
   background:
     radial-gradient(circle at 50% 0%, rgba(var(--a-acento-rgb, 14, 165, 233), 0.08), transparent 45%),
     rgba(var(--a-superficie-rgb, 15, 23, 42), 0.5) !important;
   color: var(--a-texto, #f8fafc) !important;
   text-align: center !important;
   cursor: pointer !important;
+  border: 0;
 }
 
 .saga-type-chooser-v4-grid button.active,
 .saga-type-chooser-v4-grid button:hover {
-  border-color: rgba(var(--a-acento-rgb, 56, 189, 248), 0.62) !important;
   background:
     radial-gradient(circle at 50% 0%, rgba(var(--a-acento-rgb, 14, 165, 233), 0.22), transparent 45%),
     rgba(var(--a-superficie-rgb, 15, 23, 42), 0.72) !important;
+  border: 0;
 }
 
 .saga-type-chooser-v4-grid button i {
@@ -4810,7 +4782,6 @@ button[title*='Avanzado'] {
 
 .saga-guided-v4-toggle-row button {
   min-height: 28px !important;
-  border: 1px solid rgba(96, 165, 250, 0.3) !important;
   border-radius: 999px !important;
   background: rgba(var(--a-acento-rgb, 14, 165, 233), 0.13) !important;
   color: rgba(var(--a-acento-rgb, 224, 242, 254), 0.96) !important;
@@ -4819,6 +4790,7 @@ button[title*='Avanzado'] {
   font-weight: 900 !important;
   cursor: pointer !important;
   white-space: nowrap !important;
+  border: 0;
 }
 
 .saga-guided-v4-catalog-grid {
@@ -5072,7 +5044,6 @@ button[title*='Avanzado'] {
   min-height: 34px;
   padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid rgba(var(--a-texto-rgb, 255, 255, 255), 0.14);
   background: rgba(var(--a-texto-rgb, 255, 255, 255), 0.07);
   color: var(--a-texto, #f8fafc);
   font-size: 12px;
@@ -5083,18 +5054,19 @@ button[title*='Avanzado'] {
     border-color 0.18s,
     color 0.18s;
   white-space: nowrap;
+  border: 0;
 }
 
 .saga-command-bar .saga-heatmap-toggle:hover {
   background: rgba(var(--a-error-rgb, 239, 68, 68), 0.12);
-  border-color: rgba(var(--a-error-rgb, 239, 68, 68), 0.32);
   color: var(--a-error, #fca5a5);
+  border: 0;
 }
 
 .saga-command-bar .saga-heatmap-toggle.active {
   background: rgba(var(--a-error-rgb, 239, 68, 68), 0.18);
-  border-color: rgba(var(--a-error-rgb, 239, 68, 68), 0.46);
   color: var(--a-error, #fca5a5);
+  border: 0;
 }
 
 /* =========================================
@@ -5135,13 +5107,13 @@ button[title*='Avanzado'] {
 }
 
 .saga-command-bar .saga-heatmap-toggle[data-status='empty'] {
-  border-color: rgba(234, 179, 8, 0.4);
   color: var(--a-aviso, #fde047);
+  border: 0;
 }
 
 .saga-command-bar .saga-heatmap-toggle[data-status='error'] {
-  border-color: rgba(var(--a-error-rgb, 239, 68, 68), 0.6);
   color: var(--a-error, #f87171);
+  border: 0;
 }
 
 .saga-save-validation-warning {
@@ -5288,16 +5260,15 @@ button[title*='Avanzado'] {
 
 .admin-player-progress-buttons .admin-inline-soft:active:not(:disabled) {
   transform: scale(.94);
-  box-shadow: inset 0 2px 6px rgba(var(--a-superficie-rgb, 15, 23, 42), .18);
 }
 
 .admin-player-progress-buttons .admin-inline-soft[data-busy='true'] {
   position: relative;
   opacity: 1 !important;
-  border-color: #16a34a;
   background: #dcfce7;
   color: #14532d;
   animation: sagaBtnBusy 1s ease-in-out infinite;
+  border: 0;
 }
 
 @keyframes sagaBtnBusy {

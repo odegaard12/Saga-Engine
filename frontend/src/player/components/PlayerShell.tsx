@@ -206,16 +206,9 @@ const wrap: CSSProperties = {
  * hoja de abajo llevaba además un velo de tinta, y el chip, el azul marino de la estación). En fuego sigue siendo
  * la placa opaca de siempre, en su color.
  */
-export const pizarra = {
-  background: 'var(--saga-glass-bg, var(--theme-card))',
-  border: '1px solid var(--saga-glass-border, var(--theme-hairline))',
-  backdropFilter: 'var(--theme-blur)',
-  WebkitBackdropFilter: 'var(--theme-blur)',
-  boxShadow: 'var(--theme-card-shadow)',
-} satisfies CSSProperties
+import { pizarra, RADIO_PIZARRA } from './pizarra'
 
-/** El radio de la pizarra (la hoja de abajo se queda en 20: acompaña la curva de la pantalla, ver PlayerHud). */
-export const RADIO_PIZARRA = 16
+export { pizarra, RADIO_PIZARRA }
 
 const card: CSSProperties = {
   ...pizarra,

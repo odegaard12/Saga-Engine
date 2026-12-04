@@ -105,7 +105,8 @@ def test_es_idempotente_y_un_parte_viejo_no_pisa_al_nuevo(mundo):
 def test_el_panel_solo_trae_lo_que_cambio(mundo):
     p = mundo["panel"]
     primera = p.post("/api/admin/listos", json={}).json()
-    since = {"since": primera["s"], "h": primera["h"], "mr": primera["mr"]}
+    # 03/12: `pk` = la entrada y la salida (clave sí/no, salida): sólo vuelve si cambian.
+    since = {"since": primera["s"], "h": primera["h"], "mr": primera["mr"], "pk": primera["pk"]}
     quieta = p.post("/api/admin/listos", json=since).json()
     assert set(quieta) == {"s"}, quieta  # nada cambió: sólo la hora
     assert len(json.dumps(quieta)) < 40
