@@ -77,6 +77,8 @@ const TEXTOS = {
         : min <= 1
           ? 'Queda alrededor de un minuto'
           : `Quedan unos ${min} minutos`,
+    lenta: 'La descarga va lenta: puedes dejarla puesta con wifi.',
+    velocidad: (mbps: number) => `${mbps >= 10 ? Math.round(mbps) : mbps.toFixed(1).replace('.', ',')} MB/s`,
     fallo: 'No se pudo completar',
     sinEspacio: 'Sin espacio en el móvil',
     entrarIgualmente: 'Entrar igualmente',
@@ -115,6 +117,8 @@ const TEXTOS = {
         : min <= 1
           ? 'Queda arredor dun minuto'
           : `Quedan uns ${min} minutos`,
+    lenta: 'A descarga vai lenta: podes deixala posta con wifi.',
+    velocidad: (mbps: number) => `${mbps >= 10 ? Math.round(mbps) : mbps.toFixed(1).replace('.', ',')} MB/s`,
     fallo: 'Non se puido completar',
     sinEspacio: 'Sen espazo no móbil',
     entrarIgualmente: 'Entrar igualmente',
@@ -346,6 +350,10 @@ export function PantallaDeCarga({
     }
   }, [])
   const minutos = enCurso && !listo && enLinea ? minutosQueQuedan(partes[enCurso].restanteMs) : null
+  // 04/12: la velocidad de ahora (por lo recibido, también dentro de cada lote) y el aviso de «va lenta».
+  const velocidadBps = enCurso && !listo && enLinea ? partes[enCurso].velocidadBps : undefined
+  const textoVelocidad = velocidadBps && velocidadBps >= 1000 ? tx.velocidad(velocidadBps / 1e6) : ''
+  const vaLenta = enCurso !== null && !listo && enLinea && partes[enCurso].lenta === true
 
   const errores = PARTES.filter((id) => partes[id].estado === 'error').map(
     (id) =>
@@ -464,8 +472,12 @@ export function PantallaDeCarga({
               <span style={notaTiempo} data-saga-carga-tiempo>
                 {!enLinea && (!listo || mapaEnCurso)
                   ? listo ? tx.sinRedGuardado : tx.sinRedDescargando
+                  : vaLenta
+                  ? [tx.lenta, minutos !== null ? tx.quedan(minutos) : ''].filter(Boolean).join(' ')
                   : minutos !== null
-                  ? tx.quedan(minutos)
+                  ? [tx.quedan(minutos), textoVelocidad].filter(Boolean).join(' · ')
+                  : textoVelocidad && !mapaEnCurso
+                    ? textoVelocidad
                   : mapaEnCurso && resumen
                     ? [resumen.texto, resumen.cuentaAtras].filter(Boolean).join(' · ')
                     : !listo && conDatosMoviles()

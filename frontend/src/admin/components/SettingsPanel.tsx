@@ -6,7 +6,6 @@ type SettingsPanelProps = {
   onUpdateMissionDraft: (key: string, value: string) => void
   onSaveSettings: () => void
   missionPassEnabled: boolean
-  onClearMissionPass: () => void
   /** Sección a la que bajar al abrir (Historia y textos → identidad; Ajustes → inicio). */
   seccion?: string
 }
@@ -16,12 +15,17 @@ import { TEMAS, TEMA_POR_DEFECTO } from '../../shared/tema'
 import { httpErrorFrom } from '../lib/adminApi'
 import { describeAdminError } from '../lib/adminErrors'
 import { generarClave } from '../lib/generarClave'
+import InvitarJugadores from './InvitarJugadores'
 import { pinesAEnsenar } from '../lib/pinesDelPanel'
 import { LIMITE_FOTOS, textoFotosGuardadas } from '../lib/fotosDelPanel'
 import { fechaDelServidor } from '../lib/adminHelpers'
 import { TEXTOS_POR_DEFECTO } from '../../shared/textosPorDefecto'
 import PrecalentarMapa from './PrecalentarMapa'
 import { TEXTO_EXIGIR_CERCA, encendidoApagado } from '../lib/textosDeAjustes'
+import AccionesDeMision, { puertaDe } from './AccionesDeMision'
+import CongelarMision from './CongelarMision'
+import { MOTIVO_CONGELADA, useCongelada } from '../lib/congelacion'
+import '../styles/congelar.css'
 
 const botonClave: React.CSSProperties = {
   minHeight: 44,
@@ -95,9 +99,15 @@ export default function SettingsPanel({
   onUpdateMissionDraft,
   onSaveSettings,
   missionPassEnabled,
-  onClearMissionPass,
   seccion,
 }: SettingsPanelProps) {
+  // 03/12: la entrada y la salida para AccionesDeMision (quitar la clave y dar la salida, con cobertura mínima).
+  const puerta = puertaDe(
+    missionPassEnabled,
+    Boolean(missionDraft.mission_pass_from_env),
+    missionDraft.mission_launch_at || '',
+    missionDraft.salida_codigo || ''
+  )
   const { t } = useI18n()
   const [verClave, setVerClave] = useStateRed(false)
   const [copiada, setCopiada] = useStateRed(false)
@@ -146,6 +156,7 @@ export default function SettingsPanel({
     if (seccion) irASeccion(seccion)
   }, [seccion])
 
+  const congelada = useCongelada()
   return (
     <div ref={raizRef} className="admin-cms-local-panel admin-settings-panel admin-panel-modern r7-panel">
       <div className="admin-panel-hero">
@@ -337,6 +348,9 @@ export default function SettingsPanel({
             </div>
           )
         })()}
+        <div style={{ marginTop: 10 }}>
+          <AccionesDeMision puerta={puerta} mostrar="salida" />
+        </div>
       </section>
 
       <section className="admin-settings-section-modern" data-seccion="proximidad">
@@ -397,6 +411,9 @@ export default function SettingsPanel({
 
       {!buscar ? <h3 className="admin-settings-grupo">Acceso</h3> : null}
 
+      {/* 04/12: congelar la misión (bloquea la edición, también en el servidor). */}
+      <CongelarMision />
+
       <section className="admin-settings-section-modern" data-seccion="clave">
         <div className="admin-settings-section-head">
           <strong>Contraseña de misión</strong>
@@ -428,8 +445,8 @@ export default function SettingsPanel({
           </div>
           {missionDraft.mission_pass_from_env ? (
             <div role="note" style={{ fontSize: 13, opacity: 0.85 }}>
-              La clave la fija el servidor por entorno (SAGA_CLAVE_TEMPORAL): si la cambias aquí, se vuelve a la del
-              entorno en el próximo reinicio.
+              La clave la fija el servidor por entorno (SAGA_CLAVE_TEMPORAL): si la cambias o la quitas aquí, se vuelve a la
+              del entorno en el próximo reinicio del servidor.
             </div>
           ) : null}
 
@@ -501,26 +518,18 @@ export default function SettingsPanel({
               Mínimo 10 caracteres. Se guarda cifrada, nunca viaja de vuelta. Al cambiarla, las sesiones
               abiertas caducan y hay que volver a teclearla.
             </span>
-            {missionPassEnabled ? (
-              <button
-                type="button"
-                onClick={onClearMissionPass}
-                style={{
-                  marginLeft: 'auto',
-                  padding: '6px 12px',
-                  borderRadius: '6px',
-                  border: '1px solid rgba(248,113,113,0.4)',
-                  background: 'rgba(248,113,113,0.12)',
-                  color: '#fca5a5',
-                  fontWeight: 700,
-                  fontSize: '12px',
-                  cursor: 'pointer',
-                }}
-              >
-                Quitar contraseña
-              </button>
-            ) : null}
           </div>
+          {/* 03/12: el botón de quitar la clave es ahora la salida de emergencia, con cobertura mínima (ver AccionesDeMision). */}
+          {/* Siempre: tras quitarla se queda el «Confirmado…» a la vista. */}
+          <InvitarJugadores
+            borrador={missionDraft.mission_pass || ''}
+            onGenerarClave={() => {
+              onUpdateMissionDraft('mission_pass', generarClave(10))
+              setVerClave(true)
+              setCopiada(false)
+            }}
+          />
+          <AccionesDeMision puerta={puerta} mostrar="clave" />
           <PinesDeJugador />
         </div>
       </section>
@@ -607,7 +616,8 @@ export default function SettingsPanel({
           type="button"
           className="admin-cms-side-action admin-cms-side-action--save"
           onClick={onSaveSettings}
-          disabled={settingsSaveState === 'saving'}
+          disabled={settingsSaveState === 'saving' || Boolean(congelada)}
+          title={congelada ? MOTIVO_CONGELADA : undefined}
         >
           {settingsSaveState === 'saving'
             ? t('admin.settingsPanel.saving')
@@ -911,6 +921,7 @@ function PinesDeJugador() {
   // Una acción a la vez: el ref corta el doble toque antes de que React repinte los botones apagados.
   const ocupadoRef = useRefRed(false)
   const [ocupado, setOcupado] = useStateRed(false)
+  const [pinDeUno, setPinDeUno] = useStateRed('')
 
   async function pedir(cuerpo: Record<string, unknown>) {
     const res = await fetch('/api/admin/player-pins', {
@@ -997,6 +1008,33 @@ function PinesDeJugador() {
               }
             >
               Rehacer todos
+            </button>
+            {/* 4/12: móvil perdido o PIN olvidado: uno nuevo sólo para ese jugador (los demás siguen dentro). */}
+            <select
+              aria-label="Jugador para un PIN nuevo"
+              value={pinDeUno}
+              onChange={(ev) => setPinDeUno(ev.target.value)}
+              style={{ ...boton, fontWeight: 600 }}
+            >
+              <option value="">PIN nuevo para…</option>
+              {estado.con_pin.map((id) => (
+                <option key={id} value={id}>
+                  {id}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              style={boton}
+              disabled={ocupado || !pinDeUno}
+              onClick={() =>
+                void accion(
+                  { accion: 'generar', ids: [pinDeUno] },
+                  `PIN nuevo para ${pinDeUno}: su PIN viejo deja de valer y su sesión en el otro móvil se cierra. ¿Seguro?`
+                )
+              }
+            >
+              Cambiar su PIN
             </button>
             <button
               type="button"

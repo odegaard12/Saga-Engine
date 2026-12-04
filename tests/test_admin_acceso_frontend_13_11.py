@@ -105,12 +105,19 @@ def test_el_panel_entra_solo_con_una_sesion_valida_y_el_login_es_comodo_en_el_mo
 def test_el_panel_se_baja_al_entrar_y_los_paneles_pesados_al_abrirlos():
     app = (ADMIN / "AdminApp.tsx").read_text(encoding="utf-8")
     # 15/11: el mismo import se puede lanzar antes (mientras se teclea la clave): `importarShell` + `lazy(importarShell)`.
-    assert "const importarShell = () => import('./components/AdminMissionControlShell')" in app
+    assert "const importarShell = () => {" in app and "return import('./components/AdminMissionControlShell')" in app
     assert "lazy(importarShell)" in app
     assert "import AdminMissionControlShell from" not in app
+    # 03/12: el mapa se pide a la vez que el editor (no en otra ronda cuando éste ya ha llegado).
+    assert "void import('./AdminMissionMap')" in app
     shell = (ADMIN / "components" / "AdminMissionControlShell.tsx").read_text(encoding="utf-8")
-    for panel in ("MatchLogPanel", "SettingsPanel", "SimulationBenchPanel"):
+    # 03/12: también el mapa (Leaflet), el editor de nodos y el resto de paneles.
+    for panel in ("MatchLogPanel", "SettingsPanel", "SimulationBenchPanel", "AdminMissionMap", "NodeDetailDrawer",
+                  "NodePhysicalTypePanel", "PlayersPanel", "ObjectsPanel", "DesbloqueablesPanel", "ActivityPanel"):
         assert f"const {panel} = lazy(" in shell and f"import {panel} from" not in shell
+    assert "from 'leaflet'" not in shell, "el editor no carga Leaflet para medir distancias (metrosEntre)"
+    # Y se precargan con el navegador libre, para que abierto el panel todo siga sin red.
+    assert "useEffect(precargarPartes, [])" in shell
 
 
 def test_los_ajustes_usan_los_errores_del_panel_y_no_fetch_a_pelo():
@@ -123,3 +130,17 @@ def test_el_registro_de_partida_se_pagina_y_empieza_cerrado():
     m = (ADMIN / "components" / "MatchLogPanel.tsx").read_text(encoding="utf-8")
     assert "FILAS_POR_PAGINA = 200" in m and "más recientes" in m
     assert "<details key={`${nodo.clave}-${indice}`} open" not in m
+
+
+def test_familias_en_una_tira_y_el_mapa_de_campo_precargado():
+    """03/12: «Nodos por familia» sin etiquetas visibles (la barra pasaba a tres filas) y el mapa de campo perezoso pero precargado."""
+    shell = (ADMIN / "components" / "AdminMissionControlShell.tsx").read_text(encoding="utf-8")
+    assert "saga-family-chips" not in shell
+    assert 'className="saga-familias-tira"' in shell and 'aria-label="Nodos por familia"' in shell
+    assert "title={texto}" in shell and 'className="saga-oculto-visual"' in shell and "is-cero" in shell
+    css = (ADMIN / "styles" / "admin-pulido.css").read_text(encoding="utf-8")
+    assert ".saga-familias li.is-cero" in css and "white-space: nowrap" in css
+    campo = (ADMIN / "components" / "campo" / "PanelDeCampo.tsx").read_text(encoding="utf-8")
+    assert "lazy(importarMapa)" in campo and "import MapaDeCampo from" not in campo
+    vite = (ADMIN.parents[1] / "vite.config.ts").read_text(encoding="utf-8")
+    assert "mapaDeCampo.test(c.facadeModuleId" in vite, "el mapa de campo sigue en la precarga de baja prioridad de admin.html"

@@ -691,6 +691,8 @@ export default function LoginApp() {
               inputMode="numeric"
               autoComplete="one-time-code"
               pattern="[0-9]*"
+              enterKeyHint="go"
+              autoCorrect="off"
               maxLength={6}
               value={pin}
               onChange={(e) => {
@@ -1290,9 +1292,13 @@ const loginAnimations = `
   }
 `
 
+// Sin `inset`: al cerrarse el teclado React quita top/height/bottom y con la abreviatura la capa se quedaba sin arriba ni abajo.
 const pinVelo: CSSProperties = {
   position: 'fixed',
-  inset: 0,
+  top: 0,
+  right: 0,
+  bottom: 0,
+  left: 0,
   zIndex: 50,
   display: 'grid',
   placeItems: 'center',

@@ -19,6 +19,23 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.24
+
+**Descarga rápida, entrada nueva, juegos de grupo, final de misión y antitrampas**
+
+- **Descarga:** precalentado automático de la CDN tras cada despliegue, lotes en bloque con concurrencia adaptativa (2-6), barra honesta por bytes con velocidad y tiempo restante, teselas cacheables 6 h en la CDN y 401 sin clave en lugar de esperas.
+- **Arranque:** el jugador baja de 108 a 97 KB; el panel carga lo urgente en ~14 KB y el resto perezoso. La misión se guarda en el móvil en cuanto llega.
+- **Entrada:** pantalla de clave con casillas y teclado propio (o el del móvil), sin solapes en Android ni iPhone; salida de emergencia, código de salida de 6 cifras, invitaciones desde el panel, «Abrir la entrada a todos» y congelar misión.
+- **Panel de admin:** piel pizarra pulida en PC y móvil, cifras de la ficha rotuladas, acciones críticas ligeras con poca cobertura.
+- **Juegos de grupo:** carta secreta, Semáforo de brazos y Contrabando «¡dudo!», por equipos de 2 a 5.
+- **Minijuegos:** auditoría de los 19: sin animaciones caras, casillas de 44 px, Dinamo más ligero, fotos de ~120 KB, el servidor rehace y revisa cada resultado.
+- **Antitrampas:** evidencia de Chispas, Dinamo y Faros; semilla del laberinto del servidor; QR pista/extra exigen escaneo; datos ausentes, juegos retirados y llaves nunca ganadas quedan dudosos (nunca se rechaza a un jugador honrado).
+- **Entrada y equipos:** el id exacto gana al nombre, PIN nuevo para un solo jugador, equipos con revisión para no pisar a otro dispositivo.
+- **Final de misión:** clasificación de equipos definitiva aunque los móviles no latan, el reinicio reabre el cierre del ensayo, medallas sólo a quien termina, «Salir» avisa si queda algo por subir, equipos en la exportación y aviso antes de adelantar a quien está sin señal.
+- **Tiempo:** la tarjeta del login vuelve a decir «Servido por …».
+
+---
+
 ## 6.12.23
 
 **Tienda nueva, equipos, juego de grupo, panel «¿Listo para salir?» y halo fluido**

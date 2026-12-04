@@ -35,6 +35,7 @@ const ETIQUETA_MOTIVO: Record<string, string> = {
   evidence_gps_far_mapa_mudo: 'Mapa mudo: ningún GPS cerca del punto real',
   evidence_gps_missing: 'Mapa mudo completado sin muestras de GPS',
   evidence_missing: 'Partida sin la evidencia que exige el juego (móvil modificado)',
+  juego_retirado: 'Nodo con un juego retirado del editor (revisar la partida)',
   evidence_legacy_client: 'Nodo completado sin evidencia (app antigua)',
   evidence_unreadable: 'Evidencia ilegible',
 }

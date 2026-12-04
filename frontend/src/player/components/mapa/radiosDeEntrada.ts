@@ -121,11 +121,26 @@ export const CAPAS_HILOS: maplibregl.LayerSpecification[] = [
   },
 ]
 
+/**
+ * 2/12: lo último que se le dio a cada fuente. Cada `setData` hace que el trabajador rehaga sus teselas y que el mapa se repinte
+ * entero (con relieve, 50-500 ms a CPU ×4), y esto se llamaba en cada repintado de nodos (cerrar una hoja, cambiar 2D/3D, un
+ * cuarto de zoom) con los MISMOS datos: ahora sólo se vuelca si han cambiado. La clave es la fuente: si el estilo se rehace
+ * (fuente nueva), se vuelve a volcar.
+ */
+const volcado = new WeakMap<object, string>()
+function volcarSiCambia(fuente: maplibregl.GeoJSONSource | undefined, datos: GeoJSON.FeatureCollection) {
+  if (!fuente) return
+  const json = JSON.stringify(datos)
+  if (volcado.get(fuente) === json) return
+  volcado.set(fuente, json)
+  fuente.setData(datos)
+}
+
 /** Rellena las fuentes (declaradas en el estilo) y enciende las capas sólo en 2D (`visible`). */
 export function pintarRadiosDeEntrada(mapa: maplibregl.Map, nodos: readonly NodoConRadio[], visible: boolean) {
   const { radios, hilos } = datosDeRadios(nodos)
-  ;(mapa.getSource(FUENTE_RADIOS_2D) as maplibregl.GeoJSONSource | undefined)?.setData(radios)
-  ;(mapa.getSource(FUENTE_HILOS_2D) as maplibregl.GeoJSONSource | undefined)?.setData(hilos)
+  volcarSiCambia(mapa.getSource(FUENTE_RADIOS_2D) as maplibregl.GeoJSONSource | undefined, radios)
+  volcarSiCambia(mapa.getSource(FUENTE_HILOS_2D) as maplibregl.GeoJSONSource | undefined, hilos)
   const v = visible ? 'visible' : 'none'
   for (const id of CAPAS_RADIOS_2D) {
     if (mapa.getLayer(id) && mapa.getLayoutProperty(id, 'visibility') !== v) mapa.setLayoutProperty(id, 'visibility', v)

@@ -205,7 +205,8 @@ const es = {
       `Marca las casillas del trazado, en el orden que quieras. ${quedan === 1 ? 'Te queda 1 fallo: el siguiente quema la matriz' : `Te quedan ${quedan} fallos`}. Cada fallo suma +5 s.`,
     marcaAlReves: (quedan: number) =>
       `Marca las casillas al revés, de la última a la primera. ${quedan === 1 ? 'Te queda 1 fallo: el siguiente quema la matriz' : `Te quedan ${quedan} fallos`}. Cada fallo suma +5 s.`,
-    cuentaAtras: (n: number) => `Mira la matriz: la secuencia empieza en ${n}…`,
+    // 4/12: la cuenta atrás ya dice qué hay que hacer después (antes sólo «mira la matriz»).
+    cuentaAtras: (n: number) => `Memoriza el trazado que se enciende y luego repítelo. Empieza en ${n}…`,
     tienes: (n: number) => (n === 1 ? 'Tienes 1 fallo: al fallar se quema la matriz.' : `Puedes fallar hasta ${n} veces.`) + ' Cada fallo suma +5 s.',
     celda: (fila: number, columna: number) => `Celda ${fila}, ${columna}`,
     reiniciar: 'Reiniciar',
@@ -568,7 +569,7 @@ const gl: Textos = {
       `Marca as casas do trazado, na orde que queiras. ${quedan === 1 ? 'Quédache 1 erro: o seguinte queima a matriz' : `Quédanche ${quedan} erros`}. Cada erro suma +5 s.`,
     marcaAlReves: (quedan: number) =>
       `Marca as casas ao revés, da última á primeira. ${quedan === 1 ? 'Quédache 1 erro: o seguinte queima a matriz' : `Quédanche ${quedan} erros`}. Cada erro suma +5 s.`,
-    cuentaAtras: (n: number) => `Mira a matriz: a secuencia comeza en ${n}…`,
+    cuentaAtras: (n: number) => `Memoriza o trazado que se acende e despois repíteo. Comeza en ${n}…`,
     tienes: (n: number) => (n === 1 ? 'Tes 1 erro: ao fallar queimas a matriz.' : `Podes fallar ata ${n} veces.`) + ' Cada erro suma +5 s.',
     celda: (fila: number, columna: number) => `Cela ${fila}, ${columna}`,
     reiniciar: 'Reiniciar',

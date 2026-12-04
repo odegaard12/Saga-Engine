@@ -190,28 +190,29 @@
   min-height: var(--r7-toque);
   padding: 8px 16px;
   border-radius: var(--r7-radio-chico);
-  border: 1px solid var(--r7-borde-fuerte) !important;
   background: var(--r7-fondo-3) !important;
   color: var(--r7-texto) !important;
   font-size: 14.5px;
   font-weight: 800;
   cursor: pointer;
+  border: 0;
 }
 
 .saga-floating-body :is(.r7-btn, .admin-inline-soft, .admin-btn-modern, .admin-local-actions button):hover:not(:disabled) {
-  border-color: var(--r7-acento) !important;
+  border: 0;
+  background: var(--r7-fondo-3) !important;
 }
 
 .saga-floating-body :is(.r7-btn.primario, .admin-cms-side-action--save, .saga-exportar-boton) {
   background: var(--r7-acento) !important;
-  border-color: var(--r7-acento) !important;
   color: var(--a-acento-texto, #04121f) !important;
+  border: 0;
 }
 
 .saga-floating-body :is(.admin-inline-danger, .r7-btn.peligro) {
   color: var(--a-error, #fecaca) !important;
-  border-color: rgba(var(--a-error-rgb, 248, 113, 113), 0.55) !important;
   background: rgba(var(--a-error-rgb, 248, 113, 113), 0.1) !important;
+  border: 0;
 }
 
 .saga-floating-body .r7-btn.suave {
@@ -361,18 +362,18 @@
   min-height: 44px;
   padding: 6px 14px;
   border-radius: 999px;
-  border: 1px solid var(--r7-borde-fuerte) !important;
   background: var(--r7-fondo-2) !important;
   color: var(--r7-texto-2) !important;
   font-weight: 700;
   font-size: 14px;
   cursor: pointer;
+  border: 0;
 }
 
 .saga-floating-body .r7-filtros button.activo {
   background: var(--r7-acento) !important;
-  border-color: var(--r7-acento) !important;
   color: var(--a-acento-texto, #04121f) !important;
+  border: 0;
 }
 
 .r7-lista-jugadores {

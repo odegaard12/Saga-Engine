@@ -62,7 +62,7 @@ def test_entrar_de_punta_a_punta(datos):
 def test_la_pantalla_de_entrada_usa_esos_motivos_y_tiene_limite_de_tiempo():
     api = leer("src", "shared", "api.ts")
     cuerpo = api[api.index("async function pedirEntrada"):api.index("export function entrarComoJugador")]
-    assert "withTimeoutSignal(8000)" in cuerpo and "signal: timeout.signal" in cuerpo
+    assert "esperaMs = 8000" in cuerpo and "withTimeoutSignal(esperaMs)" in cuerpo and "signal: timeout.signal" in cuerpo
     login = leer("src", "login", "LoginApp.tsx")
     entrar = login[login.index("async function entrarConPin"):login.index("return (", login.index("async function entrarConPin"))]
     # «PIN incorrecto» sólo con el motivo `incorrecto`; ya no es el cajón de sastre.

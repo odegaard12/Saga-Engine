@@ -1,5 +1,7 @@
 import { useEffect, useState, type CSSProperties, type DragEvent } from 'react'
+import { MOTIVO_CONGELADA, useCongelada } from '../lib/congelacion'
 import { describeAdminError } from '../lib/adminErrors'
+import { tiempoDeEquipo } from '../../shared/fechas'
 import {
   cerrarClasificacionDeEquipos,
   fetchEquipos,
@@ -43,10 +45,22 @@ const ESTADO_COFRE: Record<string, string> = { confirmado: '✓', pendiente: '�
 const MOTIVO_COFRE: Record<string, string> = {
   antes_de_tiempo: 'abrió antes de que su compañero tuviera la llave',
   llave_lejos: 'una llave se ganó lejos del cofre',
+  llave_sin_ganar: 'usó una llave que su dueño nunca ganó, sin pagar el +1 min',
   combinacion: 'combinación que no es la de su grupo',
+  // 4/12: juegos de grupo ligeros (Semáforo de brazos, Contrabando).
+  resultado_falso: 'dijo un resultado que no cuadra con los dados o el mensaje',
+  demasiado_rapido: 'comprobó el mensaje más rápido de lo posible',
+  atajo: 'acertó un mensaje que su compañero anterior no había señalado',
+  intentos_de_mas: 'más intentos de los permitidos',
+  ganador_falso: 'dio un ganador que no es el de la partida',
+  jugador_eliminado: 'apostó o dudó estando eliminado',
+  ronda_ilegible: 'una ronda mal registrada',
+  ronda_tras_el_final: 'rondas después de acabar la partida',
 }
+const JUEGO_DE_GRUPO: Record<string, string> = { semaforo_brazos: 'Semáforo de brazos', dudo_contrabando: 'Contrabando ¡dudo!' }
 
 export default function EquiposPanel() {
+  const congelada = useCongelada()
   const [datos, setDatos] = useState<AdminEquiposRespuesta | null>(null)
   const [borrador, setBorrador] = useState<AdminEquipos | null>(null)
   const [cambiado, setCambiado] = useState(false)
@@ -124,7 +138,7 @@ export default function EquiposPanel() {
     setOcupado(true)
     setAviso('')
     try {
-      const r = await guardarEquipos(borrador, forzar)
+      const r = await guardarEquipos(borrador, forzar, datos.rev || '')
       setDatos(r)
       setBorrador(r.equipos)
       setCambiado(false)
@@ -133,6 +147,17 @@ export default function EquiposPanel() {
       )
     } catch (e) {
       const conflicto = (e as { status?: number })?.status === 409
+      if (conflicto && (e as { detail?: string })?.detail === 'cambiado') {
+        // 4/12: otro dispositivo guardó antes: se cargan sus equipos en vez de pisarlos.
+        const r = await fetchEquipos().catch(() => null)
+        if (r) {
+          setDatos(r)
+          setBorrador(r.equipos)
+          setCambiado(false)
+        }
+        setAviso(describeAdminError(e))
+        return
+      }
       if (
         conflicto &&
         window.confirm(`${describeAdminError(e)}\n\n¿Cambiar los equipos de todas formas?`)
@@ -345,7 +370,8 @@ export default function EquiposPanel() {
         <button
           type="button"
           className="r7-btn primario"
-          disabled={ocupado || !cambiado}
+          disabled={ocupado || !cambiado || Boolean(congelada)}
+          title={congelada ? MOTIVO_CONGELADA : undefined}
           onClick={() => void guardar()}
         >
           {ocupado ? 'Guardando…' : 'Guardar'}
@@ -391,7 +417,7 @@ export default function EquiposPanel() {
               <strong>
                 {f.tiempo_ms === null
                   ? '—'
-                  : `${Math.floor(f.tiempo_ms / 60000)}:${String(Math.round((f.tiempo_ms % 60000) / 1000)).padStart(2, '0')}`}
+                  : tiempoDeEquipo(f.tiempo_ms)}
               </strong>
             </div>
           ))}
@@ -406,7 +432,7 @@ export default function EquiposPanel() {
             <div key={`${c.nodo}:${c.equipo}`} style={{ display: 'grid', gap: 2 }}>
               <span style={nota}>
                 {c.titulo || `Nodo ${c.nodo}`} ·{' '}
-                {borrador.lista.find((e) => e.id === c.equipo)?.nombre || 'todo el grupo'}
+                {borrador.lista.find((e) => e.id === c.equipo)?.nombre || (c.equipo.startsWith('solo:') ? 'sin equipo' : 'todo el grupo')}
                 {c.completo ? ' · completo' : ''}
               </span>
               <span>
@@ -424,6 +450,35 @@ export default function EquiposPanel() {
                       </span>
                     ))
                   : 'nadie lo ha abierto aún'}
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {datos.juegos_grupo?.length ? (
+        <div style={{ display: 'grid', gap: 4 }} data-panel="juegos-grupo">
+          <strong>Juegos de grupo (Semáforo de brazos, Contrabando)</strong>
+          <small style={nota}>
+            ✓ confirmado por el servidor · … falta el dato de alguien · ⚠ dudoso (sin premio; el organizador decide)
+          </small>
+          {datos.juegos_grupo.map((c) => (
+            <div key={`${c.nodo}:${c.equipo}`} style={{ display: 'grid', gap: 2 }}>
+              <span style={nota}>
+                {c.titulo || JUEGO_DE_GRUPO[c.juego] || `Nodo ${c.nodo}`} ·{' '}
+                {borrador.lista.find((e) => e.id === c.equipo)?.nombre || (c.equipo.startsWith('solo:') ? 'sin equipo' : 'todo el grupo')}
+              </span>
+              <span>
+                {c.miembros.map((j) => {
+                  const a = c.jugadores[j]
+                  const motivos = (a?.motivos ?? []).map((m) => MOTIVO_COFRE[m] || m)
+                  return (
+                    <span key={j} title={motivos.join(', ')} style={{ marginRight: 10 }}>
+                      {a && a.estado !== 'sin_datos' ? ESTADO_COFRE[a.estado] || a.estado : '·'} {nombreDe(j)}
+                      {motivos.length ? ` (${motivos.join(', ')})` : ''}
+                    </span>
+                  )
+                })}
               </span>
             </div>
           ))}

@@ -69,16 +69,6 @@
 }
 
 /* Día: papel y tinta casi negra, bordes gruesos para el sol. */
-body[data-tema-admin='dia'] .campo {
-  /* El gris claro de Día no llega a 4,5:1 sobre blanco: al sol, los textos pequeños van con la tinta segunda. */
-  --c-tinta-3: var(--r7-texto-2);
-  --c-linea: var(--r7-texto);
-  --c-linea-suave: var(--r7-borde);
-  --c-grosor: 2px;
-  --c-sombra: none;
-  --c-nota-fondo: rgba(var(--a-texto-rgb, 28, 37, 48), 0.08);
-}
-
 .campo button {
   font: inherit;
   color: inherit;
@@ -312,7 +302,6 @@ body[data-tema-admin='dia'] .campo {
   min-height: 56px;
   padding: 6px 4px;
   border: 0;
-  border-right: var(--c-grosor) solid var(--c-linea);
   background: var(--c-sup);
   cursor: pointer;
 }
@@ -342,17 +331,6 @@ body[data-tema-admin='dia'] .campo {
 
 .campo-contador[aria-pressed='true'] {
   background: var(--c-sup-3);
-  box-shadow: inset 0 -4px 0 var(--c-acento);
-}
-
-body[data-tema-admin='dia'] .campo-contador[aria-pressed='true'] {
-  background: var(--c-tinta);
-  box-shadow: none;
-}
-
-body[data-tema-admin='dia'] .campo-contador[aria-pressed='true'] small,
-body[data-tema-admin='dia'] .campo-contador[aria-pressed='true'] strong {
-  color: var(--c-sup);
 }
 
 /* ------------------------------------------------------------------ abajo: hoja, paneles y pestañas */
@@ -517,18 +495,18 @@ body[data-tema-admin='dia'] .campo-contador[aria-pressed='true'] strong {
   min-height: 52px;
   min-width: 84px;
   padding: 0 14px;
-  border: var(--c-grosor) solid var(--c-linea);
   border-radius: 12px;
   background: var(--c-sup);
   font-size: 16px;
   font-weight: 700;
   cursor: pointer;
+  border: 0;
 }
 
 .campo-boton.primario {
-  border-color: var(--c-acento);
   background: var(--c-acento);
   color: var(--c-acento-tinta);
+  border: 0;
 }
 
 .campo-boton:disabled,
@@ -611,9 +589,9 @@ body[data-tema-admin='dia'] .campo-contador[aria-pressed='true'] strong {
 }
 
 .campo .r8-boton {
-  border: var(--c-grosor) solid var(--c-linea);
   background: var(--c-sup);
   color: var(--c-tinta);
+  border: 0;
 }
 
 .campo .campo-cuatro .r8-boton {
@@ -646,9 +624,9 @@ body[data-tema-admin='dia'] .campo-contador[aria-pressed='true'] strong {
 }
 
 .campo .r8-boton.primario {
-  border-color: var(--c-acento);
   background: var(--c-acento);
   color: var(--c-acento-tinta);
+  border: 0;
 }
 
 .campo .r8-boton.primario small {
@@ -952,10 +930,10 @@ button.campo-ajuste {
   position: relative;
   width: 62px;
   height: 38px;
-  border: var(--c-grosor) solid var(--c-linea);
   border-radius: 19px;
   background: var(--c-sup-3);
   cursor: pointer;
+  border: 0;
 }
 
 .campo-interruptor span {
@@ -965,14 +943,14 @@ button.campo-ajuste {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  border: var(--c-grosor) solid var(--c-linea);
   background: var(--c-sup);
   transition: transform 0.15s ease-out;
+  border: 0;
 }
 
 .campo-interruptor[aria-checked='true'] {
-  border-color: var(--c-ok);
   background: var(--c-ok);
+  border: 0;
 }
 
 .campo-interruptor[aria-checked='true'] span {
@@ -1088,14 +1066,7 @@ button.campo-ajuste {
 
 .campo-pestanas button[aria-current='page'] {
   background: var(--c-sup-3);
-  box-shadow: inset 0 3px 0 var(--c-acento);
   color: var(--c-tinta);
-}
-
-body[data-tema-admin='dia'] .campo-pestanas button[aria-current='page'] {
-  background: var(--c-tinta);
-  box-shadow: none;
-  color: var(--c-sup);
 }
 
 .campo-pestanas svg {
@@ -1322,25 +1293,25 @@ body:has(.campo) .saga-build-info--floating {
   flex: none;
   min-height: 36px;
   padding: 0 14px;
-  border: var(--c-grosor) solid var(--c-linea);
   border-radius: 10px;
   background: var(--c-sup);
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
+  border: 0;
 }
 
 .saga-admin-shell .saga-cmd-campo {
   margin-left: auto;
   min-height: 40px;
   padding: 0 14px;
-  border: 1.5px solid currentColor;
-  border-radius: 10px;
-  background: transparent;
+  border-radius: 12px;
+  background: var(--r7-fondo-3);
   color: inherit;
   font-size: 15px;
   font-weight: 800;
   cursor: pointer;
+  border: 0;
 }
 
 .campo-volver {
@@ -1350,4 +1321,41 @@ body:has(.campo) .saga-build-info--floating {
 
 .campo-listos {
   padding: 0 14px 16px;
+}
+
+/* 30/11 (pulido): botones y entradas planos, con relleno y sin contorno de color; el color solo en la acción principal. */
+.campo-boton,
+.campo .r8-boton,
+.campo-editor,
+.campo-interruptor {
+  border: 0;
+  background: var(--c-sup-3);
+}
+
+.campo-boton.primario,
+.campo .r8-boton.primario {
+  background: var(--c-acento);
+  color: var(--c-acento-tinta);
+}
+
+/* 30/11 (pulido): iconos de la barra de campo con color, como los de la barra del editor. */
+:root {
+  --ico-verde: #34d399;
+  --ico-ambar: #fbbf24;
+  --ico-violeta: #a5b4fc;
+}
+.campo-pestanas button:nth-child(1) svg {
+  color: var(--ico-verde);
+}
+
+.campo-pestanas button:nth-child(2) svg {
+  color: var(--ico-ambar);
+}
+
+.campo-pestanas button:nth-child(3) svg {
+  color: var(--ico-violeta);
+}
+
+.campo-pestanas button[aria-current='page'] svg {
+  color: inherit;
 }

@@ -6,6 +6,7 @@ import type { ResolvedMinigame } from '../../core/resolver'
 import { sounds, haptics } from '../../../utils/haptics'
 import { useSinRetoEnPantalla } from '../../../hooks/useSinRetoEnPantalla'
 import { useTextos } from '../../core/useTextos'
+import { registrarEvidencia } from '../../../avance/evidencia'
 import { RITMO_ENTRA, RITMO_SALE, usePresencia, useValorCongelado } from '../../../ui/movimiento'
 import { SALIDA_MINIMA_MS } from '../../../hooks/salidasDeLaApp'
 import {
@@ -75,6 +76,7 @@ export function SparkRadarRuntimeScreen({
   onComezar,
   onCerrar,
   onWin,
+  stage,
 }: SparkRadarRuntimeProps) {
   const tx = useTextos().spark
   const config = resolved.config as Record<string, unknown>
@@ -116,6 +118,8 @@ export function SparkRadarRuntimeScreen({
   /** Lo que las rojas de este intento quitaron al reloj: el resumen no lo cuenta como tiempo jugado (va en la penalización). */
   const restadoMsRef = useRef(0)
   const wonRef = useRef(false)
+  /** 4/12: cuándo empezó este intento, para la evidencia (el servidor rehace el mínimo de Chispas con la config). */
+  const inicioRef = useRef(0)
   /**
    * 29/11 (decisión del organizador): cada fallo -roja o toque al aire- cuesta UNA vez: sus segundos de la cuenta atrás.
    * Antes sumaba además +N s al tiempo del nodo. Tocar al aire sigue sin ser gratis (aporrear la pantalla gasta reloj).
@@ -145,6 +149,7 @@ export function SparkRadarRuntimeScreen({
     // todos los intentos, no sólo el último.
     onComezar?.()
     endsAtRef.current = Date.now() + timeLimitS * 1000
+    inicioRef.current = Date.now()
     restadoMsRef.current = 0
     setPhase('playing')
   }
@@ -272,11 +277,18 @@ export function SparkRadarRuntimeScreen({
   useEffect(() => {
     if (phase !== 'playing' || hits < targetHits || wonRef.current) return
     wonRef.current = true
+    // 4/12: la evidencia de la partida (antes ninguna: el servidor sólo miraba el tiempo mínimo).
+    registrarEvidencia(String(stage?.id ?? ''), {
+      game: 'spark_radar',
+      aciertos: hits,
+      fallos: misses,
+      ms: Math.max(0, Date.now() - inicioRef.current),
+    })
     setPhase('won')
     setSparks([])
     sounds.success()
     haptics.success()
-  }, [phase, hits, targetHits])
+  }, [phase, hits, targetHits, misses, stage?.id])
 
   /**
    * El botón de continuar tarda dos segundos en habilitarse.
@@ -639,7 +651,7 @@ const radar: CSSProperties = {
   border: '1px solid var(--saga-pizarra-borde, rgba(var(--a-texto-rgb, 255, 255, 255), .14))',
   background: 'var(--saga-pizarra-tarjeta, rgba(var(--a-texto-rgb, 255, 255, 255), .06))',
   touchAction: 'manipulation',
-  transition: 'box-shadow .12s ease-out',
+  // 4/12: el destello de acierto/fallo cambia el box-shadow en seco: transicionarlo repintaba el radar entero 120 ms por toque.
 }
 
 function ring(scale: number): CSSProperties {

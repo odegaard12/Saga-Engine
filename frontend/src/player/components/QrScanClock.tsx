@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { tempoDoQr } from '../qrClock'
-import { pizarra, RADIO_PIZARRA } from './PlayerShell'
+import { pizarra, RADIO_PIZARRA } from './pizarra'
 import { useTextosDePantallas } from './useTextosDePantallas'
 
 /**

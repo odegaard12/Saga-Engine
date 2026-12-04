@@ -1,19 +1,10 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
-import L from 'leaflet'
-import AdminMissionMap from '../AdminMissionMap'
-import ActivityPanel from './ActivityPanel'
-import DesbloqueablesPanel from './vestuario/DesbloqueablesPanel'
-import TiemposPanel from './vestuario/TiemposPanel'
-import FamiliesPanel from './FamiliesPanel'
-import NodeDetailDrawer from './NodeDetailDrawer'
-import NodePhysicalTypePanel from './NodePhysicalTypePanel'
-import PlayersPanel from './PlayersPanel'
-import MissionBuilderPanel from './MissionBuilderPanel'
 import BarraDeNodos from './BarraDeNodos'
 import AvisoNodosCercanos from './AvisoNodosCercanos'
-import ExportarPartidaPanel from './ExportarPartidaPanel'
-import AvisosPanel from './AvisosPanel'
-import ListosParaSalirPanel from './ListosParaSalirPanel'
+import { metrosEntre } from '../lib/nodosCercanos'
+import { MOTIVO_CONGELADA, textoCongelada, useCongelada } from '../lib/congelacion'
+import '../styles/congelar.css'
+import { ETIQUETA_FAMILIA, IconoAdmin } from './IconosAdmin'
 import { instalarVistaTrasTeclado, reponerTrasTeclado } from '../../player/utils/vistaTrasTeclado'
 import type {
   AdminProfileAction,
@@ -31,8 +22,6 @@ import type { PlayerDraft } from '../lib/playerDrafts'
 import { useI18n } from '../../i18n/useI18n'
 import { usePocosDatos } from '../lib/pocosDatos'
 import { TEXTO_POCOS_DATOS } from '../lib/textosDeAjustes'
-import ObjectsPanel from './ObjectsPanel'
-import ReleaseNotesModal from './ReleaseNotesModal'
 import '../styles/admin-modern-shell.css'
 // Después del anterior, a propósito: la piel de la ronda 5 (barras opacas,
 // menú agrupado, barra de nodos y navegación del móvil) manda sobre él.
@@ -41,6 +30,7 @@ import '../styles/admin-r7.css'
 import '../styles/admin-r7-editor.css'
 import '../styles/admin-r7-paneles.css'
 import '../styles/admin-r8-ficha.css'
+import '../styles/admin-pulido.css'
 
 import type { ExtraDeAccion, ExtraDeAjuste } from './FichaDeCampo'
 
@@ -51,16 +41,77 @@ import type { ExtraDeAccion, ExtraDeAjuste } from './FichaDeCampo'
  */
 let impresion: typeof import('../utils/printQrs') | null = null
 const cargarImpresion = () => import('../utils/printQrs').then((m) => (impresion = m))
-void cargarImpresion().catch(() => undefined)
 const imprimirQrs = (stages: Parameters<typeof import('../utils/printQrs').printAllQrs>[0]) => {
   if (impresion) impresion.printAllQrs(stages)
   else void cargarImpresion().then((m) => m.printAllQrs(stages))
 }
 
 // 13/11: los paneles más pesados que sólo se abren a demanda se bajan al abrirlos, no al entrar al panel.
-const MatchLogPanel = lazy(() => import('./MatchLogPanel'))
-const SettingsPanel = lazy(() => import('./SettingsPanel'))
-const SimulationBenchPanel = lazy(() => import('./SimulationBenchPanel'))
+// 03/12: también el mapa (Leaflet, ~150 KB), el editor de nodos (con todos los editores de minijuegos y los QR) y el
+// resto de paneles: el editor del PC bajaba 1 MB de JS antes de ser usable. Primero se pinta la barra y el menú; el mapa
+// llega detrás, y lo demás se baja sin prisa cuando el navegador está libre (`precargarPartes`), para que una vez
+// abierto el panel todo siga funcionando sin red (y el service worker, si lo hay, lo guarde).
+const partes = {
+  mapa: () => import('../AdminMissionMap'),
+  nodo: () => import('./NodeDetailDrawer'),
+  tipoDeNodo: () => import('./NodePhysicalTypePanel'),
+  jugadores: () => import('./PlayersPanel'),
+  objetos: () => import('./ObjectsPanel'),
+  plantillas: () => import('./MissionBuilderPanel'),
+  juegos: () => import('./FamiliesPanel'),
+  actividad: () => import('./ActivityPanel'),
+  registro: () => import('./MatchLogPanel'),
+  ajustes: () => import('./SettingsPanel'),
+  banco: () => import('./SimulationBenchPanel'),
+  desbloqueables: () => import('./vestuario/DesbloqueablesPanel'),
+  tiempos: () => import('./vestuario/TiemposPanel'),
+  exportar: () => import('./ExportarPartidaPanel'),
+  avisos: () => import('./AvisosPanel'),
+  listos: () => import('./ListosParaSalirPanel'),
+  novedades: () => import('./ReleaseNotesModal'),
+}
+const AdminMissionMap = lazy(partes.mapa)
+const NodeDetailDrawer = lazy(partes.nodo)
+const NodePhysicalTypePanel = lazy(partes.tipoDeNodo)
+const PlayersPanel = lazy(partes.jugadores)
+const ObjectsPanel = lazy(partes.objetos)
+const MissionBuilderPanel = lazy(partes.plantillas)
+const FamiliesPanel = lazy(partes.juegos)
+const ActivityPanel = lazy(partes.actividad)
+const MatchLogPanel = lazy(partes.registro)
+const SettingsPanel = lazy(partes.ajustes)
+const SimulationBenchPanel = lazy(partes.banco)
+const DesbloqueablesPanel = lazy(partes.desbloqueables)
+const TiemposPanel = lazy(partes.tiempos)
+const ExportarPartidaPanel = lazy(partes.exportar)
+const AvisosPanel = lazy(partes.avisos)
+const ListosParaSalirPanel = lazy(partes.listos)
+const ReleaseNotesModal = lazy(partes.novedades)
+
+/**
+ * Todo lo perezoso, de uno en uno y con el navegador libre. Empieza 5 s después de que llegue el mapa: antes se comía el
+ * ancho de banda del propio mapa y de sus teselas (con 3G el mapa salía más tarde que sin trocear).
+ */
+let partesPrecargadas = false
+function precargarPartes() {
+  if (partesPrecargadas) return
+  partesPrecargadas = true
+  const cola: Array<() => Promise<unknown>> = [...Object.values(partes), cargarImpresion]
+  const enReposo = (fn: () => void) =>
+    typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 300)
+  const siguiente = () => {
+    const parte = cola.shift()
+    if (!parte) return
+    // Un fallo (sin red) no para la cola: esa parte se volverá a pedir al abrirla.
+    void parte()
+      .catch(() => undefined)
+      .then(() => enReposo(siguiente))
+  }
+  void partes
+    .mapa()
+    .catch(() => undefined)
+    .then(() => setTimeout(() => enReposo(siguiente), 5000))
+}
 
 type CmsPanel =
   | 'none'
@@ -132,7 +183,6 @@ type AdminMissionControlShellProps = {
   onUpdateMissionDraft: (key: string, value: string) => void
   onSaveSettings: () => void
   missionPassEnabled: boolean
-  onClearMissionPass: () => void
   onApplyMissionTemplate: (templateId: MissionTemplateId) => void
   onCreateNodesWithItems?: (items: Array<{ id: string; label: string }>) => void
   /** 24/11: vuelve al panel de campo (mapa, jugadores y avisos del día de partida). */
@@ -240,7 +290,6 @@ export default function AdminMissionControlShell({
   onUpdateMissionDraft,
   onSaveSettings,
   missionPassEnabled,
-  onClearMissionPass,
   onApplyMissionTemplate,
   onCreateNodesWithItems,
   onAbrirCampo,
@@ -266,6 +315,10 @@ export default function AdminMissionControlShell({
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false)
   const [saveValidationWarning, setSaveValidationWarning] = useState<string | null>(null)
   const [conflictCopyDownloaded, setConflictCopyDownloaded] = useState(false)
+
+  useEffect(precargarPartes, [])
+  // 04/12: misión congelada: franja a la vista y los botones de editar desactivados con el motivo.
+  const congelada = useCongelada()
 
   // Al cerrar o recargar la pestaña con algo sin guardar, el navegador pregunta.
   // Antes solo miraba los NODOS (`saveState === 'dirty'`), y como el cajón de
@@ -390,9 +443,7 @@ export default function AdminMissionControlShell({
 
     let totalMeters = 0
     for (let i = 0; i < ordered.length - 1; i += 1) {
-      const from = L.latLng(ordered[i].lat, ordered[i].lon)
-      const to = L.latLng(ordered[i + 1].lat, ordered[i + 1].lon)
-      totalMeters += from.distanceTo(to)
+      totalMeters += metrosEntre(ordered[i], ordered[i + 1])
     }
     return totalMeters / 1000
   }, [stages])
@@ -429,7 +480,7 @@ export default function AdminMissionControlShell({
         const a = raw[k] as [number, number]
         const b = raw[k + 1] as [number, number]
         if (!Array.isArray(a) || !Array.isArray(b)) return null
-        total += L.latLng(a[0], a[1]).distanceTo(L.latLng(b[0], b[1])) / 1000
+        total += metrosEntre({ lat: a[0], lon: a[1] }, { lat: b[0], lon: b[1] }) / 1000
       }
     }
 
@@ -566,6 +617,27 @@ export default function AdminMissionControlShell({
     }
   }, [])
 
+  // La tira de familias va justo debajo de las cifras de la ruta, que cambian de alto (en el móvil, una o dos líneas).
+  const hudRef = useRef<HTMLDivElement>(null)
+  const [bajoHud, setBajoHud] = useState<{ top: number; centro: number } | null>(null)
+  useEffect(() => {
+    const hud = hudRef.current
+    if (!hud) return undefined
+    const medir = () => {
+      const caja = hud.getBoundingClientRect()
+      if (caja.width === 0) return
+      setBajoHud({ top: Math.round(caja.bottom + 6), centro: Math.round(caja.left + caja.width / 2) })
+    }
+    medir()
+    const observador = new ResizeObserver(medir)
+    observador.observe(hud)
+    window.addEventListener('resize', medir)
+    return () => {
+      observador.disconnect()
+      window.removeEventListener('resize', medir)
+    }
+  }, [posicionHud])
+
   function togglePanel(panel: CmsPanel) {
     setGrupoMovil(null)
     if (cmsPanel === panel) reponerTrasTeclado()
@@ -624,6 +696,11 @@ export default function AdminMissionControlShell({
   // móvil y el aviso de «cambios sin guardar» pasan todos por aquí. Antes solo
   // el botón lateral comprobaba la misión; los otros la mandaban sin mirar.
   function handleSaveStages() {
+    if (congelada) {
+      setSaveValidationWarning(MOTIVO_CONGELADA)
+      window.setTimeout(() => setSaveValidationWarning(null), 12000)
+      return
+    }
     const warning = validateStagesBeforeSave(stages)
     if (warning) {
       setSaveValidationWarning(warning)
@@ -842,6 +919,23 @@ export default function AdminMissionControlShell({
   )?.id
   const grupoMovilAbierto = gruposMenu.find((grupo) => grupo.id === grupoMovil) || null
 
+  // Nodos por familia: icono de línea con color y la cifra; el nombre, en `title` y para el lector de pantalla.
+  const chipsDeFamilias = (
+    <ul className="saga-familias" aria-label="Nodos por familia">
+      {displayFamilyCards.map((family) => {
+        const n = familyCounts[family.id] || 0
+        const texto = `${ETIQUETA_FAMILIA[family.id] ?? family.title}: ${n} ${n === 1 ? 'nodo' : 'nodos'}`
+        return (
+          <li key={family.id} title={texto} className={n ? `fam-${family.id}` : `fam-${family.id} is-cero`}>
+            <IconoAdmin id={family.id} />
+            <span aria-hidden="true">{n}</span>
+            <span className="saga-oculto-visual">{texto}</span>
+          </li>
+        )
+      })}
+    </ul>
+  )
+
   const displayTitle = cleanAdminCopy(title, 'SAGA Engine')
   const displaySubtitle = cleanAdminCopy(subtitle, t('admin.missionControl'))
 
@@ -959,6 +1053,8 @@ export default function AdminMissionControlShell({
               type="button"
               className="saga-command-primary saga-admin-add-node-action"
               onClick={onCreateNode}
+              disabled={Boolean(congelada)}
+              title={congelada ? MOTIVO_CONGELADA : undefined}
             >
               ＋ {t('admin.addNode')}
             </button>
@@ -967,7 +1063,8 @@ export default function AdminMissionControlShell({
               className="saga-cmd-guardar"
               data-state={saveState}
               onClick={handleSaveStages}
-              disabled={saveState === 'saving'}
+              disabled={saveState === 'saving' || Boolean(congelada)}
+              title={congelada ? MOTIVO_CONGELADA : undefined}
             >
               {saveLabel}
             </button>
@@ -998,19 +1095,17 @@ export default function AdminMissionControlShell({
               {freeShape ? '✏️ Modo libre' : '🔗 Modo normal'}
             </button>
           </div>
-
-          <div className="saga-family-chips" aria-label="Nodos por familia">
-            {displayFamilyCards.map((family) => (
-              <span key={family.id} title={family.title}>
-                {family.icon} {familyCounts[family.id] || 0}
-              </span>
-            ))}
-          </div>
+          {congelada ? (
+            <div className="saga-congelada" role="status" title={MOTIVO_CONGELADA}>
+              ❄ {textoCongelada(congelada)}
+            </div>
+          ) : null}
         </div>
 
         {/* Centered Route Metrics HUD Bar Floating Below Command Bar */}
         <div
           className="saga-centered-route-hud"
+          ref={hudRef}
           style={{
             /**
              * Debajo de la barra de botones y centrada en el hueco del mapa,
@@ -1069,9 +1164,20 @@ export default function AdminMissionControlShell({
           >
             ▶️ PLAY
           </button>
+          {congelada ? (
+            <span className="saga-hud-congelada" title={MOTIVO_CONGELADA}>
+              ❄ {textoCongelada(congelada)}
+            </span>
+          ) : null}
         </div>
+        {bajoHud ? (
+          <div className="saga-familias-tira" style={{ top: bajoHud.top, left: bajoHud.centro }}>
+            {chipsDeFamilias}
+          </div>
+        ) : null}
 
         <div className="saga-map-frame">
+          <Suspense fallback={null}>
           <AdminMissionMap
             stages={stages}
             selectedStage={selectedStage}
@@ -1087,6 +1193,7 @@ export default function AdminMissionControlShell({
             onMetricsUpdate={handleRouteMetricsUpdate}
             playRouteTrigger={playCounter}
           />
+          </Suspense>
         </div>
 
         <BarraDeNodos
@@ -1135,7 +1242,11 @@ export default function AdminMissionControlShell({
           </div>
         ) : null}
 
-        {showReleaseNotes ? <ReleaseNotesModal onClose={() => setShowReleaseNotes(false)} /> : null}
+        {showReleaseNotes ? (
+          <Suspense fallback={null}>
+            <ReleaseNotesModal onClose={() => setShowReleaseNotes(false)} />
+          </Suspense>
+        ) : null}
         {pendingCreateLocation ? (
           <>
             <button
@@ -1181,6 +1292,7 @@ export default function AdminMissionControlShell({
 
       {liveSelectedStage && pendingPinQueue.length === 0 ? (
         <aside className="saga-node-editor-host is-open" aria-label="Editor de nodo">
+          <Suspense fallback={<p role="status">Cargando…</p>}>
           {shouldShowTypeChooser ? (
             <div className="saga-node-type-choice-screen">
               <NodePhysicalTypePanel
@@ -1210,6 +1322,7 @@ export default function AdminMissionControlShell({
               }
             />
           )}
+          </Suspense>
         </aside>
       ) : null}
 
@@ -1252,6 +1365,7 @@ export default function AdminMissionControlShell({
           </div>
 
           <div className="saga-floating-body">
+            <Suspense fallback={<p role="status">Cargando…</p>}>
             {cmsPanel === 'builder' ? (
               <MissionBuilderPanel
                 stages={stages}
@@ -1302,7 +1416,6 @@ export default function AdminMissionControlShell({
                   onSaveSettings={onSaveSettings}
                   seccion={seccionAjustes}
                   missionPassEnabled={missionPassEnabled}
-                  onClearMissionPass={onClearMissionPass}
                 />
               </Suspense>
             ) : null}
@@ -1330,6 +1443,7 @@ export default function AdminMissionControlShell({
             {cmsPanel === 'avisos' ? <AvisosPanel /> : null}
 
             {cmsPanel === 'listos' ? <ListosParaSalirPanel /> : null}
+            </Suspense>
           </div>
         </aside>
       ) : null}
@@ -1347,8 +1461,8 @@ export default function AdminMissionControlShell({
               <strong>
                 {grupoMovilAbierto.icono} {grupoMovilAbierto.titulo}
               </strong>
-              <button type="button" onClick={() => setGrupoMovil(null)} aria-label="Cerrar">
-                ✕
+              <button type="button" onClick={() => setGrupoMovil(null)}>
+                Cerrar
               </button>
             </header>
             <div className="saga-hoja-grupo-lista">
@@ -1393,7 +1507,9 @@ export default function AdminMissionControlShell({
           onClick={handleSaveStages}
           disabled={saveState === 'saving'}
         >
-          <span aria-hidden="true">💾</span>
+          <span aria-hidden="true">
+            <IconoAdmin id="guardar" />
+          </span>
           <span>
             {saveState === 'saving'
               ? 'Guardando'
@@ -1417,7 +1533,9 @@ export default function AdminMissionControlShell({
                 : setGrupoMovil(grupoMovil === grupo.id ? null : grupo.id)
             }
           >
-            <span aria-hidden="true">{grupo.icono}</span>
+            <span aria-hidden="true">
+              <IconoAdmin id={grupo.id} />
+            </span>
             <span>{grupo.corto || grupo.titulo}</span>
           </button>
         ))}

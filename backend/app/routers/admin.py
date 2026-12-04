@@ -17,6 +17,7 @@ from backend.app.runtime import cambios_del_jugador as _cambios_del_jugador
 from backend.app.runtime import descargas as _descargas
 from backend.app.runtime import listos as _listos
 from backend.app.runtime import entradas as _entradas
+from backend.app.runtime import equipos as _equipos
 from backend.app.runtime import mission_schedule as _mission_schedule
 from backend.app.runtime import nodos_cercanos as _nodos_cercanos
 from backend.app.runtime import operaciones_admin as _operaciones
@@ -140,6 +141,41 @@ def _clave_por_cambiar(main):
             content={"status": "error", "detail": "password change required"},
         )
     return None
+
+
+def mision_congelada_desde(main) -> str:
+    """04/12: la hora (ISO, zona de la misión) desde la que la misión está congelada; '' si se puede editar."""
+    valor = (main.load_config().get("mision_congelada") or {})
+    return _as_str(valor.get("desde")) if isinstance(valor, dict) else ""
+
+
+def _hora_corta(iso: str) -> str:
+    from datetime import datetime
+
+    try:
+        return datetime.fromisoformat(iso).strftime("%H:%M del %d/%m")
+    except ValueError:
+        return iso
+
+
+def _congelada(main):
+    """04/12: 423 en las rutas que EDITAN la misión (ruta, nodos, historias, juegos, equipos, ajustes) mientras está
+    congelada. Las acciones de partida en directo (+1 min, mover de nodo, dar objetos, salida, abrir la entrada) no lo
+    miran: siguen funcionando. Ocultar botones en el panel no basta: esto es lo que lo hace cumplir."""
+    desde = mision_congelada_desde(main)
+    if not desde:
+        return None
+    return JSONResponse(
+        status_code=423,
+        content={
+            "status": "error",
+            "detail": "mission_frozen",
+            "reason": "mission_frozen",
+            "congelada_desde": desde,
+            "mensaje": f"La misión está congelada desde las {_hora_corta(desde)}: para editarla, desbloquéala en Ajustes "
+            "(hay que escribir CAMBIAR). Las acciones de partida en directo siguen funcionando.",
+        },
+    )
 
 
 def _auditar(request: Request, accion: str, objetivo: str = "", detalle=None, resultado: str = "ok") -> None:
@@ -539,8 +575,14 @@ def _resumen_del_panel(main, ligero=False):
             "mapbox_style": cfg.get("mapbox_style"),
             # Sólo el estado, nunca la clave.
             "mission_pass_enabled": main.mission_gate_enabled(),
+            # 04/12: cambia con la clave; el panel sabe si el enlace de invitación que recuerda sigue valiendo.
+            "mission_pass_huella": main.huella_de_clave_de_mision(),
+            # 04/12: '' o la hora desde la que está congelada (las rutas de edición contestan 423).
+            "mision_congelada": mision_congelada_desde(main),
             # 14/11: si la clave la fija el ENTORNO (SAGA_CLAVE_TEMPORAL), cambiarla aquí se revierte en cada arranque.
             "mission_pass_from_env": bool(getattr(main, "CLAVE_TEMPORAL", "")),
+            # 04/12: el código de salida, para dictarlo sin cobertura (sólo el panel lo ve).
+            "salida_codigo": (_codigo_de_salida_panel(main) or {}).get("codigo", ""),
             # 14/11: la caducidad de rastros GPS se decide por entorno o por el ajuste del servidor, no desde este panel.
             "position_expiry_active": bool(_caducidad_rastros.activa(cfg)),
             "ui_lang": main.normalize_ui_lang(cfg.get("ui_lang", "es")),
@@ -595,6 +637,12 @@ async def admin_react_overview(request: Request):
 
     # `ligero`: las fotos van como URL cacheable (ver `foto_por_url`) en vez de base64: con poca cobertura son 4 de cada 5 bytes.
     return await run_in_threadpool(_resumen_del_panel, main, bool(data.get("ligero")))
+
+
+def _codigo_de_salida_panel(main):
+    from backend.app.runtime import codigo_de_salida as _codigo_de_salida
+
+    return _codigo_de_salida.asegurar(main)
 
 
 def _huella_de_seccion(valor) -> str:
@@ -937,7 +985,7 @@ async def admin_listos(request: Request):
         return bloqueo
 
     return await run_in_threadpool(
-        _listos.panel, main, data.get("since"), data.get("h"), data.get("mr"), _engine_version(main)
+        _listos.panel, main, data.get("since"), data.get("h"), data.get("mr"), _engine_version(main), data.get("pk")
     )
 
 
@@ -1055,6 +1103,8 @@ async def save_config_endpoint(request: Request):
         return JSONResponse(status_code=403, content={"status": "error", "detail": "bad password"})
 
     if (bloqueo := _clave_por_cambiar(main)):
+        return bloqueo
+    if (bloqueo := _congelada(main)):
         return bloqueo
 
     # Sólo vale `{"config": {...}}`. Antes `data.get("config") or {}` aceptaba
@@ -1244,7 +1294,13 @@ async def save_config_endpoint(request: Request):
             "jugadores": len(updated.get("players") or []),
         },
     )
-    respuesta = {"status": "ok", "mission_pass_enabled": main.mission_gate_enabled()}
+    respuesta = {
+        "status": "ok",
+        "mission_pass_enabled": main.mission_gate_enabled(),
+        "mission_pass_huella": main.huella_de_clave_de_mision(),
+        # 03/12: si la fija el entorno, quitarla aquí dura hasta el próximo reinicio del servidor (el panel lo avisa).
+        "mission_pass_from_env": bool(getattr(main, "CLAVE_TEMPORAL", "")),
+    }
     if perfiles is not None:
         # Con los PIN puestos, quien se acaba de añadir no tiene el suyo y no puede entrar: el panel lo avisa al
         # guardar (revisión 24/10). Sólo al guardar jugadores; los demás ajustes no cambian quién falta.
@@ -1253,6 +1309,96 @@ async def save_config_endpoint(request: Request):
             # Lo que se dejó fuera al guardar (13/11): el panel lo enseña en vez de decir «guardado» sin más.
             respuesta["descartados"] = avisos_de_perfiles
     return respuesta
+
+
+#: 03/12: las acciones de misión del panel (quitar la clave, dar la salida) se aplican de una en una: dos reintentos del
+#: mismo `op_id` a la vez no se cruzan.
+_CERROJO_MISION = threading.Lock()
+_ACCIONES_DE_MISION = ("quitar_clave", "salida", "congelar", "descongelar")
+#: 04/12: lo que hay que escribir para descongelar (lo pide también el servidor, no sólo el panel).
+PALABRA_PARA_DESCONGELAR = "CAMBIAR"
+
+
+def _aplicar_accion_de_mision(main, accion, op_id):
+    """Aplica `accion` UNA vez por `op_id` y devuelve el estado de la puerta y de la salida (unas decenas de bytes).
+
+    Idempotente: un reintento con el mismo `op_id` (respuesta perdida con poca cobertura) contesta lo que ya se hizo y NO
+    vuelve a aplicarlo. Importa con la clave: si entre el primer envío y el reintento el organizador puso una clave nueva,
+    el reintento no la quita.
+    """
+    def _estado():
+        from backend.app.runtime import codigo_de_salida as _codigo_de_salida
+
+        cfg = main.load_config()
+        return {
+            "mission_pass_enabled": main.mission_gate_enabled(),
+            "mission_pass_from_env": bool(getattr(main, "CLAVE_TEMPORAL", "")),
+            "mission_launch_at": _as_str(cfg.get("mission_launch_at")),
+            "mision_congelada": mision_congelada_desde(main),
+            # 04/12: para dictarlo si en la salida no hay cobertura (ver codigo_de_salida.py).
+            "salida_codigo": (_codigo_de_salida.asegurar(main) or {}).get("codigo", ""),
+        }
+
+    with _CERROJO_MISION:
+        previa = _operaciones.buscar(main.ADMIN_OPS_DB, op_id, "*mision*", accion) if op_id else None
+        if previa is not None:
+            # El estado de AHORA, no el anotado: si entretanto se puso otra clave, el panel tiene que verla puesta.
+            return {**previa, **_estado(), "repetida": True}
+        if accion == "quitar_clave":
+            main.set_mission_password("")
+        elif accion in ("congelar", "descongelar"):
+            cfg = main.load_config()
+            if accion == "descongelar":
+                cfg.pop("mision_congelada", None)
+            elif not mision_congelada_desde(main):
+                # Ya congelada: se queda la hora de la primera vez.
+                cfg["mision_congelada"] = {"desde": _ahora_en_madrid().isoformat(timespec="seconds")}
+            main.save_config(cfg)
+        else:
+            # La hora la pone el servidor: un móvil con el reloj mal no deja la salida en el futuro.
+            cfg = main.load_config()
+            cfg["mission_launch_at"] = _ahora_en_madrid().isoformat(timespec="seconds")
+            main.save_config(cfg)
+            # 04/12: los móviles con algo de red esperan la escucha de cambios: se despiertan ya y piden la config.
+            for perfil in main.get_player_profiles(cfg):
+                if perfil.get("id"):
+                    _cambios_del_jugador.marcar(str(perfil["id"]))
+        resultado = {"status": "ok", "accion": accion, **_estado()}
+        if op_id:
+            _operaciones.anotar(main.ADMIN_OPS_DB, op_id, "*mision*", accion, resultado)
+    return {**resultado, "repetida": False}
+
+
+@router.post("/api/admin/accion-de-mision")
+async def admin_accion_de_mision(request: Request):
+    """03/12: las acciones críticas de la misión con cobertura mínima: una petición de ~100 B y una respuesta de ~250 B,
+    sin releer la vista general. `quitar_clave` abre la entrada a todos; `salida` pone la salida AHORA (hora del servidor).
+    Con `op_id` (lo pone la cola del panel) un reintento no repite nada."""
+    import main
+    data = await _entradas.leer_cuerpo_json(request)
+
+    if not await _autorizado(main, request, data):
+        return JSONResponse(status_code=403, content={"status": "error", "detail": "bad password"})
+
+    if (bloqueo := _clave_por_cambiar(main)):
+        return bloqueo
+
+    accion = _as_str(data.get("accion")).strip()
+    if accion not in _ACCIONES_DE_MISION:
+        return _error(400, "invalid action", "Esa acción no existe.")
+    if accion == "descongelar" and _as_str(data.get("palabra")).strip().upper() != PALABRA_PARA_DESCONGELAR:
+        return _error(400, "palabra", f"Para desbloquear la misión hay que escribir {PALABRA_PARA_DESCONGELAR}.")
+    op_id = _operaciones.id_valido(data.get("op_id"))
+    try:
+        resultado = await run_in_threadpool(_aplicar_accion_de_mision, main, accion, op_id)
+    except _operaciones.OperacionReutilizada:
+        return _error(409, "op_id reused", "Esa operación ya se había enviado con otros datos.")
+    if not resultado.get("repetida"):
+        nombre = {"quitar_clave": "quitar_clave_de_mision", "salida": "dar_la_salida",
+                  "congelar": "congelar_mision", "descongelar": "descongelar_mision"}[accion]
+        _auditar(request, nombre, detalle={"inicio": resultado.get("mission_launch_at") or "",
+                                           "congelada_desde": resultado.get("mision_congelada") or ""})
+    return resultado
 
 
 def _perfil_conocido(main, user):
@@ -1284,6 +1430,7 @@ async def reset(request: Request):
     def _reiniciar():
         main.set_player_progress_level(user, 0)
         reiniciar_jugador_por_completo(main, user)
+        _equipos.reabrir_si_nadie_ha_empezado(main)
 
     await run_in_threadpool(_bajo_el_candado_del_jugador, main, user, _reiniciar)
     _auditar(request, "jugador:reset_profile", user)
@@ -1954,6 +2101,7 @@ def _aplicar_accion_de_perfil(main, profile_id, action, cantidad_pedida=0, tiemp
     marca = None
     if action == "reset_profile":
         marca = main.player_reset_at(profile_id)  # el reinicio ya la dejó puesta
+        _equipos.reabrir_si_nadie_ha_empezado(main)
     elif new_level < previous_level or quita_objetos:
         # Sólo se mueve lo que esta acción toca: bajar de nivel corta la cola
         # de avances viejos; vaciar la mochila corta los eventos de mochila.
@@ -2147,6 +2295,8 @@ async def save_stages_endpoint(request: Request):
     if not await _autorizado(main, request, data):
         return JSONResponse(status_code=403, content={"status": "error"})
     if (bloqueo := _clave_por_cambiar(main)):
+        return bloqueo
+    if (bloqueo := _congelada(main)):
         return bloqueo
 
     # 23/11 (B7): las fotos incrustadas en los nodos, sin metadatos (EXIF/GPS) antes de validar y guardar.
@@ -2607,7 +2757,8 @@ async def admin_player_pins(request: Request):
     """PIN por jugador (fase 2, auditoría 15/10/2026).
 
     `accion`: "estado" (quién tiene PIN), "generar" (a los que no lo tienen; con `todos: true`, a todos: tira sus
-    sesiones), "quitar" (vuelve la entrada por nombre). Los PIN en claro salen SÓLO en la respuesta de "generar".
+    sesiones; con `ids: [...]`, sólo a esos, aunque ya tengan: móvil perdido o PIN olvidado, y sólo caen SUS sesiones),
+    "quitar" (vuelve la entrada por nombre). Los PIN en claro salen SÓLO en la respuesta de "generar".
     """
     import main
     from backend.app.runtime import pines_jugador
@@ -2622,8 +2773,17 @@ async def admin_player_pins(request: Request):
     nuevos = {}
     if accion == "generar":
         ids = [_as_str(p.get("id")).strip() for p in main.get_player_profiles(main.load_config())]
-        # Quién tiene ya PIN lo decide `generar`, bajo su candado (dos pulsaciones seguidas se pisaban).
-        nuevos = await run_in_threadpool(pines_jugador.generar, ids, not data.get("todos"))
+        pedidos = data.get("ids")
+        if isinstance(pedidos, list):
+            # 4/12: el PIN de UNO (móvil perdido, PIN olvidado) sin tirar las sesiones de los otros catorce.
+            elegidos = {_as_str(i).strip() for i in pedidos}
+            ids = [i for i in ids if i in elegidos]
+            if not ids:
+                return _error(404, "unknown player", "Ese jugador no está en la ficha.")
+            nuevos = await run_in_threadpool(pines_jugador.generar, ids, False)
+        else:
+            # Quién tiene ya PIN lo decide `generar`, bajo su candado (dos pulsaciones seguidas se pisaban).
+            nuevos = await run_in_threadpool(pines_jugador.generar, ids, not data.get("todos"))
     elif accion == "quitar":
         pines_jugador.quitar()
     elif accion != "estado":
@@ -3115,6 +3275,33 @@ def _bytes_de_carpeta(raiz) -> int:
             except OSError:
                 pass
     return total
+
+
+@router.get("/api/admin/mapa/precalentado")
+async def mapa_precalentado(request: Request):
+    """Cómo va el precalentado AUTOMÁTICO del mapa (runtime/precalentado.py): lotes hechos, HIT/MISS de Cloudflare, errores."""
+    import main
+    from backend.app.runtime import precalentado
+
+    if not await _autorizado(main, request, {}):
+        return JSONResponse(status_code=403, content={"status": "error", "detail": "forbidden"})
+    estado = await run_in_threadpool(precalentado.estado_actual, main.DATA_DIR)
+    estado = {k: v for k, v in estado.items() if k not in ("clave",)}
+    estado["activo"] = bool((os.getenv("SAGA_PRECALENTADO_URL") or "").strip().startswith("https://")) and (os.getenv("SAGA_PRECALENTADO") or "1").strip() != "0"
+    return {"status": "ok", **estado}
+
+
+@router.post("/api/admin/mapa/precalentado")
+async def mapa_precalentado_reiniciar(request: Request):
+    """Vuelve a lanzar el precalentado automático desde el primer lote (si no está ya corriendo)."""
+    import main
+    from backend.app.runtime import precalentado
+
+    data = await _cuerpo_o_vacio(request)
+    if not await _autorizado(main, request, data):
+        return JSONResponse(status_code=403, content={"status": "error", "detail": "bad password"})
+    lanzado = await run_in_threadpool(precalentado.arrancar, True)
+    return {"status": "ok", "lanzado": lanzado}
 
 
 @router.post("/api/admin/mapa/precalentar")

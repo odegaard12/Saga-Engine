@@ -35,7 +35,7 @@ export function UseItemOverlay({
   const label = useValorCongelado(labelProp, open)
   const itemId = useValorCongelado(itemIdProp, open)
   const presencia = usePresencia(open)
-  useCubreElMapa(open)
+  useCubreElMapa(open || presencia.montada)
   const tx = useTextosDePantallas().usarObjeto
 
   const [fase, setFase] = useState<Fase>('listo')

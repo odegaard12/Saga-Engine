@@ -375,7 +375,9 @@ export function DinamoRuntimeScreen({ resolved, stage, onWin, submitting, onCome
     if (!escena) return undefined
     escenaRef.current = escena
     const medir = () => {
-      escena.redimensionar(marco.clientWidth, marco.clientHeight, Math.min(2, window.devicePixelRatio || 1))
+      // 4/12 (auditoría): el lienzo entero se redibuja a 60 fps; a 1,5× en vez de 2× se rellenan ~44 % menos píxeles por
+      // fotograma (con la CPU ×4 iba a 50-80 ms por fotograma). Es una escena de fondo: no se nota el cambio de nitidez.
+      escena.redimensionar(marco.clientWidth, marco.clientHeight, Math.min(1.5, window.devicePixelRatio || 1))
       if (!animaRef.current) escena.dibujar(performance.now(), 0, datosRef.current, false)
     }
     medir()

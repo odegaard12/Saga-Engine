@@ -25,6 +25,7 @@ PERMITIDOS = {
     # Cerradura de tres llaves: el cofre (madera, hierro, oro, peana y aro magenta de los nodos de minijuego)
     "#9a5b2e", "#b9733d", "#5e3418", "#64748b", "#94a3b8", "#f5b82e", "#b7791f", "#3f2a14", "#e2e6ea", "#c026d3",
     "#d946ef",
+    "#f4f4f8", "#141a28",  # el dado de los juegos de grupo
 }
 PERMITIDOS_RGBA = {"rgba(253,230,138,.28)", "rgba(248,113,113,.35)", "rgba(255,255,255,.18)",
                    "rgba(255,255,255,.08)", "rgba(248,250,252,.45)"}

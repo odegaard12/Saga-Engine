@@ -14,7 +14,7 @@ from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
-from backend.app.routers.admin import _autorizado, _clave_por_cambiar
+from backend.app.routers.admin import _autorizado, _clave_por_cambiar, _congelada
 from backend.app.runtime import cambios_del_jugador as _cambios_del_jugador
 from backend.app.runtime import desbloqueables_catalogo as _catalogo
 from backend.app.runtime import player_timers as _player_timers
@@ -218,6 +218,8 @@ async def admin_desbloqueables_guardar(request: Request):
     data, error = await _puerta_admin(main, request)
     if error:
         return error
+    if (bloqueo := _congelada(main)):
+        return bloqueo
     resultado = await run_in_threadpool(
         main._desbloqueos_glue.guardar_config, data, aplicar_a_lo_jugado=data.get("aplicar_a_lo_jugado") is True
     )

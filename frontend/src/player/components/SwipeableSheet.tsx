@@ -63,12 +63,13 @@ interface SwipeableSheetProps {
  * fundido.
  */
 export function SwipeableSheet({ open, onClose, children, sheetStyle, ariaLabel }: SwipeableSheetProps) {
-  // La hoja lleva un fondo desenfocado que ocupa toda la pantalla: el mapa de
-  // detras no necesita latir mientras este abierta (ver useCubreElMapa).
-  useCubreElMapa(open)
-
   const reducido = usePrefiereMenosMovimiento()
   const presencia = usePresencia(open)
+  // La hoja lleva un fondo desenfocado que ocupa toda la pantalla: el mapa de
+  // detras no necesita latir mientras este abierta (ver useCubreElMapa). 2/12: ni
+  // mientras SE VA: destapar al empezar a cerrar hacia que el primer dibujo del
+  // mapa (200-500 ms a CPU 4x) congelase justo la animacion de salida.
+  useCubreElMapa(open || presencia.montada)
   const [hoja, setHoja] = useState<HTMLElement | null>(null)
   const [fondo, setFondo] = useState<HTMLElement | null>(null)
 

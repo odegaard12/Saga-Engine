@@ -75,7 +75,11 @@ export async function pedirConfigConCache(
         const parsed = JSON.parse(raw) as { cached_at?: string; config?: PublicConfig }
         const edad = Date.now() - new Date(parsed.cached_at || 0).getTime()
 
-        if (parsed.config && Number.isFinite(edad) && edad >= 0 && edad < VIGENCIA_MS) {
+        // 04/12: con la cortina puesta (salida en el futuro) no se fía de la copia: si el organizador da la salida antes,
+        // un móvil con algo de red tiene que enterarse en el siguiente refresco (~1 KB), no a los cinco minutos.
+        const salida = Date.parse(String(parsed.config?.mission_launch_at || ''))
+        const cortinaPuesta = Number.isFinite(salida) && salida > Date.now()
+        if (parsed.config && !cortinaPuesta && Number.isFinite(edad) && edad >= 0 && edad < VIGENCIA_MS) {
           return parsed.config
         }
       }

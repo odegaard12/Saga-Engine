@@ -71,17 +71,20 @@ def test_la_pulsacion_larga_no_se_cierra_al_seleccionar():
 
 def test_pegar_limpia_y_hay_boton():
     t = _sin_comentarios(_leer(PUERTA))
-    assert "onPaste=" in t and "limpiarCodigoPegado(evento.clipboardData.getData('text'), 16)" in t
-    assert "data-puerta-pegar" in t and "leerCodigoDelPortapapeles(16)" in t
-    assert "pegarAMano: 'Mantén pulsado para pegar'" in t
-    assert ".puerta-pegar {" in t and "min-height: 44px" in _regla(t, ".puerta-pegar")
+    assert "onPaste=" in t and "limpiarCodigoPegado(evento.clipboardData.getData('text'), MAX_CLAVE + 1)" in t
+    assert "data-puerta-pegar" in t and "leerCodigoDelPortapapeles(MAX_CLAVE + 1)" in t
+    assert "el dedo sobre las casillas y elige «Pegar»" in t
+    assert ".puerta-redondo {" in t and "width: 72px" in _regla(t, ".puerta-redondo")
 
 
 def test_ningun_campo_de_codigo_bloquea_pegar():
     for rel in (PUERTA, "login/LoginApp.tsx", "player/components/InteractionSheet.tsx", "player/components/PlayerHud.tsx"):
         t = _sin_comentarios(_leer(rel))
         assert not re.search(r"onPaste=\{[^}]*preventDefault\(\)\s*\}", t), rel
-        assert "touch-callout: none" not in t and "WebkitTouchCallout: 'none'" not in t, rel
+        # (la pantalla de la clave lo usa en las teclas y en la capa de pulsación larga, que no son campos; el campo
+        # `.puerta-campo` conserva `default`, y lo comprueba otro test)
+        if rel != PUERTA:
+            assert "touch-callout: none" not in t and "WebkitTouchCallout: 'none'" not in t, rel
 
 
 @pytest.fixture(scope="module")

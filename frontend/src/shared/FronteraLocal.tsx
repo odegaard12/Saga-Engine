@@ -1,4 +1,4 @@
-import React from 'react'
+import { Component, type ReactNode } from 'react'
 import { reportarError } from './reportarErrores'
 import { fallosSeguidos } from './fallosSeguidos'
 
@@ -14,14 +14,14 @@ import { fallosSeguidos } from './fallosSeguidos'
  */
 type Props = {
   zona: string
-  children: React.ReactNode
+  children: ReactNode
   /** `seguidos`: cuántas veces ha fallado este trozo en los últimos 2 minutos (1 la primera). */
-  respaldo?: (reiniciar: () => void, seguidos: number) => React.ReactNode
+  respaldo?: (reiniciar: () => void, seguidos: number) => ReactNode
 }
 
 type Estado = { fallo: boolean; seguidos: number }
 
-export class FronteraLocal extends React.Component<Props, Estado> {
+export class FronteraLocal extends Component<Props, Estado> {
   state: Estado = { fallo: false, seguidos: 0 }
 
   private ultimoFalloEn = 0

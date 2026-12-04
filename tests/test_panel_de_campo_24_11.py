@@ -206,7 +206,7 @@ def test_sigue_el_tema_con_tokens_y_sin_adornos():
             continue
         assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(\s*\d", linea), linea
     assert "gradient" not in sin_comentarios and "backdrop-filter" not in sin_comentarios and "blur(" not in sin_comentarios
-    assert "body[data-tema-admin='dia'] .campo" in css  # Día: papel y tinta, bordes gruesos
+    assert "data-tema-admin" not in css  # 30/11: el admin tiene un solo tema (Pizarra)
 
 
 def test_sin_emojis_en_la_navegacion_del_panel_de_campo():

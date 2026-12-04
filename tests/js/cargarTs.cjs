@@ -44,7 +44,15 @@ function resolver(desde, spec) {
  * @param opciones.externo (spec, desde) => exports de un import no relativo
  * @returns cargar(ruta): ruta absoluta o relativa a frontend/
  */
-function crearCargador(globales = {}, { externo = () => ({}) } = {}) {
+// `react` por defecto: lo mínimo para cargar módulos que EXTIENDEN `Component` (p. ej. FronteraLocal) sin pintar nada.
+const externoPorDefecto = (spec) => {
+  if (spec === 'react') return { Component: class {}, default: { Component: class {} } }
+  // JSX de constantes de módulo (iconos): se evalúa al cargar, sin pintar.
+  if (spec === 'react/jsx-runtime') return { jsx: () => ({}), jsxs: () => ({}), Fragment: 'fragment' }
+  return {}
+}
+
+function crearCargador(globales = {}, { externo = externoPorDefecto } = {}) {
   const contexto = vm.isContext(globales) ? globales : vm.createContext(globales)
   const modulos = new Map()
 

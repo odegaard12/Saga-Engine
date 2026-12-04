@@ -28,13 +28,13 @@ const es = {
     tituloProvisional: '⏳ CLASIFICACIÓN PROVISIONAL',
     regla: 'Solo cuenta el tiempo dentro de cada nodo. El camino entre ellos no puntúa.',
     pendienteSync: 'Confirmando tu llegada con el servidor… Si no hay cobertura, el puesto se confirma en cuanto vuelva.',
-    revisadaTitulo: 'Clasificación revisada.',
-    revisadaTexto:
-      ' Se corrigieron los relojes que siguieron corriendo sin jugar y se retiraron las penalizaciones que vienen de un fallo del lector de pegatinas. El detalle de cada cambio está en la página de la clasificación.',
     tu: 'tú',
     nodoDe: (nivel: number, total: number) => `Nodo ${nivel}/${total}`,
     verMapa: 'Ver mapa de la ruta',
     salir: 'Salir',
+    // 04/12: la cola sólo sube con la app abierta como tú; si sales sin confirmar, tu llegada se queda en el móvil.
+    salirSinConfirmar:
+      'Aún queda algo tuyo por subir al servidor. Si sales ahora, vuelve a entrar como tú cuando haya cobertura para que cuente. ¿Salir igualmente?',
   },
 
   clasificacion: {
@@ -513,13 +513,12 @@ const gl: TextosDePantallas = {
     tituloProvisional: '⏳ CLASIFICACIÓN PROVISIONAL',
     regla: 'Só conta o tempo dentro de cada nodo. O camiño entre eles non puntúa.',
     pendienteSync: 'Confirmando a túa chegada co servidor… Se non hai cobertura, o posto confírmase en canto volva.',
-    revisadaTitulo: 'Clasificación revisada.',
-    revisadaTexto:
-      ' Corrixíronse os reloxos que seguiron correndo sen xogar e retiráronse as penalizacións que veñen dun fallo do lector de pegatinas. O detalle de cada cambio está na páxina da clasificación.',
     tu: 'ti',
     nodoDe: (nivel: number, total: number) => `Nodo ${nivel}/${total}`,
     verMapa: 'Ver mapa da ruta',
     salir: 'Saír',
+    salirSinConfirmar:
+      'Aínda queda algo teu por subir ao servidor. Se saes agora, volve entrar como ti cando haxa cobertura para que conte. Saír igualmente?',
   },
 
   clasificacion: {

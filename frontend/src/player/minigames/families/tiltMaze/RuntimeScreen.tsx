@@ -287,6 +287,9 @@ function crearSombra(ctx: CanvasRenderingContext2D, ancho: number, radio: number
   return g
 }
 
+/** 4/12: cuántas partidas «al azar» lleva cada nodo en esta sesión (cada partida, un laberinto distinto pero rehacible). */
+const partidasAlAzar = new Map<string, number>()
+
 function clamp(value: unknown, fallback: number, minimum: number, maximum: number) {
   const parsed = Number(value)
 
@@ -353,11 +356,15 @@ export function TiltMazeRuntimeScreen({
 
   const patternMode = config.pattern_mode === 'random_each_game' ? 'random_each_game' : 'fixed'
 
-  const [sessionSeed] = useState(() =>
-    patternMode === 'random_each_game'
-      ? [baseSeed, Date.now().toString(36), Math.random().toString(36).slice(2)].join('-')
-      : baseSeed
-  )
+  // 4/12 (antitrampas): «uno nuevo cada partida» ya no sale de Date.now/Math.random (el jugador podía mandar la semilla
+  // que quisiera, la de un laberinto fácil): es `<semilla de este jugador>-<n.º de partida>` y el servidor la rehace.
+  const [sessionSeed] = useState(() => {
+    if (patternMode !== 'random_each_game') return baseSeed
+    const clave = String(stage?.id ?? '')
+    const n = (partidasAlAzar.get(clave) ?? -1) + 1
+    partidasAlAzar.set(clave, n)
+    return `${baseSeed}-${n}`
+  })
 
   const maze = useMemo(
     () =>

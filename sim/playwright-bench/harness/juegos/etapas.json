@@ -1,0 +1,2764 @@
+{
+ "simple_checkpoint": {
+  "stage": {
+   "id": 100,
+   "title": "Punto de control",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "checkpoint",
+   "content": "Punto de control alcanzado. Lee la información antes de continuar.",
+   "type": "signal_hunt",
+   "config": {
+    "objective": "checkpoint",
+    "source_lat": null,
+    "source_lon": null,
+    "source_radius_m": 20,
+    "lock_threshold": 85,
+    "hold_ms": 1500,
+    "max_signal": 100,
+    "noise_floor": 4,
+    "jitter": 1,
+    "decay_curve": "smooth",
+    "timeout_ms": null,
+    "update_rate_ms": 500,
+    "use_audio": false,
+    "use_vibration": true,
+    "use_direction_hint": false,
+    "false_peaks": [],
+    "dead_zones": [],
+    "game_id": "simple_checkpoint",
+    "completion_method": "proximity"
+   },
+   "minigame": {
+    "type": "signal_hunt",
+    "label": "Signal Hunt",
+    "version": "v1",
+    "config": {
+     "objective": "checkpoint",
+     "source_lat": null,
+     "source_lon": null,
+     "source_radius_m": 20.0,
+     "lock_threshold": 85,
+     "hold_ms": 1500,
+     "max_signal": 100,
+     "noise_floor": 4,
+     "jitter": 1,
+     "decay_curve": "smooth",
+     "timeout_ms": null,
+     "update_rate_ms": 500,
+     "use_audio": false,
+     "use_vibration": true,
+     "use_direction_hint": false,
+     "false_peaks": [],
+     "dead_zones": [],
+     "game_id": "simple_checkpoint",
+     "completion_method": "proximity"
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Punto de control"
+ },
+ "logic_circuit": {
+  "stage": {
+   "id": 101,
+   "title": "Matriz de circuitos",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "content": "Memoriza la ruta de energía y repítela en el mismo orden.",
+   "type": "circuit_matrix",
+   "config": {
+    "objective": "path_restore",
+    "game_id": "logic_circuit",
+    "completion_method": "puzzle",
+    "grid_cols": 6,
+    "grid_rows": 6,
+    "difficulty": "normal",
+    "max_errors": 2,
+    "preview_cell_ms": 420,
+    "path_length": 10,
+    "pattern_mode": "random_each_game",
+    "path_cells": [],
+    "reverse": false,
+    "max_moves": null,
+    "max_time_ms": null,
+    "allow_rotate": true,
+    "allow_toggle": true,
+    "allow_swap": false,
+    "start_nodes": [],
+    "end_nodes": [],
+    "target_pattern": [],
+    "blocked_cells": [],
+    "hint_mode": "light",
+    "auto_check": true,
+    "success_animation": "restore",
+    "seed": ""
+   },
+   "minigame": {
+    "type": "circuit_matrix",
+    "label": "Circuit Matrix",
+    "version": "v1",
+    "config": {
+     "objective": "path_restore",
+     "game_id": "logic_circuit",
+     "completion_method": "puzzle",
+     "grid_cols": 6,
+     "grid_rows": 6,
+     "difficulty": "normal",
+     "max_errors": 2,
+     "preview_cell_ms": 420,
+     "path_length": 10,
+     "pattern_mode": "random_each_game",
+     "path_cells": [],
+     "reverse": false,
+     "max_moves": null,
+     "max_time_ms": null,
+     "allow_rotate": true,
+     "allow_toggle": true,
+     "allow_swap": false,
+     "start_nodes": [],
+     "end_nodes": [],
+     "target_pattern": [],
+     "blocked_cells": [],
+     "hint_mode": "light",
+     "auto_check": true,
+     "success_animation": "restore",
+     "seed": ""
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Matriz de circuitos"
+ },
+ "sequence_code": {
+  "stage": {
+   "id": 102,
+   "title": "Eco rítmico",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "content": "Mira y escucha los golpes y repítelos con el mismo ritmo. Cada ronda suma un golpe.",
+   "type": "circuit_matrix",
+   "config": {
+    "objective": "sequence_order",
+    "game_id": "sequence_code",
+    "completion_method": "sequence",
+    "levels": 5,
+    "pad_count": 4,
+    "step_ms": 620,
+    "long_notes": 25,
+    "penalty_s": 10,
+    "sound_enabled": true,
+    "seed": "p-9a6feb9a4ff0d776",
+    "seed_fixed": false
+   },
+   "minigame": {
+    "type": "circuit_matrix",
+    "label": "Eco rítmico",
+    "version": "v1",
+    "config": {
+     "objective": "sequence_order",
+     "game_id": "sequence_code",
+     "completion_method": "sequence",
+     "levels": 5,
+     "pad_count": 4,
+     "step_ms": 620,
+     "long_notes": 25,
+     "penalty_s": 10,
+     "sound_enabled": true,
+     "seed": "p-9a6feb9a4ff0d776",
+     "seed_fixed": false
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Eco rítmico"
+ },
+ "place_mosaic": {
+  "stage": {
+   "id": 103,
+   "title": "Mosaico del lugar",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "content": "Reconstruye la fotografía observando el lugar real.",
+   "type": "circuit_matrix",
+   "config": {
+    "objective": "image_mosaic",
+    "game_id": "place_mosaic",
+    "completion_method": "puzzle",
+    "image_alt": "Prueba",
+    "grid_size": 3,
+    "grid_cols": 3,
+    "grid_rows": 3,
+    "preview_ms": 5000,
+    "max_moves": 0,
+    "rotate_pieces": false,
+    "allow_reference": true,
+    "require_final_question": false,
+    "final_question": "¿Qué detalle aparece en el lugar real?",
+    "final_choices": [
+     "Puerta",
+     "Escudo",
+     "Campana"
+    ],
+    "final_answer_hash": "42961a0ab7c956e3f5581c9e1d2e3a4ab6dc7164f2b21619cbd98a3ab60123a6",
+    "final_answer_salt": "103:mosaico"
+   },
+   "minigame": {
+    "type": "circuit_matrix",
+    "label": "Mosaico del lugar",
+    "version": "v1",
+    "config": {
+     "objective": "image_mosaic",
+     "game_id": "place_mosaic",
+     "completion_method": "puzzle",
+     "image_data_url": "data:image/webp;base64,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",
+     "image_alt": "Prueba",
+     "grid_size": 3,
+     "grid_cols": 3,
+     "grid_rows": 3,
+     "preview_ms": 5000,
+     "max_moves": 0,
+     "rotate_pieces": false,
+     "allow_reference": true,
+     "require_final_question": false,
+     "final_question": "¿Qué detalle aparece en el lugar real?",
+     "final_choices": [
+      "Puerta",
+      "Escudo",
+      "Campana"
+     ],
+     "image_url": "/media/nodo/103/414ddcf64dd0.webp",
+     "final_answer_hash": "42961a0ab7c956e3f5581c9e1d2e3a4ab6dc7164f2b21619cbd98a3ab60123a6",
+     "final_answer_salt": "103:mosaico"
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Mosaico del lugar"
+ },
+ "tilt_maze": {
+  "stage": {
+   "id": 104,
+   "title": "Laberinto de equilibrio",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "content": "Inclina el móvil o usa los botones para guiar la bola hasta la salida.",
+   "type": "circuit_matrix",
+   "config": {
+    "objective": "balance_maze",
+    "game_id": "tilt_maze",
+    "completion_method": "motion",
+    "difficulty": "normal",
+    "grid_rows": 21,
+    "grid_cols": 21,
+    "fog_radius": 2,
+    "pattern_mode": "fixed",
+    "maze_seed": "p-991c35fed79951f6",
+    "time_limit_s": 150,
+    "lives": 3,
+    "hole_count": 14,
+    "collectible_count": 2,
+    "sensor_enabled": true,
+    "tilt_threshold": 12,
+    "step_cooldown_ms": 290
+   },
+   "minigame": {
+    "type": "circuit_matrix",
+    "label": "Circuit Matrix",
+    "version": "v1",
+    "config": {
+     "objective": "balance_maze",
+     "game_id": "tilt_maze",
+     "completion_method": "motion",
+     "difficulty": "normal",
+     "grid_rows": 21,
+     "grid_cols": 21,
+     "fog_radius": 2,
+     "pattern_mode": "fixed",
+     "maze_seed": "p-991c35fed79951f6",
+     "time_limit_s": 150,
+     "lives": 3,
+     "hole_count": 14,
+     "collectible_count": 2,
+     "sensor_enabled": true,
+     "tilt_threshold": 12,
+     "step_cooldown_ms": 290
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Laberinto de equilibrio"
+ },
+ "spark_radar": {
+  "stage": {
+   "id": 105,
+   "title": "Chispas",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "content": "Sintoniza el radar y captura las señales buenas antes de que se apaguen.",
+   "type": "circuit_matrix",
+   "config": {
+    "objective": "spark_radar",
+    "game_id": "spark_radar",
+    "completion_method": "motion",
+    "target_hits": 25,
+    "time_limit_s": 45,
+    "spawn_interval_ms": 700,
+    "spark_life_ms": 1600,
+    "echo_ratio": 0.28,
+    "echo_penalty_s": 2,
+    "double_tap_ratio": 0.0
+   },
+   "minigame": {
+    "type": "circuit_matrix",
+    "label": "Circuit Matrix",
+    "version": "v1",
+    "config": {
+     "objective": "spark_radar",
+     "game_id": "spark_radar",
+     "completion_method": "motion",
+     "target_hits": 25,
+     "time_limit_s": 45,
+     "spawn_interval_ms": 700,
+     "spark_life_ms": 1600,
+     "echo_ratio": 0.28,
+     "echo_penalty_s": 2,
+     "double_tap_ratio": 0.0
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Chispas"
+ },
+ "qr_collectible": {
+  "stage": {
+   "id": 106,
+   "title": "Pegatina QR",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "qr",
+   "content": "Encuentra y escanea la tarjeta QR física.",
+   "type": "signal_hunt",
+   "config": {
+    "objective": "physical_collectible",
+    "source_lat": null,
+    "source_lon": null,
+    "source_radius_m": 20,
+    "lock_threshold": 85,
+    "hold_ms": 1500,
+    "max_signal": 100,
+    "noise_floor": 4,
+    "jitter": 1,
+    "decay_curve": "smooth",
+    "timeout_ms": null,
+    "update_rate_ms": 500,
+    "use_audio": false,
+    "use_vibration": true,
+    "use_direction_hint": false,
+    "false_peaks": [],
+    "dead_zones": [],
+    "game_id": "qr_collectible",
+    "completion_method": "inventory_only"
+   },
+   "minigame": {
+    "type": "signal_hunt",
+    "label": "Signal Hunt",
+    "version": "v1",
+    "config": {
+     "objective": "physical_collectible",
+     "source_lat": null,
+     "source_lon": null,
+     "source_radius_m": 20.0,
+     "lock_threshold": 85,
+     "hold_ms": 1500,
+     "max_signal": 100,
+     "noise_floor": 4,
+     "jitter": 1,
+     "decay_curve": "smooth",
+     "timeout_ms": null,
+     "update_rate_ms": 500,
+     "use_audio": false,
+     "use_vibration": true,
+     "use_direction_hint": false,
+     "false_peaks": [],
+     "dead_zones": [],
+     "game_id": "qr_collectible",
+     "completion_method": "inventory_only"
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Pegatina QR"
+ },
+ "qr_key_gate": {
+  "stage": {
+   "id": 107,
+   "title": "Pegatina QR · llave",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "qr",
+   "content": "Escanea la llave QR. Podría hacer falta más adelante.",
+   "type": "signal_hunt",
+   "config": {
+    "objective": "physical_key",
+    "source_lat": null,
+    "source_lon": null,
+    "source_radius_m": 20,
+    "lock_threshold": 85,
+    "hold_ms": 1500,
+    "max_signal": 100,
+    "noise_floor": 4,
+    "jitter": 1,
+    "decay_curve": "smooth",
+    "timeout_ms": null,
+    "update_rate_ms": 500,
+    "use_audio": false,
+    "use_vibration": true,
+    "use_direction_hint": false,
+    "false_peaks": [],
+    "dead_zones": [],
+    "game_id": "qr_key_gate",
+    "completion_method": "inventory_only"
+   },
+   "minigame": {
+    "type": "signal_hunt",
+    "label": "Signal Hunt",
+    "version": "v1",
+    "config": {
+     "objective": "physical_key",
+     "source_lat": null,
+     "source_lon": null,
+     "source_radius_m": 20.0,
+     "lock_threshold": 85,
+     "hold_ms": 1500,
+     "max_signal": 100,
+     "noise_floor": 4,
+     "jitter": 1,
+     "decay_curve": "smooth",
+     "timeout_ms": null,
+     "update_rate_ms": 500,
+     "use_audio": false,
+     "use_vibration": true,
+     "use_direction_hint": false,
+     "false_peaks": [],
+     "dead_zones": [],
+     "game_id": "qr_key_gate",
+     "completion_method": "inventory_only"
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Pegatina QR · llave"
+ },
+ "clue_card": {
+  "stage": {
+   "id": 108,
+   "title": "Pegatina QR · pista",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "content": "Escanea la pista y úsala en un nodo posterior.",
+   "type": "signal_hunt",
+   "config": {
+    "objective": "physical_clue",
+    "source_lat": null,
+    "source_lon": null,
+    "source_radius_m": 20,
+    "lock_threshold": 85,
+    "hold_ms": 1500,
+    "max_signal": 100,
+    "noise_floor": 4,
+    "jitter": 1,
+    "decay_curve": "smooth",
+    "timeout_ms": null,
+    "update_rate_ms": 500,
+    "use_audio": false,
+    "use_vibration": true,
+    "use_direction_hint": false,
+    "false_peaks": [],
+    "dead_zones": [],
+    "game_id": "clue_card",
+    "completion_method": "inventory_only"
+   },
+   "minigame": {
+    "type": "signal_hunt",
+    "label": "Signal Hunt",
+    "version": "v1",
+    "config": {
+     "objective": "physical_clue",
+     "source_lat": null,
+     "source_lon": null,
+     "source_radius_m": 20.0,
+     "lock_threshold": 85,
+     "hold_ms": 1500,
+     "max_signal": 100,
+     "noise_floor": 4,
+     "jitter": 1,
+     "decay_curve": "smooth",
+     "timeout_ms": null,
+     "update_rate_ms": 500,
+     "use_audio": false,
+     "use_vibration": true,
+     "use_direction_hint": false,
+     "false_peaks": [],
+     "dead_zones": [],
+     "game_id": "clue_card",
+     "completion_method": "inventory_only"
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Pegatina QR · pista"
+ },
+ "mapa_mudo": {
+  "stage": {
+   "id": 109,
+   "title": "Mapa mudo",
+   "lat": 40.501,
+   "lon": -3.499,
+   "radius": 250.0,
+   "kind": "mapa_mudo",
+   "content": "Sigue la pista. El mapa solo te muestra una zona de búsqueda, no el punto exacto.",
+   "type": "signal_hunt",
+   "config": {
+    "objective": "mapa_mudo",
+    "source_lat": null,
+    "source_lon": null,
+    "source_radius_m": 20,
+    "lock_threshold": 85,
+    "hold_ms": 1500,
+    "max_signal": 100,
+    "noise_floor": 4,
+    "jitter": 1,
+    "decay_curve": "smooth",
+    "timeout_ms": null,
+    "update_rate_ms": 500,
+    "use_audio": false,
+    "use_vibration": true,
+    "use_direction_hint": false,
+    "false_peaks": [],
+    "dead_zones": [],
+    "game_id": "mapa_mudo",
+    "completion_method": "proximity",
+    "clue_text": "",
+    "search_radius_m": 250,
+    "hot_cold_hint": false,
+    "arrival": {
+     "celda_m": 8.0,
+     "sal": "280e334505b0164f",
+     "hashes": [
+      "089404a8acb07200",
+      "0a56d9c3e0a762d4",
+      "0cedc017da008d17",
+      "0ebbc36032f3a1e8",
+      "14cbd1e8042aac31",
+      "1e11286da6c22256",
+      "26d136dcb4df6a3a",
+      "2f79e1df8cfff97e",
+      "3e4e48c8608ff184",
+      "3f6c3df30bec154f",
+      "423a32593c0f068d",
+      "46194124c5308f4d",
+      "4b657611a35ce4d7",
+      "5058814f8accabb2",
+      "517408f63fc17df3",
+      "5202ab2fe2112ae6",
+      "556663bb89cc1578",
+      "61961f4824b7b630",
+      "75d7aa222599581f",
+      "77eb75c5c052870c",
+      "7afbf1524c61776f",
+      "7e9c16690b33fdde",
+      "815eff90497b9ca1",
+      "82df02f8952b0f7c",
+      "8a94d3e5a2b775fd",
+      "9b9dc4ebc4fd5f29",
+      "9e7c7ee6923d8320",
+      "a020af64e63014e9",
+      "a674fa8f65cfab42",
+      "a98393ea42ab13d9",
+      "b1b7160d8c8efbc8",
+      "b507479ee0b871cf",
+      "bd2953301de60de4",
+      "c64a60fe147f1690",
+      "d6aec745a22cf44f",
+      "dbeb9ae3a48d03d3",
+      "de55533e82a392fe",
+      "e04fbc5aa4462a2d",
+      "e410613a2335dce9",
+      "e43a148c2d8f7c8a",
+      "e674a27a690cecc0",
+      "ebd0c9799e17e413",
+      "f1f7a6d9207a77af",
+      "f44c23716ed855e7",
+      "fbb3e0bceb005f59",
+      "fe0418330a607c20"
+     ],
+     "calor": {
+      "celda_m": 20.833333333333332,
+      "caliente": [
+       "139677da3c272053",
+       "139f83e274984990",
+       "14c9ec0fe8434f35",
+       "18d72bc34ed02552",
+       "1bb914b592d285ea",
+       "1cdf2e274241afd0",
+       "1fca5e9d84f19e38",
+       "228886eb4ba80c8a",
+       "24d22326645c1588",
+       "25988eeb87f25758",
+       "25b7eca57fbb48ab",
+       "25c494b4858ebeff",
+       "2943c9857b43c090",
+       "2c0a83ee91da12fe",
+       "32ea517053549c62",
+       "3a68b40fe4775e03",
+       "3ab9b0ce22bcfa53",
+       "3b277ee6335582d5",
+       "403bdbf7add6022a",
+       "40f8bd9fcf107942",
+       "417ab92f8f5600f6",
+       "42d23a9381ffbcf8",
+       "47e15c05679b185d",
+       "4ebad5b44ec2c9b6",
+       "5945d147b4f3485a",
+       "596e1c22cdbc3a7c",
+       "5abab01c470020bf",
+       "5cb3f43a83f9b1d3",
+       "5ff01a9a41b21d05",
+       "620c127a96e5ab8c",
+       "684165757e762844",
+       "736237647d4bea2d",
+       "7b9ae1da5491594b",
+       "8327775caff8007f",
+       "879ef4d9fbb17b88",
+       "89e46c9114fd5abc",
+       "8b23fc526a7d68dc",
+       "8c0b283422dcb554",
+       "8cb8a2bcc86b0427",
+       "8d77b2d93aedafc5",
+       "949d4a11d6221d7b",
+       "953354a4499ca515",
+       "95f448a87a65e0e2",
+       "9a725dca9ed92570",
+       "a0c890bfd0d43288",
+       "a2abe236b0baed50",
+       "a676b606319b5343",
+       "a6b316edf2091a21",
+       "a76f4e21907c69fa",
+       "a79404c83830db29",
+       "a949d7d99ad25a4a",
+       "afaa0ec55cd450fc",
+       "b34d40457231aa68",
+       "b437866bd9992859",
+       "bddc25db20d52a69",
+       "be79edcef39709ff",
+       "cc7ddbe38d5d5761",
+       "d52878bc575c7168",
+       "d560d25f532a0731",
+       "d7511967ee880d1c",
+       "dcbd307bbea92179",
+       "e01147d4b8278a8b",
+       "e3dd5cc570903c97",
+       "e7d81e9f406786a6",
+       "e8c23c50b5c7a0dd",
+       "eab72998b71fd085",
+       "fa485f9d469a5aae"
+      ],
+      "templado": [
+       "043551c35a77ce9e",
+       "04db3e30c9ac9a60",
+       "07d431c0950776e3",
+       "0825318812ca5df1",
+       "089404a8acb07200",
+       "0adea88a90c3a6a7",
+       "0db587ea0d7c3bf4",
+       "1047e31375d235a9",
+       "115c61c479a055a0",
+       "12823cfe578c38f1",
+       "12e138187b154efc",
+       "13c05a11eb7c00d3",
+       "171d2ce8215d81a2",
+       "1af23a2c6ed958f3",
+       "1b06f5321dc32783",
+       "1ba3482b9f5f9fd1",
+       "1ce20e966b8c7944",
+       "20c97b644a28f702",
+       "2233a9491d112d5e",
+       "22549f9732965d08",
+       "24faec8e43717f68",
+       "27b6d0fa42ce422e",
+       "2bbc0822fd0b54ab",
+       "2d0c0375f780bd18",
+       "2d16ff3fe978a4ea",
+       "2eacd498dba12c57",
+       "2edb8a42a44ed26f",
+       "306706e04704f757",
+       "319ba2fb9bcabc90",
+       "39d3c9dff57c2157",
+       "3a01d64d4a1213b1",
+       "3cf949b724703cf4",
+       "3d1bef92121252f1",
+       "3d4c507bfcb91f69",
+       "3e4e48c8608ff184",
+       "40cc693e24c83621",
+       "4123083aed8cf479",
+       "421ce8e70ddf3c9f",
+       "4371adafe7a099d6",
+       "445475fd7cc8a19d",
+       "4740523c52f03a3a",
+       "4a30a49f29d997d4",
+       "4b000b4effd45b29",
+       "4bd03c3e0a38580d",
+       "517408f63fc17df3",
+       "5202ab2fe2112ae6",
+       "546af2832cc87be2",
+       "593d7dc5b95d7c78",
+       "5a7f12bcceddb1a6",
+       "5b552fe980d63517",
+       "5ca74b40f59c6700",
+       "61961f4824b7b630",
+       "61dbc3be66b991a9",
+       "623a35b6d2d6cf39",
+       "66ccbda7861ab2a2",
+       "6759bac68e77d8b5",
+       "67b116ac1aea2796",
+       "6c1fb5c1dde4d386",
+       "6c2a271d0bda66a5",
+       "6cf00124c31ea90d",
+       "7081c09f972ea170",
+       "70e8f5a96bf37311",
+       "73e12d4a6c5f201c",
+       "743b759474a2d165",
+       "75d7aa222599581f",
+       "760de3661876801d",
+       "77eb75c5c052870c",
+       "788b8daf558bdced",
+       "79b519b114d9890e",
+       "7bd9b552dd6a92df",
+       "7d593e2bb809f39a",
+       "7f3f2586c218b8c2",
+       "7fc1caacadd09830",
+       "81104b4e2dc7d14d",
+       "8244569a7b46969e",
+       "83e4f181b9cc1f40",
+       "8707d36437548810",
+       "892a12414a2026f7",
+       "8cdda50b32894514",
+       "8d5522ac3cfe4831",
+       "8d85308edf77e783",
+       "8ed63e9a536a76af",
+       "9584b846c73e01a1",
+       "960d86aa6d23d863",
+       "9696cd42161a44f8",
+       "974ab2670595fc80",
+       "99a6ff4301524630",
+       "9ac3945a3c6456fc",
+       "9e7c7ee6923d8320",
+       "9f660d7d1159874d",
+       "9f88121020fc42f4",
+       "9fde0540af9b07a3",
+       "a0302abe5238efb8",
+       "a1139befc7e43a4d",
+       "a15c60608767dafe",
+       "a168096c96946db3",
+       "a2c9ca76507a1682",
+       "a31693d72c94bb53",
+       "a8d64e22093c7af7",
+       "aa44f0fa0545deaf",
+       "aa50ebe840d396d7",
+       "aa76efcfed286c83",
+       "ab151dcbea72b1fd",
+       "abfa67dc9c099206",
+       "ac1c58e078e97486",
+       "ae6d39f53d356815",
+       "af82202db2fb686e",
+       "afe0847906f4e783",
+       "b16cfc7aa8b35686",
+       "b2709ba1580bab4a",
+       "b2f0ed332c14e896",
+       "b31fc6fc30b474f3",
+       "b5568a58b1f3f121",
+       "b64c7bd9416f60d4",
+       "b7e60e8946572af2",
+       "b83ff42a51ea3d93",
+       "ba047306b580124e",
+       "ba6c523b11077a80",
+       "c396d8577ffd6b95",
+       "c4a5b3ca797cbc0a",
+       "c64a60fe147f1690",
+       "c76deb4b82c8b622",
+       "c7e087c988462d26",
+       "c8ef88002d045467",
+       "c9c9dff8bcc922c4",
+       "c9ce93e4df6ae3fb",
+       "ca548972d290bbd3",
+       "ca9e16cf23ece059",
+       "cac9d048c3515048",
+       "cf197889ece9e616",
+       "d2e39edd841380ec",
+       "d2fd9b1e071276f0",
+       "d77964d08b7c4565",
+       "d7b3b8d5a9e7ccbf",
+       "dbb96a91de495ac1",
+       "dd267df805a027ac",
+       "dde1311102a32a5b",
+       "e04fbc5aa4462a2d",
+       "e1f6f83adcd8598b",
+       "e37fa658f63f3f56",
+       "e3bf27f550a3b088",
+       "e43a148c2d8f7c8a",
+       "e674a27a690cecc0",
+       "e6db41291b2a8323",
+       "e8bf9974be31e448",
+       "e9c122a59df0e459",
+       "e9e84c87afd90e34",
+       "ec2eded4aadf49d7",
+       "ecf55702272d173f",
+       "ef66718cfd99238f",
+       "f184a8cb61ed2c5d",
+       "f1f7a6d9207a77af",
+       "f223f8c99e7d06ce",
+       "f261b6461f635e7c",
+       "f30bc8dfb9a50d97",
+       "f37705681f52023c",
+       "f4b4097aa799979a",
+       "f6dc6f4bd1850023",
+       "f884789c76257d8b",
+       "f8a1bee1970792d1",
+       "f90a002ba4e24621",
+       "fabf089378c8b0cc",
+       "fc357d0cb5d46c8e",
+       "fefef1ae24717141",
+       "ff25eee8cff0d7c4"
+      ]
+     }
+    }
+   },
+   "minigame": {
+    "type": "signal_hunt",
+    "label": "Signal Hunt",
+    "version": "v1",
+    "config": {
+     "objective": "mapa_mudo",
+     "source_lat": null,
+     "source_lon": null,
+     "source_radius_m": 20.0,
+     "lock_threshold": 85,
+     "hold_ms": 1500,
+     "max_signal": 100,
+     "noise_floor": 4,
+     "jitter": 1,
+     "decay_curve": "smooth",
+     "timeout_ms": null,
+     "update_rate_ms": 500,
+     "use_audio": false,
+     "use_vibration": true,
+     "use_direction_hint": false,
+     "false_peaks": [],
+     "dead_zones": [],
+     "game_id": "mapa_mudo",
+     "completion_method": "proximity",
+     "clue_text": "",
+     "search_radius_m": 250,
+     "hot_cold_hint": false,
+     "arrival": {
+      "celda_m": 8.0,
+      "sal": "280e334505b0164f",
+      "hashes": [
+       "089404a8acb07200",
+       "0a56d9c3e0a762d4",
+       "0cedc017da008d17",
+       "0ebbc36032f3a1e8",
+       "14cbd1e8042aac31",
+       "1e11286da6c22256",
+       "26d136dcb4df6a3a",
+       "2f79e1df8cfff97e",
+       "3e4e48c8608ff184",
+       "3f6c3df30bec154f",
+       "423a32593c0f068d",
+       "46194124c5308f4d",
+       "4b657611a35ce4d7",
+       "5058814f8accabb2",
+       "517408f63fc17df3",
+       "5202ab2fe2112ae6",
+       "556663bb89cc1578",
+       "61961f4824b7b630",
+       "75d7aa222599581f",
+       "77eb75c5c052870c",
+       "7afbf1524c61776f",
+       "7e9c16690b33fdde",
+       "815eff90497b9ca1",
+       "82df02f8952b0f7c",
+       "8a94d3e5a2b775fd",
+       "9b9dc4ebc4fd5f29",
+       "9e7c7ee6923d8320",
+       "a020af64e63014e9",
+       "a674fa8f65cfab42",
+       "a98393ea42ab13d9",
+       "b1b7160d8c8efbc8",
+       "b507479ee0b871cf",
+       "bd2953301de60de4",
+       "c64a60fe147f1690",
+       "d6aec745a22cf44f",
+       "dbeb9ae3a48d03d3",
+       "de55533e82a392fe",
+       "e04fbc5aa4462a2d",
+       "e410613a2335dce9",
+       "e43a148c2d8f7c8a",
+       "e674a27a690cecc0",
+       "ebd0c9799e17e413",
+       "f1f7a6d9207a77af",
+       "f44c23716ed855e7",
+       "fbb3e0bceb005f59",
+       "fe0418330a607c20"
+      ],
+      "calor": {
+       "celda_m": 20.833333333333332,
+       "caliente": [
+        "139677da3c272053",
+        "139f83e274984990",
+        "14c9ec0fe8434f35",
+        "18d72bc34ed02552",
+        "1bb914b592d285ea",
+        "1cdf2e274241afd0",
+        "1fca5e9d84f19e38",
+        "228886eb4ba80c8a",
+        "24d22326645c1588",
+        "25988eeb87f25758",
+        "25b7eca57fbb48ab",
+        "25c494b4858ebeff",
+        "2943c9857b43c090",
+        "2c0a83ee91da12fe",
+        "32ea517053549c62",
+        "3a68b40fe4775e03",
+        "3ab9b0ce22bcfa53",
+        "3b277ee6335582d5",
+        "403bdbf7add6022a",
+        "40f8bd9fcf107942",
+        "417ab92f8f5600f6",
+        "42d23a9381ffbcf8",
+        "47e15c05679b185d",
+        "4ebad5b44ec2c9b6",
+        "5945d147b4f3485a",
+        "596e1c22cdbc3a7c",
+        "5abab01c470020bf",
+        "5cb3f43a83f9b1d3",
+        "5ff01a9a41b21d05",
+        "620c127a96e5ab8c",
+        "684165757e762844",
+        "736237647d4bea2d",
+        "7b9ae1da5491594b",
+        "8327775caff8007f",
+        "879ef4d9fbb17b88",
+        "89e46c9114fd5abc",
+        "8b23fc526a7d68dc",
+        "8c0b283422dcb554",
+        "8cb8a2bcc86b0427",
+        "8d77b2d93aedafc5",
+        "949d4a11d6221d7b",
+        "953354a4499ca515",
+        "95f448a87a65e0e2",
+        "9a725dca9ed92570",
+        "a0c890bfd0d43288",
+        "a2abe236b0baed50",
+        "a676b606319b5343",
+        "a6b316edf2091a21",
+        "a76f4e21907c69fa",
+        "a79404c83830db29",
+        "a949d7d99ad25a4a",
+        "afaa0ec55cd450fc",
+        "b34d40457231aa68",
+        "b437866bd9992859",
+        "bddc25db20d52a69",
+        "be79edcef39709ff",
+        "cc7ddbe38d5d5761",
+        "d52878bc575c7168",
+        "d560d25f532a0731",
+        "d7511967ee880d1c",
+        "dcbd307bbea92179",
+        "e01147d4b8278a8b",
+        "e3dd5cc570903c97",
+        "e7d81e9f406786a6",
+        "e8c23c50b5c7a0dd",
+        "eab72998b71fd085",
+        "fa485f9d469a5aae"
+       ],
+       "templado": [
+        "043551c35a77ce9e",
+        "04db3e30c9ac9a60",
+        "07d431c0950776e3",
+        "0825318812ca5df1",
+        "089404a8acb07200",
+        "0adea88a90c3a6a7",
+        "0db587ea0d7c3bf4",
+        "1047e31375d235a9",
+        "115c61c479a055a0",
+        "12823cfe578c38f1",
+        "12e138187b154efc",
+        "13c05a11eb7c00d3",
+        "171d2ce8215d81a2",
+        "1af23a2c6ed958f3",
+        "1b06f5321dc32783",
+        "1ba3482b9f5f9fd1",
+        "1ce20e966b8c7944",
+        "20c97b644a28f702",
+        "2233a9491d112d5e",
+        "22549f9732965d08",
+        "24faec8e43717f68",
+        "27b6d0fa42ce422e",
+        "2bbc0822fd0b54ab",
+        "2d0c0375f780bd18",
+        "2d16ff3fe978a4ea",
+        "2eacd498dba12c57",
+        "2edb8a42a44ed26f",
+        "306706e04704f757",
+        "319ba2fb9bcabc90",
+        "39d3c9dff57c2157",
+        "3a01d64d4a1213b1",
+        "3cf949b724703cf4",
+        "3d1bef92121252f1",
+        "3d4c507bfcb91f69",
+        "3e4e48c8608ff184",
+        "40cc693e24c83621",
+        "4123083aed8cf479",
+        "421ce8e70ddf3c9f",
+        "4371adafe7a099d6",
+        "445475fd7cc8a19d",
+        "4740523c52f03a3a",
+        "4a30a49f29d997d4",
+        "4b000b4effd45b29",
+        "4bd03c3e0a38580d",
+        "517408f63fc17df3",
+        "5202ab2fe2112ae6",
+        "546af2832cc87be2",
+        "593d7dc5b95d7c78",
+        "5a7f12bcceddb1a6",
+        "5b552fe980d63517",
+        "5ca74b40f59c6700",
+        "61961f4824b7b630",
+        "61dbc3be66b991a9",
+        "623a35b6d2d6cf39",
+        "66ccbda7861ab2a2",
+        "6759bac68e77d8b5",
+        "67b116ac1aea2796",
+        "6c1fb5c1dde4d386",
+        "6c2a271d0bda66a5",
+        "6cf00124c31ea90d",
+        "7081c09f972ea170",
+        "70e8f5a96bf37311",
+        "73e12d4a6c5f201c",
+        "743b759474a2d165",
+        "75d7aa222599581f",
+        "760de3661876801d",
+        "77eb75c5c052870c",
+        "788b8daf558bdced",
+        "79b519b114d9890e",
+        "7bd9b552dd6a92df",
+        "7d593e2bb809f39a",
+        "7f3f2586c218b8c2",
+        "7fc1caacadd09830",
+        "81104b4e2dc7d14d",
+        "8244569a7b46969e",
+        "83e4f181b9cc1f40",
+        "8707d36437548810",
+        "892a12414a2026f7",
+        "8cdda50b32894514",
+        "8d5522ac3cfe4831",
+        "8d85308edf77e783",
+        "8ed63e9a536a76af",
+        "9584b846c73e01a1",
+        "960d86aa6d23d863",
+        "9696cd42161a44f8",
+        "974ab2670595fc80",
+        "99a6ff4301524630",
+        "9ac3945a3c6456fc",
+        "9e7c7ee6923d8320",
+        "9f660d7d1159874d",
+        "9f88121020fc42f4",
+        "9fde0540af9b07a3",
+        "a0302abe5238efb8",
+        "a1139befc7e43a4d",
+        "a15c60608767dafe",
+        "a168096c96946db3",
+        "a2c9ca76507a1682",
+        "a31693d72c94bb53",
+        "a8d64e22093c7af7",
+        "aa44f0fa0545deaf",
+        "aa50ebe840d396d7",
+        "aa76efcfed286c83",
+        "ab151dcbea72b1fd",
+        "abfa67dc9c099206",
+        "ac1c58e078e97486",
+        "ae6d39f53d356815",
+        "af82202db2fb686e",
+        "afe0847906f4e783",
+        "b16cfc7aa8b35686",
+        "b2709ba1580bab4a",
+        "b2f0ed332c14e896",
+        "b31fc6fc30b474f3",
+        "b5568a58b1f3f121",
+        "b64c7bd9416f60d4",
+        "b7e60e8946572af2",
+        "b83ff42a51ea3d93",
+        "ba047306b580124e",
+        "ba6c523b11077a80",
+        "c396d8577ffd6b95",
+        "c4a5b3ca797cbc0a",
+        "c64a60fe147f1690",
+        "c76deb4b82c8b622",
+        "c7e087c988462d26",
+        "c8ef88002d045467",
+        "c9c9dff8bcc922c4",
+        "c9ce93e4df6ae3fb",
+        "ca548972d290bbd3",
+        "ca9e16cf23ece059",
+        "cac9d048c3515048",
+        "cf197889ece9e616",
+        "d2e39edd841380ec",
+        "d2fd9b1e071276f0",
+        "d77964d08b7c4565",
+        "d7b3b8d5a9e7ccbf",
+        "dbb96a91de495ac1",
+        "dd267df805a027ac",
+        "dde1311102a32a5b",
+        "e04fbc5aa4462a2d",
+        "e1f6f83adcd8598b",
+        "e37fa658f63f3f56",
+        "e3bf27f550a3b088",
+        "e43a148c2d8f7c8a",
+        "e674a27a690cecc0",
+        "e6db41291b2a8323",
+        "e8bf9974be31e448",
+        "e9c122a59df0e459",
+        "e9e84c87afd90e34",
+        "ec2eded4aadf49d7",
+        "ecf55702272d173f",
+        "ef66718cfd99238f",
+        "f184a8cb61ed2c5d",
+        "f1f7a6d9207a77af",
+        "f223f8c99e7d06ce",
+        "f261b6461f635e7c",
+        "f30bc8dfb9a50d97",
+        "f37705681f52023c",
+        "f4b4097aa799979a",
+        "f6dc6f4bd1850023",
+        "f884789c76257d8b",
+        "f8a1bee1970792d1",
+        "f90a002ba4e24621",
+        "fabf089378c8b0cc",
+        "fc357d0cb5d46c8e",
+        "fefef1ae24717141",
+        "ff25eee8cff0d7c4"
+       ]
+      }
+     }
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Mapa mudo"
+ },
+ "cuenta_senales": {
+  "stage": {
+   "id": 110,
+   "title": "Cuenta las señales",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "content": "Mira a tu alrededor y cuenta lo que se te pide. Escribe el número con el teclado grande.",
+   "type": "signal_hunt",
+   "config": {
+    "objective": "count_signals",
+    "source_lat": null,
+    "source_lon": null,
+    "source_radius_m": 20,
+    "lock_threshold": 85,
+    "hold_ms": 1500,
+    "max_signal": 100,
+    "noise_floor": 4,
+    "jitter": 1,
+    "decay_curve": "smooth",
+    "timeout_ms": null,
+    "update_rate_ms": 500,
+    "use_audio": false,
+    "use_vibration": true,
+    "use_direction_hint": false,
+    "false_peaks": [],
+    "dead_zones": [],
+    "game_id": "cuenta_senales",
+    "completion_method": "manual_code",
+    "max_attempts": 3,
+    "preguntas_por_jugador": 2,
+    "question": "¿Cuántas ventanas tiene la fachada que tienes delante?",
+    "hint_image_data_url": "",
+    "answer_hashes": [
+     "ad6e08da3948faccc63851510190c07b7eea3e28c78d342147d1347dcf0002c3",
+     "f0eecf128bcf3e4dc7d7c0addc3fed60d372f1f42fa4529bcf08e41afcd55a01",
+     "8919433b9b3d30fa7d32dd7fb0e8d89ca6c9d415490a3164a12ff9349568e92f"
+    ],
+    "salt": "110:1",
+    "preguntas": [
+     {
+      "question": "¿Cuántas ventanas tiene la fachada que tienes delante?",
+      "hint_image_data_url": "",
+      "answer_hashes": [
+       "ad6e08da3948faccc63851510190c07b7eea3e28c78d342147d1347dcf0002c3",
+       "f0eecf128bcf3e4dc7d7c0addc3fed60d372f1f42fa4529bcf08e41afcd55a01",
+       "8919433b9b3d30fa7d32dd7fb0e8d89ca6c9d415490a3164a12ff9349568e92f"
+      ],
+      "salt": "110:1"
+     },
+     {
+      "question": "¿Cuántos bancos hay alrededor de este punto?",
+      "hint_image_data_url": "",
+      "answer_hashes": [
+       "8e1322c49ccaf4ea670f9f1abc265a0a442e318b998ded353ad15f1e7962c3c9"
+      ],
+      "salt": "110:0"
+     }
+    ],
+    "penalty_ms": 30000
+   },
+   "minigame": {
+    "type": "signal_hunt",
+    "label": "Signal Hunt",
+    "version": "v1",
+    "config": {
+     "objective": "count_signals",
+     "source_lat": null,
+     "source_lon": null,
+     "source_radius_m": 20.0,
+     "lock_threshold": 85,
+     "hold_ms": 1500,
+     "max_signal": 100,
+     "noise_floor": 4,
+     "jitter": 1,
+     "decay_curve": "smooth",
+     "timeout_ms": null,
+     "update_rate_ms": 500,
+     "use_audio": false,
+     "use_vibration": true,
+     "use_direction_hint": false,
+     "false_peaks": [],
+     "dead_zones": [],
+     "game_id": "cuenta_senales",
+     "completion_method": "manual_code",
+     "max_attempts": 3,
+     "preguntas_por_jugador": 2,
+     "question": "¿Cuántas ventanas tiene la fachada que tienes delante?",
+     "hint_image_data_url": "",
+     "answer_hashes": [
+      "ad6e08da3948faccc63851510190c07b7eea3e28c78d342147d1347dcf0002c3",
+      "f0eecf128bcf3e4dc7d7c0addc3fed60d372f1f42fa4529bcf08e41afcd55a01",
+      "8919433b9b3d30fa7d32dd7fb0e8d89ca6c9d415490a3164a12ff9349568e92f"
+     ],
+     "salt": "110:1",
+     "preguntas": [
+      {
+       "question": "¿Cuántas ventanas tiene la fachada que tienes delante?",
+       "hint_image_data_url": "",
+       "answer_hashes": [
+        "ad6e08da3948faccc63851510190c07b7eea3e28c78d342147d1347dcf0002c3",
+        "f0eecf128bcf3e4dc7d7c0addc3fed60d372f1f42fa4529bcf08e41afcd55a01",
+        "8919433b9b3d30fa7d32dd7fb0e8d89ca6c9d415490a3164a12ff9349568e92f"
+       ],
+       "salt": "110:1"
+      },
+      {
+       "question": "¿Cuántos bancos hay alrededor de este punto?",
+       "hint_image_data_url": "",
+       "answer_hashes": [
+        "8e1322c49ccaf4ea670f9f1abc265a0a442e318b998ded353ad15f1e7962c3c9"
+       ],
+       "salt": "110:0"
+      }
+     ],
+     "penalty_ms": 30000
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Cuenta las señales"
+ },
+ "team_relay": {
+  "stage": {
+   "id": 111,
+   "title": "Relevo de equipo",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "content": "El equipo debe coordinarse para completar este nodo.",
+   "type": "signal_hunt",
+   "config": {
+    "objective": "team_relay",
+    "source_lat": null,
+    "source_lon": null,
+    "source_radius_m": 20.0,
+    "lock_threshold": 85,
+    "hold_ms": 1500,
+    "max_signal": 100,
+    "noise_floor": 4,
+    "jitter": 1,
+    "decay_curve": "smooth",
+    "timeout_ms": null,
+    "update_rate_ms": 500,
+    "use_audio": false,
+    "use_vibration": true,
+    "use_direction_hint": false,
+    "false_peaks": [],
+    "dead_zones": [],
+    "game_id": "team_relay",
+    "required_members": 2
+   },
+   "minigame": {
+    "type": "signal_hunt",
+    "label": "Signal Hunt",
+    "version": "v1",
+    "config": {
+     "objective": "team_relay",
+     "source_lat": null,
+     "source_lon": null,
+     "source_radius_m": 20.0,
+     "lock_threshold": 85,
+     "hold_ms": 1500,
+     "max_signal": 100,
+     "noise_floor": 4,
+     "jitter": 1,
+     "decay_curve": "smooth",
+     "timeout_ms": null,
+     "update_rate_ms": 500,
+     "use_audio": false,
+     "use_vibration": true,
+     "use_direction_hint": false,
+     "false_peaks": [],
+     "dead_zones": [],
+     "game_id": "team_relay",
+     "required_members": 2
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": "simple_checkpoint",
+  "title": "Relevo de equipo"
+ },
+ "bonus_cache": {
+  "stage": {
+   "id": 112,
+   "title": "Pegatina QR · extra",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "content": "Has encontrado un bonus oculto.",
+   "type": "signal_hunt",
+   "config": {
+    "objective": "bonus_cache",
+    "source_lat": null,
+    "source_lon": null,
+    "source_radius_m": 20,
+    "lock_threshold": 85,
+    "hold_ms": 1500,
+    "max_signal": 100,
+    "noise_floor": 4,
+    "jitter": 1,
+    "decay_curve": "smooth",
+    "timeout_ms": null,
+    "update_rate_ms": 500,
+    "use_audio": false,
+    "use_vibration": true,
+    "use_direction_hint": false,
+    "false_peaks": [],
+    "dead_zones": [],
+    "game_id": "bonus_cache",
+    "completion_method": "inventory_only"
+   },
+   "minigame": {
+    "type": "signal_hunt",
+    "label": "Signal Hunt",
+    "version": "v1",
+    "config": {
+     "objective": "bonus_cache",
+     "source_lat": null,
+     "source_lon": null,
+     "source_radius_m": 20.0,
+     "lock_threshold": 85,
+     "hold_ms": 1500,
+     "max_signal": 100,
+     "noise_floor": 4,
+     "jitter": 1,
+     "decay_curve": "smooth",
+     "timeout_ms": null,
+     "update_rate_ms": 500,
+     "use_audio": false,
+     "use_vibration": true,
+     "use_direction_hint": false,
+     "false_peaks": [],
+     "dead_zones": [],
+     "game_id": "bonus_cache",
+     "completion_method": "inventory_only"
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Pegatina QR · extra"
+ },
+ "audio_challenge": {
+  "stage": {
+   "id": 113,
+   "title": "Desafío de audio",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "content": "Sopla o haz ruido cerca del micrófono para cargar la energía.",
+   "type": "audio_challenge",
+   "config": {
+    "objective": "blow_charge",
+    "game_id": "audio_challenge",
+    "volume_threshold": 95,
+    "sustain_ms": 2500
+   },
+   "minigame": {
+    "type": "audio_challenge",
+    "label": "Desafío de audio",
+    "version": "v1",
+    "config": {
+     "objective": "blow_charge",
+     "game_id": "audio_challenge",
+     "volume_threshold": 95,
+     "sustain_ms": 2500
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": "sequence_code",
+  "title": "Desafío de audio"
+ },
+ "shake_charge": {
+  "stage": {
+   "id": 114,
+   "title": "Dinamo",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "content": "Sacude el móvil para cargar la antena. Pulsos cortos, no aporrees.",
+   "type": "motion_challenge",
+   "config": {
+    "objective": "shake_charge",
+    "game_id": "shake_charge",
+    "difficulty": "normal",
+    "duration_mode": "normal",
+    "penalty_mode": "normal",
+    "allow_touch_fallback": true,
+    "energy_target": 100,
+    "time_limit_ms": 35000,
+    "stabilize_ms": 2000,
+    "calibration_ms": 1000,
+    "good_min": 1.2,
+    "good_max": 3.8,
+    "overcharge_threshold": 5.4,
+    "idle_decay": 0.15,
+    "charge_rate": 2.4,
+    "stability_min": 35,
+    "use_vibration": true,
+    "dinamo_fases": 3,
+    "dinamo_segundos": 12,
+    "dinamo_ancho": 0.5
+   },
+   "minigame": {
+    "type": "motion_challenge",
+    "label": "Motion Challenge",
+    "version": "v1",
+    "config": {
+     "objective": "shake_charge",
+     "game_id": "shake_charge",
+     "difficulty": "normal",
+     "duration_mode": "normal",
+     "penalty_mode": "normal",
+     "allow_touch_fallback": true,
+     "energy_target": 100,
+     "time_limit_ms": 35000,
+     "stabilize_ms": 2000,
+     "calibration_ms": 1000,
+     "good_min": 1.2,
+     "good_max": 3.8,
+     "overcharge_threshold": 5.4,
+     "idle_decay": 0.15,
+     "charge_rate": 2.4,
+     "stability_min": 35,
+     "use_vibration": true,
+     "dinamo_fases": 3,
+     "dinamo_segundos": 12,
+     "dinamo_ancho": 0.5
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Dinamo"
+ },
+ "pulso_hierro": {
+  "stage": {
+   "id": 115,
+   "title": "Pulso de hierro",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "content": "Sujeta el móvil lo más quieto posible con una mano. Con la otra, repite la secuencia de colores que se muestra: crece cada ronda. Si el móvil se mueve demasiado, la ronda actual se reinicia.",
+   "type": "circuit_matrix",
+   "config": {
+    "objective": "sequence_order",
+    "game_id": "sequence_code",
+    "completion_method": "sequence",
+    "levels": 6,
+    "pad_count": 4,
+    "step_ms": 620,
+    "long_notes": 25,
+    "penalty_s": 10,
+    "sound_enabled": true,
+    "seed": "p-fa3d848bcb6638ca",
+    "seed_fixed": false
+   },
+   "minigame": {
+    "type": "circuit_matrix",
+    "label": "Eco rítmico",
+    "version": "v1",
+    "config": {
+     "objective": "sequence_order",
+     "game_id": "sequence_code",
+     "completion_method": "sequence",
+     "levels": 6,
+     "pad_count": 4,
+     "step_ms": 620,
+     "long_notes": 25,
+     "penalty_s": 10,
+     "sound_enabled": true,
+     "seed": "p-fa3d848bcb6638ca",
+     "seed_fixed": false
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": "sequence_code",
+  "title": "Pulso de hierro"
+ },
+ "bearing_hunt": {
+  "stage": {
+   "id": 116,
+   "title": "Caza de rumbo",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "content": "Gira el móvil hasta apuntar en la dirección correcta y mantente quieto unos segundos.",
+   "type": "bearing_hunt",
+   "config": {
+    "objective": "single_lock",
+    "target_bearing_deg": 90.0,
+    "target_sequence_deg": [],
+    "sector_start_deg": null,
+    "sector_end_deg": null,
+    "tolerance_deg": 12,
+    "hold_ms": 1200,
+    "phases": 1,
+    "timeout_ms": null,
+    "require_stable_orientation": true,
+    "stability_window_ms": 800,
+    "feedback_mode": "mixed",
+    "noise_level": 1,
+    "false_targets": [],
+    "show_numeric_bearing": false,
+    "show_compass_ring": true,
+    "allow_recenter": true,
+    "game_id": "bearing_hunt"
+   },
+   "minigame": {
+    "type": "bearing_hunt",
+    "label": "Bearing Hunt",
+    "version": "v1",
+    "config": {
+     "objective": "single_lock",
+     "target_bearing_deg": 90.0,
+     "target_sequence_deg": [],
+     "sector_start_deg": null,
+     "sector_end_deg": null,
+     "tolerance_deg": 12,
+     "hold_ms": 1200,
+     "phases": 1,
+     "timeout_ms": null,
+     "require_stable_orientation": true,
+     "stability_window_ms": 800,
+     "feedback_mode": "mixed",
+     "noise_level": 1,
+     "false_targets": [],
+     "show_numeric_bearing": false,
+     "show_compass_ring": true,
+     "allow_recenter": true,
+     "game_id": "bearing_hunt"
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": "rumbo_doble",
+  "title": "Caza de rumbo"
+ },
+ "rumbo_doble": {
+  "stage": {
+   "id": 117,
+   "title": "Faros",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "content": "Apunta el móvil a cada objetivo de la lista, en orden, y mantente quieto unos segundos en cada uno.",
+   "type": "bearing_hunt",
+   "config": {
+    "objective": "bearing_sequence",
+    "game_id": "rumbo_doble",
+    "targets": [
+     {
+      "label": "Objetivo 1",
+      "bearing_deg": 0.0
+     },
+     {
+      "label": "Objetivo 2",
+      "bearing_deg": 90.0
+     }
+    ],
+    "tolerance_deg": 12,
+    "hold_ms": 3000,
+    "show_numeric_bearing": false,
+    "show_compass_ring": true,
+    "allow_recenter": true,
+    "faros": 6,
+    "senuelos": 2,
+    "allow_touch_fallback": true,
+    "seed": ""
+   },
+   "minigame": {
+    "type": "bearing_hunt",
+    "label": "Bearing Hunt",
+    "version": "v1",
+    "config": {
+     "objective": "bearing_sequence",
+     "game_id": "rumbo_doble",
+     "targets": [
+      {
+       "label": "Objetivo 1",
+       "bearing_deg": 0.0
+      },
+      {
+       "label": "Objetivo 2",
+       "bearing_deg": 90.0
+      }
+     ],
+     "tolerance_deg": 12,
+     "hold_ms": 3000,
+     "show_numeric_bearing": false,
+     "show_compass_ring": true,
+     "allow_recenter": true,
+     "faros": 6,
+     "senuelos": 2,
+     "allow_touch_fallback": true,
+     "seed": ""
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Faros"
+ },
+ "trampa_palabras": {
+  "stage": {
+   "id": 118,
+   "title": "Trampa de palabras",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "content": "Lee cada pregunta con calma: hay opciones casi idénticas y solo una es correcta.",
+   "type": "word_trap",
+   "config": {
+    "objective": "word_trap",
+    "game_id": "trampa_palabras",
+    "completion_method": "quiz",
+    "n_rounds": 8,
+    "time_limit_s": 12,
+    "rounds": [
+     {
+      "question": "El cartel dice \"Prohibido no pisar el césped\". ¿Qué hay que hacer?",
+      "options": [
+       "Regarlo",
+       "Cortarlo",
+       "No pisarlo",
+       "Pisarlo"
+      ],
+      "salt": "118:1:0",
+      "answer_hash": "42950fb2e9d8aaa5d9ab330012da1d9f73c08b21920a0510fa85180cab16c351",
+      "explanation_enc": "1pgWhLr1P3j6Yyf8ko+oq7XRYM+o0+dPQ97PyY+3fLgP1rEI06N7utUose2BZcho75+va0/Ny+dXIX8ztDCz1d4="
+     },
+     {
+      "question": "De estas cuatro, ¿cuál NO es sinónimo de \"empezar\"?",
+      "options": [
+       "Iniciar",
+       "Comenzar",
+       "Arrancar",
+       "Concluir"
+      ],
+      "salt": "118:3:1",
+      "answer_hash": "40bca98a74cc957468d848624c00eb837b2b3096fb96bfe286a541307b29bf01",
+      "explanation_enc": "nJcHWCm8hgSqZyDXSg96971OtNNPR77xt+okOvMgMTlh5QWl7TOpD8dtAvuQ58cmrHbH8swS8g0="
+     },
+     {
+      "question": "Un ciclista recorre 12 km en 40 minutos. ¿Cuál de estas NO es su velocidad media?",
+      "options": [
+       "0,3 km/min",
+       "18 km/h",
+       "300 m/min",
+       "20 km/h"
+      ],
+      "salt": "118:2:2",
+      "answer_hash": "b26f2707455795a8b80d51d919d9ebed6d5642a10cf19f856d7c116e9512aa54",
+      "explanation_enc": "KJmh8bYN6pAkhDNAsJLTr845cKtD3+1H6sAx7ikJdkmHa5UIm/fka/vSWXW1lA=="
+     },
+     {
+      "question": "¿Cuál de estas NO es una forma de decir que algo es imposible?",
+      "options": [
+       "Es pan comido",
+       "No tiene ni pies ni cabeza",
+       "No hay manera de que pase",
+       "Ni en sueños"
+      ],
+      "salt": "118:0:3",
+      "answer_hash": "d3a53c4855422f93e5f7cfb39296d71fd16cf2826d8cf04bd6453cd70d580073",
+      "explanation_enc": "daNBUi6CetWxVTGxnA1FOjGi5ziMU4mDttGda/zjW7tCvj44NJQRa0WEQKV8HkpuSd4UJTJC3YRvItCePN0="
+     },
+     {
+      "question": "El cartel dice \"Prohibido no pisar el césped\". ¿Qué hay que hacer?",
+      "options": [
+       "Pisarlo",
+       "No pisarlo",
+       "Cortarlo",
+       "Regarlo"
+      ],
+      "salt": "118:1:4",
+      "answer_hash": "adf535c6f9ce31d7c71d75b3920e7ae9037ddd5958aef5d017457c06436f892e",
+      "explanation_enc": "oAE7FPCm71ZJTXLfSbBVBWaINqKE3uumAhmQk1ftGaW0YOuYWdPYK/qoGXJS+izG1D854t8YF7KhR5ivlXyREKM="
+     },
+     {
+      "question": "De estas cuatro, ¿cuál NO es sinónimo de \"empezar\"?",
+      "options": [
+       "Arrancar",
+       "Comenzar",
+       "Iniciar",
+       "Concluir"
+      ],
+      "salt": "118:3:5",
+      "answer_hash": "d4b11b87ff8e267451e70a05141055779133b9ca84aba8fcd80a1e0233f3097f",
+      "explanation_enc": "at14cOpPABa1ZSRRpHwpqAh5hao/Ub8VX03jvrBldvJk4nR2921werwVp3Q5mEW8oqRpKAv3J78="
+     },
+     {
+      "question": "Un ciclista recorre 12 km en 40 minutos. ¿Cuál de estas NO es su velocidad media?",
+      "options": [
+       "0,3 km/min",
+       "300 m/min",
+       "20 km/h",
+       "18 km/h"
+      ],
+      "salt": "118:2:6",
+      "answer_hash": "a50d8c9bf8119177ea74423b20d1946b4ce62c7c306c28763441ea4e4a144898",
+      "explanation_enc": "yhd0W4pD24AKfrTCWSEPNGKGiGC9MBiC4sUEs3vcmNABn//K3cm3T8s/2TqiQg=="
+     },
+     {
+      "question": "¿Cuál de estas NO es una forma de decir que algo es imposible?",
+      "options": [
+       "Es pan comido",
+       "No tiene ni pies ni cabeza",
+       "Ni en sueños",
+       "No hay manera de que pase"
+      ],
+      "salt": "118:0:7",
+      "answer_hash": "26188146c3fa7b205b60f307a27e75d041a68818a73504411d8768e1aeae2f6a",
+      "explanation_enc": "mCbTJKeFL9o9zKdUn04TVAikuhK6c8su9+Mf242oSUUiDKgonGzaskM2NNeWkCPdo61XrL5cL5bef0+8BWs="
+     }
+    ],
+    "extra_rounds": [
+     {
+      "question": "El cartel dice \"Prohibido no pisar el césped\". ¿Qué hay que hacer?",
+      "options": [
+       "Cortarlo",
+       "Pisarlo",
+       "No pisarlo",
+       "Regarlo"
+      ],
+      "salt": "118:1:8",
+      "answer_hash": "2761e8d7a46f2d82a1bfa9fcde2227b1b00ecfa3be537aeb532f40a930bdc708",
+      "explanation_enc": "aQTqwakeH+89V6wJ7RKu/pMV4t+vP0PGH1nkDYUqveJD1X+1lu3vIla//s1SXK04dWTYLCnl4QsXSo3qT69zQx0="
+     },
+     {
+      "question": "De estas cuatro, ¿cuál NO es sinónimo de \"empezar\"?",
+      "options": [
+       "Arrancar",
+       "Iniciar",
+       "Comenzar",
+       "Concluir"
+      ],
+      "salt": "118:3:9",
+      "answer_hash": "87c81e90a81e0a1062196a1ba3343b147f9354e44138b377adc06dab73ecc520",
+      "explanation_enc": "xsHkBNiBJKFiuPPB3nJuQYPgDBBl8peABamoBN9Ybvzd9boQ6FEEFWN32pdHAWrN1HWF7JQvhso="
+     }
+    ],
+    "penalty_ms": 10000
+   },
+   "minigame": {
+    "type": "word_trap",
+    "label": "Trampa de palabras",
+    "version": "v1",
+    "config": {
+     "objective": "word_trap",
+     "game_id": "trampa_palabras",
+     "completion_method": "quiz",
+     "n_rounds": 8,
+     "time_limit_s": 12,
+     "rounds": [
+      {
+       "question": "El cartel dice \"Prohibido no pisar el césped\". ¿Qué hay que hacer?",
+       "options": [
+        "Regarlo",
+        "Cortarlo",
+        "No pisarlo",
+        "Pisarlo"
+       ],
+       "salt": "118:1:0",
+       "answer_hash": "42950fb2e9d8aaa5d9ab330012da1d9f73c08b21920a0510fa85180cab16c351",
+       "explanation_enc": "1pgWhLr1P3j6Yyf8ko+oq7XRYM+o0+dPQ97PyY+3fLgP1rEI06N7utUose2BZcho75+va0/Ny+dXIX8ztDCz1d4="
+      },
+      {
+       "question": "De estas cuatro, ¿cuál NO es sinónimo de \"empezar\"?",
+       "options": [
+        "Iniciar",
+        "Comenzar",
+        "Arrancar",
+        "Concluir"
+       ],
+       "salt": "118:3:1",
+       "answer_hash": "40bca98a74cc957468d848624c00eb837b2b3096fb96bfe286a541307b29bf01",
+       "explanation_enc": "nJcHWCm8hgSqZyDXSg96971OtNNPR77xt+okOvMgMTlh5QWl7TOpD8dtAvuQ58cmrHbH8swS8g0="
+      },
+      {
+       "question": "Un ciclista recorre 12 km en 40 minutos. ¿Cuál de estas NO es su velocidad media?",
+       "options": [
+        "0,3 km/min",
+        "18 km/h",
+        "300 m/min",
+        "20 km/h"
+       ],
+       "salt": "118:2:2",
+       "answer_hash": "b26f2707455795a8b80d51d919d9ebed6d5642a10cf19f856d7c116e9512aa54",
+       "explanation_enc": "KJmh8bYN6pAkhDNAsJLTr845cKtD3+1H6sAx7ikJdkmHa5UIm/fka/vSWXW1lA=="
+      },
+      {
+       "question": "¿Cuál de estas NO es una forma de decir que algo es imposible?",
+       "options": [
+        "Es pan comido",
+        "No tiene ni pies ni cabeza",
+        "No hay manera de que pase",
+        "Ni en sueños"
+       ],
+       "salt": "118:0:3",
+       "answer_hash": "d3a53c4855422f93e5f7cfb39296d71fd16cf2826d8cf04bd6453cd70d580073",
+       "explanation_enc": "daNBUi6CetWxVTGxnA1FOjGi5ziMU4mDttGda/zjW7tCvj44NJQRa0WEQKV8HkpuSd4UJTJC3YRvItCePN0="
+      },
+      {
+       "question": "El cartel dice \"Prohibido no pisar el césped\". ¿Qué hay que hacer?",
+       "options": [
+        "Pisarlo",
+        "No pisarlo",
+        "Cortarlo",
+        "Regarlo"
+       ],
+       "salt": "118:1:4",
+       "answer_hash": "adf535c6f9ce31d7c71d75b3920e7ae9037ddd5958aef5d017457c06436f892e",
+       "explanation_enc": "oAE7FPCm71ZJTXLfSbBVBWaINqKE3uumAhmQk1ftGaW0YOuYWdPYK/qoGXJS+izG1D854t8YF7KhR5ivlXyREKM="
+      },
+      {
+       "question": "De estas cuatro, ¿cuál NO es sinónimo de \"empezar\"?",
+       "options": [
+        "Arrancar",
+        "Comenzar",
+        "Iniciar",
+        "Concluir"
+       ],
+       "salt": "118:3:5",
+       "answer_hash": "d4b11b87ff8e267451e70a05141055779133b9ca84aba8fcd80a1e0233f3097f",
+       "explanation_enc": "at14cOpPABa1ZSRRpHwpqAh5hao/Ub8VX03jvrBldvJk4nR2921werwVp3Q5mEW8oqRpKAv3J78="
+      },
+      {
+       "question": "Un ciclista recorre 12 km en 40 minutos. ¿Cuál de estas NO es su velocidad media?",
+       "options": [
+        "0,3 km/min",
+        "300 m/min",
+        "20 km/h",
+        "18 km/h"
+       ],
+       "salt": "118:2:6",
+       "answer_hash": "a50d8c9bf8119177ea74423b20d1946b4ce62c7c306c28763441ea4e4a144898",
+       "explanation_enc": "yhd0W4pD24AKfrTCWSEPNGKGiGC9MBiC4sUEs3vcmNABn//K3cm3T8s/2TqiQg=="
+      },
+      {
+       "question": "¿Cuál de estas NO es una forma de decir que algo es imposible?",
+       "options": [
+        "Es pan comido",
+        "No tiene ni pies ni cabeza",
+        "Ni en sueños",
+        "No hay manera de que pase"
+       ],
+       "salt": "118:0:7",
+       "answer_hash": "26188146c3fa7b205b60f307a27e75d041a68818a73504411d8768e1aeae2f6a",
+       "explanation_enc": "mCbTJKeFL9o9zKdUn04TVAikuhK6c8su9+Mf242oSUUiDKgonGzaskM2NNeWkCPdo61XrL5cL5bef0+8BWs="
+      }
+     ],
+     "extra_rounds": [
+      {
+       "question": "El cartel dice \"Prohibido no pisar el césped\". ¿Qué hay que hacer?",
+       "options": [
+        "Cortarlo",
+        "Pisarlo",
+        "No pisarlo",
+        "Regarlo"
+       ],
+       "salt": "118:1:8",
+       "answer_hash": "2761e8d7a46f2d82a1bfa9fcde2227b1b00ecfa3be537aeb532f40a930bdc708",
+       "explanation_enc": "aQTqwakeH+89V6wJ7RKu/pMV4t+vP0PGH1nkDYUqveJD1X+1lu3vIla//s1SXK04dWTYLCnl4QsXSo3qT69zQx0="
+      },
+      {
+       "question": "De estas cuatro, ¿cuál NO es sinónimo de \"empezar\"?",
+       "options": [
+        "Arrancar",
+        "Iniciar",
+        "Comenzar",
+        "Concluir"
+       ],
+       "salt": "118:3:9",
+       "answer_hash": "87c81e90a81e0a1062196a1ba3343b147f9354e44138b377adc06dab73ecc520",
+       "explanation_enc": "xsHkBNiBJKFiuPPB3nJuQYPgDBBl8peABamoBN9Ybvzd9boQ6FEEFWN32pdHAWrN1HWF7JQvhso="
+      }
+     ],
+     "penalty_ms": 10000
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Trampa de palabras"
+ },
+ "interrogatorio": {
+  "stage": {
+   "id": 119,
+   "title": "Interrogatorio",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "content": "Han robado la llave. Escucha a los sospechosos: sólo uno dice la verdad. ¿Quién la tiene?",
+   "type": "circuit_matrix",
+   "config": {
+    "objective": "liar_logic",
+    "game_id": "interrogatorio",
+    "completion_method": "puzzle",
+    "suspects": 4,
+    "cases": 5,
+    "meta": true,
+    "regla_mixta": false,
+    "penalty_s": 30,
+    "casos_propios": [],
+    "seed": "p-8ddb21263f896dd7"
+   },
+   "minigame": {
+    "type": "circuit_matrix",
+    "label": "Circuit Matrix",
+    "version": "v1",
+    "config": {
+     "objective": "liar_logic",
+     "game_id": "interrogatorio",
+     "completion_method": "puzzle",
+     "suspects": 4,
+     "cases": 5,
+     "meta": true,
+     "regla_mixta": false,
+     "penalty_s": 30,
+     "casos_propios": [],
+     "seed": "p-8ddb21263f896dd7"
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Interrogatorio"
+ },
+ "mastermind": {
+  "stage": {
+   "id": 120,
+   "title": "Mastermind",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "content": "Hay un código secreto. Cada intento te dice cuántos símbolos están bien colocados y cuántos están pero en otro sitio.",
+   "type": "circuit_matrix",
+   "config": {
+    "objective": "code_break",
+    "game_id": "mastermind",
+    "completion_method": "puzzle",
+    "code_length": 4,
+    "symbols": 6,
+    "max_attempts": 10,
+    "repeats": false,
+    "rounds": 2,
+    "penalty_s": 30,
+    "seed": "p-89c5743e545061b3"
+   },
+   "minigame": {
+    "type": "circuit_matrix",
+    "label": "Circuit Matrix",
+    "version": "v1",
+    "config": {
+     "objective": "code_break",
+     "game_id": "mastermind",
+     "completion_method": "puzzle",
+     "code_length": 4,
+     "symbols": 6,
+     "max_attempts": 10,
+     "repeats": false,
+     "rounds": 2,
+     "penalty_s": 30,
+     "seed": "p-89c5743e545061b3"
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Mastermind"
+ },
+ "balanza": {
+  "stage": {
+   "id": 121,
+   "title": "Balanza",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "content": "Pon bolas en cada plato y pesa. Una pesa más que las demás: señálala antes de quedarte sin pesadas.",
+   "type": "circuit_matrix",
+   "config": {
+    "objective": "odd_weight",
+    "game_id": "balanza",
+    "completion_method": "puzzle",
+    "balls": 9,
+    "weighings": 2,
+    "rounds": 3,
+    "penalty_s": 30,
+    "seed": "p-e1247101e23b92ce"
+   },
+   "minigame": {
+    "type": "circuit_matrix",
+    "label": "Circuit Matrix",
+    "version": "v1",
+    "config": {
+     "objective": "odd_weight",
+     "game_id": "balanza",
+     "completion_method": "puzzle",
+     "balls": 9,
+     "weighings": 2,
+     "rounds": 3,
+     "penalty_s": 30,
+     "seed": "p-e1247101e23b92ce"
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Balanza"
+ },
+ "cerradura_tres_llaves": {
+  "stage": {
+   "id": 122,
+   "title": "Cerradura de tres llaves",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "juego_de_grupo": "cerradura",
+   "content": "Un cofre con tres cerraduras. Cada uno tiene una llave; ábrelo con las tres.",
+   "type": "circuit_matrix",
+   "config": {
+    "objective": "cerradura",
+    "game_id": "cerradura_tres_llaves",
+    "completion_method": "team",
+    "reto": "spark_radar",
+    "premio_estrellas": 2,
+    "premio_equipo": 1,
+    "reto_config": {
+     "game_id": "spark_radar",
+     "target_hits": 12,
+     "time_limit_s": 30,
+     "echo_ratio": 0.2
+    },
+    "equipo": "",
+    "mio": 0,
+    "penalizacion_prestada_s": 60,
+    "cerraduras": [
+     {
+      "simbolo": "rombo",
+      "color": "#d946ef",
+      "duenos": [
+       {
+        "id": "PLAYER 1",
+        "nombre": "PLAYER 1"
+       }
+      ],
+      "libre": false,
+      "semilla": "b66aeef8ef4c3fc6"
+     },
+     {
+      "simbolo": "circulo",
+      "color": "#38bdf8",
+      "duenos": [
+       {
+        "id": "PLAYER 2",
+        "nombre": "PLAYER 2"
+       }
+      ],
+      "libre": false,
+      "semilla": "0766decc2ce2d7f9"
+     },
+     {
+      "simbolo": "triangulo",
+      "color": "#10b981",
+      "duenos": [],
+      "libre": true,
+      "semilla": "8e6901c7291b253b"
+     }
+    ]
+   },
+   "minigame": {
+    "type": "circuit_matrix",
+    "label": "Circuit Matrix",
+    "version": "v1",
+    "config": {
+     "objective": "cerradura",
+     "game_id": "cerradura_tres_llaves",
+     "completion_method": "team",
+     "reto": "spark_radar",
+     "premio_estrellas": 2,
+     "premio_equipo": 1,
+     "reto_config": {
+      "game_id": "spark_radar",
+      "target_hits": 12,
+      "time_limit_s": 30,
+      "echo_ratio": 0.2
+     },
+     "equipo": "",
+     "mio": 0,
+     "penalizacion_prestada_s": 60,
+     "cerraduras": [
+      {
+       "simbolo": "rombo",
+       "color": "#d946ef",
+       "duenos": [
+        {
+         "id": "PLAYER 1",
+         "nombre": "PLAYER 1"
+        }
+       ],
+       "libre": false,
+       "semilla": "b66aeef8ef4c3fc6"
+      },
+      {
+       "simbolo": "circulo",
+       "color": "#38bdf8",
+       "duenos": [
+        {
+         "id": "PLAYER 2",
+         "nombre": "PLAYER 2"
+        }
+       ],
+       "libre": false,
+       "semilla": "0766decc2ce2d7f9"
+      },
+      {
+       "simbolo": "triangulo",
+       "color": "#10b981",
+       "duenos": [],
+       "libre": true,
+       "semilla": "8e6901c7291b253b"
+      }
+     ]
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Cerradura de tres llaves"
+ }
+}

@@ -37,7 +37,9 @@ def bloques() -> dict:
     return fuera
 
 
-TEMA = re.compile(r"^html\.(theme-[a-z-]+), body\.\1$")
+# Dia y Solpor traen su propio juego (--s-*) y antes llevaban ademas el selector del admin (retirado el 30/11), asi que
+# no entraban en esta comparacion: se mantienen fuera.
+TEMA = re.compile(r"^html\.(theme-(?!dia,|solpor,)[a-z-]+), body\.\1$")
 
 
 def test_ningunha_variable_declarada_dúas_veces():

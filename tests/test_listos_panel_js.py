@@ -117,3 +117,9 @@ def test_las_diferencias_solo_tocan_lo_que_cambio(js):
 def test_lo_he_visto_cuenta_aunque_no_haya_noticias(js):
     n = js["elPanel"]["nVista"]
     assert n["contacto"] == "gris" and n["clase"] == "listo" and n["problemas"] == []
+
+
+def test_un_parte_mas_nuevo_que_el_visto_a_mano_manda(js):
+    # 4/12: antes «Lo he visto en su móvil» tapaba 6 h lo que dijera después el móvil (versión vieja, misión cambiada).
+    n = js["elPanel"]["nVistaYParteNuevo"]
+    assert n["clase"] == "problema" and n["version"] is True, n

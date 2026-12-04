@@ -262,6 +262,8 @@ export interface PublicConfig {
   mission_launch_at?: string
   /** 27/11: «Listo para el día X» en la cortina de antes de la salida (apagado por defecto). */
   aviso_listo_para_el_dia?: boolean
+  /** 04/12: sal y huella del código de salida (ver offline/salidaLocal.ts); null sin fecha de salida. */
+  salida_clave?: { s: string; h: string; i: number } | null
   /** Reloj del SERVIDOR, en ms — para la cuenta atrás no vale fiarse del móvil. */
   server_time_ms?: number
   /** Revisión de la misión (contrato 5). Mismo valor que en `/api/game/{user}`. */

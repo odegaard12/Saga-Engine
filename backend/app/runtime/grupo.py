@@ -1,0 +1,562 @@
+"""Juegos de grupo ligeros (4/12): la «carta secreta», el Semáforo de brazos y Contrabando ¡dudo!
+
+Los dos son nodos de grupo como la Cerradura (cubo normal con la chapa de multijugador, premio en estrellas, nunca
+tocan el tiempo del nodo ni bloquean) y comparten una pieza: la **carta secreta**.
+
+La carta secreta
+----------------
+* Cada jugador recibe al bajarse la misión UNA clave propia (`clave_de`: un hash con la clave del servidor, el nodo, el
+  equipo y él). Sólo la suya: las de los demás no viajan al móvil. De ella salen sus dados, o el mensaje que le toca
+  señalar. Sin red el móvil lo saca igual (TypeScript: `families/grupo/grupo.ts`, mismas fórmulas, probadas contra este
+  módulo en tests/js/grupo.cjs).
+* Lo secreto se ve manteniendo pulsado y se esconde al soltar o al salir de la pantalla.
+* Lo que sube a la cola al acabar es un informe de unas decenas de bytes por jugador (`evidencia.grupo`). El servidor,
+  que sí tiene todas las claves, REHACE la partida desde las semillas y comprueba lo que el móvil dice: lo dudoso se
+  anota (`informe`, en el panel de equipos) y no bloquea nada. Un jugador sin informe se queda «pendiente».
+* El premio (estrellas) cuenta con el informe confirmado o pendiente; si es dudoso se quita solo. Nunca cambia el nodo
+  superado ni el tiempo: aquí no se juega por minutos.
+
+Por qué cuesta hacer trampa (ver también docs/juego-y-minijuegos.md#juegos-de-grupo-ligeros)
+* Semáforo: el mensaje sólo lo ve quien señala; los demás sólo ven gestos a 20-30 m. El último comprueba contra una huella
+  (con sal, 3 intentos) y el servidor rehace el mensaje, mira que el resultado cuadre, que no se haya hecho
+  imposiblemente rápido y que la cadena sea coherente: si el último acierta el mensaje entero y quien se lo señalaba
+  tenía otro, vio el móvil del primero.
+* Contrabando: los dados de cada uno salen de SU clave. Mentir en la apuesta es el juego; mentir al contar o al decir
+  quién pierde no, porque el servidor tiene todos los dados y rehace cada duda.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+import sqlite3
+import threading
+from contextlib import contextmanager
+from typing import Any
+
+from backend.app.runtime import equipos as _equipos
+
+SEMAFORO = "semaforo_brazos"
+DUDO = "dudo_contrabando"
+JUEGOS = (SEMAFORO, DUDO)
+
+# --- Semáforo de brazos ---
+RONDAS = 3
+TOPE_CADENA = 4
+GESTOS = 8
+INTENTOS = 3
+#: Cada gesto se mantiene unos 3 s; por debajo de la mitad (1,5 s por gesto y salto) no hay manera de que sea real.
+MS_MINIMO_POR_GESTO = 1500
+
+# --- Contrabando ---
+TOPE_MESA = 5
+RONDAS_MAX = 10
+CARAS = 6
+
+
+def h(texto: str) -> str:
+    """El hash de todo: SHA-256 en hexadecimal (el móvil usa el mismo: utils/sha256.ts)."""
+    return hashlib.sha256(texto.encode("utf-8")).hexdigest()
+
+
+def _entero(valor, defecto=0, minimo=None, maximo=None):
+    try:
+        n = int(valor)
+    except (TypeError, ValueError, OverflowError):
+        n = defecto
+    if minimo is not None:
+        n = max(minimo, n)
+    if maximo is not None:
+        n = min(maximo, n)
+    return n
+
+
+def es_grupo(node: Any) -> bool:
+    return juego_de(node) in JUEGOS
+
+
+def juego_de(node: Any) -> str:
+    from backend.app.runtime.evidencia import _game_id
+
+    return _game_id(node) if isinstance(node, dict) else ""
+
+
+def normalizar_config(game_id: str, raw: Any) -> dict:
+    raw = raw if isinstance(raw, dict) else {}
+    base = {
+        "objective": "grupo",
+        "game_id": game_id,
+        "completion_method": "team",
+        "premio_estrellas": _entero(raw.get("premio_estrellas"), 2, 0, 5),
+    }
+    if game_id == DUDO:
+        base["premio_ganador"] = _entero(raw.get("premio_ganador"), 1, 0, 3)
+        base["rondas_max"] = _entero(raw.get("rondas_max"), RONDAS_MAX, 3, 20)
+    return base
+
+
+# ---------------------------------------------------------------------------
+# La carta secreta: claves y reparto (puro)
+# ---------------------------------------------------------------------------
+
+
+def clave_de(secreto: str, node_id: Any, equipo: str, pid: str) -> str:
+    return h(f"{secreto}:grupo:{node_id}:{equipo or '*'}:{pid}")[:20]
+
+
+def partir(miembros: list[str], tope: int) -> list[list[str]]:
+    """Trozos seguidos y parejos de como mucho `tope` (5 → 3+2, 6 → 3+3, 9 → 3+3+3); los de 1 no juegan."""
+    n = len(miembros)
+    if n == 0:
+        return []
+    k = math.ceil(n / tope)
+    base, extra = divmod(n, k)
+    salida, i = [], 0
+    for j in range(k):
+        t = base + (1 if j < extra else 0)
+        salida.append(miembros[i:i + t])
+        i += t
+    return salida
+
+
+def _grupo(main, cfg, pid):
+    eq = _equipos.de_la_config(cfg)
+    perfiles = _equipos.ids_de_perfiles(main, cfg)
+    return _equipos.grupo_de(eq, perfiles, pid)
+
+
+def _secreto(main) -> str:
+    return main.get_session_signing_secret()
+
+
+# --- Semáforo: cadenas, rotación, mensaje y huella ---
+
+
+def orden_de_ronda(cadena: list[str], r: int) -> list[str]:
+    """Quién señala (el primero), quién retransmite y quién comprueba (el último) en la ronda `r`: la cadena gira."""
+    k = r % len(cadena) if cadena else 0
+    return cadena[k:] + cadena[:k]
+
+
+def presentes(orden: list[str], ausentes) -> list[str]:
+    aus = {str(a) for a in (ausentes or [])}
+    return [p for p in orden if p not in aus]
+
+
+def mensaje(clave: str, r: int) -> list[int]:
+    """El mensaje de la ronda `r` de quien señala: 3 + r gestos de 8. El móvil hace lo mismo (grupo.ts: `mensajeDe`)."""
+    return [int(h(f"{clave}:m:{r}:{k}")[:8], 16) % GESTOS for k in range(3 + r)]
+
+
+def sal_de(secreto: str, node_id: Any, equipo: str, cadena: int, r: int) -> str:
+    return h(f"{secreto}:sal:{node_id}:{equipo or '*'}:{cadena}:{r}")[:10]
+
+
+def huella(sal: str, msg: list[int]) -> str:
+    return h(f"{sal}:{''.join(str(g) for g in msg)}")[:10]
+
+
+# --- Contrabando: dados ---
+
+
+def dados_iniciales(tam_mesa: int) -> int:
+    """3 dados en una mesa de 2 y 2 desde 3: la partida dura lo mismo (3-5 min) con 2 que con 5."""
+    return 3 if tam_mesa <= 2 else 2
+
+
+def tope_de_rondas(tam_mesa: int) -> int:
+    """Dudas como mucho: con 4-5 en la mesa un último en pie tardaría más de 5 min y los eliminados se aburrirían; al
+    llegar al tope gana quien conserve más dados (empate = sin ganador)."""
+    return 6 if tam_mesa <= 3 else 5
+
+
+# Duración estimada (minutos) por tamaño de equipo: constantes medidas con las simulaciones de tests/test_juegos_grupo_escala.py.
+SEG_INTRO = 30
+SEG_RONDA_SEMAFORO = 30   # colocarse, «listos» y declarar el resultado
+SEG_GESTO = 3             # cada gesto se mantiene unos 3 s
+SEG_SALTO = 6             # girarse y apuntar lo que se ve
+
+
+def minutos_semaforo(tam_equipo: int) -> float:
+    """El mayor de las filas del equipo (se juegan a la vez): sus saltos van uno tras otro."""
+    fila = max((len(c) for c in partir(["x"] * tam_equipo, TOPE_CADENA)), default=0)
+    if fila < 2:
+        return 0.0
+    seg = SEG_INTRO
+    for r in range(RONDAS):
+        seg += SEG_RONDA_SEMAFORO + (fila - 1) * ((3 + r) * SEG_GESTO + SEG_SALTO)
+    return round(seg / 60, 1)
+
+
+def minutos_dudo(tam_mesa: int, rondas: float) -> float:
+    """`rondas`: dudas que dura una partida (media simulada). Cada una: apostar, dudar, enseñar, contar y apuntar."""
+    return round((40 + (25 + 5 * tam_mesa) * rondas) / 60, 1)
+
+
+def dados(clave: str, r: int, cuantos: int) -> list[int]:
+    """Los dados del jugador en la ronda `r`: siempre los primeros `cuantos` (perder un dado quita el último)."""
+    return [int(h(f"{clave}:d:{r}:{k}")[:8], 16) % CARAS + 1 for k in range(cuantos)]
+
+
+def cuenta(dados_por_jugador: list[list[int]], cara: int) -> int:
+    """Cuántos dados valen `cara`; los 1 valen por cualquiera (salvo que se apueste a 1)."""
+    total = 0
+    for ds in dados_por_jugador:
+        total += sum(1 for d in ds if d == cara or (cara != 1 and d == 1))
+    return total
+
+
+def repetir_dudo(claves: dict[str, str], mesa: list[str], aus, log: list[list[int]], ini: int, max_rondas: int) -> dict:
+    """Rehace una partida de Contrabando desde su registro. `log`: [[cantidad, cara, apostó, dudó, perdió], ...]
+    (índices de la mesa). Devuelve {rondas, vivos (dados por posición), ganador (o -1), fallos: [{ronda, motivo}]}."""
+    vivos = [0 if mesa[i] in {str(a) for a in (aus or [])} else ini for i in range(len(mesa))]
+    fallos: list[dict] = []
+    jugadas = 0
+    for r, e in enumerate(log[:max_rondas]):
+        if sum(1 for v in vivos if v > 0) <= 1:
+            fallos.append({"ronda": r, "motivo": "ronda_tras_el_final"})
+            break
+        try:
+            cant, cara, apostador, retador, perdio = (int(x) for x in e[:5])
+        except (TypeError, ValueError, IndexError):
+            fallos.append({"ronda": r, "motivo": "ronda_ilegible"})
+            continue
+        n = len(mesa)
+        if not (0 <= apostador < n and 0 <= retador < n and 0 <= perdio < n) or not (1 <= cara <= CARAS) or cant < 1:
+            fallos.append({"ronda": r, "motivo": "ronda_ilegible"})
+            continue
+        if apostador == retador or vivos[apostador] <= 0 or vivos[retador] <= 0:
+            fallos.append({"ronda": r, "motivo": "jugador_eliminado"})
+        manos = [dados(claves[mesa[i]], r, vivos[i]) if vivos[i] > 0 else [] for i in range(n)]
+        cierta = cuenta(manos, cara) >= cant
+        pierde = retador if cierta else apostador
+        if perdio != pierde:
+            fallos.append({"ronda": r, "motivo": "resultado_falso"})
+        # La partida sigue como la vieron los móviles (lo que dijeron), para juzgar bien las rondas siguientes.
+        if vivos[perdio] > 0:
+            vivos[perdio] -= 1
+        jugadas += 1
+    mejor = max(vivos) if vivos else 0
+    ganadores = [i for i, v in enumerate(vivos) if v == mejor and mejor > 0]
+    return {"rondas": jugadas, "vivos": vivos, "ganador": ganadores[0] if len(ganadores) == 1 else -1,
+            "ganadores": ganadores, "fallos": fallos}
+
+
+# ---------------------------------------------------------------------------
+# Proyección: lo que el móvil se baja (sólo lo suyo)
+# ---------------------------------------------------------------------------
+
+
+def proyectar(config: dict, node_id: Any, player_id: Any) -> dict:
+    import main
+
+    cfg = main.load_config()
+    pid = str(player_id or "")
+    game_id = str(config.get("game_id") or "")
+    equipo, miembros = _grupo(main, cfg, pid)
+    nombres = {str(p.get("id")): p.get("display_name") or p.get("id") for p in main.get_player_profiles(cfg)}
+    secreto = _secreto(main)
+    base = {**normalizar_config(game_id, config), "equipo": equipo}
+    if game_id == SEMAFORO:
+        cadenas = partir(miembros, TOPE_CADENA)
+        ci = next((i for i, c in enumerate(cadenas) if pid in c), 0)
+        cadena = cadenas[ci] if cadenas else [pid]
+        huellas = {}
+        if len(cadena) >= 2:
+            for r in range(RONDAS):
+                orden = orden_de_ronda(cadena, r)
+                if orden[-1] == pid:
+                    msg = mensaje(clave_de(secreto, node_id, equipo, orden[0]), r)
+                    sal = sal_de(secreto, node_id, equipo, ci, r)
+                    huellas[str(r)] = {"sal": sal, "h": huella(sal, msg)}
+        return {**base, "rondas": RONDAS, "intentos": INTENTOS, "gestos": GESTOS,
+                "clave": clave_de(secreto, node_id, equipo, pid), "huellas": huellas, "solo": len(cadena) < 2,
+                "cadena": [{"id": p, "nombre": nombres.get(p, p)} for p in cadena]}
+    mesas = partir(miembros, TOPE_MESA)
+    mesa = next((m for m in mesas if pid in m), [pid])
+    base["rondas_max"] = min(base.get("rondas_max", RONDAS_MAX), tope_de_rondas(len(mesa)))
+    return {**base, "dados": dados_iniciales(len(mesa)), "solo": len(mesa) < 2,
+            "clave": clave_de(secreto, node_id, equipo, pid),
+            "mesa": [{"id": p, "nombre": nombres.get(p, p)} for p in mesa]}
+
+
+# ---------------------------------------------------------------------------
+# Lo que llega del móvil (SQLite, junto a los eventos)
+# ---------------------------------------------------------------------------
+
+_CERROJO = threading.Lock()
+_LISTOS: set = set()
+
+
+def _ruta() -> str:
+    from backend.app.runtime import desbloqueos_glue
+
+    return desbloqueos_glue.db_path()
+
+
+@contextmanager
+def _conexion():
+    ruta = _ruta()
+    os.makedirs(os.path.dirname(os.path.abspath(ruta)) or ".", exist_ok=True)
+    conn = sqlite3.connect(ruta, timeout=10.0)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout = 5000")
+    try:
+        clave = os.path.abspath(ruta)
+        if clave not in _LISTOS:
+            with _CERROJO:
+                conn.execute(
+                    """CREATE TABLE IF NOT EXISTS juegos_grupo (
+                        nodo TEXT NOT NULL,
+                        jugador TEXT NOT NULL,
+                        juego TEXT NOT NULL,
+                        equipo TEXT NOT NULL DEFAULT '',
+                        datos TEXT NOT NULL DEFAULT '{}',
+                        fin_ms INTEGER,
+                        PRIMARY KEY (nodo, jugador)
+                    )"""
+                )
+                _LISTOS.add(clave)
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def _datos_limpios(evidencia) -> dict:
+    """El informe del móvil, saneado y acotado (nunca se fía de su forma)."""
+    g = evidencia.get("grupo") if isinstance(evidencia, dict) and isinstance(evidencia.get("grupo"), dict) else {}
+    aus = [str(a)[:60] for a in (g.get("aus") or []) if isinstance(a, (str, int))][:15] if isinstance(g.get("aus"), list) else []
+    salida: dict = {"aus": aus, "ms": _entero(g.get("ms"), 0, 0, 3_600_000)}
+    if isinstance(g.get("r"), list):
+        filas = []
+        for e in g["r"][:RONDAS * 2]:
+            if isinstance(e, (list, tuple)) and len(e) >= 6:
+                filas.append([_entero(e[0], 0, 0, 20), str(e[1])[:1], "".join(c for c in str(e[2]) if c.isdigit())[:8],
+                              _entero(e[3], 0, 0, 99), _entero(e[4], 0, 0, 3_600_000), _entero(e[5], 0, 0, 1)])
+        salida["r"] = filas
+    if isinstance(g.get("l"), list):
+        filas = []
+        for e in g["l"][:30]:
+            if isinstance(e, (list, tuple)) and len(e) >= 5:
+                filas.append([_entero(x, -1, -1, 99) for x in e[:5]])
+        salida["l"] = filas
+        salida["g"] = _entero(g.get("g"), -1, -1, 20)
+    return salida
+
+
+def anotar(main, pid: str, node: dict, evidencia, fin_ms: int) -> list[dict]:
+    """El avance ya aceptado de un nodo de grupo: guarda el informe y devuelve lo que ya se sabe dudoso (en `informe`)."""
+    juego = juego_de(node)
+    if juego not in JUEGOS or not isinstance(evidencia, dict) or not isinstance(evidencia.get("grupo"), dict):
+        return []
+    node_id = str(node.get("id"))
+    equipo, _ = _grupo(main, main.load_config(), pid)
+    datos = _datos_limpios(evidencia)
+    with _conexion() as conn:
+        conn.execute(
+            """INSERT INTO juegos_grupo (nodo, jugador, juego, equipo, datos, fin_ms) VALUES (?, ?, ?, ?, ?, ?)
+               ON CONFLICT(nodo, jugador) DO UPDATE SET juego = excluded.juego, equipo = excluded.equipo,
+                 datos = excluded.datos, fin_ms = excluded.fin_ms""",
+            (node_id, pid, juego, equipo, json.dumps(datos, separators=(",", ":")), int(fin_ms)),
+        )
+    estado = _revisar_grupo(main, main.load_config(), node, equipo)
+    mio = estado.get(pid) or {}
+    if mio.get("estado") == "dudoso":
+        return [{"reason": f"grupo_{m}", "severity": "suspicion", "evidence": {"node_id": node_id, "juego": juego}}
+                for m in mio.get("motivos", [])]
+    return []
+
+
+# ---------------------------------------------------------------------------
+# Revisión (pura sobre filas)
+# ---------------------------------------------------------------------------
+
+
+def revisar_semaforo(filas: dict[str, dict], cadenas: list[list[str]], claves: dict[str, str]) -> dict:
+    """`filas`: {jugador: datos}. Devuelve {jugador: {estado, motivos, rondas_ok}} (pura).
+
+    Por cada cadena y ronda: quién señala y quién comprueba (con ausentes), el mensaje rehecho desde la clave de quien
+    señaló, si lo que el último tecleó lo acierta, si lo declarado cuadra, si fue imposiblemente rápido y si la cadena
+    es coherente (el último no acierta lo que el anterior no señaló)."""
+    salida: dict[str, dict] = {}
+    for cadena in cadenas:
+        if len(cadena) < 2:
+            continue
+        motivos = {p: set() for p in cadena}
+        ok_por_ronda: dict[int, bool | None] = {}
+        for r in range(RONDAS):
+            filas_r = {}
+            for p in cadena:
+                for e in (filas.get(p) or {}).get("r", []):
+                    if e[0] == r:
+                        filas_r[p] = e
+            if not filas_r:
+                ok_por_ronda[r] = None
+                continue
+            aus = set()
+            for p in cadena:
+                aus |= {str(a) for a in (filas.get(p) or {}).get("aus", [])}
+            orden = presentes(orden_de_ronda(cadena, r), aus)
+            if len(orden) < 2:
+                ok_por_ronda[r] = None
+                continue
+            msg = mensaje(claves[orden[0]], r)
+            esperado = "".join(str(g) for g in msg)
+            ver = filas_r.get(orden[-1])
+            if ver is not None:
+                verdad = ver[2] == esperado
+                ok_por_ronda[r] = verdad
+                if ver[3] > INTENTOS:
+                    motivos[orden[-1]].add("intentos_de_mas")
+                if verdad and ver[5] == 0:
+                    pass  # acertó y dijo que no: no es trampa
+                if (not verdad) and ver[5] == 1:
+                    motivos[orden[-1]].add("resultado_falso")
+                minimo = (len(orden) - 1) * len(msg) * MS_MINIMO_POR_GESTO
+                if ver[4] and ver[4] < minimo:
+                    motivos[orden[-1]].add("demasiado_rapido")
+                # Cadena coherente: si acierta el mensaje entero, quien se lo señalaba (el anterior) debía tener
+                # el mismo; si el anterior tecleó otra cosa, el último no pudo verlo de sus brazos.
+                if verdad and len(orden) >= 3:
+                    previo = filas_r.get(orden[-2])
+                    if previo is not None and previo[2] and previo[2] != esperado:
+                        motivos[orden[-1]].add("atajo")
+            else:
+                ok_por_ronda[r] = None
+        for p in cadena:
+            fila = filas.get(p)
+            if fila is None:
+                continue
+            seguros = [v for v in ok_por_ronda.values() if v is not None]
+            declarados = sum(1 for e in fila.get("r", []) if e[5] == 1)
+            ok = sum(1 for v in seguros if v) if seguros else declarados
+            ms = sorted(motivos[p])
+            salida[p] = {"estado": "dudoso" if ms else ("confirmado" if seguros else "pendiente"),
+                         "motivos": ms, "rondas_ok": 0 if ms else min(RONDAS, ok)}
+    return salida
+
+
+def revisar_dudo(filas: dict[str, dict], mesas: list[list[str]], claves: dict[str, str], aus_base, max_rondas: int,
+                 config: dict) -> dict:
+    salida: dict[str, dict] = {}
+    for mesa in mesas:
+        if len(mesa) < 2:
+            continue
+        ini = dados_iniciales(len(mesa))
+        for p in mesa:
+            fila = filas.get(p)
+            if fila is None:
+                continue
+            res = repetir_dudo(claves, mesa, set(aus_base) | {str(a) for a in fila.get("aus", [])}, fila.get("l", []), ini,
+                               min(max_rondas, tope_de_rondas(len(mesa))))
+            motivos = sorted({f["motivo"] for f in res["fallos"]})
+            declarado = fila.get("g", -1)
+            if declarado != res["ganador"] and not (declarado in res["ganadores"]):
+                motivos = sorted(set(motivos) | {"ganador_falso"})
+            yo = mesa.index(p)
+            gana = yo in res["ganadores"] and len(res["ganadores"]) == 1
+            jugadas = res["rondas"]
+            estrellas = 0
+            if not motivos and jugadas >= 3:
+                estrellas = config["premio_estrellas"] + (config.get("premio_ganador", 0) if gana else 0)
+            salida[p] = {"estado": "dudoso" if motivos else "confirmado", "motivos": motivos, "rondas": jugadas,
+                         "gana": bool(gana), "estrellas": estrellas}
+    return salida
+
+
+def _claves(main, node_id, equipo_de: dict[str, str]) -> dict[str, str]:
+    secreto = _secreto(main)
+    return {p: clave_de(secreto, node_id, e, p) for p, e in equipo_de.items()}
+
+
+def _filas_de(conn, node_id: str) -> dict[str, dict]:
+    salida = {}
+    for r in conn.execute("SELECT jugador, datos FROM juegos_grupo WHERE nodo = ?", (str(node_id),)):
+        try:
+            salida[r["jugador"]] = json.loads(r["datos"] or "{}")
+        except ValueError:
+            continue
+    return salida
+
+
+def _grupos(main, cfg) -> dict[str, list[str]]:
+    eq = _equipos.de_la_config(cfg)
+    perfiles = _equipos.ids_de_perfiles(main, cfg)
+    grupos: dict[str, list[str]] = {}
+    for p in perfiles:
+        e, miembros = _equipos.grupo_de(eq, perfiles, p)
+        grupos.setdefault(e, miembros)
+    return grupos
+
+
+def _revisar_grupo(main, cfg, node: dict, equipo: str) -> dict:
+    """La revisión de UN nodo y UN grupo: {jugador: {estado, motivos, ...}}."""
+    from backend.app.runtime.evidencia import _config_del_nodo
+
+    grupos = _grupos(main, cfg)
+    miembros = grupos.get(equipo, [])
+    node_id = str(node.get("id"))
+    juego = juego_de(node)
+    config = normalizar_config(juego, _config_del_nodo(node))
+    try:
+        with _conexion() as conn:
+            filas = _filas_de(conn, node_id)
+    except sqlite3.Error:
+        return {}
+    claves = _claves(main, node_id, {p: equipo for p in miembros})
+    if juego == SEMAFORO:
+        return revisar_semaforo(filas, partir(miembros, TOPE_CADENA), claves)
+    return revisar_dudo(filas, partir(miembros, TOPE_MESA), claves, [], config["rondas_max"], config)
+
+
+def informe(main, cfg=None) -> list[dict]:
+    """Cada nodo de juego de grupo y cada grupo: quién jugó y con qué estado (lo enseña el panel y da el premio)."""
+    cfg = cfg if isinstance(cfg, dict) else main.load_config()
+    nodos = {str(s.get("id")): s for s in main.get_runtime_stages() if es_grupo(s)}
+    if not nodos:
+        return []
+    from backend.app.runtime.evidencia import _config_del_nodo
+
+    salida = []
+    for node_id, node in nodos.items():
+        juego = juego_de(node)
+        config = normalizar_config(juego, _config_del_nodo(node))
+        for equipo, miembros in _grupos(main, cfg).items():
+            estado = _revisar_grupo(main, cfg, node, equipo)
+            jugadores = {}
+            for p in miembros:
+                e = estado.get(p)
+                jugadores[p] = e if e else {"estado": "sin_datos", "motivos": []}
+            salida.append({
+                "nodo": node_id, "juego": juego,
+                "titulo": (node.get("presentation") or {}).get("title") or node.get("title") or "",
+                "equipo": equipo, "miembros": miembros, "jugadores": jugadores,
+                "premio_estrellas": config["premio_estrellas"],
+            })
+    return salida
+
+
+def estrellas_de(main, pid: str, cfg=None) -> int:
+    """Estrellas de los juegos de grupo: informe confirmado o pendiente (si es dudoso, se quita solo)."""
+    cfg = cfg if isinstance(cfg, dict) else main.load_config()
+    from backend.app.runtime.evidencia import _config_del_nodo
+
+    total = 0
+    equipo, _ = _grupo(main, cfg, str(pid))
+    for node in main.get_runtime_stages():
+        if not es_grupo(node):
+            continue
+        e = _revisar_grupo(main, cfg, node, equipo).get(str(pid))
+        if not e or e["estado"] == "dudoso":
+            continue
+        config = normalizar_config(juego_de(node), _config_del_nodo(node))
+        if juego_de(node) == SEMAFORO:
+            total += config["premio_estrellas"] * e.get("rondas_ok", 0) // RONDAS
+        else:
+            total += e.get("estrellas", 0)
+    return total

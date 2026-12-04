@@ -50,7 +50,8 @@ def test_la_ficha_del_editor_guarda_sin_tener_que_cerrarla():
     jugadores = leer("components", "PlayersPanel.tsx")
     ficha = jugadores[jugadores.index('<summary>Datos del jugador</summary>'):jugadores.index("Eliminar jugador</strong>")]
     assert re.search(r'className="r8-boton primario"\s+onClick=\{onSavePlayers\}', ficha)
-    assert "disabled={playerSaveState === 'saving'}" in ficha
+    # 04/12: también desactivado con la misión congelada (el servidor tampoco deja guardar).
+    assert "disabled={playerSaveState === 'saving' || Boolean(congelada)}" in ficha
 
 
 GRUPOS_A = ["Partida en directo", "Ruta y nodos", "Juegos y objetos", "Personajes y tienda", "Historia y textos", "Ajustes"]

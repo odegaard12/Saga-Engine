@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   fetchAntiCheatFlags,
   type AdminPerfilEnVivo,
@@ -46,11 +46,18 @@ import AjusteDeTiempo from '../AjusteDeTiempo'
 import Deshacer from '../Deshacer'
 import FichaDeCampo, { type ExtraDeAccion, type ExtraDeAjuste } from '../FichaDeCampo'
 import AvisosDeCampo from './AvisosDeCampo'
-import MapaDeCampo, { type PinDeCampo } from './MapaDeCampo'
-import ListosParaSalirPanel from '../ListosParaSalirPanel'
+import type { PinDeCampo } from './MapaDeCampo'
 import MasDeCampo, { type PanelDelEditor } from './MasDeCampo'
 import '../../styles/admin-r8-ficha.css'
 import '../../styles/admin-campo.css'
+
+// 03/12: el mapa (Leaflet, ~150 KB) llega detrás de la lista de jugadores, que es lo que se usa al entrar. Lo baja ya la
+// página del panel con prioridad baja (vite.config.ts, paginaDelPanel), así que con cobertura suele estar al llegar aquí;
+// «¿Listo para salir?» se pide con el navegador libre: abierto el panel, los dos funcionan sin red.
+const importarMapa = () => import('./MapaDeCampo')
+const importarListos = () => import('../ListosParaSalirPanel')
+const MapaDeCampo = lazy(importarMapa)
+const ListosParaSalirPanel = lazy(importarListos)
 
 type Props = {
   profiles: AdminReactOverviewProfile[]
@@ -172,6 +179,11 @@ export default function PanelDeCampo(props: Props) {
   const pendientes = useOperacionesPendientes()
   const ahora = useAhora(5000)
   const columnas = useDosColumnas()
+  useEffect(() => {
+    // Un fallo (sin red) no rompe nada: se vuelve a pedir al abrirlo.
+    const t = setTimeout(() => void importarListos().catch(() => undefined), 3000)
+    return () => clearTimeout(t)
+  }, [])
   // La nota de lo que acaba de pasar («Garza pasa al nodo 5…») se va sola a los 6 s: no tapa el mapa.
   const [nota, setNota] = useState<string | null>(localNotice)
   useEffect(() => {
@@ -375,14 +387,16 @@ export default function PanelDeCampo(props: Props) {
 
   return (
     <main className="campo" aria-label="Panel de campo">
-      <MapaDeCampo
-        stages={stages}
-        pines={pines}
-        elegido={elegido}
-        pocos={pocos}
-        onElegir={abrirFicha}
-        recentrar={pestana === 'mapa' && fichaJugador ? alturaFicha : ''}
-      />
+      <Suspense fallback={<div className="campo-mapa" aria-label="Mapa de la partida" aria-busy="true" />}>
+        <MapaDeCampo
+          stages={stages}
+          pines={pines}
+          elegido={elegido}
+          pocos={pocos}
+          onElegir={abrirFicha}
+          recentrar={pestana === 'mapa' && fichaJugador ? alturaFicha : ''}
+        />
+      </Suspense>
 
       <header className="campo-arriba">
         <div className="campo-arriba-linea">
@@ -619,7 +633,9 @@ export default function PanelDeCampo(props: Props) {
               </div>
             </header>
             <div className="campo-panel-cuerpo campo-listos">
-              <ListosParaSalirPanel />
+              <Suspense fallback={<p role="status">Cargando…</p>}>
+                <ListosParaSalirPanel />
+              </Suspense>
             </div>
           </section>
         ) : null}

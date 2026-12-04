@@ -114,6 +114,15 @@ export function ordenarClasificacion(players: TeamProfileLiveStatus[]): TeamProf
   })
 }
 
+/**
+ * Medalla del puesto en la pantalla final, sólo para quien ha terminado (04/12): en la clasificación provisional el 2.º
+ * y el 3.º pueden ir aún por el nodo 5, y la plata no es suya hasta que acaben.
+ */
+export function medallaDe(puesto: number, terminado: boolean): string {
+  if (terminado && puesto >= 1 && puesto <= 3) return ['🥇', '🥈', '🥉'][puesto - 1]
+  return `#${puesto}`
+}
+
 /** Nadie le ha visto mover ficha: ni nodo hecho ni tiempo. «Nodo 0 · 0m 00s» no decía nada (16/10). */
 export function sinEmpezar(j: { level?: number; total_time_ms?: number; finished?: boolean }): boolean {
   return !j.finished && !(Number(j.level) > 0) && !((j.total_time_ms || 0) > 0)

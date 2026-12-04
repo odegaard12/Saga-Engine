@@ -21,7 +21,6 @@ export const estilosAdminParte2 = `
   min-height: 42px;
   padding: 0 12px;
   border-radius: 14px;
-  border: 1px solid rgba(var(--a-texto-rgb, 255, 255, 255), 0.08);
   background: rgba(var(--a-texto-rgb, 255, 255, 255), 0.04);
   color: #e5e7eb;
   font-size: 12px;
@@ -29,12 +28,13 @@ export const estilosAdminParte2 = `
   text-align: left;
   cursor: pointer;
   transition: transform 120ms ease, background 120ms ease, border-color 120ms ease;
+  border: 0;
 }
 
 .admin-root:not(.admin-root-login-only) .admin-cms-side-action:hover {
   transform: translateY(-1px);
   background: rgba(var(--a-texto-rgb, 255, 255, 255), 0.08);
-  border-color: rgba(var(--a-texto-rgb, 255, 255, 255), 0.14);
+  border: 0;
 }
 
 .admin-root:not(.admin-root-login-only) .admin-drawer {
@@ -60,8 +60,8 @@ export const estilosAdminParte2 = `
 
 .admin-root:not(.admin-root-login-only) .admin-cms-side-action.active {
   background: rgba(59,130,246,0.22);
-  border-color: rgba(147,197,253,0.34);
   color: var(--a-texto, #f8fafc);
+  border: 0;
 }
 
 .admin-cms-local-panel {
@@ -110,8 +110,8 @@ export const estilosAdminParte2 = `
 /* Persistent save flow pass */
 .admin-root:not(.admin-root-login-only) .admin-cms-side-action--save {
   background: rgba(var(--a-acento-rgb, 14, 165, 233), 0.16);
-  border-color: rgba(var(--a-acento-rgb, 125, 211, 252), 0.26);
   color: var(--a-acento-fuerte, #e0f2fe);
+  border: 0;
 }
 
 .admin-root:not(.admin-root-login-only) .admin-cms-side-action--save:disabled {
@@ -176,8 +176,7 @@ export const estilosAdminParte2 = `
 
 .admin-root:not(.admin-root-login-only) .admin-cms-side-action--save {
   background: linear-gradient(180deg, rgba(var(--a-acento-rgb, 14, 165, 233), 0.24), rgba(var(--a-acento-rgb, 14, 165, 233), 0.14));
-  border-color: rgba(var(--a-acento-rgb, 125, 211, 252), 0.32);
-  box-shadow: 0 10px 26px rgba(var(--a-acento-rgb, 14, 165, 233), 0.18);
+  border: 0;
 }
 
 .admin-root:not(.admin-root-login-only) .admin-save-error {

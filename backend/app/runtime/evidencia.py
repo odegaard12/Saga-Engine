@@ -22,6 +22,7 @@ evidencia, y devuelven hallazgos. Quién los anota lo decide main.py.
 from __future__ import annotations
 
 import math
+import re
 from typing import Any
 
 from backend.app.runtime import logica_servidor, patrones_servidor
@@ -193,7 +194,7 @@ def _revisar_cuenta_senales(node, player_id, evidence):
     if isinstance(por_pregunta, list) and por_pregunta:
         aceptadas = cuenta_senales_rondas_aceptadas(_config_del_nodo(node), node.get("id"), player_id)
         for indice, lista in enumerate(aceptadas):
-            dadas = [int(n) for n in (por_pregunta[indice] if indice < len(por_pregunta) and isinstance(por_pregunta[indice], list) else []) if _num(n) is not None]
+            dadas = [int(_num(n)) for n in (por_pregunta[indice] if indice < len(por_pregunta) and isinstance(por_pregunta[indice], list) else []) if _num(n) is not None]
             if not dadas or dadas[-1] not in lista:
                 return [
                     _hallazgo(
@@ -262,7 +263,8 @@ def _revisar_trampa_palabras(node, player_id, evidence, penalty_ms):
                 permitidas += 1
 
         ms = _num(ronda.get("ms"))
-        if ms is not None and 0 <= ms < MIN_HUMAN_ANSWER_MS and elegida is not None:
+        # 4/12: un tiempo negativo es imposible: cuenta como demasiado rápido (antes se libraba con `0 <=`).
+        if ms is not None and ms < MIN_HUMAN_ANSWER_MS and elegida is not None:
             demasiado_rapidas += 1
 
     if orden_roto is not None:
@@ -314,39 +316,20 @@ def _revisar_trampa_palabras(node, player_id, evidence, penalty_ms):
     return hallazgos
 
 
-def _revisar_conteo(node, evidence, game_id):
-    """Rumbo doble: cuántos objetivos se dieron."""
-    config = _config_del_nodo(node)
-    targets = config.get("targets")
-    # Menos de 2 objetivos = el cliente lo juega como rumbo simple (uno).
-    esperado = len(targets) if isinstance(targets, list) and len(targets) >= 2 else 1
-    clave = "objetivos_ok"
-
-    conseguido = _num(evidence.get(clave))
-    if conseguido is None:
-        return [_hallazgo("evidence_missing", {"game_id": game_id, "motivo": f"sin {clave}"})]
-    if int(conseguido) < esperado:
-        return [
-            _hallazgo(
-                "evidence_rounds_mismatch",
-                {"game_id": game_id, clave: int(conseguido), "esperado": esperado},
-            )
-        ]
-    return []
-
-
 def _revisar_logica(node, evidence, game_id, penalty_ms, por_defecto=30):
     """Interrogatorio, Mastermind y Balanza (30/10): cada fallo cuesta `penalty_s`; que el móvil no se los ahorre, y
     que nadie los resuelva en un suspiro (ni pensar ni pulsar da para menos de 3 s). Sólo se anota, nunca bloquea."""
     hallazgos = []
     fallos = _num(evidence.get("fallos"), 0) or 0
     ms = _num(evidence.get("ms"))
-    por_fallo = _num(_config_del_nodo(node).get("penalty_s"), por_defecto) or por_defecto
+    # 4/12: la config NORMALIZADA, la misma que usa el móvil (Eco: 10 s por defecto; tope 120 s). Con la cruda, un
+    # jugador honesto quedaba marcado (20 s esperados en Eco, o un `penalty_s: 200` guardado frente a los 120 cobrados).
+    por_fallo = _num(_config_normalizada(node, game_id).get("penalty_s"), por_defecto) or por_defecto
     if penalty_ms is not None and fallos > 0 and penalty_ms + 1000 < fallos * por_fallo * 1000:
         hallazgos.append(
             _hallazgo("evidence_penalty_mismatch", {"game_id": game_id, "fallos": int(fallos), "penalty_ms": int(penalty_ms)})
         )
-    if ms is not None and 0 <= ms < 3000:
+    if ms is not None and ms < 3000:
         hallazgos.append(_hallazgo("evidence_too_fast", {"game_id": game_id, "ms": int(ms)}))
     return hallazgos
 
@@ -363,9 +346,12 @@ def _config_normalizada(node, game_id, familia="circuit_matrix"):
 def _revisar_circuito(node, player_id, evidence):
     """28/11: el camino de la Matriz, rehecho con la semilla del jugador y el intento (patrones_servidor.py)."""
     camino = evidence.get("camino")
-    if not isinstance(camino, list) or "i" not in evidence:
-        return []
     config = _config_normalizada(node, "logic_circuit")
+    if not isinstance(camino, list) or "i" not in evidence:
+        # 4/12: el móvil de ahora manda el camino en «uno nuevo cada partida»; sin él no hay nada que rehacer: dudoso.
+        if str(config.get("pattern_mode") or "") == "random_each_game":
+            return [_falta("logic_circuit", "camino")]
+        return []
     if str(config.get("pattern_mode") or "") == "fixed":
         return []
     filas, cols, largo = patrones_servidor.medidas_del_circuito(config)
@@ -380,11 +366,13 @@ def _revisar_laberinto(node, player_id, evidence):
     más corto (sin agujeros) ni menos tiempo que esos pasos a la velocidad máxima de la bola."""
     semilla = evidence.get("semilla")
     if not isinstance(semilla, str) or not semilla:
-        return []
+        return [_falta("tilt_maze", "semilla")]
     config = _config_normalizada(node, "tilt_maze")
     if str(config.get("pattern_mode") or "").strip().lower() == "random_each_game":
-        base = str(config.get("maze_seed") or "saga-maze")
-        semilla_buena = semilla.startswith(f"{base}-")
+        # 4/12: `<semilla de este jugador>-<n.º de partida>` (minigames.project_seeds_for_player). Antes valía cualquier
+        # cosa que empezase por la semilla del organizador: el jugador elegía su laberinto.
+        base = project_seeds_for_player(config, node.get("id"), player_id).get("maze_seed") or ""
+        semilla_buena = bool(base) and re.fullmatch(re.escape(base) + r"-\d{1,4}", semilla) is not None
     else:
         semilla_buena = semilla == project_seeds_for_player(config, node.get("id"), player_id).get("maze_seed")
     if not semilla_buena:
@@ -399,7 +387,7 @@ def _revisar_laberinto(node, player_id, evidence):
     ms = _num(evidence.get("ms"))
     if minimo is not None and pasos is not None and pasos < minimo:
         hallazgos.append(_hallazgo("evidence_too_fast", {"game_id": "tilt_maze", "pasos": int(pasos), "minimo": minimo}))
-    elif minimo is not None and ms is not None and 0 <= ms < minimo * MIN_MS_POR_PASO_LABERINTO:
+    elif minimo is not None and ms is not None and ms < minimo * MIN_MS_POR_PASO_LABERINTO:
         hallazgos.append(_hallazgo("evidence_too_fast", {"game_id": "tilt_maze", "ms": int(ms), "pasos_minimos": minimo}))
     return hallazgos
 
@@ -407,7 +395,7 @@ def _revisar_laberinto(node, player_id, evidence):
 def _revisar_mosaico(node, player_id, evidence):
     """28/11: el tablero del intento, rehecho; resolverlo en menos movimientos de los que hacen falta es imposible."""
     if "i" not in evidence or _num(evidence.get("moves")) is None:
-        return []
+        return [_falta("place_mosaic", "movimientos")]
     config = _config_normalizada(node, "place_mosaic")
     try:
         lado = int(float(config.get("grid_size") if config.get("grid_size") is not None else config.get("grid_cols", 3)))
@@ -433,7 +421,7 @@ def _revisar_pruebas_de_logica(node, player_id, evidence, game_id):
     """
     pruebas = evidence.get("pruebas")
     if not isinstance(pruebas, list) or not pruebas:
-        return []
+        return [_falta(game_id, "pruebas")]
     config = normalize_minigame_config("circuit_matrix", {**_config_del_nodo(node), "game_id": game_id})
     base = semilla_de_jugador(node.get("id"), player_id, game_id)
     malas = 0
@@ -459,6 +447,70 @@ def _revisar_pruebas_de_logica(node, player_id, evidence, game_id):
             _hallazgo("evidence_rounds_mismatch", {"game_id": game_id, "motivo": "faltan_rondas", "resueltas": len(rondas), "esperadas": esperadas})
         )
     return hallazgos
+
+
+def _falta(game_id, que):
+    """4/12: el móvil de ahora manda este dato al ganar; sin él no se puede rehacer la partida. Dudoso, nunca rechazo."""
+    return _hallazgo("evidence_missing", {"game_id": game_id, "motivo": f"sin {que}"})
+
+
+def _entero_en(config, clave, defecto, minimo, maximo):
+    numero = _num(config.get(clave))
+    numero = int(numero) if numero is not None and numero > 0 else defecto
+    return max(minimo, min(maximo, numero))
+
+
+def _revisar_faros(node, evidence):
+    """Faros (`rumbo_doble`, 30/10): hay que encender TODOS los faros del nodo (3-6, como FarosRuntimeScreen). Antes se
+    comparaba con `targets` (el rumbo doble viejo, 2) y con un faro bastaba."""
+    config = _config_normalizada(node, "rumbo_doble", "bearing_hunt")
+    esperado = _entero_en(config, "faros", 6, 3, 6)
+    conseguido = _num(evidence.get("objetivos_ok"))
+    if conseguido is None:
+        return [_falta("rumbo_doble", "objetivos_ok")]
+    if int(conseguido) < esperado:
+        return [_hallazgo("evidence_rounds_mismatch", {"game_id": "rumbo_doble", "objetivos_ok": int(conseguido), "esperado": esperado})]
+    return []
+
+
+def _revisar_dinamo(node, evidence):
+    """Dinamo (`shake_charge`): todas las fases, y cada una llena sólo con `dinamo_segundos` DENTRO de la zona
+    (dinamo.ts): el tiempo en zona no baja de fases × segundos (10 % de margen, como su suelo en anti_cheat.py)."""
+    config = _config_normalizada(node, "shake_charge", "motion_challenge")
+    fases = _entero_en(config, "dinamo_fases", 3, 1, 6)
+    segundos = _entero_en(config, "dinamo_segundos", 12, 5, 90)
+    dadas, en_zona = _num(evidence.get("fases")), _num(evidence.get("en_zona_ms"))
+    if dadas is None or en_zona is None:
+        return [_falta("shake_charge", "fases")]
+    minimo = int(fases * segundos * 1000 * 0.9)
+    if int(dadas) < fases:
+        return [_hallazgo("evidence_rounds_mismatch", {"game_id": "shake_charge", "fases": int(dadas), "esperadas": fases})]
+    if en_zona < minimo:
+        return [_hallazgo("evidence_too_fast", {"game_id": "shake_charge", "en_zona_ms": int(en_zona), "minimo_ms": minimo})]
+    return []
+
+
+def _revisar_chispas(node, evidence):
+    """Chispas (`spark_radar`, 4/12): los aciertos que pide el nodo, y no en menos tiempo del que tardan en salir esas
+    chispas (el mismo mínimo que su suelo de anti_cheat.py)."""
+    from backend.app.runtime.anti_cheat import _suelo_chispas
+
+    config = _config_normalizada(node, "spark_radar")
+    objetivo = max(1, int(round(_num(config.get("target_hits"), 20) or 20)))
+    aciertos, ms = _num(evidence.get("aciertos")), _num(evidence.get("ms"))
+    if aciertos is None or ms is None:
+        return [_falta("spark_radar", "aciertos")]
+    if int(aciertos) < objetivo:
+        return [_hallazgo("evidence_rounds_mismatch", {"game_id": "spark_radar", "aciertos": int(aciertos), "esperados": objetivo})]
+    minimo = _suelo_chispas({"config": {**_config_del_nodo(node), **config}})
+    if ms < minimo:
+        return [_hallazgo("evidence_too_fast", {"game_id": "spark_radar", "ms": int(ms), "minimo_ms": minimo})]
+    return []
+
+
+#: 4/12: juegos retirados del editor (`retired_for` en shared/game_registry.json). Un nodo que aún los tenga (misión
+#: vieja, importada) se puede seguir completando, pero su avance queda dudoso para que el organizador lo mire.
+JUEGOS_RETIRADOS = {"team_relay", "audio_challenge", "bearing_hunt"}
 
 
 def _revisar_qr(node, evidence):
@@ -568,6 +620,11 @@ def verificar_evidencia(
 def _verificar(node, player_id, evidence, *, penalty_ms, manual):
     game_id = _game_id(node)
     kind = kind_del_nodo(node)
+    interaccion = node.get("interaction") if isinstance(node.get("interaction"), dict) else {}
+    tipo = str(interaccion.get("type") or node.get("type") or "").strip().lower()
+    retirado = []
+    if not manual and (game_id or tipo) in JUEGOS_RETIRADOS:
+        retirado = [_hallazgo("juego_retirado", {"game_id": game_id or tipo})]
 
     necesita_cuerpo = game_id in (
         "cuenta_senales", "trampa_palabras", "rumbo_doble", "interrogatorio", "mastermind", "balanza",
@@ -578,8 +635,8 @@ def _verificar(node, player_id, evidence, *, penalty_ms, manual):
         # Un código escrito a mano en la casilla de respaldo no es una partida
         # jugada: no trae evidencia de juego y no se le pide.
         if manual or not necesita_cuerpo:
-            return []
-        return [
+            return retirado
+        return retirado + [
             _hallazgo(
                 "evidence_legacy_client",
                 {"game_id": game_id},
@@ -587,7 +644,7 @@ def _verificar(node, player_id, evidence, *, penalty_ms, manual):
             )
         ]
 
-    hallazgos: list[dict] = []
+    hallazgos: list[dict] = list(retirado)
 
     if manual:
         # El código de respaldo salta el juego: no hay partida que revisar.
@@ -598,7 +655,11 @@ def _verificar(node, player_id, evidence, *, penalty_ms, manual):
     elif game_id == "trampa_palabras":
         hallazgos += _revisar_trampa_palabras(node, player_id, evidence, penalty_ms)
     elif game_id == "rumbo_doble":
-        hallazgos += _revisar_conteo(node, evidence, game_id)
+        hallazgos += _revisar_faros(node, evidence)
+    elif game_id == "shake_charge":
+        hallazgos += _revisar_dinamo(node, evidence)
+    elif game_id == "spark_radar":
+        hallazgos += _revisar_chispas(node, evidence)
     elif game_id in ("interrogatorio", "mastermind", "balanza"):
         hallazgos += _revisar_logica(node, evidence, game_id, penalty_ms)
         hallazgos += _revisar_pruebas_de_logica(node, player_id, evidence, game_id)
@@ -609,9 +670,9 @@ def _verificar(node, player_id, evidence, *, penalty_ms, manual):
     elif game_id == "place_mosaic":
         hallazgos += _revisar_mosaico(node, player_id, evidence)
     elif game_id == "sequence_code" and evidence.get("game") != "pulso_hierro":
-        # Eco rítmico (30/10): mismas reglas, 20 s por fallo. La evidencia vieja de Pulso (cola sin conexión de antes
+        # Eco rítmico (30/10): mismas reglas; lo que cuesta un fallo, de la config normalizada (10 s por defecto). La evidencia vieja de Pulso (cola sin conexión de antes
         # de la fusión) trae otras cuentas (rondas_ok, sus propios fallos): se acepta sin revisar.
-        hallazgos += _revisar_logica(node, evidence, game_id, penalty_ms, por_defecto=20)
+        hallazgos += _revisar_logica(node, evidence, game_id, penalty_ms, por_defecto=10)
 
     if kind == "mapa_mudo":
         hallazgos += _revisar_mapa_mudo(node, evidence)

@@ -212,10 +212,16 @@ export type AdminReactOverviewResponse = {
     mapbox_token?: string
     mapbox_style?: string
     mission_pass_from_env?: boolean
+    /** 04/12: el código de salida de 6 cifras (sólo el panel). */
+    salida_codigo?: string
     position_expiry_active?: boolean
     ui_lang?: string
     /** Si la puerta de misión está activa. Nunca llega la clave, sólo el estado. */
     mission_pass_enabled?: boolean
+    /** 04/12: cambia cuando cambia la clave ('' sin clave); no deja adivinarla. Ver lib/invitacion.ts. */
+    mission_pass_huella?: string
+    /** 04/12: '' o la hora (ISO) desde la que la misión está congelada (las ediciones dan 423). */
+    mision_congelada?: string
     /** El servidor rechaza avances lejos del nodo (ver runtime/proximidad.py). */
     require_server_proximity?: boolean
     /** Días que se guardan las fotos de las pruebas (fase 3; 0 = sin caducidad). */
@@ -336,7 +342,7 @@ export function fetchIncidencias() {
 }
 
 /** 30/11: panel «¿Listo para salir?», por diferencias (ver lib/listos.ts y backend/app/runtime/listos.py). */
-export function fetchListos(peticion: { since: number; h: string; mr: string }) {
+export function fetchListos(peticion: { since: number; h: string; mr: string; pk?: string }) {
   return adminPostJson<RespuestaListos>('/api/admin/listos', peticion)
 }
 
@@ -994,6 +1000,8 @@ export type AdminFilaDeEquipo = {
 export type AdminEquiposRespuesta = {
   status: string
   equipos: AdminEquipos
+  /** 4/12: huella del reparto al leerlo; se devuelve al guardar para no pisar lo de otro dispositivo. */
+  rev?: string
   jugadores: { id: string; display_name: string; color: string; avatar_initials: string }[]
   bloqueados: boolean
   clasificacion: { activos: boolean; definitiva?: boolean; cerrada?: boolean; equipos?: AdminFilaDeEquipo[] }
@@ -1005,14 +1013,24 @@ export type AdminEquiposRespuesta = {
     completo: boolean
     aperturas: Record<string, { estado: 'confirmado' | 'pendiente' | 'dudoso'; motivos: string[] }>
   }[]
+  /** 4/12: Semáforo de brazos y Contrabando ¡dudo!: quién jugó y con qué estado (ver runtime/grupo.py). */
+  juegos_grupo?: {
+    nodo: string
+    juego: string
+    titulo?: string
+    equipo: string
+    miembros: string[]
+    jugadores: Record<string, { estado: 'confirmado' | 'pendiente' | 'dudoso' | 'sin_datos'; motivos: string[] }>
+    premio_estrellas: number
+  }[]
 }
 
 export function fetchEquipos() {
   return adminPostJson<AdminEquiposRespuesta>('/api/admin/equipos', { accion: 'ver' })
 }
 
-export function guardarEquipos(equipos: AdminEquipos, forzar = false) {
-  return adminPostJson<AdminEquiposRespuesta>('/api/admin/equipos', { accion: 'guardar', equipos, forzar })
+export function guardarEquipos(equipos: AdminEquipos, forzar = false, rev = '') {
+  return adminPostJson<AdminEquiposRespuesta>('/api/admin/equipos', { accion: 'guardar', equipos, forzar, rev })
 }
 
 export function cerrarClasificacionDeEquipos(cerrada: boolean) {

@@ -275,8 +275,8 @@ export function motivoDeEntrada(status: number, detalle: string, retryAfter: str
   return new FalloDeEntrada('rechazada')
 }
 
-async function pedirEntrada(url: string, cuerpo: unknown): Promise<void> {
-  const timeout = withTimeoutSignal(8000)
+async function pedirEntrada(url: string, cuerpo: unknown, esperaMs = 8000): Promise<void> {
+  const timeout = withTimeoutSignal(esperaMs)
   try {
     const res = await fetch(url, {
       method: 'POST',
@@ -308,8 +308,9 @@ export function entrarComoJugador(user: string, pin: string): Promise<void> {
 /** Pide subir la cola de eventos ya (la hoja del nodo al arrancar el reloj de un reto, la clave de misión al abrir). */
 export const EVENTO_SUBIR_COLA = 'saga:subir-cola'
 
+// 2/12: 15 s y no 8: con poca cobertura la clave buena tardaba más que el corte y parecía un fallo (PBKDF2 en el servidor + red lenta).
 export async function unlockMission(password: string): Promise<void> {
-  await pedirEntrada('/api/mission/unlock', { password })
+  await pedirEntrada('/api/mission/unlock', { password }, 15000)
   // 23/11: con la misión abierta, lo que esperaba en la cola sube YA, no en el siguiente ciclo de 30 s.
   window.dispatchEvent(new CustomEvent(EVENTO_SUBIR_COLA))
 }

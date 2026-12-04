@@ -1,6 +1,23 @@
 import { lazy, useEffect, useState, type ComponentType, type CSSProperties } from 'react'
 import { getLocale } from '../i18n'
-import { textosDePantallasDe } from '../player/components/textosDePantallas'
+
+/**
+ * 04/12 (arranque): los tres textos del aviso, aquí. Importar textosDePantallas (47 KB, 9 KB comprimido) para ellos
+ * lo metía en el camino de arranque de la app (App.tsx → lazySeguro): ahora baja con el resto de la partida. Iguales a
+ * `ui.errorLocal` de textosDePantallas.ts (una prueba lo comprueba: tests/test_arranque_04_12.py).
+ */
+const TEXTOS_PIEZA_PERDIDA = {
+  es: {
+    piezaPerdidaTitulo: 'No se pudo cargar esta parte',
+    piezaPerdidaCuerpo: 'Tu partida está a salvo. Recarga la app para volver a intentarlo.',
+    recargar: 'Recargar',
+  },
+  gl: {
+    piezaPerdidaTitulo: 'Non se puido cargar esta parte',
+    piezaPerdidaCuerpo: 'A túa partida está a salvo. Recarga a app para volver intentalo.',
+    recargar: 'Recargar',
+  },
+}
 
 /**
  * `React.lazy`, pero que no tumba la partida si la pieza no se puede bajar.
@@ -45,7 +62,7 @@ const avisoPerdida: CSSProperties = {
 }
 
 function AvisoDePiezaPerdida() {
-  const t = textosDePantallasDe(getLocale()).ui.errorLocal
+  const t = getLocale() === 'gl' ? TEXTOS_PIEZA_PERDIDA.gl : TEXTOS_PIEZA_PERDIDA.es
   return (
     <div role="alert" style={avisoPerdida}>
       <strong>{t.piezaPerdidaTitulo}</strong>

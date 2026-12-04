@@ -250,7 +250,12 @@ def project_seeds_for_player(config, node_id, player_id):
     if juego in ("logic_circuit", "place_mosaic"):
         return {"seed": semilla_de_jugador(node_id, player_id, juego)}
 
-    if juego == "tilt_maze" and _as_str(cfg.get("pattern_mode")).strip().lower() != "random_each_game":
+    if juego == "tilt_maze" and _as_str(cfg.get("pattern_mode")).strip().lower() == "random_each_game":
+        # 4/12 (antitrampas): «uno nuevo cada partida» = `<esta semilla>-<n.º de partida>` (antes Date.now/Math.random y
+        # el servidor sólo miraba el prefijo: valía cualquier semilla, también la de un laberinto fácil).
+        return {"maze_seed": semilla_de_jugador(node_id, player_id, "maze-azar")}
+
+    if juego == "tilt_maze":
         propia = semilla_explicita(cfg.get("maze_seed"))
         if propia:
             return {"maze_seed": propia}
@@ -1000,6 +1005,12 @@ def _normalize_minigame_config_raw(minigame_type, raw_cfg):
             .strip()
             or "logic_circuit"
         )
+
+        if game_id in ("semaforo_brazos", "dudo_contrabando"):
+            # 4/12: juegos de grupo ligeros (ver runtime/grupo.py): sólo el premio; lo secreto sale al proyectar.
+            from backend.app.runtime.grupo import normalizar_config as _normalizar_grupo
+
+            return _normalizar_grupo(game_id, raw)
 
         if game_id == "cerradura_tres_llaves":
             # 30/11: juego de grupo (ver runtime/cerradura.py): sólo el reto y el premio; las llaves salen al proyectar.

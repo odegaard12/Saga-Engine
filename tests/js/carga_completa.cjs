@@ -2371,7 +2371,69 @@ async function cortesAlBajar() {
   return res
 }
 
+/**
+ * 04/12: la misión se guarda en cuanto llega. La app y el mapa se quedan colgados (primera visita, lentísima) y el
+ * jugador cierra la app: la misión ya tiene que estar guardada, y al reabrir sin red se entra con ella. Y una misión
+ * más nueva sustituye a la vieja entera, sin mezclar nodos ni dejar el nivel de la otra.
+ */
+async function misionEnCuantoLlega() {
+  const res = {}
+  {
+    const m = mundo()
+    const colgada = () => new Promise(() => {})
+    interceptar(m, (url) => esUrlDelMapa(url) || url.pathname.startsWith('/assets/') || url.pathname === '/player-precache.json' || url.pathname === '/api/road-graph', colgada)
+    const { opts } = opciones('entrada')
+    void m.carga.cargarTodo('TEST', opts) // no acaba nunca: el mapa y la app no contestan
+    let guardado = null
+    for (let i = 0; i < 60 && !guardado; i++) {
+      await pausa(50)
+      guardado = await m.pack.getStoredMissionPack('TEST').catch(() => null)
+    }
+    res.antesDeAcabar = {
+      guardado: Boolean(guardado && guardado.payload),
+      nodos: guardado ? guardado.payload.stages.length : 0,
+      revision: guardado && guardado.mission_revision,
+      conConfig: Boolean(guardado && guardado.config),
+    }
+    // Se cierra la app (la carga de antes se abandona) y se abre sin cobertura.
+    m.e.servidor = () => null
+    const sinRed = opciones('entrada')
+    const r = await m.carga.cargarTodo('TEST', sinRed.opts).catch((e) => ({ error: String(e) }))
+    res.reabrirSinRed = {
+      cobertura: r.cobertura,
+      hayPayload: Boolean(r.payload),
+      nodos: r.payload ? r.payload.stages.length : 0,
+      error: r.error || null,
+    }
+  }
+  {
+    const m = mundo()
+    const { opts } = opciones('entrada')
+    await m.carga.cargarTodo('TEST', opts)
+    const viejo = await m.pack.getStoredMissionPack('TEST')
+    // El organizador cambia la misión: otros nodos, otra revisión.
+    m.srv.revision = 'R2'
+    m.srv.nodos = [
+      { id: 11, lat: 42.6, lon: -8.6 },
+      { id: 12, lat: 42.61, lon: -8.61 },
+      { id: 13, lat: 42.62, lon: -8.62 },
+    ]
+    const otra = opciones('entrada')
+    await m.carga.cargarTodo('TEST', otra.opts)
+    const nuevo = await m.pack.getStoredMissionPack('TEST')
+    const progreso = m.e.indexedDB.filas('saga-engine-offline-v1', 'local_progress').find((f) => f.user === 'TEST')
+    res.misionNueva = {
+      revisionVieja: viejo.mission_revision,
+      revision: nuevo.mission_revision,
+      ids: nuevo.payload.stages.map((s) => s.id),
+      progresoDeEsta: Boolean(progreso && (!progreso.current_stage_id || nuevo.payload.stages.some((s) => s.id === progreso.current_stage_id))),
+    }
+  }
+  return res
+}
+
 const ESCENARIOS = {
+  misionEnCuantoLlega,
   mapa3d,
   ritmo,
   revisiones,

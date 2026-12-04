@@ -36,7 +36,7 @@ def test_panel_actividad_lee_e_marca_eventos() -> None:
 
 def test_actividade_enganchada_ao_menu_agrupado() -> None:
     shell = _leer("components", "AdminMissionControlShell.tsx")
-    assert "import ActivityPanel from './ActivityPanel'" in shell
+    assert "actividad: () => import('./ActivityPanel')" in shell
     assert "panelEntrada('activity'" in shell
     assert "<ActivityPanel />" in shell
 

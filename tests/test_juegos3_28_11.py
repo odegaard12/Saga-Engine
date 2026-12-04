@@ -65,7 +65,9 @@ def test_matriz_el_camino_de_otro_no_cuadra():
     assert evidencia.verificar_evidencia(nodo, "ANA", {"v": 1, "i": 3, "camino": bueno}) == []
     malos = evidencia.verificar_evidencia(nodo, "BEA", {"v": 1, "i": 3, "camino": bueno})
     assert [h["evidence"]["motivo"] for h in malos] == ["camino"]
-    assert evidencia.verificar_evidencia(nodo, "ANA", {"v": 1}) == []  # móvil de antes: no se revisa
+    # 4/12: sin camino (y la Matriz es «uno nuevo cada partida» por defecto) queda dudoso.
+    config_azar = config.get("pattern_mode") == "random_each_game"
+    assert [h["reason"] for h in evidencia.verificar_evidencia(nodo, "ANA", {"v": 1})] == (["evidence_missing"] if config_azar else [])
 
 
 def test_laberinto_llaves_meta_y_minimos():

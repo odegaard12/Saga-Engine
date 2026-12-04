@@ -183,6 +183,8 @@ function listaDePaquetesDelJugador(): Plugin {
  */
 function paginaDelPanel(): Plugin {
   const panelDeCampo = /[\\/]src[\\/]admin[\\/]components[\\/]campo[\\/]PanelDeCampo\.tsx$/
+  // 03/12: el mapa del panel de campo va en su propio trozo (import() desde PanelDeCampo): se precarga también.
+  const mapaDeCampo = /[\\/]src[\\/]admin[\\/]components[\\/]campo[\\/]MapaDeCampo\.tsx$/
   return {
     name: 'saga-pagina-del-panel',
     apply: 'build',
@@ -212,6 +214,8 @@ function paginaDelPanel(): Plugin {
             chunk.imports.forEach(visitar)
           }
           visitar(campo.fileName)
+          const mapa = chunks.find((c) => mapaDeCampo.test(c.facadeModuleId ?? ''))
+          if (mapa) visitar(mapa.fileName)
           js.forEach((f) => extra.push(`<link rel="modulepreload" crossorigin href="/${f}" fetchpriority="low">`))
           css.forEach((f) => extra.push(`<link rel="preload" as="style" crossorigin href="/${f}" fetchpriority="low">`))
         }

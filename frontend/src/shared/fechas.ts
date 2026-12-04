@@ -33,3 +33,17 @@ export function leerMarcaDeTiempo(valor: unknown): number | null {
 
   return null
 }
+
+/**
+ * Tiempo de un equipo: «18:42», «1:05:12». Lo comparten la pestaña «Equipos» del móvil y el panel (04/12: el panel
+ * redondeaba los segundos aparte de los minutos y podía escribir «1:60», y otra cifra que la del móvil).
+ */
+export function tiempoDeEquipo(ms: number): string {
+  const total = Math.round(ms / 1000)
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  return h > 0
+    ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+    : `${m}:${String(s).padStart(2, '0')}`
+}

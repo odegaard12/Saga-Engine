@@ -103,11 +103,13 @@ def test_la_pagina_del_panel_va_con_etag_y_la_del_jugador_sin_guardar(dist):
 
 
 def test_la_csp_deja_pasar_el_script_de_admin_html(dist):
+    # 04/12: dos: el formulario de entrada y las acciones urgentes (abrir la entrada, dar la salida) antes del código.
     scripts = [s for s in SCRIPT_EN_LINEA.findall(leer("admin.html")) if s.strip()]
-    assert len(scripts) == 1
-    assert huella(scripts[0]) in build_frontend.huellas_de_scripts_en_linea()
+    assert len(scripts) == 2
     csp = TestClient(main.app).get("/admin-react").headers["content-security-policy"]
-    assert huella(scripts[0]) in csp.split("script-src", 1)[1].split(";", 1)[0]
+    for script in scripts:
+        assert huella(script) in build_frontend.huellas_de_scripts_en_linea()
+        assert huella(script) in csp.split("script-src", 1)[1].split(";", 1)[0]
     assert "'unsafe-inline'" not in csp.split("script-src", 1)[1].split(";", 1)[0]
 
 
@@ -156,7 +158,7 @@ def js():
 
 
 def test_entrar_antes_del_codigo_manda_un_login_y_no_navega(js):
-    assert js["scripts"] == 1 and js["verMuestra"]
+    assert js["scripts"] == 2 and js["verMuestra"]  # 04/12: + las acciones urgentes (test_arranque_04_12.py)
     assert js["prevenidos"] == 2  # los dos Enter se quedan en la página
     assert js["pedidos"] == [{"url": "/api/admin/login", "metodo": "POST", "cred": "same-origin",
                               "cuerpo": {"password": "prueba-1234", "remember": True, "arranque": True}}]

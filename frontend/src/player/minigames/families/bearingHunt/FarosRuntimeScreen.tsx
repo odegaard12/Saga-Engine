@@ -180,7 +180,7 @@ const ESTILOS = `
   --fs-raya: rgba(226, 232, 240, 0.3);
   --fs-texto: rgba(248, 250, 252, 0.86);
   --fs-sombra: rgba(2, 6, 18, 0.72);
-  --fs-boton: rgba(15, 23, 42, 0.62); /* no-tema: la escena es de noche en todos los temas */
+  --fs-boton: rgba(15, 23, 42, 0.8); /* no-tema: la escena es de noche en todos los temas */
   --fs-tinta: #111827;
   --fs-frio: #7dd3fc;
   --fs-templado: #fbbf24;
@@ -259,7 +259,8 @@ const ESTILOS = `
 .faros-escena[data-temp="ardiendo"] .faros-mirilla .pista { opacity:1; }
 
 .faros-giro { position:absolute; left:10px; right:10px; bottom:36px; display:flex; justify-content:space-between; pointer-events:none; }
-.faros-giro button { pointer-events:auto; width:58px; height:58px; border-radius:50%; background:var(--fs-boton); border:1px solid var(--fs-raya); color:var(--fs-texto); font-size:26px; font-weight:800; line-height:1; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
+.faros-giro button { pointer-events:auto; width:58px; height:58px; border-radius:50%; background:var(--fs-boton); border:1px solid var(--fs-raya); color:var(--fs-texto); font-size:26px; font-weight:800; line-height:1; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+/* 4/12: los botones de girar sin desenfoque de fondo (backdrop-filter), porque debajo derivan las olas en bucle y el desenfoque se rehacía en cada fotograma. */
 .faros-giro button:active { background:var(--fs-luz-suave); }
 
 .faros-estado { box-sizing:border-box; border-radius:13px; padding:8px 12px; min-height:50px; display:flex; align-items:center; justify-content:center; text-align:center;

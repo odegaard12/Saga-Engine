@@ -8,20 +8,32 @@ media de dos equipos).
 from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
 
-from backend.app.routers.admin import _auditar, _autorizado, _clave_por_cambiar, _error
+from backend.app.routers.admin import _auditar, _autorizado, _clave_por_cambiar, _congelada, _error
 from backend.app.runtime import cerradura as _cerradura
+from backend.app.runtime import grupo as _grupo
 from backend.app.runtime import entradas as _entradas
 from backend.app.runtime import equipos as _equipos
 
 router = APIRouter()
 
 
+def _rev(eq: dict) -> str:
+    """4/12: huella del reparto (equipos, nombres, colores, quién va en cuál y modo). El panel la devuelve al guardar."""
+    import hashlib
+    import json
+
+    clave = {k: eq.get(k) for k in ("lista", "asignacion", "modo")}
+    return hashlib.sha256(json.dumps(clave, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
+
+
 def _estado(main, cfg=None):
     cfg = cfg if isinstance(cfg, dict) else main.load_config()
     ids = _equipos.ids_de_perfiles(main, cfg)
+    eq = _equipos.normalizar(cfg.get("equipos"), ids)
     return {
         "status": "ok",
-        "equipos": _equipos.normalizar(cfg.get("equipos"), ids),
+        "equipos": eq,
+        "rev": _rev(eq),
         "jugadores": [
             {"id": str(p.get("id")), "display_name": p.get("display_name") or p.get("id"),
              "color": p.get("color") or "", "avatar_initials": p.get("avatar_initials") or ""}
@@ -30,6 +42,7 @@ def _estado(main, cfg=None):
         "bloqueados": _equipos.bloqueados(main),
         "clasificacion": _equipos.clasificacion(main, cfg),
         "cofres": _cerradura.informe(main, cfg),
+        "juegos_grupo": _grupo.informe(main, cfg),
     }
 
 
@@ -50,6 +63,15 @@ def _guardar(main, data):
     nuevo = _equipos.normalizar({**pedido, "cerrada": antes["cerrada"], "cerrada_ms": antes["cerrada_ms"]}, ids)
     if nuevo["modo"] == "peor" and not _equipos.equipos_iguales(nuevo):
         return _error(400, "peor_desigual", "«Peor por nodo» solo con equipos iguales: usa «Media» o iguala los equipos.")
+    # 4/12: dos dispositivos del organizador a la vez. Cada uno guardaba el reparto ENTERO que cargó: el segundo borraba
+    # sin aviso lo que había movido el primero. Con `rev` (lo que había al cargar) se avisa en vez de pisar. Un reintento
+    # del mismo guardado que ya entró (poca cobertura) no es un conflicto: lo pedido ya es lo que hay.
+    rev = data.get("rev")
+    if isinstance(rev, str) and rev and rev != _rev(antes) and _rev(nuevo) != _rev(antes):
+        return _error(
+            409, "cambiado",
+            "Otro dispositivo ha cambiado los equipos mientras tanto. Se cargan sus cambios: revisa y vuelve a guardar.",
+        )
     cambia_reparto = (nuevo["lista"], nuevo["asignacion"]) != (antes["lista"], antes["asignacion"])
     if cambia_reparto and _equipos.bloqueados(main) and not data.get("forzar"):
         return _error(
@@ -87,6 +109,8 @@ async def admin_equipos(request: Request):
     accion = str(data.get("accion") or "ver")
     if accion == "ver":
         return await run_in_threadpool(_estado, main)
+    if (bloqueo := _congelada(main)):
+        return bloqueo
     if accion == "guardar":
         respuesta = await run_in_threadpool(_guardar, main, data)
     elif accion == "cerrar":

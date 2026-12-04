@@ -65,6 +65,7 @@ from backend.app.runtime.minigames import (
 )
 from backend.app.runtime import player_timers as _player_timers
 from backend.app.runtime import cerradura as _cerradura
+from backend.app.runtime import grupo as _grupo
 from backend.app.runtime import motivos_de_rechazo as _motivos_de_rechazo
 from backend.app.runtime import tiempos_de_nodo as _tiempos_de_nodo
 from backend.app.runtime import player_profiles as _player_profiles
@@ -144,6 +145,7 @@ app.add_middleware(
 #
 # Y por DENTRO de la compresión, ETag y 304 para los GET de la API (ver runtime/etag_de_api.py).
 from backend.app.runtime.etag_de_api import EtagDeApi  # noqa: E402
+from backend.app.runtime import precalentado as _precalentado  # noqa: E402
 
 app.add_middleware(EtagDeApi)
 # 13/11 (auditoría de rendimiento): los modelos 3D (ya con meshopt) y los lotes de teselas (PNG dentro de un octet-stream)
@@ -433,6 +435,12 @@ def save_player_inventory(user: str, inventory_snapshot: dict, desde_admin: bool
             _entradas.entero_seguro(anterior.get("reset_at"), 0, minimo=0),
             _entradas.entero_seguro(entrante.get("reset_at"), 0, minimo=0),
         )
+        # 4/12 (antitrampas): la marca sólo la sube el panel. El móvil se limita a repetir la del servidor; subiéndola
+        # él (a «hace un segundo», antes de cada avance) el inicio de cada nodo quedaba en ese instante (el tiempo
+        # observado ~1 s) y el premio del nodo se volvía a dar.
+        if not desde_admin:
+            reset_at = _entradas.entero_seguro(anterior.get("reset_at"), 0, minimo=0)
+            entrante.pop("reset_at", None)
 
         nueva = dict(entrante)
         if reset_at > 0:
@@ -851,6 +859,7 @@ from backend.app.runtime.clave_de_mision_glue import (  # noqa: E402,F401
     load_mission_auth,
     save_mission_auth,
     mission_gate_enabled,
+    huella_de_clave_de_mision,
     set_mission_password,
     ensure_mission_auth,
     _mission_cookie_value,
@@ -1652,6 +1661,14 @@ async def saga_clave_de_mision(request, call_next):
     Sin clave puesta no cambia nada.
     """
     path = request.url.path or ""
+    # 04/12: el precalentado automático del propio servidor (runtime/precalentado.py) se identifica con un token firmado de
+    # corta duración en una cabecera (nunca en la URL: cambiaría la clave de caché). SÓLO vale para el GET del lote.
+    if (
+        request.method == "GET"
+        and path.startswith(LOTE_SIN_SET_COOKIE_PREFIJO)
+        and _precalentado.token_valido(request.headers.get(_precalentado.CABECERA), get_session_signing_secret())
+    ):
+        return await call_next(request)
     if path.startswith("/api/") and path not in API_SIN_CLAVE and request.method != "OPTIONS":
         # Auditoría 23/10: esto abría SQLite cuatro veces por petición DENTRO del bucle de eventos. Ahora la clave
         # sale de la copia en memoria de los documentos (sqlite_store.load_sqlite_document) y lo poco que queda
@@ -2197,6 +2214,15 @@ def penalizacion_minima(penalty_ms, manual=False, evidencia=None, node_id=None):
 
 def anotar_cofre_abierto(profile_id, node, evidencia, manual, abierto_ms):
     """Si el nodo es un cofre, anota la apertura (avance ya aceptado) y devuelve lo que ya se sabe que es dudoso."""
+    # 4/12: los juegos de grupo ligeros (Semáforo de brazos, Contrabando) llevan su informe en `evidencia.grupo`.
+    if not manual and _grupo.es_grupo(node) and isinstance(evidencia, dict) and evidencia.get("grupo"):
+        import sys
+
+        try:
+            return _grupo.anotar(sys.modules[__name__], profile_id, node, evidencia, abierto_ms)
+        except Exception:  # pragma: no cover - el avance manda; anotar el informe no puede tirarlo
+            logging.getLogger("saga").exception("grupo: no se pudo anotar el informe de %s", profile_id)
+            return []
     if manual or not _cerradura.es_cerradura(node) or not isinstance(evidencia, dict) or not evidencia.get("cofre"):
         return []
     import sys
@@ -2412,6 +2438,13 @@ def reparar_y_comprobar_al_arrancar():
     except Exception as error:  # noqa: BLE001
         print(f"[WARN] barrido de fotos NO hecho: {error}", flush=True)
     return resultado
+
+
+# 04/12: tras cada despliegue con una versión de teselas nueva, el servidor pide sus lotes por la dirección pública para
+# llenar la caché de Cloudflare (sin SAGA_PRECALENTADO_URL no hace nada; ver runtime/precalentado.py).
+@app.on_event("startup")
+def _precalentar_al_arrancar():
+    _precalentado.arrancar()
 
 
 @app.on_event("startup")

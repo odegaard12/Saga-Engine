@@ -3420,6 +3420,7 @@ export default function PlayerApp() {
           mobile={isPhone}
           displayName={payload.display_name || payload.user}
           onUnlocked={() => setMissionUnlocked(true)}
+          salidaClave={state.config.salida_clave}
           listo={state.config.aviso_listo_para_el_dia === true && offlineListo === true}
           onOpenDownload={() => {
             setPrepCerrada(false)

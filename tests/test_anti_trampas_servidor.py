@@ -293,6 +293,7 @@ def test_teletransporte_manual_entre_nodos_non_se_flaguea(monkeypatch):
     """Dos latidos MANUALES con velocidad imposible: es justo lo que el modo
     prueba tiene que permitir -teletransportarse a mano-, nunca sospecha."""
     cliente = _cliente(monkeypatch)
+    monkeypatch.setattr(main, "verify_admin_session_token", lambda token: True)  # 4/12: modo prueba = sesión del panel
     _preparar_nodo_minixogo()
     _limpiar_sospechas()
     usuario = _un_jugador_coñecido()
@@ -312,6 +313,7 @@ def test_teletransporte_manual_entre_nodos_non_se_flaguea(monkeypatch):
 def test_cambio_de_manual_a_gps_real_non_se_flaguea(monkeypatch):
     """Real -> manual -> real: ninguno de los dos saltos cuenta como velocidad."""
     cliente = _cliente(monkeypatch)
+    monkeypatch.setattr(main, "verify_admin_session_token", lambda token: True)  # 4/12: modo prueba = sesión del panel
     _preparar_nodo_minixogo()
     _limpiar_sospechas()
     usuario = _un_jugador_coñecido()
@@ -333,6 +335,7 @@ def test_posicion_manual_deixa_nota_neutra_unha_soa_vez_por_sesion(monkeypatch):
     """Usar el modo prueba se anota, pero como nota INFO, no como sospecha, y
     como mucho una vez mientras siga en manual."""
     cliente = _cliente(monkeypatch)
+    monkeypatch.setattr(main, "verify_admin_session_token", lambda token: True)  # 4/12: modo prueba = sesión del panel
     _preparar_nodo_minixogo()
     _limpiar_sospechas()
     usuario = _un_jugador_coñecido()

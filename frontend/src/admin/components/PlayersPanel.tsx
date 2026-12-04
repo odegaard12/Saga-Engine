@@ -10,6 +10,7 @@ import {
   type AdminReactOverviewStage,
 } from '../lib/adminApi'
 import { describeAdminError } from '../lib/adminErrors'
+import { MOTIVO_CONGELADA, useCongelada } from '../lib/congelacion'
 import {
   colaNoSePuedeGuardar,
   descartarOperacion,
@@ -213,6 +214,8 @@ export default function PlayersPanel({
   onProfileAction,
   onAjustarTiempo,
 }: PlayersPanelProps) {
+  // 04/12: con la misión congelada no se guardan jugadores ni equipos (el servidor tampoco lo deja).
+  const congelada = useCongelada()
   const pendientes = useOperacionesPendientes()
   /** Ficha desplegada, o null si están todas plegadas. */
   const [expandedPlayer, setExpandedPlayer] = useState<number | null>(null)
@@ -583,7 +586,8 @@ Para confirmar, escribe BORRAR:`)
                     type="button"
                     className="r8-boton primario"
                     onClick={onSavePlayers}
-                    disabled={playerSaveState === 'saving'}
+                    disabled={playerSaveState === 'saving' || Boolean(congelada)}
+                    title={congelada ? MOTIVO_CONGELADA : undefined}
                   >
                     <strong>
                       {playerSaveState === 'saving'
@@ -953,7 +957,8 @@ Para confirmar, escribe BORRAR:`)
           type="button"
           className="admin-cms-side-action--save"
           onClick={onSavePlayers}
-          disabled={playerSaveState === 'saving'}
+          disabled={playerSaveState === 'saving' || Boolean(congelada)}
+          title={congelada ? MOTIVO_CONGELADA : undefined}
         >
           {playerSaveState === 'saving'
             ? 'Guardando jugadores…'

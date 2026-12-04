@@ -149,8 +149,9 @@ cambiarlo pide confirmar: cambia las llaves de los cofres y la media de dos equi
 - Mientras se juega, lo que le falta a alguien se estima con la mediana de quienes ya lo hicieron: la pestaña «Equipos»
   dice «Provisional · datos de HH:MM» y nombra lo que falta. Sin red, el móvil enseña su última copia.
 - Al cerrar la clasificación (panel), quien no acabó paga en cada nodo que le falta `max(mediana + 2 min, el más
-  lento + 1 min)`: no acabar nunca sale mejor que ir lento. Es definitiva cuando todos han acabado y están al día, o al
-  cerrarla.
+  lento + 1 min)`: no acabar nunca sale mejor que ir lento. Es definitiva cuando todos han acabado (su último nodo ya
+  está en el servidor, aunque el móvil ya no lata), o al cerrarla. Reiniciar jugadores hasta que nadie lleve ningún nodo
+  la reabre: un cierre del ensayo no pasa a la ruta de verdad.
 
 ### Cerradura de tres llaves
 
@@ -165,6 +166,43 @@ red. «Jugar su llave» cuesta +1 min; una cerradura sin dueño (grupo de 1 o 2)
   tecleada antes de que su dueño la ganase o ganada lejos del cofre quedan **dudosas**. Se anota, no se bloquea: el
   nodo y el tiempo no cambian; el premio (estrellas por abrir, más el de cofre completo del grupo) se quita solo.
 - Tras tres fallos el teclado espera 10 s, 20 s…: probar a ciegas no compensa.
+
+### Juegos de grupo ligeros
+
+Dos juegos de grupo más (`semaforo_brazos` y `dudo_contrabando`, `backend/app/runtime/grupo.py`, `families/grupo/`), con
+la misma regla que la Cerradura (cubo de siempre con chapa de multijugador, premio en estrellas, nunca tocan el tiempo
+ni bloquean) y una pieza común, la **carta secreta**: cada jugador se baja una clave propia (hash con la clave del
+servidor, el nodo, el equipo y él) y de ella salen sus dados o el mensaje que le toca señalar. Lo secreto se ve
+manteniendo pulsado. Sin red; al acabar suben unas decenas de bytes (`evidencia.grupo`) y el servidor, que tiene todas
+las claves, rehace la partida y anota lo dudoso en el panel de equipos («Juegos de grupo»).
+
+- **Semáforo de brazos:** una fila de 2-4 (con 5 o más, dos filas) a 20-30 m, a la vista y sin hablar. Quien señala
+  ve un mensaje de 3-5 gestos y lo hace con los brazos; los del medio apuntan lo que ven y se lo señalan al siguiente; el
+  último lo teclea y su móvil lo comprueba contra una huella con sal (3 intentos). Tres rondas y la fila gira. El
+  servidor rehace el mensaje y marca `resultado_falso`, `demasiado_rapido` (menos de 1,5 s por gesto y salto),
+  `intentos_de_mas` y `atajo` (el último acierta lo que quien se lo señalaba no tenía: vio el móvil del primero).
+- **Contrabando ¡dudo!:** dados mentirosos en una mesa de 2-5 (con 6 o más, varias). 3 dados cada uno hasta 3 en la mesa
+  y 2 con más, para que dure lo mismo. Se apuesta en voz alta; al dudar se enseña, se cuenta (los 1 valen) y pierde un
+  dado quien falle. El servidor rehace cada duda con los dados de todos: `resultado_falso`, `ganador_falso`,
+  `jugador_eliminado`. Premio por jugar (≥ 3 dudas) y +1 al que gana.
+- **Por tamaño de equipo** (medido en `tests/test_juegos_grupo_escala.py`; la ruta no está fijada: valen para cualquier
+  ruta y para 8, 10, 12 o 15 jugadores en 2 o 3 equipos, también desiguales):
+
+  | Equipo | Semáforo (fila · min · mensaje entero) | Contrabando (dados · tope · min) | Cerradura (retos por persona · min) |
+  |---|---|---|---|
+  | 2 | 1 fila de 2 · 2,9 · 100 % | 3 dados · 6 dudas · 3,1 | 1 + una cerradura libre · 2,8 |
+  | 3 | 1 fila de 3 · 3,8 · 85 % | 2 dados · 6 dudas · 3,7 | 1 · 2,0 |
+  | 4 | 1 fila de 4 · 4,7 · 72 % | 2 dados · 5 dudas · 4,4 | 1-2 · 2,0 |
+  | 5 | filas de 3 + 2 (a la vez) · 3,8 · 85 % | 2 dados · 5 dudas · 4,8 | 1-2 · 2,0 |
+
+  Con 5 o más, el Semáforo reparte en dos filas (no una de 5) y en Contrabando el tope de dudas evita que un equipo de 5
+  tarde más de 5 min o que los eliminados se aburran: al llegar al tope gana quien conserve más dados (empate, sin
+  ganador). Hoy se admiten 2 o 3 equipos; con 16 jugadores en 4×4 haría falta ampliar `equipos.py`.
+- Un móvil caído se marca ausente en el resto de móviles al empezar: el juego sigue con los presentes y el servidor
+  revisa lo que haya subido. Sin informe, el jugador pasa el nodo igual y se queda «sin datos» (sin premio del juego).
+- Mentir al apostar es el juego; mentir al contar o al decir quién pierde, no. Enseñar los dados a un compañero es
+  una trampa que no se puede vigilar: por eso el premio es pequeño y el juego no depende de que nadie la haga.
+
 
 ## Personajes y tienda
 

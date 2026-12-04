@@ -87,7 +87,7 @@ const STYLES = `
     linear-gradient(180deg, rgba(var(--a-texto-rgb, 255, 255, 255), .075), rgba(var(--a-texto-rgb, 255, 255, 255), .035));
   border: 1px solid rgba(var(--a-texto-rgb, 255, 255, 255), .12);
   box-shadow: inset 0 1px 0 rgba(var(--a-texto-rgb, 255, 255, 255), .13), 0 16px 42px rgba(var(--theme-ink-deep, 0, 0, 0), .16);
-  backdrop-filter: blur(22px) saturate(1.18);
+  /* 4/12: sin desenfoque de fondo; la hoja deja ver el mapa y el desenfoque se rehacía con cada cambio del mapa. */
   display: grid;
   gap: 14px;
   text-align: center;

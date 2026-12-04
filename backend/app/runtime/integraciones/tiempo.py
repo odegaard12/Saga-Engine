@@ -269,6 +269,8 @@ def consultar(lat: float, lon: float, cliente=None, ahora: float | None = None) 
         "disponible": True,
         "actualizado": int(ahora * 1000),
         "fuente": "estacion" if medido else "modelo",
+        # Quién sirve el tiempo, para la tarjeta del login («Servido por …»). Vacío = sin rótulo.
+        "marca": (os.getenv("SAGA_TIEMPO_MARCA") or "").strip()[:40],
         "ahora": actual or None,
         "horas": (modelo or {}).get("horas") or [],
         "avisos": calcular_avisos(medido, modelo, ahora),

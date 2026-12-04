@@ -34,6 +34,9 @@ SOLO_ADMIN = (
     "adminApi-", "HojaDar-",
     # 24/11: la cola de acciones del panel (lib/accionesDeJugador): la piden AdminApp, PanelDeCampo y Deshacer, nunca el jugador.
     "accionesDeJugador-",
+    # 03/12: el catálogo de juegos (shared/game_registry.json) va en su trozo, compartido por AdminApp, el mapa y el editor
+    # (perezosos desde el 03/12). El jugador no lo importa: sólo aparece en la lista de precarga del import() de AdminApp.
+    "gameRegistry-",
 )
 
 requiere_build = pytest.mark.skipif(

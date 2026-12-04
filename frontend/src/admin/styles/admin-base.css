@@ -1,0 +1,206 @@
+/*
+ * 30/11 (pulido): lo que el admin usa de `mobile-themes.css` (tokens `--s-*` y `--theme-*` de Pizarra y las reglas de las clases que
+ * el admin pinta). El admin ya no baja las hojas de Día, Solpor y el resto de temas del jugador (~70 KB). Generado a mano
+ * con el script de extracción del pulido; si una clase del jugador vuelve a hacer falta en el admin, se añade aquí.
+ */
+:root{
+  --theme-bg: #020617;
+  --theme-text: #ffffff;
+  --theme-primary: #22c55e;
+  --theme-primary-hover: #16a34a;
+  --theme-on-primary: #052e16;
+  --theme-on-primary-soft: #14532d;
+  --theme-glass: rgba(15, 23, 42, 0.68);
+  --theme-glass-soft: rgba(30, 41, 59, 0.5);
+  --theme-glass-border: rgba(255, 255, 255, 0.08);
+  --theme-surface: #1e293b;
+  --theme-glow: rgba(34, 197, 94, 0.4);
+  --theme-tint: rgba(34, 197, 94, 0.12);
+  --theme-tint-strong: rgba(34, 197, 94, 0.2);
+  --theme-primary-border: rgba(34, 197, 94, 0.24);
+  --theme-wash: rgba(34, 197, 94, 0.05);
+  --theme-backdrop: blur(16px);
+  --theme-card: #16203a;
+  --theme-card-inset: #24304e;
+  --theme-hairline: #2c3a5c;
+  --theme-card-shadow: 0 14px 36px rgba(2, 6, 23, 0.6);
+  --theme-solid: 1;
+  --theme-sheen-a: 100, 116, 139;
+  --theme-sheen-b: 71, 85, 105;
+  --theme-ok: 16, 185, 129;
+  --theme-ok-deep: 5, 150, 105;
+  --theme-ok-soft: 52, 211, 153;
+  --theme-info: 56, 189, 248;
+  --theme-ring-a: 56, 189, 248;
+  --theme-ring-b: 74, 222, 128;
+  --theme-ink: 15, 23, 42;
+  --theme-ink-deep: 2, 6, 23;
+  --theme-ink-soft: 30, 41, 59;
+  --theme-ink-mid: 51, 65, 85;
+  --theme-line: 148, 163, 184;
+  --theme-shell-a: 84, 91, 104;
+  --theme-shell-b: 110, 116, 128;
+  --theme-info-deep: 14, 116, 190;
+  --theme-info-soft: 125, 211, 252;
+  --theme-done: 34, 197, 94;
+  --theme-done-soft: 134, 239, 172;
+  --theme-line-soft: 203, 213, 225;
+  --theme-info-mid: 14, 165, 233;
+  --theme-pin: 59, 130, 246;
+  --theme-pin-deep: 29, 78, 216;
+  --theme-pin-done: 34, 197, 94;
+  --theme-pin-todo: 239, 68, 68;
+  --theme-radius-panel: 24px;
+  --theme-radius-card: 16px;
+  --theme-radius-pill: 999px;
+  --theme-radius-avatar: 999px;
+  --theme-blur: blur(22px) saturate(1.12);
+  --theme-border-w: 1px;
+  --theme-panel-cut: 0px;
+}html.theme-ria,body.theme-ria{
+  --theme-solid: 1;
+  --theme-sheen-a: 120, 170, 215;
+  --theme-sheen-b: 80, 130, 180;
+  --theme-ok: 16, 185, 129;
+  --theme-ok-deep: 5, 150, 105;
+  --theme-ok-soft: 52, 211, 153;
+  --theme-info: 56, 189, 248;
+  --theme-ink: 40, 48, 62;
+  --theme-ink-deep: 22, 28, 40;
+  --theme-ink-soft: 54, 64, 82;
+  --theme-ink-mid: 66, 77, 97;
+  --theme-line: 186, 214, 238;
+  --theme-shell-a: 58, 68, 86;
+  --theme-shell-b: 70, 82, 102;
+  --theme-info-deep: 56, 160, 220;
+  --theme-info-soft: 186, 230, 253;
+  --theme-ring-a: 125, 211, 252;
+  --theme-ring-b: 56, 189, 248;
+  --theme-done: 34, 197, 94;
+  --theme-done-soft: 134, 239, 172;
+  --theme-line-soft: 214, 232, 246;
+  --theme-info-mid: 96, 190, 240;
+  --theme-pin: 59, 130, 246;
+  --theme-pin-deep: 29, 78, 216;
+  --theme-pin-done: 34, 197, 94;
+  --theme-pin-todo: 239, 68, 68;
+  --theme-bg: #27324a;
+  --theme-primary: #38bdf8;
+  --theme-primary-hover: #0ea5e9;
+  --theme-on-primary: #0b1424;
+  --theme-on-primary-soft: #1e3a5f;
+  --theme-glass: rgba(58, 68, 86, 0.9);
+  --theme-glass-soft: rgba(48, 57, 73, 0.9);
+  --theme-glass-border: rgba(186, 214, 238, 0.26);
+  --theme-surface: #3a4456;
+  --theme-glow: rgba(125, 211, 252, 0.45);
+  --theme-tint: rgba(186, 230, 253, 0.14);
+  --theme-tint-strong: rgba(186, 230, 253, 0.24);
+  --theme-primary-border: rgba(125, 211, 252, 0.32);
+  --theme-wash: rgba(186, 230, 253, 0.08);
+  --theme-backdrop: blur(20px);
+  --theme-radius-panel: 22px;
+  --theme-radius-card: 14px;
+  --theme-radius-pill: 999px;
+  --theme-radius-dot: 999px;
+  --theme-blur: blur(12px) saturate(1.05);
+  --theme-border-w: 1px;
+  --theme-panel-cut: 0px;
+  --theme-radius-shell: 26px;
+  --theme-card: #3a4456;
+  --theme-card-inset: #455064;
+  --theme-hairline: #566178;
+  --theme-card-shadow: 0 14px 34px rgba(8, 14, 26, 0.38);
+  --theme-radius-avatar: 999px;
+}html[class*='theme-'],body[class*='theme-'],body[class*='theme-'] #root{
+  background-color: var(--theme-bg);
+}body[class*='theme-']{
+  color: var(--theme-text);
+  transition: background-color 0.3s ease;
+  --saga-glass-bg: linear-gradient(180deg, var(--theme-glass), var(--theme-glass-soft));
+  --saga-glass-border: var(--theme-glass-border);
+  --saga-accent-glow: 0 0 20px var(--theme-glow);
+}body[class*='theme-'] button.primary,body[class*='theme-'] .admin-cms-side-action--save{
+  background-color: var(--theme-primary);
+}body[class*='theme-'] button.primary:hover,body[class*='theme-'] .admin-cms-side-action--save:hover{
+  background-color: var(--theme-primary-hover);
+}:root{
+  --saga-dur-rapida: 180ms;
+  --saga-dur-media: 240ms;
+  --saga-dur-larga: 320ms;
+  --saga-dur-reducida: 120ms;
+  --saga-curva-entra: cubic-bezier(0.32, 0.72, 0, 1);
+  --saga-curva-sale: cubic-bezier(0.32, 0, 0.67, 0);
+  --saga-motion-entra: var(--saga-dur-larga);
+  --saga-motion-sale: 240ms;
+  --saga-motion-curva: var(--saga-curva-entra);
+}@media (prefers-reduced-motion: reduce){:root{
+    --saga-dur-rapida: var(--saga-dur-reducida);
+    --saga-dur-media: var(--saga-dur-reducida);
+    --saga-dur-larga: var(--saga-dur-reducida);
+    --saga-motion-sale: var(--saga-dur-reducida);
+    --saga-latido-estado: paused;
+    --saga-curva-entra: ease-out;
+    --saga-curva-sale: ease-in;
+  }}body{
+  --saga-pizarra-a: color-mix(in srgb, rgb(var(--theme-ink-soft, 30, 41, 59)) 18%, rgb(66, 73, 86));
+  --saga-pizarra-b: color-mix(in srgb, rgb(var(--theme-ink-soft, 30, 41, 59)) 18%, rgb(49, 55, 67));
+  --saga-pizarra: linear-gradient(180deg, var(--saga-pizarra-a), var(--saga-pizarra-b));
+  --saga-pizarra-tarjeta: rgba(255, 255, 255, 0.08);
+  --saga-pizarra-borde: rgba(var(--theme-line, 148, 163, 184), 0.3);
+  --saga-pizarra-raya: rgba(var(--theme-line, 148, 163, 184), 0.16);
+  --saga-pizarra-noche: rgba(var(--theme-ink, 15, 23, 42), 0.94);
+  --saga-suelo: linear-gradient(180deg, #e3e8dc, #cbd5c9);
+  --saga-radio-hoja: 22px;
+  --saga-radio-tarjeta: 14px;
+  --saga-radio-pildora: 999px;
+  --saga-sombra-1: 0 2px 8px rgba(var(--theme-ink-deep, 8, 14, 26), 0.25);
+  --saga-sombra-2: 0 8px 20px rgba(var(--theme-ink-deep, 8, 14, 26), 0.32);
+  --saga-sombra-3: 0 18px 44px rgba(var(--theme-ink-deep, 8, 14, 26), 0.5);
+  --saga-texto-xs: 11px;
+  --saga-texto-sm: 12.5px;
+  --saga-texto-md: 14px;
+  --saga-texto-lg: 18px;
+  --saga-texto-xl: 24px;
+  --saga-dur: 180ms;
+  --saga-curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+}@media (prefers-reduced-motion: no-preference){body[class*='theme-'] button:not(:disabled){
+    transition: scale var(--saga-dur) var(--saga-curva);
+  }body[class*='theme-'] button:not(:disabled):active{
+    scale: 0.98;
+  }}html,body{
+  overscroll-behavior: none;
+}:root{
+  --s-fondo: #27324a;
+  --s-superficie: #3a4456;
+  --s-superficie-2: #455064;
+  --s-superficie-3: #566178;
+  --s-campo: #303949;
+  --s-borde: rgba(186, 214, 238, 0.26);
+  --s-texto: #ffffff;
+  --s-texto-2: #cbd5e1;
+  --s-texto-3: #94a3b8;
+  --s-acento: #38bdf8;
+  --s-acento-texto: #0b2440;
+  --s-acento-suave: rgba(56, 189, 248, 0.16);
+  --s-ok: #10b981;
+  --s-aviso: #fbbf24;
+  --s-error: #ef4444;
+  --s-info: #38bdf8;
+  --s-mapa-hecho: #22c55e;
+  --s-mapa-andado: #16a34a;
+  --s-mapa-actual: #3b82f6;
+  --s-mapa-pendiente: #f8fafc;
+  --s-mapa-contorno: #0b1220;
+  --s-mapa-guia: #3b82f6;
+  --s-mapa-radio: #3b82f6;
+  --s-mapa-radio-borde: #ffffff;
+  --s-nodo-pendiente: #ef4444;
+}body:not(:has([data-saga-tiempo='chip'])) [data-saga-brujula],body:not(:has([data-saga-tiempo='chip'])) [data-carril-avisos]{
+  --saga-brujula-ajuste: -36px;
+}@media (prefers-reduced-motion: reduce){[data-saga-brujula] g{
+    transition: none !important;
+  }}:root{
+  --yo-a1: 26%;
+  --yo-a2: 10%;
+}

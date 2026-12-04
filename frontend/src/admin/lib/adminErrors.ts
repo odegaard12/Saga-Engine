@@ -203,6 +203,13 @@ export function describeAdminError(err: unknown, context: AdminErrorContext = 'a
       }
       return 'No tienes permiso para esta acción. Vuelve a entrar.'
     }
+    // 04/12: misión congelada (el servidor rechaza las ediciones): su texto dice desde cuándo y cómo desbloquearla.
+    if (status === 423) {
+      const mensaje = (err.body as { mensaje?: unknown } | undefined)?.mensaje
+      return typeof mensaje === 'string' && mensaje
+        ? mensaje
+        : 'La misión está congelada: para editarla, desbloquéala en Ajustes (hay que escribir CAMBIAR).'
+    }
     if (isPasswordChangeRequired(status, detail)) {
       return 'Hay que cambiar la contraseña de administración antes de seguir.'
     }
