@@ -42,7 +42,7 @@ interface RankingSheetProps {
   onClose: () => void
   /** Quien esta mirando. Sin esto no habia forma de saber cual eres tu. */
   selfUser?: string
-  /** 30/11: los equipos del paquete de la misión; con 2 o 3, la hoja tiene pestañas Individual / Equipos. */
+  /** 30/11: los equipos del paquete de la misión; con 2 a 4, la hoja tiene pestañas Individual / Equipos. */
   equipos?: EquiposDelMovil
 }
 

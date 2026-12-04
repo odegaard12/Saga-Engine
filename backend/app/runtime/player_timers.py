@@ -747,6 +747,57 @@ def marcar_terminada_por_panel(timers_db, user):
     _actualizar_jugador(timers_db, user, _cambiar)
 
 
+def nodo_saltado_por_panel(timers_db, user, level, nivel_actual):
+    """04/12: ¿el nodo `level` lo pasó el organizador («+1 nodo», «Terminar partida») sin un avance real del jugador?
+
+    Por detrás del nivel actual y sin registro propio (o con el que apuntó el organizador a mano): su avance real, si
+    llega luego de la cola, se acepta (ver `avance._recuperar_nodo_saltado`)."""
+    if not (0 <= int(level) < int(nivel_actual)):
+        return False
+    entrada = load_player_timers(timers_db).get(str(user or "").strip())
+    nodos = entrada.get("nodos") if isinstance(entrada, dict) and isinstance(entrada.get("nodos"), dict) else {}
+    registro = nodos.get(str(int(level)))
+    return not isinstance(registro, dict) or registro.get("origen") == "organizador"
+
+
+def quitar_salto_del_panel(timers_db, user, level, nivel_actual):
+    """04/12: el jugador SÍ jugó el nodo `level` que el panel le había saltado: fuera el cobro de ese nodo y el tiempo
+    que apuntó el organizador a mano. Un cobro de cifra fija se apunta en el nivel de partida y cubre todo el tramo
+    saltado: si el siguiente nodo sigue saltado y sin cobro propio, el cobro pasa a él (se devuelve al jugar el último)."""
+    lvl = str(int(level))
+    siguiente = str(int(level) + 1)
+
+    def _cambiar(entrada):
+        nodos = entrada.get("nodos") if isinstance(entrada.get("nodos"), dict) else {}
+        registro = nodos.get(lvl)
+        if isinstance(registro, dict) and registro.get("origen") == "organizador":
+            del nodos[lvl]
+            (entrada.get("stage_times_ms") or {}).pop(lvl, None)
+        saltos = entrada.get("saltos_ms")
+        if not isinstance(saltos, dict) or lvl not in saltos:
+            return
+        cobro = _ms_seguro(saltos.pop(lvl))
+        if siguiente not in saltos and siguiente not in nodos and int(siguiente) < int(nivel_actual):
+            saltos[siguiente] = cobro
+        else:
+            entrada["penalties_ms"] = max(0, _ms_seguro(entrada.get("penalties_ms")) - cobro)
+
+    _actualizar_jugador(timers_db, user, _cambiar, crear=False)
+
+
+def cerrar_nodo_recuperado(timers_db, user, level, total, completado_ms):
+    """Tras el registro real: si ya no queda ningún nodo sin jugar, deja de ser «terminada por el panel»; si era el
+    último, acabó cuando lo superó (si fue antes de la hora que puso el panel)."""
+    def _cambiar(entrada):
+        nodos = entrada.get("nodos") if isinstance(entrada.get("nodos"), dict) else {}
+        if all(isinstance(nodos.get(str(n)), dict) for n in range(int(total))):
+            entrada.pop("terminada_por_panel", None)
+        if int(level) == int(total) - 1 and _ms_seguro(completado_ms) and _ms_seguro(entrada.get("finished_at")):
+            entrada["finished_at"] = min(_ms_seguro(entrada["finished_at"]), _ms_seguro(completado_ms))
+
+    _actualizar_jugador(timers_db, user, _cambiar, crear=False)
+
+
 def clave_de_clasificacion(jugador: dict) -> tuple:
     """El orden de la clasificación en el servidor: panel de Tiempos y exportación.
 

@@ -120,10 +120,26 @@ def test_salir_con_algo_sin_subir_pide_confirmar():
                      flags=re.DOTALL)
 
 
-def test_el_panel_avisa_antes_de_adelantar_o_terminar_a_quien_esta_sin_senal():
-    # Lo que llegue de su cola después se descarta como «already_advanced» (avance.py): el panel tiene que decirlo.
+def test_el_panel_no_avisa_de_quien_esta_sin_senal_al_adelantar_o_terminar():
+    # 04/12: lo que suba luego de su cola cuenta igual (test_tiempos_tardios_tras_el_panel.py): sin avisos ni dudas.
     ficha = (RAIZ / "frontend" / "src" / "admin" / "components" / "FichaDeCampo.tsx").read_text(encoding="utf-8")
-    assert re.search(r"avisoSinSenal\s*=\s*!terminado && vivo\?\.presence && vivo\.presence !== 'live'", ficha)
-    for caso in ("case 'level_next':", "case 'mark_finished':"):
-        bloque = ficha.split(caso, 1)[1].split("case '", 1)[0]
-        assert "avisos: avisoSinSenal" in bloque, caso
+    assert "avisoSinSenal" not in ficha and "sin señal" not in ficha
+
+
+def test_pantalla_final_llegaste_se_resuelve_sola_y_el_cierre_llega_al_movil():
+    """4/12: «¡Llegaste!» mientras el servidor no dé tu final por bueno o quede algo en la cola (se vuelve a mirar
+    cada 5 s); sin estrellas ni fotos; tu tiempo a la altura del puesto; el cierre del organizador llega por el latido."""
+    pantalla = (RAIZ / "frontend" / "src" / "player" / "components" / "MissionCompleteScreen.tsx").read_text(encoding="utf-8")
+    assert "const llegando = !finConfirmado || porSubir > 0" in pantalla
+    assert "cadaMientrasVisible(mirar, 5_000)" in pantalla and "contarAvancesPendentes(user)" in pantalla
+    assert "photoCount" not in pantalla and "estrellas" not in pantalla
+    assert pantalla.index('className="saga-fin-puesto"') < pantalla.index('className="saga-fin-tiempo"') < pantalla.rindex("{tabla}")
+    assert "yoSinConfirmar: llegando, cerrada" in pantalla
+    app = (RAIZ / "frontend" / "src" / "player" / "PlayerApp.tsx").read_text(encoding="utf-8")
+    assert "cerrada={clasificacionCerrada ?? Boolean(payload.clasificacion_cerrada)}" in app
+    assert "setClasificacionCerrada," in app
+    latido = (RAIZ / "frontend" / "src" / "player" / "hooks" / "useLatidoYCola.ts").read_text(encoding="utf-8")
+    assert "setClasificacionCerrada?.(Boolean(respuesta?.clasificacion_cerrada))" in latido
+    textos = (RAIZ / "frontend" / "src" / "player" / "components" / "textosDePantallas.ts").read_text(encoding="utf-8")
+    for clave in ("llegaste:", "seConfirma:", "salirEspera:", "noTermino:", "sinSenal:"):
+        assert textos.count(clave) == 2, clave  # castellano y gallego

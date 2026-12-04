@@ -208,6 +208,8 @@ export interface PlayerGamePayload {
   stages_rev?: string
   /** 30/11: los equipos (nombre, color, el tuyo), sólo si el organizador formó equipos. */
   equipos?: { lista: { id: string; nombre: string; color: string }[]; modo?: 'media' | 'peor'; mio?: string; asignacion?: Record<string, string> }
+  /** 4/12: el organizador cerró la clasificación: la pantalla final pasa a definitiva. Sólo viaja cuando es cierto. */
+  clasificacion_cerrada?: boolean
   /**
    * Revisión de la misión (contrato 5): cambia con los nodos, con lo que el
    * servidor proyecta a ESTE jugador y con la configuración. La pantalla de carga

@@ -11,6 +11,7 @@ import json
 import os
 import tempfile
 import zipfile
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 
 os.environ.setdefault("ADMIN_PASS", "pytest_admin_password")
@@ -176,6 +177,21 @@ def test_sin_sesion_de_admin_no_se_baja_nada(partida):
 def test_una_sesion_de_jugador_no_es_de_admin(partida):
     jugador = _jugador(UNO)
     assert jugador.post("/api/admin/partida/exportar", json={}).status_code in (401, 403)
+    # 04/12: ningún camino de exportar la partida (ni la copia de la misión ni el registro) abre con sesión de jugador.
+    for ruta in ("/api/admin/export", "/api/admin/match-log/export", "/api/admin/partida/resumen"):
+        respuesta = jugador.post(ruta, json={})
+        assert respuesta.status_code in (401, 403), ruta
+        assert not respuesta.content.startswith(b"PK")
+    assert jugador.get("/api/admin/partida/exportar?anonimizar=1").status_code in (401, 403)
+
+
+def test_el_movil_del_jugador_no_tiene_ningun_boton_de_exportar_la_partida():
+    raiz = Path(__file__).resolve().parent.parent / "frontend" / "src"
+    for carpeta in ("player", "shared"):
+        for fichero in (raiz / carpeta).rglob("*.ts*"):
+            texto = fichero.read_text(encoding="utf-8")
+            for ruta in ("/api/admin/export", "/api/admin/partida", "/api/admin/match-log"):
+                assert ruta not in texto, (fichero.name, ruta)
 
 
 # ---------------------------------------------------------------------------

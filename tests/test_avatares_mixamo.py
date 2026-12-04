@@ -94,7 +94,8 @@ def test_textos_en_gallego_y_en_espanol(js):
 def test_los_gestos_son_clips_ge_sin_sentarse_saltar_ni_bailar(js):
     assert js["gestos"] and all(g.startswith("ge__") for g in js["gestos"])
     assert not [g for g in js["gestos"] + js["festejo"] if re.search(r"sit|jump|danc", g)]
-    assert set(js["festejo"]) <= set(js["gestos"])
+    # 04/12: «ge__festejo» (brazos arriba, hecho en Blender) sólo festeja: no está en el menú ni en los desbloqueables.
+    assert set(js["festejo"]) <= set(js["gestos"]) | {"ge__festejo"}
 
 
 # ---------------------------------------------------------------- aspecto <-> parts (móvil)
@@ -334,13 +335,18 @@ def _manifiesto():
 
 def _nombres():
     m = _manifiesto()
-    return [m["anims"], *m["personajes"].values(), *m["agarres"].values(), *m["caras"].values()]
+    return [m["anims"], *([m["objetos"]] if m.get("objetos") else []), *m["personajes"].values(), *m["agarres"].values(), *m["caras"].values()]
 
 
 def test_el_manifiesto_nombra_todo_lo_que_la_app_necesita():
     m = _manifiesto()
     ids = list(pj.MIXAMO_IDS)
     assert re.fullmatch(r"anims\.[0-9a-f]{8}\.glb", m["anims"])
+    # 04/12: la geometría de los objetos de mano va UNA vez; la cargan, la precargan y la despliegan.
+    assert re.fullmatch(r"objetos-mano\.[0-9a-f]{8}\.glb", m["objetos"])
+    assert "urlDeObjetosDeMano" in leer(MIXAMO / "cargador.ts") and "injertarObjetos(gltf, objetosDeMano)" in leer(MIXAMO / "cargador.ts")
+    assert "man.objetos" in leer(FRONT / "vite.config.ts")
+    assert "$m.objetos" in leer(RAIZ / "scripts" / "desplegar_avatares.ps1")
     assert sorted(m["personajes"]) == sorted(ids) and sorted(m["agarres"]) == sorted(ids) and sorted(m["caras"]) == sorted(ids)
     for ch, n in m["personajes"].items():
         assert re.fullmatch(ch + r"\.[0-9a-f]{8}\.glb", n), n

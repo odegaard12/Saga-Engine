@@ -1,11 +1,11 @@
-import { TextureLoader } from 'three'
+import { Mesh, TextureLoader, type Material, type Object3D } from 'three'
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import type { MxId } from './catalogo'
 import { crearCompartido, leerAgarre } from './motor/motor'
 import { hayBase, registrarBase } from './motor/stage'
 import { prepararRugosidades } from './rugosidad'
-import { urlDeAgarre, urlDeAnimaciones, urlDePersonaje } from './rutas'
+import { urlDeAgarre, urlDeAnimaciones, urlDeObjetosDeMano, urlDePersonaje } from './rutas'
 
 /**
  * Carga de los modelos de los avatares 3D (GLB con meshopt y texturas WebP).
@@ -48,6 +48,30 @@ type Compartido = { clips: Record<string, unknown>; phaseOff: Record<string, num
 type Agarre = { clips: Record<string, unknown>; items: Record<string, unknown[]> }
 
 let compartido: Compartido | null = null
+let objetosDeMano: GLTF | null = null
+
+/**
+ * 04/12: los `hold-<Ch>` ligeros traen el ajuste de cada objeto a la mano (sus nodos), sin geometría: cada nodo sin malla
+ * lleva en `userData.malla` (extras del GLB) qué pieza es, y la pieza se toma del nodo del mismo nombre de
+ * `objetos-mano.glb`, que se baja una sola vez. El tubo de la gaita sí va en cada fichero, con el nombre de su material.
+ */
+export function injertarObjetos(gl: GLTF, objetos: GLTF): void {
+  const mats = new Map<string, Material>()
+  objetos.scene.traverse((o) => {
+    const m = (o as Mesh).material
+    if (m && !Array.isArray(m)) mats.set(m.name, m)
+  })
+  gl.scene.traverse((n) => {
+    const fuente = n.userData.malla ? objetos.scene.getObjectByName(n.name) : undefined
+    if (fuente) {
+      const piezas: Object3D[] = (fuente as Mesh).isMesh ? [fuente] : fuente.children
+      for (const p of piezas) if ((p as Mesh).isMesh) n.add(new Mesh((p as Mesh).geometry, (p as Mesh).material))
+    }
+    const g = (n as Mesh).geometry
+    const nombre = g?.userData.material as string | undefined
+    if (nombre && mats.has(nombre)) (n as Mesh).material = mats.get(nombre)!
+  })
+}
 const agarres = new Map<MxId, Agarre>()
 const promesas = new Map<string, Promise<void>>()
 const listos = new Set<string>()
@@ -153,10 +177,24 @@ export async function cargarPersonaje(id: MxId, op: OpcionesDeCarga = {}): Promi
   )
   // Los agarres son un extra: si faltan, el personaje se ve igual (sin objetos en las manos).
   try {
+    const urlObjetos = urlDeObjetosDeMano()
+    if (urlObjetos) {
+      await cargarFichero(
+        'objetos',
+        urlObjetos,
+        (gltf) => {
+          objetosDeMano = gltf
+        },
+        op
+      )
+    }
     await cargarFichero(
       `agarre:${id}`,
       urlDeAgarre(id),
-      (gltf) => agarres.set(id, leerAgarre(gltf)),
+      (gltf) => {
+        if (objetosDeMano) injertarObjetos(gltf, objetosDeMano)
+        agarres.set(id, leerAgarre(gltf))
+      },
       op
     )
   } catch {

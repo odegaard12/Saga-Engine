@@ -411,6 +411,8 @@ export type HeartbeatResponse = {
   mission_revision?: string
   /** 24/11: revisión de lo que el panel ha tocado de este jugador; si cambia, toca releer su estado. */
   rev?: string
+  /** 4/12: el organizador cerró la clasificación (individual y equipos). Sólo viaja cuando es cierto. */
+  clasificacion_cerrada?: boolean
 }
 
 /**

@@ -1,28 +1,29 @@
 {
-  "anims": "anims.f829266e.glb",
+  "anims": "anims.900bd851.glb",
+  "objetos": "objetos-mano.251d9f97.glb",
   "personajes": {
     "Ch01": "Ch01.801736c5.glb",
-    "Ch02": "Ch02.d38ce2a8.glb",
-    "Ch08": "Ch08.5348f9a2.glb",
-    "Ch21": "Ch21.51bd8e73.glb",
-    "Ch22": "Ch22.4f1824e9.glb",
-    "Ch23": "Ch23.181e781c.glb",
-    "Ch26": "Ch26.8482103a.glb",
+    "Ch02": "Ch02.e590525a.glb",
+    "Ch08": "Ch08.e8364b24.glb",
+    "Ch21": "Ch21.058a1b26.glb",
+    "Ch22": "Ch22.49a57be5.glb",
+    "Ch23": "Ch23.f41ae13d.glb",
+    "Ch26": "Ch26.cdf1efc1.glb",
     "Ch28": "Ch28.7e9f10df.glb",
-    "Ch31": "Ch31.6104fdb5.glb",
-    "Ch37": "Ch37.a7d67e19.glb"
+    "Ch31": "Ch31.7ba5ecb7.glb",
+    "Ch37": "Ch37.4d0c1743.glb"
   },
   "agarres": {
-    "Ch01": "hold-Ch01.251d9f97.glb",
-    "Ch02": "hold-Ch02.93e5e7f4.glb",
-    "Ch08": "hold-Ch08.f007bf15.glb",
-    "Ch21": "hold-Ch21.6ab0317d.glb",
-    "Ch22": "hold-Ch22.0b97c2f3.glb",
-    "Ch23": "hold-Ch23.c7f4882b.glb",
-    "Ch26": "hold-Ch26.5f5d5c39.glb",
-    "Ch28": "hold-Ch28.872ea024.glb",
-    "Ch31": "hold-Ch31.62641d68.glb",
-    "Ch37": "hold-Ch37.03faf518.glb"
+    "Ch01": "hold-Ch01.11164458.glb",
+    "Ch02": "hold-Ch02.d326ce6a.glb",
+    "Ch08": "hold-Ch08.18f72083.glb",
+    "Ch21": "hold-Ch21.8b9ed99b.glb",
+    "Ch22": "hold-Ch22.0573df7c.glb",
+    "Ch23": "hold-Ch23.9d7af591.glb",
+    "Ch26": "hold-Ch26.80ccda68.glb",
+    "Ch28": "hold-Ch28.ee6e17e3.glb",
+    "Ch31": "hold-Ch31.d0f41873.glb",
+    "Ch37": "hold-Ch37.ecf37c9e.glb"
   },
   "caras": {
     "Ch01": "cara-Ch01.573c1244.webp",

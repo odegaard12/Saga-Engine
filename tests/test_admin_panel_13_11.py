@@ -111,3 +111,35 @@ def test_dar_un_objeto_escrito_a_mano_se_entrega_y_se_avisa_de_que_ningun_nodo_l
     # Quitarlo no lleva la marca (sólo `give_item` la lleva).
     r = panel.post("/api/admin/profile-action", json={"profile_id": "PLAYER 1", "action": "remove_item:objeto_inventado"})
     assert r.status_code == 200 and "objeto_conocido" not in r.json()
+
+
+# ---------------------------------------------------------------------------
+# 04/12: nombres de jugador repetidos (mayúsculas, tildes y espacios no distinguen)
+# ---------------------------------------------------------------------------
+
+def test_nombres_repetidos_sin_mayusculas_tildes_ni_espacios_no_se_guardan(panel, monkeypatch):
+    guardados = []
+    monkeypatch.setattr(main, "save_config", guardados.append)
+    for fichas in (
+        [_ficha("Ana"), _ficha("ANA")],
+        [_ficha("Ana"), _ficha("Ána ")],
+        [_ficha("Maria Jose"), _ficha("mariajosé")],
+        [_ficha("J1", display_name="Luis"), _ficha("J2", display_name="luís")],
+    ):
+        r = panel.post("/api/admin/save-config", json={"config": {"player_profiles": fichas}})
+        assert r.status_code == 400, fichas
+        assert r.json()["detail"] == "invalid_player_profiles" and "mismo nombre" in r.json()["message"]
+    r = panel.post("/api/admin/save-config", json={"config": {"players": ["Bea", "bea"]}})
+    assert r.status_code == 400
+    assert guardados == []
+    bien = panel.post("/api/admin/save-config", json={"config": {"player_profiles": [_ficha("Ana"), _ficha("Andrea")]}})
+    assert bien.status_code == 200
+
+
+def test_el_panel_ensena_el_mensaje_del_servidor_al_rechazar_un_ajuste():
+    from pathlib import Path
+
+    raiz = Path(__file__).resolve().parent.parent
+    texto = (raiz / "frontend" / "src" / "admin" / "lib" / "adminErrors.ts").read_text(encoding="utf-8")
+    bloque = texto.split("if (status === 400 || status === 422) {", 1)[1][:400]
+    assert "message" in bloque and "return explicado" in bloque

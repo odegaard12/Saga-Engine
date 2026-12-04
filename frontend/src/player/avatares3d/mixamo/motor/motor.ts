@@ -24,6 +24,35 @@ const SIDE_OF = { bordon: 'R', paraguas: 'R', cesta: 'L', gaita: 'B', sacho: 'R'
  */
 export const ZANCADA = { walk: 1.55, run: 3.1 }
 /**
+ * 04/12: la zancada de cada personaje (andar a 1,55 m/s y correr a 4 m/s, medidas con medirPaso): el mismo clip da
+ * pasos de 1,49 a 1,61 m/s andando y de 2,66 a 3,03 corriendo segun lo largas que tenga las piernas. Con el 1,55/3,1
+ * de todos, el pie apoyado patinaba hasta un 4 % andando y un 14 % corriendo (Ch26).
+ */
+export const ZANCADA_DE = {
+  Ch01: [1.61, 3.03], Ch02: [1.54, 2.89], Ch08: [1.55, 2.95], Ch21: [1.52, 2.72], Ch22: [1.61, 2.83],
+  Ch23: [1.58, 2.91], Ch26: [1.51, 2.66], Ch28: [1.51, 2.83], Ch31: [1.54, 2.91], Ch37: [1.49, 2.76] }
+/**
+ * 04/12 «manos raras al festejar»: aplaudir trae los dedos QUIETOS y rectos como en la pose T (palas): sus dedos quietos
+ * se llevan hacia la mano relajada del reposo (DEDOS_RECTOS: 0 = como el clip, 1 = como el reposo). Los clips que no
+ * traen dedos toman los del reposo, porque sin pista el mezclador los devolvia a la pose T con el peso que le sobra.
+ */
+export const DEDOS_RECTOS = { ge__clapping: 0.65 }
+const DEDO = /Hand(Thumb|Index|Middle|Ring|Pinky)\d\.quaternion$/
+export function relajarDedos(c, reposo, k = 0) {
+  if (!reposo) return c
+  const q = new Q4(), q0 = new Q4(), r = new Q4(), tr = c.tracks.slice(), hay = new Set()
+  for (let i0 = 0; i0 < tr.length; i0++) { const t = tr[i0]; if (!DEDO.test(t.name)) continue; hay.add(t.name)
+    const v = t.values; q0.fromArray(v, 0); let rango = 0
+    for (let i = 4; i < v.length; i += 4) rango = Math.max(rango, q0.angleTo(q.fromArray(v, i)))
+    const ref = reposo.tracks.find(x => x.name === t.name); if (!k || !ref || rango > 0.035) continue   // se mueven (>2 grados): son del clip
+    r.fromArray(ref.values, 0); q0.slerp(r, k); const out = new Float32Array(v.length); for (let i = 0; i < v.length; i += 4) q0.toArray(out, i)
+    tr[i0] = new THREE.QuaternionKeyframeTrack(t.name, t.times, out) }
+  for (const ref of reposo.tracks) if (DEDO.test(ref.name) && !hay.has(ref.name)) tr.push(new THREE.QuaternionKeyframeTrack(ref.name, [0], Array.from(ref.values.slice(0, 4))))
+  return new THREE.AnimationClip(c.name, c.duration, tr)
+}
+/** 04/12: gestos que piden las DOS manos; con una ocupada (bordon, cesta...) se hace este otro (aplaudir con un brazo era dar palmas al aire). */
+export const CON_UNA_MANO = { ge__clapping: 'ge__happy_hand_gesture', ge__festejo: 'ge__happy_hand_gesture' }
+/**
  * Ajustes de la locomocion (24/10, variante B «Con peso»): acc = m/s2 con que cambia la velocidad (era 2,2: arrancar
  * y parar con algo de inercia); quieto/correr = [inicio, ancho] de la mezcla por velocidad (eran [0,12, 0,9] y
  * [2,0, 1,4]); suave = curva de 5o grado en esa mezcla; inclina* = inclinacion lateral en las curvas (rad por rad/s,
@@ -153,8 +182,10 @@ export class Motor {
 
   // ---------- gestos ----------
   gesture(name, o = {}) {
+    const free = this.freeSides()
+    if (free.length < 2 && this.shared.clips[CON_UNA_MANO[name]]) name = CON_UNA_MANO[name]
     const raw = this.shared.clips[name]; if (!raw) return
-    const free = this.freeSides(); let c = prep(raw, this.hips), key = 'ges.' + name
+    let c = relajarDedos(prep(raw, this.hips), this.shared.clips.lo__idle, DEDOS_RECTOS[name]), key = 'ges.' + name
     if (AMPLIFICAR[name]) c = amplificar(c, AMPLIFICAR[name])
     const act = armActivity(c); const main = act.L > act.R ? 'L' : 'R'
     const groups = ['spine']; if (this.hwT.head < 0.5) groups.push('head')
@@ -214,7 +245,7 @@ export class Motor {
     const L = this.shared.clips, W = this.src['loco.walk'].dur, R = this.src['loco.run'].dur
     // ritmo del paso: el de cada clip escalado para que el pie apoyado no patine (ZANCADA), mezclado con el mismo peso
     // con el que se mezclan andar y correr
-    const fW = 1 / W, fR = 1 / R, fAndar = fW * Math.max(0.28, vi / ZANCADA.walk), fCorrer = fR * Math.max(0.6, vi / ZANCADA.run)
+    const fW = 1 / W, fR = 1 / R, Z = ZANCADA_DE[this.id] || [ZANCADA.walk, ZANCADA.run], fAndar = fW * Math.max(0.28, vi / Z[0]), fCorrer = fR * Math.max(0.6, vi / Z[1])
     const f = fAndar + (fCorrer - fAndar) * wr
     if (vi < 0.05) this.phase = 0; else this.phase = (this.phase + f * dt) % 1
     // gestos: envolventes

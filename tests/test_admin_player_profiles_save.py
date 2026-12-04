@@ -198,7 +198,7 @@ def test_save_config_drops_duplicate_ids(monkeypatch, tmp_path):
     configurar(monkeypatch, tmp_path)
     client = make_client()
 
-    client.post(
+    r = client.post(
         "/api/admin/save-config",
         json={
             "config": {
@@ -210,5 +210,7 @@ def test_save_config_drops_duplicate_ids(monkeypatch, tmp_path):
         },
     )
 
+    # 04/12: nombres o ids repetidos ya no se descartan en silencio: no se guarda nada y se dice por qué.
+    assert r.status_code >= 400 or r.json().get("status") == "error"
     guardados = [p["id"] for p in main.get_player_profiles(main.load_config())]
-    assert guardados == ["BETA"]
+    assert "BETA" not in guardados

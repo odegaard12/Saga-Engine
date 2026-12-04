@@ -55,13 +55,16 @@ if (fuente) {
   }
 }
 
-const salida = { anims: '', personajes: {}, agarres: {}, caras: {} }
+// 04/12: `objetos-mano.<huella>.glb` lleva la geometría de los objetos de mano UNA vez; cada `hold-<Ch>` sólo su ajuste a la mano.
+const salida = { anims: '', objetos: '', personajes: {}, agarres: {}, caras: {} }
 for (const n of readdirSync(destino).sort()) {
   let m
   if ((m = /^anims\.[0-9a-f]{8}\.glb$/.exec(n))) salida.anims = n
+  else if (/^objetos-mano\.[0-9a-f]{8}\.glb$/.test(n)) salida.objetos = n
   else if ((m = /^(Ch\d+)\.[0-9a-f]{8}\.glb$/.exec(n))) salida.personajes[m[1]] = n
   else if ((m = /^hold-(Ch\d+)\.[0-9a-f]{8}\.glb$/.exec(n))) salida.agarres[m[1]] = n
   else if ((m = /^cara-(Ch\d+)\.[0-9a-f]{8}\.webp$/.exec(n))) salida.caras[m[1]] = n
 }
+if (!salida.objetos) delete salida.objetos
 writeFileSync(manifiesto, JSON.stringify(salida, null, 2) + '\n')
 console.log(`manifiesto: ${Object.keys(salida.personajes).length} personajes, ${Object.keys(salida.agarres).length} agarres, ${Object.keys(salida.caras).length} caras`)

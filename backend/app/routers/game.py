@@ -246,9 +246,13 @@ def get_game_payload(user: str, request: Request, offline_pack: bool = False, fo
         "desbloqueos": main._desbloqueos_glue.estado_para_jugador(profile_id, runtime_stages),
     }
     # 30/11: los equipos (nombre, color, el suyo): van en el paquete para verlos sin red.
-    equipos_del_movil = _equipos.para_el_movil(main, main.load_config(), _as_str(profile_id))
+    cfg_de_equipos = main.load_config()
+    equipos_del_movil = _equipos.para_el_movil(main, cfg_de_equipos, _as_str(profile_id))
     if equipos_del_movil:
         payload["equipos"] = equipos_del_movil
+    # 4/12: el organizador cerró la clasificación (individual y equipos): la pantalla final pasa a definitiva.
+    if _equipos.cierre(cfg_de_equipos)["cerrada"]:
+        payload["clasificacion_cerrada"] = True
     # 25/10 (auditoría): el GPS de depuración del móvil (`?debug=1`, debugGeolocationShim.ts) sólo se activa si esto
     # viene a true, y sólo viene con la sesión del panel en el mismo navegador. Antes cualquier jugador se plantaba
     # en el nodo desde casa y el servidor lo tomaba por GPS real.
@@ -891,6 +895,9 @@ def _procesar_latido(request: Request, data: dict):
         # 24/11: la revisión de lo que el panel ha tocado de este jugador (ver runtime/cambios_del_jugador.py).
         "rev": _cambios.rev(profile_id),
     }
+    # 4/12: sólo viaja cuando es cierto (unos bytes): la pantalla final deja de esperar y pasa a definitiva.
+    if _equipos.cierre(cfg)["cerrada"]:
+        respuesta["clasificacion_cerrada"] = True
     # 24/11 (clasificación ligera): el móvil que pide la tabla por campos sólo lee de su estado el nivel, si acabó y su
     # tiempo (useLatidoYCola.ts); el resto (nombre, muñeco, posición...) eran ~600 B en cada latido para nada.
     if _as_bool(data.get("equipo_campos")):

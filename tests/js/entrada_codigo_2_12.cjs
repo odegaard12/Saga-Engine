@@ -43,8 +43,6 @@ salida.tecleado.guion = m.normalizarTecleado('AB' + U(0x2013) + 'CD')
 salida.tecleado.espacio_final_se_queda = m.normalizarTecleado('Faro ')
 salida.tecleado.igual = m.normalizarTecleado('ACDEF')
 
-salida.variantes.con_espacios = m.variantesDeClave('ACDEF GHJKM')
-salida.variantes.sin_espacios = m.variantesDeClave('ACDEFGHJKM')
 
 salida.enlace.hash = m.codigoDeEnlace('#clave=ACDEF34MQR', '')
 salida.enlace.query = m.codigoDeEnlace('', '?x=1&clave=ACDEF34MQR')

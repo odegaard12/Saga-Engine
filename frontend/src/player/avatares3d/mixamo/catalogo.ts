@@ -547,7 +547,7 @@ export const GESTOS_RETIRADOS: Readonly<Record<string, string>> = {
 export function gestoVigente(clip: unknown): string | null {
   if (typeof clip !== 'string') return null
   const c = GESTOS_RETIRADOS[clip] ?? clip
-  return GESTOS.some((g) => g.clip === c) ? c : null
+  return GESTOS.some((g) => g.clip === c) || GESTOS_DE_FESTEJO.includes(c) ? c : null
 }
 
 /**
@@ -557,6 +557,8 @@ export function gestoVigente(clip: unknown): string | null {
 export const GESTOS_DE_FESTEJO: readonly string[] = [
   'ge__clapping',
   'ge__happy_hand_gesture',
+  // 04/12: brazos arriba con dos tirones y los puños cerrados (hecho en Blender; no está en el menú de gestos)
+  'ge__festejo',
 ]
 
 /** 24/10 (personajes «Con peso»): el gesto al ENTRAR en el radio del nodo y el de quien tocas en el mapa. */
