@@ -52,6 +52,17 @@ def test_sin_cambios_la_clasificacion_es_identica_y_da_304():
     assert equipos.clasificar(EQ, jug, 2, 1000) == equipos.clasificar(EQ, jug, 2, 99_000)
 
 
+def test_el_tiempo_devuelto_resta_tambien_en_la_de_equipos():
+    """05/12: lo devuelto por fallos de la app (o un ajuste negativo del panel) baja `total_ms`; la de equipos lo
+    ignoraba (`max(0, …)`) y un equipo podía ir por detrás aunque sus jugadores fuesen por delante en la individual."""
+    jug = [_j("a1", "a", [30, 30], True, extra=-20), _j("b1", "b", [25, 25], True)]
+    r = equipos.clasificar(EQ, jug, 2, 0)
+    assert {f["id"]: f["tiempo_ms"] for f in r["equipos"]} == {"a": 40, "b": 50}
+    assert r["equipos"][0]["id"] == "a"
+    r = equipos.clasificar({**EQ, "modo": "peor"}, jug, 2, 0)
+    assert {f["id"]: f["tiempo_ms"] for f in r["equipos"]} == {"a": 40, "b": 50}
+
+
 def test_peor_por_nodo_va_al_ritmo_del_mas_lento():
     jug = [_j("a1", "a", [10, 50], True), _j("a2", "a", [40, 10], True),
            _j("b1", "b", [30, 30], True), _j("b2", "b", [20, 20], True)]
@@ -225,3 +236,13 @@ def test_sin_equipos_nada_cambia_para_el_movil(mision):
     ana = _jugador("Ana")
     assert "equipos" not in ana.get("/api/game/Ana").json()
     assert ana.get("/api/equipos/clasificacion").json() == {"activos": False}
+
+
+def test_la_pestana_de_equipos_pide_con_limite_de_tiempo():
+    """05/12: sin límite, con poca cobertura la petición se colgaba minutos («Calculando…» sin fin y el ciclo parado)."""
+    from pathlib import Path
+
+    fuente = (Path(__file__).resolve().parent.parent / "frontend" / "src" / "player" / "components"
+              / "ClasificacionDeEquipos.tsx").read_text(encoding="utf-8")
+    assert "fetchConLimite(\n          '/api/equipos/clasificacion'" in fuente
+    assert "await fetch(" not in fuente

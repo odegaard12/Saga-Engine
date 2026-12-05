@@ -185,7 +185,9 @@ def _vector(j: dict, total_nodos: int, est: dict, cerrada: bool) -> tuple[list[i
             mediana, lento = est.get(i, (0, 0))
             v.append(max(mediana + EXTRA_NO_ACABA_MS, lento + SOBRE_EL_MAS_LENTO_MS) if abandona else mediana)
     hecho = sum(v[:nivel])
-    extra = max(0, int(j.get("total_ms") or 0) - hecho) if j.get("total_ms") is not None else 0
+    # Con signo: el tiempo devuelto por fallos de la app y el ajuste negativo del panel RESTAN. Con `max(0, …)` la
+    # clasificación de equipos los ignoraba y no cuadraba con la individual (`total_ms` ya es >= 0).
+    extra = int(j.get("total_ms") or 0) - hecho if j.get("total_ms") is not None else 0
     return v, extra
 
 

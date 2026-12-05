@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { useI18n } from '../../i18n/useI18n'
 import { tiempoDeEquipo } from '../../shared/fechas'
 import { sinCoberturaAhora } from '../offline/redEstado'
+import { fetchConLimite } from '../offline/peticiones'
 
 /**
  * 30/11: la pestaña «Equipos» de la clasificación (boceto v3 02). La calcula el servidor a partir de la individual
@@ -128,11 +129,17 @@ export function useClasificacionDeEquipos(user: string, activa: boolean) {
         return
       }
       try {
-        const r = await fetch('/api/equipos/clasificacion', {
-          credentials: 'same-origin',
-          // Revalida siempre: sin cambios el servidor contesta un 304 sin cuerpo y el navegador da la copia que tenía.
-          cache: 'no-cache',
-        })
+        // 05/12: con límite. Sin él, con poca cobertura la petición podía colgarse minutos: «Calculando…» sin fin (o la
+        // última copia como si fuese fresca) y el ciclo de 30 s parado hasta que el navegador la diese por perdida.
+        const r = await fetchConLimite(
+          '/api/equipos/clasificacion',
+          {
+            credentials: 'same-origin',
+            // Revalida siempre: sin cambios el servidor contesta un 304 sin cuerpo y el navegador da la copia que tenía.
+            cache: 'no-cache',
+          },
+          15_000
+        )
         if (!r.ok) throw new Error(String(r.status))
         const nuevo = { ...((await r.json()) as ClasificacionDeEquipos), generado_ms: Date.now() }
         if (!vivo) return
