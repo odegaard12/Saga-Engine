@@ -722,7 +722,7 @@ export default function AdminMissionControlShell({
   // guardar»; 'error' ya NO se disfraza de «✓ Guardado».
   const saveLabel =
     saveState === 'saving'
-      ? '⏳ Guardando...'
+      ? '⏳ Guardando…'
       : saveState === 'dirty'
         ? '✏️ Sin guardar'
         : saveState === 'error'
@@ -1076,9 +1076,9 @@ export default function AdminMissionControlShell({
               id="admin-heatmap-toggle"
               className={showHeatmap ? 'saga-heatmap-toggle active' : 'saga-heatmap-toggle'}
               onClick={() => setShowHeatmap(!showHeatmap)}
-              title="Ver heatmap de rastros de jugadores en el mapa"
+              title="Ver en el mapa los rastros de los jugadores"
             >
-              {showHeatmap ? '🔥 Ocultar Rastros' : '🔥 Ver Rastros'}
+              {showHeatmap ? '🔥 Ocultar rastros' : '🔥 Ver rastros'}
             </button>
 
             <button
@@ -1118,7 +1118,7 @@ export default function AdminMissionControlShell({
         >
           <span className="saga-hud-titulo">🟢 RUTA SENDEROS</span>
           <span>
-            📏 Distancia: <strong className="saga-hud-km">{displayDistanceKm.toFixed(2)} km</strong>
+            📏 Distancia: <strong className="saga-hud-km">{displayDistanceKm.toFixed(2).replace('.', ',')} km</strong>
             <span
               className={distanceIsMeasured ? 'saga-hud-fuente medida' : 'saga-hud-fuente'}
               title={
@@ -1154,7 +1154,7 @@ export default function AdminMissionControlShell({
             |
           </span>
           <span>
-            📍 <strong>{localStageCount} Nodos</strong>
+            📍 <strong>{localStageCount} nodos</strong>
           </span>
           <button
             type="button"

@@ -174,7 +174,7 @@ export default function ActivityPanel() {
         <div>
           <h2>Registro de eventos</h2>
           <p>
-            Lo que ha ido pasando en el servidor: heartbeats, QR escaneados, acciones de admin...
+            Lo que ha ido pasando en el servidor: señales de los móviles, QR escaneados, acciones de admin…
             Marca un evento como leído cuando ya lo has revisado.
           </p>
         </div>

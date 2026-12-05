@@ -1301,19 +1301,6 @@ body:has(.campo) .saga-build-info--floating {
   border: 0;
 }
 
-.saga-admin-shell .saga-cmd-campo {
-  margin-left: auto;
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: 12px;
-  background: var(--r7-fondo-3);
-  color: inherit;
-  font-size: 15px;
-  font-weight: 800;
-  cursor: pointer;
-  border: 0;
-}
-
 .campo-volver {
   min-height: 40px;
   min-width: 0;
