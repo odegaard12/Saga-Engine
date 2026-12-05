@@ -85,6 +85,9 @@ def test_o_config_publico_leva_a_hora_do_servidor_e_a_data_de_inicio(monkeypatch
         "load_config",
         lambda: {**original_load_config(), "mission_launch_at": "2099-01-01T10:00"},
     )
+    # Con fecha de salida, /api/config crea el código de salida y GUARDA la configuración: guardaba también la fecha
+    # falsa de arriba y dejaba la misión «sin empezar» a los demás tests del proceso (con xdist fallaban en bloque).
+    monkeypatch.setattr(main, "save_config", lambda *a, **k: None)
     client = make_client()
 
     respuesta = client.get("/api/config")
@@ -119,7 +122,9 @@ def test_o_panel_garda_a_data_de_inicio(monkeypatch):
         publico = client.get("/api/config").json()
         assert publico["mission_launch_at"] == "2099-06-15T09:00"
     finally:
-        main.save_config(original)
+        # save_config mezcla con lo guardado: sin la clave explícita, la fecha de 2099 se quedaba y dejaba la
+        # misión «sin empezar» para los demás tests del mismo proceso (con xdist fallaban en bloque).
+        main.save_config({**original, "mission_launch_at": original.get("mission_launch_at") or ""})
 
 
 # ---------------------------------------------------------------------------
