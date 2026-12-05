@@ -105,7 +105,9 @@ def apply_security_headers(response: Response, request: Request):
     response.headers["X-Robots-Tag"] = "noindex, nofollow"
     if _es_https(request):
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-    if "application/json" in (response.headers.get("content-type") or "").lower():
+    # 05/12 (medido en partida): la escucha de cambios contesta 204 cada ~30 s y, sin tipo, se llevaba la CSP de página
+    # entera (~1,4 KB de cabeceras para una respuesta vacía, la fuente que más bajaba). Un 204 no tiene nada que pintar.
+    if getattr(response, "status_code", 200) == 204 or "application/json" in (response.headers.get("content-type") or "").lower():
         # 24/10 (ahorro de datos): un JSON no es una página. La CSP de la app, Permissions-Policy, COOP y
         # X-Frame-Options sólo valen para documentos, y eran ~1,1 KB de cabeceras en CADA respuesta de la API -más que
         # el latido entero comprimido-. Por el proxy de Cloudflare viajan tal cual en cada petición. Con nosniff y

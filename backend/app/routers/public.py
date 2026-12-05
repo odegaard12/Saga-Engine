@@ -1257,7 +1257,7 @@ async def _lote_de_teselas(
 
 
 @router.api_route("/sw.js", methods=["GET", "HEAD"])
-def player_service_worker():
+def player_service_worker(request: Request):
     """El service worker, tal cual está en el disco.
 
     Aquí se le reescribía el nombre de la caché para meterle la versión, de
@@ -1270,28 +1270,29 @@ def player_service_worker():
     El nombre es fijo ahora, y los ficheros de la aplicación llevan su hash en
     la URL, así que dos versiones conviven en la misma caché sin pisarse. No
     hay nada que reescribir.
+
+    05/12 (medido): cada apertura de la app lo pedía ENTERO tres veces (registro, `update()` y el aviso de versión),
+    ~57 KB con una barra. Ahora va con su huella y `no-cache`: el navegador pregunta siempre (sigue sin poder quedarse
+    con uno viejo) y, si es el mismo, el servidor contesta un 304 sin cuerpo. `private`: ninguna caché compartida.
     """
     import main
-
-    cabeceras = {
-        # Sin caché: es el fichero que decide si el jugador recibe una versión
-        # nueva. Si se cachea, un cambio puede tardar días en llegar.
-        "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
-        "Service-Worker-Allowed": "/",
-    }
+    from backend.app.runtime.etag_de_api import coincide, huella
 
     for fichero in (main.REACT_DIST_DIR / "sw.js", Path("frontend/public/sw.js")):
         if fichero.exists():
-            return FileResponse(
-                fichero, media_type="application/javascript", headers=cabeceras
-            )
+            cuerpo = fichero.read_bytes()
+            etag = huella(cuerpo)
+            cabeceras = {"Cache-Control": "private, no-cache", "Service-Worker-Allowed": "/", "ETag": etag}
+            if coincide(request.headers.get("if-none-match", ""), etag):
+                return Response(status_code=304, headers=cabeceras)
+            return Response(cuerpo, media_type="application/javascript", headers=cabeceras)
 
     return JSONResponse({"status": "missing_service_worker"}, status_code=404)
 
 
 @router.get("/service-worker.js")
-def player_service_worker_alias():
-    return player_service_worker()
+def player_service_worker_alias(request: Request):
+    return player_service_worker(request)
 
 
 def version_red_de_caminos():
