@@ -121,10 +121,11 @@ export function useClasificacionDeEquipos(user: string, activa: boolean) {
       try {
         const r = await fetch('/api/equipos/clasificacion', {
           credentials: 'same-origin',
-          cache: 'no-store',
+          // Revalida siempre: sin cambios el servidor contesta un 304 sin cuerpo y el navegador da la copia que tenía.
+          cache: 'no-cache',
         })
         if (!r.ok) throw new Error(String(r.status))
-        const nuevo = (await r.json()) as ClasificacionDeEquipos
+        const nuevo = { ...((await r.json()) as ClasificacionDeEquipos), generado_ms: Date.now() }
         if (!vivo) return
         setDatos(nuevo)
         setDeCopia(false)

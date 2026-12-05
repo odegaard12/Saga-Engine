@@ -233,8 +233,8 @@ def clasificar(eq: dict, jugadores: list[dict], total_nodos: int, ahora_ms: int)
     for puesto, f in enumerate(filas, 1):
         f["puesto"] = puesto
         f["diferencia_ms"] = (f["tiempo_ms"] - mejor) if f["tiempo_ms"] is not None and mejor is not None else None
-    return {"activos": True, "modo": modo, "definitiva": definitiva, "cerrada": cerrada,
-            "generado_ms": int(ahora_ms), "equipos": filas}
+    # Sin la hora: con ella el cuerpo cambiaba en cada petición y el ETag nunca daba 304 (el móvil pone la suya al recibir).
+    return {"activos": True, "modo": modo, "definitiva": definitiva, "cerrada": cerrada, "equipos": filas}
 
 
 # ---------------------------------------------------------------------------

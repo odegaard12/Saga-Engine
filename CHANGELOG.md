@@ -19,6 +19,15 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.26
+
+**Clasificación de equipos sin descargas repetidas y dependencias de desarrollo al día**
+
+- **Clasificación de equipos:** el sondeo de 30 s revalida con ETag; sin cambios llega un 304 sin cuerpo. La hora de los datos la pone el móvil al recibirlos.
+- **Dependencias de desarrollo:** cross-spawn 7.1.2 y minimatch 11.0.10 (avisos de Dependabot).
+
+---
+
 ## 6.12.25
 
 **Clasificación siempre al día, pantalla final nueva, personajes mates y 2,1 MB menos**
