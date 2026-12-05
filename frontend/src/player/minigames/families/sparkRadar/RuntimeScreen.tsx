@@ -395,7 +395,7 @@ export function SparkRadarRuntimeScreen({
         <div style={hudBlock}>
           <span style={hudLabel}>{tx.hudTiempo}</span>
           <strong style={{ ...hudValue, color: seconds <= 5 ? 'var(--mg-bad)' : 'var(--mg-text)' }}>
-            {seconds.toFixed(1)}s
+            {seconds.toFixed(1).replace('.', ',')} s
           </strong>
         </div>
         <div style={hudBlock}>

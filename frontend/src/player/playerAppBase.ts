@@ -68,7 +68,7 @@ export const NOTICES = {
     noSePudoDescargarMision: 'No se pudo descargar la misión sin conexión.',
     paquetesIncompletos: (n: number) =>
       `Faltan ${n} archivos de la aplicación por guardar. Con cobertura, pulsa Descargar otra vez.`,
-    preparandoZip: 'Preparando archivo ZIP...',
+    preparandoZip: 'Preparando archivo ZIP…',
     descargaZipCompletada: 'Descarga de ZIP completada',
     zipFaltanFotos: (fallidas: number, total: number) =>
       `ZIP descargado, pero faltan ${fallidas} de ${total} fotos. Vuelve a intentarlo con mejor cobertura.`,
@@ -130,7 +130,7 @@ export const NOTICES = {
     noSePudoDescargarMision: 'Non se puido descargar a misión sen conexión.',
     paquetesIncompletos: (n: number) =>
       `Faltan ${n} ficheiros da aplicación por gardar. Con cobertura, preme Descargar outra vez.`,
-    preparandoZip: 'Preparando arquivo ZIP...',
+    preparandoZip: 'Preparando arquivo ZIP…',
     descargaZipCompletada: 'Descarga do ZIP completada',
     zipFaltanFotos: (fallidas: number, total: number) =>
       `ZIP descargado, pero faltan ${fallidas} de ${total} fotos. Téntao de novo con mellor cobertura.`,

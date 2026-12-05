@@ -66,7 +66,7 @@ function haversineMeters(a: LatLon, b: LatLon): number {
 
 function formatMeters(value: number | null): string {
   if (value === null || !Number.isFinite(value)) return '—'
-  if (value >= 1000) return `${(value / 1000).toFixed(1)} km`
+  if (value >= 1000) return `${(value / 1000).toFixed(1).replace('.', ',')} km`
   return `${Math.round(value)} m`
 }
 
