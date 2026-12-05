@@ -526,7 +526,8 @@ export default function LoginApp() {
               {subtitle ? (
                 <p style={heroSubtitle}>{subtitle}</p>
               ) : (
-                <div style={sagaWordmarkSub}>{copy.brandKicker}</div>
+                // 05/12: mismo sitio que el subtítulo y sobre el mismo cielo claro: con su fondo, que sin él no se leía.
+                <div style={heroSubtitle}>{copy.brandKicker}</div>
               )}
             </div>
             <a href="/admin-react" style={adminButton} data-saga-panel-admin>
@@ -1289,6 +1290,16 @@ const loginAnimations = `
   @keyframes sagaFilaEntrando {
     0%, 100% { opacity: .58; }
     50% { opacity: .9; }
+  }
+  /* 05/12: con «reducir movimiento», las filas aparecen sin caer y la elegida no late (queda a media luz fija). */
+  @media (prefers-reduced-motion: reduce) {
+    @keyframes sagaFilaCae {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes sagaFilaEntrando {
+      0%, 100% { opacity: .75; }
+    }
   }
 `
 

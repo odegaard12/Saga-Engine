@@ -225,7 +225,7 @@ export function InventoryPanel({ user }: InventoryPanelProps) {
           >
             {T.vaciaAyuda}
           </div>
-          <button type="button" className="saga-toque" style={{ ...guideToggleBtn, marginTop: 8 }} onClick={() => setShowGuide(true)}>
+          <button type="button" className="saga-toque" style={{ ...guideToggleBtn, marginTop: 8, padding: '0 18px' }} onClick={() => setShowGuide(true)}>
             {T.verComo}
           </button>
         </div>
@@ -398,7 +398,8 @@ const cell: CSSProperties = {
   alignItems: 'center',
   gap: 5,
   cursor: 'pointer',
-  transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+  // 05/12: sólo lo que cambia al elegir (con `all` también se animaban el tamaño y el relleno al montar la rejilla).
+  transition: 'background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
   WebkitTapHighlightColor: 'transparent',
   userSelect: 'none',
   minHeight: 72,

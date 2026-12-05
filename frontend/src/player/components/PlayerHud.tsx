@@ -1588,6 +1588,11 @@ const toolsActionGrid: CSSProperties = {
 
 const toolsButton: CSSProperties = {
   minHeight: 44, // 22/11: 42 -> 44 (zona de toque)
+  // 05/12: icono y texto en la misma línea (el SVG quedaba en la línea base, más alto que el texto y pegado a él).
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 8,
   padding: '0 12px',
   borderRadius: 'var(--theme-radius-card)',
   border: '1px solid rgba(255,255,255,.12)',
@@ -1761,6 +1766,10 @@ const toolsCardGroupLabel: CSSProperties = {
 // para lo que de verdad es una señal.
 const toolsGreenButton: CSSProperties = {
   minHeight: 44,
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 8,
   padding: '0 12px',
   borderRadius: 12,
   border: `1px solid var(--theme-card-inset)`,

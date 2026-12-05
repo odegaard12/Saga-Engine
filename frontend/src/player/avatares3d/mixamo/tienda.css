@@ -1736,6 +1736,12 @@ html.saga-ahorro .saga-tienda-cambia { animation: none; }
   opacity: 0;
   pointer-events: none;
 }
+/* 05/12: el aviso «No se pudo bajar el personaje» y su «Reintentar» quedaban debajo de las burbujas de la izquierda (a
+   375 px el «👋» tapaba el principio de la frase). Mismo hueco a los dos lados: el texto sigue centrado. */
+.saga-tienda-vitrina .saga-tienda-velo {
+  padding-left: calc(var(--tienda-escena-izq) + 4px);
+  padding-right: calc(var(--tienda-escena-izq) + 4px);
+}
 .saga-tienda-vitrina .saga-tienda-velo[role='status'] > span {
   padding: 4px 12px;
   border-radius: var(--theme-radius-pill, 999px);

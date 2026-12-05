@@ -133,6 +133,8 @@ export function AvisoPersonajes({ comp }: { comp: () => ComplementoDeAvatares | 
         {haceFaltaBoton(fase) ? (
           <button
             type="button"
+            // 05/12: 36 px a la vista, 44 al dedo (capa invisible de `.saga-toque`): el chip no crece sobre el mapa.
+            className="saga-toque"
             onClick={() => void descargar()}
             style={{
               flex: 'none',
