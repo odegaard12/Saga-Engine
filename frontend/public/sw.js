@@ -1158,8 +1158,16 @@ self.addEventListener('fetch', (event) => {
    */
   // La red de caminos va con las teselas: misma caché, mismo "primero lo
   // guardado", para que la guía redirija por carreteras sin cobertura.
+  // 05/12 (poca cobertura): SÓLO lo guardado. Pesa 7-21 MB y la baja la pantalla de carga (con `X-Saga-Carga`, que ya
+  // salió arriba directa a la red); si allí no se guardó, el mapa la pedía en plena partida y la bajaba de fondo (o 30 s
+  // de ella, cortada y vuelta a empezar en cada reintento) compitiendo con la cola de avances. Sin ella, la guía va recta.
   if (url.pathname === '/api/road-graph') {
-    event.respondWith(customCacheFirst(ROAD_GRAPH_CACHE, request, { esValida: esJsonValido, tope: 30000 }))
+    event.respondWith(
+      caches
+        .open(ROAD_GRAPH_CACHE)
+        .then((cache) => cache.match(request, SIN_QUERY_OPCIONES))
+        .then((guardada) => guardada || new Response('', { status: 503, headers: { 'X-Saga-Solo-Cache': '1' } }))
+    )
     return
   }
 

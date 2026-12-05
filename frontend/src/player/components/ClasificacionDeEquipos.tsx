@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { useI18n } from '../../i18n/useI18n'
 import { tiempoDeEquipo } from '../../shared/fechas'
+import { sinCoberturaAhora } from '../offline/redEstado'
 
 /**
  * 30/11: la pestaña «Equipos» de la clasificación (boceto v3 02). La calcula el servidor a partir de la individual
@@ -118,6 +119,14 @@ export function useClasificacionDeEquipos(user: string, activa: boolean) {
     let vivo = true
     let t = 0
     const pedir = async () => {
+      // 05/12: con la pantalla apagada o sin cobertura no se pide (cada intento despierta la radio): vale la copia.
+      if (document.visibilityState === 'hidden' || navigator.onLine === false || sinCoberturaAhora()) {
+        if (vivo) {
+          setDeCopia(true)
+          t = window.setTimeout(pedir, 30_000)
+        }
+        return
+      }
       try {
         const r = await fetch('/api/equipos/clasificacion', {
           credentials: 'same-origin',

@@ -270,6 +270,20 @@ async function edificios() {
   return r
 }
 
+// 05/12: la red de caminos (7-21 MB) sólo de lo guardado: en partida nunca sale a bajarla.
+async function caminos() {
+  const sw = arrancar()
+  const r = {}
+  sw.estado.red = async () => ok('{"nodos":[],"tramos":[]}', 'application/json')
+  r.sinCopia = await sw.pedir('/api/road-graph')
+  r.sinCopiaRed = sw.cuenta.red.length
+  await sw.guardar(CAMINOS, '/api/road-graph', '{"nodos":[1],"tramos":[]}', 'application/json')
+  r.conCopia = await sw.pedir('/api/road-graph')
+  r.conCopiaRed = sw.cuenta.red.length
+  r.deCarga = (await sw.pedir('/api/road-graph', { headers: new Headers({ 'X-Saga-Carga': '1' }) })).interceptada
+  return r
+}
+
 async function teselas() {
   const sw = arrancar()
   const r = {}
@@ -444,6 +458,7 @@ if (require.main === module) (async () => {
     sinInterceptar: await sinInterceptar(),
     edificios: await edificios(),
     teselas: await teselas(),
+    caminos: await caminos(),
     avatares: await avatares(),
     indice: await indice(),
     indiceViejo: await indiceViejo(),
