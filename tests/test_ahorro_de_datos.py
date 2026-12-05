@@ -143,7 +143,31 @@ def test_os_json_levan_cabeceiras_curtas_e_os_documentos_as_completas(monkeypatc
     assert "permissions-policy" not in api
     assert sum(len(k) + len(v) for k, v in api.items()) < 400
 
+    # 05/12: el 204 de la escucha de cambios (cada ~30 s en partida) tampoco es una página.
+    from starlette.requests import Request
+    from starlette.responses import Response
+
+    from backend.app.runtime.seguridad_jugador_glue import apply_security_headers
+
+    vacia = Request({"type": "http", "method": "GET", "path": "/api/jugador/cambios", "headers": [], "scheme": "http"})
+    sin_contenido = apply_security_headers(Response(status_code=204), vacia).headers
+    assert sin_contenido["content-security-policy"] == "default-src 'none'; frame-ancestors 'none'"
+    assert "permissions-policy" not in sin_contenido
+
     documento = cliente.get("/robots.txt").headers
     assert "script-src" in documento["content-security-policy"]
     assert "microphone=(self)" in documento["permissions-policy"]
     assert documento["x-frame-options"] == "DENY"
+
+
+def test_el_service_worker_se_revalida_con_304(monkeypatch, tmp_path):
+    """05/12: cada apertura lo pedía entero tres veces (~57 KB); igual que estaba, ahora un 304 sin cuerpo."""
+    cliente = _cliente(monkeypatch, tmp_path)
+    primero = cliente.get("/sw.js")
+    assert primero.status_code == 200 and "addEventListener('fetch'" in primero.text
+    assert primero.headers["cache-control"] == "private, no-cache"
+    etag = primero.headers["etag"]
+    igual = cliente.get("/sw.js", headers={"If-None-Match": etag})
+    assert igual.status_code == 304 and igual.content == b""
+    assert cliente.get("/sw.js", headers={"If-None-Match": '"otra"'}).status_code == 200
+    assert cliente.get("/service-worker.js", headers={"If-None-Match": etag}).status_code == 304
