@@ -483,7 +483,7 @@ export default function MatchLogPanel({ missionLaunchAt = '' }: { missionLaunchA
           }}
         >
           <strong>⚠️ El Registro de partida está apagado.</strong> La misión no tiene fecha de
-          inicio y, sin ella, no se anota nada: ni este registro ni los rastros GPS («Ver Rastros»
+          inicio y, sin ella, no se anota nada: ni este registro ni los rastros GPS («Ver rastros»
           en el mapa). Pon la fecha en Ajustes → «Fecha y Hora de Inicio» (vale una hora que ya haya
           pasado) para que empiece a anotar. Lo que se juegue mientras tanto no se podrá revisar
           después.

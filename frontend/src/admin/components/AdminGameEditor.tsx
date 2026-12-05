@@ -1025,7 +1025,7 @@ export default function AdminGameEditor({
                     valor={String(stage.intro_body || '')}
                     max={800}
                     filas={4}
-                    placeholder="Texto introductorio antes de jugar..."
+                    placeholder="Texto introductorio antes de jugar…"
                     onCambio={(valor) => onPatch({ intro_body: valor })}
                   />
                 </>

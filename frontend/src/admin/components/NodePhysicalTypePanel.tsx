@@ -458,7 +458,7 @@ export default function NodePhysicalTypePanel({
             onClick={() => setMode('none')}
           >
             <i>🎮</i>
-            <strong>Minijuego o Desafío</strong>
+            <strong>Minijuego o desafío</strong>
             <small>Prueba interactiva en mapa: Laberinto, Secuencia, Matriz, Agitar o Sonido.</small>
           </button>
 
@@ -478,7 +478,7 @@ export default function NodePhysicalTypePanel({
             onClick={() => setMode('qr')}
           >
             <i>▦</i>
-            <strong>Tarjeta QR Física</strong>
+            <strong>Tarjeta QR física</strong>
             <small>Llave, pista u objeto impreso que requiere escanear un código QR físico.</small>
           </button>
         </div>

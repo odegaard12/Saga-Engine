@@ -259,10 +259,11 @@ function getFamilyLabel(stage: AdminReactOverviewStage) {
   if (gameId === 'sequence_code') return 'Eco rítmico'
   if (gameId === 'place_mosaic') return 'Mosaico del lugar'
   if (gameId === 'tilt_maze') return 'Laberinto'
-  if (stage.type === 'bearing_hunt') return 'Bearing'
-  if (stage.type === 'circuit_matrix') return 'Circuit'
-  if (stage.type === 'motion_challenge') return 'Motion'
-  if (stage.type === 'audio_challenge') return 'Audio'
+  // 05/12: en castellano, con los nombres de familia del panel (salían en inglés en la etiqueta del mapa).
+  if (stage.type === 'bearing_hunt') return 'Rumbo'
+  if (stage.type === 'circuit_matrix') return 'Circuito'
+  if (stage.type === 'motion_challenge') return 'Movimiento'
+  if (stage.type === 'audio_challenge') return 'Sonido'
   return 'Llegada'
 }
 
@@ -1989,6 +1990,12 @@ const mapCss = `
 
 .admin-node-ring--selected {
   animation: adminNodePulse 1200ms ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-node-ring--selected {
+    animation: none;
+  }
 }
 
 .admin-node-marker-icon {

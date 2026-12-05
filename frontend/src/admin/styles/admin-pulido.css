@@ -217,3 +217,18 @@
   font-size: var(--fs-s);
   font-weight: 500;
 }
+
+/* 05/12: «Panel de campo» de la cabecera del editor. Vivía en admin-campo.css, que sólo se carga al abrir el panel de
+   campo: en PC, al entrar directo al editor, el botón salía con el estilo del navegador (blanco y cuadrado). */
+.saga-admin-shell .saga-cmd-campo {
+  margin-left: auto;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--r7-fondo-3);
+  color: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  border: 0;
+}
