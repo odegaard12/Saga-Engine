@@ -1069,7 +1069,7 @@ export function QuickProofPanel({
                   letterSpacing: '.04em',
                 }}
               >
-                ⏱ {(scanElapsedMs / 1000).toFixed(1)}s
+                ⏱ {(scanElapsedMs / 1000).toFixed(1).replace('.', ',')} s
               </div>
             ) : null}
           </div>

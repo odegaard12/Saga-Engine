@@ -172,7 +172,7 @@ export async function run() {
     let nodoCompletadoOffline = false
     if (await botonCodigoRespaldo.isVisible().catch(() => false)) {
       await botonCodigoRespaldo.click()
-      const input = page.locator('input[placeholder="Escribe el código..."]').first()
+      const input = page.locator('input[placeholder="Escribe el código…"]').first()
       await input.fill(codigoA)
       await input.press('Enter')
       await esperar(1200)

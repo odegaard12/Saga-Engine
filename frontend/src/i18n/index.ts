@@ -128,7 +128,7 @@ export const messages = {
         hideForm: 'Ocultar formulario',
         manualCode: 'Escribir el código de respaldo',
         codePlaceholder: 'INTRODUCE EL CÓDIGO',
-        verifying: 'Verificando...',
+        verifying: 'Verificando…',
         completeNode: 'Completar nodo',
         deviceSettings: 'Ajustes del dispositivo',
         language: 'Idioma / Lingua',
@@ -157,7 +157,7 @@ export const messages = {
         cuentaSenales: {
           attempt: 'Intento {current}/{total}',
           wrong: 'Respuesta incorrecta. Inténtalo de nuevo.',
-          penalty: '{attempts} fallos. +{seconds}s de penalización, pero puedes seguir intentándolo.',
+          penalty: '{attempts} fallos. +{seconds} s de penalización, pero puedes seguir intentándolo.',
           approach: 'Acércate al punto para ver la pregunta.',
         },
         wordTrap: {
@@ -168,7 +168,7 @@ export const messages = {
           wrongExtra: 'Trampa: +10 s y una ronda extra al final.',
           timeoutExtra: 'Se acabó el tiempo: +10 s y una ronda extra al final.',
           extraRound: 'Ronda extra {current}/{total}',
-          penalty: '+{seconds}s de penalización, pero puedes seguir.',
+          penalty: '+{seconds} s de penalización, pero puedes seguir.',
         },
       },
     },
@@ -296,7 +296,7 @@ export const messages = {
         hideForm: 'Ocultar formulario',
         manualCode: 'Escribir o código de respaldo',
         codePlaceholder: 'INTRODUCE O CÓDIGO',
-        verifying: 'Verificando...',
+        verifying: 'Verificando…',
         completeNode: 'Completar nodo',
         deviceSettings: 'Axustes do dispositivo',
         language: 'Idioma / Lingua',
@@ -325,7 +325,7 @@ export const messages = {
         cuentaSenales: {
           attempt: 'Intento {current}/{total}',
           wrong: 'Resposta incorrecta. Téntao de novo.',
-          penalty: '{attempts} fallos. +{seconds}s de penalización, pero podes seguir tentándoo.',
+          penalty: '{attempts} fallos. +{seconds} s de penalización, pero podes seguir tentándoo.',
           approach: 'Achégate ao punto para ver a pregunta.',
         },
         wordTrap: {
@@ -336,7 +336,7 @@ export const messages = {
           wrongExtra: 'Trampa: +10 s e unha rolda extra ao final.',
           timeoutExtra: 'Acabouse o tempo: +10 s e unha rolda extra ao final.',
           extraRound: 'Rolda extra {current}/{total}',
-          penalty: '+{seconds}s de penalización, pero podes seguir.',
+          penalty: '+{seconds} s de penalización, pero podes seguir.',
         },
       },
     },

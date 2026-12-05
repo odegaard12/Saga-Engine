@@ -37,7 +37,7 @@ const es = {
     verHistoriaDelNodo: 'Ver historia del nodo',
     verHistoria: 'Ver historia',
     historia: 'Historia',
-    guardando: 'Guardando...',
+    guardando: 'Guardando…',
     recogerObjeto: '🎒 RECOGER OBJETO',
     objetoDeMision: 'Objeto de misión',
     coleccionable:
@@ -46,7 +46,7 @@ const es = {
       'Este reto no está listo. Usa el código de respaldo o avisa a la organización.',
     respaldoAbrir: '¿Atascado? Escribe el código de respaldo · +2 min',
     respaldoOcultar: 'Ocultar código de respaldo',
-    respaldoPlaceholder: 'Escribe el código...',
+    respaldoPlaceholder: 'Escribe el código…',
     respaldoValidar: 'Validar (+2 min)',
     envioFallido: 'No se pudo guardar tu avance. Si el móvil no tiene espacio, libera algo y pulsa Reintentar.',
     juegoRoto: 'Este reto no se pudo mostrar. Reinténtalo o usa el código de respaldo de abajo.',
@@ -310,10 +310,10 @@ const es = {
     titulo: 'Relevo de Equipo',
     juntos: (nombres: string, cuantos: number) =>
       `${nombres} está${cuantos === 1 ? '' : 'n'} aquí contigo.`,
-    esperando: 'Esperando a que llegue alguien más del equipo a este punto...',
+    esperando: 'Esperando a que llegue alguien más del equipo a este punto…',
     companerosAqui: 'Jugadores aquí (contigo):',
-    registrando: 'Registrando...',
-    mantenPresionado: 'Mantén presionado...',
+    registrando: 'Registrando…',
+    mantenPresionado: 'Mantén presionado…',
     validar: 'Validar Relevo',
     esperandoEquipo: 'Esperando equipo',
     sinRed:
@@ -402,7 +402,7 @@ const gl: Textos = {
     verHistoriaDelNodo: 'Ver a historia do nodo',
     verHistoria: 'Ver historia',
     historia: 'Historia',
-    guardando: 'Gardando...',
+    guardando: 'Gardando…',
     recogerObjeto: '🎒 RECOLLER OBXECTO',
     objetoDeMision: 'Obxecto de misión',
     coleccionable:
@@ -411,7 +411,7 @@ const gl: Textos = {
       'Este reto non está listo. Usa o código de respaldo ou avisa á organización.',
     respaldoAbrir: 'Atascado? Escribe o código de respaldo · +2 min',
     respaldoOcultar: 'Agochar o código de respaldo',
-    respaldoPlaceholder: 'Escribe o código...',
+    respaldoPlaceholder: 'Escribe o código…',
     respaldoValidar: 'Validar (+2 min)',
     envioFallido: 'Non se puido gardar o teu avance. Se o móbil non ten espazo, libera algo e preme Reintentar.',
     juegoRoto: 'Este reto non se puido amosar. Téntao de novo ou usa o código de respaldo de abaixo.',
@@ -671,10 +671,10 @@ const gl: Textos = {
     titulo: 'Relevo de equipo',
     juntos: (nombres: string, cuantos: number) =>
       `${nombres} está${cuantos === 1 ? '' : 'n'} aquí contigo.`,
-    esperando: 'Agardando a que chegue alguén máis do equipo a este punto...',
+    esperando: 'Agardando a que chegue alguén máis do equipo a este punto…',
     companerosAqui: 'Xogadores aquí (contigo):',
-    registrando: 'Rexistrando...',
-    mantenPresionado: 'Mantén premido...',
+    registrando: 'Rexistrando…',
+    mantenPresionado: 'Mantén premido…',
     validar: 'Validar relevo',
     esperandoEquipo: 'Agardando polo equipo',
     sinRed:

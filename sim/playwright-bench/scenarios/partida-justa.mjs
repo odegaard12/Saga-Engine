@@ -124,7 +124,7 @@ async function jugar({ browser, jugador, cookie, red, nodos }) {
     if (!abierto) throw new Error(`${yo}: no pudo abrir el nodo ${i + 1}`)
     const abiertoEn = Date.now()
     // Lo mismo para todos: T segundos dentro del nodo y el código de la pegatina escrito a mano.
-    const casilla = page.locator('input[placeholder="Escribe el código..."]').first()
+    const casilla = page.locator('input[placeholder="Escribe el código…"]').first()
     for (let k = 0; k < 30 && !(await casilla.isVisible().catch(() => false)); k += 1) {
       await pulsar(page, /^Continuar$|Entendido|¿Atascado|código de respaldo/i)
       await esperar(500)
