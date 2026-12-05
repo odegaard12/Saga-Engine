@@ -132,6 +132,16 @@ export async function fetchBuildInfo(): Promise<BuildInfoPayload> {
  */
 let intentosCortadosSeguidos = 0
 
+/**
+ * 05/12: sin PIN, la cookie de sesión del jugador la deja la primera respuesta buena de `/api/game`. Al entrar en un
+ * móvil nuevo (o con la cookie caducada) `/api/personaje` salía ANTES y daba 403: quien ya había elegido personaje en
+ * otro móvil volvía a ver «Elige tu personaje». Esto se resuelve con la primera partida bajada de la red.
+ */
+let avisarSesionLista: () => void = () => undefined
+const sesionLista = new Promise<void>((resolver) => {
+  avisarSesionLista = resolver
+})
+
 export async function fetchPlayerGame(
   user: string,
   options: { offlinePack?: boolean; fotosPorUrl?: boolean; sinRedirigir?: boolean } = {}
@@ -200,6 +210,7 @@ export async function fetchPlayerGame(
     // 14/11: un 200 con otra forma de JSON es un error de red (sin `status`): no se guarda ni se pinta.
     if (!esPartidaValida(partida)) throw new Error('Failed to load player payload: unexpected shape')
     intentosCortadosSeguidos = 0
+    avisarSesionLista()
     return partida
   } catch (error) {
     notarFalloDePeticion(error)
@@ -494,18 +505,38 @@ export function elegirPersonaje(
   )
 }
 
+/** Espera la sesión (ver `sesionLista`) como mucho `ms`; true si llegó. */
+async function esperarSesion(ms: number): Promise<boolean> {
+  let espera = 0
+  const llego = await Promise.race([
+    sesionLista.then(() => true),
+    new Promise<boolean>((resolver) => {
+      espera = window.setTimeout(() => resolver(false), ms)
+    }),
+  ])
+  window.clearTimeout(espera)
+  return llego
+}
+
 /** Lo mío y lo que ya tienen los demás, para el selector. Corto: se espera antes de la carga. */
 export async function fetchEstadoPersonaje(user: string, timeoutMs = 2500): Promise<unknown> {
-  const timeout = withTimeoutSignal(timeoutMs)
-  try {
-    const res = await fetch(`/api/personaje/${encodeURIComponent(user)}`, {
-      signal: timeout.signal,
-      headers: { Accept: 'application/json' },
-    })
-    if (!res.ok) throw new Error(`Failed to load character state: HTTP ${res.status}`)
-    return await res.json()
-  } finally {
-    timeout.cleanup()
+  for (let intento = 0; ; intento += 1) {
+    const timeout = withTimeoutSignal(timeoutMs)
+    let sinSesion = false
+    try {
+      const res = await fetch(`/api/personaje/${encodeURIComponent(user)}`, {
+        signal: timeout.signal,
+        headers: { Accept: 'application/json' },
+      })
+      sinSesion = res.status === 403
+      if (!res.ok) throw new Error(`Failed to load character state: HTTP ${res.status}`)
+      return await res.json()
+    } catch (error) {
+      // Sin sesión aún (ver `sesionLista`): UNA vez más en cuanto llegue la partida, dentro del mismo plazo.
+      if (!sinSesion || intento > 0 || !(await esperarSesion(timeoutMs))) throw error
+    } finally {
+      timeout.cleanup()
+    }
   }
 }
 
