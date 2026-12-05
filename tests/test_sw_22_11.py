@@ -137,3 +137,11 @@ def test_con_copia_una_red_colgada_no_deja_la_pantalla_en_blanco(sw):
     assert n["lentaConCopia"] == "PORTADA_VIEJA", "la red tarda más que el tope: se enseña la copia"
     assert n["guardadaDespues"] == "<html>NUEVA", "y la página nueva se guarda por detrás para la próxima"
 
+
+
+def test_la_red_de_caminos_en_partida_solo_sale_de_lo_guardado(sw):
+    """05/12: 7-21 MB; si la pantalla de carga no la guardó, en partida no se baja de fondo (la guía va recta)."""
+    c = sw["caminos"]
+    assert c["sinCopia"]["estado"] == 503 and c["sinCopiaRed"] == 0
+    assert c["conCopia"]["estado"] == 200 and '"nodos":[1]' in c["conCopia"]["cuerpo"] and c["conCopiaRed"] == 0
+    assert c["deCarga"] is False, "la pantalla de carga la pide directa a la red"

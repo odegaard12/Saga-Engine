@@ -617,7 +617,8 @@ def test_el_service_worker_no_guarda_teselas_malas(r):
     assert t["segundaVezSinRed"] is True
 
     g = r["serviceWorker"]["grafo"]
-    assert g["noHayDevuelve"] == 404 and g["noHayGuardado"] == 0 and g["buenoGuardado"] is True
+    # 05/12: el service worker sólo da la red de caminos guardada; nunca sale a bajarla (la guarda la pantalla de carga).
+    assert g["noHayDevuelve"] == 503 and g["noHayGuardado"] == 0 and g["buenoGuardado"] is False
 
 
 def test_la_app_solo_guarda_lo_que_es_lo_que_dice_su_nombre(r):

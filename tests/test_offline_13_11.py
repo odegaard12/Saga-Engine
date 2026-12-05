@@ -95,7 +95,8 @@ def test_service_worker_cuota_llena_topes_y_sintaxis():
     assert re.search(r"async function putCustomCache[\s\S]*?try \{[\s\S]*?cache\.put\(request, response\.clone\(\)\)[\s\S]*?\} catch", sw)
     # El relieve y los edificios con versión tienen tope de 8 s.
     assert re.search(r"async function versionadoPrimero[\s\S]*?fetchWithTimeout\(request, 8000\)", sw)
-    assert "esJsonValido, tope: 30000" in sw and "esFotoValida, tope: 30000" in sw
+    # 05/12: la red de caminos ya no sale a la red desde el service worker (sólo lo guardado).
+    assert "esFotoValida, tope: 30000" in sw
     if NODE:
         assert subprocess.run([NODE, "--check", str(RAIZ / "frontend" / "public" / "sw.js")]).returncode == 0
 

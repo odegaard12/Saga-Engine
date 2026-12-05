@@ -1546,7 +1546,12 @@ async function servidorTieneRedDeCaminos(): Promise<boolean> {
   // pregunta en la comprobación de la entrada, así que tiene su límite.
   const limite = window.setTimeout(() => control.abort(), 4000)
   try {
-    const respuesta = await fetch(URL_RED_DE_CAMINOS, { cache: 'no-store', signal: control.signal })
+    // 05/12: directa a la red (`X-Saga-Carga`): el service worker sólo da la red de caminos guardada.
+    const respuesta = await fetch(URL_RED_DE_CAMINOS, {
+      cache: 'no-store',
+      signal: control.signal,
+      headers: CABECERA_DE_CARGA,
+    })
     return respuesta.ok
   } catch {
     return false
