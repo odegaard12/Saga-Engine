@@ -636,3 +636,52 @@ export class GobernadorDeCalidad {
     this.desde = ahora
   }
 }
+
+/**
+ * 05/12 (batería): la capa three.js pintaba SIEMPRE un objetivo multimuestreado del tamaño de la pantalla entera (824×1720 ×4
+ * muestras en un móvil a densidad 2), lo limpiaba, lo resolvía y lo volcaba entero sobre el mapa, aunque el único cuerpo a la
+ * vista ocupara un sello de correos. Medido (CPU ×4, GPU integrada): 16 ms de GPU por fotograma con UN cuerpo. Ahora se pinta
+ * sólo el rectángulo donde hay alguien: los mismos píxeles, con el mismo antialiasing, en una fracción del trabajo.
+ */
+export type Zona = { x0: number; y0: number; x1: number; y1: number }
+
+/** Lo que puede ocupar un cuerpo en pantalla (px CSS) desde sus pies, su coronilla y su ancho (`pantalla` de la capa). */
+export function zonaDelCuerpo(p: { x: number; pies: number; cabeza: number; ancho: number }): Zona {
+  const alto = Math.max(0, p.pies - p.cabeza)
+  // Brazos en alto, un gorro o un objeto por encima de la cabeza; brazos abiertos o el aro del suelo a los lados.
+  const lado = Math.max(alto * 0.8, p.ancho)
+  return { x0: p.x - lado, x1: p.x + lado, y0: p.cabeza - alto * 0.45 - 4, y1: p.pies + Math.max(alto * 0.35, p.ancho) + 4 }
+}
+
+/** El objetivo crece de 128 en 128 px: con gente andando no se rehace en cada fotograma. */
+export const PASO_DEL_OBJETIVO = 128
+/** Si lo que hay que pintar se acerca a la pantalla entera, la pantalla entera (como antes). */
+export const FRACCION_PARA_PANTALLA_ENTERA = 0.6
+
+/**
+ * El rectángulo del objetivo (px del objetivo, origen arriba a la izquierda) para una zona en px CSS, o `null` si toca la
+ * pantalla entera. `escala` = px del objetivo por px CSS; `anterior` = tamaño del objetivo de ahora, que se conserva mientras
+ * quepa y no sobre más de un paso (sin rehacerlo por un paso de un cuerpo).
+ */
+export function recorteDelObjetivo(
+  zona: Zona,
+  ancho: number,
+  alto: number,
+  escala: number,
+  anterior: { w: number; h: number } | null
+): { x: number; y: number; w: number; h: number } | null {
+  const x0 = Math.max(0, Math.floor(zona.x0 * escala))
+  const y0 = Math.max(0, Math.floor(zona.y0 * escala))
+  const x1 = Math.min(ancho, Math.ceil(zona.x1 * escala))
+  const y1 = Math.min(alto, Math.ceil(zona.y1 * escala))
+  if (!(x1 > x0 && y1 > y0)) return null
+  const medida = (n: number, ant: number | undefined, tope: number) =>
+    Math.min(tope, ant !== undefined && ant >= n && ant - n <= PASO_DEL_OBJETIVO ? ant : Math.ceil(n / PASO_DEL_OBJETIVO) * PASO_DEL_OBJETIVO)
+  const w = medida(x1 - x0, anterior?.w, ancho)
+  const h = medida(y1 - y0, anterior?.h, alto)
+  if (w * h >= ancho * alto * FRACCION_PARA_PANTALLA_ENTERA) return null
+  // Centrado en la zona y dentro de la pantalla.
+  const x = Math.min(ancho - w, Math.max(0, Math.round((x0 + x1 - w) / 2)))
+  const y = Math.min(alto - h, Math.max(0, Math.round((y0 + y1 - h) / 2)))
+  return { x, y, w, h }
+}

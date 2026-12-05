@@ -327,6 +327,26 @@ def test_el_tamano_en_pantalla_es_casi_constante(js):
     assert h["z13"] > h["z17"] > h["z19"], "en metros baja al acercarse; en pantalla crece despacio"
 
 
+
+def test_la_capa_pinta_solo_el_rectangulo_donde_hay_alguien(js):
+    """05/12 (batería): el objetivo multimuestreado ya no es la pantalla entera, sino el rectángulo de los cuerpos."""
+    z = js["zonaCuerpo"]
+    # Cuerpo de 100 px: margen arriba (brazos, gorro), abajo (aro) y a los lados (brazos abiertos).
+    assert z["x0"] <= 120 and z["x1"] >= 280 and z["y0"] <= 355 and z["y1"] >= 535
+    # Con el mapa poco inclinado el aro es más ancho que el cuerpo alto: manda el ancho medido.
+    a = js["zonaAroAncho"]
+    assert a["x0"] <= 140 and a["x1"] >= 260 and a["y1"] >= 560
+    r = js["recorteUno"]
+    assert r["w"] % 128 == 0 and r["h"] % 128 == 0, "crece de paso en paso: no se rehace con cada zancada"
+    assert r["x"] <= 2 * z["x0"] and r["x"] + r["w"] >= 2 * z["x1"] and r["y"] <= 2 * z["y0"] and r["y"] + r["h"] >= 2 * z["y1"]
+    assert r["w"] * r["h"] < 824 * 1720 * 0.15, "un cuerpo: una fracción pequeña de la pantalla"
+    s = js["recorteSigue"]
+    assert (s["w"], s["h"]) == (r["w"], r["h"]), "si sigue cabiendo, el mismo objetivo"
+    assert js["recorteGrande"] is None, "casi toda la pantalla: la pantalla entera, como antes"
+    b = js["recorteBorde"]
+    assert b["x"] == 0 and b["y"] + b["h"] <= 1720, "pegado al borde, dentro de la pantalla"
+    assert js["recorteFuera"] is None, "fuera de la pantalla no se recorta a ciegas: pantalla entera"
+
 # ---------------------------------------------------------------- los modelos y la pantalla de carga
 
 def _manifiesto():
@@ -368,7 +388,7 @@ def test_los_activos_de_mixamo_no_estan_en_git():
             assert not binarios, binarios
     assert not (FRONT / "public" / "assets" / "avatares").exists(), "los activos no viven en public/ (se copiarían al build y a git)"
     harness = RAIZ / "sim" / "playwright-bench" / "harness"
-    assert sorted(p.name for p in harness.iterdir() if p.is_dir()) == ["juegos", "mixamo4", "transiciones"], "bancos viejos fuera"
+    assert sorted(p.name for p in harness.iterdir() if p.is_dir()) == ["juegos", "mapa-avatares", "mixamo4", "transiciones"], "bancos viejos fuera"
     for f in (harness / "mixamo4").rglob("*"):
         if f.is_file() and f.suffix in (".js", ".mjs", ".py", ".html", ".md"):
             assert not re.search(r"rokoko|mocap.?online|MCO_Demo|unitypackage", leer(f), re.I), f

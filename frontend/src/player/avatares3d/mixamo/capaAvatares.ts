@@ -1,7 +1,7 @@
 import { anotarAndandoPropio, brujulaVigente, escucharBrujula, rumboDelCuerpo } from '../../avatares/rumboPropio'
 import * as THREE from 'three'
 import * as maplibregl from 'maplibre-gl'
-import type { ComplementoDeCapa, ContextoDeFotograma } from '../../components/nodosTresD'
+import type { ComplementoDeCapa, ContextoDeFotograma, ZonaEnPantalla } from '../../components/nodosTresD'
 import { ahorroActivo, ahorroEnAutomatico, anotarFpsBajos, avisarCambioDeAhorro } from '../../components/conmutadoresMapa'
 import { VigilanteDeFps } from '../../components/ahorroPorFps'
 import { congelarPose, crearAvatarMapa, dibujosDe, liberarAvatar, ponerMalla, prepararCuerpoParaElMapa, simplificadorListo, type AvatarMotor } from './avatar'
@@ -25,6 +25,7 @@ import {
   type CandidatoLod,
   elegirEnTresD,
   tratoDelCuerpo,
+  zonaDelCuerpo,
   ESTATURA_REAL_M,
   formaQuePermiteTresD,
   pasoDeMezcla,
@@ -119,7 +120,7 @@ type Entrada = {
   /** 24/11: cuánto se ve su cuerpo (1) frente a su retrato (0) en el fundido al cambiar de vista (`pasoDeMezcla`). */
   mezcla: number
   /** Dónde está en pantalla (px CSS): los pies y la coronilla. Sirve para saber a quién se toca. */
-  pantalla: { x: number; pies: number; cabeza: number } | null
+  pantalla: { x: number; pies: number; cabeza: number; ancho: number } | null
   ultimoGesto: number
   /** Hasta cuándo mira a la cámara porque lo tocaron (ms, `performance.now()`). */
   mirarHasta: number
@@ -148,6 +149,11 @@ const _s = new THREE.Matrix4()
 const _colocacion = new THREE.Matrix4()
 const _r = new THREE.Matrix4().makeRotationX(Math.PI / 2)
 const _v = new THREE.Vector4()
+/** 05/12: metros desde los pies hasta donde puede llegar algo del cuerpo a lo ancho (aro de 0,52 m, brazos y objetos de mano). */
+const LADOS_DEL_CUERPO = [
+  [1.2, 0],
+  [0, 1.2],
+] as const
 /** Sólo para `compilarEnSegundoPlano`: con la capa 0, la de la primera pasada (y sus luces). */
 const camaraDeCompilar = new THREE.Camera()
 /** Lo que espera como mucho un cuerpo a sus programas; luego se pinta como antes (compilándolos al pintarlo). */
@@ -790,10 +796,20 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       _v.set(rx, ry, mc.z + ESTATURA_REAL_M * tam, 1).applyMatrix4(ctx.proyeccion)
       const cabezaY = _v.w > 0 ? (0.5 - _v.y / _v.w / 2) * alto : Number.NaN
       _v.set(rx, ry, mc.z, 1).applyMatrix4(ctx.proyeccion)
-      e.pantalla =
-        _v.w > 0
-          ? { x: (0.5 + _v.x / _v.w / 2) * ancho, pies: (0.5 - _v.y / _v.w / 2) * alto, cabeza: cabezaY }
-          : null
+      const piesX = (0.5 + _v.x / _v.w / 2) * ancho
+      const piesY = (0.5 - _v.y / _v.w / 2) * alto
+      const delante = _v.w > 0
+      // 05/12: y lo que ocupa a lo ancho (brazos, aro del suelo, objetos de mano): con el mapa poco inclinado el aro es más
+      // ancho que el cuerpo alto. Con esto la capa pinta sólo el trozo de pantalla donde hay alguien (`zonaEnPantalla`).
+      let anchoPx = 0
+      if (delante) {
+        for (const [dx, dy] of LADOS_DEL_CUERPO) {
+          _v.set(rx + dx * tam, ry + dy * tam, mc.z, 1).applyMatrix4(ctx.proyeccion)
+          if (_v.w > 0) anchoPx = Math.max(anchoPx, Math.hypot((0.5 + _v.x / _v.w / 2) * ancho - piesX, (0.5 - _v.y / _v.w / 2) * alto - piesY))
+          else anchoPx = Number.POSITIVE_INFINITY
+        }
+      }
+      e.pantalla = delante ? { x: piesX, pies: piesY, cabeza: cabezaY, ancho: anchoPx } : null
 
       _s.makeScale(tam, -tam, tam)
       _colocacion.makeTranslation(rx, ry, mc.z).multiply(_s).multiply(_r)
@@ -941,6 +957,17 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     // 22/11: `entradas` primero: el proveedor rehace la lista entera (posiciones deslizadas) y esto se pregunta 3 veces por fotograma.
     activo: () => entradas.size > 0 || opciones.proveedor().length > 0,
     hayQueDibujar: () => hayAlgunoVisible || hornoEnEsteFotograma,
+    zonaEnPantalla: () => {
+      let zona: ZonaEnPantalla | null = null
+      for (const e of entradas.values()) {
+        if (!e.holder.visible || !(e.avatar?.root.visible || e.foto?.visible)) continue
+        const p = e.pantalla
+        if (!p || !Number.isFinite(p.cabeza) || !Number.isFinite(p.ancho)) return 'todo'
+        const z = zonaDelCuerpo(p)
+        zona = zona ? { x0: Math.min(zona.x0, z.x0), y0: Math.min(zona.y0, z.y0), x1: Math.max(zona.x1, z.x1), y1: Math.max(zona.y1, z.y1) } : z
+      }
+      return zona
+    },
     alRenderizar,
     esperaHastaElSiguiente: () => {
       let e: number | null
