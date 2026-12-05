@@ -58,6 +58,10 @@ ignoradas por git — son evidencia de una corrida, no algo que versionar).
   jugador, no lo que sabe el servidor- en tres momentos: al llegar, durante
   el corte, y tras recuperar cobertura. Si no hay ningún nodo `team_relay`
   en la misión activa, falla con un mensaje claro en vez de simular nada.
+- **`rendimiento-avatares`** (sin servidor, `node scenarios/rendimiento-avatares.mjs`): la capa three.js REAL de los
+  avatares (`harness/mapa-avatares`) sobre un mapa sin teselas, con 1, 5 y 15 jugadores, CPU ×4 y GPU de verdad. Mide
+  fotogramas por segundo, ms de CPU y de GPU por fotograma de la capa, memoria, y que deje de pintar con todos quietos o
+  con la pestaña oculta. Los modelos salen de `SAGA_AVATAR_DIR` (no están en git). `FOTOS=1` guarda el lienzo de cada caso.
 - **`solo-screenshot`**: un jugador, una captura. No comprueba nada, es para
   verificar algo puntual (colores, un icono, un layout) sin montar un
   escenario completo. Variables: `NOMBRE_SALIDA`, `ESPERA_MS`.
