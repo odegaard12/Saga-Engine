@@ -560,7 +560,8 @@ export function PantallaDeCarga({
           }
           /* 2/11: en pantallas bajas (360x740), con la tarjeta de permisos debajo, la cara sobra: sin ella «Seguir sin eso» cabe. */
           @media (max-height: 760px) {
-            [data-saga-anim='pantalla-de-carga'][data-con-permisos] [data-saga-logo] { display: none; }
+            /* 05/12: !important, porque la cara lleva «display: grid» en línea y sin él la regla no ocultaba nada. */
+            [data-saga-anim='pantalla-de-carga'][data-con-permisos] [data-saga-logo] { display: none !important; }
           }
           @keyframes sagaCargaTextoAviva {
             from { opacity: .35; }

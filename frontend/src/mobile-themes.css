@@ -707,6 +707,10 @@ body[class*='theme-'] .saga-shell-count-pill {
   background: var(--theme-card-inset) !important;
   border-color: color-mix(in srgb, var(--theme-text) 26%, transparent) !important;
   color: var(--theme-text) !important;
+  /* 05/12: la píldora había perdido el relleno y el radio: el fondo salía como un rectángulo de esquinas vivas pegado
+     a las cifras. */
+  padding: 1px 7px;
+  border-radius: var(--theme-radius-pill);
 }
 
 /* Los iconos, con su color y separados del fondo.
