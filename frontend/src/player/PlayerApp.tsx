@@ -32,7 +32,6 @@ import {
   GestorDePersonaje,
 } from './avatares/GestorDePersonaje'
 import { usePlayerStore } from './store/usePlayerStore'
-import { useGpsTracker } from './store/useGpsTracker'
 import { deleteFieldProof, enviarReaccion, sendHeartbeat, uploadFieldProof } from '../shared/api'
 import { EVENTO_MENSAJE } from './avatares3d/mixamo/reacciones'
 import type {
@@ -124,6 +123,7 @@ import { adoptarIdiomaDeLaMision } from '../i18n'
 import { useI18n } from '../i18n/useI18n'
 import { checkStageItemGate, readStageItemRequirement } from './rewards/stageItemRequirement'
 import { getPlayerNameFromLocation } from '../shared/playerRoute'
+import { cadaMientrasVisible } from '../shared/cadaMientrasVisible'
 import { olvidarJugadorRecordado } from '../shared/jugadorRecordado'
 import {
   getOfflineMissionSummary,
@@ -454,7 +454,6 @@ export default function PlayerApp() {
   const { toolsOpen, setToolsOpen, rankingOpen, togglePanel, openTools, closeTools, openRanking, closeRanking } =
     usePaneles(setActivePanel)
 
-  const addTrackerPoint = useGpsTracker((s) => s.addPoint)
   // En el store compartido, no en un useState suelto: los minijuegos de
   // equipo -Relevo de Equipo- necesitan saber dónde va el resto del grupo,
   // y antes no había forma de que llegaran hasta ahí. Ver la nota en
@@ -483,10 +482,11 @@ export default function PlayerApp() {
   useEffect(() => {
     const bump = () => setInventoryTick((value) => value + 1)
     // Revisión 19/10 de batería: 15 s. Es sólo la red de seguridad (la mochila avisa por su cuenta y por `storage`).
-    const id = window.setInterval(bump, 15_000)
+    // 05/12: y sólo con la pantalla encendida (al volver repasa al momento): en el bolsillo repintaba la app entera.
+    const parar = cadaMientrasVisible(bump, 15_000)
     window.addEventListener('storage', bump)
     return () => {
-      window.clearInterval(id)
+      parar()
       window.removeEventListener('storage', bump)
     }
   }, [])
@@ -973,11 +973,6 @@ export default function PlayerApp() {
   }
   const posicionEnMapa = posicionEnMapaRef.current
 
-  useEffect(() => {
-    if (playerPosition) {
-      addTrackerPoint(playerPosition.lat, playerPosition.lon)
-    }
-  }, [playerPosition?.lat, playerPosition?.lon, addTrackerPoint])
 
   /**
    * Reloj de los nodos de pegatina: corre desde que se LLEGA, no desde la cámara.

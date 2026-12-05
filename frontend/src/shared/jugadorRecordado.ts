@@ -25,9 +25,13 @@ export function leerJugadorRecordado(): string | null {
 // Tras olvidarlo, nada lo vuelve a escribir hasta recargar la página: al repintar, `getPlayerNameFromLocation` lo
 // reescribía antes de que la navegación terminara y «Cambiar de jugador» volvía al mismo (14/11).
 let olvidado = false
+// 05/12 (batería): `getPlayerNameFromLocation` se llama en cada render de PlayerApp: era una escritura a disco por render
+// (35/min parado, 117/min andando, medido). El mismo nombre ya está escrito: no se repite.
+let escrito = ''
 
 export function recordarJugador(id: string): void {
-  if (olvidado) return
+  if (olvidado || id === escrito) return
+  escrito = id
   try {
     window.localStorage.setItem(CLAVE_JUGADOR_RECORDADO, id)
   } catch {

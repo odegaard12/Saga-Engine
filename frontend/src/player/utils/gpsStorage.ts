@@ -49,11 +49,21 @@ export function readStoredGpsPosition(user: string): StoredGpsPosition | null {
   }
 }
 
+// 05/12 (batería): las dos se llamaban en cada lectura del GPS (hasta 50 escrituras a disco por minuto andando, medido).
+// «Listo» basta con escribirlo una vez por carga; la última posición sólo es el respaldo «viejo» del próximo arranque,
+// y 15 s de retraso no cambian nada (ni la frescura ni abrir un nodo la leen).
+const yaListo = new Set<string>()
+const POSICION_CADA_MS = 15_000
+const posicionEscritaEn = new Map<string, number>()
+
 export function rememberGpsReady(user: string): void {
-  if (typeof window === 'undefined') return
+  if (typeof window === 'undefined' || yaListo.has(user)) return
+  yaListo.add(user)
 
   try {
     window.localStorage.setItem(gpsReadyStorageKey(user), '1')
+    // Lo que quedaba del registro de ruta que nadie leía (crecía sin límite y se reescribía entero en cada paso).
+    window.localStorage.removeItem('saga-gps-tracker')
   } catch {
     // Ignore private mode/storage errors.
   }
@@ -68,6 +78,9 @@ export function rememberGpsPosition(
   } = {}
 ): void {
   if (typeof window === 'undefined') return
+  const ahora = Date.now()
+  if (ahora - (posicionEscritaEn.get(user) ?? -Infinity) < POSICION_CADA_MS) return
+  posicionEscritaEn.set(user, ahora)
 
   try {
     window.localStorage.setItem(
