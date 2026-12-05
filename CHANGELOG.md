@@ -19,6 +19,16 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.27
+
+**Menos datos en partida, nada de descargas de fondo y avatares del mapa más baratos**
+
+- **Datos en partida:** de ~320 a ~130 KB/h de bajada por jugador; la escucha de cambios contesta 204 con cabeceras cortas y `sw.js` se revalida con 304 (de ~57 KB a ~1,5 KB por apertura).
+- **Sin descargas de fondo:** la red de caminos sólo sale de lo guardado en la pantalla de carga; la clasificación de equipos no se pide con la pantalla apagada ni sin red.
+- **Avatares del mapa:** la capa 3D pinta sólo el rectángulo donde hay alguien: de 16 a 0,8 ms de GPU por cuadro con uno y de 32 a 7 ms con quince; al volver a la app el personaje ya no se queda congelado a medio paso.
+
+---
+
 ## 6.12.26
 
 **Clasificación de equipos sin descargas repetidas y dependencias de desarrollo al día**
