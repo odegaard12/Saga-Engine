@@ -62,6 +62,10 @@ ignoradas por git — son evidencia de una corrida, no algo que versionar).
   avatares (`harness/mapa-avatares`) sobre un mapa sin teselas, con 1, 5 y 15 jugadores, CPU ×4 y GPU de verdad. Mide
   fotogramas por segundo, ms de CPU y de GPU por fotograma de la capa, memoria, y que deje de pintar con todos quietos o
   con la pestaña oculta. Los modelos salen de `SAGA_AVATAR_DIR` (no están en git). `FOTOS=1` guarda el lienzo de cada caso.
+- **`bateria`** (`node scenarios/bateria.mjs <base> <cookie> <token> <jugador> <lat> <lon>`, contra
+  `sim/ensayo/servidor.py`): un jugador, CPU ×4, cuatro fases (parado, andando, minijuego, pestaña oculta). Por minuto:
+  hilo ocupado, despertares (temporizadores y cuadros) con su origen, commits de React, escrituras a `localStorage`,
+  repintados WebGL y animaciones CSS en marcha. Para medir antes y después de un cambio de batería.
 - **`solo-screenshot`**: un jugador, una captura. No comprueba nada, es para
   verificar algo puntual (colores, un icono, un layout) sin montar un
   escenario completo. Variables: `NOMBRE_SALIDA`, `ESPERA_MS`.
