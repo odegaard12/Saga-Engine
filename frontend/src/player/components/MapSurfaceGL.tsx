@@ -1313,16 +1313,15 @@ export function MapSurfaceGL({
      * aro del nodo late por CSS en un marcador del DOM (mapa/pulsoDelNodo.ts). Lo único que queda aquí es mirar si el
      * medidor de los avatares ha bajado a «baja» para quitar las casas: una lectura, sin tocar el estilo en cada vuelta.
      */
-    let pulsoVivo = true
     const despertarPulso = () => {
       pulsoHastaRef.current = performance.now() + LATIDO_TRAS_CAMBIO_MS
       pulsoNodoRef.current?.refrescar()
     }
+    // 05/12 (batería): cada 3 s y sólo con la pantalla encendida; antes era cada segundo, también en el bolsillo.
     const vigilar = () => {
-      if (!pulsoVivo) return
       const vivo = mapaRef.current
       // El móvil no llega (el medidor de los avatares bajó a «baja»): fuera las casas, como si hubiera empezado así.
-      if (vivo && document.visibilityState === 'visible' && EDIFICIOS_EN_EL_MAPA && avataresRef.current?.calidad() === 'baja') {
+      if (vivo && EDIFICIOS_EN_EL_MAPA && avataresRef.current?.calidad() === 'baja') {
         try {
           if (vivo.getLayer(CAPA_EDIFICIOS) && vivo.getLayoutProperty(CAPA_EDIFICIOS, 'visibility') !== 'none') {
             vivo.setLayoutProperty(CAPA_EDIFICIOS, 'visibility', 'none')
@@ -1331,9 +1330,8 @@ export function MapSurfaceGL({
           // Estilo a medias: se mira en la siguiente vuelta.
         }
       }
-      window.setTimeout(vigilar, 1000)
     }
-    vigilar()
+    const dejarDeVigilarCalidad = cadaMientrasVisible(vigilar, 3000)
 
     // La animación de los nodos 3D (si la capa está puesta) también se para.
     capaNodosRef.current?.pausar(mapaCubierto())
@@ -1972,7 +1970,7 @@ export function MapSurfaceGL({
 
     return () => {
       dejarDeOirLaRed?.()
-      pulsoVivo = false
+      dejarDeVigilarCalidad()
       dejarDeVigilarCobertura()
       dejarDeVigilarMovil()
       document.removeEventListener('visibilitychange', alVolver)
@@ -2096,7 +2094,12 @@ export function MapSurfaceGL({
       const marcador = new maplibregl.Marker({ element: el, anchor: 'center', pitchAlignment: 'viewport', rotationAlignment: 'viewport' })
       marcador.setLngLat([sitio.lon, sitio.lat]).addTo(mapa)
       p = pulsoPropioRef.current = { marcador, el, mapa }
-    } else p.marcador.setLngLat([sitio.lon, sitio.lat])
+    } else {
+      // 05/12 (batería): sólo si te has movido. Con el mapa moviéndose el marcador ya se recoloca solo, y cada
+      // `setLngLat` le pide un cuadro más al navegador (uno por segundo con el mapa quieto, medido).
+      const ya = p.marcador.getLngLat()
+      if (ya.lng !== sitio.lon || ya.lat !== sitio.lat) p.marcador.setLngLat([sitio.lon, sitio.lat])
+    }
     const k = mapa.getPitch() > 1 ? escalaDePerspectiva(mapa, sitio) : 1
     const lado = `${Math.round(50 * tamanoJugador(mapa.getZoom()) * k)}px`
     p.el.style.display = ''

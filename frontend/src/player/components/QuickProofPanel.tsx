@@ -376,7 +376,10 @@ export function QuickProofPanel({
 
   useEffect(() => {
     const closeScanner = () => {
-      cerrarEscaner()
+      // 05/12 (batería): PlayerApp lo pide en cada lectura del GPS fuera del radio de un nodo de pegatina, con el lector
+      // abierto o no. Cerrado, `reponerTrasTeclado` abría igual su vigilancia de fotogramas y un `resize` de toda la
+      // pantalla (30 por minuto andando, medido). Sin lector abierto no hay nada que cerrar.
+      if (document.body.classList.contains('saga-qr-scanner-open')) cerrarEscaner()
       setNotice(null)
     }
 

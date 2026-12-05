@@ -189,7 +189,7 @@ def test_el_pulso_del_mapa_se_para_con_una_hoja_encima():
     # moviéndose; el vigilante del mapa ya no anima (una vuelta por segundo, sin tocar el estilo).
     assert "pulsoNodoRef.current?.pausar('cubierta', cubierto)" in mapa
     assert "pulsoNodoRef.current?.pausar('cubierta', mapaCubierto())" in mapa
-    assert "window.setTimeout(vigilar, 1000)" in mapa and "const latir = () => {" not in mapa
+    assert "cadaMientrasVisible(vigilar, 3000)" in mapa and "const latir = () => {" not in mapa
     modulo = sin_comentarios(COMPONENTES / "mapa" / "pulsoDelNodo.ts")
     assert "'oculta'" in modulo and "'cubierta'" in modulo and "'movimiento'" in modulo
     # La capa 3D de los nodos también se pausa, y la pantalla se mantiene encendida.

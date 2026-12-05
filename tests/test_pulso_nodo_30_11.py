@@ -75,12 +75,13 @@ def test_el_vigilante_de_mapsurfacegl_ya_no_anima_el_estilo():
     """Si alguien vuelve a poner un latido por `setPaintProperty`/`setData` en el bucle del halo, esto falla."""
     t = texto(MAPA)
     i = t.index("Vigilante del mapa: una vez por segundo, SIN animar nada.")
-    i = t.index("let pulsoVivo = true", i)  # tras el comentario
+    i = t.index("const despertarPulso = () => {", i)  # tras el comentario
     j = t.index("// La animación de los nodos 3D (si la capa está puesta) también se para.")
     cuerpo = re.sub(r"/\*.*?\*/|//[^\n]*", "", t[i:j], flags=re.S)
     for malo in ("setPaintProperty", "setData(", "setFeatureState", "Math.sin", "requestAnimationFrame", "intensidad(", "triggerRepaint"):
         assert malo not in cuerpo, malo
-    assert cuerpo.count("window.setTimeout(vigilar, 1000)") == 1  # una vuelta por segundo, no por fotograma
+    # 05/12: una vuelta cada 3 s y sólo con la pantalla encendida, no por fotograma
+    assert cuerpo.count("cadaMientrasVisible(vigilar, 3000)") == 1
     # y el aro se despierta/pausa por sus eventos, no por el bucle
     assert "pulsoNodoRef.current?.pausar('cubierta', cubierto)" in t and "pulsoNodoRef.current?.refrescar()" in t
 
