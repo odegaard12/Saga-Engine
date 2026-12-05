@@ -283,4 +283,18 @@ out.textos = {
 }
 
 out.alturaVirtual = { z13: L.alturaVirtualM(13), z17: L.alturaVirtualM(17), z19: L.alturaVirtualM(19), z25: L.alturaVirtualM(25) }
+// --- 05/12: la capa pinta sólo el rectángulo donde hay alguien ---
+{
+  const z = L.zonaDelCuerpo({ x: 200, pies: 500, cabeza: 400, ancho: 30 })
+  out.zonaCuerpo = z
+  out.zonaAroAncho = L.zonaDelCuerpo({ x: 200, pies: 500, cabeza: 480, ancho: 60 })
+  const W = 824
+  const H = 1720
+  out.recorteUno = L.recorteDelObjetivo(z, W, H, 2, null)
+  out.recorteSigue = L.recorteDelObjetivo({ ...z, x1: z.x1 + 10 }, W, H, 2, { w: out.recorteUno.w, h: out.recorteUno.h })
+  out.recorteGrande = L.recorteDelObjetivo({ x0: 0, y0: 0, x1: 400, y1: 700 }, W, H, 2, null)
+  out.recorteBorde = L.recorteDelObjetivo({ x0: -50, y0: 800, x1: 40, y1: 900 }, W, H, 2, null)
+  out.recorteFuera = L.recorteDelObjetivo({ x0: 500, y0: 100, x1: 600, y1: 200 }, W, H, 2, null)
+}
+
 process.stdout.write(JSON.stringify(out))

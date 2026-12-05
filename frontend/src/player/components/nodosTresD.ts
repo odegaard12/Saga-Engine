@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import * as maplibregl from 'maplibre-gl'
 import { ahorroActivo } from './conmutadoresMapa'
 import { factorTresDDeNodo } from './jugadoresEnMapa'
+import { recorteDelObjetivo, type Zona } from '../avatares3d/mixamo/lodAvatares'
 
 /** 05/11: la animación de los nodos en modo ahorro de batería (10 por segundo; normal, 30). */
 export const MS_ENTRE_FOTOGRAMAS_AHORRO = 100
@@ -351,7 +352,13 @@ export type ComplementoDeCapa = {
   alRenderizar: (ctx: ContextoDeFotograma) => void
   /** Cuánto esperar (ms) hasta pedir el siguiente fotograma; null = no hace falta animar. */
   esperaHastaElSiguiente: () => number | null
+  /**
+   * 05/12: dónde está en pantalla lo que pinta (px CSS) tras `alRenderizar`: `null` = nada, `'todo'` o sin la función = no
+   * se sabe (se pinta la pantalla entera). Con todas las zonas conocidas la capa pinta sólo ese rectángulo.
+   */
+  zonaEnPantalla?: () => ZonaEnPantalla | 'todo' | null
 }
+export type ZonaEnPantalla = Zona
 
 export type CapaNodosTresD = {
   capa: maplibregl.CustomLayerInterface
@@ -393,6 +400,8 @@ export type CapaNodosTresD = {
     ultimoClip: { ndc: number[]; pantalla: number[]; mc: number[]; altura: number } | null
     ultimasOpciones: unknown
     diagnosticoPixel: { fbAlEntrar: string; antes: number[]; despues: number[]; en: number[] } | null
+    /** 05/12: el rectángulo del objetivo del último fotograma (px del objetivo), o null si fue la pantalla entera. */
+    recorte: { x: number; y: number; w: number; h: number } | null
   }
   interno: () => { escena: THREE.Scene; piezas: unknown[]; renderer: THREE.WebGLRenderer | null }
 }
@@ -417,6 +426,9 @@ export function crearCapaNodosTresD(id: string): CapaNodosTresD {
    * depender del antialiasing" que pidió el organizador.
    */
   let objetivo: THREE.WebGLRenderTarget | null = null
+  /** 05/12: el rectángulo del último fotograma (px del objetivo), o null si fue la pantalla entera. Diagnóstico. */
+  let ultimoRecorte: { x: number; y: number; w: number; h: number } | null = null
+  const _recorte = new THREE.Matrix4()
   /**
    * Revisión 19/10 de batería: 4 siempre (WebGL2 garantiza al menos 4). Antes, todas las que diera el móvil:
    * con 8 se doblaba la memoria y el ancho de banda del objetivo para un borde que a densidad 3 no se distingue.
@@ -529,6 +541,15 @@ export function crearCapaNodosTresD(id: string): CapaNodosTresD {
     if (lienzoAparte.previousElementSibling !== m.getCanvas()) m.getCanvas().after(lienzoAparte)
     // Sin profundidad ni multimuestreo propios: sólo recibe el volcado del objetivo (que ya los lleva).
     return new THREE.WebGLRenderer({ canvas: lienzoAparte, alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false })
+  }
+
+  /**
+   * 05/12: con la pestaña oculta (pantalla apagada, otra app) la cadena de fotogramas se para sola: no se programa el siguiente.
+   * Al volver, nada la despertaba hasta el siguiente dato del mapa (un punto de GPS): el cuerpo se quedaba congelado a media
+   * zancada. Un fotograma al volver y la cadena sigue sola si alguien anda.
+   */
+  function alVolverALaVista() {
+    if (document.visibilityState === 'visible' && !pausada) pedirFotograma()
   }
 
   /** Pinta otra vez la escena: dentro del mapa, pidiéndole un fotograma; aparte, en el siguiente fotograma de la pantalla. */
@@ -750,6 +771,7 @@ export function crearCapaNodosTresD(id: string): CapaNodosTresD {
     onAdd(m, gl) {
       mapa = m
       anadida = true
+      document.addEventListener('visibilitychange', alVolverALaVista)
       // La animación la arranca el mapa cuando ha pintado (ver
       // `arrancarAnimacion`): el mapa nunca llega a "idle" porque el pulso
       // del trazado cambia el estilo diez veces por segundo.
@@ -787,6 +809,7 @@ export function crearCapaNodosTresD(id: string): CapaNodosTresD {
       }
     },
     onRemove() {
+      document.removeEventListener('visibilitychange', alVolverALaVista)
       // Si se vuelve a poner (contexto recuperado), que vuelvan los nodos que había.
       if (ultimosNodos.length && !pendientes) pendientes = ultimosNodos
       limpiar()
@@ -886,6 +909,20 @@ export function crearCapaNodosTresD(id: string): CapaNodosTresD {
         }
       }
       ultimoRender = ahora
+      // 05/12: el trozo de pantalla donde hay algo que pintar (ver `recorteDelObjetivo`); con nodos en la capa o en el lienzo
+      // aparte, la pantalla entera como siempre.
+      let zona: ZonaEnPantalla | 'todo' | null = piezas.length > 0 || aparte ? 'todo' : null
+      if (hayComplementos && zona === null) {
+        for (const c of complementos) {
+          if (!c.activo() || !c.hayQueDibujar()) continue
+          const z = c.zonaEnPantalla ? c.zonaEnPantalla() : 'todo'
+          if (z === 'todo') {
+            zona = 'todo'
+            break
+          }
+          if (z) zona = zona ? { x0: Math.min(zona.x0, z.x0), y0: Math.min(zona.y0, z.y0), x1: Math.max(zona.x1, z.x1), y1: Math.max(zona.y1, z.y1) } : z
+        }
+      }
 
       for (const p of piezas) {
         // Elevación del terreno bajo el nodo, refrescada cada medio segundo:
@@ -1036,7 +1073,22 @@ export function crearCapaNodosTresD(id: string): CapaNodosTresD {
         // multimuestreados); el volcado lo estira con filtro lineal y, con las 4 muestras, no se nota.
         const densidad = lienzo.width / Math.max(1, lienzo.clientWidth)
         const reduccion = densidad > 2 ? 2 / densidad : 1
-        renderer.setRenderTarget(objetivoDe(Math.max(1, Math.round(lienzo.width * reduccion)), Math.max(1, Math.round(lienzo.height * reduccion))))
+        const anchoTotal = Math.max(1, Math.round(lienzo.width * reduccion))
+        const altoTotal = Math.max(1, Math.round(lienzo.height * reduccion))
+        const recorte =
+          zona && zona !== 'todo'
+            ? recorteDelObjetivo(zona, anchoTotal, altoTotal, densidad * reduccion, objetivo ? { w: objetivo.width, h: objetivo.height } : null)
+            : null
+        if (recorte) {
+          // La misma proyección, ampliada al rectángulo: lo de dentro sale con los mismos píxeles; lo de fuera, ni se procesa.
+          const sx = recorte.w / anchoTotal
+          const sy = recorte.h / altoTotal
+          const cx = ((recorte.x + recorte.w / 2) / anchoTotal) * 2 - 1
+          const cy = 1 - ((recorte.y + recorte.h / 2) / altoTotal) * 2
+          camara.projectionMatrix.premultiply(_recorte.set(1 / sx, 0, 0, -cx / sx, 0, 1 / sy, 0, -cy / sy, 0, 0, 1, 0, 0, 0, 0, 1))
+          ultimoRecorte = recorte
+        } else ultimoRecorte = null
+        renderer.setRenderTarget(recorte ? objetivoDe(recorte.w, recorte.h) : objetivoDe(anchoTotal, altoTotal))
         renderer.setClearColor(0x000000, 0)
         renderer.clear(true, true, false)
         camara.layers.set(0)
@@ -1055,6 +1107,10 @@ export function crearCapaNodosTresD(id: string): CapaNodosTresD {
           // Aparte: al lienzo propio, en blanco y del tamaño del objetivo (sin estirar aquí: lo estira el navegador).
           prepararLienzoAparte(renderer, objetivo.width, objetivo.height)
           aparteSucio = true
+        } else if (recorte) {
+          // El volcado, sólo sobre su rectángulo (en px del lienzo, con el origen abajo como en WebGL).
+          const k = 1 / reduccion
+          renderer.setViewport(recorte.x * k, lienzo.height - (recorte.y + recorte.h) * k, recorte.w * k, recorte.h * k)
         } else renderer.setViewport(0, 0, lienzo.width, lienzo.height)
         renderer.render(escenaVolcado, camaraVolcado)
         // … y DESPUÉS: si no cambia, no se está dibujando en este framebuffer.
@@ -1156,7 +1212,7 @@ export function crearCapaNodosTresD(id: string): CapaNodosTresD {
       diagnostico = activo
       if (!activo) diagnosticoPixel = null
     },
-    estadisticas: () => ({ piezas: piezas.length, visible, anadida, animar, renders, rendersConPiezas, ultimoError, ultimoClip, ultimasOpciones, diagnosticoPixel }),
+    estadisticas: () => ({ piezas: piezas.length, visible, anadida, animar, renders, rendersConPiezas, ultimoError, ultimoClip, ultimasOpciones, diagnosticoPixel, recorte: ultimoRecorte }),
     /** Solo depuración: la escena viva, para tocar materiales desde el banco. */
     interno: () => ({ escena, piezas, renderer }),
   }
