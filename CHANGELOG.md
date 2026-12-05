@@ -19,6 +19,18 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.28
+
+**Batería, fallos de clasificación y entrada, y pasada de pantallas y textos**
+
+- **Batería:** andando, de ~300 a ~55 escrituras por minuto en el móvil; quieto, un 40 % menos de despertares; con la pantalla apagada casi nada. Fuera el registro de ruta local que nadie leía y el vigilante del mapa con la pantalla apagada.
+- **Clasificación de equipos:** el tiempo devuelto y los ajustes negativos también restan al equipo; la pestaña pide con límite de 15 s y no se queda en «Calculando…».
+- **Cambio de móvil:** ya no vuelve a pedir el personaje antes de que llegue la sesión.
+- **Pantallas y textos:** logo oculto en pantallas bajas, esquema oscuro en controles, botones de 44 px, contador redondeado, gallego corregido, coma decimal, puntos suspensivos tipográficos, movimiento reducido en la entrada y el panel, etiquetas del panel en castellano.
+- **Tests:** la hora de inicio ya no deja la misión «sin empezar» a los demás tests del proceso.
+
+---
+
 ## 6.12.27
 
 **Menos datos en partida, nada de descargas de fondo y avatares del mapa más baratos**
