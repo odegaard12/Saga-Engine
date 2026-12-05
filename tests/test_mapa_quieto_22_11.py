@@ -15,7 +15,7 @@ def test_el_halo_tiene_un_solo_dueno_en_3d():
     # 25/11: con expresiones (los nodos dentro del halo, atenuados) se comparan por valor: sin repintar sin fin.
     assert "if (JSON.stringify(actual) !== JSON.stringify(valor)) vivo.setPaintProperty(capa, 'icon-opacity', valor)" in modo
     # 30/11: el halo (y el resto) ya no late por el estilo: el vigilante no lo toca y su opacidad de reposo es fija.
-    vigilante = mapa[mapa.index("const vigilar = () => {") : mapa.index("    vigilar()\n")]
+    vigilante = mapa[mapa.index("const vigilar = () => {") : mapa.index("const dejarDeVigilarCalidad = cadaMientrasVisible(vigilar")]  # 05/12: cada 3 s y solo visible
     assert "CAPA_NODOS_HALO" not in vigilante and "setPaintProperty" not in vigilante
     assert "const intensidad = " not in mapa and "INTENSIDAD_EN_REPOSO" not in mapa
 
