@@ -46,6 +46,12 @@ def test_media_del_equipo_con_tamanos_distintos_y_todos_acabados_es_definitiva()
     assert {f["id"]: f["al_dia"] for f in r["equipos"]} == {"a": 2, "b": 3}
 
 
+def test_sin_cambios_la_clasificacion_es_identica_y_da_304():
+    """Sin la hora dentro, el mismo estado da el mismo cuerpo: el ETag contesta 304 al sondeo de 30 s."""
+    jug = [_j("a1", "a", [10, 10], True), _j("b1", "b", [20, 20], False)]
+    assert equipos.clasificar(EQ, jug, 2, 1000) == equipos.clasificar(EQ, jug, 2, 99_000)
+
+
 def test_peor_por_nodo_va_al_ritmo_del_mas_lento():
     jug = [_j("a1", "a", [10, 50], True), _j("a2", "a", [40, 10], True),
            _j("b1", "b", [30, 30], True), _j("b2", "b", [20, 20], True)]
