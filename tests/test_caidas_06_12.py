@@ -80,6 +80,3 @@ def test_el_chip_distingue_sin_cobertura_de_sin_servidor():
     assert "navigator.onLine === false" in chip and "tx.sinServidor" in chip
 
 
-def test_el_relevo_de_equipo_ve_el_servidor_caido():
-    relevo = (SRC / "player" / "minigames" / "families" / "teamRelay" / "RuntimeScreen.tsx").read_text(encoding="utf-8")
-    assert "sinRedAhora(VENTANA_SIN_RED_LARGA_MS)" in relevo and "cadaMientrasVisible(cambiar, 5000)" in relevo

@@ -70,7 +70,7 @@ reto.
 - Hacer fotos de campo (se suben después).
 - Ver al resto del grupo en su última posición conocida.
 
-Lo que necesita red: la presencia en directo del grupo, la clasificación al momento, el Relevo de equipo y lo que el
+Lo que necesita red: la presencia en directo del grupo, la clasificación al momento y lo que el
 organizador cambie en el panel durante la partida.
 
 ## Sin servidor
