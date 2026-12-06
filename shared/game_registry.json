@@ -410,12 +410,12 @@
         "completion_method": "puzzle",
         "image_data_url": "",
         "image_alt": "",
-        "grid_size": 3,
-        "grid_cols": 3,
-        "grid_rows": 3,
-        "preview_ms": 5000,
+        "grid_size": 4,
+        "grid_cols": 4,
+        "grid_rows": 4,
+        "preview_ms": 2500,
         "max_moves": 0,
-        "require_final_question": false,
+        "require_final_question": true,
         "final_question": "¿Qué detalle aparece en el lugar real?",
         "final_choices": [
           "Puerta",
@@ -424,7 +424,7 @@
         ],
         "final_correct_index": 0,
         "rotate_pieces": false,
-        "allow_reference": true
+        "allow_reference": false
       },
       "content": "Reconstruye la fotografía observando el lugar real.",
       "messages": {
@@ -507,7 +507,7 @@
       "category": "motion",
       "difficulty": "Fácil",
       "duration": "1-2 min",
-      "runtime_status": "runtime_partial",
+      "runtime_status": "runtime_ready",
       "offline_status": "offline_ready",
       "completion_method": "motion",
       "node_kind": "minijuego",
@@ -536,7 +536,7 @@
         "target_hits",
         "time_limit_s"
       ],
-      "offline_note": "Todo ocurre en el móvil: no necesita conexión, ni GPS, ni sensores. Aviso: no está probada de punta a punta -ver README de sparkRadar-, así que un nodo nuevo no debería usarla todavía.",
+      "offline_note": "Todo ocurre en el móvil: no necesita conexión, ni GPS, ni sensores. También es el reto corto de la Cerradura de tres llaves.",
       "summary": "Radar de reflejos: toca las señales verdes y esquiva los ecos rojos.",
       "player_goal": "Alcanzar el número de señales antes de que acabe el tiempo.",
       "editor_hint": "Sube el objetivo o baja el tiempo para hacerlo más difícil. Los ecos rojos restan segundos.",
@@ -1572,23 +1572,26 @@
       "custom_editor": false,
       "hide_guided_keys": false,
       "extra_guided_keys": [
-        "premio_estrellas"
+        "premio_estrellas",
+        "tiempo_fijo_s"
       ],
       "config_keys": [
         "completion_method",
         "game_id",
         "objective",
-        "premio_estrellas"
+        "premio_estrellas",
+        "tiempo_fijo_s"
       ],
       "offline_note": "Funciona sin red: el mensaje de cada ronda sale de la clave de quien señala, que ya está en su móvil. El servidor lo rehace al volver la cobertura.",
       "summary": "Juego de grupo: un mensaje de gestos viaja con los brazos, de lejos, hasta el último de la fila.",
       "player_goal": "Poneos en fila a 20-30 m, a la vista y sin hablar: el primero señala, los del medio repiten lo que ven, el último comprueba.",
-      "editor_hint": "Pensado para 2-4 jugadores del mismo equipo (con 5 o más se hacen dos filas). Hace falta sitio abierto y a la vista. El premio son estrellas por mensajes que llegan enteros; nunca toca el tiempo.",
+      "editor_hint": "Pensado para 2-4 jugadores del mismo equipo (con 5 o más se hacen dos filas). Hace falta sitio abierto y a la vista. El premio son estrellas por mensajes que llegan enteros; el nodo cuenta un tiempo fijo igual para todos (por defecto 3 min).",
       "default_config": {
         "objective": "grupo",
         "game_id": "semaforo_brazos",
         "completion_method": "team",
-        "premio_estrellas": 2
+        "premio_estrellas": 2,
+        "tiempo_fijo_s": 180
       },
       "content": "Un mensaje de gestos pasa de brazos en brazos hasta el último de la fila, sin una palabra.",
       "messages": {
@@ -1616,7 +1619,8 @@
       "extra_guided_keys": [
         "premio_estrellas",
         "premio_ganador",
-        "rondas_max"
+        "rondas_max",
+        "tiempo_fijo_s"
       ],
       "config_keys": [
         "completion_method",
@@ -1624,25 +1628,171 @@
         "objective",
         "premio_estrellas",
         "premio_ganador",
-        "rondas_max"
+        "rondas_max",
+        "tiempo_fijo_s"
       ],
       "offline_note": "Funciona sin red: los dados de cada uno salen de su clave, que ya está en su móvil. El servidor tiene todas las claves y rehace cada duda al volver la cobertura.",
       "summary": "Juego de grupo: dados mentirosos. Cada móvil esconde los dados de su dueño y se apuesta en voz alta.",
       "player_goal": "Apostar cuántos dados de un valor hay entre todos los móviles de la mesa, o dudar de quien apostó. Quien pierde la duda pierde un dado.",
-      "editor_hint": "Pensado para 2-5 jugadores del mismo equipo (con 6 o más se hacen varias mesas). Con 3 o menos, 3 dados cada uno; con más, 2. Premio por jugar y extra por ganar; nunca toca el tiempo.",
+      "editor_hint": "Pensado para 2-5 jugadores del mismo equipo (con 6 o más se hacen varias mesas). Con 3 o menos, 3 dados cada uno; con más, 2. Premio por jugar y extra por ganar; el nodo cuenta un tiempo fijo igual para todos (por defecto 3 min).",
       "default_config": {
         "objective": "grupo",
         "game_id": "dudo_contrabando",
         "completion_method": "team",
         "premio_estrellas": 2,
         "premio_ganador": 1,
-        "rondas_max": 10
+        "rondas_max": 10,
+        "tiempo_fijo_s": 180
       },
       "content": "Cada uno esconde sus dados en el móvil. Apuesta cuántos hay entre todos, o duda.",
       "messages": {
         "hint": "Mantén pulsado para ver tus dados. Mentir al apostar vale; mentir al contar, no.",
         "gps_unavailable": "El juego funciona sin GPS cuando el nodo está abierto.",
         "locked": "Terminad la partida para continuar."
+      },
+      "display_note": "Juego de grupo. Familia técnica circuit_matrix; su pantalla es propia (families/grupo)."
+    },
+    {
+      "id": "codigo_partido",
+      "title": "Código partido",
+      "icon": "🔢",
+      "family": "circuit_matrix",
+      "display_family": "desafio",
+      "category": "team",
+      "difficulty": "Fácil",
+      "duration": "2-4 min",
+      "runtime_status": "runtime_ready",
+      "offline_status": "offline_ready",
+      "completion_method": "team",
+      "node_kind": "minijuego",
+      "custom_editor": false,
+      "hide_guided_keys": false,
+      "extra_guided_keys": [
+        "premio_estrellas",
+        "tiempo_fijo_s"
+      ],
+      "config_keys": [
+        "completion_method",
+        "game_id",
+        "objective",
+        "premio_estrellas",
+        "tiempo_fijo_s"
+      ],
+      "offline_note": "Funciona sin red: el trozo de cada uno sale de su clave, que ya está en su móvil, y el móvil comprueba los trozos de los demás con su huella. El servidor lo rehace al volver la cobertura.",
+      "summary": "Juego de grupo: un código partido en trozos, uno en cada móvil. Uno teclea y los demás le dictan.",
+      "player_goal": "En cada ronda teclea uno (le toca a todos por turnos): los demás miran su trozo un momento y se lo dictan. Tres rondas.",
+      "editor_hint": "Para equipos de 2 a 5: el código se reparte entre los que dictan (con 2, 6 cifras en un trozo; con 5, 3 cifras cada uno). Quien falta se marca y su trozo desaparece. Premio en estrellas por ronda acertada; el nodo cuenta un tiempo fijo igual para todos (por defecto 3 min).",
+      "default_config": {
+        "objective": "grupo",
+        "game_id": "codigo_partido",
+        "completion_method": "team",
+        "premio_estrellas": 2,
+        "tiempo_fijo_s": 180
+      },
+      "content": "Cada móvil guarda un trozo del código. Juntadlos en voz alta.",
+      "messages": {
+        "hint": "Tu trozo se ve sólo mientras mantienes pulsado, y poco rato: díctalo bien.",
+        "gps_unavailable": "El juego funciona sin GPS cuando el nodo está abierto.",
+        "locked": "Jugad las tres rondas para continuar."
+      },
+      "display_note": "Juego de grupo. Familia técnica circuit_matrix; su pantalla es propia (families/grupo)."
+    },
+    {
+      "id": "rumbo_compartido",
+      "title": "Rumbo compartido",
+      "icon": "🧭",
+      "family": "circuit_matrix",
+      "display_family": "desafio",
+      "category": "team",
+      "difficulty": "Media",
+      "duration": "4-8 min",
+      "runtime_status": "runtime_ready",
+      "offline_status": "offline_ready",
+      "completion_method": "team",
+      "node_kind": "minijuego",
+      "custom_editor": false,
+      "hide_guided_keys": false,
+      "extra_guided_keys": [
+        "premio_estrellas",
+        "tiempo_fijo_s",
+        "destino_lat",
+        "destino_lon",
+        "radio_m"
+      ],
+      "config_keys": [
+        "completion_method",
+        "destino_lat",
+        "destino_lon",
+        "game_id",
+        "objective",
+        "premio_estrellas",
+        "radio_m",
+        "tiempo_fijo_s"
+      ],
+      "offline_note": "Funciona sin red: los tramos se calculan en el servidor al cargar la misión y viajan con ella; la llegada la nota el GPS del móvil. El servidor mira el GPS del avance contra el destino al volver la cobertura.",
+      "summary": "Juego de grupo: el camino a un sitio escondido está partido en un tramo (rumbo y metros) por jugador.",
+      "player_goal": "Salid del nodo y andad los tramos en orden, guiando cada uno el suyo. Al llegar al sitio el móvil lo nota solo.",
+      "editor_hint": "Para equipos de 2 a 5: el camino se parte en tantos tramos como jugadores. Pon el sitio escondido (destino) a 60-200 m del nodo, en un lugar abierto y seguro. Quien falta se marca y su tramo aparece en todos los móviles. Sin destino, el nodo deja seguir sin jugar. Premio en estrellas al llegar; el nodo cuenta un tiempo fijo igual para todos.",
+      "default_config": {
+        "objective": "grupo",
+        "game_id": "rumbo_compartido",
+        "completion_method": "team",
+        "premio_estrellas": 2,
+        "tiempo_fijo_s": 180,
+        "destino_lat": null,
+        "destino_lon": null,
+        "radio_m": 20
+      },
+      "content": "Cada móvil tiene un tramo del camino a un sitio escondido.",
+      "messages": {
+        "hint": "0° es el norte y 90° el este. Un paso normal son unos 0,75 m.",
+        "gps_unavailable": "Hace falta el GPS para notar la llegada; sin él, podéis seguir sin estrellas.",
+        "locked": "Llegad al sitio escondido (o seguid sin llegar) para continuar."
+      },
+      "display_note": "Juego de grupo. Familia técnica circuit_matrix; su pantalla es propia (families/grupo)."
+    },
+    {
+      "id": "relevo_encadenado",
+      "title": "Cadena de códigos",
+      "icon": "🔗",
+      "family": "circuit_matrix",
+      "display_family": "desafio",
+      "category": "team",
+      "difficulty": "Media",
+      "duration": "3-5 min",
+      "runtime_status": "runtime_ready",
+      "offline_status": "offline_ready",
+      "completion_method": "team",
+      "node_kind": "minijuego",
+      "custom_editor": false,
+      "hide_guided_keys": false,
+      "extra_guided_keys": [
+        "premio_estrellas",
+        "tiempo_fijo_s"
+      ],
+      "config_keys": [
+        "completion_method",
+        "game_id",
+        "objective",
+        "premio_estrellas",
+        "tiempo_fijo_s"
+      ],
+      "offline_note": "Funciona sin red: el reto corto y los códigos de cada tramo salen de la clave de quien corre, que ya está en su móvil; los demás móviles los comprueban con su huella. El servidor lo rehace al volver la cobertura.",
+      "summary": "Juego de grupo: una cadena de retos cortos. Cada tramo lo corre uno y su código abre el siguiente en otro móvil.",
+      "player_goal": "Por turnos, cada uno juega un reto corto en su móvil; al acabar le sale un código que dicta al siguiente para abrirle su tramo.",
+      "editor_hint": "Para equipos de 2 a 5: siempre son 4 o 5 tramos repartidos por turnos (con 2, dos cada uno). Quien falta se marca y sus tramos pasan al siguiente. Premio en estrellas si la cadena llega al final; el nodo cuenta un tiempo fijo igual para todos.",
+      "default_config": {
+        "objective": "grupo",
+        "game_id": "relevo_encadenado",
+        "completion_method": "team",
+        "premio_estrellas": 2,
+        "tiempo_fijo_s": 180
+      },
+      "content": "Una cadena de retos: el código de cada uno abre el tramo del siguiente.",
+      "messages": {
+        "hint": "Al acabar tu tramo, dicta tu código al siguiente: sin él no puede empezar.",
+        "gps_unavailable": "El juego funciona sin GPS cuando el nodo está abierto.",
+        "locked": "Terminad la cadena para continuar."
       },
       "display_note": "Juego de grupo. Familia técnica circuit_matrix; su pantalla es propia (families/grupo)."
     }

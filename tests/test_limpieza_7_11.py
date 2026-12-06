@@ -38,10 +38,12 @@ def test_fuera_las_fichas_planned_y_el_id_legacy_con_su_desvio():
     assert "if (gameId === 'shake_antenna_charge')" in puente and "game_id: 'logic_circuit'" in puente
 
 
-def test_audio_y_relevo_fuera_del_panel_pero_vivos_en_nodos_viejos():
+def test_audio_y_relevo_fuera_del_panel_y_los_nodos_viejos_con_su_alias():
+    # 6/12: sus pantallas se quitaron; un nodo viejo se juega como Eco rítmico o como punto de control.
     assert JUEGOS["audio_challenge"]["retired_for"] and JUEGOS["team_relay"]["retired_for"] == "simple_checkpoint"
     host = leer("src/player/minigames/core/FamilyRuntimeHost.tsx")
-    assert "AudioChallengeRuntime" in host and "TeamRelayRuntimeScreen" in host
+    assert "AudioChallengeRuntime" not in host and "TeamRelayRuntimeScreen" not in host
+    assert "aliasDeJuego(" in leer("src/player/minigames/core/resolver.ts")
 
 
 def test_sin_react_query():

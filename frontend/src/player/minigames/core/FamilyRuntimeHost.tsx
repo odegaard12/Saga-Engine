@@ -15,9 +15,10 @@ import './mg-tokens.css'
  * Sin cobertura siguen estando: la lista de paquetes del jugador
  * (`/player-precache.json`) los incluye y se guardan al preparar el modo offline.
  */
-const cargarBearingHuntRuntimeScreen = () =>
-  import('../families/bearingHunt/RuntimeScreen').then((modulo) => ({ default: modulo.BearingHuntRuntimeScreen }))
-const BearingHuntRuntimeScreen = lazySeguro(cargarBearingHuntRuntimeScreen)
+// 6/12: la familia bearing_hunt ya sólo es Faros (la Caza de rumbo se retiró; sus nodos llegan como rumbo_doble).
+const cargarFarosRuntimeScreen = () =>
+  import('../families/bearingHunt/FarosRuntimeScreen').then((modulo) => ({ default: modulo.FarosRuntimeScreen }))
+const FarosRuntimeScreen = lazySeguro(cargarFarosRuntimeScreen)
 const cargarCircuitMatrixRuntimeScreen = () =>
   import('../families/circuitMatrix/RuntimeScreen').then((modulo) => ({ default: modulo.CircuitMatrixRuntimeScreen }))
 const CircuitMatrixRuntimeScreen = lazySeguro(cargarCircuitMatrixRuntimeScreen)
@@ -43,15 +44,9 @@ const CuentaSenalesRuntimeScreen = lazySeguro(cargarCuentaSenalesRuntimeScreen)
 const cargarMotionChallengeRuntimeScreen = () =>
   import('../families/motionChallenge/RuntimeScreen').then((modulo) => ({ default: modulo.MotionChallengeRuntimeScreen }))
 const MotionChallengeRuntimeScreen = lazySeguro(cargarMotionChallengeRuntimeScreen)
-const cargarAudioChallengeRuntime = () =>
-  import('../families/audioChallenge/AudioChallengeRuntime').then((modulo) => ({ default: modulo.AudioChallengeRuntime }))
-const AudioChallengeRuntime = lazySeguro(cargarAudioChallengeRuntime)
 const cargarWordTrapRuntimeScreen = () =>
   import('../families/wordTrap/RuntimeScreen').then((modulo) => ({ default: modulo.WordTrapRuntimeScreen }))
 const WordTrapRuntimeScreen = lazySeguro(cargarWordTrapRuntimeScreen)
-const cargarTeamRelayRuntimeScreen = () =>
-  import('../families/teamRelay/RuntimeScreen').then((modulo) => ({ default: modulo.TeamRelayRuntimeScreen }))
-const TeamRelayRuntimeScreen = lazySeguro(cargarTeamRelayRuntimeScreen)
 // 30/10: juegos de lógica (Interrogatorio, Mastermind, Balanza), game_ids de circuit_matrix.
 const cargarInterrogatorio = () =>
   import('../families/logica/InterrogatorioRuntimeScreen').then((m) => ({ default: m.InterrogatorioRuntimeScreen }))
@@ -253,10 +248,9 @@ function FamilyRuntimeHostInterno({
 
   if (resolved.family === 'bearing_hunt') {
     return (
-      <BearingHuntRuntimeScreen
+      <FarosRuntimeScreen
         resolved={resolved}
         stage={stage}
-        helperText={helperText}
         submitting={submitting}
         // Esta familia llama a onWin con su propio resultado: de él sólo se
         // toma `penaltyMs` (el minuto del deslizador sin brújula).
@@ -279,10 +273,6 @@ function FamilyRuntimeHostInterno({
     )
   }
 
-  if (resolved.family === 'audio_challenge') {
-    return <AudioChallengeRuntime config={resolved.config} onWin={onWinSinResultado} />
-  }
-
   if (resolved.family === 'word_trap') {
     return (
       <WordTrapRuntimeScreen
@@ -292,18 +282,6 @@ function FamilyRuntimeHostInterno({
         submitting={submitting}
         onWin={onWinSinResultado}
         onComezar={onComezar}
-      />
-    )
-  }
-
-  if ((resolved.config as any)?.game_id === 'team_relay') {
-    return (
-      <TeamRelayRuntimeScreen
-        resolved={resolved}
-        stage={stage}
-        helperText={helperText}
-        submitting={submitting}
-        onWin={onWinSinResultado}
       />
     )
   }
@@ -408,12 +386,10 @@ export function precargarJuego(resolved: ResolvedMinigame | null | undefined): v
     else if (juego === 'place_mosaic') cargas.push(cargarPlaceMosaicRuntimeScreen)
     else if (juego === 'sequence_code') cargas.push(cargarEcoRitmico)
     else cargas.push(cargarCircuitMatrixRuntimeScreen)
-  } else if (resolved.family === 'bearing_hunt') cargas.push(cargarBearingHuntRuntimeScreen)
+  } else if (resolved.family === 'bearing_hunt') cargas.push(cargarFarosRuntimeScreen)
   else if (resolved.family === 'motion_challenge')
     cargas.push(cargarMotionChallengeRuntimeScreen)
-  else if (resolved.family === 'audio_challenge') cargas.push(cargarAudioChallengeRuntime)
   else if (resolved.family === 'word_trap') cargas.push(cargarWordTrapRuntimeScreen)
-  else if (juego === 'team_relay') cargas.push(cargarTeamRelayRuntimeScreen)
   else if (juego === 'cuenta_senales') cargas.push(cargarCuentaSenalesRuntimeScreen)
   else cargas.push(cargarCheckpointRuntimeScreen)
   cargas.forEach((cargar) => void cargar().catch(() => undefined))

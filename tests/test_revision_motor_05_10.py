@@ -222,8 +222,9 @@ def test_validate_minigame_config_detecta_un_mosaico_sin_solucion():
     assert minigames.validate_minigame_config("place_mosaic", _mosaico(1)["minigame"]["config"]) == []
     pocas = {**malo, "final_choices": ["solo una"], "final_correct_index": 0}
     assert any(c == "config.final_choices" for c, _ in minigames.validate_minigame_config("place_mosaic", pocas))
+    # 6/12: la pregunta va siempre; quitar «require_final_question» ya no deja guardar un mosaico sin solución.
     sin_pregunta = {**malo, "require_final_question": False}
-    assert minigames.validate_minigame_config("place_mosaic", sin_pregunta) == []
+    assert minigames.validate_minigame_config("place_mosaic", sin_pregunta) != []
 
 
 # ------------------------------------------------------------------ Radio
@@ -238,15 +239,6 @@ def test_el_radio_de_un_nodo_gps_tiene_tope():
 
 
 # ------------------------------------------------------------------ Registro
-
-def test_el_reto_de_sonido_se_puede_ajustar_en_el_panel():
-    registro = json.loads((RAIZ / "shared" / "game_registry.json").read_text(encoding="utf-8"))
-    juegos = registro["games"] if "games" in registro else [
-        j for fam in registro.get("families", []) for j in fam.get("games", [])
-    ]
-    audio = [j for j in juegos if j.get("id") == "audio_challenge"]
-    assert audio and set(audio[0].get("extra_guided_keys", [])) == {"volume_threshold", "sustain_ms"}
-
 
 # ------------------------------------------------------------------ Build y service worker
 

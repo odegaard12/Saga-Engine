@@ -85,10 +85,10 @@ def test_niveles_suben_la_dificultad():
 
 def test_las_pantallas_de_siempre_mandan_a_dinamo_y_faros():
     motion = (FAMILIAS / "motionChallenge" / "RuntimeScreen.tsx").read_text("utf-8")
-    rumbo = (FAMILIAS / "bearingHunt" / "RuntimeScreen.tsx").read_text("utf-8")
+    host = (FAMILIAS.parent / "core" / "FamilyRuntimeHost.tsx").read_text("utf-8")
     # 7/11: el reto de movimiento ya sólo es Dinamo (el ocho y la caja fuerte se quitaron).
     assert "return <DinamoRuntimeScreen {...props} />" in motion and "MotionChallengeClasico" not in motion
-    assert "return <FarosRuntimeScreen" in rumbo
+    assert "<FarosRuntimeScreen" in host  # 6/12: bearing_hunt carga Faros directo (la Caza de rumbo se quitó)
     # La ruta de pruebas guardaba «Rumbo doble» como motion_challenge: también debe salir Faros, no Dinamo.
     assert motion.index("=== 'rumbo_doble'") < motion.index("return <DinamoRuntimeScreen {...props} />")
     for f, juego in ((FAMILIAS / "bearingHunt" / "FarosRuntimeScreen.tsx", "rumbo_doble"),

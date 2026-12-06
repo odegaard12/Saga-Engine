@@ -41,6 +41,12 @@ export function textoDeNivel(juego: JuegoConNiveles, nivel: Nivel): string {
   return TABLA_DE_NIVELES.juegos[juego].niveles[String(nivel) as '1'].texto
 }
 
+/** 6/12: los niveles que ofrece el panel en un juego (el Mosaico empieza en el 3 y el Mastermind acaba en el 3). */
+export function nivelesDe(juego: JuegoConNiveles): Nivel[] {
+  const datos = TABLA_DE_NIVELES.juegos[juego] as { nivel_minimo?: number; nivel_maximo?: number }
+  return NIVELES.filter((n) => n >= (datos.nivel_minimo ?? 1) && n <= (datos.nivel_maximo ?? 5))
+}
+
 export function nombreDeNivel(nivel: Nivel): string {
   return TABLA_DE_NIVELES.nombres_de_nivel[String(nivel) as '1']
 }

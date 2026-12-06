@@ -145,7 +145,7 @@ def test_dinamo_y_faros_no_cuentan_las_reglas():
     movimiento = _leer(FAMILIAS / "motionChallenge" / "RuntimeScreen.tsx")
     assert "return <DinamoRuntimeScreen {...props} />" in movimiento  # 7/11: siempre Dinamo
     host = _leer(JUGADOR / "minigames" / "core" / "FamilyRuntimeHost.tsx")
-    for pantalla in ("MotionChallengeRuntimeScreen", "BearingHuntRuntimeScreen"):
+    for pantalla in ("MotionChallengeRuntimeScreen", "FarosRuntimeScreen"):  # 6/12: bearing_hunt carga Faros directo
         bloque = host[host.index(f"<{pantalla}") :]
         assert "onComezar={onComezar}" in bloque[: bloque.index("/>")], pantalla
     for fichero in ("motionChallenge/DinamoRuntimeScreen.tsx", "bearingHunt/FarosRuntimeScreen.tsx"):

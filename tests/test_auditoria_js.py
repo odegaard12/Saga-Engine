@@ -164,22 +164,6 @@ def test_modo_alternativo_solo_sin_sensor_y_con_penalizacion(js):
     assert a["host_penalizacion"] == 60_000 and a["host_sin"] is None
 
 
-def test_audio_sostenido_por_reloj_y_el_viento_a_golpes_no_gana(js):
-    au = js["minijuegos"]["audio"]
-    assert au["defecto"] == {"umbral": 95, "sostenidoMs": 2500}
-    assert au["recortado"] == {"umbral": 220, "sostenidoMs": 1000}
-    assert au["viento_gana"] is False
-    assert 2500 <= au["soplo_gana_en_ms"] <= 2600
-    assert abs(au["a_120hz"] - au["a_30hz"]) <= 40, "la frecuencia de pantalla no cambia el reto"
-
-
-def test_relevo_cuenta_a_quien_juega(js):
-    r = js["minijuegos"]["relevo"]
-    assert r["solo"] is False and r["con_uno"] is True
-    assert r["necesarios_1"] == 2 and r["necesarios_vacio"] == 2
-    assert r["presentes_con_dos"] == 3
-
-
 # --------------------------------------------------------------- validador del panel
 
 

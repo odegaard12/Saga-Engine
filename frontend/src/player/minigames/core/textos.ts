@@ -103,14 +103,6 @@ const es = {
   // 7/11: Simón ya no existe (es Eco rítmico); de sus textos sólo quedan los nombres de los colores, que usa Pulso.
   coloresDePulso: ['Verde', 'Rojo', 'Azul', 'Ámbar', 'Violeta', 'Cian'] as readonly string[],
 
-  audio: {
-    titulo: 'Desafío de audio',
-    instrucciones: 'Sopla o haz ruido cerca del micrófono para cargar la barra.',
-    activar: 'Activar micrófono',
-    sinMicrofono: 'No se pudo acceder al micrófono. Asegúrate de dar permisos.',
-    microfonoCortado: 'El micrófono se cortó (una llamada u otra app). Vuelve a activarlo.',
-  },
-
   pulso: {
     kicker: 'PULSO DE HIERRO',
     tituloPorDefecto: 'Pulso de hierro',
@@ -306,20 +298,6 @@ const es = {
     sensor: 'Sensor',
   },
 
-  teamRelay: {
-    titulo: 'Relevo de Equipo',
-    juntos: (nombres: string, cuantos: number) =>
-      `${nombres} está${cuantos === 1 ? '' : 'n'} aquí contigo.`,
-    esperando: 'Esperando a que llegue alguien más del equipo a este punto…',
-    companerosAqui: 'Jugadores aquí (contigo):',
-    registrando: 'Registrando…',
-    mantenPresionado: 'Mantén presionado…',
-    validar: 'Validar Relevo',
-    esperandoEquipo: 'Esperando equipo',
-    sinRed:
-      'Este reto necesita conexión con el servidor para ver dónde están tus compañeros. Ahora no la hay: usa el código de respaldo.',
-  },
-
   cuentaSenales: {
     preguntaPorDefecto: '¿Cuánto cuentas?',
     buscandoGps: 'Buscando tu posición GPS…',
@@ -466,14 +444,6 @@ const gl: Textos = {
 
   // 7/11: Simón ya no existe (es Eco rítmico); de sus textos sólo quedan los nombres de los colores, que usa Pulso.
   coloresDePulso: ['Verde', 'Vermello', 'Azul', 'Ámbar', 'Violeta', 'Cian'] as readonly string[],
-
-  audio: {
-    titulo: 'Reto de audio',
-    instrucciones: 'Sopra ou fai ruído preto do micrófono para cargar a barra.',
-    activar: 'Activar micrófono',
-    sinMicrofono: 'Non se puido acceder ao micrófono. Asegúrate de dar os permisos.',
-    microfonoCortado: 'O micrófono cortouse (unha chamada ou outra app). Volve activalo.',
-  },
 
   pulso: {
     kicker: 'PULSO DE FERRO',
@@ -667,20 +637,6 @@ const gl: Textos = {
     sensor: 'Sensor',
   },
 
-  teamRelay: {
-    titulo: 'Relevo de equipo',
-    juntos: (nombres: string, cuantos: number) =>
-      `${nombres} está${cuantos === 1 ? '' : 'n'} aquí contigo.`,
-    esperando: 'Agardando a que chegue alguén máis do equipo a este punto…',
-    companerosAqui: 'Xogadores aquí (contigo):',
-    registrando: 'Rexistrando…',
-    mantenPresionado: 'Mantén premido…',
-    validar: 'Validar relevo',
-    esperandoEquipo: 'Agardando polo equipo',
-    sinRed:
-      'Este reto precisa conexión co servidor para ver onde están os teus compañeiros. Agora non a hai: usa o código de respaldo.',
-  },
-
   cuentaSenales: {
     preguntaPorDefecto: 'Cantas contas?',
     buscandoGps: 'Buscando a túa posición GPS…',
@@ -767,13 +723,10 @@ export type ClaveDeJuego =
   | 'eco'
   | 'matriz'
   | 'rumbo'
-  | 'caza_rumbo'
   | 'mastermind'
   | 'balanza'
   | 'interrogatorio'
   | 'mapa_mudo'
-  | 'relevo'
-  | 'audio'
   | 'qr'
   | 'coleccionable'
 
@@ -852,10 +805,6 @@ export const JUEGOS_EN_UNA_LINEA: Record<ClaveDeJuego, Record<Locale, [string, s
     es: ['Faros', 'Gira con el móvil y enciende los faros: mantén el haz sobre cada uno y evita las luces rojas.'],
     gl: ['Faros', 'Xira co móbil e acende os faros: mantén o feixe sobre cada un e evita as luces vermellas.'],
   },
-  caza_rumbo: {
-    es: ['Caza de rumbo', 'Gira despacio con el móvil hasta apuntar al rumbo y aguanta quieto.'],
-    gl: ['Caza de rumbo', 'Xira amodo co móbil ata apuntar ao rumbo e aguanta quieto.'],
-  },
   mastermind: {
     es: [
       'Mastermind',
@@ -883,20 +832,6 @@ export const JUEGOS_EN_UNA_LINEA: Record<ClaveDeJuego, Record<Locale, [string, s
   mapa_mudo: {
     es: ['Mapa mudo', 'No hay punto en el mapa: sigue la pista y busca dentro de la zona.'],
     gl: ['Mapa mudo', 'Non hai punto no mapa: segue a pista e busca dentro da zona.'],
-  },
-  relevo: {
-    es: [
-      'Relevo de equipo',
-      'Tenéis que estar dos o más del equipo en el mismo punto; luego, validad el relevo. Necesita cobertura.',
-    ],
-    gl: [
-      'Relevo de equipo',
-      'Tedes que estar dous ou máis do equipo no mesmo punto; logo, validade o relevo. Precisa cobertura.',
-    ],
-  },
-  audio: {
-    es: ['Desafío de audio', 'Sopla o haz ruido cerca del micrófono, sin parar, hasta llenar la barra. No hay fallos ni penalización.'],
-    gl: ['Desafío de audio', 'Sopra ou fai ruído preto do micrófono, sen parar, ata encher a barra. Non hai fallos nin penalización.'],
   },
   qr: {
     es: ['Pegatina QR', 'Busca la pegatina QR en el sitio y escanéala.'],

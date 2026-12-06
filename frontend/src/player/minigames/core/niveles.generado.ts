@@ -208,26 +208,27 @@ export const TABLA_DE_NIVELES = {
     },
     "place_mosaic": {
       "titulo": "Mosaico del lugar",
+      "nivel_minimo": 3,
       "niveles": {
         "1": {
           "params": {
-            "grid_size": 3,
-            "preview_ms": 4000,
-            "max_moves": 0,
-            "rotate_pieces": false,
-            "allow_reference": true
-          },
-          "texto": "3×3 · vista previa 4 s · «Ver referencia» sin límite"
-        },
-        "2": {
-          "params": {
-            "grid_size": 3,
+            "grid_size": 4,
             "preview_ms": 2500,
             "max_moves": 0,
             "rotate_pieces": false,
-            "allow_reference": true
+            "allow_reference": false
           },
-          "texto": "3×3 · vista previa 2,5 s · «Ver referencia» (lo de siempre)"
+          "texto": "como el 3: el mosaico empieza en el nivel 3"
+        },
+        "2": {
+          "params": {
+            "grid_size": 4,
+            "preview_ms": 2500,
+            "max_moves": 0,
+            "rotate_pieces": false,
+            "allow_reference": false
+          },
+          "texto": "como el 3: el mosaico empieza en el nivel 3 (lo de siempre)"
         },
         "3": {
           "params": {
@@ -237,7 +238,7 @@ export const TABLA_DE_NIVELES = {
             "rotate_pieces": false,
             "allow_reference": false
           },
-          "texto": "4×4 · vista previa 2,5 s · sin botón de referencia · sin giros"
+          "texto": "4×4 · vista previa 2,5 s · sin referencia · sin giros · pregunta del lugar"
         },
         "4": {
           "params": {
@@ -516,46 +517,6 @@ export const TABLA_DE_NIVELES = {
         }
       }
     },
-    "audio_challenge": {
-      "titulo": "Desafío de audio",
-      "niveles": {
-        "1": {
-          "params": {
-            "volume_threshold": 80,
-            "sustain_ms": 2000
-          },
-          "texto": "volumen 80 · 2 s seguidos"
-        },
-        "2": {
-          "params": {
-            "volume_threshold": 95,
-            "sustain_ms": 2500
-          },
-          "texto": "volumen 95 · 2,5 s (lo de siempre)"
-        },
-        "3": {
-          "params": {
-            "volume_threshold": 110,
-            "sustain_ms": 3000
-          },
-          "texto": "volumen 110 · 3 s seguidos"
-        },
-        "4": {
-          "params": {
-            "volume_threshold": 125,
-            "sustain_ms": 3500
-          },
-          "texto": "volumen 125 · 3,5 s seguidos"
-        },
-        "5": {
-          "params": {
-            "volume_threshold": 140,
-            "sustain_ms": 4500
-          },
-          "texto": "volumen 140 · 4,5 s seguidos"
-        }
-      }
-    },
     "interrogatorio": {
       "titulo": "Interrogatorio",
       "niveles": {
@@ -608,6 +569,7 @@ export const TABLA_DE_NIVELES = {
     },
     "mastermind": {
       "titulo": "Mastermind",
+      "nivel_maximo": 3,
       "niveles": {
         "1": {
           "params": {
@@ -642,22 +604,22 @@ export const TABLA_DE_NIVELES = {
         "4": {
           "params": {
             "code_length": 5,
-            "symbols": 8,
-            "max_attempts": 9,
-            "repeats": true,
-            "rounds": 2
+            "symbols": 7,
+            "max_attempts": 10,
+            "repeats": false,
+            "rounds": 1
           },
-          "texto": "2 códigos de 5 entre 8 · 9 intentos · pueden repetirse"
+          "texto": "como el 3: el Mastermind llega como mucho al nivel 3"
         },
         "5": {
           "params": {
             "code_length": 5,
-            "symbols": 8,
-            "max_attempts": 8,
-            "repeats": true,
-            "rounds": 3
+            "symbols": 7,
+            "max_attempts": 10,
+            "repeats": false,
+            "rounds": 1
           },
-          "texto": "3 códigos de 5 entre 8 · 8 intentos · pueden repetirse"
+          "texto": "como el 3: el Mastermind llega como mucho al nivel 3"
         }
       }
     },

@@ -8,6 +8,7 @@ import {
   RONDAS,
   comprobar,
   evidenciaSemaforo,
+  evidenciaSinJugar,
   guardar,
   leer,
   mensajeDe,
@@ -29,6 +30,7 @@ import {
   enlace,
   premio,
   pantalla,
+  textoTiempoFijo,
   titulo,
 } from './piezas'
 
@@ -53,8 +55,8 @@ const TEXTOS = {
     fila: 'La fila',
     tu: '(tú)',
     falta: '¿Alguien sin móvil? Márcalo (en todos los móviles):',
-    soloAviso:
-      'Este juego necesita al menos a otra persona de tu equipo. Si no la hay, usa el código de respaldo.',
+    soloAviso: 'Te has quedado sin grupo: sigue la ruta (este nodo no da estrellas así).',
+    seguirSolo: 'Seguir la ruta',
     empezar: 'Empezar',
     papel: {
       s: 'Señalas tú',
@@ -93,7 +95,7 @@ const TEXTOS = {
     fin: 'Se acabó',
     resumen: (ok: number) => `Mensajes que llegaron enteros: ${ok} de ${RONDAS}`,
     premio: (n: number) => `+${n} estrellas`,
-    seConfirma: 'Se confirma cuando alguien del grupo tenga cobertura. Tu tiempo no cambia.',
+    seConfirma: 'Las estrellas se confirman cuando alguien del grupo tenga cobertura.',
     seguir: 'Seguir la ruta',
     enviando: 'Guardando…',
     reintentar: 'Reintentar',
@@ -113,8 +115,8 @@ const TEXTOS = {
     fila: 'A fila',
     tu: '(ti)',
     falta: 'Alguén sen móbil? Márcao (en todos os móbiles):',
-    soloAviso:
-      'Este xogo precisa polo menos doutra persoa do teu equipo. Se non a hai, usa o código de respaldo.',
+    soloAviso: 'Quedaches sen grupo: segue a ruta (este nodo non dá estrelas así).',
+    seguirSolo: 'Seguir a ruta',
     empezar: 'Comezar',
     papel: {
       s: 'Sinalas ti',
@@ -153,7 +155,7 @@ const TEXTOS = {
     fin: 'Rematou',
     resumen: (ok: number) => `Mensaxes que chegaron enteiras: ${ok} de ${RONDAS}`,
     premio: (n: number) => `+${n} estrelas`,
-    seConfirma: 'Confírmase cando alguén do grupo teña cobertura. O teu tempo non cambia.',
+    seConfirma: 'As estrelas confírmanse cando alguén do grupo teña cobertura.',
     seguir: 'Seguir a ruta',
     enviando: 'Gardando…',
     reintentar: 'Tentar de novo',
@@ -246,9 +248,12 @@ export function SemaforoRuntimeScreen({
     ocultarEn.current = window.setTimeout(() => setMostrar(false), 25000)
   }
 
-  async function enviar() {
+  // 6/12: quien se queda solo (equipo de uno, o todos los demás marcados como ausentes) sigue la ruta sin estrellas.
+  const sinGrupo = config.solo || config.cadena.filter((m) => !estado.ausentes.includes(m.id)).length < 2
+
+  async function enviar(sinJugar = false) {
     if (envio === 'enviando') return
-    registrarEvidencia(nodo, evidenciaSemaforo(estado, Date.now()))
+    registrarEvidencia(nodo, sinJugar ? evidenciaSinJugar(estado.ausentes) : evidenciaSemaforo(estado, Date.now()))
     setEnvio('enviando')
     const res = await onWin(0, undefined)
     if (res === false) setEnvio('fallo')
@@ -301,7 +306,8 @@ export function SemaforoRuntimeScreen({
               .join('')}
           </small>
         </div>
-        {config.solo ? <p style={detalle}>{tx.soloAviso}</p> : null}
+        <small style={detalle}>{textoTiempoFijo(locale === 'gl', config.tiempo_fijo_s)}</small>
+        {sinGrupo ? <p style={detalle}>{tx.soloAviso}</p> : null}
         {config.cadena.length > 2 ? (
           <div style={caja}>
             <small style={detalle}>{tx.falta}</small>
@@ -338,15 +344,21 @@ export function SemaforoRuntimeScreen({
             </div>
           </div>
         ) : null}
-        <button
-          type="button"
-          className="saga-toque"
-          style={config.solo ? { ...botonPrincipal, opacity: 0.45 } : botonPrincipal}
-          disabled={config.solo}
-          onClick={empezar}
-        >
-          {tx.empezar}
-        </button>
+        {sinGrupo ? (
+          <button
+            type="button"
+            className="saga-toque"
+            style={botonPrincipal}
+            disabled={envio === 'enviando' || submitting}
+            onClick={() => void enviar(true)}
+          >
+            {envio === 'enviando' ? tx.enviando : envio === 'fallo' ? tx.reintentar : tx.seguirSolo}
+          </button>
+        ) : (
+          <button type="button" className="saga-toque" style={botonPrincipal} onClick={empezar}>
+            {tx.empezar}
+          </button>
+        )}
       </div>
     )
   }
@@ -361,6 +373,7 @@ export function SemaforoRuntimeScreen({
         <b style={premio}>{tx.resumen(ok)}</b>
         <b style={premio}>{tx.premio(estrellas)}</b>
         <div style={caja}>
+          <small style={detalle}>{textoTiempoFijo(locale === 'gl', config.tiempo_fijo_s)}</small>
           <small style={detalle}>{tx.seConfirma}</small>
         </div>
         {envio === 'fallo' ? (

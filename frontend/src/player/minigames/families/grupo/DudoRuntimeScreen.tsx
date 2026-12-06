@@ -10,7 +10,9 @@ import {
   dadosDe,
   dudoInicial,
   evidenciaDudo,
+  evidenciaSinJugar,
   ganadoresDe,
+  mascaraDe,
   guardar,
   leer,
   quienPierde,
@@ -28,6 +30,7 @@ import {
   detalle,
   premio,
   pantalla,
+  textoTiempoFijo,
   titulo,
 } from './piezas'
 
@@ -36,6 +39,10 @@ import {
  * se apuesta en voz alta cuántos hay de un valor entre todos los móviles de la mesa, o se duda. Al dudar todos enseñan
  * los dados, se cuentan, y quien pierde la duda pierde un dado. Sin red. El servidor tiene todas las claves y rehace
  * cada duda (backend/app/runtime/grupo.py): mentir al apostar es el juego; mentir al contar, no.
+ *
+ * 6/12 (el organizador): un móvil apunta cada duda entera (quién apostó, qué, quién dudó y lo contado) y los demás sólo
+ * confirman quién perdió el dado con un toque. En cada ronda se marca quién deja la mesa (sin móvil, se va): desde ahí
+ * está fuera y la partida sigue sin él.
  */
 
 const TEXTOS = {
@@ -53,10 +60,14 @@ const TEXTOS = {
     mesa: 'La mesa',
     tu: '(tú)',
     falta: '¿Alguien sin móvil? Márcalo (en todos los móviles):',
-    soloAviso:
-      'Este juego necesita al menos a otra persona de tu equipo. Si no la hay, usa el código de respaldo.',
+    soloAviso: 'Te has quedado sin grupo: sigue la ruta (este nodo no da estrellas así).',
+    seguirSolo: 'Seguir la ruta',
     empezar: 'Empezar',
     ronda: (n: number) => `Ronda ${n}`,
+    apuntoYo: '¡Dudo! Lo apunto yo',
+    apuntaOtro: 'Lo apunta otro móvil',
+    quienPerdio: '¿Quién ha perdido el dado?',
+    seVa: '¿Alguien deja la mesa en esta ronda? Márcalo:',
     misDados: 'Tus dados',
     ver: 'Mantén pulsado para ver',
     escondidos: 'Tus dados están escondidos',
@@ -82,7 +93,7 @@ const TEXTOS = {
     gana: (n: string) => `Gana ${n}`,
     empate: 'Empate',
     tuPremio: (n: number) => `+${n} estrellas`,
-    seConfirma: 'Se confirma al volver la cobertura. Tu tiempo no cambia.',
+    seConfirma: 'Las estrellas se confirman al volver la cobertura.',
     seguir: 'Seguir la ruta',
     enviando: 'Guardando…',
     reintentar: 'Reintentar',
@@ -102,10 +113,14 @@ const TEXTOS = {
     mesa: 'A mesa',
     tu: '(ti)',
     falta: 'Alguén sen móbil? Márcao (en todos os móbiles):',
-    soloAviso:
-      'Este xogo precisa polo menos doutra persoa do teu equipo. Se non a hai, usa o código de respaldo.',
+    soloAviso: 'Quedaches sen grupo: segue a ruta (este nodo non dá estrelas así).',
+    seguirSolo: 'Seguir a ruta',
     empezar: 'Comezar',
     ronda: (n: number) => `Rolda ${n}`,
+    apuntoYo: 'Dubido! Apúntoo eu',
+    apuntaOtro: 'Apúntao outro móbil',
+    quienPerdio: 'Quen perdeu o dado?',
+    seVa: 'Alguén deixa a mesa nesta rolda? Márcao:',
     misDados: 'Os teus dados',
     ver: 'Mantén premido para ver',
     escondidos: 'Os teus dados están agochados',
@@ -131,7 +146,7 @@ const TEXTOS = {
     gana: (n: string) => `Gaña ${n}`,
     empate: 'Empate',
     tuPremio: (n: number) => `+${n} estrelas`,
-    seConfirma: 'Confírmase ao volver a cobertura. O teu tempo non cambia.',
+    seConfirma: 'As estrelas confírmanse ao volver a cobertura.',
     seguir: 'Seguir a ruta',
     enviando: 'Gardando…',
     reintentar: 'Tentar de novo',
@@ -139,7 +154,7 @@ const TEXTOS = {
   },
 }
 
-type Fase = 'mesa' | 'duda' | 'revela'
+type Fase = 'mesa' | 'duda' | 'revela' | 'confirma'
 
 export interface DudoRuntimeProps {
   resolved: ResolvedMinigame
@@ -176,6 +191,9 @@ export function DudoRuntimeScreen({
   const [cantidad, setCantidad] = useState(2)
   const [cara, setCara] = useState(3)
   const [contados, setContados] = useState(0)
+  /** Quién deja la mesa en esta ronda (6/12): se apunta con la duda y desde ahí está fuera. */
+  const [seVan, setSeVan] = useState<string[]>([])
+  const [perdio, setPerdio] = useState(-1)
   const [envio, setEnvio] = useState<'sin_enviar' | 'enviando' | 'fallo'>('sin_enviar')
 
   // Con dados en la mano y gente alrededor, salir de la app no es una trampa: no hay nada que memorizar fuera.
@@ -197,9 +215,46 @@ export function DudoRuntimeScreen({
   )
   const totalDados = vivos.reduce((a, b) => a + b, 0)
 
-  async function enviar() {
+  const sinGrupo = config.solo || config.mesa.filter((m) => !estado.ausentes.includes(m.id)).length < 2
+
+  function cerrarRonda(d: [number, number, number, number, number]) {
+    setEstado(aplicarDuda(estado, [...d, mascaraDe(config.mesa, seVan)]))
+    setApostador(-1)
+    setRetador(yo)
+    setPerdio(-1)
+    setSeVan([])
+    setFase('mesa')
+  }
+
+  const marcarSeVan = (
+    <div style={caja}>
+      <small style={detalle}>{tx.seVa}</small>
+      <div style={filaChips}>
+        {config.mesa.map((m, i) =>
+          vivos[i] > 0 && m.id !== user ? (
+            <button
+              key={m.id}
+              type="button"
+              className="saga-toque"
+              aria-pressed={seVan.includes(m.id)}
+              style={{
+                ...chipElegir,
+                outline: seVan.includes(m.id) ? '2px solid var(--mg-bad)' : 'none',
+                textDecoration: seVan.includes(m.id) ? 'line-through' : 'none',
+              }}
+              onClick={() => setSeVan(seVan.includes(m.id) ? seVan.filter((x) => x !== m.id) : [...seVan, m.id])}
+            >
+              {m.nombre}
+            </button>
+          ) : null
+        )}
+      </div>
+    </div>
+  )
+
+  async function enviar(sinJugar = false) {
     if (envio === 'enviando') return
-    registrarEvidencia(nodo, evidenciaDudo(estado, Date.now()))
+    registrarEvidencia(nodo, sinJugar ? evidenciaSinJugar(estado.ausentes) : evidenciaDudo(estado, Date.now()))
     setEnvio('enviando')
     const res = await onWin(0, undefined)
     if (res === false) setEnvio('fallo')
@@ -251,7 +306,8 @@ export function DudoRuntimeScreen({
           <b>{tx.mesa}</b>
           {tarjetas}
         </div>
-        {config.solo ? <p style={detalle}>{tx.soloAviso}</p> : null}
+        <small style={detalle}>{textoTiempoFijo(locale === 'gl', config.tiempo_fijo_s)}</small>
+        {sinGrupo ? <p style={detalle}>{tx.soloAviso}</p> : null}
         {config.mesa.length > 2 ? (
           <div style={caja}>
             <small style={detalle}>{tx.falta}</small>
@@ -287,18 +343,29 @@ export function DudoRuntimeScreen({
             </div>
           </div>
         ) : null}
-        <button
-          type="button"
-          className="saga-toque"
-          style={config.solo ? { ...botonPrincipal, opacity: 0.45 } : botonPrincipal}
-          disabled={config.solo}
-          onClick={() => {
-            setEstado({ ...estado, empezado: true, inicioMs: Date.now() })
-            onComezar?.()
-          }}
-        >
-          {tx.empezar}
-        </button>
+        {sinGrupo ? (
+          <button
+            type="button"
+            className="saga-toque"
+            style={botonPrincipal}
+            disabled={envio === 'enviando' || submitting}
+            onClick={() => void enviar(true)}
+          >
+            {envio === 'enviando' ? tx.enviando : envio === 'fallo' ? tx.reintentar : tx.seguirSolo}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="saga-toque"
+            style={botonPrincipal}
+            onClick={() => {
+              setEstado({ ...estado, empezado: true, inicioMs: Date.now() })
+              onComezar?.()
+            }}
+          >
+            {tx.empezar}
+          </button>
+        )}
       </div>
     )
   }
@@ -315,6 +382,7 @@ export function DudoRuntimeScreen({
         <b style={premio}>{ganadores.length === 1 ? tx.gana(nombre(ganadores[0])) : tx.empate}</b>
         <b style={premio}>{tx.tuPremio(estrellas)}</b>
         <div style={caja}>
+          <small style={detalle}>{textoTiempoFijo(locale === 'gl', config.tiempo_fijo_s)}</small>
           <small style={detalle}>{tx.seConfirma}</small>
         </div>
         {envio === 'fallo' ? (
@@ -335,7 +403,9 @@ export function DudoRuntimeScreen({
 
   // --- La duda: quién apostó, qué y quién duda ---
   if (fase === 'duda') {
-    const vivosIdx = vivos.map((v, i) => (v > 0 ? i : -1)).filter((i) => i >= 0)
+    const vivosIdx = vivos
+      .map((v, i) => (v > 0 && !seVan.includes(config.mesa[i]?.id) ? i : -1))
+      .filter((i) => i >= 0)
     const valido =
       apostador >= 0 && apostador !== retador && vivos[apostador] > 0 && vivos[retador] > 0
     return (
@@ -416,6 +486,7 @@ export function DudoRuntimeScreen({
             </button>
           ))}
         </div>
+        {marcarSeVan}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 8 }}>
           <button
             type="button"
@@ -491,12 +562,48 @@ export function DudoRuntimeScreen({
             type="button"
             className="saga-toque"
             style={botonPrincipal}
-            onClick={() => {
-              setEstado(aplicarDuda(estado, [cantidad, cara, apostador, retador, pierde]))
-              setApostador(-1)
-              setRetador(yo)
-              setFase('mesa')
-            }}
+            onClick={() => cerrarRonda([cantidad, cara, apostador, retador, pierde])}
+          >
+            {tx.confirmar}
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  // --- Otro móvil apunta la duda: aquí sólo quién perdió (y quién se va) ---
+  if (fase === 'confirma') {
+    return (
+      <div style={pantalla} data-grupo-paso="confirma">
+        {cabecera}
+        <h3 style={titulo}>{tx.quienPerdio}</h3>
+        <div style={filaChips}>
+          {vivos.map((v, i) =>
+            v > 0 ? (
+              <button
+                key={i}
+                type="button"
+                className="saga-toque"
+                aria-pressed={perdio === i}
+                style={{ ...chipElegir, outline: perdio === i ? '2px solid var(--theme-primary)' : 'none' }}
+                onClick={() => setPerdio(i)}
+              >
+                {nombre(i)}
+              </button>
+            ) : null
+          )}
+        </div>
+        {marcarSeVan}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 8 }}>
+          <button type="button" className="saga-toque" style={botonSecundario} onClick={() => setFase('mesa')}>
+            {tx.atras}
+          </button>
+          <button
+            type="button"
+            className="saga-toque"
+            style={perdio >= 0 ? botonPrincipal : { ...botonPrincipal, opacity: 0.45 }}
+            disabled={perdio < 0}
+            onClick={() => cerrarRonda([-1, -1, -1, -1, perdio])}
           >
             {tx.confirmar}
           </button>
@@ -536,7 +643,10 @@ export function DudoRuntimeScreen({
         // el eliminado no llegaba nunca al final ni enviaba su partida (sólo le quedaba el código de respaldo).
         onClick={() => setFase('duda')}
       >
-        {tx.dudo}
+        {tx.apuntoYo}
+      </button>
+      <button type="button" className="saga-toque" style={botonSecundario} onClick={() => setFase('confirma')}>
+        {tx.apuntaOtro}
       </button>
     </div>
   )

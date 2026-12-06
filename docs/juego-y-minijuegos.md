@@ -9,7 +9,7 @@ radio del siguiente se abre su reto.
 Hay dos niveles:
 
 - **Familia técnica**: el motor que sabe ejecutar el móvil (`signal_hunt`, `bearing_hunt`, `circuit_matrix`,
-  `motion_challenge`, `audio_challenge`, `word_trap`). El código de cada una está en
+  `motion_challenge`, `word_trap`). El código de cada una está en
   `frontend/src/player/minigames/families/`.
 - **Juego**: un preajuste de una familia con su propia configuración, que es lo que elige el organizador en el panel.
   Lo identifica `config.game_id`.
@@ -27,24 +27,24 @@ Todo esto (títulos, familias, configuración por defecto, claves, estado) vive 
 | Mapa mudo (`mapa_mudo`) | `signal_hunt` | Encontrar el punto con una pista y un círculo difuso | GPS |
 | Cuenta las señales (`cuenta_senales`) | `signal_hunt` | Contar algo real del lugar y teclear el número | GPS |
 | Pegatina QR (`qr_collectible`), QR · llave (`qr_key_gate`), QR · pista (`clue_card`), QR · extra (`bonus_cache`) | `signal_hunt` | Escanear una pegatina física | Cámara |
-| Relevo de equipo (`team_relay`) | `signal_hunt` | Varios jugadores a la vez | GPS |
 | Matriz de circuitos (`logic_circuit`) | `circuit_matrix` | Reparar una ruta de energía memorizando el patrón | — |
 | Eco rítmico (`sequence_code`) | `circuit_matrix` | Repetir una secuencia de golpes con su ritmo | — |
-| Mosaico del lugar (`place_mosaic`) | `circuit_matrix` | Recomponer una foto del sitio y responder qué se ve | — |
+| Mosaico del lugar (`place_mosaic`) | `circuit_matrix` | Recomponer una foto del sitio y responder qué se ve (desde el nivel 3, sin referencia) | — |
 | Interrogatorio (`interrogatorio`) | `circuit_matrix` | Deducir qué sospechoso dice la verdad | — |
-| Mastermind (`mastermind`) | `circuit_matrix` | Descifrar un código de símbolos con pistas | — |
+| Mastermind (`mastermind`) | `circuit_matrix` | Descifrar un código de símbolos con pistas (como mucho nivel 3) | — |
 | Balanza (`balanza`) | `circuit_matrix` | Encontrar la bola que pesa más con pocas pesadas | — |
 | Laberinto de equilibrio (`tilt_maze`) | `circuit_matrix` | Guiar una bola inclinando el móvil | Acelerómetro |
 | Chispas (`spark_radar`) | `circuit_matrix` | Reflejos: tocar las señales buenas y esquivar las malas | — |
 | Dinamo (`shake_charge`) | `motion_challenge` | Agitar el móvil en pulsos para cargar una antena | Acelerómetro |
 | Pulso de hierro (`pulso_hierro`) | `motion_challenge` | Mantener el móvil quieto mientras se repite una secuencia | Acelerómetro |
-| Caza de rumbo (`bearing_hunt`) | `bearing_hunt` | Apuntar con la brújula a un rumbo y mantenerlo | Brújula |
 | Faros (`rumbo_doble`) | `bearing_hunt` | Apuntar, uno tras otro, a 2-3 cosas visibles desde el nodo | Brújula |
-| Desafío de audio (`audio_challenge`) | `audio_challenge` | Soplar o hacer ruido para cargar una barra | Micrófono |
 | Trampa de palabras (`trampa_palabras`) | `word_trap` | Rondas contrarreloj con opciones casi idénticas | — |
 
-`team_relay` y `spark_radar` están marcados `runtime_partial` en el registro: se pueden editar en un nodo que ya los
-use, pero el selector de nodo nuevo sólo los ofrece con «Mostrar experimentales».
+Juegos retirados (6/12): el Relevo de equipo (`team_relay`), el Desafío de audio (`audio_challenge`) y la Caza de rumbo
+(`bearing_hunt` de un solo objetivo). Siguen en el registro con `retired_for` y un nodo viejo carga con su alias
+(`minigames.alias_de_juego` en el servidor, `aliasDeJuego` en `core/resolver.ts`): punto de control, Eco rítmico y Faros.
+Los juegos de grupo (Cerradura, Semáforo, Contrabando, Código partido, Rumbo compartido y Cadena de códigos) están
+abajo, en «Equipos y presencia».
 
 Algunos tipos antiguos se siguen aceptando como alias (`type_aliases` del registro): por ejemplo un nodo guardado con
 `interaction_type: "checkpoint"` se sirve como `signal_hunt` con `game_id: "simple_checkpoint"`.
@@ -135,7 +135,7 @@ Las sospechas se revisan en el panel y decide el organizador.
 - Con red, el latido de cada móvil alimenta la presencia del grupo (`/api/team/{user}`) y el mapa enseña a los demás.
 - Sin red, el móvil guarda la última presencia conocida y la marca como antigua (`stale`) o sin conexión, en vez de
   dejar el mapa en blanco. No hay comunicación directa entre móviles.
-- El **Relevo de equipo** (`team_relay`) es el único juego que pide varios jugadores a la vez; está en estado parcial.
+- Todos los juegos de equipo funcionan sin red y ninguno bloquea: quien falta se marca y su parte desaparece.
 
 ### Equipos
 
@@ -169,9 +169,9 @@ red. «Jugar su llave» cuesta +1 min; una cerradura sin dueño (grupo de 1 o 2)
 
 ### Juegos de grupo ligeros
 
-Dos juegos de grupo más (`semaforo_brazos` y `dudo_contrabando`, `backend/app/runtime/grupo.py`, `families/grupo/`), con
-la misma regla que la Cerradura (cubo de siempre con chapa de multijugador, premio en estrellas, nunca tocan el tiempo
-ni bloquean) y una pieza común, la **carta secreta**: cada jugador se baja una clave propia (hash con la clave del
+Cinco juegos de grupo más (`semaforo_brazos`, `dudo_contrabando`, `codigo_partido`, `rumbo_compartido` y
+`relevo_encadenado`, `backend/app/runtime/grupo.py`, `families/grupo/`), con la misma regla que la Cerradura (cubo de
+siempre con chapa de multijugador, premio sólo en estrellas, nunca bloquean) y una pieza común, la **carta secreta**: cada jugador se baja una clave propia (hash con la clave del
 servidor, el nodo, el equipo y él) y de ella salen sus dados o el mensaje que le toca señalar. Lo secreto se ve
 manteniendo pulsado. Sin red; al acabar suben unas decenas de bytes (`evidencia.grupo`) y el servidor, que tiene todas
 las claves, rehace la partida y anota lo dudoso en el panel de equipos («Juegos de grupo»).
@@ -184,7 +184,26 @@ las claves, rehace la partida y anota lo dudoso en el panel de equipos («Juegos
 - **Contrabando ¡dudo!:** dados mentirosos en una mesa de 2-5 (con 6 o más, varias). 3 dados cada uno hasta 3 en la mesa
   y 2 con más, para que dure lo mismo. Se apuesta en voz alta; al dudar se enseña, se cuenta (los 1 valen) y pierde un
   dado quien falle. El servidor rehace cada duda con los dados de todos: `resultado_falso`, `ganador_falso`,
-  `jugador_eliminado`. Premio por jugar (≥ 3 dudas) y +1 al que gana.
+  `jugador_eliminado`. Premio por jugar (≥ 3 dudas) y +1 al que gana. Un móvil apunta cada duda entera y los demás sólo
+  confirman con un toque quién perdió; en cada ronda se marca quién deja la mesa (desde ahí está fuera). La mesa se
+  juzga junta (`fundir_registros`) y la culpa de una duda mal contada es de quien la apuntó.
+- **Código partido** (2-5): el código de cada ronda está partido en un trozo por móvil (6 cifras con 2; 3 cada uno con
+  5). Teclea uno (por turnos) y los demás le dictan su trozo, que sólo se ve manteniendo pulsado y poco rato (8 s). El
+  móvil de quien teclea comprueba cada trozo con huellas con sal. Servidor: `resultado_falso`, `intentos_de_mas`,
+  `demasiado_rapido`, `atajo` (acertó el trozo de quien nunca lo miró) y `mira_de_mas`.
+- **Rumbo compartido** (2-5): el camino del nodo a un sitio escondido (`destino_lat`/`destino_lon`, a 60-200 m) está
+  partido en un tramo por jugador (rumbo y metros, con desvíos que sólo se anulan sumándolos todos). El tramo de quien
+  falta aparece en todos los móviles. La llegada la nota el GPS del móvil; el servidor la cruza con el GPS del avance
+  (`llegada_falsa`). Sin destino, el nodo deja seguir sin jugar. Límite conocido: el destino viaja en la config del
+  nodo (el móvil lo necesita para notar la llegada sin red).
+- **Cadena de códigos** (`relevo_encadenado`, 2-5): 4 tramos (5 con 5) por turnos; cada tramo es un reto corto
+  (Chispas) que da un código de 4 cifras, y el siguiente lo teclea para abrir el suyo. Servidor: `codigo_falso`,
+  `demasiado_rapido`, `atajo` y `final_falso`.
+- **Tiempo fijo:** los nodos de Semáforo, Contrabando, Código partido, Rumbo compartido y Cadena de códigos cuentan un
+  tiempo igual para todos (`tiempo_fijo_s`, 180 s por defecto, 30-900), tarde lo que tarde el grupo
+  (`grupo.tiempo_fijo_ms`, fuente «grupo» en los tiempos). La Cerradura no: su reto es contrarreloj.
+- **Solo:** quien se queda sin grupo (equipo de uno, o todos los demás marcados ausentes) ve «Seguir la ruta»: pasa el
+  nodo sin jugar y sin estrellas.
 - **Por tamaño de equipo** (medido en `tests/test_juegos_grupo_escala.py`; la ruta no está fijada: valen para cualquier
   ruta y para 8, 10, 12 o 15 jugadores en 2 o 3 equipos, también desiguales):
 

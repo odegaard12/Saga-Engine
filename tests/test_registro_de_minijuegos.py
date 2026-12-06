@@ -178,11 +178,12 @@ def test_solo_hay_suelos_para_juegos_del_registro():
 
 
 def test_los_juegos_no_listos_no_se_ofrecen_como_nuevos():
-    """spark_radar/team_relay no están cableados de punta a punta y
-    manual_password/photo_scout son «planned»: no deben ser runtime_ready."""
+    """6/12: team_relay, audio_challenge y bearing_hunt se retiraron (sus nodos viejos cargan con su alias) y
+    spark_radar ya está listo (reto de la Cerradura y del Relevo); manual_password/photo_scout salieron del registro."""
     por_id = {g["id"]: g for g in JUEGOS}
-    for game_id in ("spark_radar", "team_relay"):
-        assert por_id[game_id]["runtime_status"] != "runtime_ready", game_id
+    assert por_id["spark_radar"]["runtime_status"] == "runtime_ready"
+    for game_id in ("team_relay", "audio_challenge", "bearing_hunt"):
+        assert por_id[game_id].get("retired_for"), game_id
     # 7/11: manual_password y photo_scout (planned, nunca hechos) salieron del registro.
     for game_id in ("manual_password", "photo_scout"):
         assert game_id not in por_id, game_id
@@ -221,9 +222,10 @@ def test_servidor_normaliza_la_config_por_defecto_sin_perder_el_juego(juego):
     config["game_id"] = juego["id"]
     normalizada = normalize_minigame_config(juego["family"], config)
     # Pulso de hierro (retirado 15/11): se normaliza como Simón (ver tests/test_pulso_hierro.py).
-    esperado = juego["retired_for"] if juego["id"] == "pulso_hierro" else juego["id"]
+    # 6/12: igual los otros retirados (team_relay, audio_challenge, bearing_hunt).
+    esperado = juego.get("retired_for") or juego["id"]
     assert normalizada["game_id"] == esperado
-    if juego["id"] == "pulso_hierro":
+    if juego.get("retired_for"):
         return
     json.dumps(normalizada)  # serializable: es lo que se guarda y se manda al móvil
     # Idempotente: normalizar lo ya normalizado no lo cambia.
@@ -238,6 +240,9 @@ def test_servidor_normalize_stage_conserva_familia_y_juego(juego):
     })
     if juego["id"] == "pulso_hierro":  # retirado 15/11: se sirve como Simón
         assert (nodo["interaction"]["type"], nodo["interaction"]["config"]["game_id"]) == ("circuit_matrix", "sequence_code")
+        return
+    if juego.get("retired_for"):  # 6/12: los demás retirados, con su alias
+        assert nodo["interaction"]["config"]["game_id"] == juego["retired_for"]
         return
     assert nodo["interaction"]["type"] == juego["family"]
     assert nodo["interaction"]["config"]["game_id"] == juego["id"]

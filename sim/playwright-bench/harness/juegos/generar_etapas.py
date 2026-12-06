@@ -13,7 +13,7 @@ for y in range(0,640,40):
 d.ellipse([160,160,480,480],fill=(240,200,60))
 b=io.BytesIO(); im.save(b,'WEBP',quality=80); IMG='data:image/webp;base64,'+base64.b64encode(b.getvalue()).decode()
 for i,g in enumerate(reg['games']):
-    if g['id'] in ('semaforo_brazos','dudo_contrabando'): continue
+    if g['category'] == 'team' and g['id'] != 'cerradura_tres_llaves': continue  # juegos de grupo: se prueban aparte
     fam=g['family']
     raw={"id":100+i,"title":g['title'],"lat":40.5,"lon":-3.5,"radius":25,"content":g.get('content',''),
          "minigame":{"type":fam,"config":dict(g.get('default_config') or {}, game_id=g['id'], **({'image_data_url':IMG,'image_alt':'Prueba'} if g['id']=='place_mosaic' else {}))}}

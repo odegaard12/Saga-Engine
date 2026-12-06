@@ -5,7 +5,9 @@ import {
   crearVigilanteDeSalidas,
   salidaCuenta,
   PENALIZACION_POR_SALIDA_MS,
+  salidaPendienteQueCuenta,
   vigilarInteraccion,
+  type SalidaPendiente,
   type EventoSalida,
   type MotivoSalida,
   type VigilanteDeSalidas,
@@ -98,6 +100,8 @@ export type AntiTrampas = {
  * (`limpiarRelojes`); al pasar de nodo, la clave es otra.
  */
 const salidasGuardadas = partidasGuardadas<number>('salidas')
+/** 6/12: la salida que empezó y aún no volvió (si la app se cierra del todo, se cobra al volver a abrir el reto). */
+const salidaEnCurso = partidasGuardadas<SalidaPendiente>('salida_en_curso')
 
 /**
  * 28/11 (tercera pasada): cuándo cobró el antitrampas la última salida. Tras cobrarla vuelve a montar el juego (`key`
@@ -151,6 +155,16 @@ export function useAntiTrampas(activo: boolean, nodoId: string, sinReto = false)
 
     const dejarDeVigilarToques = vigilarInteraccion()
 
+    // Una salida que quedó a medias porque la app se cerró del todo (ver salidaPendienteQueCuenta).
+    if (nodoId && !vigilante.enCurso()) {
+      const pendiente = salidaEnCurso.get(nodoId)
+      if (pendiente) {
+        salidaEnCurso.delete(nodoId)
+        const evento = salidaPendienteQueCuenta(pendiente, Date.now())
+        if (evento) cobrar(evento)
+      }
+    }
+
     /**
      * Empieza a contar una posible salida.
      *
@@ -162,12 +176,17 @@ export function useAntiTrampas(activo: boolean, nodoId: string, sinReto = false)
      */
     function empezar(motivo: MotivoSalida) {
       vigilante?.empezar(motivo)
+      const pendiente = vigilante?.pendiente()
+      if (pendiente && nodoId) salidaEnCurso.set(nodoId, pendiente)
     }
 
     function terminar() {
+      if (nodoId) salidaEnCurso.delete(nodoId)
       const evento = vigilante?.terminar()
-      if (!evento) return
+      if (evento) cobrar(evento)
+    }
 
+    function cobrar(evento: EventoSalida) {
       const total = salidasDe(nodoId) + 1
       ultimaSalidaCobradaEn = Date.now()
       if (nodoId) salidasGuardadas.set(nodoId, total)

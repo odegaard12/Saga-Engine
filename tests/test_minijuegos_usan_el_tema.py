@@ -88,7 +88,6 @@ def test_los_botones_de_los_juegos_no_bajan_de_44():
             sel = m.group(1)
             if int(m.group(2)) < 44 and "[class" not in sel:
                 raise AssertionError(f"{f.name}: {sel.strip()[-60:]} min-height {m.group(2)}px < 44")
-    assert "minHeight: 44" in (MG / "families" / "audioChallenge" / "AudioChallengeRuntime.tsx").read_text(encoding="utf-8")
 
 
 # --- contraste con los tokens reales -------------------------------------------------------------------------------

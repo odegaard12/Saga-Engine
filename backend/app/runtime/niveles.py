@@ -57,8 +57,6 @@ def clave_de_juego(minigame_type: Any, raw: dict) -> str:
     """La clave del juego en la tabla (su `game_id`), a partir del tipo técnico y la config."""
     tipo = str(minigame_type or "").strip().lower()
     gid = str(raw.get("game_id") or "").strip().lower()
-    if tipo == "audio_challenge":
-        return "audio_challenge"
     if tipo == "word_trap":
         return "trampa_palabras"
     if tipo == "circuit_matrix":

@@ -10,9 +10,8 @@ import { bearingHuntDefinition } from '../families/bearingHunt/definition'
 import { circuitMatrixDefinition } from '../families/circuitMatrix/definition'
 import { signalHuntDefinition } from '../families/signalHunt/definition'
 import { motionChallengeDefinition } from '../families/motionChallenge/definition'
-import { audioChallengeDefinition } from '../families/audioChallenge/definition'
 import { wordTrapDefinition } from '../families/wordTrap/definition'
-import type { AudioChallengeConfig, WordTrapConfig } from './family-types'
+import type { WordTrapConfig } from './family-types'
 
 export type MinigameCompatibility = 'native'
 
@@ -62,16 +61,6 @@ export type ResolvedMotionChallengeMinigame = {
   config: MotionChallengeConfig
 }
 
-export type ResolvedAudioChallengeMinigame = {
-  family: 'audio_challenge'
-  type: 'audio_challenge'
-  version: 'v1'
-  compatibility: MinigameCompatibility
-  label: string
-  definition: typeof audioChallengeDefinition
-  config: AudioChallengeConfig
-}
-
 export type ResolvedWordTrapMinigame = {
   family: 'word_trap'
   type: 'word_trap'
@@ -87,7 +76,6 @@ export type ResolvedMinigame =
   | ResolvedBearingHuntMinigame
   | ResolvedSignalHuntMinigame
   | ResolvedMotionChallengeMinigame
-  | ResolvedAudioChallengeMinigame
   | ResolvedWordTrapMinigame
 
 function asObject<T>(value: unknown): Partial<T> {
@@ -104,7 +92,6 @@ export function isNativeMinigameFamily(value: string): value is MinigameFamily {
     value === 'bearing_hunt' ||
     value === 'signal_hunt' ||
     value === 'motion_challenge' ||
-    value === 'audio_challenge' ||
     value === 'word_trap'
   )
 }
@@ -180,21 +167,6 @@ function resolveMotionChallengeNative(
   }
 }
 
-function resolveAudioChallengeNative(input: ResolveMinigameInput): ResolvedAudioChallengeMinigame {
-  return {
-    family: 'audio_challenge',
-    type: 'audio_challenge',
-    version: normalizeVersion(input.version),
-    compatibility: 'native',
-    label: audioChallengeDefinition.label,
-    definition: audioChallengeDefinition,
-    config: {
-      ...audioChallengeDefinition.default_config,
-      ...asObject<AudioChallengeConfig>(input.config),
-    },
-  }
-}
-
 function resolveWordTrapNative(input: ResolveMinigameInput): ResolvedWordTrapMinigame {
   return {
     family: 'word_trap',
@@ -225,21 +197,55 @@ function resolveNativeMinigame(
     return resolveMotionChallengeNative(input)
   }
 
-  if (input.type === 'audio_challenge') {
-    return resolveAudioChallengeNative(input)
-  }
-
   if (input.type === 'word_trap') {
     return resolveWordTrapNative(input)
   }
 
   return resolveSignalHuntNative(input)
 }
+/**
+ * 6/12: juegos retirados (Relevo de equipo, Desafío de audio, Caza de rumbo). Un nodo guardado con ellos se juega con su
+ * sustituto, igual que en el servidor (minigames.alias_de_juego): llegar al punto, Eco rítmico y Faros.
+ */
+export function aliasDeJuego(tipo: string, config: unknown): { type: string; config: unknown } {
+  const cfg = asObject<Record<string, unknown>>(config)
+  const gid = String(cfg.game_id || '').trim().toLowerCase()
+  if (gid === 'team_relay' || (tipo === 'signal_hunt' && cfg.objective === 'team_relay')) {
+    return {
+      type: 'signal_hunt',
+      config: { ...cfg, game_id: 'simple_checkpoint', objective: 'checkpoint', completion_method: 'proximity' },
+    }
+  }
+  if (gid === 'audio_challenge' || tipo === 'audio_challenge') {
+    return {
+      type: 'circuit_matrix',
+      config: { ...cfg, objective: 'sequence_order', game_id: 'sequence_code', completion_method: 'sequence' },
+    }
+  }
+  if (gid === 'bearing_hunt' || (tipo === 'bearing_hunt' && gid !== 'rumbo_doble' && !Array.isArray(cfg.targets))) {
+    const lista = Array.isArray(cfg.target_sequence_deg) ? cfg.target_sequence_deg : []
+    const rumbos = lista.length ? lista : [cfg.target_bearing_deg ?? 90]
+    return {
+      type: 'bearing_hunt',
+      config: {
+        ...cfg,
+        objective: 'bearing_sequence',
+        game_id: 'rumbo_doble',
+        targets: rumbos.slice(0, 3).map((r, i) => ({ label: `Objetivo ${i + 1}`, bearing_deg: Number(r) || 0 })),
+      },
+    }
+  }
+  return { type: tipo, config }
+}
+
 export function resolveMinigame(input: ResolveMinigameInput): ResolvedMinigame | null {
-  const type = String(input.type || '')
+  const crudo = String(input.type || '')
     .trim()
     .toLowerCase()
-  if (!type) return null
+  if (!crudo) return null
+  const alias = aliasDeJuego(crudo, input.config)
+  const type = alias.type
+  input = { ...input, config: alias.config }
 
   if (isNativeMinigameFamily(type)) {
     return resolveNativeMinigame({

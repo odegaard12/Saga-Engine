@@ -3,7 +3,7 @@
 
 En vez de un solo rumbo objetivo, el jugador apunta a 2 (admin-configurable
 2-3) cosas reales visibles desde el nodo, una tras otra
-(frontend/src/player/minigames/families/bearingHunt/RuntimeScreen.tsx). Esto
+(hoy FarosRuntimeScreen.tsx; la Caza de rumbo se quitó el 6/12). Esto
 prueba, del lado servidor:
 
   - normalize_minigame_config produce `targets` para game_id=rumbo_doble y
@@ -38,9 +38,6 @@ RAIZ = Path(__file__).resolve().parent.parent
 GAME_CATALOG = RAIZ / "frontend" / "src" / "admin" / "lib" / "gameCatalog.ts"
 DISPLAY_FAMILIES = RAIZ / "frontend" / "src" / "admin" / "lib" / "displayFamilies.ts"
 GUIDED_UTILS = RAIZ / "frontend" / "src" / "admin" / "components" / "guided-editor" / "guidedEditorUtils.ts"
-BEARING_HUNT_RUNTIME = (
-    RAIZ / "frontend" / "src" / "player" / "minigames" / "families" / "bearingHunt" / "RuntimeScreen.tsx"
-)
 BEARING_HUNT_DEFINITION = (
     RAIZ / "frontend" / "src" / "player" / "minigames" / "families" / "bearingHunt" / "definition.ts"
 )
@@ -136,23 +133,15 @@ def test_rumbo_doble_rumbos_invalidos_recortanse_por_modulo():
     assert bearings[1] == 330.0
 
 
-def test_bearing_hunt_de_obxectivo_unico_non_cambia():
-    """O bearing_hunt de sempre (sen game_id=rumbo_doble) ten que seguir
-    comportándose EXACTAMENTE igual: mesmos campos, mesmos valores por
-    defecto, sen `targets`."""
+def test_bearing_hunt_de_obxectivo_unico_xogase_como_faros():
+    """6/12: a Caza de rumbo (un só obxectivo) retirouse; un nodo vello xógase como Faros co seu rumbo."""
     config = normalize_minigame_config(
         "bearing_hunt",
         {"target_bearing_deg": 270, "tolerance_deg": 12, "hold_ms": 1200},
     )
-    assert config["target_bearing_deg"] == 270
-    assert config["tolerance_deg"] == 12
-    assert config["hold_ms"] == 1200
-    assert "targets" not in config
-
-    # Sen game_id explícito, tampouco hai targets nin se rompe nada.
-    config_defecto = normalize_minigame_config("bearing_hunt", {})
-    assert config_defecto["target_bearing_deg"] == 90
-    assert "targets" not in config_defecto
+    assert config["game_id"] == "rumbo_doble"
+    assert config["targets"][0]["bearing_deg"] == 270
+    assert normalize_minigame_config("bearing_hunt", {})["game_id"] == "rumbo_doble"
 
 
 def test_alias_resolve_via_normalize_stage_tipo_segue_sendo_bearing_hunt():
@@ -251,16 +240,6 @@ def test_bearing_hunt_config_type_declara_targets_opcional():
         RAIZ / "frontend" / "src" / "player" / "minigames" / "core" / "family-types.ts"
     )
     assert "targets?:" in codigo
-
-
-def test_runtime_screen_soporta_modo_secuencia():
-    codigo = leer(BEARING_HUNT_RUNTIME)
-    assert "sequenceMode" in codigo
-    assert "targetIndex" in codigo
-    # Perder o lock dun obxectivo só reinicia holdProgress/captureStartRef
-    # dese obxectivo -NUNCA targetIndex-: a proba textual é que targetIndex
-    # só se toca en advanceSequence (avance), non na rama "perdido o lock".
-    assert "advanceSequence" in codigo
 
 
 def test_definition_valida_targets():

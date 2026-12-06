@@ -288,3 +288,100 @@ export function Cabecera({
     </div>
   )
 }
+
+/** 6/12: el tiempo fijo del nodo, dicho en la pantalla (el mismo para todos: no hace falta correr). */
+export function textoTiempoFijo(gl: boolean, segundos?: number): string {
+  const min = Math.max(1, Math.round((segundos ?? 180) / 60))
+  return gl
+    ? `Este nodo conta ${min} min para todos, xoguedes o que xoguedes: non hai que correr.`
+    : `Este nodo cuenta ${min} min para todos, juguéis lo que juguéis: no hay que correr.`
+}
+
+/**
+ * Marcar a quien falta (o se quedó sin móvil): su parte desaparece. 6/12: en los juegos nuevos se puede marcar en
+ * cualquier momento, no sólo antes de empezar.
+ */
+export function Ausentes({
+  grupo,
+  user,
+  ausentes,
+  texto,
+  onCambio,
+}: {
+  grupo: { id: string; nombre: string }[]
+  user: string
+  ausentes: string[]
+  texto: string
+  onCambio: (ausentes: string[]) => void
+}) {
+  const otros = grupo.filter((m) => m.id !== user)
+  if (!otros.length) return null
+  return (
+    <div style={caja}>
+      <small style={detalle}>{texto}</small>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        {otros.map((m) => {
+          const falta = ausentes.includes(m.id)
+          return (
+            <button
+              key={m.id}
+              type="button"
+              className="saga-toque"
+              aria-pressed={falta}
+              style={{
+                ...botonSecundario,
+                minHeight: 36,
+                padding: '0 12px',
+                fontSize: 13,
+                opacity: falta ? 1 : 0.7,
+                outline: falta ? '2px solid var(--mg-bad)' : 'none',
+                textDecoration: falta ? 'line-through' : 'none',
+              }}
+              onClick={() => onCambio(falta ? ausentes.filter((a) => a !== m.id) : [...ausentes, m.id])}
+            >
+              {m.nombre}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/** Teclado de cifras para los códigos (grande: se usa de pie, al aire libre). */
+export function Teclado({
+  valor,
+  largo,
+  onCambio,
+  borrar,
+}: {
+  valor: string
+  largo: number
+  onCambio: (valor: string) => void
+  borrar: string
+}) {
+  return (
+    <div style={{ display: 'grid', gap: 8 }}>
+      <div style={{ ...caja, textAlign: 'center', fontSize: 28, fontWeight: 900, letterSpacing: 6, minHeight: 44 }}>
+        {valor.padEnd(largo, '·')}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6 }}>
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((d) => (
+          <button
+            key={d}
+            type="button"
+            className="saga-toque"
+            style={{ ...botonSecundario, minHeight: 48, fontSize: 20 }}
+            disabled={valor.length >= largo}
+            onClick={() => onCambio(valor + String(d))}
+          >
+            {d}
+          </button>
+        ))}
+      </div>
+      <button type="button" style={enlace} onClick={() => onCambio(valor.slice(0, -1))} disabled={!valor}>
+        {borrar}
+      </button>
+    </div>
+  )
+}

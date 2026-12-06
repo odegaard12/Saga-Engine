@@ -710,12 +710,13 @@ export function PlaceMosaicRuntimeScreen({
 
   const imageData = String(config.image_data_url || '')
 
-  const gridSize = clampInteger(config.grid_size ?? config.grid_cols, 3, 2, 5)
+  const gridSize = clampInteger(config.grid_size ?? config.grid_cols, 4, 2, 5)
 
-  // Niveles (30/10): piezas giradas (tocar otra vez la elegida la gira 90°) y «Ver referencia» que se puede quitar.
+  // Niveles (30/10): piezas giradas (tocar otra vez la elegida la gira 90°). 6/12 (el organizador): nunca hay «Ver
+  // referencia» y la pregunta del lugar va siempre, venga lo que venga en una config vieja.
   const girarPiezas = config.rotate_pieces === true
 
-  const conReferencia = config.allow_reference !== false
+  const conReferencia = false
 
   const totalPieces = gridSize * gridSize
 
@@ -726,8 +727,6 @@ export function PlaceMosaicRuntimeScreen({
   const previewMs = configuredPreviewMs
 
   const maxMoves = clampInteger(config.max_moves, 0, 0, 500)
-
-  const requireQuestion = config.require_final_question === true
 
   const finalQuestion = String(config.final_question || '').trim()
 
@@ -770,9 +769,11 @@ export function PlaceMosaicRuntimeScreen({
       ? sha256Hex(`${answerSalt}:${indice}`) === answerHash
       : indice === correctIndex
 
-  const invalidConfig =
-    !validImage(imageData) ||
-    (requireQuestion && (finalQuestion.length < 3 || finalChoices.length < 2))
+  // 6/12: la pregunta va siempre (el panel y el servidor ya no dejan guardar un mosaico sin ella). Un nodo viejo que no
+  // la tiene se juega sin pregunta en vez de quedarse roto: nunca bloquea la ruta.
+  const requireQuestion = finalQuestion.length >= 3 && finalChoices.length >= 2
+
+  const invalidConfig = !validImage(imageData)
 
   const [tableroGuardado] = useState(() => {
     const g = tableros.get(claveNodo)

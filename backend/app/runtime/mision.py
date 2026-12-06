@@ -28,6 +28,7 @@ from backend.app.runtime.minigames import (
     project_word_trap_for_player,
     project_seeds_for_player,
     JUEGOS_DE_LOGICA,
+    JUEGOS_DE_GRUPO as _JUEGOS_DE_GRUPO,
 )
 
 
@@ -35,7 +36,8 @@ from backend.app.runtime.minigames import (
 #: móvil aunque los nodos no cambien. Ver `stages_revision`.
 # 3 (5.49): el mosaico manda la respuesta de la pregunta final con hash.
 # 4 (5.49): los códigos de respaldo van con hash en success.conditions.
-PROYECCION_VERSION = 4
+# 5 (6/12): Código partido, Rumbo compartido y Cadena de códigos (y el tiempo fijo de los juegos de grupo).
+PROYECCION_VERSION = 5
 
 
 def validate_stages(raw_stages):
@@ -594,8 +596,9 @@ def project_stage_for_player(raw_stage, include_runtime=False, fotos_por_url=Fal
     # arranca al teclear, como el «Comenzar» de los demás.
     if str(_config_del_nodo(node).get("game_id") or "").lower() == "cerradura_tres_llaves":
         out["juego_de_grupo"] = "cerradura"
-    # 4/12: Semáforo de brazos y Contrabando: la misma chapa de multijugador sobre el cubo de siempre.
-    elif str(_config_del_nodo(node).get("game_id") or "").lower() in ("semaforo_brazos", "dudo_contrabando"):
+    # 4/12: Semáforo de brazos y Contrabando (6/12: y Código partido, Rumbo compartido y Cadena de códigos): la misma
+    # chapa de multijugador sobre el cubo de siempre.
+    elif str(_config_del_nodo(node).get("game_id") or "").lower() in _JUEGOS_DE_GRUPO:
         out["juego_de_grupo"] = "grupo"
 
     if include_runtime:
@@ -670,18 +673,18 @@ def project_stage_for_player(raw_stage, include_runtime=False, fotos_por_url=Fal
 
         # 30/11: Cerradura de tres llaves: la cerradura de este jugador, los dueños de cada una y las semillas de SU
         # grupo (ver runtime/cerradura.py). Las de otros equipos no viajan.
-        if str(_config_del_nodo(node).get("game_id") or "").lower() in ("semaforo_brazos", "dudo_contrabando"):
+        if str(_config_del_nodo(node).get("game_id") or "").lower() in _JUEGOS_DE_GRUPO:
             # 4/12: juegos de grupo ligeros: SU clave secreta y lo que le toca (ver runtime/grupo.py). Nada de los demás.
             from backend.app.runtime import grupo as _grupo
 
             if isinstance(config_efectiva, dict):
-                config_efectiva = {**config_efectiva, **_grupo.proyectar(config_efectiva, node["id"], player_id)}
+                config_efectiva = {**config_efectiva, **_grupo.proyectar(config_efectiva, node["id"], player_id, node)}
             if isinstance(minigame_efectivo, dict) and isinstance(minigame_efectivo.get("config"), dict):
                 minigame_efectivo = {
                     **minigame_efectivo,
                     "config": {
                         **minigame_efectivo["config"],
-                        **_grupo.proyectar(minigame_efectivo["config"], node["id"], player_id),
+                        **_grupo.proyectar(minigame_efectivo["config"], node["id"], player_id, node),
                     },
                 }
         if str(_config_del_nodo(node).get("game_id") or "").lower() == "cerradura_tres_llaves":
