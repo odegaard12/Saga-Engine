@@ -19,6 +19,21 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.30
+
+**Tres juegos de equipo nuevos, caídas del servidor, fotos en dos calidades y una cámara mejor**
+
+- **Juegos de equipo (2-5 jugadores, sin red, solo estrellas):** Código partido, Rumbo compartido y Cadena de códigos. Tiempo fijo en todos los nodos de grupo. Contrabando: un móvil apunta cada duda y los demás confirman. Quien se queda solo sigue la ruta gratis.
+- **Limpieza de juegos:** fuera el Relevo de equipo, el Desafío de audio y la Caza de rumbo (las rutas viejas cargan como punto de control, Eco rítmico y Faros). Mosaico desde el nivel 3, Mastermind hasta el 3. Cerrar la app del todo también cobra la salida.
+- **Arreglos de la auditoría:** Mapa mudo, Cuenta las señales, Mosaico, Interrogatorio, Semáforo, Contrabando y Cerradura.
+- **Caídas del servidor:** «Sin servidor · sigue jugando, se guarda todo» a los ~50 s; «Todo subido» al volver; el panel enseña quién tiene avances por subir; plan de caídas en docs/PLAN-DE-CAIDAS.md.
+- **Mapa:** los nodos hechos en 2D llevan su número; paso 2D/3D sin deriva y a mitad del giro en los dos sentidos; doble toque sobre ti.
+- **Cámara del móvil:** visor que no se queda negro, se apaga con la foto hecha o la app oculta, avisos de permiso claros y lector QR que ahorra tras 20 s.
+- **Fotos de campo en dos calidades:** la ligera de 800 px en la pantalla de carga y la entera después, sola, con buena red y batería.
+- **README** rehecho y `docs/` con un índice agrupado.
+
+---
+
 ## 6.12.29
 
 **Crear nodo desde el mapa, pantallas que caben en iPhone SE y avisos de carga más claros**
