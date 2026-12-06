@@ -142,7 +142,7 @@ export function CerraduraRuntimeScreen({
   const [jugando, setJugando] = useState(config.mio)
   const [tecleado, setTecleado] = useState<number[]>([])
   const [mal, setMal] = useState(false)
-  const [bloqueadoHasta, setBloqueadoHasta] = useState(0)
+  const [bloqueadoHasta, setBloqueadoHasta] = useState(() => estado.bloqueadoHasta || 0)
   const [ahora, setAhora] = useState(() => Date.now())
   // Si el cofre sigue siendo el nodo en juego, su apertura aún no ha salido (aunque el móvil ya lo abriese).
   const [envio, setEnvio] = useState<'sin_enviar' | 'enviando' | 'fallo'>('sin_enviar')
@@ -227,10 +227,10 @@ export function CerraduraRuntimeScreen({
       setPaso('abierto')
       return
     }
-    setEstado(r.estado)
+    const espera = esperaTrasFallos(r.estado.fallos)
+    setEstado(espera ? { ...r.estado, bloqueadoHasta: Date.now() + espera } : r.estado)
     setMal(true)
     setTecleado([])
-    const espera = esperaTrasFallos(r.estado.fallos)
     if (espera) {
       setBloqueadoHasta(Date.now() + espera)
       setAhora(Date.now())

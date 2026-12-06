@@ -474,9 +474,14 @@ def _claves(main, node_id, equipo_de: dict[str, str]) -> dict[str, str]:
     return {p: clave_de(secreto, node_id, e, p) for p, e in equipo_de.items()}
 
 
-def _filas_de(conn, node_id: str) -> dict[str, dict]:
+def _filas_de(conn, node_id: str, reinicios: dict | None = None) -> dict[str, dict]:
     salida = {}
-    for r in conn.execute("SELECT jugador, datos FROM juegos_grupo WHERE nodo = ?", (str(node_id),)):
+    for r in conn.execute("SELECT jugador, datos, fin_ms FROM juegos_grupo WHERE nodo = ?", (str(node_id),)):
+        # 6/12: como en la Cerradura: el informe de antes de reiniciar a ese jugador (el ensayo) no cuenta en la ruta de
+        # verdad (daba estrellas sin jugar y su lista de ausentes cambiaba los turnos de los demás).
+        corte = (reinicios or {}).get(r["jugador"]) or 0
+        if corte and int(r["fin_ms"] or 0) < corte:
+            continue
         try:
             salida[r["jugador"]] = json.loads(r["datos"] or "{}")
         except ValueError:
@@ -503,9 +508,11 @@ def _revisar_grupo(main, cfg, node: dict, equipo: str) -> dict:
     node_id = str(node.get("id"))
     juego = juego_de(node)
     config = normalizar_config(juego, _config_del_nodo(node))
+    inventario = main.load_inventory_state()
+    reinicios = {p: main._marca_de(inventario.get(p), "progress_reset_at") for p in miembros}
     try:
         with _conexion() as conn:
-            filas = _filas_de(conn, node_id)
+            filas = _filas_de(conn, node_id, reinicios)
     except sqlite3.Error:
         return {}
     claves = _claves(main, node_id, {p: equipo for p in miembros})
