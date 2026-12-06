@@ -142,6 +142,9 @@ export function esFalloDeRed(error: unknown): boolean {
  */
 export function sinCoberturaAhora(ventanaMs = 45_000): boolean {
   if (sinRedAhora(ventanaMs)) return true
+  // 06/12: con el servidor caído el latido reintenta cada ~55 s: con la ventana corta, un nodo ganado en ese hueco
+  // esperaba otra vez el corte entero (8 s de «Avanzando…») antes de guardarse en el móvil.
+  if (servidorSinContestar(VENTANA_SIN_RED_LARGA_MS)) return true
   return ultimaLenta > ultimoExito && Date.now() - ultimaLenta < ventanaMs
 }
 

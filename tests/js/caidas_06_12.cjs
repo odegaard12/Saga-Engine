@@ -26,6 +26,7 @@ r.racha = R.sinRedAhora()
 r.rachaVaAlMovil = R.sinCoberturaAhora()
 t += 60_000
 r.entreReintentos = R.sinRedAhora() // 60 s sin nada nuevo: la ventana larga lo cubre
+r.nodoEntreReintentos = R.sinCoberturaAhora() // y un nodo ganado ahora va directo al móvil, sin esperar otro corte
 R.notarRedOk()
 r.trasExito = R.sinRedAhora()
 r.recuperada = R.consumirRedRecuperada()

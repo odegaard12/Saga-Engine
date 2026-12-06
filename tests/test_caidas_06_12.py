@@ -27,6 +27,7 @@ def test_una_racha_de_cortes_es_sin_servidor_y_un_corte_suelto_no():
     assert d["unCorte"] is False and d["dosJuntos"] is False
     assert d["racha"] is True and d["rachaVaAlMovil"] is True
     assert d["entreReintentos"] is True, "entre dos reintentos el aviso no debe parpadear"
+    assert d["nodoEntreReintentos"] is True, "un nodo entre dos reintentos no espera otro corte de 8 s"
     assert d["trasExito"] is False and d["recuperada"] is True and d["unoTrasExito"] is False
     assert d["textos"]["es"] == "Sin servidor · sigue jugando, se guarda todo"
     assert d["textos"]["gl"].startswith("Sen servidor")
