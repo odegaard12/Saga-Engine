@@ -538,10 +538,10 @@ export function useLatidoYCola({
               }),
           source: heartbeatSourceRef.current,
           intervalo_s: intervaloS,
-          // 06/12: lo que ya contó el chip (sin leer IndexedDB en cada latido); sin cuenta aún, no viaja.
-          por_subir: avancesYaContados(user),
           // Que traiga de vuelta dónde va el resto del grupo, sólo lo que cambió desde lo último que recibí.
           equipo: true,
+          // 06/12: lo que ya contó el chip (sin leer IndexedDB en cada latido); sin cuenta aún, no viaja.
+          por_subir: avancesYaContados(user),
           equipo_epoca: equipoRef.current?.epoca ?? '',
           equipo_rev: equipoRef.current?.rev ?? 0,
           // 24/11: y de cada perfil que cambió, sólo los campos que cambiaron.
