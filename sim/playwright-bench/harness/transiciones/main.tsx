@@ -19,7 +19,8 @@ import { FieldPhotoViewer } from '@frontend/player/components/FieldPhotoViewer'
 import { UseItemOverlay } from '@frontend/player/components/UseItemOverlay'
 import { MissionCompleteScreen } from '@frontend/player/components/MissionCompleteScreen'
 import { FamilyRuntimeHost } from '@frontend/player/minigames/core/FamilyRuntimeHost'
-import { getToastOverlayStyle, getQuietOverlayStyle } from '@frontend/player/components/PlayerLayout'
+import { getQuietOverlayStyle } from '@frontend/player/components/PlayerLayout'
+import { CarrilDeAvisos } from '@frontend/player/ui/CarrilDeAvisos'
 
 declare global {
   interface Window {
@@ -72,9 +73,9 @@ function Arnes() {
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'var(--theme-bg)' }}>
       <div data-testid="mapa" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(#16304f,#0b1324)' }} />
-      <div style={getToastOverlayStyle(true)}>
-        <ToastNotice notice={aviso} />
-      </div>
+      {/* Como en PlayerApp desde 6.12.22: el aviso entra solo en el carril de arriba. */}
+      <CarrilDeAvisos mobile />
+      <ToastNotice notice={aviso} />
       <div style={getQuietOverlayStyle(true)}>
         <QuietNotice notice={callado} />
       </div>

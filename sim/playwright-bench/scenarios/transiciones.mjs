@@ -36,7 +36,8 @@ const SALIDA = path.join(BANCO, 'out', 'harness-transiciones')
 const CAPTURAS = process.env.SHOT_DIR || path.join(BANCO, 'out')
 
 /** Duraciones de mobile-themes.css (ms). Si cambian los tokens, cambian aquí. */
-const NORMAL = { rapida: 180, media: 240, larga: 280 }
+// La hoja entra en --saga-dur-larga (320) y sale en --saga-motion-sale (240); su fondo va al mismo ritmo (movimientoDeHoja).
+const NORMAL = { rapida: 180, media: 240, larga: 320, sale: 240 }
 const REDUCIDO = 120
 /** Margen entre la duración pedida y el `elapsedTime` que devuelve el navegador. */
 const TOLERANCIA_MS = 25
@@ -165,7 +166,7 @@ export async function run() {
     for (const reducido of [false, true]) {
       const p = reducido ? 'reducido' : 'normal'
       const dur = reducido
-        ? { rapida: REDUCIDO, media: REDUCIDO, larga: REDUCIDO }
+        ? { rapida: REDUCIDO, media: REDUCIDO, larga: REDUCIDO, sale: REDUCIDO }
         : NORMAL
       const ctx = await browser.newContext({
         viewport: { width: 390, height: 844 },
@@ -309,7 +310,7 @@ export async function run() {
       } else {
         comprobar(`${p}.hoja.entra`, ev, 'hoja', 'transform', dur.larga)
       }
-      comprobar(`${p}.hoja.fondoEntra`, ev, 'hoja-fondo', 'opacity', dur.media)
+      comprobar(`${p}.hoja.fondoEntra`, ev, 'hoja-fondo', 'opacity', dur.larga)
       anotar(`${p}.hoja.layoutShift`, (await cls(page)) - c0 < 0.001, `${((await cls(page)) - c0).toFixed(4)} al abrir`)
       const reposo = await rect(page, '.saga-hoja')
       anotar(`${p}.hoja.apoyadaAbajo`, Math.abs(844 - reposo.bottom) <= 1, `${(844 - reposo.bottom).toFixed(1)}px entre la hoja y el borde`)
@@ -341,7 +342,7 @@ export async function run() {
       await esperar(dur.larga + 600)
       ev = await eventos(page, t)
       anotar(`${p}.hoja.cierraArrastrando`, !(await existe(page, '.saga-hoja')), 'desmontada tras arrastrar >30% hacia abajo')
-      if (!reducido) comprobar(`${p}.hoja.terminaSalida`, ev, 'hoja', 'transform', dur.larga)
+      if (!reducido) comprobar(`${p}.hoja.terminaSalida`, ev, 'hoja', 'transform', dur.sale)
 
       // ---------- Esqueleto del juego (solo en normal: no depende del movimiento)
       if (!reducido) {
