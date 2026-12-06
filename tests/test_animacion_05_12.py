@@ -72,6 +72,6 @@ def test_zip_de_fotos_con_limite_y_sin_doble_toque():
     app = (SRC / "PlayerApp.tsx").read_text(encoding="utf-8-sig")
     cuerpo = app.split("async function handleDownloadFieldProofs()", 1)[1].split("function handlePrimaryAction()", 1)[0]
     assert "if (!fieldProofs.length || zipEnCurso) return" in cuerpo
-    assert "await fetchSinParon(url, {}, { esperaMs: 30000, maximoMs: 180000 })" in cuerpo
+    assert "await obtenerFotoEntera(url)" in cuerpo  # 7/12: en trozos, cada uno con su límite de espera y de parón
     assert "await fetch(url)" not in cuerpo
     assert "} finally {\n      zipEnCurso = false" in cuerpo
