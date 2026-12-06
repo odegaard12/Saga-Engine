@@ -121,10 +121,12 @@ export async function cacheFieldProofAssets(
 
   for (const proof of proofs || []) {
     const thumb = sameOriginPath(proof.thumbnail_url)
-    const image = sameOriginPath(proof.image_url)
+    // Pantalla de carga = «modo ahorro»: miniatura + versión ligera (~800 px). La de calidad completa se baja después y
+    // sola (`bajarCalidadCompleta`). Un servidor sin `preview_url` (antiguo) sigue dando la foto entera.
+    const imagen = sameOriginPath(proof.preview_url) || sameOriginPath(proof.image_url)
 
     if (thumb) urls.add(thumb)
-    if (image) urls.add(image)
+    if (imagen) urls.add(imagen)
   }
 
   if (urls.size === 0) return vacio
@@ -182,7 +184,7 @@ async function bajarYGuardar(
   return resultado
 }
 
-const RUTA_DE_FOTO_DE_CAMPO = /^\/api\/field-proofs\/([^/]+)\/(?:thumb|image)$/
+const RUTA_DE_FOTO_DE_CAMPO = /^\/api\/field-proofs\/([^/]+)\/(?:thumb|preview|image)$/
 
 /**
  * Quita de la caché del móvil las fotos de campo que el servidor ya no tiene.
@@ -336,4 +338,114 @@ export async function cacheCarasDelGrupo(
   const r = await bajarYGuardar([...urls], opciones.cancelado)
   anotarIntentos(urls)
   return r
+}
+
+// ---------------------------------------------------------------------------
+// Calidad completa: la foto entera (2048 px, 1-2 MB) se baja DESPUÉS, sola y por zonas
+// ---------------------------------------------------------------------------
+
+type Bateria = { level: number; charging: boolean } | null
+
+/**
+ * ¿Toca bajar ahora las fotos enteras? Sólo con buena red (ni «ahorro de datos», ni 2G/3G, ni <1 Mbit/s), con cobertura,
+ * con batería (≥ 25 % o cargando; sin API de batería se sigue) y sin avances del jugador esperando en la cola.
+ * Pura: los datos se los pasa quien llama, para poder probarla.
+ */
+export function debeBajarCalidadCompleta(e: {
+  redBuena: boolean
+  sinCobertura: boolean
+  bateria: Bateria
+  pendientesEnCola: number
+}): boolean {
+  if (!e.redBuena || e.sinCobertura || e.pendientesEnCola > 0) return false
+  return !e.bateria || e.bateria.charging || e.bateria.level >= 0.25
+}
+
+/** Las fotos por distancia al jugador: lo cercano primero; sin posición, tal cual vienen. */
+export function ordenarPorCercania(proofs: readonly FieldProof[], desde: { lat: number; lon: number } | null): FieldProof[] {
+  if (!desde) return [...proofs]
+  const dist = (p: FieldProof) =>
+    typeof p.lat === 'number' && typeof p.lon === 'number'
+      ? Math.hypot((p.lat - desde.lat) * 111_000, (p.lon - desde.lon) * 111_000 * Math.cos((desde.lat * Math.PI) / 180))
+      : Number.POSITIVE_INFINITY
+  return [...proofs].sort((a, b) => dist(a) - dist(b))
+}
+
+let descargandoCompletas = false
+let noAntesDeMs = 0
+let fallosSeguidos = 0
+
+/**
+ * Baja a la caché las fotos de calidad completa que faltan, UNA a una y de la más cercana a la más lejana. Lo guardado se
+ * salta (reanudar no repite); una foto cortada a medias no se guarda y vuelve a intentarse. Tras un fallo espera 2, 4... hasta
+ * 30 minutos. Devuelve cuántas bajó. Nunca lanza: nada de esto debe estorbar al juego.
+ */
+export async function bajarCalidadCompleta(
+  proofs: readonly FieldProof[],
+  opciones: { desde?: { lat: number; lon: number } | null; cancelado?: () => boolean } = {}
+): Promise<number> {
+  if (descargandoCompletas || Date.now() < noAntesDeMs) return 0
+  if (typeof window === 'undefined' || !('caches' in window)) return 0
+  descargandoCompletas = true
+  let bajadas = 0
+  try {
+    const { redBuenaParaOriginales, sinCoberturaAhora } = await import('./redEstado')
+    const { contarPendientes } = await import('./cola')
+    const usuario = proofs.find((p) => p.user)?.user ?? ''
+    const estado = async () => {
+      const nav = navigator as Navigator & { getBattery?: () => Promise<{ level: number; charging: boolean }> }
+      const bateria = await (nav.getBattery?.() ?? Promise.resolve(null)).catch(() => null)
+      return {
+        redBuena: redBuenaParaOriginales(),
+        sinCobertura: sinCoberturaAhora(),
+        bateria,
+        pendientesEnCola: usuario ? await contarPendientes(usuario).catch(() => 0) : 0,
+      }
+    }
+    if (!debeBajarCalidadCompleta(await estado())) return 0
+
+    const cache = await caches.open(FIELD_PROOF_ASSET_CACHE)
+    for (const proof of ordenarPorCercania(proofs, opciones.desde ?? null)) {
+      const url = sameOriginPath(proof.image_url)
+      if (!url || opciones.cancelado?.() || (await cache.match(url))) continue
+      // Se vuelve a mirar entre foto y foto: la red o la batería pueden haber cambiado.
+      if (bajadas > 0 && !debeBajarCalidadCompleta(await estado())) break
+      try {
+        const respuesta = await fetchConLimite(url, { method: 'GET', credentials: 'same-origin' }, 45000)
+        if (!respuesta.ok) throw new Error(`http ${respuesta.status}`)
+        await cache.put(url, respuesta.clone())
+        bajadas += 1
+        fallosSeguidos = 0
+      } catch (error) {
+        if (!esErrorDeCuota(error)) fallosSeguidos += 1
+        noAntesDeMs = Date.now() + Math.min(30 * 60_000, 120_000 * 2 ** Math.max(0, fallosSeguidos - 1))
+        break
+      }
+    }
+  } catch {
+    // Nada de esto estorba al juego.
+  } finally {
+    descargandoCompletas = false
+  }
+  return bajadas
+}
+
+/**
+ * Para la pantalla de carga: true si TODAS las fotos enteras ya están guardadas y aún no se avisó de este conjunto de
+ * fotos (una sola vez: se apunta con la lista de ids).
+ */
+export async function avisoDeCalidadCompleta(user: string, proofs: readonly FieldProof[]): Promise<boolean> {
+  try {
+    const urls = proofs.map((p) => sameOriginPath(p.image_url)).filter((u): u is string => !!u)
+    if (!urls.length || typeof caches === 'undefined' || !hasLocalStorage()) return false
+    const cache = await caches.open(FIELD_PROOF_ASSET_CACHE)
+    for (const url of urls) if (!(await cache.match(url))) return false
+    const marca = `saga:calidad-completa:${String(user || 'anonymous')}`
+    const huella = [...urls].sort().join('|')
+    if (window.localStorage.getItem(marca) === huella) return false
+    window.localStorage.setItem(marca, huella)
+    return true
+  } catch {
+    return false
+  }
 }

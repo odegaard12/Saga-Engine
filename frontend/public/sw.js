@@ -193,7 +193,7 @@ function esFotoValida(response) {
 }
 
 function esFotoDeCampo(ruta) {
-  return /^\/api\/field-proofs\/[^/]+\/(?:thumb|image)$/.test(ruta)
+  return /^\/api\/field-proofs\/[^/]+\/(?:thumb|preview|image)$/.test(ruta)
 }
 
 async function putCustomCache(cacheName, request, response, esValida) {

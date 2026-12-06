@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchFieldProofs } from '../../shared/api'
 import type { FieldProof } from '../../types/player'
 import {
+  bajarCalidadCompleta,
   cacheFieldProofs,
   getCachedFieldProofs,
   olvidarFotosPersonales,
@@ -108,6 +109,8 @@ export function useFotosDeCampo(user: string) {
         void olvidarFotosRetiradas(fotos)
 
         if (!cancelado) setDelServidor(fotos)
+        // La calidad completa baja después, sola: con buena red y batería, una a una y las más cercanas primero.
+        void bajarCalidadCompleta(fotos, { desde: usePlayerStore.getState().gpsPosition, cancelado: () => cancelado })
       } catch (error) {
         // 11/11: el servidor dice que este móvil ya no tiene acceso (401 clave de misión, 403 sesión): las fotos
         // guardadas dejan de verse. Sólo con esa respuesta en la mano; sin red se siguen viendo.
