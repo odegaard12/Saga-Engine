@@ -5,11 +5,8 @@ import {
   saveLocalProgressSnapshot,
   type OfflineMissionSummary,
 } from '../offline/missionPack'
-import {
-  flushOfflineEvents,
-  loadOfflineSnapshot,
-  type SagaOfflineSnapshot,
-} from '../offline/localFirst'
+import { flushOfflineEvents } from '../offline/localFirst'
+import { avancesYaContados, contarAvancesPendentes } from '../offline/cola'
 import { cadaMientrasVisible } from '../../shared/cadaMientrasVisible'
 import { useTextosDePantallas } from './useTextosDePantallas'
 
@@ -34,7 +31,11 @@ export function MissionPackPanel({ user, payload, onPrepararTodo }: Props) {
   const tx = useTextosDePantallas().pack
   const [summary, setSummary] = useState<OfflineMissionSummary | null>(null)
 
-  const [queue, setQueue] = useState<SagaOfflineSnapshot>(() => loadOfflineSnapshot(user))
+  // 05/12: los avances sin enviar, con la MISMA cuenta que la cabecera del mapa y el chip de cobertura (sólo nodos, de
+  // la cola única) y desde el primer pintado. Antes sumaba todo lo de la cola (aperturas, posiciones) más la cola vieja
+  // de localStorage, y empezaba en 0: «Todo al día» con «1 avance espera» encima tras recargar sin red.
+  const [contados, setContados] = useState<number | undefined>(() => avancesYaContados(user))
+  const pending = contados ?? 0
 
   const [action, setAction] = useState<Action>(null)
 
@@ -49,7 +50,7 @@ export function MissionPackPanel({ user, payload, onPrepararTodo }: Props) {
   const refresh = useCallback(async () => {
     setOnline(typeof navigator === 'undefined' ? true : navigator.onLine !== false)
 
-    setQueue(loadOfflineSnapshot(user))
+    setContados(await contarAvancesPendentes(user).catch(() => avancesYaContados(user)))
 
     try {
       setSummary(await getOfflineMissionSummary(user))
@@ -74,8 +75,6 @@ export function MissionPackPanel({ user, payload, onPrepararTodo }: Props) {
       window.removeEventListener('storage', refresh)
     }
   }, [refresh])
-
-  const pending = (summary?.pendingEvents || 0) + queue.queued_events.length
 
   const downloaded = Boolean(summary?.hasPack)
 
@@ -116,7 +115,7 @@ export function MissionPackPanel({ user, payload, onPrepararTodo }: Props) {
       await flushOfflineEvents(user)
       await refresh()
 
-      const remaining = (await getOfflineMissionSummary(user))?.pendingEvents || 0
+      const remaining = await contarAvancesPendentes(user).catch(() => 0)
 
       if (remaining > 0) {
         setError(true)
@@ -189,7 +188,9 @@ export function MissionPackPanel({ user, payload, onPrepararTodo }: Props) {
             ? tx.sincronizando
             : pending > 0
               ? tx.sincronizar(pending)
-              : tx.todoAlDia}
+              : contados === 0
+                ? tx.todoAlDia
+                : '…'}
         </button>
       </div>
       </details>

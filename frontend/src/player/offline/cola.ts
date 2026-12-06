@@ -44,8 +44,21 @@ export async function contarPendientes(user: string): Promise<number> {
 
 export async function contarAvancesPendentes(user: string): Promise<number> {
   await mudarColaVieja(user)
-  return contarAvancesEnLaCola(user)
+  const n = await contarAvancesEnLaCola(user)
+  avancesContados.set(user, n)
+  return n
 }
+
+/**
+ * 05/12: la última cuenta de avances de nodo, sin esperar a IndexedDB. La cabecera del mapa, el chip de cobertura y
+ * Herramientas cuentan lo mismo (`contarAvancesPendentes`), pero cada pantalla empezaba en 0 hasta su primera lectura:
+ * Herramientas decía «Todo al día» con «1 avance espera» encima. Con esto, una pantalla que se abre pinta desde el
+ * principio lo que ya contó otra. `undefined`: aún no se ha contado nada.
+ */
+export function avancesYaContados(user: string): number | undefined {
+  return avancesContados.get(user)
+}
+const avancesContados = new Map<string, number>()
 
 /**
  * Sube la cola. Una subida a la vez, también entre llamadas que llegan a la vez desde sitios distintos (el ciclo de
