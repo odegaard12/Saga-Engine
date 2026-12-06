@@ -1,5 +1,6 @@
 import type { FieldProof } from '../../types/player'
 import { esErrorDeCuota } from './almacenamiento'
+import { descargarEnTrozos, olvidarPartes, type OpcionesDeTrozos } from './descargaReanudable'
 import { fetchConLimite } from './peticiones'
 
 const FIELD_PROOF_STORAGE_PREFIX = 'saga:field-proofs:'
@@ -228,6 +229,11 @@ export async function olvidarFotosRetiradas(vigentes: readonly FieldProof[]): Pr
         : ruta === '/api/field-proofs/download'
       if (retirada && (await cache.delete(peticion))) borradas += 1
     }
+    // Los trozos a medio bajar de fotos que ya no existen.
+    borradas += await olvidarPartes((foto) => {
+      const m = RUTA_DE_FOTO_DE_CAMPO.exec(sameOriginPath(foto)?.split('?')[0] ?? '')
+      return !!m && ids.has(decodeURIComponent(m[1]))
+    })
     return borradas
   } catch {
     return 0
@@ -250,6 +256,8 @@ export async function olvidarFotosPersonales(): Promise<number> {
       const personal = ruta.startsWith('/api/field-proofs/') || ruta.startsWith('/api/player-avatar/')
       if (personal && (await cache.delete(peticion))) borradas += 1
     }
+    // Y los trozos de fotos a medio bajar (ver descargaReanudable.ts): también son fotos de personas.
+    borradas += await olvidarPartes()
     return borradas
   } catch {
     return 0
@@ -341,7 +349,7 @@ export async function cacheCarasDelGrupo(
 }
 
 // ---------------------------------------------------------------------------
-// Calidad completa: la foto entera (2048 px, 1-2 MB) se baja DESPUÉS, sola y por zonas
+// Calidad completa: la foto entera (resolución completa, 3-8 MB) se baja DESPUÉS, sola, por zonas y en trozos
 // ---------------------------------------------------------------------------
 
 type Bateria = { level: number; charging: boolean } | null
@@ -376,8 +384,39 @@ let noAntesDeMs = 0
 let fallosSeguidos = 0
 
 /**
+ * 7/12: baja la foto entera `url` en trozos reanudables (descargaReanudable.ts) y la deja en la caché de fotos como una
+ * respuesta 200 normal: desde ahí la sirve el service worker. Una foto cortada a medias retoma por el trozo siguiente.
+ */
+export async function guardarFotoEntera(cache: Cache, url: string, opciones: OpcionesDeTrozos = {}): Promise<void> {
+  const foto = await descargarEnTrozos(url, opciones)
+  const cabeceras: Record<string, string> = { 'Content-Type': foto.tipo, 'Content-Length': String(foto.blob.size) }
+  if (foto.etag) cabeceras.ETag = foto.etag
+  await cache.put(url, new Response(foto.blob, { status: 200, headers: cabeceras }))
+  await foto.limpiar()
+}
+
+/** Lo mismo abriendo la caché de fotos: para quien no la tiene a mano (el visor). */
+export async function bajarFotoEntera(url: string, opciones: OpcionesDeTrozos = {}): Promise<void> {
+  await guardarFotoEntera(await caches.open(FIELD_PROOF_ASSET_CACHE), url, opciones)
+}
+
+/** La foto entera como bytes: de la caché si ya está guardada; si no, bajada en trozos (sin guardarla). */
+export async function obtenerFotoEntera(url: string, opciones: OpcionesDeTrozos = {}): Promise<Blob> {
+  if (typeof caches !== 'undefined') {
+    const guardada = await caches
+      .open(FIELD_PROOF_ASSET_CACHE)
+      .then((c) => c.match(url))
+      .catch(() => undefined)
+    if (guardada?.ok) return guardada.blob()
+  }
+  const foto = await descargarEnTrozos(url, opciones)
+  await foto.limpiar()
+  return foto.blob
+}
+
+/**
  * Baja a la caché las fotos de calidad completa que faltan, UNA a una y de la más cercana a la más lejana. Lo guardado se
- * salta (reanudar no repite); una foto cortada a medias no se guarda y vuelve a intentarse. Tras un fallo espera 2, 4... hasta
+ * salta (reanudar no repite); una foto cortada a medias conserva los trozos bajados y retoma por el siguiente. Tras un fallo espera 2, 4... hasta
  * 30 minutos. Devuelve cuántas bajó. Nunca lanza: nada de esto debe estorbar al juego.
  */
 export async function bajarCalidadCompleta(
@@ -411,9 +450,11 @@ export async function bajarCalidadCompleta(
       // Se vuelve a mirar entre foto y foto: la red o la batería pueden haber cambiado.
       if (bajadas > 0 && !debeBajarCalidadCompleta(await estado())) break
       try {
-        const respuesta = await fetchConLimite(url, { method: 'GET', credentials: 'same-origin' }, 45000)
-        if (!respuesta.ok) throw new Error(`http ${respuesta.status}`)
-        await cache.put(url, respuesta.clone())
+        // 7/12: en trozos de 512 KB que se retoman: una original de 3-8 MB no cabe entera en un corte de 45 s.
+        await guardarFotoEntera(cache, url, {
+          // Entre trozo y trozo se vuelve a mirar la red: si se va, se para y los trozos quedan para retomar.
+          cancelado: () => Boolean(opciones.cancelado?.()) || !redBuenaParaOriginales() || sinCoberturaAhora(),
+        })
         bajadas += 1
         fallosSeguidos = 0
       } catch (error) {

@@ -163,6 +163,8 @@ function pintar(
   ctx.arc(CX, CY, r, 0, Math.PI * 2)
   ctx.clip()
   if (cara && cara.naturalWidth > 0) {
+    // 7/12: reducir de 384 px a ~116 de un salto con la calidad por defecto (baja) deja dientes de sierra.
+    ctx.imageSmoothingQuality = 'high'
     // Recorte cuadrado y centrado: una foto de perfil no tiene por qué ser cuadrada.
     const lado = Math.min(cara.naturalWidth, cara.naturalHeight)
     ctx.drawImage(

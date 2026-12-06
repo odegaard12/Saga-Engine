@@ -187,7 +187,7 @@ export function conDatosMoviles(): boolean {
 }
 
 /**
- * ¿Red para subir la foto ORIGINAL (1-2 MB)? Más exigente que `conexionAhorradora`: tampoco 3G, ni una conexión que
+ * ¿Red para subir la foto ORIGINAL (3-8 MB desde el 7/12)? Más exigente que `conexionAhorradora`: tampoco 3G, ni una conexión que
  * el navegador mida por debajo de 1 Mbit/s. Safari no da esta información: allí se sube y, si se corta, se reintenta
  * con espera creciente (la subida de la ligera, que es lo que importa con mala cobertura, ya se hizo).
  */

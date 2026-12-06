@@ -5,7 +5,7 @@ import { useTextosDePantallas } from './useTextosDePantallas'
 import { useCubreElMapa } from '../hooks/useCubreElMapa'
 import { codificarConTope, restriccionesDeCamara } from '../utils/calidadDeFoto'
 import { reponerTrasTeclado } from '../utils/vistaTrasTeclado'
-import { avisarPeticionDePermisoPropia } from '../utils/permissionPromptGuard'
+import { avisarCapturaNativa, avisarPeticionDePermisoPropia, terminarCapturaNativa } from '../utils/permissionPromptGuard'
 
 /**
  * La cámara y el teclado del iPhone (5.49).
@@ -74,6 +74,11 @@ export function FieldCameraCapture({
   const [torchOn, setTorchOn] = useState(false)
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment')
   const [editandoNota, setEditandoNota] = useState(false)
+  /** 7/12: la cámara nativa del móvil está abierta (foto a resolución completa): la cámara en vivo se suelta mientras tanto. */
+  const [nativa, setNativa] = useState(false)
+  const inputNativoRef = useRef<HTMLInputElement | null>(null)
+  /** Chrome en Android hace fotos de verdad con `takePhoto`; iPhone y los demás sólo dan un fotograma del vídeo (1-8 Mpx). */
+  const hayTakePhoto = typeof window !== 'undefined' && 'ImageCapture' in window
   const notaRef = useRef<HTMLTextAreaElement | null>(null)
   /** La app a la vista. Oculta (otra app, pantalla bloqueada, una llamada a pantalla completa) la cámara se apaga. */
   const [visible, setVisible] = useState(() => typeof document === 'undefined' || !document.hidden)
@@ -92,6 +97,30 @@ export function FieldCameraCapture({
     document.addEventListener('visibilitychange', alCambiar)
     return () => document.removeEventListener('visibilitychange', alCambiar)
   }, [open])
+
+  // La cámara nativa se cerró sin foto (Cancelar): la en vivo vuelve. `cancel` no existe en iOS < 16.4: allí, al volver la
+  // app a primer plano sin que haya llegado la foto, se da por cancelada pasado un momento.
+  useEffect(() => {
+    if (!nativa) return undefined
+    const input = inputNativoRef.current
+    let reloj = 0
+    const cancelar = () => {
+      terminarCapturaNativa()
+      setNativa(false)
+    }
+    const alVolver = () => {
+      if (document.hidden) return
+      window.clearTimeout(reloj)
+      reloj = window.setTimeout(cancelar, 2500)
+    }
+    input?.addEventListener('cancel', cancelar)
+    document.addEventListener('visibilitychange', alVolver)
+    return () => {
+      window.clearTimeout(reloj)
+      input?.removeEventListener('cancel', cancelar)
+      document.removeEventListener('visibilitychange', alVolver)
+    }
+  }, [nativa])
 
   /** Abre la hoja de la nota y enfoca el campo DENTRO del toque: iOS sólo saca el teclado así. */
   function abrirNota() {
@@ -202,7 +231,7 @@ export function FieldCameraCapture({
    * Antes seguía grabando con la foto ya hecha (escribiendo la nota, subiendo) y con la app en segundo plano o la
    * pantalla bloqueada: batería y la luz verde encendida. Al volver se abre otra vez sola.
    */
-  const encendida = open && !preview && visible
+  const encendida = open && !preview && visible && !nativa
   useEffect(() => {
     if (!encendida) return undefined
     let cancelled = false
@@ -317,9 +346,9 @@ export function FieldCameraCapture({
   if (!montada) return null
 
   /**
-   * Dibuja el original en un canvas de hasta 2048 px de lado y lo codifica a
-   * JPEG 0,85 (bajando calidad sólo si se pasa del tope del servidor). El
-   * reencode quita el EXIF: ubicación y modelo del móvil no viajan.
+   * Dibuja el original en un canvas a la resolución del sensor (hasta 4608 px y 15,5 Mpx) y lo codifica a JPEG 0,92
+   * (bajando calidad sólo si se pasa del tope del servidor). El reencode quita el EXIF: ubicación y modelo del móvil no
+   * viajan, y la orientación queda aplicada a los píxeles.
    */
   function codificarFoto(fuente: CanvasImageSource, ancho: number, alto: number): string | null {
     return codificarConTope(ancho, alto, (w, h, calidad) => {
@@ -332,6 +361,41 @@ export function FieldCameraCapture({
       ctx.drawImage(fuente, 0, 0, w, h)
       return canvas.toDataURL('image/jpeg', calidad)
     }).dataUrl || null
+  }
+
+  /** La foto que hizo la cámara nativa (resolución completa; el navegador ya la pasó a JPEG y la orientó al decodificarla). */
+  async function fotoDeArchivo(archivo: Blob): Promise<string | null> {
+    const direccion = URL.createObjectURL(archivo)
+    try {
+      const imagen = new Image()
+      imagen.src = direccion
+      await imagen.decode()
+      return codificarFoto(imagen, imagen.naturalWidth, imagen.naturalHeight)
+    } catch {
+      return null
+    } finally {
+      URL.revokeObjectURL(direccion)
+    }
+  }
+
+  /** «Máxima calidad»: la cámara del móvil en su pantalla propia. El toque abre el selector dentro del mismo gesto. */
+  function abrirCamaraNativa() {
+    if (busy) return
+    avisarCapturaNativa()
+    flushSync(() => setNativa(true))
+    inputNativoRef.current?.click()
+  }
+
+  async function alHacerFotoNativa(archivo: File | undefined) {
+    terminarCapturaNativa()
+    if (!archivo) {
+      setNativa(false)
+      return
+    }
+    const foto = await fotoDeArchivo(archivo)
+    setNativa(false)
+    if (foto) setPreview(foto)
+    else setError(T.noSePrepara)
   }
 
   /** Foto de verdad a resolución completa del sensor, si el navegador la ofrece. */
@@ -492,6 +556,7 @@ export function FieldCameraCapture({
         <div style={cameraFrame}>
           {!preview ? (
             <div style={topControlsGroup}>
+              <div style={{ display: 'flex', gap: 8 }}>
               {torchSupported ? (
                 <button
                   type="button"
@@ -506,7 +571,13 @@ export function FieldCameraCapture({
                 >
                   {torchOn ? '🔦 FLASH ON' : '🔦 FLASH OFF'}
                 </button>
-              ) : <div />}
+              ) : null}
+              {!hayTakePhoto && facingMode === 'environment' ? (
+                <button type="button" style={pillControlBtn} onClick={abrirCamaraNativa} disabled={busy} aria-label={T.altaCalidad}>
+                  📷 {T.altaCalidad}
+                </button>
+              ) : null}
+              </div>
 
               <button
                 type="button"
@@ -521,6 +592,18 @@ export function FieldCameraCapture({
 
           {/* El vídeo no se desmonta con la vista previa encima: al «Repetir» se quedaba negro (un <video> nuevo sin stream). */}
           <video ref={videoRef} style={video} autoPlay muted playsInline />
+          <input
+            ref={inputNativoRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            hidden
+            onChange={(event) => {
+              const archivo = event.target.files?.[0]
+              event.target.value = ''
+              void alHacerFotoNativa(archivo)
+            }}
+          />
           {preview ? <img src={preview} alt={T.vistaPrevia} style={previewImage} /> : null}
 
           {error ? (

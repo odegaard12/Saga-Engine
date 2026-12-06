@@ -5,7 +5,7 @@
  *
  *  1. SUBE LA LIGERA al momento: unos 150-250 KB (1280 px, JPEG 0,7), como imagen binaria (sin base64: un 33 % menos)
  *     y con los datos en la query. El servidor la marca «falta la original» y ya sale en el mapa y el álbum.
- *  2. LA ORIGINAL (2048 px, 0,85: la máxima calidad) espera en el móvil y sube SOLA después, sólo con buena red y sin
+ *  2. LA ORIGINAL (resolución completa del móvil, 0,92: la máxima calidad) espera en el móvil y sube SOLA después, sólo con buena red y sin
  *     avances pendientes. Sustituye a la ligera en el servidor (una sola foto en disco) y la descarga ya da ésa.
  *
  * Sin red nada se pierde: la foto original está en la cola de fotos hasta que la ligera sube, y desde ahí en el almacén
@@ -80,6 +80,36 @@ async function ligeraDe(dataUrl: string, bytesOriginal: number): Promise<Blob | 
     return blob && blob.size > 0 && blob.size < bytesOriginal * 0.9 ? blob : null
   } catch {
     return null
+  }
+}
+
+/** Lado de la miniatura que se guarda con la foto pendiente (la chincheta del mapa mide 56 px lógicos). */
+const LADO_MINIATURA_PENDIENTE_PX = 200
+
+/**
+ * 7/12: una foto pendiente se pintaba en el mapa con su data URL entera como imagen de la chincheta: con la original a
+ * resolución completa (12 Mpx) son ~50 MB de memoria por foto para dibujar 56 px, y con varias pendientes en el monte
+ * eso tira la pestaña en un iPhone. Esta miniatura (200 px, ~10 KB) se guarda con la foto y es la que usa el mapa.
+ * `''` si no se puede (sin canvas): el mapa cae a la foto entera como antes.
+ */
+export async function miniaturaDeFoto(dataUrl: string): Promise<string> {
+  if (typeof document === 'undefined' || typeof Image === 'undefined') return ''
+  try {
+    const imagen = new Image()
+    imagen.src = dataUrl
+    await imagen.decode()
+    if (!imagen.naturalWidth || !imagen.naturalHeight) return ''
+    const dim = dimensionesDeFoto(imagen.naturalWidth, imagen.naturalHeight, LADO_MINIATURA_PENDIENTE_PX)
+    const lienzo = document.createElement('canvas')
+    lienzo.width = dim.ancho
+    lienzo.height = dim.alto
+    const ctx = lienzo.getContext('2d')
+    if (!ctx) return ''
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(imagen, 0, 0, dim.ancho, dim.alto)
+    return lienzo.toDataURL('image/jpeg', 0.8)
+  } catch {
+    return ''
   }
 }
 

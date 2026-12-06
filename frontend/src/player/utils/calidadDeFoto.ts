@@ -5,8 +5,8 @@
  * Antes: fotograma de vídeo de ~1080p, reducido a 1600 px y JPEG al 0,9, y una
  * miniatura de 360 px en el mapa. Los jugadores se quejaban de que "se ven mal".
  * Ahora: se pide la cámara trasera a 4K, se hace una foto de verdad
- * (`ImageCapture.takePhoto`) cuando el navegador la ofrece, y se guarda a
- * 2048 px de lado mayor al 0,85. Reencodificar en un canvas quita el EXIF
+ * (`ImageCapture.takePhoto`) cuando el navegador la ofrece, y se guarda a la
+ * resolución del sensor (ver abajo). Reencodificar en un canvas quita el EXIF
  * (ubicación, modelo del móvil): eso NO se toca.
  *
  * Revisión 19/10: 1600 px al 0,75 (a 2048/0,85 la foto pesaba 1-2 MB y con 2G no subía entera). 26/10: se vuelve a
@@ -14,21 +14,25 @@
  */
 
 /**
- * 26/10: foto en dos pasos. La ORIGINAL (la que se guarda en el móvil y acaba en el servidor, con la que se descarga)
- * vuelve a 2048 px al 0,85, la máxima calidad: ya no tiene que subir con mala cobertura, porque sube la LIGERA
- * primero y la original después y sola, sólo con buena red (fotoEnDosPasos.ts).
+ * 7/12: la ORIGINAL (la que se guarda en el móvil, acaba en el servidor y es la que se descarga) conserva la resolución
+ * del sensor: antes se reescalaba a 2048 px al 0,85 (3 Mpx de los 12 que da el móvil, 1-2 MB). Ahora hasta 4608 px de
+ * lado y 15,5 Mpx, al 0,92. Los 15,5 Mpx no son capricho: el servidor decodifica como mucho 16 Mpx por foto (memoria de
+ * una Raspberry, ver MAX_PIXELES_DE_FOTO en field_proofs.py) y un canvas de iOS Safari no pasa de 16,7 Mpx. Una foto
+ * de 12 Mpx (4032 x 3024) pasa entera. La ligera (1280 px) sigue subiendo primero; la original, sola y con buena red.
  */
 /** Lado mayor de la foto original (px). */
-export const LADO_FOTO_PX = 2048
+export const LADO_FOTO_PX = 4608
+/** Píxeles totales máximos de la original: por debajo del tope del servidor (16 Mpx) y del canvas de iOS (16,7 Mpx). */
+export const MAX_PIXELES_FOTO = 15_500_000
 /** Calidad JPEG de partida de la original. */
-export const CALIDAD_FOTO = 0.85
+export const CALIDAD_FOTO = 0.92
 /** La ligera: lo que sube en el momento con mala cobertura (~150-250 KB). */
 export const LADO_LIGERA_PX = 1280
 export const CALIDAD_LIGERA = 0.7
-/** Peso máximo de la foto codificada (bytes): por debajo del tope del servidor (3 MB). */
-export const TOPE_FOTO_BYTES = 2_400_000
-/** Calidades a las que se baja, por orden, si la foto se pasa del tope. */
-export const CALIDADES_DE_RESERVA = [0.68, 0.6, 0.52]
+/** Peso máximo de la foto codificada (bytes): por debajo del tope del servidor (12 MB, que en base64 son 16). */
+export const TOPE_FOTO_BYTES = 9_000_000
+/** Calidades a las que se baja, por orden, si la foto se pasa del tope (una escena de hierba y hojas a 12 Mpx). */
+export const CALIDADES_DE_RESERVA = [0.88, 0.84, 0.78]
 
 /** Lo que se le pide a la cámara: trasera, lo más grande que dé (hasta 4K). */
 export function restriccionesDeCamara(facingMode: 'environment' | 'user'): MediaStreamConstraints {
@@ -43,16 +47,17 @@ export function restriccionesDeCamara(facingMode: 'environment' | 'user'): Media
   }
 }
 
-/** Tamaño de salida: el mayor lado a `lado` como mucho, sin ampliar nunca. */
+/** Tamaño de salida: el mayor lado a `lado` y `MAX_PIXELES_FOTO` en total como mucho, sin ampliar nunca. */
 export function dimensionesDeFoto(
   ancho: number,
   alto: number,
   lado: number = LADO_FOTO_PX
 ): { ancho: number; alto: number } {
-  const escala = Math.min(1, lado / Math.max(ancho, alto))
+  const escala = Math.min(1, lado / Math.max(ancho, alto), Math.sqrt(MAX_PIXELES_FOTO / Math.max(1, ancho * alto)))
   return {
-    ancho: Math.max(1, Math.round(ancho * escala)),
-    alto: Math.max(1, Math.round(alto * escala)),
+    // Hacia abajo (floor) cuando se reduce: redondeando, 8000 x 6000 daba 15,502 Mpx, por encima del tope.
+    ancho: Math.max(1, escala < 1 ? Math.floor(ancho * escala) : ancho),
+    alto: Math.max(1, escala < 1 ? Math.floor(alto * escala) : alto),
   }
 }
 
