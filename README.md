@@ -7,7 +7,7 @@
 **Un juego de ruta real que se juega con el móvil: GPS, mapa en 2D y 3D, nodos, minijuegos, equipos y clasificación.**
 Pensado para funcionar bien con poca cobertura y con caídas del servidor.
 
-[![Version](https://img.shields.io/badge/version-6.12.29-34d399?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-6.12.30-34d399?style=flat-square)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.13-3776AB?style=flat-square&logo=python)](https://python.org)
 [![React](https://img.shields.io/badge/react-18-61DAFB?style=flat-square&logo=react)](https://react.dev)
@@ -42,7 +42,7 @@ instalable (PWA). Sirve para gymkhanas, rutas guiadas, escape rooms al aire libr
 |---|---|
 | Mapa | MapLibre en 2D y 3D con relieve y edificios; guía por caminos; jugadores como retrato o personaje 3D. |
 | Nodos | Llegar, escanear una pegatina QR física, minijuego o pregunta; objetos que abren otros nodos. |
-| Juegos | 25 juegos en 6 familias técnicas, 4 de ellos de grupo (relevo, cerradura de tres llaves, semáforo de brazos y contrabando). Niveles 1-5 y topes para no guardar una configuración injugable. |
+| Juegos | 24 juegos activos en 6 familias técnicas, 6 de ellos de equipo para 2-5 jugadores y sin red (cerradura de tres llaves, semáforo de brazos, contrabando, código partido, rumbo compartido y cadena de códigos). Niveles 1-5 y topes para no guardar una configuración injugable. |
 | Sensores | GPS, cámara, acelerómetro, brújula y micrófono, siempre con un modo táctil de respaldo con penalización. |
 | Equipos y clasificación | 2 o 3 equipos, tiempo medio o «peor por nodo»; solo cuenta el tiempo dentro de cada nodo, no el camino. |
 | Personajes | Avatares 3D con ropa, objetos y gestos, y tienda con estrellas (los modelos son privados, ver más abajo). |
