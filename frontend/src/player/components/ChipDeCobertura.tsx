@@ -69,7 +69,9 @@ export function ChipDeCobertura({ user }: { user: string }) {
   if (!presencia.montada || !visto) return null
   const texto =
     visto.tipo === 'sin_red'
-      ? tx.sinRed
+      ? typeof navigator !== 'undefined' && navigator.onLine === false
+        ? tx.sinRed
+        : tx.sinServidor
       : visto.tipo === 'esperando'
         ? tx.esperando(visto.n)
         : visto.tipo === 'acceso_caducado'

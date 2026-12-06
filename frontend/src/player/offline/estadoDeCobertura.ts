@@ -25,7 +25,13 @@ export function estadoDeCobertura(
 }
 
 export type TextosDeCobertura = {
+  /** Sin interfaz de red (modo avión, sin barras). */
   sinRed: string
+  /**
+   * 06/12: con interfaz pero sin respuesta (el servidor inalcanzable o una barra que no sirve). No se sabe cuál de las
+   * dos: el mensaje es el mismo y tranquilo, se sigue jugando.
+   */
+  sinServidor: string
   esperando: (n: number) => string
   sincronizando: (n: number) => string
   accesoCaducado: string
@@ -35,16 +41,18 @@ export type TextosDeCobertura = {
 
 export const TEXTOS_DE_COBERTURA: Record<'es' | 'gl', TextosDeCobertura> = {
   es: {
-    sinRed: 'Sin cobertura · todo se guarda',
-    esperando: (n) => `${n} ${n === 1 ? 'avance esperando' : 'avances esperando'} cobertura`,
+    sinRed: 'Sin cobertura · sigue jugando, se guarda todo',
+    sinServidor: 'Sin servidor · sigue jugando, se guarda todo',
+    esperando: (n) => `${n} ${n === 1 ? 'avance guardado' : 'avances guardados'} · suben solos al volver`,
     sincronizando: (n) => `Sincronizando… ${n}`,
     accesoCaducado: 'Tu acceso ha caducado · entra de nuevo desde la portada',
     perfilInexistente: 'Tu perfil ya no existe · avisa a la organización',
     ajustePanel: 'El organizador ha ajustado tu partida',
   },
   gl: {
-    sinRed: 'Sen cobertura · todo se garda',
-    esperando: (n) => `${n} ${n === 1 ? 'avance agardando' : 'avances agardando'} cobertura`,
+    sinRed: 'Sen cobertura · segue xogando, gárdase todo',
+    sinServidor: 'Sen servidor · segue xogando, gárdase todo',
+    esperando: (n) => `${n} ${n === 1 ? 'avance gardado' : 'avances gardados'} · soben sós ao volver`,
     sincronizando: (n) => `Sincronizando… ${n}`,
     accesoCaducado: 'O teu acceso caducou · entra de novo desde a portada',
     perfilInexistente: 'O teu perfil xa non existe · avisa á organización',

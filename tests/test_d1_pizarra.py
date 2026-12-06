@@ -76,6 +76,7 @@ def test_estado_de_cobertura_puro():
     assert j["sinRedConDos"] == {"tipo": "esperando", "n": 2}
     assert j["conRedYTres"] == {"tipo": "sincronizando", "n": 3}
     assert j["basura"] is None and j["negativo"] == {"tipo": "sin_red", "n": 0}
-    assert j["textos"]["es"][0].startswith("Sin cobertura") and j["textos"]["es"][1] == "1 avance esperando cobertura"
-    assert j["textos"]["es"][2] == "3 avances esperando cobertura" and j["textos"]["es"][3] == "Sincronizando… 2"
-    assert j["textos"]["gl"] == ["1 avance agardando cobertura", "2 avances agardando cobertura"]
+    # 06/12: sin «cobertura» en los pendientes: con el servidor caído la cobertura puede estar perfecta.
+    assert j["textos"]["es"][0].startswith("Sin cobertura") and j["textos"]["es"][1] == "1 avance guardado · suben solos al volver"
+    assert j["textos"]["es"][2] == "3 avances guardados · suben solos al volver" and j["textos"]["es"][3] == "Sincronizando… 2"
+    assert j["textos"]["gl"] == ["1 avance gardado · soben sós ao volver", "2 avances gardados · soben sós ao volver"]

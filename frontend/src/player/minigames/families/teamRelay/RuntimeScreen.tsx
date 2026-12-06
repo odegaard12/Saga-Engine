@@ -7,6 +7,8 @@ import { useTextos } from '../../core/useTextos'
 import { miembrosNecesarios, miembrosPresentes, relevoListo } from './presencia'
 import { useSinRetoEnPantalla } from '../../../hooks/useSinRetoEnPantalla'
 import { usePrefiereMenosMovimiento } from '../../../ui/movimiento'
+import { sinRedAhora, VENTANA_SIN_RED_LARGA_MS } from '../../../offline/redEstado'
+import { cadaMientrasVisible } from '../../../../shared/cadaMientrasVisible'
 
 export interface TeamRelayRuntimeScreenProps {
   resolved: ResolvedMinigame
@@ -91,14 +93,15 @@ export function TeamRelayRuntimeScreen({
   }
 
   // Sin red no llegan las posiciones del grupo: decirlo, en vez de «esperando» para siempre (revisión 19/10).
-  const [sinRed, setSinRed] = useState(
-    () => typeof navigator !== 'undefined' && navigator.onLine === false
-  )
+  // 06/12: `sinRedAhora`, no sólo el icono: con el servidor inalcanzable el móvil dice «online» y aquí se esperaba sin fin.
+  const [sinRed, setSinRed] = useState(() => sinRedAhora(VENTANA_SIN_RED_LARGA_MS))
   useEffect(() => {
-    const cambiar = () => setSinRed(navigator.onLine === false)
+    const cambiar = () => setSinRed(sinRedAhora(VENTANA_SIN_RED_LARGA_MS))
+    const parar = cadaMientrasVisible(cambiar, 5000)
     window.addEventListener('online', cambiar)
     window.addEventListener('offline', cambiar)
     return () => {
+      parar()
       window.removeEventListener('online', cambiar)
       window.removeEventListener('offline', cambiar)
     }
