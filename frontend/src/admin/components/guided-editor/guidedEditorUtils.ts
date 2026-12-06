@@ -139,11 +139,6 @@ export const CONFIG_FIELD_META: Record<
     help: 'Valor de señal o precisión necesario para dar el nodo por válido.',
     type: 'number',
   },
-  required_members: {
-    label: 'Jugadores necesarios',
-    help: 'Cuántos jugadores del equipo, CONTANDO a quien juega, deben estar en el punto a la vez (2 = él y un compañero). Solo se usa en Relevo de equipo.',
-    type: 'number',
-  },
   volume_threshold: {
     label: 'Umbral de volumen',
     help: 'Volumen (0-255) que hay que superar soplando o haciendo ruido. Más alto = hay que soplar más fuerte. Por defecto 95.',
@@ -654,15 +649,11 @@ export function hasCustomGameEditor(game: AdminGameCatalogItem) {
  * Campos que el editor genérico enseñaba para un juego pero que NADIE lee: ni
  * el servidor (minigames.py) ni el móvil. Se esconden del panel; los valores
  * ya guardados en nodos existentes NO se borran (siguen en la config).
- * - team_relay: el jugador usa el radio del NODO (stage.radius) y una
- *   pulsación fija de 1,5 s (teamRelay/RuntimeScreen.tsx); radio de señal,
- *   umbral y espera eran de la caza de señal genérica.
  * - pulso_hierro / logic_circuit / spark_radar: `difficulty` no cambia nada.
  *   El servidor siempre manda filas, columnas, recorrido, errores y ritmo ya
  *   resueltos (circuito) o no la emite (Caza-Señales); Pulso de hierro no la lee.
  */
 export const GUIDED_KEYS_SIN_EFECTO: Record<string, ReadonlySet<string>> = {
-  team_relay: new Set(['source_radius_m', 'lock_threshold', 'hold_ms']),
   pulso_hierro: new Set(['difficulty']),
   logic_circuit: new Set(['difficulty']),
   spark_radar: new Set(['difficulty']),
@@ -684,7 +675,7 @@ export function guidedConfigKeysForGame(game: AdminGameCatalogItem, config: Reco
     game.completionMethod === 'hold' ||
     game.completionMethod === 'team'
   ) {
-    for (const key of ['source_radius_m', 'lock_threshold', 'hold_ms', 'required_members']) {
+    for (const key of ['source_radius_m', 'lock_threshold', 'hold_ms']) {
       if (key in config) keys.add(key)
     }
   }

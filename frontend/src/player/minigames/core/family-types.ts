@@ -165,17 +165,8 @@ export type SignalHuntConfig = {
     radius_m: number
   }>
   /**
-   * Solo lo usa team_relay (un game_id dentro de esta familia, no un campo
-   * de signal_hunt de verdad). Cuántos compañeros -aparte de quien juega-
-   * hacen falta en el punto para desbloquear. Antes estaba fijo en 2 dentro
-   * de TeamRelayRuntimeScreen; con grupos de más de 3-4 jugadores, "solo
-   * dos" no siempre tiene sentido -mejor que lo decida quien monta la
-   * misión, nodo a nodo.
-   */
-  required_members?: number
-  /**
    * "Cuenta las señales" (owner-approved, game_id 'cuenta_senales'): otro
-   * game_id dentro de esta familia, igual que team_relay/mapa_mudo arriba.
+   * game_id dentro de esta familia, igual que mapa_mudo.
    * El jugador SOLO recibe su pregunta asignada (una de las 2-5 que
    * escribió el organizador) con la respuesta ya hasheada -nunca la lista
    * completa ni la respuesta en claro-. Ver
