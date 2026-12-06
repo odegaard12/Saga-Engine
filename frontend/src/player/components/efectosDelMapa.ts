@@ -1,4 +1,5 @@
 import { prefiereMenosMovimiento } from '../avatares/celebracion'
+import { encuadrarPuntos } from './movimientoDeCamara'
 
 /**
  * Efectos puntuales del mapa (24/10, elegidos de las propuestas del 24/10):
@@ -23,10 +24,11 @@ type ConsultaDeMedios = ((consulta: string) => { matches: boolean }) | undefined
 /** Lo justo de MapLibre (así se prueba en Node con un mapa de mentira). */
 export type CamaraDeEfectos = {
   easeTo: (opciones: Record<string, unknown>) => unknown
-  fitBounds: (
+  cameraForBounds: (
     caja: [[number, number], [number, number]],
     opciones: Record<string, unknown>
-  ) => unknown
+  ) => { center?: unknown; zoom?: number } | undefined
+  getCanvas: () => { clientWidth: number; clientHeight: number }
   getZoom: () => number
   getPitch: () => number
   getBearing: () => number
@@ -132,7 +134,10 @@ export function encuadrarJugador(
   return true
 }
 
-/** Fin de ruta: la cámara se aleja hasta que se ven todos los nodos (2 s; con «reducir movimiento», de golpe). */
+/**
+ * Fin de ruta: la cámara se aleja hasta que se ven todos los nodos (2 s; con «reducir movimiento», de golpe). 06/12: con el
+ * mismo encuadre que «ver la ruta» (`encuadrarPuntos`): con `fitBounds`, en 3D la ruta quedaba apretada en el centro.
+ */
 export function verRutaEntera(
   mapa: CamaraDeEfectos,
   nodos: ReadonlyArray<{ lat?: unknown; lon?: unknown }>,
@@ -142,22 +147,10 @@ export function verRutaEntera(
     (n) => typeof n.lat === 'number' && typeof n.lon === 'number'
   ) as Punto[]
   if (puntos.length < 2) return false
-  const lons = puntos.map((p) => p.lon)
-  const lats = puntos.map((p) => p.lat)
-  mapa.fitBounds(
-    [
-      [Math.min(...lons), Math.min(...lats)],
-      [Math.max(...lons), Math.max(...lats)],
-    ],
-    {
-      padding: { top: 140, bottom: 220, left: 50, right: 50 },
-      bearing: mapa.getBearing(),
-      pitch: mapa.getPitch(),
-      maxZoom: 17.5,
-      duration: prefiereMenosMovimiento(matchMedia) ? 0 : VER_RUTA_MS,
-    }
-  )
-  return true
+  return encuadrarPuntos(mapa, puntos.map((p) => [p.lon, p.lat] as [number, number]), {
+    maxZoom: 17.5,
+    duracion: prefiereMenosMovimiento(matchMedia) ? 0 : VER_RUTA_MS,
+  })
 }
 
 export const PULSO_MS = 2000

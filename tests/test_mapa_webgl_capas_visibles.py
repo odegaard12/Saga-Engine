@@ -314,7 +314,8 @@ def test_un_so_boton_para_encadrar_e_enderezar(fonte: str) -> None:
     "seguirme" existen en el motor nuevo.
     """
     assert "Volver a poner el norte arriba" not in fonte, "volvió el botón flotante"
-    assert "bearing: 0, duration: duracionDeCamara(800)" in fonte and "focusRequest.target === 'route'" in fonte
+    # 06/12: el norte arriba lo pone `encuadrarPuntos` (bearing: 0).
+    assert "encuadrarPuntos(mapa, puntos, { maxZoom: 16, duracion: duracionDeCamara(800) })" in fonte and "focusRequest.target === 'route'" in fonte
     assert "followPlayerRef.current && mapa" in fonte
     app = (COMPONENTE.parents[1] / "PlayerApp.tsx").read_text(encoding="utf-8")
     assert "onRumbo={setRumboMapa}" in app and "focusRequest={focusRequest}" in app
