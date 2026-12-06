@@ -36,7 +36,8 @@ servidor. Para el jugador es lo mismo y se actúa igual.
 - **Instala la app** en la pantalla de inicio de cada móvil (sobre todo en iPhone) y ábrela una vez en modo avión:
   si arranca y se ve el mapa, está lista.
 - **Precalienta el mapa** desde Ajustes unos días antes, para que la descarga de cada móvil vaya rápida.
-- Lleva apuntado en papel el **código de respaldo** de los nodos de equipo (Relevo de equipo), por si hiciera falta.
+- Lleva apuntado en papel el **código de respaldo** de cada nodo (el de ese nodo, también en los de equipo), por si
+  hiciera falta.
 
 ## Qué ve y qué hace cada jugador
 
@@ -65,11 +66,10 @@ el último sitio conocido, y la clasificación enseña la última copia con su h
 ## Qué hace cada equipo
 
 - **Cada uno juega en su móvil.** El equipo no necesita al servidor para seguir junto: os veis, no hace falta el mapa.
-- Los juegos de grupo que se juegan cara a cara (carta secreta, Semáforo de brazos, Contrabando ¡dudo!, la Cerradura
-  de tres llaves) funcionan sin red: cada móvil saca lo suyo de la misión descargada.
-- El **Relevo de equipo** es el único que necesita servidor (cada móvil tiene que ver dónde están los demás). Sin él,
-  la pantalla lo dice: usad el **código de respaldo** del nodo. Cuesta una penalización; si fue por la caída, el
-  organizador la devuelve después (ver abajo).
+- **Todos los juegos de equipo funcionan sin red** (Cerradura de tres llaves, Semáforo de brazos, Contrabando ¡dudo!,
+  Código partido, Rumbo compartido y Cadena de códigos): cada móvil saca lo suyo de la misión descargada y el servidor
+  lo revisa al volver. Ninguno bloquea: quien falta se marca y su parte desaparece; quien se queda solo sigue la ruta.
+- Si un nodo no se puede jugar por lo que sea, el **código de respaldo** es el de ese nodo, como en cualquier otro.
 - Que nadie se quede atrás esperando a que «cargue» algo: si un compañero ve «Sin servidor», todos lo veréis.
 - La clasificación de equipos se queda en la última copia mientras dure la caída. No os fiéis de ella hasta que vuelva.
 
@@ -90,8 +90,8 @@ el último sitio conocido, y la clasificación enseña la última copia con su h
    estaban en el bolsillo, al encender la pantalla.
 2. En el **Registro de partida** de cada jugador sale «Sincronización tras un tramo sin cobertura» con lo que subió.
 3. En **Incidencias** la caja negra de cada móvil propone tiempo a devolver cuando el fallo fue de la app o del
-   servidor; se aplica con un botón. La penalización de un código de respaldo usado por la caída (el Relevo) se
-   devuelve a mano: ficha del jugador → «Tiempo» → restar lo que costó.
+   servidor; se aplica con un botón. La penalización de un código de respaldo usado por la caída se devuelve a mano:
+   ficha del jugador → «Tiempo» → restar lo que costó.
 
 ## Cómo se decide la clasificación si la caída dura
 
