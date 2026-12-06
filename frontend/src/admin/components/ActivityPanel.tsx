@@ -8,6 +8,7 @@ import {
   type AntiCheatPlayerFlags,
 } from '../lib/adminApi'
 import { describeAdminError } from '../lib/adminErrors'
+import { tituloDeMotivo } from '../lib/campo'
 import { etiquetaProximidad } from '../lib/etiquetasProximidad'
 import { useEstadoEnVivo } from '../lib/estadoEnVivo'
 import {
@@ -247,7 +248,7 @@ export default function ActivityPanel() {
                         {ultima
                           ? etiquetaProximidad(ultima.reason) ||
                             ETIQUETA_MOTIVO[ultima.reason] ||
-                            ultima.reason
+                            tituloDeMotivo(ultima.reason)
                           : '—'}
                       </td>
                       <td style={td}>{formatFechaMs(ultima?.at)}</td>

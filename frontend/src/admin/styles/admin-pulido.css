@@ -223,12 +223,45 @@
 .saga-admin-shell .saga-cmd-campo {
   margin-left: auto;
   min-height: 40px;
-  padding: 0 14px;
+  padding: 0 8px;
   border-radius: 12px;
   background: var(--r7-fondo-3);
   color: inherit;
-  font-size: 15px;
+  /* 05/12: en una línea (a 15 px partía en dos y empujaba la marca a tres líneas en el carril de 292 px). */
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 13px;
   font-weight: 800;
   cursor: pointer;
   border: 0;
+}
+
+/* 05/12: la marca, cada línea en una línea; si un idioma no cabe, puntos suspensivos antes que tres renglones. */
+.saga-admin-shell .saga-rail-brand > div {
+  min-width: 0;
+}
+
+.saga-admin-shell .saga-rail-brand strong,
+.saga-admin-shell .saga-rail-brand small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* En el carril del PC (292 px) caben así «SAGA Engine», «Panel de la misión» y «Panel de campo» en una línea cada uno. */
+@media (min-width: 761px) {
+  .saga-admin-shell .saga-rail-brand {
+    gap: 6px;
+  }
+
+  .saga-admin-shell .saga-rail-brand .saga-brand-mark {
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+  }
+
+  .saga-admin-shell .saga-rail-brand small {
+    font-size: 11px;
+  }
 }
