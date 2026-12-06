@@ -3,7 +3,8 @@ import type { PlayerStage } from '../../../../types/player'
 import type { ResolvedSignalHuntMinigame } from '../../core/resolver'
 import { haptics, sounds } from '../../../utils/haptics'
 import { useTextos } from '../../core/useTextos'
-import { sigueDentro } from '../../../gps/decisiones'
+import { margenQueSePerdona, sigueDentro } from '../../../gps/decisiones'
+import { haLlegadoAlMapaMudo, leerLlegada } from '../../../utils/mapaMudo'
 import { useSinRetoEnPantalla } from '../../../hooks/useSinRetoEnPantalla'
 import { duracionLegible, penalizacionDeRespaldo, textoDePenalizacion } from '../../../avance/decisiones'
 import { marcarModoAlternativo } from '../../core/modoAlternativo'
@@ -237,7 +238,12 @@ export function CheckpointRuntimeScreen({
   // El mismo margen de error del GPS que el mapa (gps/decisiones.ts): sin él, con
   // 30 m de precisión el mapa decía «Abrir nodo» y aquí dentro «Acércate».
   // 22/11: y la misma histéresis (aquí ya se entró): quien abrió el nodo en el borde no lee «Acércate» al entrar.
-  const inRange = distance !== null && sigueDentro(distance, radius, appPosition ? appAccuracy : null, true)
+  // 6/12: en «Mapa mudo» el círculo del nodo es la zona DIFUSA (150-400 m): la llegada se mira en las celdas, como en el
+  // mapa (PlayerApp). Con el círculo, quien abría la hoja por el rescate de GPS completaba desde cualquier punto de la zona.
+  const llegada = leerLlegada(stage)
+  const inRange = llegada
+    ? Boolean(position && source && haLlegadoAlMapaMudo(position, margenQueSePerdona(appPosition ? appAccuracy : null), source, llegada))
+    : distance !== null && sigueDentro(distance, radius, appPosition ? appAccuracy : null, true)
   const gpsBroken = gpsState === 'denied' || gpsState === 'unsupported'
   const canComplete =
     !requireProximity || !hasSource || inRange || gpsBroken

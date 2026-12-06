@@ -165,6 +165,10 @@ export function InterrogatorioRuntimeScreen({
       return
     }
     // ponytail: el fallo se anota 450 ms después para que se vea el temblor; ya cuesta penaS segundos.
+    // 6/12: pero queda apuntado YA como pendiente: cerrar la app en esos 450 ms descartaba un sospechoso gratis.
+    cambiar((p) => {
+      p.datos.falloPendiente = true
+    })
     setFallo(k)
     window.setTimeout(() => {
       setFallo(null)
@@ -194,8 +198,20 @@ export function InterrogatorioRuntimeScreen({
     cambiar((p) => {
       p.fallos += 1
       p.intento += 1
+      delete p.datos.falloPendiente
     })
   }
+
+  // Un fallo que no llegó a anotarse (la app se cerró durante el temblor) se cobra al volver.
+  useEffect(() => {
+    if (partida.datos.falloPendiente)
+      cambiar((p) => {
+        p.fallos += 1
+        p.intento += 1
+        delete p.datos.falloPendiente
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo al montar
+  }, [])
 
   if (!partida.empezado) {
     return (

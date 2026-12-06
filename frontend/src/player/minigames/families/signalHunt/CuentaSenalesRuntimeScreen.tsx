@@ -41,6 +41,8 @@ interface PartidaGuardada {
   /** 5/11: por qué pregunta va (varias por nodo) y las respuestas dadas a cada una. */
   pregunta?: number
   porPregunta?: number[][]
+  /** 6/12: preguntas que ya dieron su pista: sin guardarlo, cerrar y abrir la hoja la daba otra vez (búsqueda binaria). */
+  pistas?: number[]
 }
 type Pregunta = { question: string; hint_image_data_url: string; answer_hashes: string[]; salt: string }
 const partidas = partidasGuardadas<PartidaGuardada>('cuenta_senales')
@@ -408,7 +410,7 @@ export function CuentaSenalesRuntimeScreen({
    * Antes salía en cada tanda y, con 0-999 posibles, era una búsqueda binaria: 10 tandas y se adivinaba sin contar nada
    * (en el nivel 1, con 5 intentos por tanda, muy barato). Una vez sigue ayudando a quien se equivocó contando.
    */
-  const pistaUsadaRef = useRef<Set<number>>(new Set())
+  const pistaUsadaRef = useRef<Set<number>>(new Set(guardada?.pistas ?? []))
   const wonRef = useRef(false)
   const [ganado, setGanado] = useState(false)
   /** Cada respuesta tecleada, en orden: es la evidencia que revisa el servidor. */
@@ -421,6 +423,7 @@ export function CuentaSenalesRuntimeScreen({
       respuestas: [...respuestasRef.current],
       pregunta: preguntaIdx,
       porPregunta: porPreguntaRef.current.map((l) => [...l]),
+      pistas: [...pistaUsadaRef.current],
       ...cambios,
     })
 
