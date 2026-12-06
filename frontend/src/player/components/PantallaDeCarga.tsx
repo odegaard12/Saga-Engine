@@ -410,7 +410,7 @@ export function PantallaDeCarga({
     >
       <div style={{ ...FONDO_DE_BIENVENIDA.velo, position: 'fixed' }} />
       <div style={COLUMNA_DE_BIENVENIDA}>
-        <div style={centro}>
+        <div style={centro} data-saga-carga-centro>
           {/* Al cambiar, el anterior se apaga mientras el nuevo entra: ni sustitución en seco ni hueco vacío. */}
           <CabeceraDeBienvenida nombre={nombre} foto={foto} linea={<Relevo texto={cabecera} />} />
 
@@ -520,6 +520,7 @@ export function PantallaDeCarga({
                     : { ...bloqueEntrar, visibility: 'hidden' }
               }
               aria-hidden={Boolean(entrarAlApagarse) || !puedeEntrarIgualmente || undefined}
+              data-saga-carga-entrar
             >
               <button
                 type="button"
@@ -529,7 +530,7 @@ export function PantallaDeCarga({
               >
                 <Relevo texto={verEntrar.boton} />
               </button>
-              <span style={nota} data-saga-carga-falta={verEntrar.nota ? '' : undefined}>
+              <span style={nota} data-saga-carga-nota data-saga-carga-falta={verEntrar.nota ? '' : undefined}>
                 <Relevo texto={verEntrar.nota} />
               </span>
             </div>
@@ -562,6 +563,14 @@ export function PantallaDeCarga({
           @media (max-height: 760px) {
             /* 05/12: !important, porque la cara lleva «display: grid» en línea y sin él la regla no ocultaba nada. */
             [data-saga-anim='pantalla-de-carga'][data-con-permisos] [data-saga-logo] { display: none !important; }
+          }
+          /* 05/12: en un iPhone SE (375x667) con los cuatro permisos por dar, «Seguir sin eso» quedaba ~30 px por debajo
+             del borde. El hueco reservado para «Entrar igualmente» se aprieta (su nota, una línea reservada en vez de
+             dos) y lo de arriba va algo más junto: ~35 px. */
+          @media (max-height: 700px) {
+            [data-saga-anim='pantalla-de-carga'][data-con-permisos] [data-saga-carga-centro] { gap: 12px !important; }
+            [data-saga-anim='pantalla-de-carga'][data-con-permisos] [data-saga-carga-entrar] { gap: 2px !important; }
+            [data-saga-anim='pantalla-de-carga'][data-con-permisos] [data-saga-carga-nota] { min-height: 1.4em !important; }
           }
           @keyframes sagaCargaTextoAviva {
             from { opacity: .35; }
@@ -740,10 +749,10 @@ const hueco: CSSProperties = {
 const creditos: CSSProperties = {
   ...SOBRE_LA_FOTO,
   margin: '18px 0 0',
-  // 7/11: más estrechos y discretos (ocupaban tres líneas grandes): 10,5 px en el color terciario del tema, sin
-  // opacidad (con ella, en Día se perdían). La licencia pide citar, no esconder.
-  maxWidth: 300,
-  fontSize: 10.5,
+  // 7/11: discretos, en el color terciario del tema, sin opacidad (con ella, en Día se perdían). La licencia pide citar,
+  // no esconder. 05/12: 12 px (a 10,5 no se leía) y más anchos para seguir en tres líneas.
+  maxWidth: 340,
+  fontSize: 12,
   lineHeight: 1.35,
   color: 'var(--s-texto-3)',
   textAlign: 'center',

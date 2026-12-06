@@ -670,8 +670,8 @@ export function PlayerHud({
         </div>
 
         {/* CARD 1: OPERACIÓN OFFLINE */}
+        {/* 05/12: sin etiqueta de grupo: la tarjeta ya se titula «Jugar sin cobertura» y salía dos veces seguidas. */}
         <section style={toolsCardGroup}>
-          <div style={toolsCardGroupLabel}>{t('player.tools.offlineOp', locale)}</div>
           {/* 4/11: el hueco del bloque reservado mientras se carga: Herramientas no salta al abrirse. 20/11: 151 px, lo que
               mide hoy medido en el navegador (con 139 el bloque llegaba y empujaba todo 12 px hacia abajo). */}
           <Suspense fallback={<div style={{ minHeight: 151 }} aria-hidden="true" />}>
@@ -1658,9 +1658,10 @@ const closeButton: CSSProperties = {
   // de esquina 18 un circulo con sombra propia pide mas atencion que el
   // contenido. Maqueta aprobada.
   borderRadius: 10,
-  border: 0,
-  background: 'var(--theme-card-inset)',
-  color: 'rgba(255,255,255,.7)',
+  // 05/12: el mismo azul noche que las demás cruces (clasificación, ficha, tienda, hoja del nodo): ésta era gris.
+  border: '1px solid var(--saga-pizarra-borde)',
+  background: 'var(--saga-pizarra-noche)',
+  color: '#ffffff',
   fontSize: 17,
   fontWeight: 900,
   cursor: 'pointer',

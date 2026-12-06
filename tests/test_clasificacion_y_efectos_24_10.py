@@ -170,5 +170,10 @@ def test_la_pizarra_sale_del_tema_y_no_toca_la_mochila():
     assert "var(--saga-pizarra)" in _leer(COMP / "RankingSheet.tsx")
     assert "var(--saga-pizarra)" in _leer(COMP / "InteractionSheet.tsx")
     # La mochila se queda como estaba: ni su hoja compartida ni su panel llevan la pizarra.
+    # 05/12: salvo la cruz de cerrar, que lleva el mismo azul noche que todas las demás (aprobado por el organizador).
     for f in ("SwipeableSheet.tsx", "InventoryPanel.tsx", "PlayerHud.tsx"):
-        assert "saga-pizarra" not in _leer(COMP / f), f
+        codigo = _leer(COMP / f)
+        if f == "PlayerHud.tsx":
+            inicio = codigo.index("const closeButton: CSSProperties = {")
+            codigo = codigo[:inicio] + codigo[codigo.index("\n}\n", inicio):]
+        assert "saga-pizarra" not in codigo, f
