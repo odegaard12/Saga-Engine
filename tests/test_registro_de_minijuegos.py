@@ -340,7 +340,6 @@ def test_admin_config_de_juegos_con_editor_de_listas_sobrevive_completa(frontend
         "cuenta_senales": ["questions"],
         "trampa_palabras": ["questions", "n_rounds", "time_limit_s"],
         "mapa_mudo": ["clue_text", "search_radius_m", "hot_cold_hint"],
-        "team_relay": ["required_members"],
         "spark_radar": ["target_hits", "time_limit_s", "spawn_interval_ms"],
     }.items():
         guardado = frontend["juegos"][game_id]["guardado"]

@@ -5,7 +5,7 @@
   («saga-simon», «saga-maze»). Ahora una por nodo y jugador, salvo semilla
   puesta a propósito por el organizador.
 - Desafío de audio: umbral y tiempo sostenido configurables y que llegan al móvil.
-- Relevo de equipo: `required_members` cuenta a quien juega (mínimo 2).
+- Relevo de equipo: retirado el 6/12 (sus nodos viejos cargan como punto de control).
 """
 from backend.app.runtime.core_engine import normalize_stage
 from backend.app.runtime.minigames import normalize_minigame_config, project_seeds_for_player

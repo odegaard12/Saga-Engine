@@ -116,7 +116,6 @@ def test_panel_guarda_los_numeros_del_registro(frontend, game_id):
 @pytest.mark.parametrize(
     "game_id,muertos",
     [
-        ("team_relay", {"source_radius_m", "lock_threshold", "hold_ms"}),
         ("pulso_hierro", {"difficulty"}),
         ("logic_circuit", {"difficulty"}),
         ("spark_radar", {"difficulty"}),
@@ -127,5 +126,3 @@ def test_panel_no_ensena_campos_que_nadie_lee(frontend, game_id, muertos):
     assert not (claves & muertos), f"{game_id}: el panel enseña {sorted(claves & muertos)}"
 
 
-def test_relevo_sigue_ensenando_jugadores_necesarios(frontend):
-    assert "required_members" in frontend["juegos"]["team_relay"]["clavesGuiadas"]
