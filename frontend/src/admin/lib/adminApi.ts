@@ -443,6 +443,8 @@ export type AdminPerfilEnVivo = {
   total_time_ms?: number
   /** La hora de su última posición (s), solo cuando ya no está «en línea». */
   pos_at?: number
+  /** 06/12: avances de nodo que su móvil dijo tener sin subir en el último latido (sólo si hay alguno). */
+  por_subir?: number
 }
 
 export function fetchAdminMissionStatus(etag?: string) {
@@ -455,7 +457,7 @@ export function fetchAdminMissionStatus(etag?: string) {
 /** Ficha de un jugador en el sondeo compacto: lo que cambia al pasar de nodo, no al andar. */
 export type FichaCompacta = Pick<
   AdminPerfilEnVivo,
-  'user' | 'display_name' | 'presence' | 'gps_status' | 'level' | 'finished' | 'en_nodo_desde' | 'total_time_ms' | 'pos_at' | 'last_seen'
+  'user' | 'display_name' | 'presence' | 'gps_status' | 'level' | 'finished' | 'en_nodo_desde' | 'total_time_ms' | 'pos_at' | 'last_seen' | 'por_subir'
 > & { terminada_por_panel?: boolean }
 
 /** `[nº del jugador en el orden, Δlat, Δlon, segundos desde su señal]`, en 1e-5 grados respecto a `o`. */
@@ -1005,7 +1007,14 @@ export type AdminEquiposRespuesta = {
   jugadores: { id: string; display_name: string; color: string; avatar_initials: string }[]
   bloqueados: boolean
   /** 4/12: el cierre común de la clasificación (individual y equipos) y cuántos han acabado. */
-  cierre?: { cerrada: boolean; cerrada_ms: number; acabados: number; jugadores: number }
+  cierre?: {
+    cerrada: boolean
+    cerrada_ms: number
+    acabados: number
+    jugadores: number
+    /** 06/12: quién tiene avances sin subir en el móvil (lo dijo en su último latido). */
+    por_subir?: { nombre: string; n: number }[]
+  }
   clasificacion: { activos: boolean; definitiva?: boolean; cerrada?: boolean; equipos?: AdminFilaDeEquipo[] }
   cofres?: {
     nodo: string

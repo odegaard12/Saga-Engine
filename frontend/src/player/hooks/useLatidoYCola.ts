@@ -6,7 +6,7 @@ import { rumboParaLatido } from '../avatares/rumboPropio'
 import { anotarMuestraGps, registrarProveedorDePosicion } from '../avance/evidencia'
 import type { UiNotice } from '../components/ToastNotice'
 import { reponerRecibos, saveLocalProgressSnapshot, saveMissionPack } from '../offline/missionPack'
-import { contarPendientes } from '../offline/cola'
+import { avancesYaContados, contarPendientes } from '../offline/cola'
 import { crearEscuchaDeCambios, debeAvisar, EVENTO_AJUSTE_DEL_PANEL, huellaVisible } from '../offline/cambiosDelPanel'
 import { loadInventorySnapshot } from '../offline/inventory'
 import { pedirPartidaCompleta } from '../offline/missionSync'
@@ -538,6 +538,8 @@ export function useLatidoYCola({
               }),
           source: heartbeatSourceRef.current,
           intervalo_s: intervaloS,
+          // 06/12: lo que ya contó el chip (sin leer IndexedDB en cada latido); sin cuenta aún, no viaja.
+          por_subir: avancesYaContados(user),
           // Que traiga de vuelta dónde va el resto del grupo, sólo lo que cambió desde lo último que recibí.
           equipo: true,
           equipo_epoca: equipoRef.current?.epoca ?? '',

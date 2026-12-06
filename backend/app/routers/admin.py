@@ -795,6 +795,11 @@ def _estado_de_la_mision(main):
             "current_stage": current_stage,
             "en_nodo_desde": None if finished else _en_el_nodo_desde(timers.get(str(profile_id)), node_id),
         })
+        # 06/12: avances que su móvil dijo tener sin subir en su último latido (sin hora: cambiaría la huella de la
+        # ficha en cada latido; la del último contacto ya la tiene el panel).
+        pendientes = main._live_positions.por_subir(profile_id)
+        if pendientes:
+            items[-1]["por_subir"] = pendientes[0]
 
     return {
         "status": "ok",
@@ -817,7 +822,7 @@ def _estado_con_huella(main, huella_del_panel=None):
 
 #: Lo que el panel necesita de cada jugador y casi nunca cambia (nombre, nodo, presencia...). Va aparte de la posición.
 _CAMPOS_DE_FICHA = ("user", "display_name", "presence", "gps_status", "level", "finished", "en_nodo_desde",
-                    "total_time_ms", "pos_at", "terminada_por_panel")
+                    "total_time_ms", "pos_at", "terminada_por_panel", "por_subir")
 #: Huella de las fichas ya enviadas -> {jugador: huella de su ficha, "": orden}. Con ella se manda sólo lo que cambió.
 #: ponytail: en memoria y por proceso; con varios procesos, un panel que cae en otro recibe las fichas enteras (correcto).
 _FICHAS_ENVIADAS: "dict[str, dict]" = {}

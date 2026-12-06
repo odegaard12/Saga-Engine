@@ -819,6 +819,8 @@ def _procesar_latido(request: Request, data: dict):
     current["last_seen"] = int(now)
     # 15/11: cada cuánto late este móvil (el servidor marca «sin señal» a 2,5 latidos, no a 180 s fijos).
     _live_positions.anotar_intervalo(profile_id, data.get("intervalo_s"), now)
+    # 06/12: cuántos avances tiene el móvil sin subir (el panel lo enseña: no cerrar la clasificación con alguno).
+    _live_positions.anotar_por_subir(profile_id, data.get("por_subir"), now)
     current["gps_status"] = main.normalize_heartbeat_gps_status(
         data.get("gps_status") or current.get("gps_status") or "unknown"
     )
