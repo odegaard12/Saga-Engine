@@ -47,4 +47,22 @@ out.gestos = {
   girar: K.gestoSueltaElMapa('rotatestart', { touches: { length: 2 } }),
   inclinar: K.gestoSueltaElMapa('pitchstart', { touches: { length: 2 } }),
 }
+// 06/12: simula el giro de 2D a 3D y vuelta (0→55→0) y apunta en qué grado cambia el nodo de moneda a poste.
+function cambioDuranteElGiro(desde, hasta, tresD) {
+  let monedas = desde < hasta
+  for (let i = 0; i <= 110; i += 1) {
+    const p = desde + ((hasta - desde) * i) / 110
+    const ahora = K.monedasSegunInclinacion(p, tresD, monedas, 55)
+    if (ahora !== monedas) return p
+    monedas = ahora
+  }
+  return null
+}
+out.giro = {
+  a3D: cambioDuranteElGiro(0, 55, true),
+  a2D: cambioDuranteElGiro(55, 0, false),
+  reposo3D: K.monedasSegunInclinacion(55, true, false, 55),
+  reposo2D: K.monedasSegunInclinacion(0, false, true, 55),
+  dedoEn3DA20: K.monedasSegunInclinacion(20, true, false, 55),
+}
 process.stdout.write(JSON.stringify(out))

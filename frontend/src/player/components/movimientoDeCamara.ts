@@ -182,6 +182,17 @@ export function volarA(
   })
 }
 
+/**
+ * ¿Monedas (2D) o postes (3D) con esta inclinación? 06/12: el cambio va a MITAD del giro en los dos sentidos. Antes, al
+ * pasar a 2D las monedas salían nada más pulsar (con el mapa aún inclinado) y al pasar a 3D los postes a los pocos grados.
+ * Ya en 3D con postes, bajan a monedas sólo por debajo de 8°: inclinar con el dedo no hace parpadear el nodo.
+ */
+export function monedasSegunInclinacion(pitch: number, tresD: boolean, antes: boolean, pitch3D: number): boolean {
+  const mitad = pitch3D / 2
+  if (!tresD) return pitch < mitad
+  return pitch < (antes ? mitad : 8)
+}
+
 /** El zoom al que va el paso 2D/3D en curso, por mapa (ver `inclinar`). */
 const zoomDelPaso = new WeakMap<object, number>()
 

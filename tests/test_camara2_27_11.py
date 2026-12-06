@@ -65,3 +65,11 @@ def test_el_mapa_usa_las_reglas_nuevas():
 def test_viendo_la_ruta_no_hay_dos_botones_de_volver():
     app = (FRONT / "src" / "player" / "PlayerApp.tsx").read_text(encoding="utf-8")
     assert "{!followPlayer && !routeOverviewActive ? (" in app
+
+
+def test_moneda_y_poste_cambian_a_mitad_del_giro_en_los_dos_sentidos(js):
+    # 06/12: al pasar a 2D las monedas salían nada más pulsar; al pasar a 3D, los postes a los pocos grados.
+    g = js["giro"]
+    assert 26 <= g["a3D"] <= 29 and 26 <= g["a2D"] <= 29, g
+    assert g["reposo3D"] is False and g["reposo2D"] is True
+    assert g["dedoEn3DA20"] is False, "en 3D con postes, inclinar con el dedo no los cambia hasta bajar de 8°"

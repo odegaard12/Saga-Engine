@@ -194,6 +194,7 @@ import {
   encuadrarPuntos,
   gestoSueltaElMapa,
   inclinar,
+  monedasSegunInclinacion,
   seguirA,
   volarA,
   ZOOM_AL_INCLINAR,
@@ -1616,7 +1617,7 @@ export function MapSurfaceGL({
     mapa.on('moveend', alGirarLaVista)
     const alInclinar = () => {
       const antes = monedasRef.current
-      const ahora = !tresDRef.current || mapa.getPitch() < (antes ? 12 : 8)
+      const ahora = monedasSegunInclinacion(mapa.getPitch(), tresDRef.current, antes, PITCH_3D)
       if (ahora === antes) return
       monedasRef.current = ahora
       aplicarModoRef.current?.()
@@ -3535,7 +3536,7 @@ export function MapSurfaceGL({
   }, [missionStages, currentLevel, currentStage?.lat, currentStage?.lon, pintarFuente])
 
   useEffect(() => {
-    const ahora = !tresD || (mapaRef.current?.getPitch() ?? 0) < 12
+    const ahora = monedasSegunInclinacion(mapaRef.current?.getPitch() ?? 0, tresD, monedasRef.current, PITCH_3D)
     if (ahora === monedasRef.current) return
     monedasRef.current = ahora
     aplicarModoRef.current?.()
