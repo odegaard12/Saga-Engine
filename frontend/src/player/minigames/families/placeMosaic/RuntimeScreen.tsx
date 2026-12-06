@@ -1038,6 +1038,9 @@ export function PlaceMosaicRuntimeScreen({
   const victoria = useVictoriaAlMomento(
     canContinue,
     async () => {
+      // 6/12: otra vez aquí: tras recargar en la pregunta final, la evidencia (en memoria) se había perdido y el servidor
+      // marcaba «evidence_missing» a un jugador honrado. El tablero guardado conserva `moves` e `intento`.
+      registrarEvidencia(claveNodo, { game: 'place_mosaic', i: intentoRef.current, moves })
       const superado = await onWin(penaltyPreguntaRef.current || undefined)
       if (superado !== false) {
         penalPregunta.delete(claveNodo)
