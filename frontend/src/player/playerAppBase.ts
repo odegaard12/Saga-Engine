@@ -18,7 +18,7 @@ export type LoadState =
        */
       carga?: EstadoDeCarga
     }
-  | { status: 'error'; message: string; perfilNoExiste?: boolean }
+  | { status: 'error'; message: string; perfilNoExiste?: boolean; servidorCaido?: boolean }
   | { status: 'ready'; payload: PlayerGamePayload; config: PublicConfig }
 
 /**
@@ -68,6 +68,8 @@ export const NOTICES = {
     noSePudoDescargarMision: 'No se pudo descargar la misión sin conexión.',
     paquetesIncompletos: (n: number) =>
       `Faltan ${n} archivos de la aplicación por guardar. Con cobertura, pulsa Descargar otra vez.`,
+    // Línea callada mientras un avance está en vuelo (PlayerApp).
+    registrando: 'Registrando…',
     preparandoZip: 'Preparando archivo ZIP…',
     descargaZipCompletada: 'Descarga de ZIP completada',
     zipFaltanFotos: (fallidas: number, total: number) =>
@@ -130,6 +132,7 @@ export const NOTICES = {
     noSePudoDescargarMision: 'Non se puido descargar a misión sen conexión.',
     paquetesIncompletos: (n: number) =>
       `Faltan ${n} ficheiros da aplicación por gardar. Con cobertura, preme Descargar outra vez.`,
+    registrando: 'Rexistrando…',
     preparandoZip: 'Preparando arquivo ZIP…',
     descargaZipCompletada: 'Descarga do ZIP completada',
     zipFaltanFotos: (fallidas: number, total: number) =>

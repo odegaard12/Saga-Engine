@@ -28,6 +28,14 @@ export const TOPE_DE_AVATARES: Record<Calidad, number> = { baja: 3, media: 6, al
 export const CADA_N_FOTOGRAMAS_LEJANOS: Record<Calidad, number> = { baja: 3, media: 2, alta: 1 }
 /** Milisegundos entre fotogramas que se pide al mapa mientras hay avatares. */
 export const MS_ENTRE_FOTOGRAMAS: Record<Calidad, number> = { baja: 50, media: 40, alta: 33 }
+/**
+ * 05/12: lo máximo que se le pasa al motor de un cuerpo de una vez. Era 0,1 s: con calidad baja un cuerpo lejano se
+ * avanza uno de cada 3 fotogramas de 50 ms (0,15 s acumulados) y perdía un tercio del tiempo; su paso iba a 2/3 del
+ * ritmo mientras el GPS lo movía a ritmo entero (el pie patinaba hacia delante) y el reposo respiraba a cámara lenta.
+ * Tope = el peor caso (3 fotogramas de 100 ms, lo más que da nodosTresD por fotograma); sigue cortando el salto de
+ * volver de una pestaña oculta.
+ */
+export const DT_MAXIMO_DEL_MOTOR_S = 0.3
 
 export type EntornoDelMovil = {
   memoriaGB?: number | null

@@ -51,5 +51,7 @@ def test_a_liña_calada_fala_mentres_o_avance_esta_en_voo():
 
 
 def test_o_aviso_en_voo_ten_texto():
-    texto = app()
-    assert "Rexistrando" in texto, "falta el texto que se enseña mientras se envía"
+    # 05/12: el texto va en los avisos de cada idioma (antes estaba fijo en gallego en PlayerApp).
+    assert "message: N.registrando" in app(), "falta el texto que se enseña mientras se envía"
+    base = (APP.parent / "playerAppBase.ts").read_text(encoding="utf-8")
+    assert "registrando: 'Registrando…'" in base and "registrando: 'Rexistrando…'" in base

@@ -35,6 +35,7 @@ import {
   ZOOM_MINIMO_AVATARES,
   GobernadorDeCalidad,
   MS_ENTRE_FOTOGRAMAS,
+  DT_MAXIMO_DEL_MOTOR_S,
   elegirTocado,
   factorDeEntrada,
   factorDeSalida,
@@ -909,7 +910,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
         e.acumulado = 0
       } else if (e.fotograma % trato.cada === 0 && e.acumulado > 0) {
         const t1 = performance.now()
-        av.update(Math.min(0.1, e.acumulado))
+        av.update(Math.min(DT_MAXIMO_DEL_MOTOR_S, e.acumulado))
         e.costeMs += (performance.now() - t1 - e.costeMs) * 0.1
         e.acumulado = 0
       }
