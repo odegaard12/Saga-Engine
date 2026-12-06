@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { FieldProof } from '../../types/player'
+import { redBuenaParaOriginales } from '../offline/redEstado'
 import { useCubreElMapa } from '../hooks/useCubreElMapa'
 import { useTextosDePantallas } from './useTextosDePantallas'
 import { usePresencia, useValorCongelado } from '../ui/movimiento'
@@ -44,13 +45,34 @@ export function FieldPhotoViewer({
     setIndex(posicion >= 0 ? posicion : 0)
   }, [open, proofs])
 
-  if (!presencia.montada || proofs.length === 0) return null
-
   const safeIndex = Math.max(0, Math.min(index, proofs.length - 1))
   const proof = proofs[safeIndex]
+  const completaUrl = proof?.image_url || ''
+  const ligeraUrl = proof?.preview_url || ''
+
+  // Se enseña la versión ligera (la que ya está guardada) y, en cuanto la entera carga (en caché o por red), se cambia.
+  // Si no llega (sin cobertura y sin guardar) se queda la ligera: nunca una foto vacía.
+  const [completaDe, setCompletaDe] = useState('')
+  useEffect(() => {
+    if (!ligeraUrl || !completaUrl) return
+    const precarga = new Image()
+    let vigente = true
+    precarga.onload = () => vigente && setCompletaDe(completaUrl)
+    // Ya guardada: se usa. Si no, sólo se baja con buena red y sin «ahorro de datos» (si no, se queda la ligera).
+    void (typeof caches === 'undefined' ? Promise.resolve(undefined) : caches.match(completaUrl).catch(() => undefined)).then((guardada) => {
+      if (vigente && (guardada || redBuenaParaOriginales())) precarga.src = completaUrl
+    })
+    return () => {
+      vigente = false
+      precarga.onload = null
+    }
+  }, [ligeraUrl, completaUrl])
+
+  if (!presencia.montada || proofs.length === 0) return null
+
   viendoRef.current = proof.id
   const canDelete = proof.user === viewerUser
-  const imageUrl = proof.image_url || proof.thumbnail_url || ''
+  const imageUrl = ligeraUrl && completaDe !== completaUrl ? ligeraUrl : completaUrl || proof.thumbnail_url || ''
 
   function close() {
     setIndex(0)
@@ -65,7 +87,7 @@ export function FieldPhotoViewer({
   function downloadPhoto() {
     try {
       const a = document.createElement('a')
-      a.href = imageUrl
+      a.href = completaUrl || imageUrl // descargar = siempre la calidad completa
       a.download = `foto_campo_${proof.id || 'photo'}.jpg`
       document.body.appendChild(a)
       a.click()

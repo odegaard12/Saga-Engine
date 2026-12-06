@@ -291,6 +291,8 @@ export interface FieldProof {
   note?: string
   image_url: string
   thumbnail_url?: string
+  /** La foto en «modo ahorro» (~800 px, 60-90 KB); `image_url` es la de calidad completa. */
+  preview_url?: string
   media_type?: string
   created_at: number
   visibility?: string

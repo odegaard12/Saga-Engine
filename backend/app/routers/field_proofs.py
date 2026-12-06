@@ -85,6 +85,11 @@ FIELD_PROOF_MAX_PER_PLAYER = int(os.getenv("SAGA_MAX_PHOTOS_PER_PLAYER", "100") 
 LADO_MINIATURA_PX = 200
 CALIDAD_MINIATURA = 80
 CARPETA_DE_MINIATURAS = "thumbs"
+#: «Modo ahorro» (calidad ligera): la foto a ~800 px, unos 60-90 KB. Es lo que se baja en la pantalla de carga y lo que se
+#: ve en el visor sin buena red; la original (2048 px, 1-2 MB) se baja después y sola (offline/calidadCompleta.ts).
+LADO_PREVIA_PX = 800
+CALIDAD_PREVIA = 74
+CARPETA_DE_PREVIAS = "previews"
 
 
 def miniatura_de(base_dir, image_filename):
@@ -92,20 +97,26 @@ def miniatura_de(base_dir, image_filename):
     return Path(base_dir) / CARPETA_DE_MINIATURAS / (Path(_as_str(image_filename)).name + ".jpg")
 
 
+def previa_de(base_dir, image_filename):
+    """Dónde vive la versión ligera (800 px): `proofs/previews/<nombre>.jpg`."""
+    return Path(base_dir) / CARPETA_DE_PREVIAS / (Path(_as_str(image_filename)).name + ".jpg")
+
+
 def borrar_miniatura(base_dir, image_filename):
-    """Borra la miniatura de una foto si existe. Devuelve True si borró algo."""
-    try:
-        miniatura = miniatura_de(base_dir, image_filename)
-        if miniatura.is_file():
-            miniatura.unlink()
-            return True
-    except OSError:
-        pass
-    return False
+    """Borra la miniatura y la previa de una foto si existen. Devuelve True si borró algo."""
+    borrado = False
+    for ruta in (miniatura_de(base_dir, image_filename), previa_de(base_dir, image_filename)):
+        try:
+            if ruta.is_file():
+                ruta.unlink()
+                borrado = True
+        except OSError:
+            pass
+    return borrado
 
 
-def generar_miniatura(origen, destino):
-    """Escribe la miniatura JPEG (`LADO_MINIATURA_PX`) de `origen` en `destino`. True si pudo."""
+def generar_miniatura(origen, destino, lado=LADO_MINIATURA_PX, calidad=CALIDAD_MINIATURA):
+    """Escribe la miniatura JPEG (`lado` px, por defecto `LADO_MINIATURA_PX`) de `origen` en `destino`. True si pudo."""
     if Image is None:
         return False
     try:
@@ -119,10 +130,10 @@ def generar_miniatura(origen, destino):
                 return False
             imagen = ImageOps.exif_transpose(imagen)
             imagen = imagen.convert("RGB")
-            imagen.thumbnail((LADO_MINIATURA_PX, LADO_MINIATURA_PX), Image.LANCZOS)
+            imagen.thumbnail((lado, lado), Image.LANCZOS)
             # 24/11 (H6): Pillow vuelve a escribir lo que quede en `info` (el comentario COM del JPEG); fuera todo.
             imagen.info = {}
-            imagen.save(temporal, "JPEG", quality=CALIDAD_MINIATURA, optimize=True)
+            imagen.save(temporal, "JPEG", quality=calidad, optimize=True)
         os.replace(temporal, destino)
         return True
     except Exception:
@@ -362,6 +373,7 @@ def row_to_field_proof(row):
         "status": row["status"],
         "image_url": field_proof_image_url(row["id"], row["content_sha256"]),
         "thumbnail_url": field_proof_thumb_url(row["id"]),
+        "preview_url": f"/api/field-proofs/{row['id']}/preview",
         # False = lo que se ve es la ligera y la original aún no ha llegado.
         "es_original": bool(row["es_original"]),
     }
@@ -750,6 +762,41 @@ def get_field_proof_thumb(request: Request, proof_id: str):
     if not miniatura.exists() and not generar_miniatura(target, miniatura):
         return FileResponse(target, media_type=media_type, headers=cabeceras)
     return FileResponse(miniatura, media_type="image/jpeg", headers=cabeceras)
+
+
+@router.get("/api/field-proofs/{proof_id}/preview")
+def get_field_proof_preview(request: Request, proof_id: str):
+    """La foto en «modo ahorro»: 800 px, JPEG, unos 60-90 KB (la original pesa 1-2 MB). Misma puerta que la foto entera.
+    Se hace la primera vez que se pide y se guarda junto a la original. Sin Pillow se sirve la original."""
+    from main import exigir_ser_del_grupo
+
+    exigir_ser_del_grupo(request)
+    safe_id = _as_str(proof_id).strip()
+    init_field_proof_schema()
+    conn = connect_runtime_sqlite()
+    try:
+        row = conn.execute(
+            "SELECT image_filename, media_type FROM field_proofs WHERE id = ? AND status = 'active'", (safe_id,)
+        ).fetchone()
+    finally:
+        conn.close()
+    if not safe_id or not row:
+        raise HTTPException(status_code=404, detail="proof not found")
+    media_type = _as_str(row["media_type"] or "image/jpeg").strip() or "image/jpeg"
+    base_dir = resolve_field_proofs_dir().resolve()
+    target = (base_dir / _as_str(row["image_filename"]).strip()).resolve()
+    if not target.is_relative_to(base_dir):
+        raise HTTPException(status_code=400, detail="invalid proof path")
+    if not target.is_file():
+        raise HTTPException(status_code=404, detail="proof image not found")
+    cabeceras = {"Cache-Control": "private, max-age=604800"}
+    previa = previa_de(base_dir, target.name)
+    if not previa.exists() and not generar_miniatura(target, previa, LADO_PREVIA_PX, CALIDAD_PREVIA):
+        return FileResponse(target, media_type=media_type, headers=cabeceras)
+    # Una foto ya pequeña (ligera de 1280 o menos) no gana nada con recodificarla a más peso: se sirve la menor.
+    if previa.exists() and previa.stat().st_size >= target.stat().st_size:
+        return FileResponse(target, media_type=media_type, headers=cabeceras)
+    return FileResponse(previa, media_type="image/jpeg", headers=cabeceras)
 
 
 @router.get("/api/field-proofs/{proof_id}/image")

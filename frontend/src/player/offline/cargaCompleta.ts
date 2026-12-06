@@ -5,6 +5,8 @@ import { esErrorDeCuota, pedirAlmacenamientoPersistente } from './almacenamiento
 import { obtenerConfigDeLaMision } from './configDeMision'
 import {
   cacheCarasDelGrupo,
+  avisoDeCalidadCompleta,
+  bajarCalidadCompleta,
   cacheFieldProofAssets,
   cacheFieldProofs,
   carasDelGrupoQueFaltan,
@@ -43,7 +45,7 @@ import { aspectoDe } from '../avatares3d/mixamo/catalogo'
 import { urlDeAgarre, urlDeAnimaciones, urlDePersonaje } from '../avatares3d/mixamo/rutas'
 import { descargarPaquetesDelJugador, verificarPaquetesDelJugador } from './pwaShell'
 import { registrarHoraDelServidor } from './relojDelServidor'
-import { notarRedLenta } from './redEstado'
+import { conDatosMoviles, notarRedLenta } from './redEstado'
 import { programarParte } from './parteDePreparacion'
 import { aplicarResetDelServidor } from './reseteoDelServidor'
 import { getLocale } from '../../i18n'
@@ -268,10 +270,15 @@ async function bajarFotosDeCampo(user: string, cancelado: () => boolean) {
     const fotos = Array.isArray(respuesta.proofs) ? respuesta.proofs : []
     cacheFieldProofs(user, fotos)
     await olvidarFotosRetiradas(fotos)
-    return await cacheFieldProofAssets(fotos, { cancelado })
+    const resultado = await cacheFieldProofAssets(fotos, { cancelado })
+    // Primero la versión ligera de todas (arriba); la entera, aquí sólo con wifi (con datos móviles va luego, en segundo
+    // plano y con buena red). El aviso sale una sola vez por conjunto de fotos.
+    if (!resultado.sinEspacio && !cancelado() && !conDatosMoviles()) await bajarCalidadCompleta(fotos, { cancelado })
+    const completa = !resultado.sinEspacio && (await avisoDeCalidadCompleta(user, fotos))
+    return { ...resultado, completa }
   } catch {
     // Las fotos de campo no son la misión: si no llegan, la misión sigue valiendo.
-    return { total: 0, nuevas: 0, fallos: 0, sinEspacio: false }
+    return { total: 0, nuevas: 0, fallos: 0, sinEspacio: false, completa: false }
   }
 }
 
@@ -535,8 +542,10 @@ async function terminarMision(
     })
   }
 
-  alAvanzar({ hecho: 4, total: 4, detalle: tx().nodosGuardados(payload.stages?.length ?? 0) })
-  return { ok: true, detalle: tx().nodosGuardados(payload.stages?.length ?? 0) }
+  const nodos = tx().nodosGuardados(payload.stages?.length ?? 0)
+  const detalle = fotos.completa ? `${nodos} · ${tx().calidadCompleta}` : nodos
+  alAvanzar({ hecho: 4, total: 4, detalle })
+  return { ok: true, detalle }
 }
 
 /* ------------------------------------------------------------------ *
