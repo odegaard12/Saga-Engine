@@ -53,7 +53,14 @@ def _acabados(main, cfg):
     progreso = main.load_player_progress() or {}
     ids = _equipos.ids_de_perfiles(main, cfg)
     hechos = sum(1 for pid in ids if total > 0 and int(progreso.get(pid) or 0) >= total)
-    return {"acabados": hechos, "jugadores": len(ids)}
+    # 06/12: quién dijo en su último latido que tiene avances sin subir (tras una caída). Cerrar con alguno lo deja
+    # como «no terminado» hasta que suba: el panel lo avisa antes.
+    por_subir = []
+    for pid in ids:
+        pendientes = main._live_positions.por_subir(pid)
+        if pendientes:
+            por_subir.append({"nombre": main.match_log_display_name(pid), "n": pendientes[0]})
+    return {"acabados": hechos, "jugadores": len(ids), "por_subir": por_subir}
 
 
 def _guardar(main, data):

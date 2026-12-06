@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { textoPorSubir } from '../../lib/porSubir'
 import {
   fetchAntiCheatFlags,
   type AdminPerfilEnVivo,
@@ -327,7 +328,15 @@ export default function PanelDeCampo(props: Props) {
     </span>
   )
 
+  // 06/12: con avances sin subir en su móvil (tras una caída) se dice detrás de lo demás, como aviso.
   function lineaDeEstado(j: JugadorDeCampo): { texto: string; tono: '' | 'aviso' | 'error' } {
+    const base = lineaBase(j)
+    const pendientes = textoPorSubir(j.vivo?.por_subir)
+    if (!pendientes) return base
+    return { texto: `${base.texto} · ${pendientes}`, tono: base.tono || 'aviso' }
+  }
+
+  function lineaBase(j: JugadorDeCampo): { texto: string; tono: '' | 'aviso' | 'error' } {
     const nodo = `Nodo ${j.nivel + 1}`
     const edad = textoDeAntiguedad(antiguedadDeLaSenalS(j.vivo?.pos_at ?? j.vivo?.last_seen ?? null, enVivo.serverTs))
     if (j.atencion === 'terminado') return { texto: 'Terminó la ruta', tono: '' }

@@ -76,6 +76,9 @@ function horaDe(marca: string | number | undefined | null): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
+/** 06/12: sin interfaz de red es «Sin cobertura»; con ella y sin respuesta, «Sin servidor» (como el chip). */
+const sinInterfaz = () => typeof navigator !== 'undefined' && navigator.onLine === false
+
 /** Lo que falta por subir y si hay red, mirado cada 5 s mientras se ve la pantalla. */
 function useSubida(user: string) {
   const [porSubir, setPorSubir] = useState(0)
@@ -278,7 +281,7 @@ export function MissionCompleteScreen({
             </div>
             <div className="saga-fin-estado" role="status">
               {sinRed ? (
-                <span className="saga-fin-pildora saga-fin-pildora--sinred">{tx.sinCobertura(horaDatos)}</span>
+                <span className="saga-fin-pildora saga-fin-pildora--sinred">{sinInterfaz() ? tx.sinCobertura(horaDatos) : tx.sinServidor(horaDatos)}</span>
               ) : (
                 <span className="saga-fin-pildora">
                   <span className="saga-rank-spinner" aria-hidden="true" />

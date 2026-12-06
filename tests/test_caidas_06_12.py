@@ -42,6 +42,39 @@ def test_al_volver_la_red_los_avances_del_equipo_salen_en_un_solo_aviso():
     assert bloque.index("profiles.forEach") < bloque.index("setUiNotice("), "el aviso sale fuera del bucle"
 
 
+def test_todo_subido_sale_una_vez_tras_la_caida_y_no_tras_un_nodo_con_red():
+    d = _node("caidas_06_12.cjs")
+    # sin nada, sin red, esperando 2, sincronizando 2, sincronizando 1, vacía (¡ahora!), vacía, sincronizando con red, vacía
+    assert d["todoSubido"] == [False, False, False, False, False, True, False, False, False]
+    assert d["textoSubido"] == ["Todo subido · ya cuenta", "Todo subido · xa conta"]
+    chip = (SRC / "player" / "components" / "ChipDeCobertura.tsx").read_text(encoding="utf-8")
+    assert "trasLaCaida(habiaEsperandoRef.current, nuevo)" in chip and "vibrate" not in chip
+
+
+def test_la_pantalla_final_no_culpa_a_la_cobertura_si_falta_el_servidor():
+    d = _node("caidas_06_12.cjs")
+    es, gl = d["final"]
+    assert es[0] == "Sin servidor · datos de las 12:05" and es[1] == "Sin cobertura · datos de las 12:05"
+    assert gl[0] == "Sen servidor · datos das 12:05" and gl[1] == "Sen cobertura · datos das 12:05"
+    for textos in (es, gl):
+        assert all("cobertura" not in t for t in textos[2:]), textos
+    fin = (SRC / "player" / "components" / "MissionCompleteScreen.tsx").read_text(encoding="utf-8")
+    assert "sinInterfaz() ? tx.sinCobertura(horaDatos) : tx.sinServidor(horaDatos)" in fin
+
+
+def test_el_panel_dice_quien_tiene_avances_por_subir():
+    d = _node("caidas_06_12.cjs")
+    cero, uno, tres, vacio, dos = d["porSubir"]
+    assert (cero, uno, tres, vacio) == ("", "1 avance por subir", "3 avances por subir", "")
+    assert dos.startswith("Con avances sin subir en el móvil: Ana (2), Luis (1).") and "no terminados" in dos
+    campo = (SRC / "admin" / "components" / "campo" / "PanelDeCampo.tsx").read_text(encoding="utf-8")
+    assert "textoPorSubir(j.vivo?.por_subir)" in campo
+    equipos = (SRC / "admin" / "components" / "EquiposPanel.tsx").read_text(encoding="utf-8")
+    assert "avisoPorSubirAlCerrar(cierre?.por_subir)" in equipos and 'data-panel="por-subir"' in equipos
+    latido = (SRC / "player" / "hooks" / "useLatidoYCola.ts").read_text(encoding="utf-8")
+    assert "por_subir: avancesYaContados(user)" in latido
+
+
 def test_el_chip_distingue_sin_cobertura_de_sin_servidor():
     chip = (SRC / "player" / "components" / "ChipDeCobertura.tsx").read_text(encoding="utf-8")
     assert "navigator.onLine === false" in chip and "tx.sinServidor" in chip

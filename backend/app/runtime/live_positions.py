@@ -111,6 +111,33 @@ def anotar_intervalo(profile_id, valor, now):
     INTERVALO_EN_VIVO[_as_str(profile_id)] = (segundos, float(now))
 
 
+#: 06/12: avances de nodo que el móvil dijo tener sin subir en su último latido: {perfil: (n, ts)}. Sólo en memoria,
+#: como el intervalo: tras un reinicio, el siguiente latido lo repone. Sirve al panel para no cerrar la clasificación
+#: con alguien a medio subir (tras una caída, el latido y la cola se ponen al día por separado).
+POR_SUBIR: dict = {}
+POR_SUBIR_MAX = 10_000
+
+
+def anotar_por_subir(profile_id, valor, now):
+    """Guarda lo que el móvil dice tener sin subir; 0 (o nada válido de un móvil que sí lo manda) lo borra."""
+    if valor is None:
+        return
+    try:
+        n = int(valor)
+    except (TypeError, ValueError):
+        return
+    clave = _as_str(profile_id)
+    if 0 < n <= POR_SUBIR_MAX:
+        POR_SUBIR[clave] = (n, float(now))
+    else:
+        POR_SUBIR.pop(clave, None)
+
+
+def por_subir(profile_id):
+    """(n, ts) de lo último que dijo el móvil, o None si no tiene nada pendiente (o nunca lo dijo)."""
+    return POR_SUBIR.get(_as_str(profile_id))
+
+
 def umbral_stale(profile_id, now):
     """Segundos sin latido a partir de los cuales el jugador sale «visto hace poco» (stale)."""
     dato = INTERVALO_EN_VIVO.get(_as_str(profile_id))

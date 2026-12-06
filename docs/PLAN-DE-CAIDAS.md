@@ -57,8 +57,8 @@ el último sitio conocido, y la clasificación enseña la última copia con su h
 3. **No jugar con el móvil de otro.** Cada avance es del móvil en el que se hizo.
 4. Cuidar la batería (modo ahorro si hace falta). Un móvil que se apaga no pierde lo guardado, pero no sube nada hasta
    que se encienda.
-5. **Al volver el servidor no hay que hacer nada**: el aviso pasa a «Sincronizando…» y desaparece cuando todo ha
-   subido. Si al acabar la ruta sigue el aviso, dejar la app abierta un rato con buena red.
+5. **Al volver el servidor no hay que hacer nada**: el aviso pasa a «Sincronizando…» y, cuando todo ha subido, sale
+   «Todo subido · ya cuenta» unos segundos. Si al acabar la ruta sigue el aviso, dejar la app abierta un rato con buena red.
 6. Si sale «Tu acceso ha caducado», entrar otra vez desde la portada como el mismo jugador (con el PIN si lo pide). Lo
    guardado sigue en el móvil y sube después.
 
@@ -85,7 +85,8 @@ el último sitio conocido, y la clasificación enseña la última copia con su h
 
 **Cuando vuelve:**
 
-1. En el **Panel de campo** ve cómo vuelven las señales. Cada móvil sube lo suyo en cuanto tiene servidor; los que
+1. En el **Panel de campo** ve cómo vuelven las señales. Quien tiene avances guardados sin subir sale con «N avances
+   por subir» detrás de su nodo (lo dice su móvil en cada latido). Cada móvil sube lo suyo en cuanto tiene servidor; los que
    estaban en el bolsillo, al encender la pantalla.
 2. En el **Registro de partida** de cada jugador sale «Sincronización tras un tramo sin cobertura» con lo que subió.
 3. En **Incidencias** la caja negra de cada móvil propone tiempo a devolver cuando el fallo fue de la app o del
@@ -98,8 +99,9 @@ el último sitio conocido, y la clasificación enseña la última copia con su h
   servidor corrige si el reloj del móvil va adelantado o atrasado), así que subirlo una hora tarde no cambia nada.
 - La clasificación del panel y de los móviles es **provisional** hasta que todos han subido lo suyo. Pasa a
   definitiva sola cuando el último nodo de cada jugador está en el servidor.
-- **No cierres la clasificación** hasta que todos los móviles hayan sincronizado (en el panel, todos con señal
-  reciente y su último nodo). Si la cierras antes, quien aún no subió cuenta como «no acabó» hasta que lo suba; en
+- **No cierres la clasificación** hasta que todos los móviles hayan sincronizado: en el panel, todos con señal
+  reciente y nadie con «por subir». Junto al botón «Cerrar clasificación» sale la lista de quien aún tiene avances sin
+  subir. Ojo: quien no ha vuelto a dar señal no puede decir lo que tiene; espera a verlo. Si la cierras antes, quien aún no subió cuenta como «no acabó» hasta que lo suba; en
   cuanto sube, se recalcula. Se puede reabrir.
 - Si un móvil se rompe, se pierde o se queda sin batería para siempre, lo hecho sin subir se pierde. Con lo que
   cuente el equipo y el registro de partida, el organizador puede ponerlo en su nodo desde el panel y ajustar su

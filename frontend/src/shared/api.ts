@@ -485,6 +485,8 @@ export function sendHeartbeat(args: {
   equipo_campos?: boolean
   /** Cada cuántos segundos late este móvil (15/11): el servidor marca «sin señal reciente» a 2,5 latidos. */
   intervalo_s?: number
+  /** 06/12: avances de nodo sin subir en este móvil (el panel lo enseña antes de cerrar la clasificación). */
+  por_subir?: number
 }) {
   // Se manda cada 5 s: más de 5 s esperando sólo sirve para encadenar latidos
   // colgados. Si se pierde uno, el siguiente lleva la posición buena igual.

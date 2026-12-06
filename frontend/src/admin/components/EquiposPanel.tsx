@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type DragEvent } from 'react'
 import { MOTIVO_CONGELADA, useCongelada } from '../lib/congelacion'
 import { describeAdminError } from '../lib/adminErrors'
+import { avisoPorSubirAlCerrar } from '../lib/porSubir'
 import { tiempoDeEquipo } from '../../shared/fechas'
 import {
   cerrarClasificacion,
@@ -174,6 +175,7 @@ export default function EquiposPanel() {
   const cierre = datos.cierre
   const cerrar = async (cerrada: boolean) => {
     const faltan = cierre ? Math.max(0, cierre.jugadores - cierre.acabados) : 0
+    const porSubir = avisoPorSubirAlCerrar(cierre?.por_subir)
     if (
       cerrada &&
       !window.confirm(
@@ -186,7 +188,9 @@ export default function EquiposPanel() {
             : 'Han acabado todos.') +
           `
 Las pantallas finales de los móviles pasan a «definitiva». Si luego sube el final de alguien que acabó sin red, entra solo. Se puede reabrir.
-
+${porSubir ? `
+${porSubir}
+` : ''}
 ¿Cerrar?`
       )
     )
@@ -409,6 +413,11 @@ Las pantallas finales de los móviles pasan a «definitiva». Si luego sube el f
                 ? `Individual y equipos, definitiva desde las ${new Date(cierre.cerrada_ms).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} · ${cierre.acabados} de ${cierre.jugadores} acabaron`
                 : `${cierre.acabados} de ${cierre.jugadores} han acabado · al cerrar, quien falte queda como no terminado`}
             </small>
+            {!cierre.cerrada && avisoPorSubirAlCerrar(cierre.por_subir) ? (
+              <small style={nota} data-panel="por-subir" role="status">
+                {avisoPorSubirAlCerrar(cierre.por_subir)}
+              </small>
+            ) : null}
           </span>
           <span style={{ flex: 1 }} />
           <button
