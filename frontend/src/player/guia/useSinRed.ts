@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { contarAvancesPendentes } from '../offline/cola'
+import { avancesYaContados, contarAvancesPendentes } from '../offline/cola'
 import { sinRedAhora } from '../offline/redEstado'
 import { cadaMientrasVisible } from '../../shared/cadaMientrasVisible'
 
@@ -11,7 +11,10 @@ import { cadaMientrasVisible } from '../../shared/cadaMientrasVisible'
  * en segundos y la Guía no tiene nada que decir de ellos.
  */
 export function useSinRed(user: string): { enLinea: boolean; pendientes: number } {
-  const [estado, setEstado] = useState({ enLinea: true, pendientes: 0 })
+  // 05/12: desde el primer pintado, con la última cuenta conocida (ver `avancesYaContados`).
+  const [estado, setEstado] = useState(() =>
+    sinRedAhora() ? { enLinea: false, pendientes: avancesYaContados(user) ?? 0 } : { enLinea: true, pendientes: 0 }
+  )
 
   useEffect(() => {
     let vivo = true
