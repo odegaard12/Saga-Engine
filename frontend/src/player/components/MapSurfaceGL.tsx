@@ -191,10 +191,9 @@ import { cadaMientrasVisible } from '../../shared/cadaMientrasVisible'
 import { crearAbanicos, type Abanico } from './abanicoDeJugadores'
 import {
   duracionDeCamara,
-  encuadreDeRuta,
+  encuadrarPuntos,
   gestoSueltaElMapa,
   inclinar,
-  margenesDeRuta,
   seguirA,
   volarA,
   ZOOM_AL_INCLINAR,
@@ -778,6 +777,11 @@ export function MapSurfaceGL({
        */
       maxZoom: 19.5,
       /**
+       * 06/12: y de suelo 11. Con 256 px MapLibre pide un nivel más que el que enseña, y el paquete offline empieza en z12:
+       * más lejos el mapa salía gris sin cobertura y, con ella, bajaba teselas de media España que nadie necesita.
+       */
+      minZoom: 11,
+      /**
        * Nodos y fotos sin fundido: al cruzar de un zoom a otro MapLibre
        * rehace los símbolos y los fundía -300 ms- entre el viejo y el
        * nuevo. Era el "desamplío y los nodos desaparecen y aparecen".
@@ -813,6 +817,17 @@ export function MapSurfaceGL({
     const mapa = mapaCreado
 
     mapaRef.current = mapa
+    /*
+     * 06/12: siguiéndote, el doble toque (y el toque con dos dedos para alejar) acerca sobre ti, como pellizcar y la rueda.
+     * MapLibre no tiene opción para eso: acercaba sobre el dedo (300 ms) y al soltar `seguirA` volvía a ti (600 ms), dos
+     * movimientos con un tirón en medio. Sólo se tocan los suyos (llevan `originalEvent` y `around`), no los del código.
+     */
+    const deslizarDeMapLibre = mapa.easeTo.bind(mapa)
+    mapa.easeTo = ((opciones, datos) =>
+      deslizarDeMapLibre(
+        followPlayerRef.current && datos?.originalEvent && opciones.around ? { ...opciones, around: undefined } : opciones,
+        datos
+      )) as typeof mapa.easeTo
     // 23/11: menos píxeles mientras la cámara se mueve (ver mapa/movimientoLigero.ts); quieto, el mapa de siempre.
     const ligero: LigeroDelMapa = aligerarMientrasSeMueve(mapa)
     // 29/11: las teselas que fallaron (o salieron de menos calidad con poca red) se vuelven a pedir al volver la red.
@@ -1868,9 +1883,12 @@ export function MapSurfaceGL({
       const g = id ? gruposDeNodosRef.current.get(id) : undefined
       if (!g) return
       fotoTocadaRef.current = true
-      const limites = new maplibregl.LngLatBounds()
-      for (const p of g.puntos) limites.extend(p)
-      mapa.fitBounds(limites, { padding: 90, maxZoom: 15.5, duration: 600 })
+      // 06/12: con la perspectiva de la vista y con «reducir movimiento» de golpe (antes `fitBounds` de 600 ms siempre).
+      encuadrarPuntos(mapa, g.puntos, {
+        maxZoom: 15.5,
+        duracion: duracionDeCamara(600),
+        margen: { top: 90, bottom: 90, left: 90, right: 90 },
+      })
     }
     mapa.on('click', CAPA_NODOS_ICONOS, alTocarCluster)
     mapa.on('click', CAPA_NODOS_MONEDAS_2D, alTocarCluster)
@@ -2890,15 +2908,13 @@ export function MapSurfaceGL({
       ) {
         return
       }
-      const limites = new maplibregl.LngLatBounds()
-      limites.extend([siguiente.lon, siguiente.lat])
-      if (miPosicionRef.current) limites.extend([miPosicionRef.current.lon, miPosicionRef.current.lat])
-      mapa.fitBounds(limites, {
-        padding: { top: 150, bottom: 240, left: 60, right: 60 },
+      const puntos: [number, number][] = [[siguiente.lon, siguiente.lat]]
+      if (miPosicionRef.current) puntos.push([miPosicionRef.current.lon, miPosicionRef.current.lat])
+      // 06/12: con la perspectiva de la vista (antes `fitBounds`, que en 3D encuadra como en plano).
+      encuadrarPuntos(mapa, puntos, {
         maxZoom: 17.5,
-        duration: DURACION_VUELO_MS,
-        bearing: mapa.getBearing(),
-        pitch: mapa.getPitch(),
+        duracion: DURACION_VUELO_MS,
+        margen: { top: 150, bottom: 240, left: 60, right: 60 },
       })
     }
 
@@ -3160,26 +3176,10 @@ export function MapSurfaceGL({
         (nodo) => typeof nodo.lat === 'number' && typeof nodo.lon === 'number'
       )
       if (nodos.length === 0) return
-      const limites = new maplibregl.LngLatBounds()
-      nodos.forEach((nodo) => limites.extend([nodo.lon as number, nodo.lat as number]))
-      if (playerPosition) limites.extend([playerPosition.lon, playerPosition.lat])
       // 27/11: con la vista que haya (3D inclinado o 2D plano), la ruta entera en el hueco libre de la pantalla.
-      const lienzo = mapa.getCanvas()
-      // En 3D por encima de 12° el nodo es un poste (ver `monedas`): su cartel ocupa sitio por encima del pie.
-      const margen = margenesDeRuta(lienzo.clientWidth, lienzo.clientHeight, mapa.getPitch() >= 12)
-      const plano = mapa.cameraForBounds(limites, { padding: margen, bearing: 0, maxZoom: 16 })
-      if (!plano?.center) return
-      const c = maplibregl.LngLat.convert(plano.center)
       const puntos: [number, number][] = nodos.map((nodo) => [nodo.lon as number, nodo.lat as number])
       if (playerPosition) puntos.push([playerPosition.lon, playerPosition.lat])
-      const encuadre = encuadreDeRuta(
-        puntos,
-        { ancho: lienzo.clientWidth, alto: lienzo.clientHeight },
-        margen,
-        { centro: [c.lng, c.lat], zoom: plano.zoom ?? mapa.getZoom() },
-        { pitch: mapa.getPitch(), maxZoom: 16 }
-      )
-      mapa.easeTo({ center: encuadre.centro, zoom: encuadre.zoom, bearing: 0, duration: duracionDeCamara(800) })
+      encuadrarPuntos(mapa, puntos, { maxZoom: 16, duracion: duracionDeCamara(800) })
       return
     }
     const destino =

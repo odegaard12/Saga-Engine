@@ -57,7 +57,8 @@ def test_el_mapa_usa_las_reglas_nuevas():
     assert "if (gestoSueltaElMapa(evento.type, evento.originalEvent)) {" in mapa
     assert "seguirA(mapa, [yo.lon, yo.lat])" in mapa
     assert "mapa.touchZoomRotate.enable(alrededor)" in mapa and "mapa.scrollZoom.enable(alrededor)" in mapa
-    assert "encuadreDeRuta(" in mapa and "{ pitch: mapa.getPitch(), maxZoom: 16 }" in mapa
+    # 06/12: el encuadre vive en `encuadrarPuntos` (movimientoDeCamara.ts) y lo usan también el fin de ruta y los grupos.
+    assert "encuadrarPuntos(mapa, puntos, { maxZoom: 16, duracion: duracionDeCamara(800) })" in mapa
     assert "mapa.fitBounds(limites, { padding: 70" not in mapa
 
 

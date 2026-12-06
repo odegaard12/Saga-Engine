@@ -63,7 +63,8 @@ function entornoConMapa(reducido) {
   const llamadas = []
   const mapa = {
     easeTo: (o) => llamadas.push(['easeTo', o]),
-    fitBounds: (caja, o) => llamadas.push(['fitBounds', o, caja]),
+    cameraForBounds: (caja) => (llamadas.caja = caja, { center: [(caja[0][0] + caja[1][0]) / 2, (caja[0][1] + caja[1][1]) / 2], zoom: 13 }),
+    getCanvas: () => ({ clientWidth: 390, clientHeight: 844 }),
     getZoom: () => 16,
     getPitch: () => 50,
     getBearing: () => 30,
@@ -87,7 +88,8 @@ function efectos(reducido) {
   const vista = ruta.m.verRutaEntera(ruta.mapa, nodos, ruta.medios)
   const corta = ruta.m.verRutaEntera(ruta.mapa, [{ lat: 1, lon: 2 }], ruta.medios)
   const [, o] = tocar.llamadas[0]
-  const [, of, caja] = ruta.llamadas[0]
+  const [, of] = ruta.llamadas[0]
+  const caja = ruta.llamadas.caja
   return {
     tocar: { anima, llamadas: tocar.llamadas.length, duracion: o.duration, zoom: o.zoom, offset: o.offset, pitch: 'pitch' in o, piezas: tocar.piezas.length, animaciones: tocar.piezas.reduce((n, p) => n + p.animaciones, 0) },
     sello: { sellado, piezas: sello.piezas.length, texto: sello.piezas[0] && (sello.piezas[0].hijo || sello.piezas[0]).textContent },

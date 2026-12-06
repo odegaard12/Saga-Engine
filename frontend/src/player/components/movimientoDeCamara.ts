@@ -36,12 +36,20 @@ export function duracionDeCamara(ms: number, matchMedia: ConsultaDeMedios = cons
  * medias: la cámara se quedaba alejada a mitad del arco, o inclinada a medias en 3D. El siguiente punto ya te recentra.
  * Devuelve si se movió.
  */
+type Pantalla = { project?: (punto: [number, number] | { lng: number; lat: number }) => { x: number; y: number }; getCenter?: () => { lng: number; lat: number } }
+
 export function seguirA(
-  mapa: Camara & { isMoving: () => boolean },
+  mapa: Camara & Pantalla & { isMoving: () => boolean },
   centro: [number, number],
   matchMedia: ConsultaDeMedios = consultaDeLaVentana()
 ): boolean {
   if (mapa.isMoving()) return false
+  // 06/12: ya centrado (tras pellizcar o el doble toque sobre ti): sin un deslizamiento de 600 ms que no mueve nada y repinta 36 veces.
+  if (mapa.project && mapa.getCenter) {
+    const a = mapa.project(centro)
+    const b = mapa.project(mapa.getCenter())
+    if (Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) < 2) return false
+  }
   mapa.easeTo({ center: centro, duration: duracionDeCamara(SEGUIR_MS, matchMedia) })
   return true
 }
@@ -174,14 +182,76 @@ export function volarA(
   })
 }
 
-/** Inclinar o aplanar. `conZoom`: sólo cuando lo cambia el jugador (al montar el mapa no se toca el zoom). */
+/** El zoom al que va el paso 2D/3D en curso, por mapa (ver `inclinar`). */
+const zoomDelPaso = new WeakMap<object, number>()
+
+/**
+ * Inclinar o aplanar. `conZoom`: sólo cuando lo cambia el jugador (al montar el mapa no se toca el zoom).
+ * 06/12: pulsado dos veces seguidas, el segundo paso parte del zoom al que iba el primero, no del de mitad de camino: antes
+ * 2D→3D→2D rápido dejaba el mapa un cuarto de punto más lejos cada vez (16 → 15,75 → 15,5…).
+ */
 export function inclinar(
-  mapa: Camara,
+  mapa: Camara & { isMoving?: () => boolean; getPitch?: () => number; once?: (evento: string, fn: () => void) => unknown },
   pitch: number,
   conZoom: number,
   matchMedia: ConsultaDeMedios = consultaDeLaVentana()
 ): void {
   const duration = prefiereMenosMovimiento(matchMedia) ? 0 : PASO_2D_3D_MS
-  const zoom = conZoom ? { zoom: mapa.getZoom() + conZoom } : {}
-  mapa.easeTo({ pitch, duration, easing: curvaSuave, ...zoom })
+  const enCurso = mapa.isMoving?.() ? zoomDelPaso.get(mapa) : undefined
+  const destino = conZoom ? (enCurso ?? mapa.getZoom()) + conZoom : enCurso
+  // 06/12: ya en esa inclinación (al montar el mapa, que nace inclinado): sin 700 ms de fotogramas que no cambian nada.
+  if (destino === undefined && mapa.getPitch && Math.abs(mapa.getPitch() - pitch) < 0.5) return
+  mapa.easeTo({ pitch, duration, easing: curvaSuave, ...(destino === undefined ? {} : { zoom: destino }) })
+  if (destino === undefined) return
+  zoomDelPaso.set(mapa, destino)
+  mapa.once?.('moveend', () => {
+    if (zoomDelPaso.get(mapa) === destino) zoomDelPaso.delete(mapa)
+  })
+}
+
+type CamaraDeEncuadre = {
+  easeTo: (opciones: Record<string, unknown>) => unknown
+  getZoom: () => number
+  getPitch: () => number
+  getCanvas: () => { clientWidth: number; clientHeight: number }
+  cameraForBounds: (
+    caja: [[number, number], [number, number]],
+    opciones: Record<string, unknown>
+  ) => { center?: unknown; zoom?: number } | undefined
+}
+
+/**
+ * 06/12: encuadrar unos puntos (lon, lat) con la vista que haya, norte arriba: la ruta entera (botón y fin de ruta), el
+ * siguiente nodo al completar uno y un grupo de nodos al tocarlo. Antes sólo el botón usaba `encuadreDeRuta`; los demás,
+ * `fitBounds`, que en 3D encuadra como en plano (la ruta apretada en el centro). `margen`: por defecto el hueco libre de
+ * `margenesDeRuta`. Devuelve si movió la cámara.
+ */
+export function encuadrarPuntos(
+  mapa: CamaraDeEncuadre,
+  puntos: readonly [number, number][],
+  opciones: { maxZoom: number; duracion: number; margen?: Margenes }
+): boolean {
+  if (!puntos.length) return false
+  const lons = puntos.map((p) => p[0])
+  const lats = puntos.map((p) => p[1])
+  const { clientWidth: ancho, clientHeight: alto } = mapa.getCanvas()
+  const pitch = mapa.getPitch()
+  // En 3D por encima de 12° el nodo es un poste: su cartel ocupa sitio por encima del pie.
+  const margen = opciones.margen ?? margenesDeRuta(ancho, alto, pitch >= 12)
+  const caja: [[number, number], [number, number]] = [
+    [Math.min(...lons), Math.min(...lats)],
+    [Math.max(...lons), Math.max(...lats)],
+  ]
+  // El encuadre plano de MapLibre sólo es el punto de partida: con el mapa inclinado, empezar desde el zoom de ahora
+  // dejaba puntos detrás de la cámara.
+  const plano = mapa.cameraForBounds(caja, { padding: margen, bearing: 0, maxZoom: opciones.maxZoom })
+  const c = plano?.center as { lng: number; lat: number } | [number, number] | undefined
+  const centro: [number, number] = Array.isArray(c)
+    ? [c[0], c[1]]
+    : c
+      ? [c.lng, c.lat]
+      : [(caja[0][0] + caja[1][0]) / 2, (caja[0][1] + caja[1][1]) / 2]
+  const e = encuadreDeRuta(puntos, { ancho, alto }, margen, { centro, zoom: plano?.zoom ?? mapa.getZoom() }, { pitch, maxZoom: opciones.maxZoom })
+  mapa.easeTo({ center: e.centro, zoom: e.zoom, bearing: 0, duration: opciones.duracion })
+  return true
 }
