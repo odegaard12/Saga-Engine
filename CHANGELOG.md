@@ -19,6 +19,18 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.31
+
+**Menos datos al pulsar: mapa, visor de fotos, clasificación y mensajes**
+
+- **«Volver a bajar el mapa»** ya no borra la red de caminos buena antes de tener la nueva y solo baja lo que falta (antes 7-21 MB por pulsación).
+- **Visor de fotos:** enseña la miniatura (5 KB) y la foto grande solo si te quedas mirándola 0,7 s (antes 150-540 KB por foto pasada).
+- **Clasificación de equipos y tienda:** una sola petición a la vez y sin repetirla en unos segundos.
+- **Mensajes y gestos:** como mucho uno cada 1,5 s.
+- **docs/DATOS-POR-ACCION.md:** lo que cuesta cada pantalla y el consumo de una ruta de 3 horas (~2,4 MB sin fotos).
+
+---
+
 ## 6.12.30
 
 **Tres juegos de equipo nuevos, caídas del servidor, fotos en dos calidades y una cámara mejor**
