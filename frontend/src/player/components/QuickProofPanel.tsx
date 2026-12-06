@@ -1003,6 +1003,13 @@ export function QuickProofPanel({
               <strong style={panelTitle}>{tx.titulo}</strong>
             </div>
 
+            {/* 05/12: el reloj, en la cabecera: dentro del visor tapaba la esquina de arriba a la izquierda del marco. */}
+            {scanning ? (
+              <div style={relojDelEscaner}>
+                ⏱ {(scanElapsedMs / 1000).toFixed(1).replace('.', ',')} s
+              </div>
+            ) : null}
+
             <button
               type="button"
               style={closeButton}
@@ -1050,26 +1057,6 @@ export function QuickProofPanel({
                 <div className="saga-scanner-corner saga-scanner-corner--tr" />
                 <div className="saga-scanner-corner saga-scanner-corner--bl" />
                 <div className="saga-scanner-corner saga-scanner-corner--br" />
-              </div>
-            ) : null}
-            {scanning ? (
-              <div
-                style={{
-                  position: 'absolute',
-                  top: 10,
-                  left: 10,
-                  zIndex: 5,
-                  background: 'rgba(var(--theme-ink-deep), .72)',
-                  border: '1px solid rgba(var(--theme-done-soft), .4)',
-                  borderRadius: 'var(--theme-radius-pill)',
-                  padding: '4px 11px',
-                  color: '#4ade80',
-                  fontSize: 12,
-                  fontWeight: 900,
-                  letterSpacing: '.04em',
-                }}
-              >
-                ⏱ {(scanElapsedMs / 1000).toFixed(1).replace('.', ',')} s
               </div>
             ) : null}
           </div>
@@ -1397,6 +1384,20 @@ const panelHead: CSSProperties = {
   alignItems: 'center',
   justifyContent: 'space-between',
   gap: 12,
+}
+
+const relojDelEscaner: CSSProperties = {
+  marginLeft: 'auto',
+  flexShrink: 0,
+  background: 'rgba(var(--theme-ink-deep), .72)',
+  border: '1px solid rgba(var(--theme-done-soft), .4)',
+  borderRadius: 'var(--theme-radius-pill)',
+  padding: '4px 11px',
+  color: '#4ade80',
+  fontSize: 12,
+  fontWeight: 900,
+  letterSpacing: '.04em',
+  fontVariantNumeric: 'tabular-nums',
 }
 
 const panelTitle: CSSProperties = {

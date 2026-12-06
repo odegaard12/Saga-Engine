@@ -402,7 +402,7 @@ export const SOBRE_LA_FOTO = {
   color: 'var(--s-texto)',
 } as CSSProperties
 /** El pie de créditos de la carga (`creditos` en PantallaDeCarga): la bienvenida reserva su alto con uno oculto. */
-const PIE_DE_CREDITOS: CSSProperties = { margin: '18px 0 0', maxWidth: 300, fontSize: 10.5, lineHeight: 1.35 }
+const PIE_DE_CREDITOS: CSSProperties = { margin: '18px 0 0', maxWidth: 340, fontSize: 12, lineHeight: 1.35 }
 const cabeceraEstilo: CSSProperties = { width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }
 const marca: CSSProperties = { fontWeight: 900, letterSpacing: '.18em', fontSize: 42, textShadow: '0 2px 18px rgba(0,0,0,.5)', paddingLeft: '.18em' } // no-tema: sobre la foto del login
 const caraMarco: CSSProperties = { flexShrink: 0, marginTop: 'max(22px, 5vh)', width: 92, height: 92, borderRadius: '50%', background: 'linear-gradient(145deg, var(--s-acento), color-mix(in srgb, var(--s-acento) 55%, black))', border: '3px solid var(--s-acento, #38bdf8)', overflow: 'hidden', display: 'grid', placeItems: 'center', position: 'relative', boxShadow: '0 8px 28px rgba(0,0,0,.45)' } // no-tema: sobre la foto del login

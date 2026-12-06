@@ -200,9 +200,10 @@ const botonCerrar: CSSProperties = {
   display: 'grid',
   placeItems: 'center',
   borderRadius: 10,
-  border: 0,
-  background: 'var(--theme-card-inset)',
-  color: 'var(--s-texto-2)',
+  // 05/12: el mismo azul noche que las demás cruces (clasificación, ficha, tienda, hoja del nodo): ésta era gris.
+  border: '1px solid var(--saga-pizarra-borde)',
+  background: 'var(--saga-pizarra-noche)',
+  color: '#ffffff',
   fontSize: 17,
   fontWeight: 900,
   cursor: 'pointer',
