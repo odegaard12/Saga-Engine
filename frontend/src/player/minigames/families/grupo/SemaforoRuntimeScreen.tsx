@@ -215,7 +215,9 @@ export function SemaforoRuntimeScreen({
   }
 
   function listos() {
-    parche({ rondaInicioMs: Date.now(), tecleado: [], intentos: 0 })
+    // 6/12: la ronda empieza UNA vez. Tras recargar a mitad se vuelve a «¡Listos!»: poner los intentos y el reloj a cero
+    // daba intentos sin fin y un tiempo de ronda corto (el servidor marcaba «demasiado rápido» a quien no hizo nada).
+    parche({ rondaInicioMs: estado.rondaInicioMs || Date.now() })
     setGesto(0)
     setFallo('')
     setMostrar(false)
@@ -233,8 +235,8 @@ export function SemaforoRuntimeScreen({
       llego ? 1 : 0,
     ]
     const filas = [...estado.filas.filter((f) => f[0] !== r), fila]
-    if (r + 1 < RONDAS) parche({ filas, ronda: r + 1, tecleado: [], intentos: 0 })
-    else parche({ filas, terminado: true })
+    if (r + 1 < RONDAS) parche({ filas, ronda: r + 1, tecleado: [], intentos: 0, rondaInicioMs: 0 })
+    else parche({ filas, terminado: true, rondaInicioMs: 0 })
     setFase('preparar')
   }
 

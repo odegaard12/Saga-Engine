@@ -33,6 +33,8 @@ export type EstadoDeCofre = {
   /** Lo tecleado al abrir y cuánto se tardó (el tiempo del nodo), por si la hoja se cierra antes de enviarlo. */
   combinacion?: number[]
   tecleoMs?: number
+  /** 6/12: hasta cuándo espera el teclado tras los fallos (guardado: recargar ya no la quita). */
+  bloqueadoHasta?: number
 }
 
 export const GLIFO = ['◆', '●', '▲'] as const

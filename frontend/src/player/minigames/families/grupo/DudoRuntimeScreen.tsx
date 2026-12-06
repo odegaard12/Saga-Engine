@@ -532,7 +532,8 @@ export function DudoRuntimeScreen({
         type="button"
         className="saga-toque"
         style={{ ...botonPrincipal, background: 'var(--mg-bad)' }}
-        disabled={vivos[yo] <= 0}
+        // 6/12: sin «disabled» para quien se quedó sin dados: cada móvil apunta todas las dudas y, sin poder apuntarlas,
+        // el eliminado no llegaba nunca al final ni enviaba su partida (sólo le quedaba el código de respaldo).
         onClick={() => setFase('duda')}
       >
         {tx.dudo}
