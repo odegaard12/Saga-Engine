@@ -472,7 +472,7 @@ def test_un_equipo_de_uno_no_puede_jugar_y_el_resto_sigue(mision):
 def test_la_config_del_nodo_se_sanea_y_basura_del_movil_no_rompe(mision):
     assert grupo.normalizar_config(grupo.DUDO, {"premio_estrellas": 99, "rondas_max": "x"}) == {
         "objective": "grupo", "game_id": "dudo_contrabando", "completion_method": "team", "premio_estrellas": 5,
-        "premio_ganador": 1, "rondas_max": 10}
+        "tiempo_fijo_s": 180, "premio_ganador": 1, "rondas_max": 10}
     basura = {"grupo": {"aus": "x", "r": [[1, 2], "mal", [0, "sss", "12a3", 99999, "z", 5]], "l": [[1, 2], "x"], "g": "q"}}
     d = grupo._datos_limpios(basura)
     assert d["r"] == [[0, "s", "123", 99, 0, 1]] and d["l"] == [] and d["g"] == -1

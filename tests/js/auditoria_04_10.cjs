@@ -320,31 +320,10 @@ function minijuegos() {
   const e = crearEntorno()
   const semilla = e.cargar('src/player/minigames/families/sequenceCode/semilla.ts')
   const alt = e.cargar('src/player/minigames/core/modoAlternativo.ts')
-  const medidor = e.cargar('src/player/minigames/families/audioChallenge/medidor.ts')
-  const relevo = e.cargar('src/player/minigames/families/teamRelay/presencia.ts')
   const evidencia = e.cargar('src/player/avance/evidencia.ts')
 
   const porJugador = { seed: 'p-abc', seed_fixed: false }
   const fijada = { seed: 'patron', seed_fixed: true }
-
-  // Audio: 3 s de viento a golpes (0,4 s sí / 0,3 s no) contra 2,6 s seguidos.
-  const viento = medidor.crearMedidorSostenido(medidor.leerConfigDelMedidor({}))
-  let vientoGana = false
-  for (let t = 0; t <= 3000; t += 16) {
-    const fuerte = t % 700 < 400
-    if (viento.muestra(fuerte ? 140 : 20, t).superado) vientoGana = true
-  }
-  const soplo = medidor.crearMedidorSostenido(medidor.leerConfigDelMedidor({}))
-  let soploGanaEn = null
-  for (let t = 0; t <= 4000; t += 16) {
-    if (soplo.muestra(140, t).superado && soploGanaEn === null) soploGanaEn = t
-  }
-  // Igual a 120 Hz que a 30 Hz: se mide con el reloj, no por fotogramas.
-  const tasa = (paso) => {
-    const m = medidor.crearMedidorSostenido({ umbral: 95, sostenidoMs: 2500 })
-    for (let t = 0; t <= 4000; t += paso) if (m.muestra(150, t).superado) return t
-    return null
-  }
 
   const limitador = alt.crearLimitadorDeToques()
   const toques = [0, 50, 100, 130, 200, 260, 380].filter((t) => limitador(t))
@@ -374,21 +353,6 @@ function minijuegos() {
       evidencia: { modo_alternativo: ev.modo_alternativo, motivo: ev.modo_alternativo_motivo },
       host_penalizacion: alt.penalizacionDelResultado({ penaltyMs: 60000 }),
       host_sin: alt.penalizacionDelResultado({ type: 'bearing_hunt' }) ?? null,
-    },
-    audio: {
-      defecto: medidor.leerConfigDelMedidor({}),
-      recortado: medidor.leerConfigDelMedidor({ volume_threshold: 999, sustain_ms: 1 }),
-      viento_gana: vientoGana,
-      soplo_gana_en_ms: soploGanaEn,
-      a_120hz: tasa(8),
-      a_30hz: tasa(33),
-    },
-    relevo: {
-      solo: relevo.relevoListo(0, 2),
-      con_uno: relevo.relevoListo(1, 2),
-      necesarios_1: relevo.miembrosNecesarios(1),
-      necesarios_vacio: relevo.miembrosNecesarios(undefined),
-      presentes_con_dos: relevo.miembrosPresentes(2),
     },
   }
 }

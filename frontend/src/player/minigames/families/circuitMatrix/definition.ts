@@ -161,7 +161,7 @@ function validateCircuitMatrixConfig(
       grid_rows: gridSize,
       preview_ms: previewMs,
       max_moves: maxMoves,
-      require_final_question: raw.require_final_question === true,
+      require_final_question: true, // 6/12: la pregunta del lugar va siempre
       final_question: String(raw.final_question ?? '').trim(),
       final_choices: finalChoices,
       final_correct_index: finalCorrectIndex,

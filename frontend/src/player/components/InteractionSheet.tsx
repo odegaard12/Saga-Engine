@@ -230,6 +230,10 @@ export function InteractionSheet({
     // 4/12: los juegos de grupo ligeros arrancan su reloj al «Empezar» del grupo, no al abrir la hoja.
     'semaforo_brazos',
     'dudo_contrabando',
+    // 6/12: los nuevos juegos de grupo (con tiempo fijo, pero su «Empezar» es el del grupo igual).
+    'codigo_partido',
+    'rumbo_compartido',
+    'relevo_encadenado',
   ]
   // 4/11: Dinamo es cualquier reto de movimiento con objetivo «agitar» (la misma regla que MotionChallengeRuntimeScreen).
   const cfgJuego = (resolvedRuntime?.config ?? {}) as { game_id?: unknown; objective?: unknown }

@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import {
-  NIVELES,
   estimacionDeNivel,
+  nivelesDe,
   nombreDeNivel,
   parametrosDeNivel,
   textoDeNivel,
@@ -46,7 +46,7 @@ export function SelectorDeNivel({
         <button type="button" role="radio" aria-checked={actual === null} style={pastilla(actual === null)} onClick={() => elegir(null)}>
           Como está
         </button>
-        {NIVELES.map((n) => (
+        {nivelesDe(juego).map((n) => (
           <button
             key={n}
             type="button"

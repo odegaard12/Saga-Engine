@@ -188,8 +188,6 @@ def test_animaciones_infinitas_respetan_reducir_movimiento():
     assert ".saga-finish-orb, .saga-finish-card { animation: none !important" in lay
     q = leer("player", "components", "QuickProofPanel.tsx")
     assert "@media (prefers-reduced-motion: reduce)" in q and "translateY(97%)" in q and "top: 2%" not in q
-    b = leer("player", "minigames", "families", "bearingHunt", "RuntimeScreen.tsx")
-    assert re.search(r"prefers-reduced-motion: reduce\)[^}]*\{[^}]*bh-gate::before \{ animation: none", b)
 
 
 def test_modo_ahorro_apaga_cristal_y_pausa_latidos():

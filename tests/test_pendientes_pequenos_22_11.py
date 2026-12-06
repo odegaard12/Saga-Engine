@@ -45,19 +45,6 @@ def test_las_pantallas_de_los_minijuegos_salen_fundidas_sin_esperar_al_juego():
     assert trampa.index("const rondaVista = useSalidaDePantalla") < trampa.index("if (!round) {")
 
 
-def test_el_relevo_se_llena_mientras_se_mantiene():
-    s = leer(JUEGOS / "teamRelay" / "RuntimeScreen.tsx")
-    assert "const DURACION_MS = 1500" in s and "}, DURACION_MS)" in s
-    assert "transform: `scaleX(${holding ? 1 : 0})`" in s
-    assert "transition: holding ? `transform ${DURACION_MS}ms linear` : 'none'" in s  # se vacía de golpe al soltar
-    # Reducir movimiento: sin animación, a saltos de un tercio cada medio segundo.
-    assert "usePrefiereMenosMovimiento()" in s
-    assert "transform: `scaleX(${paso / PASOS})`, transition: 'none'" in s
-    assert "if (!holding || !reducido) return undefined" in s and "setPaso(0)" in s
-    assert '<span data-relevo-relleno="" aria-hidden="true" style={relleno} />' in s
-    assert "overflow: 'hidden'" in s.split("const holdButtonReady")[1][:200]
-
-
 def test_el_mosaico_reserva_el_hueco_de_soltar_y_no_repite_el_aviso():
     s = leer(JUEGOS / "placeMosaic" / "RuntimeScreen.tsx")
     assert "{girarPiezas && phase === 'playing' ? (" in s

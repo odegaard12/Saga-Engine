@@ -147,7 +147,9 @@ def test_notas_de_ahorro_y_estrellas_solo_cuando_toca():
 def test_cada_nodo_sabe_su_juego():
     c = guia()["claves"]
     assert c == {
-        "pulso": "pulso", "dinamo": "dinamo", "matriz": "matriz", "balanza": "balanza", "relevo": "relevo",
+        "pulso": "pulso", "dinamo": "dinamo", "matriz": "matriz", "balanza": "balanza",
+        # 6/12: el Relevo de equipo se quitó; un nodo viejo se juega (y se explica) como punto de control.
+        "relevo": "control",
         "control": "control", "mapa_mudo": "mapa_mudo", "trampa": "trampa", "qr": "qr",
         "coleccionable": "coleccionable", "ninguno": None,
     }
@@ -159,9 +161,6 @@ def test_reglas_comprobadas_de_matriz_balanza_y_relevo():
     assert "márcalo después; a veces, al revés. Cada fallo suma 5 s" in r["matriz"]["es"]["regla"]
     # Balanza: una bola pesa más y hay pesadas contadas (logica/textos.ts balanza.intro).
     assert "Una bola pesa más" in r["balanza"]["es"]["regla"] and "pesadas" in r["balanza"]["es"]["regla"]
-    # Relevo: dos o más juntos en el mismo punto, validar, y necesita cobertura (teamRelay).
-    assert "dos o más del equipo en el mismo punto" in r["relevo"]["es"]["regla"]
-    assert "Necesita cobertura" in r["relevo"]["es"]["regla"]
     assert r["pulso"]["es"]["regla"] == "Sujeta el móvil quieto con una mano y repite con la otra la secuencia de colores."
     for clave in r:
         assert r[clave]["gl"]["regla"] != r[clave]["es"]["regla"]

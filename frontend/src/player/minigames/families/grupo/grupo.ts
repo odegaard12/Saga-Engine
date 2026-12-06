@@ -1,4 +1,5 @@
-// Juegos de grupo ligeros sin React (4/12): la «carta secreta», el Semáforo de brazos y Contrabando ¡dudo!.
+// Juegos de grupo ligeros sin React (4/12 y 6/12): la «carta secreta», el Semáforo de brazos, Contrabando ¡dudo!, Código
+// partido, Rumbo compartido y Cadena de códigos.
 // Mismas fórmulas que backend/app/runtime/grupo.py; probado en tests/js/grupo.cjs (los mismos mensajes, dados y
 // huellas para las mismas claves). Sin red el móvil lo saca todo de SU clave; el servidor rehace la partida al subir.
 import { sha256Hex } from '../../../utils/sha256'
@@ -16,6 +17,7 @@ export type ConfigSemaforo = {
   solo: boolean
   cadena: Miembro[]
   premio_estrellas: number
+  tiempo_fijo_s?: number
 }
 
 export type ConfigDudo = {
@@ -28,6 +30,7 @@ export type ConfigDudo = {
   premio_estrellas: number
   premio_ganador: number
   rondas_max: number
+  tiempo_fijo_s?: number
 }
 
 export const h = (texto: string): string => sha256Hex(texto)
@@ -148,8 +151,12 @@ export function dadosDe(clave: string, r: number, cuantos: number): number[] {
   )
 }
 
-/** [cantidad, cara, quién apostó, quién dudó, quién perdió el dado] (posiciones de la mesa). */
-export type Duda = [number, number, number, number, number]
+/**
+ * [cantidad, cara, quién apostó, quién dudó, quién perdió el dado, quién deja la mesa] (posiciones de la mesa).
+ * 6/12: un móvil apunta la duda entera; los demás sólo confirman quién perdió ([-1, -1, -1, -1, perdió, …]). La sexta
+ * casilla (opcional) es la máscara de puestos que dejan la mesa desde esa ronda: el servidor junta las de todos.
+ */
+export type Duda = [number, number, number, number, number] | [number, number, number, number, number, number]
 
 export type EstadoDudo = {
   vivos: number[]
@@ -170,8 +177,16 @@ export function dudoInicial(config: ConfigDudo, ausentes: string[]): EstadoDudo 
 }
 
 export function aplicarDuda(e: EstadoDudo, d: Duda): EstadoDudo {
-  const vivos = e.vivos.map((v, i) => (i === d[4] && v > 0 ? v - 1 : v))
+  const faltan = d[5] ?? 0
+  const vivos = e.vivos
+    .map((v, i) => ((faltan >> i) & 1 ? 0 : v))
+    .map((v, i) => (i === d[4] && v > 0 ? v - 1 : v))
   return { ...e, vivos, log: [...e.log, d] }
+}
+
+/** La máscara de puestos (bit i = el puesto i de la mesa) de una lista de jugadores. */
+export function mascaraDe(mesa: Miembro[], ids: string[]): number {
+  return mesa.reduce((m, j, i) => (ids.includes(j.id) ? m | (1 << i) : m), 0)
 }
 
 export function ganadoresDe(e: EstadoDudo): number[] {
@@ -203,6 +218,221 @@ export function evidenciaDudo(e: EstadoDudo, ahora: number) {
       g: g.length === 1 ? g[0] : -1,
     },
   }
+}
+
+// ---------------------------------------------------------------------------
+// Código partido (6/12)
+// ---------------------------------------------------------------------------
+
+export type ConfigCodigo = {
+  game_id: 'codigo_partido'
+  equipo: string
+  rondas: number
+  intentos: number
+  largo: number
+  vista_ms: number
+  clave: string
+  /** Por ronda, la huella del trozo de cada uno de los DEMÁS (teclee quien teclee, su móvil comprueba). */
+  huellas: Record<string, Record<string, { sal: string; h: string }>>
+  solo: boolean
+  grupo: Miembro[]
+  premio_estrellas: number
+  tiempo_fijo_s?: number
+}
+
+/** El trozo de código de un jugador en la ronda `r` (igual que `grupo.fragmento`). */
+export function fragmentoDe(clave: string, r: number, largo: number): number[] {
+  return Array.from({ length: largo }, (_, k) => parseInt(h(`${clave}:c:${r}:${k}`).slice(0, 8), 16) % 10)
+}
+
+/** Quién teclea en la ronda `r` (el último presente; la fila gira), o null si quedan menos de dos. */
+export function teclistaDe(grupo: Miembro[], r: number, ausentes: string[]): string | null {
+  const pres = presentes(
+    ordenDeRonda(
+      grupo.map((m) => m.id),
+      r
+    ),
+    ausentes
+  )
+  return pres.length >= 2 ? pres[pres.length - 1] : null
+}
+
+/** Los que dictan su trozo en la ronda `r`, en el orden en que se teclean. */
+export function dictanEn(grupo: Miembro[], r: number, ausentes: string[]): string[] {
+  const pres = presentes(
+    ordenDeRonda(
+      grupo.map((m) => m.id),
+      r
+    ),
+    ausentes
+  )
+  return pres.length >= 2 ? pres.slice(0, -1) : []
+}
+
+export function trozoCorrecto(config: ConfigCodigo, r: number, miembro: string, tecleado: number[]): boolean {
+  const hu = config.huellas[String(r)]?.[miembro]
+  return Boolean(hu) && huellaDe(hu.sal, tecleado) === hu.h
+}
+
+/** [ronda, papel («t» teclea, «f» dicta, «-»), tecleado («123.456»), intentos, ms (de ronda o mirando), entero (1/0)]. */
+export type FilaCodigo = [number, string, string, number, number, number]
+
+export type EstadoCodigo = {
+  filas: FilaCodigo[]
+  ausentes: string[]
+  ronda: number
+  /** Lo que lleva mirado su trozo en esta ronda (tope `vista_ms`). */
+  vistoMs: number
+  intentos: number
+  tecleado: Record<string, string>
+  inicioMs: number
+  rondaInicioMs: number
+  empezado: boolean
+  terminado: boolean
+}
+
+export function codigoVacio(): EstadoCodigo {
+  return {
+    filas: [],
+    ausentes: [],
+    ronda: 0,
+    vistoMs: 0,
+    intentos: 0,
+    tecleado: {},
+    inicioMs: 0,
+    rondaInicioMs: 0,
+    empezado: false,
+    terminado: false,
+  }
+}
+
+export function evidenciaCodigo(e: EstadoCodigo, ahora: number) {
+  return { grupo: { aus: e.ausentes, ms: e.empezado ? Math.max(0, ahora - e.inicioMs) : 0, c: e.filas } }
+}
+
+// ---------------------------------------------------------------------------
+// Rumbo compartido (6/12)
+// ---------------------------------------------------------------------------
+
+export type Tramo = { rumbo: number; metros: number }
+
+export type ConfigRumbo = {
+  game_id: 'rumbo_compartido'
+  equipo: string
+  clave: string
+  solo: boolean
+  grupo: Miembro[]
+  /** Uno por jugador, en el orden del grupo. Vacío si el organizador no puso el sitio escondido. */
+  tramos: Tramo[]
+  sin_destino: boolean
+  destino_lat: number | null
+  destino_lon: number | null
+  radio_m: number
+  premio_estrellas: number
+  tiempo_fijo_s?: number
+}
+
+/** Metros entre dos puntos (la misma cuenta plana que el servidor: a estas distancias sobra). */
+export function distanciaM(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
+  const lat0 = (((a.lat + b.lat) / 2) * Math.PI) / 180
+  return Math.hypot((b.lon - a.lon) * 111320 * Math.cos(lat0), (b.lat - a.lat) * 110540)
+}
+
+/** ¿Ha llegado? Dentro del radio, perdonando la precisión del GPS hasta 25 m. */
+export function haLlegado(config: ConfigRumbo, pos: { lat: number; lon: number } | null, precision: number | null): boolean {
+  if (!pos || config.destino_lat == null || config.destino_lon == null) return false
+  const d = distanciaM(pos, { lat: config.destino_lat, lon: config.destino_lon })
+  return d <= config.radio_m + Math.min(Math.max(precision ?? 10, 0), 25)
+}
+
+export function nombreDelRumbo(grados: number): string {
+  const puntos = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO']
+  return puntos[Math.round((((grados % 360) + 360) % 360) / 45) % 8]
+}
+
+export type EstadoRumbo = { ausentes: string[]; llego: boolean; inicioMs: number; empezado: boolean; terminado: boolean }
+
+export function rumboVacio(): EstadoRumbo {
+  return { ausentes: [], llego: false, inicioMs: 0, empezado: false, terminado: false }
+}
+
+export function evidenciaRumbo(e: EstadoRumbo, ahora: number) {
+  return { grupo: { aus: e.ausentes, ms: e.empezado ? Math.max(0, ahora - e.inicioMs) : 0, llego: e.llego ? 1 : 0 } }
+}
+
+// ---------------------------------------------------------------------------
+// Cadena de códigos (6/12)
+// ---------------------------------------------------------------------------
+
+export type ConfigRelevo = {
+  game_id: 'relevo_encadenado'
+  equipo: string
+  clave: string
+  solo: boolean
+  grupo: Miembro[]
+  tramos: number
+  /** Por tramo, la huella del código de cada jugador (en el orden del grupo). */
+  huellas: Record<string, { sal: string; h: string }[]>
+  reto_config: Record<string, unknown>
+  premio_estrellas: number
+  tiempo_fijo_s?: number
+}
+
+/** El código de 4 cifras que gana quien corre el tramo `t` (igual que `grupo.codigo_tramo`). */
+export function codigoDeTramo(clave: string, t: number): number[] {
+  return Array.from({ length: 4 }, (_, k) => parseInt(h(`${clave}:t:${t}:${k}`).slice(0, 8), 16) % 10)
+}
+
+/** ¿De qué tramo es este código? (el de cualquiera del grupo: no depende de quién falte en cada móvil). -1 si de ninguno. */
+export function tramoDelCodigo(config: ConfigRelevo, codigo: number[]): number {
+  for (let t = 0; t < config.tramos; t += 1) {
+    if ((config.huellas[String(t)] || []).some((hu) => huellaDe(hu.sal, codigo) === hu.h)) return t
+  }
+  return -1
+}
+
+/** Quién corre el tramo `t`: los presentes por turno (con 2, cada uno corre dos). */
+export function corredorDe(grupo: Miembro[], t: number, ausentes: string[]): string | null {
+  const pres = presentes(
+    grupo.map((m) => m.id),
+    ausentes
+  )
+  return pres.length ? pres[t % pres.length] : null
+}
+
+export type EstadoRelevo = {
+  ausentes: string[]
+  /** El siguiente tramo que conoce este móvil (el primero, o el que sigue al último código tecleado o ganado). */
+  tramo: number
+  corridos: [number, number][]
+  tecleados: [number, string][]
+  /** Tramo en juego en este móvil (-1 si ninguno) y desde cuándo. */
+  enTramo: number
+  tramoDesde: number
+  inicioMs: number
+  empezado: boolean
+  fin: boolean
+}
+
+export function relevoVacio(): EstadoRelevo {
+  return { ausentes: [], tramo: 0, corridos: [], tecleados: [], enTramo: -1, tramoDesde: 0, inicioMs: 0, empezado: false, fin: false }
+}
+
+export function evidenciaRelevo(e: EstadoRelevo, ahora: number) {
+  return {
+    grupo: {
+      aus: e.ausentes,
+      ms: e.empezado ? Math.max(0, ahora - e.inicioMs) : 0,
+      t: e.corridos,
+      k: e.tecleados,
+      fin: e.fin ? 1 : 0,
+    },
+  }
+}
+
+/** Quien se queda solo (o sin el resto del grupo) sigue la ruta sin estrellas: lo que sube al servidor. */
+export function evidenciaSinJugar(ausentes: string[]) {
+  return { grupo: { aus: ausentes, ms: 0 } }
 }
 
 // ---------------------------------------------------------------------------

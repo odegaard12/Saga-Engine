@@ -13,7 +13,7 @@ ni las listas de `admin.py` / `minigames.py` / `core_engine.py`.
 1. **Entrada en el registro** (`games[]` de `shared/game_registry.json`). Copia la
    de un juego parecido y cambia:
    - `id` (= `game_id`), `family` (familia técnica: `signal_hunt`, `bearing_hunt`,
-     `circuit_matrix`, `motion_challenge`, `audio_challenge`, `word_trap`) y
+     `circuit_matrix`, `motion_challenge`, `word_trap`) y
      `display_family` (`llegar_y_escanear`, `puzles`, `movimiento`, `orientacion`,
      `sonido`, `desafio`).
    - Ficha del admin: `title`, `icon`, `category`, `difficulty`, `duration`,

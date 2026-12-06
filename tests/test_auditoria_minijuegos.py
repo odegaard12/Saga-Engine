@@ -73,33 +73,13 @@ def test_laberinto_aleatorio_no_se_toca():
     assert set(project_seeds_for_player({"game_id": "tilt_maze", "pattern_mode": "random_each_game"}, 1, "A")) == {"maze_seed"}
 
 
-def test_audio_trae_umbral_y_sostenido_por_defecto_y_recortados():
-    defecto = normalize_minigame_config("audio_challenge", {})
-    assert defecto["volume_threshold"] == 95
-    assert defecto["sustain_ms"] == 2500
-
-    recortado = normalize_minigame_config("audio_challenge", {"volume_threshold": 999, "sustain_ms": 10})
-    assert recortado["volume_threshold"] == 220
-    assert recortado["sustain_ms"] == 1000
-
-
-def test_audio_la_config_llega_al_jugador():
-    nodo = normalize_stage(
-        {
-            "id": 78,
-            "title": "Sopla",
-            "lat": 40.5,
-            "lon": -3.5,
-            "radius": 25,
-            "minigame": {"type": "audio_challenge", "config": {}},
-            "config": {"volume_threshold": 120, "sustain_ms": 4000},
-        }
-    )
+def test_audio_y_relevo_retirados_se_juegan_con_su_alias():
+    # 6/12: el Reto de sonido y el Relevo de equipo se quitaron; un nodo viejo carga como Simón y como punto de control.
+    audio = normalize_minigame_config("audio_challenge", {"volume_threshold": 999, "sustain_ms": 10})
+    assert audio["game_id"] == "sequence_code" and "volume_threshold" not in audio
+    relevo = normalize_minigame_config("signal_hunt", {"game_id": "team_relay", "required_members": 1})
+    assert relevo["game_id"] == "simple_checkpoint" and "required_members" not in relevo
+    nodo = normalize_stage({"id": 78, "title": "Sopla", "lat": 40.5, "lon": -3.5, "radius": 25,
+                            "minigame": {"type": "audio_challenge", "config": {}}, "config": {}})
     config = project_stage_for_player(nodo, include_runtime=True, player_id="A")["minigame"]["config"]
-    assert config["volume_threshold"] == 120
-    assert config["sustain_ms"] == 4000
-
-
-def test_relevo_cuenta_a_quien_juega_y_no_baja_de_dos():
-    config = normalize_minigame_config("signal_hunt", {"game_id": "team_relay", "required_members": 1})
-    assert config["required_members"] == 2
+    assert config["game_id"] == "sequence_code"

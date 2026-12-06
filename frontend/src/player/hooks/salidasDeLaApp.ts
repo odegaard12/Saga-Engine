@@ -245,6 +245,20 @@ export type VigilanteDeSalidas = {
   /** Tira la salida en curso, sin contarla. */
   descartar: () => void
   enCurso: () => boolean
+  /** La salida en curso si va a contar (para guardarla por si la app se cierra del todo antes de volver). */
+  pendiente: () => SalidaPendiente | null
+}
+
+export type SalidaPendiente = { desde: number; motivo: MotivoSalida }
+
+/**
+ * 6/12 (el organizador): cerrar la app del todo en mitad de un reto no volvía a abrir la hoja con la salida: sin
+ * `visibilitychange` de vuelta no había nada que contar y salía gratis. La salida en curso se guarda al irse; al volver
+ * a abrir el reto de ese nodo se cobra si duró `SALIDA_MINIMA_MS` o más, como cualquier otra.
+ */
+export function salidaPendienteQueCuenta(p: SalidaPendiente | null | undefined, ahora: number): EventoSalida | null {
+  if (!p || !Number.isFinite(p.desde) || ahora - p.desde < SALIDA_MINIMA_MS) return null
+  return { motivo: p.motivo === 'selector_apps' ? 'selector_apps' : 'salio_app', at: ahora }
 }
 
 export function crearVigilanteDeSalidas(dep: DependenciasDelVigilante): VigilanteDeSalidas {
@@ -282,6 +296,10 @@ export function crearVigilanteDeSalidas(dep: DependenciasDelVigilante): Vigilant
 
     enCurso() {
       return enCurso !== null
+    },
+
+    pendiente() {
+      return enCurso && enCurso.cuenta ? { desde: enCurso.desde, motivo: enCurso.motivo } : null
     },
   }
 }

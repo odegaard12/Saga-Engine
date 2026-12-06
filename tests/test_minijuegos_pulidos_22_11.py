@@ -62,14 +62,6 @@ def test_faros_el_haz_barre_seguido_y_no_da_la_vuelta_al_pasar_por_el_norte():
     assert "if (empezandoRef.current) return" in s
 
 
-def test_rumbo_el_deslizador_manual_no_vuelve_hacia_atras():
-    s = leer("bearingHunt/RuntimeScreen.tsx")
-    # El deslizador pinta el rumbo que se le dio (no el suavizado, que va atrasado) y lo aplica sin suavizar.
-    assert "value={Math.round(rawHeading ?? heading ?? targetBearing)}" in s
-    assert "updateHeading(Number(event.target.value), true)" in s
-    assert "previous === null || inmediato" in s
-
-
 # --- Trampa de palabras ------------------------------------------------------------------------------------------------
 
 
@@ -147,24 +139,11 @@ def test_balanza_sin_pesadas_no_pinta_un_cero():
 # --- Audio, Cuenta las señales, Relevo ----------------------------------------------------------------------------------
 
 
-def test_audio_sin_reservar_memoria_en_cada_fotograma():
-    s = leer("audioChallenge/AudioChallengeRuntime.tsx")
-    assert "new Uint8Array(analyserRef.current.frequencyBinCount)" not in s
-    assert "if (bufferRef.current?.length !== bins) bufferRef.current = new Uint8Array(bins)" in s
-    assert "transform: `scaleX(${level / 100})`" in s and "width: `${level}%`" not in s
-
-
 def test_cuenta_la_pregunta_no_baila_con_el_gps_en_el_borde():
     s = leer("signalHunt/CuentaSenalesRuntimeScreen.tsx")
     assert "if (inRange) setLlegado(true)" in s
     assert "const atNode = !requireProximity || !hasSource || inRange || llegado || gpsBroken" in s
     assert "if (submitting || checking || wonRef.current) return" in s
-
-
-def test_relevo_mantener_pulsado_no_saca_el_menu_de_ios():
-    s = leer("teamRelay/RuntimeScreen.tsx")
-    assert "onContextMenu={(e) => e.preventDefault()}" in s
-    assert "WebkitTouchCallout: 'none'" in s and "touchAction: 'none'" in s
 
 
 # --- Lo que salió en las capturas a 360 x 640 (Pizarra y Día) ---------------------------------------------------------
@@ -179,10 +158,6 @@ def test_dinamo_el_chip_no_parte_la_cabecera_al_empezar():
 
 
 def test_toques_de_44_en_rumbo_y_eco():
-    r = leer("bearingHunt/RuntimeScreen.tsx")
-    boton = r.split(".bh-button {")[1].split("}")[0]
-    assert "min-height: 44px;" in boton
-    assert "min-height: 44px;" in r.split(".bh-range {")[1].split("}")[0]
     e = leer("sequenceCode/eco.css")
     assert ".eco-sonido::after" in e and "inset: -6px 0;" in e
 

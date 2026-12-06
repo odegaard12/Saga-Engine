@@ -204,6 +204,42 @@ export const CONFIG_FIELD_META: Record<
     help: 'Lo único que ve el jugador para orientarse: no hay pin, así que la pista tiene que bastar.',
     type: 'text',
   },
+  // 6/12: juegos de grupo (backend/app/runtime/grupo.py: normalizar_config acota cada uno).
+  premio_estrellas: {
+    label: 'Premio (estrellas)',
+    help: 'Estrellas para cada jugador del grupo (0-5). Los juegos de grupo nunca tocan el tiempo.',
+    type: 'number',
+  },
+  premio_ganador: {
+    label: 'Extra para quien gana',
+    help: 'Estrellas de más para quien gana la partida de Contrabando (0-3).',
+    type: 'number',
+  },
+  rondas_max: {
+    label: 'Rondas como mucho',
+    help: 'La partida de Contrabando acaba sola al llegar aquí (3-20).',
+    type: 'number',
+  },
+  tiempo_fijo_s: {
+    label: 'Tiempo fijo del nodo (s)',
+    help: 'Lo que cuenta este nodo en el tiempo de cada jugador, igual para todos, tarde lo que tarde el grupo (30-900 s).',
+    type: 'number',
+  },
+  destino_lat: {
+    label: 'Sitio escondido: latitud',
+    help: 'Rumbo compartido: el sitio al que llevan los tramos, a 60-200 m del nodo y en un lugar seguro. Vacío = el nodo deja seguir sin jugar.',
+    type: 'text',
+  },
+  destino_lon: {
+    label: 'Sitio escondido: longitud',
+    help: 'Rumbo compartido: longitud del sitio escondido.',
+    type: 'text',
+  },
+  radio_m: {
+    label: 'Radio de llegada (m)',
+    help: 'Rumbo compartido: a cuántos metros del sitio cuenta como llegada (10-60).',
+    type: 'number',
+  },
   search_radius_m: {
     label: 'Radio del círculo de búsqueda',
     help: 'Tamaño del círculo difuso que ve el jugador (150-400 m). El servidor ya lo usa como centro/radio difusos, no es el radio real de entrada.',
@@ -516,10 +552,7 @@ export function isValidPlaceMosaicConfig(config: Record<string, unknown>) {
     return false
   }
 
-  if (config.require_final_question !== true) {
-    return true
-  }
-
+  // 6/12: la pregunta del lugar va siempre.
   const question = String(config.final_question || '').trim()
 
   const choices = Array.isArray(config.final_choices)

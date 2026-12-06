@@ -75,7 +75,7 @@ salida.claves = {
   ninguno: m.claveDeJuego(null),
 }
 salida.reglas = {}
-for (const clave of ['matriz', 'balanza', 'relevo', 'pulso']) {
+for (const clave of ['matriz', 'balanza', 'pulso']) {
   salida.reglas[clave] = { es: m.juegoEnSuIdioma(clave, 'es'), gl: m.juegoEnSuIdioma(clave, 'gl') }
 }
 

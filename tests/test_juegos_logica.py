@@ -60,8 +60,10 @@ def test_el_servidor_normaliza_y_acota(juego):
 
 
 def test_el_nivel_manda_y_el_cinco_es_el_mas_dificil():
+    # 6/12 (el organizador): Mastermind como mucho nivel 3; un nodo viejo con nivel 4-5 se juega como el 3.
     m5 = normalize_minigame_config("circuit_matrix", {"game_id": "mastermind", "nivel": 5})
-    assert (m5["code_length"], m5["symbols"], m5["repeats"], m5["rounds"]) == (5, 8, True, 3)
+    m3 = normalize_minigame_config("circuit_matrix", {"game_id": "mastermind", "nivel": 3})
+    assert (m5["code_length"], m5["symbols"], m5["repeats"], m5["rounds"]) == (m3["code_length"], m3["symbols"], False, 1)
     b2 = normalize_minigame_config("circuit_matrix", {"game_id": "balanza", "nivel": 2})
     assert (b2["balls"], b2["weighings"], b2["rounds"]) == (9, 2, 3)
     i1 = normalize_minigame_config("circuit_matrix", {"game_id": "interrogatorio", "nivel": 1})

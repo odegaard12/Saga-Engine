@@ -136,10 +136,6 @@ def _word_trap_shuffle_seed(node_id, player_id):
     return int(hashlib.sha256(texto.encode("utf-8")).hexdigest(), 16)
 
 
-#: Desafío de audio: umbral de volumen (0-255) y tiempo sostenido por defecto.
-AUDIO_UMBRAL_POR_DEFECTO = 95
-AUDIO_SOSTENIDO_POR_DEFECTO_MS = 2500
-
 #: Semillas que el motor ponía por defecto a TODOS los nodos (y que el editor
 #: sigue guardando desde `default_config` del registro). No son una elección
 #: del organizador: con ellas todo el mundo jugaba el mismo patrón y bastaba
@@ -872,6 +868,10 @@ def _normalize_mosaic_choices(value):
     return choices
 
 
+#: Juegos de grupo ligeros (ver runtime/grupo.py, donde está la misma lista en `JUEGOS`; una prueba las compara).
+JUEGOS_DE_GRUPO = ("semaforo_brazos", "dudo_contrabando", "codigo_partido", "rumbo_compartido", "relevo_encadenado")
+
+
 def alias_de_juego(minigame_type, raw_cfg):
     """`(tipo, config)` con los juegos retirados reescritos a su sustituto, sin tocar los datos guardados.
 
@@ -882,10 +882,29 @@ def alias_de_juego(minigame_type, raw_cfg):
     Idempotente: lo que ya es Simón vuelve igual.
     """
     raw = raw_cfg if isinstance(raw_cfg, dict) else {}
-    if (
-        _as_str(minigame_type).strip().lower() != "motion_challenge"
-        or _as_str(raw.get("game_id")).strip().lower() != "pulso_hierro"
-    ):
+    tipo = _as_str(minigame_type).strip().lower()
+    gid = _as_str(raw.get("game_id")).strip().lower()
+    # 6/12 (el organizador): fuera el Relevo de equipo, el Desafío de audio y la Caza de rumbo. Sus nodos guardados se
+    # juegan con el sustituto que ya decía el catálogo (`retired_for`): llegar al punto, Eco rítmico y Faros.
+    if gid == "team_relay" or (tipo == "signal_hunt" and _as_str(raw.get("objective")).strip().lower() == "team_relay"):
+        cfg = {k: v for k, v in raw.items() if k not in ("source_radius_m", "lock_threshold", "hold_ms", "required_members")}
+        cfg.update(game_id="simple_checkpoint", objective="checkpoint", completion_method="proximity")
+        return "signal_hunt", cfg
+    if gid == "audio_challenge" or tipo == "audio_challenge":
+        cfg = {k: v for k, v in raw.items() if k not in ("volume_threshold", "sustain_ms")}
+        cfg.update(objective="sequence_order", game_id="sequence_code", completion_method="sequence")
+        return "circuit_matrix", cfg
+    if gid == "bearing_hunt" or (tipo == "bearing_hunt" and gid != "rumbo_doble" and not isinstance(raw.get("targets"), list)):
+        rumbos = raw.get("target_sequence_deg") if isinstance(raw.get("target_sequence_deg"), list) else []
+        rumbos = rumbos or [raw.get("target_bearing_deg", 90)]
+        cfg = {k: v for k, v in raw.items() if k in ("tolerance_deg", "show_numeric_bearing", "show_compass_ring", "allow_recenter", "nivel", "nivel_a_mano")}
+        cfg.update(
+            objective="bearing_sequence",
+            game_id="rumbo_doble",
+            targets=[{"label": f"Objetivo {i + 1}", "bearing_deg": _as_float(r, 90)} for i, r in enumerate(rumbos[:3])],
+        )
+        return "bearing_hunt", cfg
+    if tipo != "motion_challenge" or gid != "pulso_hierro":
         return minigame_type, raw_cfg
     cfg = {k: v for k, v in raw.items() if not str(k).startswith("pulso_")}
     cfg.update(objective="sequence_order", game_id="sequence_code", completion_method="sequence")
@@ -913,19 +932,8 @@ def normalize_minigame_config(minigame_type, raw_cfg):
                 out[field] = _as_bool(raw[field])
             else:
                 out[field] = _as_str(raw[field]).strip()
-    # required_members: solo lo usa team_relay (un game_id de signal_hunt,
-    # no un campo real de esa familia -ver frontend/.../family-types.ts-),
-    # así que va aquí, junto a game_id, y no en el whitelist de campos de
-    # signal_hunt de _normalize_minigame_config_raw. Sin esto, admin.py
-    # guardaba el número pero normalize_stage lo tiraba al leer: el jugador
-    # nunca veía el umbral que puso el organizador, siempre el 2 de
-    # siempre. Encontrado con sim/playwright-bench, no a ojo.
-    if "required_members" in raw:
-        # Cuenta a quien juega: 2 = él y un compañero. Menos de 2 no es un relevo.
-        out["required_members"] = _clamp_int(raw.get("required_members"), 2, 2, 20)
     # clue_text/search_radius_m/hot_cold_hint: solo los usa mapa_mudo (otro
-    # game_id de signal_hunt, igual que required_members de team_relay justo
-    # arriba), no son campos reales de esa familia. La foto de la pista
+    # game_id de signal_hunt), no son campos reales de esa familia. La foto de la pista
     # reutiliza el mismo `image_data_url` genérico que ya sirve
     # `_minigame_con_url_de_foto` (mision.py) para cualquier minijuego -no
     # se inventa un nombre de campo nuevo-.
@@ -972,18 +980,6 @@ def _normalize_minigame_config_raw(minigame_type, raw_cfg):
     if normalized_type not in SUPPORTED_MINIGAME_TYPES:
         normalized_type = "signal_hunt"
 
-    if normalized_type == "audio_challenge":
-        return {
-            "objective": _as_str(raw.get("objective") or "blow_charge").strip().lower() or "blow_charge",
-            "game_id": _as_str(raw.get("game_id") or "audio_challenge").strip() or "audio_challenge",
-            # Volumen medio (0-255 del analizador) que hay que superar, y cuánto
-            # tiempo SEGUIDO. Antes era un 80 fijo que sumaba un 2 % por
-            # fotograma: una racha de viento llenaba la barra sola. Por defecto
-            # 2,5 s seguidos por encima de 95: soplar sí, el viento suelto no.
-            "volume_threshold": _clamp_int(raw.get("volume_threshold"), AUDIO_UMBRAL_POR_DEFECTO, 40, 220),
-            "sustain_ms": _clamp_int(raw.get("sustain_ms"), AUDIO_SOSTENIDO_POR_DEFECTO_MS, 1000, 10000),
-        }
-
     if normalized_type == "word_trap":
         # Un único game_id en toda la familia -a diferencia de circuit_matrix
         # (logic_circuit/sequence_code/place_mosaic/tilt_maze/spark_radar)-,
@@ -1006,7 +1002,7 @@ def _normalize_minigame_config_raw(minigame_type, raw_cfg):
             or "logic_circuit"
         )
 
-        if game_id in ("semaforo_brazos", "dudo_contrabando"):
+        if game_id in JUEGOS_DE_GRUPO:
             # 4/12: juegos de grupo ligeros (ver runtime/grupo.py): sólo el premio; lo secreto sale al proyectar.
             from backend.app.runtime.grupo import normalizar_config as _normalizar_grupo
 
@@ -1191,7 +1187,7 @@ def _normalize_minigame_config_raw(minigame_type, raw_cfg):
                     if raw.get("grid_size") is not None
                     else raw.get("grid_cols")
                 ),
-                3,
+                4,  # 6/12: el mosaico empieza en el nivel 3 (4×4)
                 2,
                 5,
             )
@@ -1237,16 +1233,10 @@ def _normalize_minigame_config_raw(minigame_type, raw_cfg):
                 ),
                 # Niveles 4-5: las piezas empiezan giradas y hay que girarlas (tocar la elegida otra vez).
                 "rotate_pieces": _as_bool(raw.get("rotate_pieces"), False),
-                # Niveles 3-5: sin el botón «Ver referencia» (sólo la vista previa del principio).
-                "allow_reference": _as_bool(raw.get("allow_reference"), True),
-                "require_final_question": (
-                    _as_bool(
-                        raw.get(
-                            "require_final_question"
-                        ),
-                        False,
-                    )
-                ),
+                # 6/12 (el organizador): nunca hay botón «Ver referencia» (sólo la vista previa del principio) y la
+                # pregunta del lugar va siempre: sin ella el mosaico se resuelve sin haber mirado el sitio.
+                "allow_reference": False,
+                "require_final_question": True,
                 "final_question": (
                     _as_str(
                         raw.get("final_question")
@@ -1501,81 +1491,56 @@ def _normalize_minigame_config_raw(minigame_type, raw_cfg):
         return out
 
     if normalized_type == "bearing_hunt":
-        game_id = _as_str(raw.get("game_id")).strip().lower()
+        # 6/12: la Caza de rumbo de objetivo único se retiró; alias_de_juego ya la convierte en Faros.
+        # "Rumbo doble": 2 (admin-configurable 2-3) objetivos reales,
+        # cada uno con su etiqueta libre (lo que escribe el organizador,
+        # p.ej. "la torre de la iglesia") y su propio rumbo. A
+        # diferencia del bearing_hunt de objetivo único de abajo, aquí
+        # no hay target_bearing_deg suelto: la lista `targets` es la
+        # fuente de verdad, y el runtime del jugador (RuntimeScreen.tsx)
+        # avanza de uno a otro sin resetear la secuencia si se pierde el
+        # lock de uno solo.
+        raw_targets = raw.get("targets")
+        targets = []
+        if isinstance(raw_targets, list):
+            for item in raw_targets:
+                if not isinstance(item, dict):
+                    continue
+                label = _as_str(item.get("label")).strip()[:120]
+                bearing = _as_float(item.get("bearing_deg"), 0) % 360
+                targets.append({"label": label, "bearing_deg": bearing})
 
-        if game_id == "rumbo_doble":
-            # "Rumbo doble": 2 (admin-configurable 2-3) objetivos reales,
-            # cada uno con su etiqueta libre (lo que escribe el organizador,
-            # p.ej. "la torre de la iglesia") y su propio rumbo. A
-            # diferencia del bearing_hunt de objetivo único de abajo, aquí
-            # no hay target_bearing_deg suelto: la lista `targets` es la
-            # fuente de verdad, y el runtime del jugador (RuntimeScreen.tsx)
-            # avanza de uno a otro sin resetear la secuencia si se pierde el
-            # lock de uno solo.
-            raw_targets = raw.get("targets")
-            targets = []
-            if isinstance(raw_targets, list):
-                for item in raw_targets:
-                    if not isinstance(item, dict):
-                        continue
-                    label = _as_str(item.get("label")).strip()[:120]
-                    bearing = _as_float(item.get("bearing_deg"), 0) % 360
-                    targets.append({"label": label, "bearing_deg": bearing})
+        # Defensivo: un nodo a medio configurar no debe quedar sin
+        # objetivos jugables. 2 es el mínimo real del juego.
+        fallback_targets = [
+            {"label": "Objetivo 1", "bearing_deg": 0.0},
+            {"label": "Objetivo 2", "bearing_deg": 90.0},
+            {"label": "Objetivo 3", "bearing_deg": 180.0},
+        ]
+        idx = 0
+        while len(targets) < 2 and idx < len(fallback_targets):
+            targets.append(fallback_targets[idx])
+            idx += 1
 
-            # Defensivo: un nodo a medio configurar no debe quedar sin
-            # objetivos jugables. 2 es el mínimo real del juego.
-            fallback_targets = [
-                {"label": "Objetivo 1", "bearing_deg": 0.0},
-                {"label": "Objetivo 2", "bearing_deg": 90.0},
-                {"label": "Objetivo 3", "bearing_deg": 180.0},
-            ]
-            idx = 0
-            while len(targets) < 2 and idx < len(fallback_targets):
-                targets.append(fallback_targets[idx])
-                idx += 1
+        targets = targets[:3]
 
-            targets = targets[:3]
-
-            return {
-                "objective": "bearing_sequence",
-                "game_id": "rumbo_doble",
-                "targets": targets,
-                "tolerance_deg": _clamp_int(raw.get("tolerance_deg"), 12, 1, 90),
-                "hold_ms": _clamp_int(raw.get("hold_ms"), 3000, 100),
-                "show_numeric_bearing": _as_bool(raw.get("show_numeric_bearing"), False),
-                "show_compass_ring": _as_bool(raw.get("show_compass_ring"), True),
-                "allow_recenter": _as_bool(raw.get("allow_recenter"), True),
-                # Faros (30/10/2026): cuántos hay escondidos alrededor. Mínimo 3 = más que `targets`
-                # (la evidencia pide objetivos_ok >= len(targets)). Señuelos: barcos que suman 15 s si se iluminan.
-                "faros": _clamp_int(raw.get("faros"), 6, 3, 6),
-                "senuelos": _clamp_int(raw.get("senuelos"), 2, 0, 4),
-                "allow_touch_fallback": _as_bool(raw.get("allow_touch_fallback"), True),
-                "seed": _as_str(raw.get("seed")).strip()[:64],
-            }
-
-        target_sequence = raw.get("target_sequence_deg")
-        false_targets = raw.get("false_targets")
-
-        out = {
-            "objective": _as_str(raw.get("objective") or "single_lock").strip().lower() or "single_lock",
-            "target_bearing_deg": _as_float(raw.get("target_bearing_deg"), 90),
-            "target_sequence_deg": target_sequence if isinstance(target_sequence, list) else [],
-            "sector_start_deg": _as_float(raw.get("sector_start_deg"), None),
-            "sector_end_deg": _as_float(raw.get("sector_end_deg"), None),
+        return {
+            "objective": "bearing_sequence",
+            "game_id": "rumbo_doble",
+            "targets": targets,
             "tolerance_deg": _clamp_int(raw.get("tolerance_deg"), 12, 1, 90),
-            "hold_ms": _clamp_int(raw.get("hold_ms"), 1200, 100),
-            "phases": _clamp_int(raw.get("phases"), 1, 1, 10),
-            "timeout_ms": _clamp_int(raw.get("timeout_ms"), 0, 0) or None,
-            "require_stable_orientation": _as_bool(raw.get("require_stable_orientation"), True),
-            "stability_window_ms": _clamp_int(raw.get("stability_window_ms"), 800, 100),
-            "feedback_mode": _as_str(raw.get("feedback_mode") or "mixed").strip().lower() or "mixed",
-            "noise_level": _clamp_int(raw.get("noise_level"), 1, 0, 3),
-            "false_targets": false_targets if isinstance(false_targets, list) else [],
+            "hold_ms": _clamp_int(raw.get("hold_ms"), 3000, 100),
             "show_numeric_bearing": _as_bool(raw.get("show_numeric_bearing"), False),
             "show_compass_ring": _as_bool(raw.get("show_compass_ring"), True),
             "allow_recenter": _as_bool(raw.get("allow_recenter"), True),
+            # Faros (30/10/2026): cuántos hay escondidos alrededor. Mínimo 3 = más que `targets`
+            # (la evidencia pide objetivos_ok >= len(targets)). Señuelos: barcos que suman 15 s si se iluminan.
+            "faros": _clamp_int(raw.get("faros"), 6, 3, 6),
+            "senuelos": _clamp_int(raw.get("senuelos"), 2, 0, 4),
+            "allow_touch_fallback": _as_bool(raw.get("allow_touch_fallback"), True),
+            "seed": _as_str(raw.get("seed")).strip()[:64],
         }
-        return out
+
 
 
     if normalized_type == "motion_challenge":
@@ -1683,10 +1648,9 @@ def validate_minigame_config(minigame_type, raw_cfg):
                 add("config.image_data_url", "the mosaic image is too big (max %d characters): use a smaller or more compressed picture" % MOSAIC_IMAGE_MAX_CHARS)
             elif not imagen.startswith(MOSAIC_IMAGE_PREFIXES):
                 add("config.image_data_url", "the mosaic image must be a jpeg, png or webp data URL")
-    if (game_id == "place_mosaic" or normalized_type == "place_mosaic") and _as_bool(
-        raw.get("require_final_question"), False
-    ):
-        choices = raw.get("final_choices") if isinstance(raw.get("final_choices"), list) else []
+    # 6/12: la pregunta va siempre; un mosaico viejo sin respuestas escritas toma las de por defecto y no bloquea.
+    if (game_id == "place_mosaic" or normalized_type == "place_mosaic") and isinstance(raw.get("final_choices"), list):
+        choices = raw.get("final_choices")
         opciones = [c for c in choices if _as_str(c).strip()]
         if len(opciones) < 2:
             add("config.final_choices", "the final question needs at least 2 answers")
@@ -1723,9 +1687,6 @@ def build_stage_minigame_runtime(node):
         and config.get("game_id") == "place_mosaic"
     ):
         label = "Mosaico del lugar"
-
-    if minigame_type == "audio_challenge":
-        label = "Desafío de audio"
 
     return {
         "type": minigame_type,

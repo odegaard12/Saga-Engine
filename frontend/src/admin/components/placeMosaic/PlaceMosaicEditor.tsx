@@ -375,7 +375,7 @@ export default function PlaceMosaicEditor({ config, onChange }: Props) {
 
   const imageKilobytes = hasImage ? dataUrlKilobytes(imageData) : 0
 
-  const gridSize = clampInteger(config.grid_size, 3, 2, 4)
+  const gridSize = clampInteger(config.grid_size, 4, 2, 4)
 
   const configuredPreviewMs = clampInteger(config.preview_ms, 5000, 0, 6000)
 
@@ -394,7 +394,8 @@ export default function PlaceMosaicEditor({ config, onChange }: Props) {
 
   const maxMoves = clampInteger(config.max_moves, 0, 0, 500)
 
-  const requireQuestion = config.require_final_question === true
+  // 6/12 (el organizador): la pregunta del lugar va siempre; ya no hay casilla para quitarla.
+  const requireQuestion = true
 
   const choices = useMemo(() => answerChoices(config.final_choices), [config.final_choices])
 
@@ -645,22 +646,6 @@ export default function PlaceMosaicEditor({ config, onChange }: Props) {
               <small>0 significa sin límite.</small>
             </label>
           </div>
-
-          <label className="pme-toggle">
-            <input
-              type="checkbox"
-              checked={requireQuestion}
-              onChange={(event) =>
-                onChange({
-                  require_final_question: event.target.checked,
-                  final_question: question || '¿Qué detalle aparece en el lugar real?',
-                  final_choices: choices,
-                  final_correct_index: correctIndex,
-                })
-              }
-            />
-            Añadir una pregunta final sobre el lugar real
-          </label>
 
           {requireQuestion ? (
             <div className="pme-question">

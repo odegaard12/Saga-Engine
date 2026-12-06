@@ -36,20 +36,15 @@ EXCLUIDOS = {
     # El banco de preguntas es contenido, no un ajuste: sin config el servidor
     # rellena con plantillas, el registro trae ejemplos escritos.
     "trampa_palabras": {"questions"},
-    # Sólo se emite si viene en la config (ver normalize_minigame_config); su
-    # valor por defecto se comprueba aparte.
-    "team_relay": {"required_members"},
 }
 
 JUEGOS = [
     "tilt_maze",
     "logic_circuit",
     "spark_radar",
-    "bearing_hunt",
     "rumbo_doble",
     "trampa_palabras",
-    "team_relay",
-]
+]  # 6/12: bearing_hunt y team_relay se retiraron (sus nodos viejos cargan con su alias)
 
 
 def _sin(config, claves):
@@ -73,25 +68,18 @@ def test_registro_propone_lo_mismo_que_aplica_el_servidor(game_id):
         assert servidor.get(clave) == valor, f"{game_id}.{clave}: registro {valor!r}, servidor {servidor.get(clave)!r}"
 
 
-def test_relevo_pide_dos_por_defecto_como_el_servidor():
-    servidor = normalize_minigame_config("signal_hunt", {"game_id": "team_relay", "required_members": None})
-    assert POR_ID["team_relay"]["default_config"]["required_members"] == servidor["required_members"] == 2
-
-
 def test_laberinto_paso_de_la_bola_como_el_servidor():
     """El panel ponía 360 ms y la bola iba a saltos en los nodos nuevos."""
     assert POR_ID["tilt_maze"]["default_config"]["step_cooldown_ms"] == 290
 
 
 def test_mosaico_guarda_lo_que_se_juega():
-    """Antes se guardaba 2500 y se jugaba 5000 (remapeo en el editor y en el
-    móvil). Ahora el nodo nuevo guarda 5000, que el servidor respeta tal cual
-    y el móvil juega tal cual (>= 4000, sin remapeo)."""
-    preview = POR_ID["place_mosaic"]["default_config"]["preview_ms"]
-    assert preview == 5000
-    assert normalize_minigame_config("circuit_matrix", copy.deepcopy(POR_ID["place_mosaic"]["default_config"]))[
-        "preview_ms"
-    ] == 5000
+    """El nodo nuevo guarda lo que se juega, sin remapeo. 6/12: el mosaico empieza en el nivel 3 (4x4, 2,5 s de vista
+    previa, sin referencia y con la pregunta del lugar siempre)."""
+    defecto = POR_ID["place_mosaic"]["default_config"]
+    assert defecto["preview_ms"] == 2500 and defecto["grid_size"] == 4
+    servidor = normalize_minigame_config("circuit_matrix", copy.deepcopy(defecto))
+    assert servidor["preview_ms"] == 2500 and servidor["allow_reference"] is False and servidor["require_final_question"]
 
 
 # ---------------------------------------------------------------------------

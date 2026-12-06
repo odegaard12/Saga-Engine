@@ -447,7 +447,7 @@ function _normalizeAdminConfigForFamilyRaw(type: string, input: Record<string, u
       2,
       Math.min(
         5,
-        Math.round(toAdminConfigNumber(raw.grid_size ?? raw.grid_cols ?? raw.grid_rows, 3))
+        Math.round(toAdminConfigNumber(raw.grid_size ?? raw.grid_cols ?? raw.grid_rows, 4))
       )
     )
 
@@ -491,8 +491,9 @@ function _normalizeAdminConfigForFamilyRaw(type: string, input: Record<string, u
       max_moves: Math.max(0, Math.min(500, Math.round(toAdminConfigNumber(raw.max_moves, 0)))),
       // Niveles 3-5: sin «Ver referencia»; 4-5: piezas giradas.
       rotate_pieces: raw.rotate_pieces === true,
-      allow_reference: raw.allow_reference !== false,
-      require_final_question: raw.require_final_question === true,
+      // 6/12: sin referencia y siempre con la pregunta del lugar.
+      allow_reference: false,
+      require_final_question: true,
       final_question: String(raw.final_question || '¿Qué detalle aparece en el lugar real?')
         .trim()
         .slice(0, 180),

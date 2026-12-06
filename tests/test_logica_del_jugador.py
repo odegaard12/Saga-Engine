@@ -481,7 +481,7 @@ def test_el_anfitrion_solo_da_el_resultado_a_quien_sabe_usarlo():
     for al_momento in ("SparkRadarRuntimeScreen", "TiltMazeRuntimeScreen", "PlaceMosaicRuntimeScreen", "CircuitMatrixRuntimeScreen"):
         bloque = _funcion(host, f"<{al_momento}\n", 400)
         assert "onWin={onWinAlMomento}" in bloque, al_momento
-    for ciego in ("WordTrapRuntimeScreen", "TeamRelayRuntimeScreen"):
+    for ciego in ("WordTrapRuntimeScreen",):  # 6/12: el Relevo de equipo se quitó
         bloque = _funcion(host, f"<{ciego}\n", 400)
         assert "onWin={onWinSinResultado}" in bloque, ciego
 
@@ -540,7 +540,6 @@ def test_el_cambio_de_nodo_no_pisa_lo_que_declara_el_juego():
         "placeMosaic/RuntimeScreen.tsx",
         "sequenceCode/EcoRitmicoRuntimeScreen.tsx",
         "motionChallenge/DinamoRuntimeScreen.tsx",  # 7/11: el reto de movimiento genérico sólo enruta a Dinamo
-        "audioChallenge/AudioChallengeRuntime.tsx",
     ],
 )
 def test_los_juegos_con_pantalla_de_reglas_lo_declaran(ruta):
@@ -557,7 +556,6 @@ def test_los_juegos_con_pantalla_de_reglas_lo_declaran(ruta):
     "ruta, peticion",
     [
         ("tiltMaze/RuntimeScreen.tsx", "Orientation.requestPermission()"),
-        ("audioChallenge/AudioChallengeRuntime.tsx", "navigator.mediaDevices.getUserMedia({ audio: true })"),
     ],
 )
 def test_el_permiso_se_avisa_antes_de_pedirlo(ruta, peticion):

@@ -119,14 +119,6 @@ def test_el_desbloqueo_no_usa_la_posicion_restaurada():
     assert "sigueDentro(unlockDistanceMeters, stageRadius, browserGpsAccuracy" in app
 
 
-def test_el_microfono_se_suelta_al_superar_el_reto_y_si_llega_tarde():
-    audio = (RAIZ / "frontend" / "src" / "player" / "minigames" / "families" / "audioChallenge" / "AudioChallengeRuntime.tsx").read_text(encoding="utf-8")
-    exito = audio.split("if (lectura.superado) {", 1)[1][:120]
-    assert "soltarMicrofono()" in exito, "superado el reto, el micrófono seguía abierto"
-    tras_permiso = audio.split("getUserMedia({ audio: true })", 1)[1][:200]
-    assert "if (!montadoRef.current)" in tras_permiso and "track.stop()" in tras_permiso
-
-
 def test_la_guia_del_nodo_no_describe_el_juego_que_ya_no_existe():
     guia = (RAIZ / "frontend" / "src" / "player" / "components" / "RequirementPreviewPanel.tsx").read_text(encoding="utf-8")
     assert "barra de descarga" not in guia

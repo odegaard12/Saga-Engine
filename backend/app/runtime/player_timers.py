@@ -240,7 +240,8 @@ def record_node_time(
             minimo_sin_apertura_ms=_tiempos.MINIMO_MINIJUEGO_SIN_APERTURA_MS if es_minijuego else 0,
         )
         if fijo:
-            calculo["fuente"] = "organizador"
+            # 24/11: lo apunta el organizador; 6/12: «grupo», el tiempo fijo de un juego de grupo.
+            calculo["fuente"] = fijo if isinstance(fijo, str) else "organizador"
         registro = {"node_id": nodo, "level": int(lvl_str), **calculo, **(extra or {})}
         # 26/10: de dónde sale la apertura. Un juego rápido se supera ANTES de que el aviso del móvil se suba (la cola va
         # cada ~30 s): entonces vale la llegada que vio el servidor, que incluye el rato de leer y preparar el reto y NO
@@ -352,8 +353,8 @@ def record_node_opened(timers_db, user, node_id, at_ms, *, now_ms=None, reinicio
             aperturas[nodo] = min(previa, instante) if previa else instante
             return
         clave, registro = hecho
-        if registro.get("fuente") == "organizador":
-            return  # 24/11: lo apuntó el organizador; una apertura que llega tarde no lo recalcula
+        if registro.get("fuente") in ("organizador", "grupo"):
+            return  # 24/11: lo apuntó el organizador (6/12: o es el tiempo fijo de un juego de grupo); no se recalcula
         previa = _ms_seguro(registro.get("opened_at_ms"))
         # 26/10: si lo que había era la llegada que vio el servidor (o nada), la apertura del móvil la SUSTITUYE: no
         # puede abrir antes de llegar, así que es la buena; `min` dejaba la llegada y cobraba de más el rato previo al reto.

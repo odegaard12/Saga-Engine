@@ -57,8 +57,6 @@ def test_sin_emojis_en_la_interfaz_de_los_juegos_pulidos():
 def test_cabeceras_como_las_demas():
     assert "<h2>{tx.titulo}</h2>" in leer("signalHunt/CuentaSenalesRuntimeScreen.tsx")
     assert "<h2>{tx.titulo}</h2>" in leer("wordTrap/RuntimeScreen.tsx")
-    assert "<h2 style={{ margin: 0 }}>{t.titulo}</h2>" in leer("audioChallenge/AudioChallengeRuntime.tsx")
-    assert "<h2 style={title}>{t.titulo}</h2>" in leer("teamRelay/RuntimeScreen.tsx")
 
 
 def test_mosaico_sin_hueco_vacio_y_texto_legible():

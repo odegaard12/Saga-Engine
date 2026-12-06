@@ -50,15 +50,26 @@ const MOTIVO_COFRE: Record<string, string> = {
   combinacion: 'combinación que no es la de su grupo',
   // 4/12: juegos de grupo ligeros (Semáforo de brazos, Contrabando).
   resultado_falso: 'dijo un resultado que no cuadra con los dados o el mensaje',
-  demasiado_rapido: 'comprobó el mensaje más rápido de lo posible',
-  atajo: 'acertó un mensaje que su compañero anterior no había señalado',
+  demasiado_rapido: 'comprobó o tecleó más rápido de lo posible',
+  atajo: 'acertó algo que su compañero no le había pasado',
   intentos_de_mas: 'más intentos de los permitidos',
   ganador_falso: 'dio un ganador que no es el de la partida',
   jugador_eliminado: 'apostó o dudó estando eliminado',
   ronda_ilegible: 'una ronda mal registrada',
   ronda_tras_el_final: 'rondas después de acabar la partida',
+  // 6/12: Código partido, Rumbo compartido y Cadena de códigos.
+  mira_de_mas: 'miró su trozo del código más rato del permitido',
+  llegada_falsa: 'dijo que llegó al sitio escondido y su GPS no estuvo allí',
+  codigo_falso: 'tecleó un código de tramo que no es de nadie del grupo',
+  final_falso: 'dio por acabada la cadena sin el código del último tramo',
 }
-const JUEGO_DE_GRUPO: Record<string, string> = { semaforo_brazos: 'Semáforo de brazos', dudo_contrabando: 'Contrabando ¡dudo!' }
+const JUEGO_DE_GRUPO: Record<string, string> = {
+  semaforo_brazos: 'Semáforo de brazos',
+  dudo_contrabando: 'Contrabando ¡dudo!',
+  codigo_partido: 'Código partido',
+  rumbo_compartido: 'Rumbo compartido',
+  relevo_encadenado: 'Cadena de códigos',
+}
 
 export default function EquiposPanel() {
   const congelada = useCongelada()
@@ -492,7 +503,7 @@ ${porSubir}
 
       {datos.juegos_grupo?.length ? (
         <div style={{ display: 'grid', gap: 4 }} data-panel="juegos-grupo">
-          <strong>Juegos de grupo (Semáforo de brazos, Contrabando)</strong>
+          <strong>Juegos de grupo</strong>
           <small style={nota}>
             ✓ confirmado por el servidor · … falta el dato de alguien · ⚠ dudoso (sin premio; el organizador decide)
           </small>

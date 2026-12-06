@@ -1,7 +1,11 @@
-"""Juegos de grupo ligeros (4/12): la «carta secreta», el Semáforo de brazos y Contrabando ¡dudo!
+"""Juegos de grupo ligeros (4/12 y 6/12): la «carta secreta», el Semáforo de brazos, Contrabando ¡dudo!, Código partido,
+Rumbo compartido y Cadena de códigos.
 
-Los dos son nodos de grupo como la Cerradura (cubo normal con la chapa de multijugador, premio en estrellas, nunca
-tocan el tiempo del nodo ni bloquean) y comparten una pieza: la **carta secreta**.
+Son nodos de grupo como la Cerradura (cubo normal con la chapa de multijugador, premio en estrellas, nunca bloquean) y
+comparten una pieza: la **carta secreta**. 6/12 (el organizador): el nodo cuenta un TIEMPO FIJO para todos
+(`tiempo_fijo_s`, ver `tiempo_fijo_ms`), así que nadie corre ni se le castiga por esperar a su grupo. Los cinco
+funcionan igual con 2 que con 5: quien falta (o se queda sin móvil) se marca y su parte desaparece, y quien se queda solo
+sigue la ruta sin estrellas.
 
 La carta secreta
 ----------------
@@ -14,7 +18,7 @@ La carta secreta
   que sí tiene todas las claves, REHACE la partida desde las semillas y comprueba lo que el móvil dice: lo dudoso se
   anota (`informe`, en el panel de equipos) y no bloquea nada. Un jugador sin informe se queda «pendiente».
 * El premio (estrellas) cuenta con el informe confirmado o pendiente; si es dudoso se quita solo. Nunca cambia el nodo
-  superado ni el tiempo: aquí no se juega por minutos.
+  superado: aquí no se juega por minutos.
 
 Por qué cuesta hacer trampa (ver también docs/juego-y-minijuegos.md#juegos-de-grupo-ligeros)
 * Semáforo: el mensaje sólo lo ve quien señala; los demás sólo ven gestos a 20-30 m. El último comprueba contra una huella
@@ -22,7 +26,14 @@ Por qué cuesta hacer trampa (ver también docs/juego-y-minijuegos.md#juegos-de-
   imposiblemente rápido y que la cadena sea coherente: si el último acierta el mensaje entero y quien se lo señalaba
   tenía otro, vio el móvil del primero.
 * Contrabando: los dados de cada uno salen de SU clave. Mentir en la apuesta es el juego; mentir al contar o al decir
-  quién pierde no, porque el servidor tiene todos los dados y rehace cada duda.
+  quién pierde no, porque el servidor tiene todos los dados y rehace cada duda. 6/12: un móvil apunta la duda entera y
+  los demás sólo confirman quién perdió; el servidor junta los registros de la mesa ronda a ronda.
+* Código partido: cada uno ve SU trozo del código (8 s en total por ronda) y se lo dicta a quien teclea. Si quien teclea
+  acierta el trozo de alguien que dice no haberlo mirado nunca, se lo ha sacado de otro sitio («atajo»).
+* Rumbo compartido: cada móvil tiene UN tramo (rumbo y metros) del camino al sitio escondido; sólo sumándolos se llega.
+  El servidor mira el GPS del avance contra el destino.
+* Cadena de códigos: cada tramo es un reto corto que acaba en un código de 4 cifras; el siguiente lo teclea para
+  empezar el suyo. El servidor rehace todos los códigos.
 """
 from __future__ import annotations
 
@@ -39,7 +50,15 @@ from backend.app.runtime import equipos as _equipos
 
 SEMAFORO = "semaforo_brazos"
 DUDO = "dudo_contrabando"
-JUEGOS = (SEMAFORO, DUDO)
+CODIGO = "codigo_partido"
+RUMBO = "rumbo_compartido"
+RELEVO = "relevo_encadenado"
+JUEGOS = (SEMAFORO, DUDO, CODIGO, RUMBO, RELEVO)
+
+#: 6/12: lo que cuenta el nodo para todos (la clasificación no premia correr en un juego de grupo).
+TIEMPO_FIJO_S = 180
+#: Grupo de juego de los tres nuevos: hasta 5 (un equipo de 6 juega en dos grupos de 3).
+TOPE_GRUPO = 5
 
 # --- Semáforo de brazos ---
 RONDAS = 3
@@ -53,6 +72,18 @@ MS_MINIMO_POR_GESTO = 1500
 TOPE_MESA = 5
 RONDAS_MAX = 10
 CARAS = 6
+
+# --- Código partido ---
+#: Cifras del trozo de cada uno según el tamaño del grupo: el código entero va de 6 (con 2) a 12 (con 5).
+LARGO_CODIGO = {2: 6, 3: 4, 4: 3, 5: 3}
+INTENTOS_CODIGO = 3
+#: Lo que se puede mirar el trozo propio en cada ronda, en total (luego, de memoria).
+VISTA_MS = 8000
+
+# --- Cadena de códigos ---
+#: El reto de cada tramo (Chispas corto, como el de la Cerradura): por debajo de esto no hay manera de ganarlo.
+MS_MINIMO_TRAMO = 8000
+RETO_RELEVO = {"game_id": "spark_radar", "target_hits": 12, "time_limit_s": 30, "echo_ratio": 0.2}
 
 
 def h(texto: str) -> str:
@@ -82,6 +113,16 @@ def juego_de(node: Any) -> str:
     return _game_id(node) if isinstance(node, dict) else ""
 
 
+def _coordenada(valor, tope: float):
+    if valor is None or isinstance(valor, bool):
+        return None
+    try:
+        x = float(valor)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return x if math.isfinite(x) and abs(x) <= tope else None
+
+
 def normalizar_config(game_id: str, raw: Any) -> dict:
     raw = raw if isinstance(raw, dict) else {}
     base = {
@@ -89,11 +130,27 @@ def normalizar_config(game_id: str, raw: Any) -> dict:
         "game_id": game_id,
         "completion_method": "team",
         "premio_estrellas": _entero(raw.get("premio_estrellas"), 2, 0, 5),
+        "tiempo_fijo_s": _entero(raw.get("tiempo_fijo_s"), TIEMPO_FIJO_S, 30, 900),
     }
     if game_id == DUDO:
         base["premio_ganador"] = _entero(raw.get("premio_ganador"), 1, 0, 3)
         base["rondas_max"] = _entero(raw.get("rondas_max"), RONDAS_MAX, 3, 20)
+    if game_id == RUMBO:
+        # El sitio escondido lo elige el organizador (a 60-200 m del nodo, donde se pueda llegar andando).
+        base["destino_lat"] = _coordenada(raw.get("destino_lat"), 90)
+        base["destino_lon"] = _coordenada(raw.get("destino_lon"), 180)
+        base["radio_m"] = _entero(raw.get("radio_m"), 20, 10, 60)
     return base
+
+
+def tiempo_fijo_ms(node: Any) -> int | None:
+    """6/12: el tiempo que cuenta un nodo de juego de grupo (el mismo para todos); None si no es de grupo."""
+    juego = juego_de(node)
+    if juego not in JUEGOS:
+        return None
+    from backend.app.runtime.evidencia import _config_del_nodo
+
+    return normalizar_config(juego, _config_del_nodo(node))["tiempo_fijo_s"] * 1000
 
 
 # ---------------------------------------------------------------------------
@@ -207,32 +264,58 @@ def cuenta(dados_por_jugador: list[list[int]], cara: int) -> int:
     return total
 
 
+def juzgar_duda(claves: dict[str, str], mesa: list[str], vivos: list[int], r: int, e) -> str | None:
+    """Una duda entera [cantidad, cara, apostó, dudó, perdió] contra los dados de verdad; None si cuadra."""
+    cant, cara, apostador, retador, perdio = (int(x) for x in e[:5])
+    n = len(mesa)
+    if not (0 <= apostador < n and 0 <= retador < n and 0 <= perdio < n) or not (1 <= cara <= CARAS) or cant < 1:
+        return "ronda_ilegible"
+    if apostador == retador or vivos[apostador] <= 0 or vivos[retador] <= 0:
+        return "jugador_eliminado"
+    manos = [dados(claves[mesa[i]], r, vivos[i]) if vivos[i] > 0 else [] for i in range(n)]
+    pierde = retador if cuenta(manos, cara) >= cant else apostador
+    return None if perdio == pierde else "resultado_falso"
+
+
 def repetir_dudo(claves: dict[str, str], mesa: list[str], aus, log: list[list[int]], ini: int, max_rondas: int) -> dict:
-    """Rehace una partida de Contrabando desde su registro. `log`: [[cantidad, cara, apostó, dudó, perdió], ...]
-    (índices de la mesa). Devuelve {rondas, vivos (dados por posición), ganador (o -1), fallos: [{ronda, motivo}]}."""
+    """Rehace una partida de Contrabando desde su registro. `log`: [[cantidad, cara, apostó, dudó, perdió, faltan], ...]
+    (índices de la mesa). Devuelve {rondas, vivos (dados por posición), ganador (o -1), fallos: [{ronda, motivo}],
+    antes: los dados de cada puesto al empezar cada ronda}.
+
+    6/12: una entrada «corta» ([-1, -1, -1, -1, perdió]) es la de un móvil que sólo confirmó quién perdió: sigue la
+    partida sin juzgarse. `faltan` (opcional) es la máscara de puestos que dejan la mesa desde esa ronda."""
     vivos = [0 if mesa[i] in {str(a) for a in (aus or [])} else ini for i in range(len(mesa))]
     fallos: list[dict] = []
+    antes: list[list[int]] = []
     jugadas = 0
+    n = len(mesa)
     for r, e in enumerate(log[:max_rondas]):
+        try:
+            valores = [int(x) for x in e[:6]]
+        except (TypeError, ValueError):
+            valores = []
+        if len(valores) < 5:
+            antes.append(list(vivos))
+            fallos.append({"ronda": r, "motivo": "ronda_ilegible"})
+            continue
+        faltan = valores[5] if len(valores) > 5 else 0
+        for i in range(n):
+            if faltan >> i & 1:
+                vivos[i] = 0
+        antes.append(list(vivos))
         if sum(1 for v in vivos if v > 0) <= 1:
             fallos.append({"ronda": r, "motivo": "ronda_tras_el_final"})
             break
-        try:
-            cant, cara, apostador, retador, perdio = (int(x) for x in e[:5])
-        except (TypeError, ValueError, IndexError):
+        perdio = valores[4]
+        if valores[0] >= 1:
+            motivo = juzgar_duda(claves, mesa, vivos, r, valores)
+            if motivo:
+                fallos.append({"ronda": r, "motivo": motivo})
+            if motivo == "ronda_ilegible":
+                continue
+        elif not 0 <= perdio < n:
             fallos.append({"ronda": r, "motivo": "ronda_ilegible"})
             continue
-        n = len(mesa)
-        if not (0 <= apostador < n and 0 <= retador < n and 0 <= perdio < n) or not (1 <= cara <= CARAS) or cant < 1:
-            fallos.append({"ronda": r, "motivo": "ronda_ilegible"})
-            continue
-        if apostador == retador or vivos[apostador] <= 0 or vivos[retador] <= 0:
-            fallos.append({"ronda": r, "motivo": "jugador_eliminado"})
-        manos = [dados(claves[mesa[i]], r, vivos[i]) if vivos[i] > 0 else [] for i in range(n)]
-        cierta = cuenta(manos, cara) >= cant
-        pierde = retador if cierta else apostador
-        if perdio != pierde:
-            fallos.append({"ronda": r, "motivo": "resultado_falso"})
         # La partida sigue como la vieron los móviles (lo que dijeron), para juzgar bien las rondas siguientes.
         if vivos[perdio] > 0:
             vivos[perdio] -= 1
@@ -240,7 +323,95 @@ def repetir_dudo(claves: dict[str, str], mesa: list[str], aus, log: list[list[in
     mejor = max(vivos) if vivos else 0
     ganadores = [i for i, v in enumerate(vivos) if v == mejor and mejor > 0]
     return {"rondas": jugadas, "vivos": vivos, "ganador": ganadores[0] if len(ganadores) == 1 else -1,
-            "ganadores": ganadores, "fallos": fallos}
+            "ganadores": ganadores, "fallos": fallos, "antes": antes}
+
+
+def fundir_registros(registros: dict[str, list]) -> tuple[list[list[int]], list[str | None]]:
+    """6/12: los registros de Contrabando de toda la mesa, juntos ronda a ronda: la duda entera de quien la apuntó (o,
+    si nadie la apuntó entera, quién perdió según el primero que confirmó) y quién dejó la mesa según cualquiera.
+    Devuelve (registro, autor de cada ronda o None)."""
+    largo = max((len(l) for l in registros.values()), default=0)
+    fundido, autores = [], []
+    for r in range(largo):
+        entradas = [(p, l[r]) for p, l in registros.items() if len(l) > r and len(l[r]) >= 5]
+        if not entradas:
+            break
+        faltan = 0
+        for _, e in entradas:
+            faltan |= int(e[5]) if len(e) > 5 else 0
+        entera = next(((p, e) for p, e in entradas if int(e[0]) >= 1), None)
+        if entera:
+            fundido.append([int(x) for x in entera[1][:5]] + [faltan])
+            autores.append(entera[0])
+        else:
+            fundido.append([-1, -1, -1, -1, int(entradas[0][1][4]), faltan])
+            autores.append(None)
+    return fundido, autores
+
+
+# --- Código partido ---
+
+
+def largo_codigo(tam_grupo: int) -> int:
+    return LARGO_CODIGO[max(2, min(TOPE_GRUPO, tam_grupo))]
+
+
+def fragmento(clave: str, r: int, largo: int) -> list[int]:
+    """El trozo del código de un jugador en la ronda `r` (cifras). El móvil hace lo mismo (grupo.ts: `fragmentoDe`)."""
+    return [int(h(f"{clave}:c:{r}:{k}")[:8], 16) % 10 for k in range(largo)]
+
+
+def sal_codigo(secreto: str, node_id: Any, equipo: str, pid: str, r: int) -> str:
+    return h(f"{secreto}:salc:{node_id}:{equipo or '*'}:{pid}:{r}")[:10]
+
+
+# --- Rumbo compartido ---
+
+
+def tramos_de_rumbo(origen, destino, n: int, semilla: str) -> list[dict]:
+    """El camino del nodo al sitio escondido partido en `n` tramos ({rumbo, metros}), uno por jugador.
+
+    Cada tramo es 1/n del camino desviado a un lado u otro (desvíos que se anulan entre todos): solo, nadie llega; con
+    todos sumados, sí. Sin origen o destino, ninguno (el juego se salta sin estrellas)."""
+    if not origen or not destino or n < 1 or None in (*origen, *destino):
+        return []
+    lat0 = math.radians(origen[0])
+    este = (destino[1] - origen[1]) * 111320.0 * math.cos(lat0)
+    norte = (destino[0] - origen[0]) * 110540.0
+    dist = math.hypot(este, norte)
+    if dist < 1:
+        return []
+    pesos = [int(h(f"{semilla}:{i}")[:4], 16) / 65535 * 2 - 1 for i in range(n)]
+    media = sum(pesos) / n
+    tramos = []
+    for p in pesos:
+        d = (p - media) * dist / n * 0.6
+        x = este / n - norte / dist * d
+        y = norte / n + este / dist * d
+        tramos.append({"rumbo": round(math.degrees(math.atan2(x, y))) % 360, "metros": max(1, round(math.hypot(x, y)))})
+    return tramos
+
+
+def _distancia_m(a_lat, a_lon, b_lat, b_lon) -> float:
+    lat0 = math.radians((a_lat + b_lat) / 2)
+    return math.hypot((b_lon - a_lon) * 111320.0 * math.cos(lat0), (b_lat - a_lat) * 110540.0)
+
+
+# --- Cadena de códigos ---
+
+
+def tramos_relevo(tam_grupo: int) -> int:
+    """4 tramos con 2, 3 o 4 (con 2 cada uno corre dos), 5 con 5: todos corren al menos uno."""
+    return max(4, min(TOPE_GRUPO, tam_grupo))
+
+
+def codigo_tramo(clave: str, t: int) -> list[int]:
+    """El código de 4 cifras que gana quien corre el tramo `t` (grupo.ts: `codigoDeTramo`)."""
+    return [int(h(f"{clave}:t:{t}:{k}")[:8], 16) % 10 for k in range(4)]
+
+
+def sal_relevo(secreto: str, node_id: Any, equipo: str, pid: str, t: int) -> str:
+    return h(f"{secreto}:salr:{node_id}:{equipo or '*'}:{pid}:{t}")[:10]
 
 
 # ---------------------------------------------------------------------------
@@ -248,7 +419,7 @@ def repetir_dudo(claves: dict[str, str], mesa: list[str], aus, log: list[list[in
 # ---------------------------------------------------------------------------
 
 
-def proyectar(config: dict, node_id: Any, player_id: Any) -> dict:
+def proyectar(config: dict, node_id: Any, player_id: Any, node: dict | None = None) -> dict:
     import main
 
     cfg = main.load_config()
@@ -273,6 +444,39 @@ def proyectar(config: dict, node_id: Any, player_id: Any) -> dict:
         return {**base, "rondas": RONDAS, "intentos": INTENTOS, "gestos": GESTOS,
                 "clave": clave_de(secreto, node_id, equipo, pid), "huellas": huellas, "solo": len(cadena) < 2,
                 "cadena": [{"id": p, "nombre": nombres.get(p, p)} for p in cadena]}
+    if game_id in (CODIGO, RUMBO, RELEVO):
+        grupos = partir(miembros, TOPE_GRUPO)
+        grupo = next((g for g in grupos if pid in g), [pid])
+        comun = {**base, "clave": clave_de(secreto, node_id, equipo, pid), "solo": len(grupo) < 2,
+                 "grupo": [{"id": p, "nombre": nombres.get(p, p)} for p in grupo]}
+        claves = {m: clave_de(secreto, node_id, equipo, m) for m in grupo}
+        if game_id == CODIGO:
+            largo = largo_codigo(len(grupo))
+            # Las huellas de los trozos de los DEMÁS: teclee quien teclee (si falta alguien, cambia), su móvil comprueba.
+            huellas = {}
+            for r in range(RONDAS):
+                huellas[str(r)] = {}
+                for m in grupo:
+                    if m != pid:
+                        sal = sal_codigo(secreto, node_id, equipo, m, r)
+                        huellas[str(r)][m] = {"sal": sal, "h": huella(sal, fragmento(claves[m], r, largo))}
+            return {**comun, "rondas": RONDAS, "intentos": INTENTOS_CODIGO, "largo": largo, "vista_ms": VISTA_MS,
+                    "huellas": huellas}
+        if game_id == RUMBO:
+            ubicacion = (node or {}).get("location")
+            ubicacion = ubicacion if isinstance(ubicacion, dict) else {}
+            origen = (_coordenada(ubicacion.get("lat"), 90), _coordenada(ubicacion.get("lon"), 180))
+            destino = (base.get("destino_lat"), base.get("destino_lon"))
+            tramos = tramos_de_rumbo(origen, destino, len(grupo), h(f"{secreto}:rumbo:{node_id}:{equipo or '*'}"))
+            return {**comun, "tramos": tramos, "sin_destino": not tramos}
+        n = tramos_relevo(len(grupo))
+        huellas_t = {}
+        for t in range(n):
+            huellas_t[str(t)] = []
+            for m in grupo:
+                sal = sal_relevo(secreto, node_id, equipo, m, t)
+                huellas_t[str(t)].append({"sal": sal, "h": huella(sal, codigo_tramo(claves[m], t))})
+        return {**comun, "tramos": n, "huellas": huellas_t, "reto_config": dict(RETO_RELEVO)}
     mesas = partir(miembros, TOPE_MESA)
     mesa = next((m for m in mesas if pid in m), [pid])
     base["rondas_max"] = min(base.get("rondas_max", RONDAS_MAX), tope_de_rondas(len(mesa)))
@@ -343,10 +547,41 @@ def _datos_limpios(evidencia) -> dict:
         filas = []
         for e in g["l"][:30]:
             if isinstance(e, (list, tuple)) and len(e) >= 5:
-                filas.append([_entero(x, -1, -1, 99) for x in e[:5]])
+                # 6/12: la sexta casilla es quién deja la mesa desde esa ronda (máscara de puestos).
+                filas.append([_entero(x, -1, -1, 99) for x in e[:5]] + [_entero(e[5] if len(e) > 5 else 0, 0, 0, 31)])
         salida["l"] = filas
         salida["g"] = _entero(g.get("g"), -1, -1, 20)
+    if isinstance(g.get("c"), list):  # Código partido: [ronda, papel, tecleado («123.456»), intentos, ms, entero]
+        filas = []
+        for e in g["c"][:RONDAS * 2]:
+            if isinstance(e, (list, tuple)) and len(e) >= 6:
+                tecleado = "".join(c for c in str(e[2]) if c.isdigit() or c == ".")[:40]
+                filas.append([_entero(e[0], 0, 0, 20), str(e[1])[:1], tecleado,
+                              _entero(e[3], 0, 0, 99), _entero(e[4], 0, 0, 3_600_000), _entero(e[5], 0, 0, 1)])
+        salida["c"] = filas
+    if "llego" in g:  # Rumbo compartido
+        salida["llego"] = _entero(g.get("llego"), 0, 0, 1)
+    if isinstance(g.get("t"), list) or isinstance(g.get("k"), list):  # Relevo: tramos corridos y códigos tecleados
+        salida["t"] = [[_entero(e[0], 0, 0, 20), _entero(e[1], 0, 0, 3_600_000)] for e in (g.get("t") or [])[:10]
+                       if isinstance(e, (list, tuple)) and len(e) >= 2]
+        salida["k"] = [[_entero(e[0], 0, 0, 20), "".join(c for c in str(e[1]) if c.isdigit())[:4]]
+                       for e in (g.get("k") or [])[:12] if isinstance(e, (list, tuple)) and len(e) >= 2]
+        salida["fin"] = _entero(g.get("fin"), 0, 0, 1)
     return salida
+
+
+def _distancia_minima(node: dict, evidencia) -> int | None:
+    """Rumbo compartido: lo más cerca del destino que dice el GPS del avance (descontando su precisión, hasta 50 m)."""
+    from backend.app.runtime.evidencia import _config_del_nodo, muestras_gps
+
+    config = normalizar_config(RUMBO, _config_del_nodo(node))
+    if config["destino_lat"] is None or config["destino_lon"] is None:
+        return None
+    mejor = None
+    for m in muestras_gps(evidencia):
+        d = _distancia_m(m["lat"], m["lon"], config["destino_lat"], config["destino_lon"]) - min(m["acc"] or 0, 50)
+        mejor = d if mejor is None else min(mejor, d)
+    return None if mejor is None else max(0, int(round(mejor)))
 
 
 def anotar(main, pid: str, node: dict, evidencia, fin_ms: int) -> list[dict]:
@@ -357,6 +592,10 @@ def anotar(main, pid: str, node: dict, evidencia, fin_ms: int) -> list[dict]:
     node_id = str(node.get("id"))
     equipo, _ = _grupo(main, main.load_config(), pid)
     datos = _datos_limpios(evidencia)
+    if juego == RUMBO:
+        dm = _distancia_minima(node, evidencia)
+        if dm is not None:
+            datos["dm"] = dm
     with _conexion() as conn:
         conn.execute(
             """INSERT INTO juegos_grupo (nodo, jugador, juego, equipo, datos, fin_ms) VALUES (?, ?, ?, ?, ?, ?)
@@ -443,29 +682,153 @@ def revisar_semaforo(filas: dict[str, dict], cadenas: list[list[str]], claves: d
 
 def revisar_dudo(filas: dict[str, dict], mesas: list[list[str]], claves: dict[str, str], aus_base, max_rondas: int,
                  config: dict) -> dict:
+    """6/12: la mesa se juzga junta (ver `fundir_registros`): cada duda entera se juzga contra los dados y la culpa de un
+    fallo es de quien la apuntó; quien sólo confirmó no responde de lo que apuntó otro."""
     salida: dict[str, dict] = {}
     for mesa in mesas:
         if len(mesa) < 2:
             continue
         ini = dados_iniciales(len(mesa))
-        for p in mesa:
-            fila = filas.get(p)
-            if fila is None:
-                continue
-            res = repetir_dudo(claves, mesa, set(aus_base) | {str(a) for a in fila.get("aus", [])}, fila.get("l", []), ini,
-                               min(max_rondas, tope_de_rondas(len(mesa))))
-            motivos = sorted({f["motivo"] for f in res["fallos"]})
+        tope = min(max_rondas, tope_de_rondas(len(mesa)))
+        jugadores = {p: filas[p] for p in mesa if p in filas}
+        if not jugadores:
+            continue
+        aus = set(aus_base)
+        for fila in jugadores.values():
+            aus |= {str(a) for a in fila.get("aus", [])}
+        fundido, autores = fundir_registros({p: f.get("l", []) for p, f in jugadores.items()})
+        res = repetir_dudo(claves, mesa, aus, fundido, ini, tope)
+        for p, fila in jugadores.items():
+            mio = fila.get("l", [])
+            motivos = {f["motivo"] for f in res["fallos"] if f["ronda"] < len(autores) and autores[f["ronda"]] == p}
+            # Las otras dudas enteras que apuntó él (si dos móviles apuntaron la misma ronda), también se juzgan.
+            for r, e in enumerate(mio[:min(len(res["antes"]), tope)]):
+                if len(e) >= 5 and int(e[0]) >= 1 and autores[r] != p:
+                    motivo = juzgar_duda(claves, mesa, res["antes"][r], r, e)
+                    if motivo:
+                        motivos.add(motivo)
+            if any(f["motivo"] == "ronda_tras_el_final" for f in res["fallos"]) and len(mio) > res["rondas"]:
+                motivos.add("ronda_tras_el_final")
             declarado = fila.get("g", -1)
-            if declarado != res["ganador"] and not (declarado in res["ganadores"]):
-                motivos = sorted(set(motivos) | {"ganador_falso"})
+            # Un móvil al que le faltan rondas (no confirmó alguna) ve otro final: sin culpa. Sin jugar (se quedó solo y
+            # siguió la ruta) no hay final que juzgar.
+            if mio and len(mio) >= len(fundido) and declarado != res["ganador"] and declarado not in res["ganadores"]:
+                motivos.add("ganador_falso")
+            motivos = sorted(motivos)
             yo = mesa.index(p)
-            gana = yo in res["ganadores"] and len(res["ganadores"]) == 1
+            gana = yo in res["ganadores"] and len(res["ganadores"]) == 1 and res["rondas"] > 0
             jugadas = res["rondas"]
             estrellas = 0
             if not motivos and jugadas >= 3:
                 estrellas = config["premio_estrellas"] + (config.get("premio_ganador", 0) if gana else 0)
             salida[p] = {"estado": "dudoso" if motivos else "confirmado", "motivos": motivos, "rondas": jugadas,
                          "gana": bool(gana), "estrellas": estrellas}
+    return salida
+
+
+def _resumen_por_rondas(grupo, filas, motivos, ok_por_ronda, clave_filas) -> dict[str, dict]:
+    salida = {}
+    seguros = [v for v in ok_por_ronda.values() if v is not None]
+    for p in grupo:
+        fila = filas.get(p)
+        if fila is None:
+            continue
+        declarados = sum(1 for e in fila.get(clave_filas, []) if e[5] == 1)
+        ok = sum(1 for v in seguros if v) if seguros else declarados
+        ms = sorted(motivos[p])
+        salida[p] = {"estado": "dudoso" if ms else ("confirmado" if seguros else "pendiente"),
+                     "motivos": ms, "rondas_ok": 0 if ms else min(RONDAS, ok)}
+    return salida
+
+
+def revisar_codigo(filas: dict[str, dict], grupos: list[list[str]], claves: dict[str, str]) -> dict:
+    """Código partido (pura). Por grupo y ronda: quién teclea (el último presente de la ronda; la fila gira), el código
+    rehecho con los trozos de los demás presentes, si lo tecleado lo acierta y si lo declarado cuadra."""
+    salida: dict[str, dict] = {}
+    for grupo in grupos:
+        if len(grupo) < 2:
+            continue
+        largo = largo_codigo(len(grupo))
+        motivos = {p: set() for p in grupo}
+        ok_por_ronda: dict[int, bool | None] = {}
+        aus = set()
+        for p in grupo:
+            aus |= {str(a) for a in (filas.get(p) or {}).get("aus", [])}
+        for r in range(RONDAS):
+            filas_r = {p: e for p in grupo for e in (filas.get(p) or {}).get("c", []) if e[0] == r}
+            orden = presentes(orden_de_ronda(grupo, r), aus)
+            teclea = filas_r.get(orden[-1]) if len(orden) >= 2 else None
+            if teclea is None:
+                ok_por_ronda[r] = None
+                continue
+            trozos = {m: "".join(str(d) for d in fragmento(claves[m], r, largo)) for m in orden[:-1]}
+            verdad = teclea[2] == ".".join(trozos[m] for m in orden[:-1])
+            ok_por_ronda[r] = verdad
+            if teclea[3] > INTENTOS_CODIGO:
+                motivos[orden[-1]].add("intentos_de_mas")
+            if not verdad and teclea[5] == 1:
+                motivos[orden[-1]].add("resultado_falso")
+            if teclea[4] and teclea[4] < 2000 + 250 * largo * len(trozos):
+                motivos[orden[-1]].add("demasiado_rapido")
+            for m in orden[:-1]:
+                suyo = filas_r.get(m)
+                if suyo is None:
+                    continue
+                if verdad and suyo[4] == 0:
+                    motivos[orden[-1]].add("atajo")  # acertó el trozo de quien dice que nunca lo miró
+                if suyo[4] > VISTA_MS + 1500:
+                    motivos[m].add("mira_de_mas")
+        salida.update(_resumen_por_rondas(grupo, filas, motivos, ok_por_ronda, "c"))
+    return salida
+
+
+def revisar_rumbo(filas: dict[str, dict], grupos: list[list[str]], config: dict) -> dict:
+    """Rumbo compartido (pura): quien dice haber llegado, ¿lo dice también su GPS? Sin GPS en el avance, pendiente."""
+    salida: dict[str, dict] = {}
+    for grupo in grupos:
+        for p in grupo:
+            fila = filas.get(p)
+            if fila is None:
+                continue
+            llego = fila.get("llego") == 1
+            dm = fila.get("dm")
+            motivos = ["llegada_falsa"] if llego and dm is not None and dm > config["radio_m"] + 25 else []
+            estado = "dudoso" if motivos else ("pendiente" if llego and dm is None else "confirmado")
+            salida[p] = {"estado": estado, "motivos": motivos, "llego": llego,
+                         "estrellas": config["premio_estrellas"] if llego and not motivos else 0}
+    return salida
+
+
+def revisar_relevo(filas: dict[str, dict], grupos: list[list[str]], claves: dict[str, str], config: dict) -> dict:
+    """Cadena de códigos (pura): cada código tecleado es de verdad el de ese tramo, cada tramo corrido llegó con el
+    código del anterior y no se ganó imposiblemente rápido, y quien dice haber acabado tiene el código del último."""
+    salida: dict[str, dict] = {}
+    for grupo in grupos:
+        if len(grupo) < 2:
+            continue
+        n = tramos_relevo(len(grupo))
+        validos = {t: {"".join(str(d) for d in codigo_tramo(claves[m], t)) for m in grupo} for t in range(n)}
+        for p in grupo:
+            fila = filas.get(p)
+            if fila is None:
+                continue
+            motivos = set()
+            tecleados = {t: c for t, c in fila.get("k", [])}
+            corridos = [t for t, _ in fila.get("t", [])]
+            for t, c in tecleados.items():
+                if c not in validos.get(t, set()):
+                    motivos.add("codigo_falso")
+            for t, ms in fila.get("t", []):
+                if ms and ms < MS_MINIMO_TRAMO:
+                    motivos.add("demasiado_rapido")
+                if t > 0 and (t - 1) not in tecleados and (t - 1) not in corridos:
+                    motivos.add("atajo")  # corrió un tramo sin el código del anterior (ni haberlo corrido él)
+            acabo = (n - 1) in tecleados or (n - 1) in corridos
+            if fila.get("fin") == 1 and not acabo:
+                motivos.add("final_falso")
+            ms_ = sorted(motivos)
+            salida[p] = {"estado": "dudoso" if ms_ else "confirmado", "motivos": ms_, "acabo": acabo,
+                         "estrellas": config["premio_estrellas"] if acabo and fila.get("fin") == 1 and not ms_ else 0}
     return salida
 
 
@@ -518,6 +881,12 @@ def _revisar_grupo(main, cfg, node: dict, equipo: str) -> dict:
     claves = _claves(main, node_id, {p: equipo for p in miembros})
     if juego == SEMAFORO:
         return revisar_semaforo(filas, partir(miembros, TOPE_CADENA), claves)
+    if juego == CODIGO:
+        return revisar_codigo(filas, partir(miembros, TOPE_GRUPO), claves)
+    if juego == RUMBO:
+        return revisar_rumbo(filas, partir(miembros, TOPE_GRUPO), config)
+    if juego == RELEVO:
+        return revisar_relevo(filas, partir(miembros, TOPE_GRUPO), claves, config)
     return revisar_dudo(filas, partir(miembros, TOPE_MESA), claves, [], config["rondas_max"], config)
 
 
@@ -562,7 +931,7 @@ def estrellas_de(main, pid: str, cfg=None) -> int:
         if not e or e["estado"] == "dudoso":
             continue
         config = normalizar_config(juego_de(node), _config_del_nodo(node))
-        if juego_de(node) == SEMAFORO:
+        if juego_de(node) in (SEMAFORO, CODIGO):
             total += config["premio_estrellas"] * e.get("rondas_ok", 0) // RONDAS
         else:
             total += e.get("estrellas", 0)

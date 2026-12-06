@@ -122,16 +122,18 @@ export function claveDeJuego(
     spark_radar: 'chispas',
     sequence_code: 'eco',
     rumbo_doble: 'rumbo',
-    bearing_hunt: 'caza_rumbo',
+    // 6/12: retirados; sus nodos se juegan como Faros, Eco rítmico y punto de control.
+    bearing_hunt: 'rumbo',
+    audio_challenge: 'eco',
     mastermind: 'mastermind',
     balanza: 'balanza',
     interrogatorio: 'interrogatorio',
-    team_relay: 'relevo',
+    team_relay: 'control',
   }
   if (directo[id]) return directo[id]
   if (familia === 'word_trap') return 'trampa'
-  if (familia === 'audio_challenge') return 'audio'
-  if (familia === 'bearing_hunt') return 'caza_rumbo'
+  if (familia === 'audio_challenge') return 'eco'
+  if (familia === 'bearing_hunt') return 'rumbo'
   if (familia === 'circuit_matrix') return 'matriz'
   if (familia === 'motion_challenge') return 'dinamo'
   if (familia === 'signal_hunt' || cfg.objective === 'checkpoint') return 'control'

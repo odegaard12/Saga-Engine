@@ -45,9 +45,10 @@ def test_matriz_al_reves_y_7x7():
 
 def test_mosaico_piezas_giradas_y_referencia_opcional():
     s = leer("fam", "placeMosaic", "RuntimeScreen.tsx")
-    assert "clampInteger(config.grid_size ?? config.grid_cols, 3, 2, 5)" in s
+    # 6/12 (el organizador): desde el nivel 3 (4x4) y nunca con «Ver referencia».
+    assert "clampInteger(config.grid_size ?? config.grid_cols, 4, 2, 5)" in s
     assert "const girarPiezas = config.rotate_pieces === true" in s
-    assert "const conReferencia = config.allow_reference !== false" in s, "por defecto sigue habiendo referencia"
+    assert "const conReferencia = false" in s
     # 22/11: los giros se acumulan (sin volver a 0, por la transición): derecha = múltiplo de 4.
     assert "value === index && !((giros?.[value] ?? 0) % 4)" in s, "resuelto = en su sitio Y derecha"
 

@@ -133,6 +133,15 @@ def anotar_tiempo_de_nodo(
     # 15/11 (H1): fuera de los minijuegos (su reloj arranca con «Comenzar»), el tiempo cuenta desde que el jugador
     # entra en el radio del nodo, según la hora de entrada que manda el móvil con el avance.
     entrada = None if es_minijuego else main.entrada_al_nodo_de_la_evidencia(evidencia, completado_ms, desfase_ms)
+    # 6/12 (el organizador): un juego de grupo cuenta un tiempo FIJO, el mismo para todos (ver grupo.tiempo_fijo_ms):
+    # esperar al grupo, repetir una ronda o que se caiga un móvil no cambia la clasificación.
+    from backend.app.runtime import grupo as _grupo
+
+    fijo_ms = _grupo.tiempo_fijo_ms(node) if not manual else None
+    if fijo_ms is not None:
+        return main.record_node_time(
+            profile_id, level, main._as_str(node.get("id")), fijo_ms, completado_ms, extra=extra, fijo="grupo",
+        )
     return main.record_node_time(
         profile_id,
         level,
