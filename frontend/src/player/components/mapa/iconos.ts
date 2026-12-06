@@ -3,7 +3,7 @@
  */
 import { COLOR_TIPO, OSCURO_TIPO } from '../bolaRenderizada'
 import { type TipoDeNodo } from '../nodosTresD'
-import { anilloDeFicha, radioDeFicha, type EstadoDeFicha } from './fichaDeNodo'
+import { anilloDeFicha, CHAPA_DE_HECHO, radioDeFicha, type EstadoDeFicha } from './fichaDeNodo'
 import { DESPLAZAMIENTO_PIES_PX } from '../../avatares/retratoDeMapa'
 import { RADIO_ENTRADA_PX, COLOR_NODO_ACTUAL } from './capas'
 import { pintarChapitaDeGrupo } from './marcaDeGrupo'
@@ -269,7 +269,7 @@ function marcaDeHecho(ctx: CanvasRenderingContext2D, x: number, y: number, s: nu
  * 29/11 (el organizador eligió la C de tres propuestas, «estación»): en 2D el nodo es una parada sobre la línea, centrada en su
  * punto. El en juego, disco del color del tipo con borde blanco y el número en blanco; el siguiente y los pendientes,
  * disco blanco con anillo del color del tipo y el número oscuro (el siguiente, más grande y con el anillo más grueso);
- * los hechos, un punto verde con ✓ (dorado mientras dura la celebración). El radio de entrada lo pinta aparte el mapa,
+ * los hechos (06/12), la misma estación apagada con su número y una chapa verde ✓ abajo a la derecha, como la moneda 3D (canto dorado mientras dura la celebración). El radio de entrada lo pinta aparte el mapa,
  * en metros (radiosDeEntrada.ts). Medidas en fichaDeNodo.ts. Lienzo de 80 px a escala 3, horneado una vez por nombre.
  */
 /** `grupo`: juego de grupo (30/11): la estación de siempre con la chapita de siluetas arriba a la derecha (marcaDeGrupo.ts). */
@@ -286,9 +286,24 @@ export function dibujarMoneda(numero: string, estado: EstadoDeFicha, tipo: TipoD
   const r = radioDeFicha(estado)
   const anillo = anilloDeFicha(estado)
   if (estado === 'hecho' || estado === 'oro') {
-    discoLleno(ctx, c, c, r, '#ffffff') // no-tema: horneado en la imagen del nodo
-    discoLleno(ctx, c, c, r - anillo, estado === 'oro' ? '#f59e0b' : '#16a34a') // no-tema: punto de hecho horneado
-    marcaDeHecho(ctx, c, c, 5.4)
+    // 06/12: la estación de los pendientes, apagada (como la moneda gris del 3D) y con su número; la chapa verde ✓ abajo a la
+    // derecha dice que está hecho. 'oro': el canto dorado mientras dura la celebración.
+    conSombra(ctx, true)
+    discoLleno(ctx, c, c, r, estado === 'oro' ? '#f59e0b' : '#94a3b8') // no-tema: horneado en la imagen del nodo
+    conSombra(ctx, false)
+    discoLleno(ctx, c, c, r - anillo, estado === 'oro' ? '#fef3c7' : '#e2e8f0') // no-tema: horneado en la imagen del nodo
+    ctx.fillStyle = '#475569' // no-tema: número horneado en la imagen del nodo
+    const alto = r * 0.95
+    ctx.font = `900 ${numero.length > 1 ? alto * 0.86 : alto}px system-ui, -apple-system, "Segoe UI", sans-serif`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(numero, c, c + alto * 0.04)
+    const { radio, borde, desfase } = CHAPA_DE_HECHO
+    const cx = c + r * desfase
+    const cy = c + r * desfase
+    discoLleno(ctx, cx, cy, radio + borde, '#ffffff') // no-tema: horneado en la imagen del nodo
+    discoLleno(ctx, cx, cy, radio, '#16a34a') // no-tema: chapa de hecho horneada
+    marcaDeHecho(ctx, cx, cy, radio * 0.95)
     if (grupo) pintarChapitaDeGrupo(ctx, c + r * 0.82, c - r * 0.82, 7, true)
     return ctx.getImageData(0, 0, lienzo.width, lienzo.height)
   }
