@@ -51,7 +51,11 @@ import {
 } from '../lib/playerDrafts'
 import { getPlayerInitials, getStablePlayerColor } from '../../shared/playerIdentity'
 
-const AVATAR_CANVAS_SIZE = 160
+/**
+ * 7/12: de 160 a 384 px y JPEG 0,9 (~25-40 KB). A 160 px el retrato del mapa (38 px lógicos, 116 físicos a 3x) y el de la
+ * clasificación se veían borrosos en pantallas de alta densidad. Sigue siendo un cuadrado recortado desde el centro.
+ */
+const AVATAR_CANVAS_SIZE = 384
 
 /** Tinta de la inicial del avatar: la que más contraste da, blanca o casi negra (#0b1220), para que se lea. */
 function tintaSobre(fondo: string): string {
@@ -106,8 +110,10 @@ function fileToAvatarDataUrl(file: File): Promise<string> {
         const x = (AVATAR_CANVAS_SIZE - width) / 2
         const y = (AVATAR_CANVAS_SIZE - height) / 2
 
+        // Una foto de móvil de 4000 px a 384 de un salto sale con dientes de sierra sin esto.
+        ctx.imageSmoothingQuality = 'high'
         ctx.drawImage(image, x, y, width, height)
-        resolve(canvas.toDataURL('image/jpeg', 0.82))
+        resolve(canvas.toDataURL('image/jpeg', 0.9))
       }
 
       image.src = String(reader.result || '')

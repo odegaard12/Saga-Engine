@@ -1,0 +1,81 @@
+# -*- coding: utf-8 -*-
+"""7/12: calidad máxima de captura, cámara nativa en iPhone, miniatura de las pendientes y foto de perfil nítida."""
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+RAIZ = Path(__file__).resolve().parents[1]
+SRC = RAIZ / "frontend" / "src"
+NODE = shutil.which("node")
+
+
+def _leer(*partes):
+    return (SRC.joinpath(*partes)).read_text(encoding="utf-8")
+
+
+def test_la_captura_usa_takephoto_donde_hay_y_la_camara_nativa_donde_no():
+    cam = _leer("player", "components", "FieldCameraCapture.tsx")
+    # Chrome en Android: foto de verdad (ImageCapture); lo demás: fotograma del vídeo + botón a la cámara del móvil.
+    assert "takePhoto()" in cam and "const hayTakePhoto" in cam
+    assert 'type="file"' in cam and 'accept="image/*"' in cam and 'capture="environment"' in cam
+    assert "!hayTakePhoto && facingMode === 'environment'" in cam
+    # El visor en directo se suelta mientras la cámara nativa está abierta y vuelve si se cancela.
+    assert "&& !nativa" in cam and "addEventListener('cancel'" in cam
+    # Todo pasa por el mismo canvas: JPEG 0,92, orientación aplicada y sin EXIF.
+    assert "fotoDeArchivo" in cam and "codificarFoto(imagen, imagen.naturalWidth, imagen.naturalHeight)" in cam
+    texto = _leer("player", "components", "textosDePantallas.ts")
+    assert texto.count("altaCalidad:") == 2, "castellano y gallego"
+
+
+def test_la_camara_nativa_no_cuenta_como_salida_del_anti_trampas():
+    if not NODE:
+        pytest.skip("sin node")
+    codigo = r"""
+const { crearCargador } = require('./tests/js/cargarTs.cjs')
+const g = crearCargador({ Date }) ('src/player/utils/permissionPromptGuard.ts')
+const antes = g.fueDentroDeUnaPeticionDePermisoPropia()
+g.avisarCapturaNativa()
+const durante = g.fueDentroDeUnaPeticionDePermisoPropia()
+g.terminarCapturaNativa()
+const justoDespues = g.fueDentroDeUnaPeticionDePermisoPropia() // margen corto de vuelta
+console.log(JSON.stringify({ antes, durante, justoDespues }))
+"""
+    p = subprocess.run([NODE, "-e", codigo], capture_output=True, text=True, encoding="utf-8", cwd=str(RAIZ), timeout=60)
+    assert p.returncode == 0, p.stderr[-1500:]
+    assert json.loads(p.stdout) == {"antes": False, "durante": True, "justoDespues": True}
+
+
+def test_la_original_cabe_en_el_servidor_y_en_la_cola():
+    cal = _leer("player", "utils", "calidadDeFoto.ts")
+    assert "LADO_FOTO_PX = 4608" in cal and "CALIDAD_FOTO = 0.92" in cal and "MAX_PIXELES_FOTO = 15_500_000" in cal
+    # La ligera no cambia: 1280 px al 0,7 y sube primero.
+    assert "LADO_LIGERA_PX = 1280" in cal and "CALIDAD_LIGERA = 0.7" in cal
+    # Las calidades de reserva no bajan de 0,78 antes de empezar a encoger la foto.
+    reserva = re.search(r"CALIDADES_DE_RESERVA = \[([^\]]+)\]", cal).group(1)
+    assert min(float(x) for x in reserva.split(",")) >= 0.78
+
+
+def test_una_foto_pendiente_se_pinta_con_su_miniatura_no_con_la_entera():
+    local = _leer("player", "offline", "localFirst.ts")
+    assert "miniatura_data_url" in local and "miniaturaDeFoto(photo.image_data_url)" in local
+    hook = _leer("player", "hooks", "useFotosDeCampo.ts")
+    assert "thumbnail_url: f.miniatura_data_url || undefined" in hook
+    dos = _leer("player", "offline", "fotoEnDosPasos.ts")
+    assert "LADO_MINIATURA_PENDIENTE_PX = 200" in dos
+
+
+def test_la_foto_de_perfil_se_guarda_a_384_px_y_se_dibuja_con_calidad_alta():
+    panel = _leer("admin", "components", "PlayersPanel.tsx")
+    assert "AVATAR_CANVAS_SIZE = 384" in panel and "toDataURL('image/jpeg', 0.9)" in panel
+    assert "imageSmoothingQuality = 'high'" in panel
+    retrato = _leer("player", "avatares", "retratoDeMapa.ts")
+    assert "imageSmoothingQuality = 'high'" in retrato
+
+
+def test_el_visor_pone_la_miniatura_de_fondo_para_no_saltar():
+    visor = _leer("player", "components", "FieldPhotoViewer.tsx")
+    assert "center / contain no-repeat url(" in visor

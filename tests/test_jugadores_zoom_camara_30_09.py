@@ -219,22 +219,25 @@ def test_las_imagenes_de_companeros_se_dibujan_al_pedirlas_y_el_grupo_lleva_nume
 
 # ---------------------------------------------------------------- 3. cámara
 
-def test_la_original_se_guarda_a_2048_px_y_calidad_085(js):
-    # 26/10: foto en dos pasos. La original vuelve a la máxima calidad (la ligera sube antes, ver fotoEnDosPasos.ts).
+def test_la_original_se_guarda_a_resolucion_completa_y_calidad_092(js):
+    # 7/12: la original ya no se reescala a 2048 px / 0,85: 12 Mpx enteros (4032 x 3024) al 0,92, con tope de 15,5 Mpx.
     f = js["calidadDeFoto"]
-    assert f["lado"] == 2048 and f["calidad"] == 0.85
-    assert f["dim4032"] == {"ancho": 2048, "alto": 1536}
-    assert f["dimVertical"] == {"ancho": 1536, "alto": 2048}
+    assert f["lado"] == 4608 and f["calidad"] == 0.92 and f["maxPixeles"] == 15_500_000
+    assert f["dim4032"] == {"ancho": 4032, "alto": 3024}
+    assert f["dimVertical"] == {"ancho": 3024, "alto": 4032}
+    # Un sensor de 48 Mpx baja a ~15,5 Mpx (tope del servidor y del canvas de iOS), con la misma forma.
+    d = f["dim48"]
+    assert d["ancho"] * d["alto"] <= 15_500_000 and abs(d["ancho"] / d["alto"] - 8000 / 6000) < 0.01
     # Nunca se amplía una foto pequeña.
     assert f["dimPequena"] == {"ancho": 800, "alto": 600}
-    assert f["normal"] == {"ancho": 2048, "alto": 1536, "calidad": 0.85}
+    assert f["normal"] == {"ancho": 4032, "alto": 3024, "calidad": 0.92}
     assert f["bytes"] == 3
 
 
 def test_si_la_foto_se_pasa_del_tope_baja_calidad_y_luego_tamano(js):
     e = js["calidadDeFoto"]["enorme"]
-    assert e["bytes"] <= 500_000
-    assert e["calidad"] < 0.85 and e["ancho"] < 2048
+    assert e["bytes"] <= 2_000_000
+    assert e["calidad"] < 0.92 and e["ancho"] < 4032
 
 
 def test_se_pide_la_camara_trasera_a_4k(js):
@@ -251,7 +254,7 @@ def test_la_captura_usa_image_capture_y_recodifica_sin_exif():
     # Reencode en canvas (quita el EXIF): siempre pasa por toDataURL, nunca se sube el blob tal cual.
     assert "toDataURL('image/jpeg', calidad)" in src
     assert "imageSmoothingQuality = 'high'" in src
-    assert "maxSide = 1600" not in src and "maxSide = 2048" not in src
+    assert "maxSide = 1600" not in src and "maxSide = 2048" not in src and "LADO_FOTO_PX = 2048" not in src
 
 
 def test_el_tope_del_cliente_cabe_en_el_del_servidor():
@@ -259,9 +262,11 @@ def test_el_tope_del_cliente_cabe_en_el_del_servidor():
 
     texto = leer(FRONT / "player" / "utils" / "calidadDeFoto.ts")
     tope = int(re.search(r"TOPE_FOTO_BYTES = ([\d_]+)", texto).group(1).replace("_", ""))
-    assert tope < fotos.FIELD_PROOF_MAX_IMAGE_BYTES == 3_000_000
+    assert tope == 9_000_000 and tope < fotos.FIELD_PROOF_MAX_IMAGE_BYTES == 12_000_000
     assert fotos.MAX_PIXELES_DE_FOTO == 16_000_000
-    assert 2048 * 2048 < fotos.MAX_PIXELES_DE_FOTO
+    # El tope de píxeles del cliente cabe en el del servidor (y en el canvas de iOS, 16,7 Mpx).
+    maxpx = int(re.search(r"MAX_PIXELES_FOTO = ([\d_]+)", texto).group(1).replace("_", ""))
+    assert 4032 * 3024 <= maxpx < fotos.MAX_PIXELES_DE_FOTO
 
 
 def _gradiente(lado_x, lado_y):

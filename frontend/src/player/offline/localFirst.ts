@@ -263,6 +263,8 @@ export type OfflinePhoto = {
   id: string
   user: string
   image_data_url: string
+  /** 200 px de la misma foto: es lo que pinta el mapa mientras espera (la entera pesa ~50 MB al decodificarla). */
+  miniatura_data_url?: string
   /** Sin GPS al hacerla: sin coordenadas, el servidor usa la última posición en vivo. */
   lat?: number
   lon?: number
@@ -359,11 +361,13 @@ export async function saveOfflinePhoto(
   photo: Omit<OfflinePhoto, 'id'> & { id?: string }
 ): Promise<string> {
   const id = photo.id && eFotoPendente(photo.id) ? photo.id : createClientEventId('photo')
+  const miniatura =
+    photo.miniatura_data_url ?? (await import('./fotoEnDosPasos').then((m) => m.miniaturaDeFoto(photo.image_data_url)).catch(() => ''))
   const db = await getPhotoDb()
   return new Promise((resolve, reject) => {
     const tx = db.transaction('photos', 'readwrite')
     const store = tx.objectStore('photos')
-    store.put({ ...photo, id })
+    store.put({ ...photo, ...(miniatura ? { miniatura_data_url: miniatura } : {}), id })
     tx.oncomplete = () => {
       db.close()
       resolve(id)

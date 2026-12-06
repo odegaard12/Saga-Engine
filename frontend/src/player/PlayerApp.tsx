@@ -232,7 +232,7 @@ import {
 import { instalarBitacora, ponerNodo } from './registro/bitacora'
 // `conexionAhorradora` vive ahora en redEstado: la usan también las fotos de la cola (revisión 19/10).
 import { sinCoberturaAhora } from './offline/redEstado'
-import { fetchSinParon } from './offline/peticiones'
+import { obtenerFotoEntera } from './offline/fieldProofCache'
 import { textosDePantallasDe } from './components/textosDePantallas'
 
 /** 13/11: la config por defecto del repo trae «PUT PROLOGUE TITLE HERE»; un texto así (o vacío) no es un prólogo. */
@@ -2257,7 +2257,7 @@ export default function PlayerApp() {
       const JSZip = (await import('jszip')).default
       const zip = new JSZip()
 
-      const promises = fieldProofs.map(async (proof, index) => {
+      const meterFoto = async (proof: (typeof fieldProofs)[number], index: number) => {
         const url = proof.image_url || proof.thumbnail_url
         if (!url) {
           fallidas += 1
@@ -2267,9 +2267,8 @@ export default function PlayerApp() {
         try {
           // 05/12: con límite (también si el cuerpo se para): con la cobertura del monte una foto colgada dejaba el ZIP
           // sin salir nunca y sin aviso. Una que no llega cuenta como fallida y el ZIP sale con el aviso de las que faltan.
-          const { respuesta, cuerpo } = await fetchSinParon(url, {}, { esperaMs: 30000, maximoMs: 180000 })
-          if (!respuesta.ok) throw new Error(`http ${respuesta.status}`)
-          const blob = new Blob([cuerpo])
+          // 7/12: la original pesa 3-8 MB: de la caché si ya está, y si no en trozos que se retoman (y de 3 en 3, no todas a la vez).
+          const blob = await obtenerFotoEntera(url)
           const filename = `foto_${index + 1}_${proof.id}.jpg`
           zip.file(filename, blob)
         } catch (err) {
@@ -2279,9 +2278,13 @@ export default function PlayerApp() {
           fallidas += 1
           console.warn('[SAGA] no se pudo meter una foto en el ZIP', err)
         }
-      })
+      }
 
-      await Promise.all(promises)
+      let siguiente = 0
+      const trabajador = async () => {
+        for (let i = siguiente++; i < fieldProofs.length; i = siguiente++) await meterFoto(fieldProofs[i], i)
+      }
+      await Promise.all(Array.from({ length: Math.min(3, fieldProofs.length) }, trabajador))
 
       const blobData = await zip.generateAsync({ type: 'blob' })
       const safeUserName = String(payload.user || 'jugador')

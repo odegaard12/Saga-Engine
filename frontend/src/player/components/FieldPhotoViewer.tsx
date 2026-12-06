@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { FieldProof } from '../../types/player'
 import { redBuenaParaOriginales } from '../offline/redEstado'
+import { bajarFotoEntera, obtenerFotoEntera } from '../offline/fieldProofCache'
 import { useCubreElMapa } from '../hooks/useCubreElMapa'
 import { useTextosDePantallas } from './useTextosDePantallas'
 import { usePresencia, useValorCongelado } from '../ui/movimiento'
@@ -61,9 +62,22 @@ export function FieldPhotoViewer({
     precarga.onload = () => vigente && setCompletaDe(completaUrl)
     // 06/12 (datos por acción): pasar las fotos de un sitio no baja la entera de cada una; sólo la que se queda en pantalla.
     // Ya guardada: se usa. Si no, sólo se baja con buena red y sin «ahorro de datos» (si no, se queda la ligera).
+    // 7/12: y se baja en trozos que se retoman (la entera pesa 3-8 MB), no con la petición de la imagen, que si se corta
+    // vuelve a empezar. Cuando está guardada, la imagen sale de la caché.
     const espera = window.setTimeout(() => {
-      void (typeof caches === 'undefined' ? Promise.resolve(undefined) : caches.match(completaUrl).catch(() => undefined)).then((guardada) => {
-        if (vigente && (guardada || redBuenaParaOriginales())) precarga.src = completaUrl
+      void (typeof caches === 'undefined' ? Promise.resolve(undefined) : caches.match(completaUrl).catch(() => undefined)).then(async (guardada) => {
+        if (!vigente) return
+        if (guardada) {
+          precarga.src = completaUrl
+          return
+        }
+        if (!redBuenaParaOriginales()) return
+        try {
+          await bajarFotoEntera(completaUrl, { cancelado: () => !vigente })
+          if (vigente) precarga.src = completaUrl
+        } catch {
+          // Cortada: los trozos quedan y la próxima vez retoma. Mientras, se sigue viendo la ligera.
+        }
       })
     }, ESPERA_DE_LA_GRANDE_MS)
     return () => {
@@ -90,16 +104,28 @@ export function FieldPhotoViewer({
   }
 
   function downloadPhoto() {
-    try {
+    // Descargar = siempre la calidad completa (la original), bajada en trozos que se retoman si se corta.
+    const url = completaUrl || imageUrl
+    const guardar = (href: string, extension: string, revocar: boolean) => {
       const a = document.createElement('a')
-      a.href = completaUrl || imageUrl // descargar = siempre la calidad completa
-      a.download = `foto_campo_${proof.id || 'photo'}.jpg`
+      a.href = href
+      a.download = `foto_campo_${proof.id || 'photo'}.${extension}`
       document.body.appendChild(a)
       a.click()
       document.body.removeChild(a)
-    } catch (e) {
-      console.error('Error downloading photo', e)
+      if (revocar) setTimeout(() => URL.revokeObjectURL(href), 10000)
     }
+    obtenerFotoEntera(url)
+      .then((blob) => guardar(URL.createObjectURL(blob), /png/i.test(blob.type) ? 'png' : /webp/i.test(blob.type) ? 'webp' : 'jpg', true))
+      .catch((e) => {
+        // Sin Cache API o sin red a medias: el enlace de siempre (el navegador lo baja entero).
+        console.error('Error downloading photo', e)
+        try {
+          guardar(url, 'jpg', false)
+        } catch {
+          // nada más que hacer
+        }
+      })
   }
 
   return (
@@ -145,7 +171,8 @@ export function FieldPhotoViewer({
           </div>
         </div>
 
-        <div style={imageFrame}>
+        {/* 7/12: la miniatura de fondo (siempre guardada) llena el marco mientras llega la ligera o la entera: sin hueco ni salto. */}
+        <div style={proof.thumbnail_url ? { ...imageFrame, background: `rgb(var(--theme-ink-deep)) center / contain no-repeat url("${proof.thumbnail_url}")` } : imageFrame}>
           <img src={imageUrl} alt="" style={image} />
         </div>
 

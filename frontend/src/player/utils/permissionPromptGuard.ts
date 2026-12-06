@@ -26,6 +26,24 @@ export function avisarPeticionDePermisoPropia() {
   ultimaPeticionPropiaEnMs = Date.now()
 }
 
+/**
+ * 7/12: la cámara nativa del móvil (`<input type="file" capture>`, foto a resolución completa en iPhone) saca la página
+ * de primer plano mientras el jugador encuadra: no es una salida. El perdón dura hasta que la foto llega o se cancela
+ * (`terminarCapturaNativa`), con un tope por si el sistema nunca avisa.
+ */
+const TOPE_CAPTURA_NATIVA_MS = 90_000
+let capturaNativaHastaMs = 0
+
+export function avisarCapturaNativa() {
+  capturaNativaHastaMs = Date.now() + TOPE_CAPTURA_NATIVA_MS
+}
+
+export function terminarCapturaNativa() {
+  // Un margen corto: el `visibilitychange` de vuelta llega justo después del `change` del input.
+  capturaNativaHastaMs = Math.min(capturaNativaHastaMs, Date.now() + VENTANA_PERDON_PERMISO_MS)
+}
+
 export function fueDentroDeUnaPeticionDePermisoPropia(): boolean {
-  return Date.now() - ultimaPeticionPropiaEnMs < VENTANA_PERDON_PERMISO_MS
+  const ahora = Date.now()
+  return ahora - ultimaPeticionPropiaEnMs < VENTANA_PERDON_PERMISO_MS || ahora < capturaNativaHastaMs
 }

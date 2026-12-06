@@ -58,6 +58,8 @@ export function useFotosDeCampo(user: string) {
             lon,
             note: f.note,
             image_url: f.image_data_url,
+            // El mapa pinta la miniatura (200 px), no la foto entera de 12 Mpx; el visor sigue con la entera.
+            thumbnail_url: f.miniatura_data_url || undefined,
             created_at: Date.now(),
             // 'fallida': el servidor no la aceptará nunca (ver decidirTrasSubida).
             status: f.fallida ? 'fallida' : 'subindo',

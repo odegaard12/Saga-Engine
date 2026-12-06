@@ -789,11 +789,13 @@ function analizarTextos(todos) {
   }
   const normal = f.codificarConTope(4032, 3024, (w, h, q) => 'data:image/jpeg;base64,' + 'A'.repeat(1000))
   llamadas.length = 0
-  const enorme = f.codificarConTope(4032, 3024, pesado, 500_000)
+  const enorme = f.codificarConTope(4032, 3024, pesado, 2_000_000)
   salida.calidadDeFoto = {
     lado: f.LADO_FOTO_PX,
     calidad: f.CALIDAD_FOTO,
+    maxPixeles: f.MAX_PIXELES_FOTO,
     dim4032: f.dimensionesDeFoto(4032, 3024),
+    dim48: f.dimensionesDeFoto(8000, 6000),
     dimVertical: f.dimensionesDeFoto(3024, 4032),
     dimPequena: f.dimensionesDeFoto(800, 600),
     bytes: f.bytesDeDataUrl('data:image/jpeg;base64,QUJD'),
