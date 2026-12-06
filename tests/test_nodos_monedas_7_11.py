@@ -53,7 +53,8 @@ def test_en_2d_el_nodo_es_su_moneda_sin_poste_y_el_estado_va_en_el_tamano():
 def test_moneda_o_poste_cambia_al_cruzar_el_umbral_de_inclinacion_sin_fundido():
     m = mapa()
     assert "const enTresD = !monedasRef.current" in m
-    assert "const ahora = !tresDRef.current || mapa.getPitch() < (antes ? 12 : 8)" in m
+    # 06/12: el umbral va a mitad del giro (ver test_camara2_27_11.py).
+    assert "const ahora = monedasSegunInclinacion(mapa.getPitch(), tresDRef.current, antes, PITCH_3D)" in m
     assert "mapa.on('pitch', alInclinar)" in m and "if (ahora === antes) return" in m
 
 
