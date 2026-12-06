@@ -127,9 +127,9 @@ def test_radios_de_las_monedas_son_los_del_dibujo():
     j = leer("components/jugadoresEnMapa.ts")
     i = leer("components/mapa/iconos.ts")
     f = leer("components/mapa/fichaDeNodo.ts")
-    # 29/11: la «estación» (13,5 / 11 / 9 / 6,5, sin nada que sobresalga) cabe en los radios de obstáculo de siempre; la
+    # 29/11: la «estación» (13,5 / 11 / 9; 06/12 el hecho, 9 con su número y la chapa ✓) cabe en los radios de obstáculo de siempre; la
     # comprobación numérica está en tests/test_nodos_estacion_29_11.py. Si cambia el dibujo, cambia aquí.
-    assert "return estado === 'actual' ? 13.5 : estado === 'siguiente' ? 11 : estado === 'pendiente' ? 9 : 6.5" in f
+    assert "return estado === 'actual' ? 13.5 : estado === 'siguiente' ? 11 : 9" in f
     assert "const r = radioDeFicha(estado)" in i
     assert "return 15.5 * 0.72 * Math.SQRT2 + 7.75" in j and "export const MARGEN_MONEDA_PX = 6" in j
     # El retrato: aro de 25 px de 56 (retratoDeMapa.ts).

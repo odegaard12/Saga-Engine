@@ -4,18 +4,24 @@ export type EstadoDeFicha = 'hecho' | 'actual' | 'siguiente' | 'pendiente' | 'or
 
 /** Radio (px a tamaño 1) del disco de la estación según su estado. */
 export function radioDeFicha(estado: EstadoDeFicha): number {
-  return estado === 'actual' ? 13.5 : estado === 'siguiente' ? 11 : estado === 'pendiente' ? 9 : 6.5
+  // 06/12 (Óscar: «tienen que poner también su número»): el hecho, del tamaño del pendiente para que su número se lea.
+  return estado === 'actual' ? 13.5 : estado === 'siguiente' ? 11 : 9
 }
+
+/** 06/12: la chapa verde ✓ del hecho, abajo a la derecha como en 3D: radio, borde blanco y desplazamiento en x e y (× radio). */
+export const CHAPA_DE_HECHO = { radio: 4.6, borde: 1.1, desfase: 0.74 } as const
 
 /** Grosor del anillo del color del tipo (el del nodo en juego es el borde blanco alrededor del disco de color). */
 export function anilloDeFicha(estado: EstadoDeFicha): number {
-  return estado === 'siguiente' ? 3.2 : estado === 'hecho' || estado === 'oro' ? 1.7 : 2.6
+  return estado === 'siguiente' ? 3.2 : estado === 'hecho' || estado === 'oro' ? 2.2 : 2.6
 }
 
 /**
- * Hasta dónde llega lo dibujado desde su centro (px a tamaño 1): el disco entero, sin nada que sobresalga.
+ * Hasta dónde llega lo dibujado desde su centro (px a tamaño 1): el disco entero y, en el hecho, su chapa ✓.
  * `radioDeMonedaPx` (jugadoresEnMapa.ts, obstáculos del reparto y de `repartirPorElHalo`) no puede ser menor.
  */
 export function alcanceDeFicha(estado: EstadoDeFicha): number {
-  return radioDeFicha(estado)
+  const r = radioDeFicha(estado)
+  if (estado !== 'hecho' && estado !== 'oro') return r
+  return Math.max(r, r * CHAPA_DE_HECHO.desfase * Math.SQRT2 + CHAPA_DE_HECHO.radio + CHAPA_DE_HECHO.borde)
 }
