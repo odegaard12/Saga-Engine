@@ -5,6 +5,7 @@ import { useTextosDePantallas } from './useTextosDePantallas'
 import { useCubreElMapa } from '../hooks/useCubreElMapa'
 import { codificarConTope, restriccionesDeCamara } from '../utils/calidadDeFoto'
 import { reponerTrasTeclado } from '../utils/vistaTrasTeclado'
+import { avisarPeticionDePermisoPropia } from '../utils/permissionPromptGuard'
 
 /**
  * La cámara y el teclado del iPhone (5.49).
@@ -74,6 +75,23 @@ export function FieldCameraCapture({
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment')
   const [editandoNota, setEditandoNota] = useState(false)
   const notaRef = useRef<HTMLTextAreaElement | null>(null)
+  /** La app a la vista. Oculta (otra app, pantalla bloqueada, una llamada a pantalla completa) la cámara se apaga. */
+  const [visible, setVisible] = useState(() => typeof document === 'undefined' || !document.hidden)
+  /** Cada «Reintentar» o corte de la cámara (otra app la cogió) vuelve a abrirla. */
+  const [intento, setIntento] = useState(0)
+
+  // Abrir otra vez la cámara empieza sin la vista previa de la vez anterior (cerrar con la X no la borraba).
+  useEffect(() => {
+    if (open) setPreview('')
+  }, [open])
+
+  useEffect(() => {
+    if (!open || typeof document === 'undefined') return undefined
+    const alCambiar = () => setVisible(!document.hidden)
+    alCambiar()
+    document.addEventListener('visibilitychange', alCambiar)
+    return () => document.removeEventListener('visibilitychange', alCambiar)
+  }, [open])
 
   /** Abre la hoja de la nota y enfoca el campo DENTRO del toque: iOS sólo saca el teclado así. */
   function abrirNota() {
@@ -179,14 +197,18 @@ export function FieldCameraCapture({
     }
   }, [])
 
+  /**
+   * 06/12: la cámara sólo está encendida mientras hace falta: abierta, sin vista previa y con la app a la vista.
+   * Antes seguía grabando con la foto ya hecha (escribiendo la nota, subiendo) y con la app en segundo plano o la
+   * pantalla bloqueada: batería y la luz verde encendida. Al volver se abre otra vez sola.
+   */
+  const encendida = open && !preview && visible
   useEffect(() => {
+    if (!encendida) return undefined
     let cancelled = false
 
     async function startCamera() {
-      if (!open) return
-
       setError('')
-      setPreview('')
       setTorchSupported(false)
       setTorchOn(false)
 
@@ -196,10 +218,18 @@ export function FieldCameraCapture({
       }
 
       try {
-        streamRef.current?.getTracks().forEach((track) => track.stop())
-
-        // Trasera y lo más grande que dé el móvil (hasta 4K): ver utils/calidadDeFoto.
-        const stream = await navigator.mediaDevices.getUserMedia(restriccionesDeCamara(facingMode))
+        // El aviso de permiso del sistema (en iPhone, una vez por sesión) quita el foco: no es una salida de la app.
+        avisarPeticionDePermisoPropia()
+        let stream: MediaStream
+        try {
+          // Trasera y lo más grande que dé el móvil (hasta 4K): ver utils/calidadDeFoto.
+          stream = await navigator.mediaDevices.getUserMedia(restriccionesDeCamara(facingMode))
+        } catch (fallo) {
+          // Una cámara que no cumple el tamaño pedido: la que haya. El permiso denegado NO se reintenta.
+          const nombre = (fallo as { name?: string })?.name
+          if (nombre !== 'OverconstrainedError' && nombre !== 'NotFoundError') throw fallo
+          stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facingMode } } })
+        }
 
         if (cancelled) {
           stream.getTracks().forEach((track) => track.stop())
@@ -209,21 +239,41 @@ export function FieldCameraCapture({
         streamRef.current = stream
 
         const track = stream.getVideoTracks()[0]
+        if (track) {
+          // Cortada por el sistema (otra app o una videollamada la coge): se vuelve a abrir. `stop()` no lo dispara.
+          track.onended = () => {
+            if (!cancelled && !document.hidden) setIntento((n) => n + 1)
+          }
+        }
         if (track && 'getCapabilities' in track) {
           try {
-            const caps = track.getCapabilities() as any
-            if (caps && caps.torch) {
-              setTorchSupported(true)
+            const caps = track.getCapabilities() as MediaTrackCapabilities & { torch?: boolean; focusMode?: string[] }
+            if (caps?.torch) setTorchSupported(true)
+            // Enfoque continuo donde se puede pedir (Chrome en Android); el iPhone ya enfoca solo.
+            if (caps?.focusMode?.includes('continuous')) {
+              void track
+                .applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] })
+                .catch(() => undefined)
             }
-          } catch {}
+          } catch {
+            // Sin capacidades: ni linterna ni enfoque, y la foto sale igual.
+          }
         }
 
         if (videoRef.current) {
           videoRef.current.srcObject = stream
           await videoRef.current.play().catch(() => undefined)
         }
-      } catch {
-        setError(T.sinPermiso)
+      } catch (fallo) {
+        if (cancelled) return
+        const nombre = (fallo as { name?: string })?.name
+        setError(
+          nombre === 'NotAllowedError' || nombre === 'SecurityError'
+            ? T.sinPermiso
+            : nombre === 'NotReadableError' || nombre === 'AbortError'
+              ? T.ocupada
+              : T.noSeAbre
+        )
       }
     }
 
@@ -231,10 +281,24 @@ export function FieldCameraCapture({
 
     return () => {
       cancelled = true
-      streamRef.current?.getTracks().forEach((track) => track.stop())
+      const stream = streamRef.current
+      stream?.getVideoTracks().forEach((track) => {
+        track.onended = null
+      })
+      stream?.getTracks().forEach((track) => track.stop())
       streamRef.current = null
+      // En iOS el vídeo retiene la cámara (y su luz verde) mientras conserve el stream, aunque las pistas estén paradas.
+      const video = videoRef.current
+      if (video) {
+        try {
+          video.pause()
+        } catch {
+          /* nada */
+        }
+        video.srcObject = null
+      }
     }
-  }, [open, facingMode])
+  }, [encendida, facingMode, intento])
 
   /**
    * "La camara se abre y se cierra muy brusco".
@@ -455,13 +519,20 @@ export function FieldCameraCapture({
             </div>
           ) : null}
 
-          {preview ? (
-            <img src={preview} alt={T.vistaPrevia} style={previewImage} />
-          ) : (
-            <video ref={videoRef} style={video} autoPlay muted playsInline />
-          )}
+          {/* El vídeo no se desmonta con la vista previa encima: al «Repetir» se quedaba negro (un <video> nuevo sin stream). */}
+          <video ref={videoRef} style={video} autoPlay muted playsInline />
+          {preview ? <img src={preview} alt={T.vistaPrevia} style={previewImage} /> : null}
 
-          {error ? <div style={errorBox}>{error}</div> : null}
+          {error ? (
+            <div style={errorBox} role="alert">
+              <span>{error}</span>
+              {error !== T.noDisponible ? (
+                <button type="button" style={reintentarBtn} onClick={() => setIntento((n) => n + 1)}>
+                  {T.reintentar}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
         {/* Bottom controls / Note */}
@@ -629,6 +700,8 @@ const video: CSSProperties = {
 
 const previewImage: CSSProperties = {
   ...video,
+  position: 'absolute',
+  inset: 0,
 }
 
 const errorBox: CSSProperties = {
@@ -643,6 +716,21 @@ const errorBox: CSSProperties = {
   fontSize: 13,
   fontWeight: 800,
   textAlign: 'center',
+  display: 'grid',
+  gap: 10,
+  justifyItems: 'center',
+}
+
+const reintentarBtn: CSSProperties = {
+  minHeight: 44,
+  padding: '0 18px',
+  borderRadius: 'var(--theme-radius-pill)',
+  border: 0,
+  background: 'var(--theme-card)',
+  color: 'inherit',
+  fontWeight: 900,
+  fontSize: 14,
+  cursor: 'pointer',
 }
 
 const controlsBottomContainer: CSSProperties = {

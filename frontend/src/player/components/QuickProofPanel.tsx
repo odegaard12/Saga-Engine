@@ -10,6 +10,7 @@ import { entregarUnaVez } from '../offline/inventory'
 import { sounds, haptics } from '../utils/haptics'
 import { useTextosDePantallas } from './useTextosDePantallas'
 import { anotar } from '../registro/bitacora'
+import { avisarPeticionDePermisoPropia } from '../utils/permissionPromptGuard'
 
 interface QuickProofPanelProps {
   user: string
@@ -49,6 +50,9 @@ type ParsedQrItem = {
 
 /** Cada cuánto, como mínimo, se analiza un fotograma. Sube solo si el móvil tarda más. */
 const INTERVALO_MINIMO_MS = 120
+/** 06/12: tras 20 s sin leer, como mucho 5 pasadas por segundo (la rotación de estrategias sigue entera, más despacio). */
+const INTERVALO_EN_ESPERA_MS = 200
+const AHORRO_TRAS_MS = 20_000
 /** Una pegatina rechazada (otro nodo, no SAGA) no se vuelve a avisar en este tiempo. */
 const SILENCIO_TRAS_RECHAZO_MS = 2500
 
@@ -210,6 +214,17 @@ export function QuickProofPanel({
   const [torchOn, setTorchOn] = useState(false)
   const [manualCode, setManualCode] = useState('')
   const [analysing, setAnalysing] = useState(false)
+  /** Hay linterna y está apagada: con poca luz se dice que se toque 🔦 (si no la hay, no se nombra). */
+  const linternaApagadaRef = useRef(false)
+  linternaApagadaRef.current = torchSupported && !torchOn
+  const textoDeConsejo = (consejo: Consejo | null, siNo: string) =>
+    consejo === 'mas_luz'
+      ? linternaApagadaRef.current
+        ? tx.masLuzLinterna
+        : tx.masLuz
+      : consejo === 'sin_mover'
+        ? tx.sinMover
+        : siNo
 
   useEffect(() => {
     if (typeof document === 'undefined') return
@@ -445,8 +460,7 @@ export function QuickProofPanel({
         // A los tres segundos sin leer se dice POR QUÉ, con lo que se mide
         // del fotograma: falta luz, imagen movida, o la pegatina se ve pequeña.
         if (vai > 3000 && consejoRef.current) {
-          const consejo = consejoRef.current
-          setMessage(consejo === 'mas_luz' ? tx.masLuz : consejo === 'sin_mover' ? tx.sinMover : tx.acercate)
+          setMessage(textoDeConsejo(consejoRef.current, tx.acercate))
         }
       }
     }, 200)
@@ -493,10 +507,7 @@ export function QuickProofPanel({
        * había reabierto sola por otra cosa. El reloj del nodo sigue corriendo
        * mientras tanto, que para eso es la prueba.
        */
-      const consejo = consejoRef.current
-      setMessage(
-        consejo === 'mas_luz' ? tx.masLuz : consejo === 'sin_mover' ? tx.sinMover : tx.noSeVe
-      )
+      setMessage(textoDeConsejo(consejoRef.current, tx.noSeVe))
       haptics.error()
       setFotoFallida(true)
       window.setTimeout(() => setFotoFallida(false), 1000)
@@ -721,6 +732,8 @@ export function QuickProofPanel({
       const pedir = (video: MediaTrackConstraints | boolean) =>
         window.navigator.mediaDevices.getUserMedia({ video, audio: false })
       let stream: MediaStream
+      // El aviso de permiso (en iPhone, una vez por sesión: justo aquí, en el nodo) quita el foco y no es una salida.
+      avisarPeticionDePermisoPropia()
       try {
         stream = await pedir({
           facingMode: { ideal: 'environment' },
@@ -746,6 +759,17 @@ export function QuickProofPanel({
       streamRef.current = stream
 
       const track = stream.getVideoTracks()[0]
+      if (track) {
+        // 06/12: cortada por el sistema (una videollamada u otra app que coge la cámara): el bucle leía para siempre
+        // el último fotograma congelado. Se vuelve a abrir; con la app oculta, al volver. `stop()` no lo dispara.
+        track.onended = () => {
+          if (sesion !== sesionRef.current || completadoRef.current || processingRef.current) return
+          if (document.hidden) {
+            reabrirAlVolverRef.current = true
+            stopCamera()
+          } else void startQrScanRef.current()
+        }
+      }
       if (track && 'getCapabilities' in track) {
         try {
           const caps = track.getCapabilities() as MediaTrackCapabilities & {
@@ -796,6 +820,7 @@ export function QuickProofPanel({
       let ocupado = false
       let turno = 0
       let intervalo = INTERVALO_MINIMO_MS
+      const arranqueDelBucle = performance.now()
 
       const programar = () => {
         if (sesion !== sesionRef.current) return
@@ -849,7 +874,9 @@ export function QuickProofPanel({
           .then((pasada) => {
             if (sesion !== sesionRef.current) return
             // Un móvil lento: que la lectura no ocupe más de ~2/3 del tiempo.
-            intervalo = Math.max(INTERVALO_MINIMO_MS, Math.min(600, pasada.ms * 1.5))
+            const minimo =
+              performance.now() - arranqueDelBucle > AHORRO_TRAS_MS ? INTERVALO_EN_ESPERA_MS : INTERVALO_MINIMO_MS
+            intervalo = Math.max(minimo, Math.min(600, pasada.ms * 1.5))
             if (pasada.luz) consejoRef.current = consejoPara(pasada.luz)
             const texto = pasada.lectura?.texto
             if (texto) {
