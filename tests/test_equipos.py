@@ -244,5 +244,5 @@ def test_la_pestana_de_equipos_pide_con_limite_de_tiempo():
 
     fuente = (Path(__file__).resolve().parent.parent / "frontend" / "src" / "player" / "components"
               / "ClasificacionDeEquipos.tsx").read_text(encoding="utf-8")
-    assert "fetchConLimite(\n          '/api/equipos/clasificacion'" in fuente
+    assert "fetchConLimite(\n              '/api/equipos/clasificacion'" in fuente
     assert "await fetch(" not in fuente
