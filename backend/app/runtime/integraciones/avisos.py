@@ -39,6 +39,9 @@ MAX_LINEAS = 15
 TIMEOUT_S = 5.0
 
 SIN_SENAL_S = 30 * 60
+#: 06/12: tantos callados a la vez (y casi todos los que juegan) son una caída, no jugadores sueltos.
+TODOS_CALLADOS_MIN = 3
+TODOS_CALLADOS_PARTE = 0.8
 SOSPECHAS_FUERTES = 3
 SOSPECHAS_VENTANA_S = 15 * 60
 ERRORES_REPETIDOS = 3
@@ -304,23 +307,37 @@ def revisar_sin_senal(main, ahora: float | None = None) -> list[str]:
     posiciones = main.load_live_positions() or {}
     timers = main.load_player_timers() or {}
     nuevos = []
+    jugando = callados = 0
     for user, posicion in posiciones.items():
         reloj = timers.get(user) if isinstance(timers.get(user), dict) else {}
         visto = posicion.get("last_seen") if isinstance(posicion, dict) else None
         if not reloj.get("started_at") or reloj.get("finished_at") or not isinstance(visto, (int, float)):
             continue
+        jugando += 1
         callado = ahora - visto
         with _CERROJO:
             if callado < SIN_SENAL_S:
                 _SIN_SENAL.discard(user)
                 continue
+            callados += 1
             if user in _SIN_SENAL:
                 continue
             _SIN_SENAL.add(user)
-        nombre = main.match_log_display_name(user)
-        encolar("sin_senal", "%s lleva %d min sin dar señal en plena partida" % (nombre, callado // 60))
-        nuevos.append(user)
-    return nuevos
+        nuevos.append((user, callado))
+    # 06/12: si se callan casi todos a la vez no son los jugadores: es la red o el servidor inalcanzable desde fuera (el
+    # bloqueo de IPs en días de partido). Una sola línea en vez de quince; los móviles siguen jugando sin red.
+    if len(nuevos) >= TODOS_CALLADOS_MIN and callados >= jugando * TODOS_CALLADOS_PARTE:
+        encolar(
+            "sin_senal",
+            "Ningún móvil llega al servidor (%d de %d sin señal %d min o más): será la red o un bloqueo, no los "
+            "jugadores. Siguen jugando sin red y suben todo al volver." % (callados, jugando, SIN_SENAL_S // 60),
+            clave="sin_senal_todos",
+        )
+    else:
+        for user, callado in nuevos:
+            nombre = main.match_log_display_name(user)
+            encolar("sin_senal", "%s lleva %d min sin dar señal en plena partida" % (nombre, callado // 60))
+    return [user for user, _ in nuevos]
 
 
 def arrancar_vigilante() -> None:

@@ -14,6 +14,17 @@
 let ultimoFallo = 0
 let ultimoExito = 0
 let ultimaLenta = 0
+/** 06/12: cortes por tiempo seguidos, sin ningún éxito en medio, y cuándo empezó la racha. */
+let lentasSeguidas = 0
+let inicioDeLentas = 0
+
+/**
+ * 06/12: cuánto tiene que durar una racha de cortes por tiempo para que se ENSEÑE «sin servidor». Con el servidor
+ * inalcanzable (el bloqueo de IPs en días de partido, 05-06/12) nada contesta: no hay TypeError ni 5xx, sólo cortes por
+ * tiempo, y el chip decía «Sincronizando… N» durante horas. Dos cortes separados al menos esto ya no son un arranque
+ * con la CPU ocupada (22/11: dos peticiones a la vez que se cortan juntas no cuentan).
+ */
+export const RACHA_DE_CORTES_MS = 20_000
 
 /** Una petición no llegó: el navegador dice que no hay red (TypeError de `fetch`), o la pasarela. NO vale para un 4xx. */
 export function notarFalloDeRed(): void {
@@ -27,6 +38,18 @@ export function notarFalloDeRed(): void {
  */
 export function notarRedLenta(): void {
   ultimaLenta = Date.now()
+  if (lentasSeguidas === 0) inicioDeLentas = ultimaLenta
+  lentasSeguidas += 1
+}
+
+/** 06/12: ¿una racha de cortes por tiempo lo bastante larga para decir que el servidor no contesta? */
+function servidorSinContestar(ventanaMs: number): boolean {
+  return (
+    lentasSeguidas >= 2 &&
+    ultimaLenta > ultimoExito &&
+    ultimaLenta - inicioDeLentas >= RACHA_DE_CORTES_MS &&
+    Date.now() - ultimaLenta < ventanaMs
+  )
 }
 
 /** Lo que apunta un error de petición sin código HTTP: un TypeError es la red; un corte por tiempo (u otro), lentitud. */
@@ -46,6 +69,7 @@ let redRecuperada = false
 export function notarRedOk(): void {
   if (Math.max(ultimoFallo, ultimaLenta) > ultimoExito) redRecuperada = true
   ultimoExito = Date.now()
+  lentasSeguidas = 0
 }
 
 /**
@@ -121,10 +145,15 @@ export function sinCoberturaAhora(ventanaMs = 45_000): boolean {
   return ultimaLenta > ultimoExito && Date.now() - ultimaLenta < ventanaMs
 }
 
-/** Lo que se MUESTRA («Sin cobertura»): sólo un fallo de red de verdad o el navegador sin red; un corte por tiempo no. */
-export function sinRedAhora(ventanaMs = 45_000): boolean {
+/**
+ * Lo que se MUESTRA («Sin cobertura»): un fallo de red de verdad o el navegador sin red; un corte por tiempo suelto no.
+ * 06/12: una racha de cortes (`servidorSinContestar`) sí: es el servidor inalcanzable. Y por defecto la ventana larga:
+ * con la corta, entre dos reintentos (hasta 60 s) la pantalla final y la clasificación pasaban de «sin red» a
+ * «subiendo» y vuelta en cada ciclo.
+ */
+export function sinRedAhora(ventanaMs = VENTANA_SIN_RED_LARGA_MS): boolean {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return true
-  return ultimoFallo > ultimoExito && Date.now() - ultimoFallo < ventanaMs
+  return (ultimoFallo > ultimoExito && Date.now() - ultimoFallo < ventanaMs) || servidorSinContestar(ventanaMs)
 }
 
 /**
@@ -172,6 +201,8 @@ export function olvidarEstadoDeRed(): void {
   ultimoFallo = 0
   ultimoExito = 0
   ultimaLenta = 0
+  lentasSeguidas = 0
+  inicioDeLentas = 0
   redRecuperada = false
   accesoCaducado = false
   perfilInexistente = false

@@ -14,7 +14,7 @@ import { refrescarConfigDeLaMision } from '../offline/configDeMision'
 import { aplicarResetDelServidor } from '../offline/reseteoDelServidor'
 import { flushOfflineEvents } from '../offline/localFirst'
 import { cacheTeamProfiles, envejecerPresencia, getCachedTeamProfiles } from '../offline/teamPresence'
-import { conIsSelf, esPorDiferencias, fusionarEquipo, type EstadoDelEquipo } from '../offline/equipoPorDiferencias'
+import { conIsSelf, esPorDiferencias, fusionarEquipo, resumenDeAvancesDelEquipo, type EstadoDelEquipo } from '../offline/equipoPorDiferencias'
 import { apuntarPosicionSinRed, volcarRastro } from '../offline/rastroSinRed'
 import { conexionAhorradora, consumirRedRecuperada, sinCoberturaAhora } from '../offline/redEstado'
 import { debeSaltarLatido } from '../offline/saltoDeLatido'
@@ -363,19 +363,24 @@ export function useLatidoYCola({
     ultimoEquipoRef.current = profiles
 
     const prevStatuses = prevTeamStatusRef.current
+    const cambios: string[] = []
     profiles.forEach((p) => {
       const oldStatus = prevStatuses[p.user]
       if (oldStatus && oldStatus !== p.status && p.status && !p.is_self) {
-        setUiNotice({
-          id: Date.now() + Math.random(),
-          title: N.progresoDeEquipo,
-          message: `${p.display_name || p.user} » ${p.status}`,
-          tone: 'success',
-        })
-        vibrate([10, 30, 10])
+        cambios.push(`${p.display_name || p.user} » ${p.status}`)
       }
       prevStatuses[p.user] = p.status || ''
     })
+    // 06/12: un aviso y una vibración por latido, no uno por compañero (al volver la red llegan todos juntos).
+    if (cambios.length) {
+      setUiNotice({
+        id: Date.now() + Math.random(),
+        title: N.progresoDeEquipo,
+        message: resumenDeAvancesDelEquipo(cambios),
+        tone: 'success',
+      })
+      vibrate([10, 30, 10])
+    }
 
     setTeamProfiles(profiles)
   }

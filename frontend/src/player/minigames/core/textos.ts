@@ -317,7 +317,7 @@ const es = {
     validar: 'Validar Relevo',
     esperandoEquipo: 'Esperando equipo',
     sinRed:
-      'Este reto necesita cobertura: el móvil tiene que ver dónde están tus compañeros. Si no la hay, usa el código de respaldo.',
+      'Este reto necesita conexión con el servidor para ver dónde están tus compañeros. Ahora no la hay: usa el código de respaldo.',
   },
 
   cuentaSenales: {
@@ -678,7 +678,7 @@ const gl: Textos = {
     validar: 'Validar relevo',
     esperandoEquipo: 'Agardando polo equipo',
     sinRed:
-      'Este reto precisa cobertura: o móbil ten que ver onde están os teus compañeiros. Se non a hai, usa o código de respaldo.',
+      'Este reto precisa conexión co servidor para ver onde están os teus compañeiros. Agora non a hai: usa o código de respaldo.',
   },
 
   cuentaSenales: {

@@ -89,3 +89,12 @@ export function conIsSelf(perfiles: TeamProfileLiveStatus[], user: string): Team
     return nuevo
   })
 }
+
+/**
+ * 06/12: los avances de compañeros que trae UN latido, en un solo aviso. Al volver la red tras una caída llegan varios
+ * a la vez y salía un aviso (y una vibración) por cada uno, pisándose: sólo se leía el último. Como mucho tres nombres.
+ */
+export function resumenDeAvancesDelEquipo(cambios: readonly string[]): string {
+  const vistos = cambios.slice(0, 3).join(' · ')
+  return cambios.length > 3 ? `${vistos} · +${cambios.length - 3}` : vistos
+}

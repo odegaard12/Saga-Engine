@@ -329,6 +329,20 @@ def test_sin_senal_en_plena_partida(ntfy, monkeypatch, tmp_path):
     assert avisos.revisar_sin_senal(main, AHORA) == [], "fuera de partida no se vigila"
 
 
+def test_si_se_callan_todos_a_la_vez_es_una_caida_y_sale_una_linea(ntfy, monkeypatch, tmp_path):
+    # 06/12: el servidor inalcanzable desde fuera (bloqueo de IPs) calla a todos: no quince líneas, una.
+    _encender(tmp_path)
+    monkeypatch.setattr(main, "match_log_is_active", lambda cfg=None: True)
+    nombres = ["a", "b", "c", "d", "e"]
+    monkeypatch.setattr(main, "load_live_positions", lambda: {u: {"last_seen": AHORA - 35 * 60} for u in nombres})
+    monkeypatch.setattr(main, "load_player_timers", lambda: {u: {"started_at": 1} for u in nombres})
+    monkeypatch.setattr(main, "match_log_display_name", lambda user, profile=None: user)
+    assert avisos.revisar_sin_senal(main, AHORA) == nombres
+    assert avisos.revisar_sin_senal(main, AHORA + 60) == []
+    assert avisos.vaciar() and len(ntfy) == 1
+    assert "Ningún móvil llega al servidor (5 de 5" in ntfy[0][1] and "lleva" not in ntfy[0][1]
+
+
 def test_panel_de_avisos(ntfy, monkeypatch, tmp_path):
     monkeypatch.setattr(main, "admin_password_change_required", lambda: False)
     monkeypatch.setattr(
