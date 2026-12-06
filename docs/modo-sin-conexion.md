@@ -70,8 +70,17 @@ reto.
 - Hacer fotos de campo (se suben después).
 - Ver al resto del grupo en su última posición conocida.
 
-Lo que necesita red: la presencia en directo del grupo, la clasificación al momento y lo que el organizador cambie en
-el panel durante la partida.
+Lo que necesita red: la presencia en directo del grupo, la clasificación al momento, el Relevo de equipo y lo que el
+organizador cambie en el panel durante la partida.
+
+## Sin servidor
+
+El servidor puede estar inalcanzable con el móvil en plena cobertura (el bloqueo de IPs en días de partido): entonces
+nada contesta, ni con error, y las peticiones sólo se cortan por tiempo. Un corte suelto es red lenta; una racha (dos o
+más, separados al menos 20 s, sin ninguna respuesta en medio) cuenta como «sin red» para todo lo que se enseña
+(`redEstado.ts`). El chip dice «Sin servidor · sigue jugando, se guarda todo» (o «Sin cobertura…» si el móvil no tiene
+interfaz de red), los nodos van directos al móvil sin esperar otro corte, y al primer latido que contesta se sube la
+cola. Qué hace cada uno en ese caso: [PLAN-DE-CAIDAS.md](PLAN-DE-CAIDAS.md).
 
 ## Cómo probarlo
 

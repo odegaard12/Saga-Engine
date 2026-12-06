@@ -9,6 +9,7 @@ Todo lo de esta carpeta describe cómo funciona el código hoy. Lo que cambió e
 | [juego-y-minijuegos.md](juego-y-minijuegos.md) | Nodos, familias y juegos, niveles, mochila, tiempos, antitrampas, equipos y tienda. |
 | [como-anadir-un-minijuego.md](como-anadir-un-minijuego.md) | Los pasos para añadir un juego nuevo al registro común. |
 | [modo-sin-conexion.md](modo-sin-conexion.md) | Pantalla de carga, service worker, cola de eventos y sincronización. |
+| [PLAN-DE-CAIDAS.md](PLAN-DE-CAIDAS.md) | Para el organizador: qué hacer si el servidor cae en plena ruta (jugadores, equipos, panel, clasificación). |
 | [panel-de-administracion.md](panel-de-administracion.md) | Qué hay en el panel (`/admin-react`) y para qué sirve cada sección. |
 | [almacenamiento.md](almacenamiento.md) | SQLite, el modo JSON heredado, la carpeta de datos y las copias de seguridad. |
 | [despliegue.md](despliegue.md) | Imagen Docker, variables de entorno, proxy inverso, HTTPS e integración continua. |
