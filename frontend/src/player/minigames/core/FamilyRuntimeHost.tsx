@@ -66,6 +66,10 @@ const cargarSemaforo = () =>
 const SemaforoRuntimeScreen = lazySeguro(cargarSemaforo)
 const cargarDudo = () => import('../families/grupo/DudoRuntimeScreen').then((m) => ({ default: m.DudoRuntimeScreen }))
 const DudoRuntimeScreen = lazySeguro(cargarDudo)
+// 6/12: Código partido, Rumbo compartido y Cadena de códigos (juegos de grupo de 2 a 5; ver runtime/grupo.py).
+const cargarCodigo = () =>
+  import('../families/grupo/CodigoPartidoRuntimeScreen').then((m) => ({ default: m.CodigoPartidoRuntimeScreen }))
+const CodigoPartidoRuntimeScreen = lazySeguro(cargarCodigo)
 const PANTALLAS_DE_LOGICA = {
   interrogatorio: InterrogatorioRuntimeScreen,
   mastermind: MastermindRuntimeScreen,
@@ -150,6 +154,19 @@ function FamilyRuntimeHostInterno({
   if (resolved.family === 'circuit_matrix' && String(juegoDeLogica) === 'dudo_contrabando') {
     return (
       <DudoRuntimeScreen
+        resolved={resolved}
+        stage={stage}
+        user={user}
+        submitting={submitting}
+        onWin={(penaltyMs, tecleoMs) => onWin(penaltyMs, tecleoMs)}
+        onComezar={onComezar}
+        onCerrar={onCerrar}
+      />
+    )
+  }
+  if (resolved.family === 'circuit_matrix' && String(juegoDeLogica) === 'codigo_partido') {
+    return (
+      <CodigoPartidoRuntimeScreen
         resolved={resolved}
         stage={stage}
         user={user}
@@ -381,6 +398,7 @@ export function precargarJuego(resolved: ResolvedMinigame | null | undefined): v
     else if (juego === 'cerradura_tres_llaves') cargas.push(cargarCerradura, cargarSparkRadarRuntimeScreen)
     else if (juego === 'semaforo_brazos') cargas.push(cargarSemaforo)
     else if (juego === 'dudo_contrabando') cargas.push(cargarDudo)
+    else if (juego === 'codigo_partido') cargas.push(cargarCodigo)
     else if (juego === 'spark_radar') cargas.push(cargarSparkRadarRuntimeScreen)
     else if (juego === 'tilt_maze') cargas.push(cargarTiltMazeRuntimeScreen)
     else if (juego === 'place_mosaic') cargas.push(cargarPlaceMosaicRuntimeScreen)
