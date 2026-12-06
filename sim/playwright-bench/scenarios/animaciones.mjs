@@ -42,7 +42,7 @@ function grabador() {
   window.__sagaAnim = estado
 
   const objetivos = {
-    splash: '[data-saga-anim="splash"]',
+    splash: '[data-saga-anim="pantalla-de-carga"]',
     velo: '[data-saga-anim="velo"]',
     prepCapa: '[data-saga-anim="prep-capa"]',
     prepTarjeta: '[data-saga-anim="prep-tarjeta"]',
@@ -185,8 +185,22 @@ export async function run() {
     // Se espera a que el velo haya nacido Y MUERTO, que es cuando el relevo
     // está entero en la grabación.
     let vioVelo = false
+    let eligio = false
     for (let i = 0; i < 140; i++) {
+      // Primera vez: «Elige tu personaje» sale antes del mapa; se acepta el que viene.
+      if (!eligio) {
+        const listo = page.getByRole('button', { name: /^(✓ )?Listo$/ }).first()
+        if (await listo.isVisible().catch(() => false)) {
+          await listo.click().catch(() => {})
+          eligio = true
+        }
+      }
       const hay = await page.evaluate(() => Boolean(document.querySelector('[data-saga-anim="velo"]')))
+      // Los permisos se piden DENTRO del velo: sin cámara en el banco, se sigue sin ella y el velo se va.
+      if (hay) {
+        const sinEso = page.getByRole('button', { name: /Seguir sin eso|Seguir sen iso/ }).first()
+        if (await sinEso.isVisible().catch(() => false)) await sinEso.click().catch(() => {})
+      }
       if (hay) vioVelo = true
       if (vioVelo && !hay) break
       await esperar(500)
@@ -198,7 +212,8 @@ export async function run() {
     if (!vioVelo) {
       anotar('relevo.velo', false, 'el velo de salida de la carga no llegó a existir')
     } else {
-      const fundido = movimiento(eventosRelevo, 'velo', 'opacity')
+      // El velo se va con su capa negra (sagaVeloNegro): sube, se sostiene y se retira.
+      const fundido = movimiento(eventosRelevo, 'velo-negro', 'sagaVeloNegro')
       anotar(
         'relevo.fundido',
         Boolean(fundido) && fundido.ms >= MS_MINIMOS,
@@ -351,7 +366,8 @@ export async function run() {
     await page.locator('button', { hasText: /^Mochila$/ }).first().click({ force: true }).catch(() => {})
     await esperar(700)
     const altosPestanas = {}
-    for (const pestana of ['Guia', 'Objetos', 'Mesa']) {
+    // 7/11: la Guía ya no es pestaña de la Mochila (la abre el «?»).
+    for (const pestana of ['Objetos', 'Mesa']) {
       const b = page.locator('button', { hasText: new RegExp(`^${pestana}$`, 'i') }).first()
       if (await b.count()) {
         await b.click({ force: true }).catch(() => {})
