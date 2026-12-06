@@ -70,6 +70,9 @@ const DudoRuntimeScreen = lazySeguro(cargarDudo)
 const cargarCodigo = () =>
   import('../families/grupo/CodigoPartidoRuntimeScreen').then((m) => ({ default: m.CodigoPartidoRuntimeScreen }))
 const CodigoPartidoRuntimeScreen = lazySeguro(cargarCodigo)
+const cargarRumboCompartido = () =>
+  import('../families/grupo/RumboCompartidoRuntimeScreen').then((m) => ({ default: m.RumboCompartidoRuntimeScreen }))
+const RumboCompartidoRuntimeScreen = lazySeguro(cargarRumboCompartido)
 const PANTALLAS_DE_LOGICA = {
   interrogatorio: InterrogatorioRuntimeScreen,
   mastermind: MastermindRuntimeScreen,
@@ -174,6 +177,21 @@ function FamilyRuntimeHostInterno({
         onWin={(penaltyMs, tecleoMs) => onWin(penaltyMs, tecleoMs)}
         onComezar={onComezar}
         onCerrar={onCerrar}
+      />
+    )
+  }
+  if (resolved.family === 'circuit_matrix' && String(juegoDeLogica) === 'rumbo_compartido') {
+    return (
+      <RumboCompartidoRuntimeScreen
+        resolved={resolved}
+        stage={stage}
+        user={user}
+        submitting={submitting}
+        onWin={(penaltyMs, tecleoMs) => onWin(penaltyMs, tecleoMs)}
+        onComezar={onComezar}
+        onCerrar={onCerrar}
+        appPosition={appPosition}
+        appAccuracy={appAccuracy}
       />
     )
   }
@@ -399,6 +417,7 @@ export function precargarJuego(resolved: ResolvedMinigame | null | undefined): v
     else if (juego === 'semaforo_brazos') cargas.push(cargarSemaforo)
     else if (juego === 'dudo_contrabando') cargas.push(cargarDudo)
     else if (juego === 'codigo_partido') cargas.push(cargarCodigo)
+    else if (juego === 'rumbo_compartido') cargas.push(cargarRumboCompartido)
     else if (juego === 'spark_radar') cargas.push(cargarSparkRadarRuntimeScreen)
     else if (juego === 'tilt_maze') cargas.push(cargarTiltMazeRuntimeScreen)
     else if (juego === 'place_mosaic') cargas.push(cargarPlaceMosaicRuntimeScreen)
