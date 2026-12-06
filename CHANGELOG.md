@@ -19,6 +19,17 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.29
+
+**Crear nodo desde el mapa, pantallas que caben en iPhone SE y avisos de carga más claros**
+
+- **Panel:** al pulsar en el mapa se abre una ventanita para elegir el tipo de nodo y crearlo o descartarlo (ya no crea uno al abrir). «Último motivo» de Actividad en palabras, no en códigos. Cabecera en una línea.
+- **Jugador:** créditos del mapa legibles, pantalla de carga que cabe en iPhone SE, botones de cerrar del mismo color, reloj del escáner QR fuera del marco y «Jugar sin cobertura» una sola vez en Herramientas.
+- **Avances pendientes:** una sola cuenta, la de los nodos que esperan en la cola, desde el primer pintado.
+- **Personajes lejanos** a su ritmo con calidad baja (menos batería), aviso claro si el servidor falla en la primera carga y descarga del ZIP sin parones.
+
+---
+
 ## 6.12.28
 
 **Batería, fallos de clasificación y entrada, y pasada de pantallas y textos**
