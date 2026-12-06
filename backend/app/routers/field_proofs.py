@@ -37,7 +37,8 @@ router = APIRouter()
 #: (caza de fallos S10). Se fija UNA vez, al importar. Una foto de móvil de 48 Mpx
 #: ya no pasa, y para una foto de campo sobra.
 #: 24/11 (pruebas de ataque, H2): de 40 a 16 Mpx. Ocho PNG de 5 KB que declaraban 39,7 Mpx, subidos a la vez,
-#: llevaron el proceso de 29 MB a 962 MB. La app nunca sube más de 2048 px de lado (4,2 Mpx, `LADO_FOTO_PX`).
+#: llevaron el proceso de 29 MB a 962 MB. 7/12: la original sube a resolución completa del móvil (12 Mpx típicos); la app
+#: nunca manda más de 15,5 Mpx (`MAX_PIXELES_FOTO` en calidadDeFoto.ts), y aquí el tope se queda en 16 Mpx.
 MAX_PIXELES_DE_FOTO = 16_000_000
 if Image is not None:
     Image.MAX_IMAGE_PIXELS = MAX_PIXELES_DE_FOTO
@@ -69,7 +70,9 @@ FIELD_PROOF_ALLOWED_MEDIA_TYPES = {
     "image/png": "png",
     "image/webp": "webp",
 }
-FIELD_PROOF_MAX_IMAGE_BYTES = 3_000_000
+#: 7/12: de 3 a 12 MB. La original ya no se reescala a 2048 px / 0,85 (1-2 MB): una foto de 12 Mpx a JPEG 0,92 pesa
+#: 3-8 MB. Vale también para la subida ligera por si el móvil no pudo hacerla y manda la entera por esa vía.
+FIELD_PROOF_MAX_IMAGE_BYTES = 12_000_000
 #: 26/10: la foto en dos pasos. Primero sube la LIGERA (binaria, ~1280 px: poco que mandar con mala cobertura) y, con
 #: buena red, la ORIGINAL de máxima calidad, que sustituye a la ligera en el mismo sitio (una sola foto en disco).
 #: La original no puede ser más pequeña que la ligera ni de otra forma: así una subida equivocada no la machaca.
@@ -86,7 +89,8 @@ LADO_MINIATURA_PX = 200
 CALIDAD_MINIATURA = 80
 CARPETA_DE_MINIATURAS = "thumbs"
 #: «Modo ahorro» (calidad ligera): la foto a ~800 px, unos 60-90 KB. Es lo que se baja en la pantalla de carga y lo que se
-#: ve en el visor sin buena red; la original (2048 px, 1-2 MB) se baja después y sola (offline/calidadCompleta.ts).
+#: ve en el visor sin buena red; la original (resolución completa, 3-8 MB) se baja después, sola y en trozos reanudables
+#: (offline/descargaReanudable.ts).
 LADO_PREVIA_PX = 800
 CALIDAD_PREVIA = 74
 CARPETA_DE_PREVIAS = "previews"
@@ -140,6 +144,32 @@ def generar_miniatura(origen, destino, lado=LADO_MINIATURA_PX, calidad=CALIDAD_M
         return False
 
 
+def jpeg_sin_metadatos(datos):
+    """True si es un JPEG que no lleva EXIF, XMP, ICC, comentarios ni ningún otro segmento de metadatos (sólo JFIF).
+
+    Lo que sale de un canvas del navegador (la app) es así. Recodificarlo otra vez en el servidor (JPEG 95) era una
+    segunda generación con pérdida y 1-2 s de CPU de Pi por foto de 12 Mpx; sin metadatos no hay nada que quitar.
+    """
+    # Sin el marcador de final (EOI) es una foto cortada: se recodifica, y Pillow la rechaza si no se puede leer.
+    if len(datos) < 4 or datos[:2] != b"\xff\xd8" or datos.rstrip(b"\x00")[-2:] != b"\xff\xd9":
+        return False
+    i = 2
+    n = len(datos)
+    while i + 4 <= n:
+        if datos[i] != 0xFF:
+            return False
+        marca = datos[i + 1]
+        if marca == 0xFF:  # relleno
+            i += 1
+            continue
+        if marca == 0xDA:  # empieza la imagen: ya no hay más cabeceras
+            return True
+        if marca == 0xFE or 0xE1 <= marca <= 0xEF:  # COM y APP1..APP15 (EXIF, XMP, ICC, Adobe...)
+            return False
+        i += 2 + int.from_bytes(datos[i + 2:i + 4], "big")
+    return False
+
+
 def quitar_metadatos(datos, media_type):
     """Devuelve la imagen recodificada SIN metadatos (EXIF/GPS, XMP, comentarios, perfil ICC).
 
@@ -154,6 +184,10 @@ def quitar_metadatos(datos, media_type):
 
     formato = {"image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WEBP"}.get(media_type)
     if formato is None:
+        return datos
+    # Ya limpio: se guarda tal cual, sin una segunda pasada con pérdida. Los píxeles se siguen comprobando antes.
+    if formato == "JPEG" and jpeg_sin_metadatos(datos):
+        _comprobar_pixeles(datos)
         return datos
     try:
         with _turno_de_decodificar(), Image.open(io.BytesIO(datos)) as imagen:
@@ -691,6 +725,8 @@ def _escribir_zip_de_fotos(ruta_zip, rows, base_dir, manifest):
                 "note": row["note"],
                 "media_type": media_type,
                 "created_at": created_at,
+                # False = en el servidor sólo está la versión ligera (1280 px): la original aún no ha subido.
+                "es_original": bool(row["es_original"]),
             })
 
         archive.writestr(
@@ -799,8 +835,17 @@ def get_field_proof_preview(request: Request, proof_id: str):
     return FileResponse(previa, media_type="image/jpeg", headers=cabeceras)
 
 
-@router.get("/api/field-proofs/{proof_id}/image")
+def etag_de_foto(content_sha256, tamano):
+    """ETag FUERTE de una foto: huella del contenido subido + tamaño en disco. Igual en 200, 206 y 304, y no depende de la
+    fecha del fichero (copiarlo o restaurarlo no lo cambia). Cuando la original sustituye a la ligera cambian las dos cosas."""
+    return '"%s-%x"' % (_as_str(content_sha256).strip()[:24] or "0", int(tamano))
+
+
+@router.api_route("/api/field-proofs/{proof_id}/image", methods=["GET", "HEAD"])
 def get_field_proof_image(request: Request, proof_id: str):
+    """La foto entera. 7/12: admite `Range` (206, `Accept-Ranges: bytes`) con un ETag estable, para que el móvil la baje en
+    trozos y, si la conexión se corta, retome por donde iba en vez de empezar de nuevo (offline/descargaReanudable.ts).
+    `If-Range: <etag>` con otra versión da la foto entera (200) y no un trozo de otra."""
     from main import exigir_ser_del_grupo
 
     # La foto en sí. Se descargaba entera desde su URL sin pedir nada, así que
@@ -816,7 +861,7 @@ def get_field_proof_image(request: Request, proof_id: str):
     try:
         row = conn.execute(
             """
-            SELECT image_filename, media_type
+            SELECT image_filename, media_type, content_sha256
             FROM field_proofs
             WHERE id = ? AND status = 'active'
             """,
@@ -839,15 +884,30 @@ def get_field_proof_image(request: Request, proof_id: str):
     if not target.exists() or not target.is_file():
         raise HTTPException(status_code=404, detail="proof image not found")
 
-    return FileResponse(
-        target,
-        media_type=media_type,
-        # `private`: es una foto de una persona, no un icono. Con `public`,
-        # Cloudflare la guardaba en su borde y podía servirla sin volver a
-        # preguntar aquí, que es justo saltarse la puerta que acabamos de poner.
-        # El service worker del móvil la sigue cacheando igual.
-        headers={"Cache-Control": "private, max-age=86400"},
-    )
+    etag = etag_de_foto(row["content_sha256"], target.stat().st_size)
+    # `private`: es una foto de una persona, no un icono. Con `public`,
+    # Cloudflare la guardaba en su borde y podía servirla sin volver a
+    # preguntar aquí, que es justo saltarse la puerta que acabamos de poner.
+    # El service worker del móvil la sigue cacheando igual.
+    cabeceras = {"Cache-Control": "private, max-age=86400", "ETag": etag, "Accept-Ranges": "bytes"}
+    if _etag_coincide(request.headers.get("if-none-match"), etag) and not request.headers.get("range"):
+        return Response(status_code=304, headers=cabeceras)
+    # `If-Range` con otra versión: se ignora el `Range` y sale la foto entera (Starlette sólo mira la fecha del fichero).
+    si_rango = (request.headers.get("if-range") or "").strip()
+    if si_rango and si_rango != etag and "range" in request.headers:
+        request.scope["headers"] = [(k, v) for k, v in request.scope["headers"] if k != b"range"]
+
+    return FileResponse(target, media_type=media_type, headers=cabeceras)
+
+
+def _etag_coincide(si_ninguna, etag):
+    for valor in (si_ninguna or "").split(","):
+        valor = valor.strip()
+        if valor.startswith("W/"):
+            valor = valor[2:]
+        if valor == "*" or valor == etag:
+            return True
+    return False
 
 
 def borrar_prueba(safe_id):

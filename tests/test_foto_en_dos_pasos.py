@@ -254,4 +254,4 @@ def test_el_cableado_del_cliente():
     assert "imagenVigente" in cache, "la copia de la versión ligera se quita cuando la lista trae la URL nueva"
 
     camara = _front("src", "player", "utils", "calidadDeFoto.ts")
-    assert "LADO_FOTO_PX = 2048" in camara and "LADO_LIGERA_PX = 1280" in camara and "CALIDAD_LIGERA = 0.7" in camara
+    assert "LADO_FOTO_PX = 4608" in camara and "LADO_LIGERA_PX = 1280" in camara and "CALIDAD_LIGERA = 0.7" in camara
