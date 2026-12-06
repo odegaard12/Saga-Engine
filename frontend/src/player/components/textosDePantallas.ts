@@ -209,6 +209,8 @@ const es = {
     carga: {
       errorTitulo: 'No se pudo cargar la misión',
       errorCuerpo: 'Parece que no hay cobertura y todavía no hay nada guardado en este móvil. Busca cobertura e inténtalo de nuevo.',
+      // 05/12: el servidor contestó con un 5xx: hay cobertura, el fallo es suyo (no mandar a buscar cobertura).
+      servidorCaidoCuerpo: 'El servidor de la misión no responde ahora mismo. No es tu cobertura: inténtalo de nuevo en un rato.',
       reintentar: 'Reintentar',
       conectando: 'Conectando con la misión…',
       preparando: 'Preparando la misión…',
@@ -698,6 +700,7 @@ const gl: TextosDePantallas = {
     carga: {
       errorTitulo: 'Non se puido cargar a misión',
       errorCuerpo: 'Parece que non hai cobertura e aínda non hai nada gardado neste móbil. Busca cobertura e téntao de novo.',
+      servidorCaidoCuerpo: 'O servidor da misión non responde agora mesmo. Non é a túa cobertura: téntao de novo nun anaco.',
       reintentar: 'Reintentar',
       conectando: 'Conectando coa misión…',
       preparando: 'Preparando a misión…',

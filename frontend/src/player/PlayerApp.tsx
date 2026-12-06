@@ -86,6 +86,8 @@ function mismasPropsDelMapa(antes: Record<string, unknown>, ahora: Record<string
 
 /** Sin nodos: la misma lista vacía siempre, para no estrenar una en cada render. */
 const SIN_NODOS: never[] = []
+/** 05/12: un ZIP de fotos a la vez (un segundo toque mientras se arma bajaba todas las fotos otra vez). */
+let zipEnCurso = false
 import {
   FieldCameraCapture,
   FieldPhotoViewer,
@@ -230,6 +232,7 @@ import {
 import { instalarBitacora, ponerNodo } from './registro/bitacora'
 // `conexionAhorradora` vive ahora en redEstado: la usan también las fotos de la cola (revisión 19/10).
 import { sinCoberturaAhora } from './offline/redEstado'
+import { fetchSinParon } from './offline/peticiones'
 import { textosDePantallasDe } from './components/textosDePantallas'
 
 /** 13/11: la config por defecto del repo trae «PUT PROLOGUE TITLE HERE»; un texto así (o vacío) no es un prólogo. */
@@ -1395,7 +1398,13 @@ export default function PlayerApp() {
       <ScreenFrame mobile={isPhone}>
         <StatusCard
           title={state.perfilNoExiste ? TU.carga.perfilNoExisteTitulo : TU.carga.errorTitulo}
-          body={state.perfilNoExiste ? TU.carga.perfilNoExisteCuerpo : TU.carga.errorCuerpo}
+          body={
+            state.perfilNoExiste
+              ? TU.carga.perfilNoExisteCuerpo
+              : state.servidorCaido
+                ? TU.carga.servidorCaidoCuerpo
+                : TU.carga.errorCuerpo
+          }
           error={{ reintentar: TU.carga.reintentar, onReintentar: () => window.location.reload() }}
         />
       </ScreenFrame>
@@ -2229,7 +2238,8 @@ export default function PlayerApp() {
   }
 
   async function handleDownloadFieldProofs() {
-    if (!fieldProofs.length) return
+    if (!fieldProofs.length || zipEnCurso) return
+    zipEnCurso = true
     showNotice(N.preparandoZip, 'info')
 
     let fallidas = 0
@@ -2252,9 +2262,11 @@ export default function PlayerApp() {
         }
 
         try {
-          const response = await fetch(url)
-          if (!response.ok) throw new Error(`http ${response.status}`)
-          const blob = await response.blob()
+          // 05/12: con límite (también si el cuerpo se para): con la cobertura del monte una foto colgada dejaba el ZIP
+          // sin salir nunca y sin aviso. Una que no llega cuenta como fallida y el ZIP sale con el aviso de las que faltan.
+          const { respuesta, cuerpo } = await fetchSinParon(url, {}, { esperaMs: 30000, maximoMs: 180000 })
+          if (!respuesta.ok) throw new Error(`http ${respuesta.status}`)
+          const blob = new Blob([cuerpo])
           const filename = `foto_${index + 1}_${proof.id}.jpg`
           zip.file(filename, blob)
         } catch (err) {
@@ -2292,6 +2304,8 @@ export default function PlayerApp() {
       // Lo mas probable con diferencia es que no haya red: el trozo de jszip
       // no viene guardado en el movil. Decir solo "error" no ayuda a nadie.
       showNotice(N.noSePudoPrepararZip, 'warn')
+    } finally {
+      zipEnCurso = false
     }
   }
   function handlePrimaryAction() {
@@ -2922,7 +2936,7 @@ export default function PlayerApp() {
         para entonces ya lleva el aviso de «superado sin conexion» si lo hubo.
       */}
       <div style={getQuietOverlayStyle(isPhone)}>
-        <QuietNotice notice={submitting ? { message: 'Rexistrando…' } : uiQuiet} />
+        <QuietNotice notice={submitting ? { message: N.registrando } : uiQuiet} />
       </div>
 
       {/* Nodos que el servidor no aceptó y el móvil dio por buenos. */}

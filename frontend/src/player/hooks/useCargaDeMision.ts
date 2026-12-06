@@ -135,7 +135,15 @@ export function useCargaDeMision({
           initialLoadDoneRef.current = true
           // 14/11: el servidor dijo 403 «unknown player»: el jugador ya no existe, no es un problema de cobertura.
           const perfilNoExiste = (error as { detail?: string } | null)?.detail === 'unknown player'
-          setState({ status: 'error', message, ...(perfilNoExiste ? { perfilNoExiste: true } : {}) })
+          // 05/12: un 5xx es el servidor, no la cobertura (el aviso de siempre mandaba a buscar cobertura con 4G llena).
+          const estado = (error as { status?: unknown } | null)?.status
+          const servidorCaido = typeof estado === 'number' && estado >= 500
+          setState({
+            status: 'error',
+            message,
+            ...(perfilNoExiste ? { perfilNoExiste: true } : {}),
+            ...(servidorCaido ? { servidorCaido: true } : {}),
+          })
         }
       }
     }
