@@ -116,7 +116,7 @@ async function pedirTrozo(url: string, desde: number, trozo: number, etag: strin
 
 /** ¿Un JPEG que empieza y acaba en sus marcadores? Otros formatos no se comprueban. */
 async function jpegEntero(blob: Blob): Promise<boolean> {
-  if (!/jpe?g/i.test(blob.type)) return true
+  if (!/jpeg|jpg/i.test(blob.type)) return true
   if (blob.size < 4) return false
   const [ini, fin] = await Promise.all([blob.slice(0, 2).arrayBuffer(), blob.slice(blob.size - 2).arrayBuffer()])
   const a = new Uint8Array(ini)

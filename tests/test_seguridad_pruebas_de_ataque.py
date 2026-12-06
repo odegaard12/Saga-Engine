@@ -94,7 +94,7 @@ def test_sin_turno_para_decodificar_la_foto_espera_y_da_503(monkeypatch):
     monkeypatch.setattr(field_proofs, "TURNOS_DE_DECODIFICAR", threading.BoundedSemaphore(1))
     monkeypatch.setattr(field_proofs, "ESPERA_DE_TURNO_S", 0.05)
     origen = io.BytesIO()
-    Image.new("RGB", (16, 16)).save(origen, "JPEG")
+    Image.new("RGB", (16, 16)).save(origen, "JPEG", comment=b"con metadatos")  # una limpia ya no se re-decodifica
     field_proofs.TURNOS_DE_DECODIFICAR.acquire()
     try:
         with pytest.raises(field_proofs.HTTPException) as error:
