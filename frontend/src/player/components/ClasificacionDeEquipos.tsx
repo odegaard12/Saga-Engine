@@ -3,6 +3,7 @@ import { useI18n } from '../../i18n/useI18n'
 import { tiempoDeEquipo } from '../../shared/fechas'
 import { sinCoberturaAhora } from '../offline/redEstado'
 import { fetchConLimite } from '../offline/peticiones'
+import { unaALaVez } from '../offline/unaALaVez'
 
 /**
  * 30/11: la pestaña «Equipos» de la clasificación (boceto v3 02). La calcula el servidor a partir de la individual
@@ -95,6 +96,8 @@ const TEXTOS = {
 }
 
 const CLAVE_COPIA = 'saga-clasif-equipos:'
+/** Lo que se da por bueno sin volver a preguntar (06/12). */
+const FRESCO_MS = 20_000
 
 function hora(ms: number): string {
   const d = new Date(ms)
@@ -129,19 +132,27 @@ export function useClasificacionDeEquipos(user: string, activa: boolean) {
         return
       }
       try {
-        // 05/12: con límite. Sin él, con poca cobertura la petición podía colgarse minutos: «Calculando…» sin fin (o la
-        // última copia como si fuese fresca) y el ciclo de 30 s parado hasta que el navegador la diese por perdida.
-        const r = await fetchConLimite(
-          '/api/equipos/clasificacion',
-          {
-            credentials: 'same-origin',
-            // Revalida siempre: sin cambios el servidor contesta un 304 sin cuerpo y el navegador da la copia que tenía.
-            cache: 'no-cache',
+        // 06/12: una sola petición a la vez y sin repetir en 20 s: alternar Individual/Equipos o abrir y cerrar la hoja
+        // pedía cada vez lo mismo (con un 304, pero con cabeceras de ~1 KB cada una).
+        const nuevo = await unaALaVez(
+          `clasif-equipos:${user}`,
+          async () => {
+            // 05/12: con límite. Sin él, con poca cobertura la petición podía colgarse minutos: «Calculando…» sin fin (o la
+            // última copia como si fuese fresca) y el ciclo de 30 s parado hasta que el navegador la diese por perdida.
+            const r = await fetchConLimite(
+              '/api/equipos/clasificacion',
+              {
+                credentials: 'same-origin',
+                // Revalida siempre: sin cambios el servidor contesta un 304 sin cuerpo y el navegador da la copia que tenía.
+                cache: 'no-cache',
+              },
+              15_000
+            )
+            if (!r.ok) throw new Error(String(r.status))
+            return { ...((await r.json()) as ClasificacionDeEquipos), generado_ms: Date.now() }
           },
-          15_000
+          FRESCO_MS
         )
-        if (!r.ok) throw new Error(String(r.status))
-        const nuevo = { ...((await r.json()) as ClasificacionDeEquipos), generado_ms: Date.now() }
         if (!vivo) return
         setDatos(nuevo)
         setDeCopia(false)

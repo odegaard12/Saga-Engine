@@ -4,6 +4,7 @@ import { redBuenaParaOriginales } from '../offline/redEstado'
 import { useCubreElMapa } from '../hooks/useCubreElMapa'
 import { useTextosDePantallas } from './useTextosDePantallas'
 import { usePresencia, useValorCongelado } from '../ui/movimiento'
+import { ESPERA_DE_LA_GRANDE_MS } from './fotoDelVisor'
 
 type FieldPhotoViewerProps = {
   proofs: FieldProof[]
@@ -58,12 +59,16 @@ export function FieldPhotoViewer({
     const precarga = new Image()
     let vigente = true
     precarga.onload = () => vigente && setCompletaDe(completaUrl)
+    // 06/12 (datos por acción): pasar las fotos de un sitio no baja la entera de cada una; sólo la que se queda en pantalla.
     // Ya guardada: se usa. Si no, sólo se baja con buena red y sin «ahorro de datos» (si no, se queda la ligera).
-    void (typeof caches === 'undefined' ? Promise.resolve(undefined) : caches.match(completaUrl).catch(() => undefined)).then((guardada) => {
-      if (vigente && (guardada || redBuenaParaOriginales())) precarga.src = completaUrl
-    })
+    const espera = window.setTimeout(() => {
+      void (typeof caches === 'undefined' ? Promise.resolve(undefined) : caches.match(completaUrl).catch(() => undefined)).then((guardada) => {
+        if (vigente && (guardada || redBuenaParaOriginales())) precarga.src = completaUrl
+      })
+    }, ESPERA_DE_LA_GRANDE_MS)
     return () => {
       vigente = false
+      window.clearTimeout(espera)
       precarga.onload = null
     }
   }, [ligeraUrl, completaUrl])
