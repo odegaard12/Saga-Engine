@@ -19,6 +19,8 @@ import AdminModal from './AdminModal'
 import HojaDeConfirmacion from './HojaDeConfirmacion'
 import type { MissionTemplateId } from '../lib/gameCatalog'
 import type { PlayerDraft } from '../lib/playerDrafts'
+import type { EditableAdminStage } from '../lib/familyConfigs'
+import { TIPOS_DE_NODO_NUEVO, confirmarNodoPorCrear, type NodoPorCrear } from '../lib/nodoPorCrear'
 import { useI18n } from '../../i18n/useI18n'
 import { usePocosDatos } from '../lib/pocosDatos'
 import { TEXTO_POCOS_DATOS } from '../lib/textosDeAjustes'
@@ -164,7 +166,11 @@ type AdminMissionControlShellProps = {
   onRefresh: () => void
   onSelectStage: (stage: AdminReactOverviewStage | null) => void
   onCreateNode: () => void
-  onCreateNodeAt: (lat: number, lon: number) => void
+  onCreateNodeAt: (
+    lat: number,
+    lon: number,
+    conTipo?: (stage: EditableAdminStage) => EditableAdminStage
+  ) => void
   onInsertNodeAt?: (lat: number, lon: number, index: number) => void
   onMoveStage: (stage: AdminReactOverviewStage, lat: number, lon: number) => void
   onSetLegVia?: (stage: AdminReactOverviewStage, via: [number, number] | null) => void
@@ -347,12 +353,7 @@ export default function AdminMissionControlShell({
       onRefresh()
     }
   }
-  const [pendingCreateLocation, setPendingCreateLocation] = useState<{
-    lat: number
-    lon: number
-    clientX: number
-    clientY: number
-  } | null>(null)
+  const [pendingCreateLocation, setPendingCreateLocation] = useState<NodoPorCrear | null>(null)
   const [pendingPinQueue, setPendingPinQueue] = useState<
     Array<{ label: string; item: { id: string; label: string } }>
   >([])
@@ -671,26 +672,56 @@ export default function AdminMissionControlShell({
     const rawX = clientPoint?.x ?? width / 2
     const rawY = clientPoint?.y ?? height / 2
 
+    // 05/12: la ventanita mide ~300 px de alto con los tipos: sin sitio encima del punto, sale debajo.
     return {
-      clientX: Math.min(Math.max(rawX, 82), Math.max(82, width - 82)),
-      clientY: Math.min(Math.max(rawY, 112), Math.max(112, height - 126)),
+      clientX: Math.min(Math.max(rawX, 118), Math.max(118, width - 118)),
+      clientY: Math.min(Math.max(rawY, 12), Math.max(12, height - 12)),
     }
   }
 
   function requestCreateNodeAt(lat: number, lon: number, clientPoint?: { x: number; y: number }) {
     const point = normalizeCreatePopoverPoint(clientPoint)
-    setPendingCreateLocation({ lat, lon, ...point })
+    setPendingCreateLocation({ lat, lon, ...point, tipo: null })
+    void partes.tipoDeNodo()
+  }
+
+  /** Cerrar el selector de tipo: un nodo nuevo que aún no tiene tipo se deja sin abrir (sigue en la edición local). */
+  function cerrarSelectorDeTipo() {
+    setTypeChooserStageKey(null)
+    if (!hasTypeAssigned) onSelectStage(null)
   }
 
   function cancelPendingCreateNode() {
     setPendingCreateLocation(null)
   }
 
+  // Sólo aquí se crea el nodo (ver lib/nodoPorCrear.ts): todo lo demás cierra la ventanita sin crear nada.
   function confirmPendingCreateNode() {
-    if (!pendingCreateLocation) return
-    onCreateNodeAt(pendingCreateLocation.lat, pendingCreateLocation.lon)
+    confirmarNodoPorCrear(pendingCreateLocation, (lat, lon, tipo) => {
+      void partes.tipoDeNodo().then(({ etapaConTipo }) =>
+        onCreateNodeAt(lat, lon, (stage) => etapaConTipo(stage, tipo) as EditableAdminStage)
+      )
+    })
     setPendingCreateLocation(null)
   }
+
+  // Escape cierra la ventanita de crear nodo (sin crear) y el selector de tipo.
+  const hayVentanitaDeNodo = Boolean(pendingCreateLocation) || typeChooserStageKey !== null
+  const cerrarVentanitaRef = useRef<() => void>(() => undefined)
+  cerrarVentanitaRef.current = () => {
+    if (pendingCreateLocation) cancelPendingCreateNode()
+    else cerrarSelectorDeTipo()
+  }
+  useEffect(() => {
+    if (!hayVentanitaDeNodo) return undefined
+    const alPulsar = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      e.preventDefault()
+      cerrarVentanitaRef.current()
+    }
+    window.addEventListener('keydown', alPulsar)
+    return () => window.removeEventListener('keydown', alPulsar)
+  }, [hayVentanitaDeNodo])
 
   // Único camino a «Guardar»: la barra lateral, la de arriba, el botón del
   // móvil y el aviso de «cambios sin guardar» pasan todos por aquí. Antes solo
@@ -1256,27 +1287,50 @@ export default function AdminMissionControlShell({
               onClick={cancelPendingCreateNode}
             />
             <section
-              className="saga-map-create-mini"
+              className={`saga-map-create-mini${pendingCreateLocation.clientY < 320 ? ' is-debajo' : ''}`}
               role="dialog"
               aria-modal="true"
               aria-label="Crear nodo aquí"
               style={{ left: pendingCreateLocation.clientX, top: pendingCreateLocation.clientY }}
             >
-              <strong>📍 ¿Crear nuevo nodo aquí?</strong>
+              <header>
+                <strong>Nuevo nodo aquí</strong>
+                <button
+                  type="button"
+                  className="saga-map-create-mini__cerrar"
+                  aria-label="Cerrar sin crear"
+                  onClick={cancelPendingCreateNode}
+                >
+                  ×
+                </button>
+              </header>
               <small>
-                Coordenadas: {pendingCreateLocation.lat.toFixed(5)},{' '}
-                {pendingCreateLocation.lon.toFixed(5)}
+                {pendingCreateLocation.lat.toFixed(5)}, {pendingCreateLocation.lon.toFixed(5)}
               </small>
-              <div>
+              <div className="saga-map-create-mini__tipos" role="radiogroup" aria-label="Tipo de nodo">
+                {TIPOS_DE_NODO_NUEVO.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={pendingCreateLocation.tipo === t.id}
+                    onClick={() => setPendingCreateLocation({ ...pendingCreateLocation, tipo: t.id })}
+                  >
+                    <i aria-hidden="true">{t.icono}</i>
+                    {t.titulo}
+                  </button>
+                ))}
+              </div>
+              <div className="saga-map-create-mini__acciones">
                 <button
                   type="button"
                   onClick={confirmPendingCreateNode}
-                  style={{ fontWeight: 800 }}
+                  disabled={!pendingCreateLocation.tipo}
                 >
-                  ➕ Crear Nodo
+                  Crear
                 </button>
                 <button type="button" onClick={cancelPendingCreateNode}>
-                  Cancelar
+                  Descartar
                 </button>
               </div>
             </section>
@@ -1306,6 +1360,7 @@ export default function AdminMissionControlShell({
                 }}
                 onFinishChoice={() => setTypeChooserStageKey(null)}
                 onDeleteLocal={onDeleteStage}
+                onClose={cerrarSelectorDeTipo}
               />
             </div>
           ) : (

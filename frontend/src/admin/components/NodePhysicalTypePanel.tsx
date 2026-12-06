@@ -191,6 +191,146 @@ function buildDefaultPhysicalQrCard(
   }
 }
 
+/** Los cuatro tipos que se eligen al crear un nodo (el selector y la ventanita del mapa). */
+export type TipoDeNodoNuevo = 'llegada' | 'minijuego' | 'coleccionable' | 'qr'
+
+/**
+ * El nodo con el tipo elegido aplicado. Es lo mismo que hacían los botones del selector, sacado aquí para que la
+ * ventanita de «crear nodo aquí» del mapa cree el nodo YA con su tipo, y sólo al pulsar «Crear».
+ */
+export function etapaConTipo(stage: AdminReactOverviewStage, tipo: TipoDeNodoNuevo): AdminReactOverviewStage {
+  if (tipo === 'llegada') {
+    const baseCheckpoint = getDefaultAdminStagePatchForGame('simple_checkpoint')
+    const cleared = clearPhysicalFields(stage) as unknown as Record<string, unknown>
+
+    return {
+      ...cleared,
+      ...baseCheckpoint,
+      type: baseCheckpoint.type,
+      label: 'Llegada',
+      icon: baseCheckpoint.icon,
+      title: stage.title || 'Punto de control',
+      game_type: 'simple_checkpoint',
+      game_template_id: 'simple_checkpoint',
+      game_family: baseCheckpoint.type,
+      entry_mode: 'gps',
+      completion_method: 'proximity',
+      require_proximity: true,
+      content:
+        String((stage as any).content || '').trim() ||
+        'Escribe aquí el texto o pista que se mostrará al jugador en este nodo.',
+      config: {
+        ...((cleared.config as Record<string, unknown>) || {}),
+        ...((baseCheckpoint.config as Record<string, unknown>) || {}),
+        is_map_collectible: false,
+        game_id: 'simple_checkpoint',
+        game_title: 'Checkpoint',
+        objective: 'checkpoint',
+        completion_method: 'proximity',
+      },
+      _clear_physical_fields: true,
+      _type_choice_done: true,
+    } as unknown as AdminReactOverviewStage
+  }
+
+  if (tipo === 'minijuego') {
+    const cleared = clearPhysicalFields(stage) as unknown as Record<string, unknown>
+    const clearedConfig =
+      cleared.config && typeof cleared.config === 'object'
+        ? (cleared.config as Record<string, unknown>)
+        : {}
+
+    const wasCheckpoint =
+      clearedConfig.game_id === 'simple_checkpoint' ||
+      cleared.game_type === 'simple_checkpoint' ||
+      cleared.game_template_id === 'simple_checkpoint'
+
+    if (wasCheckpoint) {
+      // Al pasar de checkpoint a minijuego, aplicar un juego real por defecto
+      // para que no se quede atrapado en la identidad de checkpoint.
+      const baseGame = getDefaultAdminStagePatchForGame('logic_circuit')
+      return {
+        ...cleared,
+        ...baseGame,
+        title: stage.title || baseGame.label,
+        game_type: 'logic_circuit',
+        game_template_id: 'logic_circuit',
+        game_family: baseGame.type,
+        _clear_physical_fields: true,
+        _type_choice_done: true,
+      } as unknown as AdminReactOverviewStage
+    }
+
+    return cleared as unknown as AdminReactOverviewStage
+  }
+
+  if (tipo === 'coleccionable') {
+    const baseCheckpoint = getDefaultAdminStagePatchForGame('simple_checkpoint')
+    return {
+      ...(stage as unknown as Record<string, unknown>),
+      type: baseCheckpoint.type,
+      label: 'Coleccionable de mapa',
+      title: 'Objeto Coleccionable',
+      physical_qr: null,
+      physical_node_kind: 'collectible',
+      physical_item_kind: 'collectible',
+      physical_item_id: (stage as any).physical_item_id || 'objeto_mapa',
+      physical_item_label: (stage as any).physical_item_label || 'Objeto de mapa',
+      game_family: 'physical_qr',
+      game_type: 'qr_collectible',
+      game_template_id: 'qr_collectible',
+      entry_mode: 'gps',
+      completion_method: 'proximity',
+      require_proximity: true,
+      qr_payload: '',
+      fallback_code: 'OK',
+      physical_fallback_code: 'OK',
+      config: {
+        ...((stage as any).config || {}),
+        is_map_collectible: true,
+        completion_method: 'proximity',
+        game_id: 'qr_collectible',
+        game_title: 'Objeto de mapa',
+      },
+      messages: {
+        hint: 'Acércate para recoger este objeto.',
+        gps_unavailable: 'Activa GPS para poder recoger el objeto.',
+        locked: 'Muévete al punto para recoger el objeto.',
+      },
+      content: 'Un objeto coleccionable se encuentra en esta ubicación. Acércate para recogerlo.',
+      description: 'Objeto coleccionable de mapa.',
+      _type_choice_done: true,
+    } as unknown as AdminReactOverviewStage
+  }
+
+  const card = buildDefaultPhysicalQrCard(stage, 'collectible')
+  return {
+    ...(stage as unknown as Record<string, unknown>),
+    physical_qr: card,
+    physical_node_kind: 'collectible',
+    physical_item_kind: 'collectible',
+    qr_payload: card.payload,
+    physical_item_id: card.item_id,
+    physical_item_label: card.label,
+    game_family: 'physical_qr',
+    game_type: 'qr_collectible',
+    game_template_id: 'qr_collectible',
+    entry_mode: 'qr',
+    completion_method: 'qr_scan',
+    require_proximity: false,
+    fallback_code: buildFallbackCodeForPhysicalStage(stage),
+    physical_fallback_code: buildFallbackCodeForPhysicalStage(stage),
+    config: {
+      ...((stage as any).config || {}),
+      is_map_collectible: false,
+      completion_method: 'qr_scan',
+      game_id: 'qr_collectible',
+      game_title: 'Pegatina QR',
+    },
+    _type_choice_done: true,
+  } as unknown as AdminReactOverviewStage
+}
+
 export default function NodePhysicalTypePanel({
   stage,
   onApplyLocal,
@@ -226,109 +366,13 @@ export default function NodePhysicalTypePanel({
   }
 
   function setMode(nextMode: NodePhysicalMode) {
-    if (nextMode === 'none') {
-      const cleared = clearPhysicalFields(stage) as unknown as Record<string, unknown>
-      const clearedConfig =
-        cleared.config && typeof cleared.config === 'object'
-          ? (cleared.config as Record<string, unknown>)
-          : {}
-
-      const wasCheckpoint =
-        clearedConfig.game_id === 'simple_checkpoint' ||
-        cleared.game_type === 'simple_checkpoint' ||
-        cleared.game_template_id === 'simple_checkpoint'
-
-      if (wasCheckpoint) {
-        // Al pasar de checkpoint a minijuego, aplicar un juego real por defecto
-        // para que no se quede atrapado en la identidad de checkpoint.
-        const baseGame = getDefaultAdminStagePatchForGame('logic_circuit')
-        onApplyLocal({
-          ...cleared,
-          ...baseGame,
-          title: stage.title || baseGame.label,
-          game_type: 'logic_circuit',
-          game_template_id: 'logic_circuit',
-          game_family: baseGame.type,
-          _clear_physical_fields: true,
-          _type_choice_done: true,
-        } as unknown as AdminReactOverviewStage)
-        onFinishChoice?.()
-        return
-      }
-
-      onApplyLocal(cleared as unknown as AdminReactOverviewStage)
-      onFinishChoice?.()
-      return
-    }
-
-    if (nextMode === 'map_collectible') {
-      const baseCheckpoint = getDefaultAdminStagePatchForGame('simple_checkpoint')
-      onApplyLocal({
-        ...(stage as unknown as Record<string, unknown>),
-        type: baseCheckpoint.type,
-        label: 'Coleccionable de mapa',
-        title: 'Objeto Coleccionable',
-        physical_qr: null,
-        physical_node_kind: 'collectible',
-        physical_item_kind: 'collectible',
-        physical_item_id: (stage as any).physical_item_id || 'objeto_mapa',
-        physical_item_label: (stage as any).physical_item_label || 'Objeto de mapa',
-        game_family: 'physical_qr',
-        game_type: 'qr_collectible',
-        game_template_id: 'qr_collectible',
-        entry_mode: 'gps',
-        completion_method: 'proximity',
-        require_proximity: true,
-        qr_payload: '',
-        fallback_code: 'OK',
-        physical_fallback_code: 'OK',
-        config: {
-          ...((stage as any).config || {}),
-          is_map_collectible: true,
-          completion_method: 'proximity',
-          game_id: 'qr_collectible',
-          game_title: 'Objeto de mapa',
-        },
-        messages: {
-          hint: 'Acércate para recoger este objeto.',
-          gps_unavailable: 'Activa GPS para poder recoger el objeto.',
-          locked: 'Muévete al punto para recoger el objeto.',
-        },
-        content: 'Un objeto coleccionable se encuentra en esta ubicación. Acércate para recogerlo.',
-        description: 'Objeto coleccionable de mapa.',
-        _type_choice_done: true,
-      } as any)
-      onFinishChoice?.()
-      return
-    }
-
-    if (nextMode === 'qr') {
-      const card = buildDefaultPhysicalQrCard(stage, 'collectible')
-      onApplyLocal({
-        ...(stage as unknown as Record<string, unknown>),
-        physical_qr: card,
-        physical_node_kind: 'collectible',
-        physical_item_kind: 'collectible',
-        qr_payload: card.payload,
-        physical_item_id: card.item_id,
-        physical_item_label: card.label,
-        game_family: 'physical_qr',
-        game_type: 'qr_collectible',
-        game_template_id: 'qr_collectible',
-        entry_mode: 'qr',
-        completion_method: 'qr_scan',
-        require_proximity: false,
-        fallback_code: buildFallbackCodeForPhysicalStage(stage),
-        physical_fallback_code: buildFallbackCodeForPhysicalStage(stage),
-        config: {
-          ...((stage as any).config || {}),
-          is_map_collectible: false,
-          completion_method: 'qr_scan',
-          game_id: 'qr_collectible',
-          game_title: 'Pegatina QR',
-        },
-        _type_choice_done: true,
-      } as any)
+    if (nextMode === 'none' || nextMode === 'map_collectible' || nextMode === 'qr') {
+      onApplyLocal(
+        etapaConTipo(
+          stage,
+          nextMode === 'none' ? 'minijuego' : nextMode === 'map_collectible' ? 'coleccionable' : 'qr'
+        )
+      )
       onFinishChoice?.()
       return
     }
@@ -406,6 +450,16 @@ export default function NodePhysicalTypePanel({
             <h2>Selecciona el tipo de nodo</h2>
             <p>Elige la experiencia o interacción que tendrá este punto en la misión.</p>
           </div>
+          {onClose ? (
+            <button
+              type="button"
+              className="saga-type-chooser-v4-cerrar"
+              aria-label="Cerrar selector de tipo"
+              onClick={onClose}
+            >
+              ×
+            </button>
+          ) : null}
         </header>
 
         <div className="saga-type-chooser-v4-grid">
@@ -413,37 +467,7 @@ export default function NodePhysicalTypePanel({
             type="button"
             className={mode === 'none' && ((stage as any).game_type === 'simple_checkpoint' || (stage as any).config?.game_id === 'simple_checkpoint') ? 'active' : ''}
               onClick={() => {
-                const baseCheckpoint = getDefaultAdminStagePatchForGame('simple_checkpoint')
-                const cleared = clearPhysicalFields(stage) as unknown as Record<string, unknown>
-
-                onApplyLocal({
-                  ...cleared,
-                  ...baseCheckpoint,
-                  type: baseCheckpoint.type,
-                  label: 'Llegada',
-                  icon: baseCheckpoint.icon,
-                  title: stage.title || 'Punto de control',
-                  game_type: 'simple_checkpoint',
-                  game_template_id: 'simple_checkpoint',
-                  game_family: baseCheckpoint.type,
-                  entry_mode: 'gps',
-                  completion_method: 'proximity',
-                  require_proximity: true,
-                  content:
-                    String((stage as any).content || '').trim() ||
-                    'Escribe aquí el texto o pista que se mostrará al jugador en este nodo.',
-                  config: {
-                    ...((cleared.config as Record<string, unknown>) || {}),
-                    ...((baseCheckpoint.config as Record<string, unknown>) || {}),
-                    is_map_collectible: false,
-                    game_id: 'simple_checkpoint',
-                    game_title: 'Checkpoint',
-                    objective: 'checkpoint',
-                    completion_method: 'proximity',
-                  },
-                  _clear_physical_fields: true,
-                  _type_choice_done: true,
-                } as unknown as AdminReactOverviewStage)
+                onApplyLocal(etapaConTipo(stage, 'llegada'))
                 onFinishChoice?.()
               }}
           >

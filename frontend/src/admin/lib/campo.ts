@@ -169,6 +169,11 @@ const TITULO: Record<string, string> = {
   organizer_advance: 'Nodos pasados por el organizador',
 }
 
+/** El motivo dicho en corto; uno desconocido sale con una frase neutra, nunca con el código. */
+export function tituloDeMotivo(reason: string): string {
+  return TITULO[reason] || etiquetaProximidad(reason) || 'Aviso del servidor'
+}
+
 /** Lo que significa cada motivo, dicho entero (la frase de la tarjeta cuando la prueba no trae números). */
 const DESCRIPCION: Record<string, string> = {
   proximity_no_gps: 'Avanzó sin dar ninguna posición de GPS (rescate o GPS denegado)',
@@ -226,7 +231,7 @@ export function fraseDeAviso(
 ): { titulo: string; frase: string } {
   const e = (s.evidence || {}) as Record<string, unknown>
   const nodo = nodoDe(e.node_id, stages)
-  const titulo = TITULO[s.reason] || etiquetaProximidad(s.reason) || 'Aviso del servidor'
+  const titulo = tituloDeMotivo(s.reason)
   const enNodo = nodo ? ` en ${nodo}` : ''
   switch (s.reason) {
     case 'impossible_travel_speed': {

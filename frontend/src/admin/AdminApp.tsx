@@ -2105,7 +2105,12 @@ export default function AdminApp() {
     )
   }
 
-  function createLocalNodeAt(lat?: number, lon?: number) {
+  // 05/12: `conTipo` = el tipo elegido en la ventanita del mapa: el nodo nace ya con él (sin pasar por el selector).
+  function createLocalNodeAt(
+    lat?: number,
+    lon?: number,
+    conTipo?: (stage: EditableAdminStage) => EditableAdminStage
+  ) {
     const mapCenter =
       overview?.config?.map_center || config?.map_center || ([40.4168, -3.7038] as [number, number])
 
@@ -2128,7 +2133,7 @@ export default function AdminApp() {
     const nextLon = typeof lon === 'number' ? lon : routeCenter[1]
     const defaultGamePatch = getDefaultAdminStagePatchForGame('shake_charge')
 
-    const nextStage: EditableAdminStage = {
+    const nuevo: EditableAdminStage = {
       id: `local-${Date.now()}`,
       index: nextIndex,
       title: `NEW NODE ${nextIndex + 1}`,
@@ -2147,6 +2152,7 @@ export default function AdminApp() {
       config_summary: defaultGamePatch.config_summary,
       messages: defaultGamePatch.messages,
     }
+    const nextStage = conTipo ? conTipo(nuevo) : nuevo
 
     setCmsPanel('none')
     markStagesEdited()
@@ -2154,7 +2160,9 @@ export default function AdminApp() {
     setSelectedStage(nextStage)
     setLocalNotice(
       typeof lat === 'number' && typeof lon === 'number'
-        ? 'Nodo creado aquí. Edita el tipo y guarda cuando esté listo.'
+        ? conTipo
+          ? 'Nodo creado aquí. Complétalo y guarda cuando esté listo.'
+          : 'Nodo creado aquí. Edita el tipo y guarda cuando esté listo.'
         : 'Nodo creado en el centro de la ruta. Muévelo o edita coordenadas antes de guardar.'
     )
   }
