@@ -2164,7 +2164,7 @@ export default function PlayerApp() {
    * podía comprobar que funciona sin borrar los datos del navegador entero.
    *
    * (1) ya lo cubre la comprobación de la entrada, que compara la ruta; esto
-   * queda para forzarlo a mano: baja de nuevo lo que falte Y la red de caminos.
+   * queda para forzarlo a mano: baja de nuevo lo que falte (y la red de caminos sólo si la guardada ya no vale).
    * Usa la misma pantalla de carga, con sólo el mapa en marcha.
    */
   async function handleRedownloadMap() {
@@ -2205,7 +2205,10 @@ export default function PlayerApp() {
             carga: cargaDelMapa({ hecho: avance.hecho, total: avance.total, detalle: avance.detalle }),
           })
         },
-        { forzarGrafo: true }
+        // 06/12 (datos por acción): sin `forzarGrafo`. Tirar y volver a bajar la red de caminos eran 7-21 MB en CADA
+        // pulsación (y se borraba la copia buena antes de tener la nueva). Si el panel la reconstruye, la versión
+        // cambia (`road_graph_version`) y `redDeCaminosGuardada` ya dice que no vale: entonces sí se baja.
+        {}
       )
 
       if (!resumen.completo) {

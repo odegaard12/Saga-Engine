@@ -449,8 +449,26 @@ export async function esperarCambios(
 }
 
 /** Un gesto y/o un mensaje rápido para que lo vean los demás (5.59). Sólo claves de catálogo. */
+/** El servidor rechaza una reacción a menos de 1,5 s de la anterior (REACCION_MIN_INTERVALO_S): ni se manda. */
+export const MIN_ENTRE_REACCIONES_MS = 1500
+let ultimaReaccionMs = 0
+let reaccionEnVuelo = false
+
+/**
+ * 06/12 (datos por acción): pulsar mensajes o gestos en bucle mandaba una petición por pulsación (~1,4 KB con
+ * cabeceras) que el servidor rechazaba con un 400. Ahora sale como mucho una cada 1,5 s y una sola a la vez; el resto
+ * se ve igual en TU pantalla (eso no pasa por aquí) y se resuelve como `omitida`.
+ */
 export function enviarReaccion(args: { user: string; gesto?: string; mensaje?: string }) {
-  return postJson<{ status: string; id?: string }>('/api/reaccion', args, 5000)
+  const ahora = Date.now()
+  if (reaccionEnVuelo || ahora - ultimaReaccionMs < MIN_ENTRE_REACCIONES_MS) {
+    return Promise.resolve<{ status: string; id?: string }>({ status: 'omitida' })
+  }
+  ultimaReaccionMs = ahora
+  reaccionEnVuelo = true
+  return postJson<{ status: string; id?: string }>('/api/reaccion', args, 5000).finally(() => {
+    reaccionEnVuelo = false
+  })
 }
 
 export function sendHeartbeat(args: {

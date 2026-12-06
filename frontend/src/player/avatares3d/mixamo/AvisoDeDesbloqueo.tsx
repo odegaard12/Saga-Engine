@@ -133,7 +133,7 @@ export function AvisoDeDesbloqueo({
     // que se ganó se recoge en 'saga:red-ok'.
     const reloj = window.setTimeout(() => {
       if (navigator.onLine === false || sinCoberturaAhora()) return
-      void pedirDesbloqueos(usuario).then((d) => d && setDatos(d))
+      void pedirDesbloqueos(usuario, 4000, true).then((d) => d && setDatos(d))
     }, 2500)
     return () => window.clearTimeout(reloj)
   }, [usuario, nivel])

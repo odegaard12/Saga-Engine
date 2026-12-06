@@ -1,4 +1,5 @@
 import type { DesbloqueosDelJugador } from '../../../types/player'
+import { olvidarUnaALaVez, unaALaVez } from '../../offline/unaALaVez'
 import { monedero, puedeComprar, resolverCompras, type CompraDevuelta, type CompraPendiente } from './monedero'
 import {
   COLORES_DE_CALZADO,
@@ -361,11 +362,16 @@ function conciliarCompras(usuario: string, d: Desbloqueos, enCola?: Set<string>)
 }
 
 /** Lo de ahora del servidor (y se guarda la copia); sin red o con error, la copia. */
-export async function pedirDesbloqueos(
-  usuario: string,
-  timeoutMs = 4000
-): Promise<Desbloqueos | null> {
-  if (!usuario) return null
+export function pedirDesbloqueos(usuario: string, timeoutMs = 4000, forzar = false): Promise<Desbloqueos | null> {
+  if (!usuario) return Promise.resolve(null)
+  // 06/12 (datos por acción): abrir y cerrar la tienda, cambiar de pestaña o el aviso del mapa pedían lo mismo una y otra
+  // vez. Una sola a la vez y sin repetir en 8 s; con `forzar` (tras una compra o un 409) siempre pregunta.
+  const clave = `desbloqueos:${usuario}`
+  if (forzar) olvidarUnaALaVez(clave)
+  return unaALaVez(clave, () => pedirDesbloqueosDeVerdad(usuario, timeoutMs), 8000)
+}
+
+async function pedirDesbloqueosDeVerdad(usuario: string, timeoutMs: number): Promise<Desbloqueos | null> {
   // Lo que está en la cola ANTES de preguntar: lo que ya no esté y el servidor no conozca se perdió (se devuelve).
   const enCola = leerCompras(usuario).length ? await idsEnCola(usuario) : undefined
   const corte = new AbortController()
@@ -431,7 +437,7 @@ export async function comprarSinRed(
     await encolar({ user: usuario, type: 'estrellas_compra', payload, id: compra.id, source: 'tienda' })
     // Con red sube ya (y se confirma en un momento); sin red, cuando vuelva, con el resto de la cola.
     void subir(usuario)
-      .then(() => pedirDesbloqueos(usuario))
+      .then(() => pedirDesbloqueos(usuario, 4000, true))
       .catch(() => undefined)
   } catch {
     guardarLista(
@@ -488,7 +494,7 @@ export async function comprarPieza(usuario: string, clave: string): Promise<Resu
   } catch {
     // Cortó por tiempo o sin red: el servidor pudo cobrar y perderse la respuesta. Antes de decir «sin cobertura» se
     // mira el estado (con corte propio); si la pieza ya consta como suya, la compra salió bien.
-    const actual = await pedirDesbloqueos(usuario, 3000).catch(() => null)
+    const actual = await pedirDesbloqueos(usuario, 3000, true).catch(() => null)
     if (actual?.mios?.includes(clave)) return { ok: true, detalle: 'ya_la_tienes', estado: actual }
     return { ok: false, detalle: 'sin_red', estado: null }
   } finally {

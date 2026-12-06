@@ -149,7 +149,7 @@ export function GestorDePersonaje({
       setGuardando(false)
       if (resultado === 'ocupado') {
         // 409: o lo tiene otro, o algo aún no está desbloqueado (la copia del móvil iba atrasada).
-        const d = await pedirDesbloqueos(usuario)
+        const d = await pedirDesbloqueos(usuario, 4000, true)
         if (d) setDesbloqueos(d)
         setMensaje(
           bloqueadasDeAspecto(aspecto, d).length ? t.bloqueadoTrasGuardar : t.ocupadoTrasGuardar
