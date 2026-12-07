@@ -29,7 +29,7 @@ export function fileToAvatarDataUrl(file: File): Promise<string> {
           return
         }
 
-        ctx.fillStyle = '#0f172a'
+        ctx.fillStyle = '#0f172a' // no-tema: fondo horneado en el JPEG del avatar
         ctx.fillRect(0, 0, AVATAR_CANVAS_SIZE, AVATAR_CANVAS_SIZE)
 
         const scale = Math.max(AVATAR_CANVAS_SIZE / image.width, AVATAR_CANVAS_SIZE / image.height)

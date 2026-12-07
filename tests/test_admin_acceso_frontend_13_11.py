@@ -117,7 +117,7 @@ def test_el_panel_se_baja_al_entrar_y_los_paneles_pesados_al_abrirlos():
         assert f"const {panel} = lazy(" in shell and f"import {panel} from" not in shell
     assert "from 'leaflet'" not in shell, "el editor no carga Leaflet para medir distancias (metrosEntre)"
     # Y se precargan con el navegador libre, para que abierto el panel todo siga sin red.
-    assert "useEffect(precargarPartes, [])" in shell
+    assert "useEffect(() => precargarPartes(sinMapa), [sinMapa])" in shell
 
 
 def test_los_ajustes_usan_los_errores_del_panel_y_no_fetch_a_pelo():
