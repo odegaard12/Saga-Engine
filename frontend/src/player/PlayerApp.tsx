@@ -152,7 +152,8 @@ import {
   listaFinalDePreparacion,
   rutaUsaMicrofono,
   parteVacia,
-  porcentajeGeneral,
+  porcentajeDeLaBarra,
+  TOPE_ANTES_DEL_MAPA,
   todoListo,
   type EstadoDeCarga,
   type ProgresoDeParte,
@@ -513,6 +514,8 @@ export default function PlayerApp() {
   const [configRecibidaEn, setConfigRecibidaEn] = useState<number | null>(null)
   /** «Entrar igualmente» de la pantalla de carga. */
   const entrarIgualmenteRef = useRef(false)
+  /** 07/12: se pulsó «Entrar ya»: la pantalla lo dice al momento mientras la descarga se para (la ref no repinta). */
+  const [entrandoYa, setEntrandoYa] = useState(false)
   /** Cuántas veces se pidió «Reintentar» en la pantalla de carga. */
   const reintentosDeCargaRef = useRef(0)
   /** La configuración de ahora, legible desde los ciclos de refresco. */
@@ -642,8 +645,14 @@ export default function PlayerApp() {
     return () => window.clearTimeout(id)
   }, [enCarga, cargaAsentada])
   // 20/11: la bienvenida (encima, ver Bienvenida.tsx) enseña el avance real, tu nombre y tu cara.
+  // 07/12: la MISMA cuenta que la pantalla de carga (antes 98 aquí y 95 allí al pulsar «Seguir jugando»): con la partida lista
+  // sólo llega al tope antes del mapa; el 100, con el mapa pintado (ver el efecto de `mapaListo`).
   const pctBienvenida =
-    state.status === 'ready' ? 100 : state.status === 'loading' && state.carga ? porcentajeGeneral(state.carga) : null
+    state.status === 'ready'
+      ? TOPE_ANTES_DEL_MAPA
+      : state.status === 'loading' && state.carga
+        ? porcentajeDeLaBarra(state.carga, { entrada: true, mapaHecho: false })
+        : null
   const fichaBienvenida = state.status === 'ready' ? state.payload : null
   useEffect(() => {
     publicarBienvenida({
@@ -1222,6 +1231,10 @@ export default function PlayerApp() {
     setRouteOverviewActive(false)
   }, [setFollowPlayer])
   const alPintarseElMapa = useCallback(() => setMapaListo(true), [])
+  // 07/12: con el mapa pintado la bienvenida (si sigue encima) llega al 100 (hasta entonces, el tope de antes del mapa).
+  useEffect(() => {
+    if (state.status === 'ready' && mapaListo) publicarBienvenida({ pct: 100 })
+  }, [state.status, mapaListo])
 
   if (eleccion === 'comprobando') {
     // 20/11: la misma pantalla de carga desde el primer instante (ver abajo).
@@ -1316,9 +1329,15 @@ export default function PlayerApp() {
         <PantallaDeCarga
           partes={state.carga}
           modo="entrada"
-          onEntrarIgualmente={() => {
-            entrarIgualmenteRef.current = true
-          }}
+          onEntrarIgualmente={
+            entrandoYa
+              ? undefined
+              : () => {
+                  entrarIgualmenteRef.current = true
+                  setEntrandoYa(true)
+                }
+          }
+          entrando={entrandoYa}
           onReintentar={() => {
             reintentosDeCargaRef.current += 1
           }}

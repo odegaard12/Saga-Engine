@@ -92,7 +92,7 @@ def test_colores_del_panel(js):
     assert (a["m"]["contacto"], a["m"]["clase"]) == ("ambar", "listo")
     assert (a["n"]["contacto"], a["n"]["grises"], a["n"]["clase"]) == ("gris", True, "sin_noticias")
     assert (a["u"]["contacto"], a["u"]["descarga"]) == ("nunca", None)
-    assert a["x"]["clase"] == "problema" and a["x"]["descarga"] == 64
+    assert a["x"]["clase"] == "problema" and a["x"]["descarga"] == 73  # mapa al 64 %, con el peso de la barra del móvil (antes el mínimo)
     assert a["i"]["version"] is True and a["i"]["clase"] == "problema"
     assert js["elPanel"]["cuenta"] == {"listos": 3, "sinNoticias": 2, "problemas": 2}
 

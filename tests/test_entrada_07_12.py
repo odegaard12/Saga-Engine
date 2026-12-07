@@ -1,0 +1,69 @@
+# -*- coding: utf-8 -*-
+"""07/12: la entrada en el iPhone (6.12.32): la barra 98 -> 95 al pulsar «Seguir jugando», «Entrar ya» que se quedaba en 95
+con «Casi listo…», y el panel de campo con 31 % cuando el móvil decía 95 %. Módulos TS tal cual (tests/js/entrada_07_12.cjs)."""
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+RAIZ = Path(__file__).resolve().parent.parent
+SRC = RAIZ / "frontend" / "src"
+
+
+@pytest.fixture(scope="module")
+def r():
+    node = shutil.which("node")
+    if not node or not (RAIZ / "frontend" / "node_modules" / "typescript").exists():
+        pytest.skip("sin Node o sin dependencias del frontend")
+    p = subprocess.run([node, str(RAIZ / "tests" / "js" / "entrada_07_12.cjs")], capture_output=True, text=True,
+                       encoding="utf-8", timeout=120, cwd=str(RAIZ))
+    assert p.returncode == 0, p.stderr[-2000:]
+    return json.loads(p.stdout.strip().splitlines()[-1])
+
+
+def test_la_barra_nunca_retrocede_en_toda_la_entrada(r):
+    for serie in (r["recorrido"], r["recorridoEntrarYa"]):
+        assert serie == sorted(serie)
+    assert r["recorrido"][-1] == 100
+    # «Entrar ya» con cosas sin bajar nunca marca 100 aquí (el mapa pintado no significa «todo bajado»).
+    assert r["recorridoEntrarYa"][-1] < 100
+
+
+def test_bienvenida_y_carga_cuentan_igual(r):
+    # La bienvenida enseñaba 98 (porcentajeGeneral) y la carga 95: ahora PlayerApp publica la cuenta de la barra.
+    assert r["generalCasi"] == 98 and r["casi"] == 95
+    app = (SRC / "player" / "PlayerApp.tsx").read_text(encoding="utf-8")
+    assert "porcentajeDeLaBarra(state.carga, { entrada: true, mapaHecho: false })" in app
+    carga = (SRC / "player" / "components" / "PantallaDeCarga.tsx").read_text(encoding="utf-8")
+    assert "datosDeBienvenida().pct" in carga
+
+
+def test_preparando_el_mapa_la_barra_avanza_y_llega_a_99_sin_100(r):
+    assert r["avance"] == sorted(r["avance"]) and r["avance"][0] == r["baseEntrarYa"]
+    assert r["avance"][-1] == 99
+    assert r["avanceDesdeAlto"] == [97, 98, 99]
+
+
+def test_entrar_ya_dice_preparando_el_mapa_en_vez_de_casi_listo(r):
+    assert r["mapaEnCurso"] == {"entrarYa": True, "sinVelo": False, "mapaPintado": False, "fallo": False}
+    carga = (SRC / "player" / "components" / "PantallaDeCarga.tsx").read_text(encoding="utf-8")
+    assert "faseMapa: 'Preparando el mapa…'" in carga
+    app = (SRC / "player" / "PlayerApp.tsx").read_text(encoding="utf-8")
+    assert "setEntrandoYa(true)" in app and "entrando={entrandoYa}" in app
+
+
+def test_casos_de_la_maquina_de_estados(r):
+    assert r["frio"] is None  # comprobando: barra sin cifra, no un 0 mentiroso
+    assert r["alDia"] == 97  # todo al día, mapa sin pintar: el último tramo es el mapa
+    assert r["todoSinMapa"] == 97 and r["todoConMapa"] == 100
+    assert r["fallo"] < 97  # un fallo no llena la barra
+
+
+def test_el_panel_usa_la_misma_cuenta_que_el_movil(r):
+    assert r["panelMismaCuenta"] == 48 and r["panelFila"] == 48  # 31 % de mapa pesa 15/20, no es el mínimo (31)
+    assert r["panelSinApp"] == 100 and r["panelCompleto"] == 100
+    cuerpo = (SRC / "admin" / "lib" / "listos.ts").read_text(encoding="utf-8")
+    assert "porcentajeDePartes" in cuerpo and "minimo(" not in cuerpo

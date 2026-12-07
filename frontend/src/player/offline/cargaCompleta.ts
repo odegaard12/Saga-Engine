@@ -30,6 +30,7 @@ import {
 import { contarAvancesPendentes, subir } from './cola'
 import { combinarConGuardado, pedirPartidaCompleta, pedirPartidaLigera } from './missionSync'
 import {
+  PARTES,
   comprobarPartes,
   algunaFallo,
   descargarPartes,
@@ -693,10 +694,24 @@ export async function cargarTodo(
   // no puede seguir moviendo la pantalla: una barra que llega tarde volvería a
   // poner «cargando» encima del juego.
   let cerrado = false
+  // 07/12 (el panel de campo enseñaba 31 % con el móvil al 95 %): el parte se medía sólo al ACABAR la comprobación y no
+  // volvía a medirse hasta el final de la carga. Ahora también cuando una parte termina de bajarse (se junta con las
+  // demás medidas y respeta el mínimo entre partes, ver `programarParte`).
+  const hechas = new Set<string>()
   const envuelto: OpcionesDeCarga = {
     ...opciones,
     alCambiar: (estado, detalle) => {
-      if (!cerrado) opciones.alCambiar(estado, detalle)
+      if (cerrado) return
+      opciones.alCambiar(estado, detalle)
+      if (!estado) return
+      let nueva = false
+      for (const id of PARTES) {
+        if (['listo', 'al_dia'].includes(estado[id].estado) && !hechas.has(id)) {
+          hechas.add(id)
+          nueva = true
+        }
+      }
+      if (nueva && hechas.size < PARTES.length) programarParte(user)
     },
   }
 

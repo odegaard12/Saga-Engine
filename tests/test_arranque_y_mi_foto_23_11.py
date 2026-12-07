@@ -107,11 +107,15 @@ def test_la_sesion_sale_desde_index_html_y_se_gasta_una_vez(foto):
 def test_index_html_pinta_el_fondo_antes_de_que_baje_la_hoja_de_estilos():
     html = leer("index.html")
     cabecera = html[: html.index("</head>")]
-    assert "<style>html,body{margin:0;background:#020617}</style>" in cabecera
+    assert "<style>html,body{margin:0;background:#161c28}</style>" in cabecera
+    # 07/12: el fondo también en la propia etiqueta <html> (primer fotograma) y la barra del sistema, del mismo color.
+    assert '<html lang="es" style="background:#161c28">' in html and 'name="theme-color" content="#161c28"' in cabecera
     assert 'name="color-scheme" content="dark"' in cabecera
     # La portada de index.html, la de React y el manifiesto usan el mismo fondo.
-    assert "var(--theme-bg,#020617)" in html and "#020617" in leer("src/shared/PuertaDeMision.tsx")
-    assert json.loads(leer("public/manifest.webmanifest"))["background_color"] == "#020617"
+    # 07/12: color fijo, no `--theme-bg`: al aplicarse el tema (Día = crema) la portada ya no cambia de color.
+    assert "background:#161c28;color:#fff" in html and "#161c28" in leer("src/shared/PuertaDeMision.tsx")
+    assert "--theme-bg" not in html and "--theme-bg" not in leer("src/shared/PuertaDeMision.tsx").split("portadaFondo")[1].split("}")[0]
+    assert json.loads(leer("public/manifest.webmanifest"))["background_color"] == "#161c28"
 
 
 def test_cada_imagen_de_arranque_del_iphone_existe_y_tiene_el_tamano_que_dice():
