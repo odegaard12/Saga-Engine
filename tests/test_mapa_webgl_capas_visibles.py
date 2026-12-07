@@ -634,7 +634,8 @@ def test_o_mapa_queda_en_memoria_e_os_botons_non_piden_gps_de_mais(fonte: str) -
     última posición y "ver la ruta" no lo necesita.
     """
     assert "maxTileCacheZoomLevels: 8" in fonte and "setMaxParallelImageRequests(32)" in fonte
-    assert "'raster-fade-duration': 0" in fonte
+    # 07/12: las teselas (no los símbolos) llevan un fundido corto: ver tests/test_mapa_jugador_07_12.py.
+    assert "'raster-fade-duration': 0" in fonte or "'raster-fade-duration': fundidoDeTeselas()" in fonte
     assert "[1, 2, 3, 4.5].map((menos)" in fonte, "la carga tiene que pasar por cada nivel de zoom"
     app = (COMPONENTE.parents[1] / "PlayerApp.tsx").read_text(encoding="utf-8")
     assert app.count("playerPosition={posicionEnMapa}") == 1

@@ -38,7 +38,7 @@ def js():
 def test_el_hecho_2d_lleva_su_numero_y_la_chapa_de_hecho():
     iconos = (COMP / "mapa" / "iconos.ts").read_text(encoding="utf-8")
     hecho = iconos.split("if (estado === 'hecho' || estado === 'oro') {", 1)[1].split("return ctx.getImageData", 1)[0]
-    assert "ctx.fillText(numero, c, c + alto * 0.04)" in hecho, "el número, como en los pendientes"
+    assert "ctx.fillText(numero, c - r * 0.07, c - r * 0.05 + alto * 0.04)" in hecho, "el número, como en los pendientes"
     assert "discoLleno(ctx, cx, cy, radio, '#16a34a')" in hecho and "marcaDeHecho(ctx, cx, cy, radio * 0.95)" in hecho
     ficha = (COMP / "mapa" / "fichaDeNodo.ts").read_text(encoding="utf-8")
     assert "return estado === 'actual' ? 13.5 : estado === 'siguiente' ? 11 : 9" in ficha, "del tamaño del pendiente"
@@ -74,4 +74,4 @@ def test_los_encuadres_usan_la_perspectiva_como_ver_la_ruta(js):
 def test_doble_toque_sobre_ti_y_zoom_de_suelo():
     mapa = fuente_del_mapa()
     assert "followPlayerRef.current && datos?.originalEvent && opciones.around ? { ...opciones, around: undefined } : opciones" in mapa
-    assert "minZoom: 11," in mapa and "maxZoom: 19.5," in mapa
+    assert "minZoom: 10," in mapa and "maxZoom: 19.5," in mapa

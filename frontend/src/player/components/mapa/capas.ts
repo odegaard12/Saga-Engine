@@ -249,6 +249,12 @@ export const ZOOM_FOTOS_REPARTIDAS = 18
 /** Cuántas fotos de un mismo sitio se enseñan repartidas; el visor las tiene todas. */
 export const MAX_FOTOS_GRUPO = 8
 /**
+ * 07/12 (Óscar: «la foto queda solapada encima de mi jugador: no puede solaparse»): una foto hecha donde estás salía con su base
+ * en tu punto, o sea encima de tu retrato (que sube desde ahí). Ahora cuelga por DEBAJO de los pies (px a tamaño 1: alto de
+ * la foto más un poco de aire), de lejos y de cerca; ya no hay foto con desplazamiento 0.
+ */
+export const BAJO_LOS_PIES_FOTO = 60
+/**
  * Dónde va cada foto de un grupo, en píxeles a tamaño 1: en filas de
  * cuatro, en leve sonrisa. Junto a un nodo, por DEBAJO de su peana, para
  * no taparle el número; en campo abierto, alrededor del punto. Las fotos de
@@ -259,7 +265,7 @@ export function huecoDeFoto(enNodo: boolean, n: number, i: number): [number, num
   const fila = Math.floor(i / 4)
   const enFila = Math.min(4, n - fila * 4)
   const x = ((i % 4) - (enFila - 1) / 2) * 64
-  const y = (enNodo ? 72 : n > 1 ? 34 : 0) + fila * 70 + Math.abs(x) * 0.2
+  const y = (enNodo ? 72 : BAJO_LOS_PIES_FOTO) + fila * 70 + Math.abs(x) * 0.2
   return [Math.round(x), Math.round(y)]
 }
 export const DESPLAZAMIENTO_FOTOS = ((): maplibregl.ExpressionSpecification => {

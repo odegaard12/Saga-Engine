@@ -195,6 +195,7 @@ import {
   encuadrarPuntos,
   gestoSueltaElMapa,
   inclinar,
+  modoAlSoltarInclinacion,
   monedasSegunInclinacion,
   seguirA,
   volarA,
@@ -550,7 +551,8 @@ export function MapSurfaceGL({
   onTresDRef.current = onTresD
   /** 8/11: el modo lo acaba de cambiar el gesto: la cámara se queda como la dejó el dedo (sin la inclinación del botón). */
   const tresDPorGestoRef = useRef(false)
-  const inclinandoConDedoRef = useRef(false)
+  /** Inclinación (°) con la que empezó el gesto de inclinar con dos dedos; null si no hay gesto. */
+  const inclinandoConDedoRef = useRef<number | null>(null)
   const followPlayerRef = useRef(followPlayer)
   followPlayerRef.current = followPlayer
   /** Último encuadre atendido, para no repetir el mismo `token`. */
@@ -597,6 +599,8 @@ export function MapSurfaceGL({
   const lejosRef = useRef<boolean | undefined>(undefined)
   const firmaPlanRef = useRef('')
   const gruposDeNodosRef = useRef(new Map<string, { puntos: [number, number][] }>())
+  /** ¿Los nodos están pintados agrupados (a vista de región)? Para rehacerlos al cruzar el umbral en pleno gesto. */
+  const gruposDeNodosActivosRef = useRef<boolean | undefined>(undefined)
   /** Cuándo se rehízo por última vez tu punto del mapa (ver `dibujarMovil`). */
   const ultimoPuntoPropioRef = useRef(0)
   /** 22/11: cuándo se rehízo la fuente de los demás y con quién (ver `dibujarMovil`). */
@@ -782,10 +786,13 @@ export function MapSurfaceGL({
        */
       maxZoom: 19.5,
       /**
-       * 06/12: y de suelo 11. Con 256 px MapLibre pide un nivel más que el que enseña, y el paquete offline empieza en z12:
-       * más lejos el mapa salía gris sin cobertura y, con ella, bajaba teselas de media España que nadie necesita.
+       * Suelo 10 (06/12: 11; 07/12, Óscar: «si desamplío mucho más, se bloquea el desampliar más, es raro»). Con 256 px MapLibre
+       * pide un nivel más que el que enseña y el paquete offline empieza en z12: por debajo no hay teselas guardadas, así que
+       * a z10-12 sin red sale el color de fondo (el de la foto, sin gris: COLOR_FONDO_SIN_TESELA) con la ruta y los nodos
+       * encima, y con red unas pocas teselas, no las de media España. Dos niveles menos que antes y el tope llega mucho más
+       * allá de lo que cabe la ruta entera (z12-13): el bloqueo ya no se nota al pellizcar para ver la ruta.
        */
-      minZoom: 11,
+      minZoom: 10,
       /**
        * Nodos y fotos sin fundido: al cruzar de un zoom a otro MapLibre
        * rehace los símbolos y los fundía -300 ms- entre el viejo y el
@@ -1627,6 +1634,17 @@ export function MapSurfaceGL({
         lejosRef.current = lejos
         setGiroDeLaVista((v) => v + 1)
       }
+      /**
+       * 07/12 (Óscar: «amplío y los nodos en 3D aparecen muy bruscamente»): los nodos de la vista de región forman un grupo
+       * (agruparNodosA, por debajo de z13) y sólo se rehacían al soltar el gesto: el pellizco acababa en z15 con el
+       * montoncito encima y, al soltar, saltaban de golpe los diez postes 3D. Ahora se rehacen en el fotograma en que se cruza
+       * z13 (una vez, sólo los nodos: no mueve a nadie), así salen mientras la cámara aún se mueve, ya a su tamaño por zoom.
+       */
+      const agrupados = agruparNodosA(mapa.getZoom())
+      if (gruposDeNodosActivosRef.current !== agrupados) {
+        gruposDeNodosActivosRef.current = agrupados
+        pintarNodosRef.current()
+      }
     }
     mapa.on('zoom', alZoomFotograma)
     // 20/11: el plan ya NO se rehace a cada cuarto de zoom (cada rehecho movía a los jugadores durante y después del gesto):
@@ -1654,10 +1672,12 @@ export function MapSurfaceGL({
     // cámara y la cámara se ajusta al modo (2D = plano del todo: monedas sin poste; 3D = su inclinación de siempre).
     // Histéresis: estando en 3D pasa a 2D por debajo de 20°; estando en 2D pasa a 3D por encima de 15°.
     const alSoltarInclinacion = () => {
-      if (!inclinandoConDedoRef.current) return
-      inclinandoConDedoRef.current = false
+      const inicial = inclinandoConDedoRef.current
+      if (inicial === null) return
+      inclinandoConDedoRef.current = null
       const p = mapa.getPitch()
-      const quiere = tresDRef.current ? p >= 20 : p > 15
+      // 07/12: el criterio es uno solo y el de lo que se ve (modoAlSoltarInclinacion, movimientoDeCamara.ts).
+      const quiere = modoAlSoltarInclinacion(tresDRef.current, inicial, p)
       if (quiere !== tresDRef.current && onTresDRef.current) {
         tresDPorGestoRef.current = true
         onTresDRef.current(quiere)
@@ -1674,7 +1694,7 @@ export function MapSurfaceGL({
     let pellizcoSiguiendo = false
     const alTocar = (evento: { originalEvent?: unknown; type?: string }) => {
       if (evento.originalEvent) {
-        if (evento.type === 'pitchstart') inclinandoConDedoRef.current = true
+        if (evento.type === 'pitchstart') inclinandoConDedoRef.current = mapa.getPitch()
         // Tocar el mapa corta la celebración y se queda donde estás mirando.
         cortarCelebracionRef.current?.()
         calentadoRef.current?.cancelar(false)
@@ -2245,7 +2265,10 @@ export function MapSurfaceGL({
       const miFoto = urlDeFotoValida(miFotoRef.current) ? miFotoRef.current : null
       // 24/11: encima de una moneda (2D), tu retrato se aclara lo que la pisa (ver TU_SOBRE_LA_MONEDA): continuo, sin escalón.
       let aclarado = 0
-      if (TU_SOBRE_LA_MONEDA === 'translucido' && monedasRef.current && fuente.monedas.mpp > 0) {
+      // 07/12 (Óscar: «si amplío siguen con el check verde, sin su número»): también con 'al-lado'. De cerca (z17+) la moneda
+      // crece con el zoom pero el apartado tiene tope (TOPE_APARTADO_M, 8 m = unos 9 px a z17): tu retrato, parado en el nodo
+      // que acabas de hacer, seguía encima de su número y sólo asomaba la chapa ✓. Lo que no cabe se aclara (continuo).
+      if (TU_SOBRE_LA_MONEDA !== 'encima' && monedasRef.current && fuente.monedas.mpp > 0) {
         const kLon = 111320 * Math.cos((sitioPropio.lat * Math.PI) / 180)
         const retratoM = radioDeRetratoPx(mapaRef.current?.getZoom() ?? 17) * fuente.monedas.mpp
         for (const p of fuente.postes) {
@@ -3443,6 +3466,7 @@ export function MapSurfaceGL({
       // 28/11 (organizador: «¿por qué no se pueden ver todos?»): viendo la ruta entera (lejos pero desde z13) cada nodo con su
       // moneda, repartidos con el tope de siempre y apartados de tu retrato (que no se mueve). Sólo se agrupa más lejos.
       const agrupar = lejos && agruparNodosA(zoomVivo)
+      gruposDeNodosActivosRef.current = agruparNodosA(zoomVivo)
       const yo = lejos && !agrupar ? sitioPulsoRef.current : null
       const fijos = yo ? [{ clave: 'yo', lat: yo.lat, lon: yo.lon, tamano: (50 * tamanoJugador(zoomVivo) + 8) / tamanoDeNodoPx(zoomN).ancho }] : []
       const sitios = repartirNodos(repartibles, zoomN, 0, 0, agrupar, fijos)
