@@ -19,6 +19,14 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.33
+
+**Fotos de campo agrupadas al alejar el mapa**
+
+- **Marcador de grupo «×N»:** por debajo del zoom 13, las fotos de sitios distintos a menos de 100 m salen como un solo marcador con su contador, en lugar de pisarse. Tocarlo acerca el mapa hasta abrirlo en las pilas de siempre (zoom 14; con «reducir movimiento», de golpe). No pide datos nuevos.
+
+---
+
 ## 6.12.32
 
 **Fotos de campo a máxima calidad y descarga que se retoma**

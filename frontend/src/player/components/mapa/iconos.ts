@@ -518,12 +518,12 @@ export function dibujarGrupoDeFotos(imagen: HTMLImageElement | null, cuantas: nu
     ctx.beginPath()
     ctx.roundRect(-23, -23, 46, 46, 8)
     ctx.fillStyle = '#334155' // no-tema: pizarra horneada en la imagen del grupo
-    ctx.shadowColor = 'rgba(0,0,0,.45)'
+    ctx.shadowColor = 'rgba(0,0,0,.45)' // no-tema: horneado en la imagen del grupo
     ctx.shadowBlur = 5
     ctx.shadowOffsetY = 2
     ctx.fill()
     ctx.lineWidth = 2.5
-    ctx.strokeStyle = '#f8fafc'
+    ctx.strokeStyle = '#f8fafc' // no-tema: horneado en la imagen del grupo
     ctx.stroke()
     ctx.restore()
   }
@@ -532,8 +532,8 @@ export function dibujarGrupoDeFotos(imagen: HTMLImageElement | null, cuantas: nu
   ctx.save()
   ctx.beginPath()
   ctx.roundRect(13, 17, 46, 46, 8)
-  ctx.fillStyle = '#f8fafc'
-  ctx.shadowColor = 'rgba(0,0,0,.5)'
+  ctx.fillStyle = '#f8fafc' // no-tema: horneado en la imagen del grupo
+  ctx.shadowColor = 'rgba(0,0,0,.5)' // no-tema: horneado en la imagen del grupo
   ctx.shadowBlur = 6
   ctx.shadowOffsetY = 2
   ctx.fill()
@@ -561,9 +561,9 @@ export function dibujarGrupoDeFotos(imagen: HTMLImageElement | null, cuantas: nu
   ctx.fillStyle = '#0f172a' // no-tema: pizarra horneada en la imagen del grupo
   ctx.fill()
   ctx.lineWidth = 2.5
-  ctx.strokeStyle = '#ffffff'
+  ctx.strokeStyle = '#ffffff' // no-tema: horneado en la imagen del grupo
   ctx.stroke()
-  ctx.fillStyle = '#ffffff'
+  ctx.fillStyle = '#ffffff' // no-tema: horneado en la imagen del grupo
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(texto, ancho - w / 2 - 1, 14.5)
