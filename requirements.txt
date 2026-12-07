@@ -10,11 +10,11 @@
 # Para subirlas: cambiarlas aquí, construir, pasar los tests y probar el
 # jugador y el panel. Nunca sin querer.
 
-fastapi==0.165.0
+fastapi==0.165.1
 starlette==1.10.0
 pydantic==2.14.4
-uvicorn[standard]==0.54.0
-httpx==0.28.1
+uvicorn[standard]==0.55.0
+httpx==0.29.0
 # Lectura local del extracto de OpenStreetMap (red de caminos). Rueda arm64.
 osmium==4.3.2
 # Miniaturas de las fotos de campo para el mapa (ver field_proofs.py). Rueda arm64.
