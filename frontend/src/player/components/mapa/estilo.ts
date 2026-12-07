@@ -10,8 +10,9 @@ import { PLANTILLA_CERCA } from './teselasDeCerca'
 import { DESPLAZAMIENTO_PIES_PX } from '../../avatares/retratoDeMapa'
 import { OPACIDAD_BASE_DEL_ARO } from './pulsoDelNodo'
 import { ZOOM_FOTOS_SUELTAS } from './agruparFotos'
-import { FUENTE_TESELAS, CAPA_TESELAS, FUENTE_TESELAS_CERCA, CAPA_TESELAS_CERCA, CAPA_FONDO, COLOR_FONDO_SIN_TESELA, FUENTE_RELIEVE, CAPA_SOMBRAS, FUENTE_RADIO, CAPA_RADIO_RELLENO, CAPA_RADIO_BORDE, FUENTE_RUTA, CAPA_RUTA, CAPA_RUTA_BORDE, FUENTE_NODOS_VOLUMEN, FUENTE_RELIEVE_SOMBRAS, FUENTE_EDIFICIOS, CAPA_EDIFICIOS, EDIFICIOS_EN_EL_MAPA, SIN_TRANSICION, FUENTE_NODOS_ICONOS, FUENTE_FOTOS, CAPA_RUTA_PULSO, FUENTE_JUGADOR, CAPA_JUGADOR, CAPA_AURA, CAPA_TU_SITIO_REAL, CAPA_SUELO_JUGADOR, CAPA_SUELO_OTROS, CAPA_RUTA_FLECHAS, ICONO_FLECHA_RUTA, CAPA_RUTA_FLECHAS_LEJOS, ICONO_FLECHA_LEJOS, CAPA_GUIA_FLECHAS, CAPA_GUIA_SIN_CAMINO, FUENTE_CELEBRACION, CAPA_CELEB_ONDA, CAPA_CELEB_BRILLO, CAPA_CELEB_CHISPAS, CAPA_CELEB_INSIGNIA, ICONO_CELEB_ONDA, ICONO_CELEB_BRILLO, ICONO_CELEB_CHISPA, ICONO_CELEB_INSIGNIA, FUENTE_OTROS, FUENTE_OTROS_LINEAS, CAPA_OTROS_LINEAS, CAPA_OTROS, FUENTE_GUIA, CAPA_GUIA, CAPA_GUIA_BORDE, CAPA_FOTOS, CAPA_NODOS_ICONOS, CAPA_NODOS_HALO, CAPA_NODOS_MONEDA, CAPA_NODOS_MONEDAS_2D, OPACIDAD_DEL_HALO, ICONO_HALO, ALTURA_SIMBOLOS_M, ALTURA_JUGADORES_M, ALTURA_NODOS_M, CAPA_NODOS_SUELO, CAPA_NODO_ENTRADA, RADIO_ENTRADA_PX, TAMANO_NODOS, TAMANO_FOTOS, TAMANO_JUGADOR, TAMANO_CELEBRACION, TAMANO_CHISPAS, OPACIDAD_SIN_TRES_D, VISTO_SIN_CUERPO, CAPA_FOTOS_PILA, TAMANO_PILA, CAPA_FOTOS_GRUPO, TAMANO_GRUPO, ZOOM_FOTOS_REPARTIDAS, DESPLAZAMIENTO_FOTOS, CAPA_NODOS_VOLUMEN, colorDeLaRuta, COLOR_RUTA_CONTORNO, COLOR_GUIA, COLOR_RADIO } from './capas'
+import { FUENTE_TESELAS, CAPA_TESELAS, FUENTE_TESELAS_CERCA, CAPA_TESELAS_CERCA, CAPA_FONDO, COLOR_FONDO_SIN_TESELA, FUENTE_RELIEVE, CAPA_SOMBRAS, FUENTE_RADIO, CAPA_RADIO_RELLENO, CAPA_RADIO_BORDE, FUENTE_RUTA, CAPA_RUTA, CAPA_RUTA_BORDE, FUENTE_NODOS_VOLUMEN, FUENTE_RELIEVE_SOMBRAS, FUENTE_EDIFICIOS, CAPA_EDIFICIOS, EDIFICIOS_EN_EL_MAPA, SIN_TRANSICION, FUENTE_NODOS_ICONOS, FUENTE_FOTOS, CAPA_RUTA_PULSO, FUENTE_JUGADOR, CAPA_JUGADOR, CAPA_AURA, CAPA_TU_SITIO_REAL, CAPA_SUELO_JUGADOR, CAPA_SUELO_OTROS, CAPA_RUTA_FLECHAS, ICONO_FLECHA_RUTA, CAPA_RUTA_FLECHAS_LEJOS, ICONO_FLECHA_LEJOS, CAPA_GUIA_FLECHAS, CAPA_GUIA_SIN_CAMINO, FUENTE_CELEBRACION, CAPA_CELEB_ONDA, CAPA_CELEB_BRILLO, CAPA_CELEB_CHISPAS, CAPA_CELEB_INSIGNIA, ICONO_CELEB_ONDA, ICONO_CELEB_BRILLO, ICONO_CELEB_CHISPA, ICONO_CELEB_INSIGNIA, FUENTE_OTROS, FUENTE_OTROS_LINEAS, CAPA_OTROS_LINEAS, CAPA_OTROS, FUENTE_GUIA, CAPA_GUIA, CAPA_GUIA_BORDE, CAPA_FOTOS, CAPA_NODOS_ICONOS, CAPA_NODOS_HALO, CAPA_NODOS_MONEDA, CAPA_NODOS_MONEDAS_2D, OPACIDAD_DEL_HALO, ICONO_HALO, ALTURA_SIMBOLOS_M, ALTURA_JUGADORES_M, ALTURA_NODOS_M, CAPA_NODOS_SUELO, CAPA_NODO_ENTRADA, RADIO_ENTRADA_PX, TAMANO_NODOS, TAMANO_FOTOS, TAMANO_JUGADOR, TAMANO_CELEBRACION, TAMANO_CHISPAS, OPACIDAD_SIN_TRES_D, VISTO_SIN_CUERPO, CAPA_FOTOS_PILA, TAMANO_PILA, CAPA_FOTOS_GRUPO, TAMANO_GRUPO, ZOOM_FOTOS_REPARTIDAS, DESPLAZAMIENTO_FOTOS, BAJO_LOS_PIES_FOTO, CAPA_NODOS_VOLUMEN, colorDeLaRuta, COLOR_RUTA_CONTORNO, COLOR_GUIA, COLOR_RADIO } from './capas'
 import { COLECCION_VACIA } from './guia'
+import { prefiereMenosMovimiento } from '../../avatares/celebracion'
 import { CAPAS_HILOS, CAPAS_RADIOS_SUELO, FUENTE_HILOS_2D, FUENTE_RADIOS_2D } from './radiosDeEntrada'
 import { tamanoDelHalo } from '../jugadoresEnMapa'
 
@@ -35,6 +36,17 @@ export const ZOOM_MAXIMO_GEOJSON = 16
 export const FUENTE_TESELAS_BASE = 'saga-raster-base'
 export const CAPA_TESELAS_BASE = 'saga-raster-base-capa'
 export const ZOOM_TESELAS_BASE = 15
+
+/**
+ * 07/12 (Óscar: «amplío y el terreno no está bien renderizado: se va renderizando»): con `raster-fade-duration: 0` cada
+ * tesela nítida que llega sustituía de golpe a la borrosa de menor zoom y el terreno se pintaba «a trozos». Un fundido corto
+ * (MapLibre lo hace contra la de menor zoom que sigue debajo) lo vuelve un enfoque suave; es sólo de las capas de teselas, no
+ * de los símbolos (`fadeDuration: 0`, que sigue). Con «reducir movimiento», sin fundido. Se lee al montar el estilo: es
+ * propiedad del estilo en crudo, sin ningún `setPaintProperty`.
+ */
+export const FUNDIDO_TESELAS_MS = 180
+const fundidoDeTeselas = () =>
+  prefiereMenosMovimiento(typeof window !== 'undefined' ? window.matchMedia?.bind(window) : undefined) ? 0 : FUNDIDO_TESELAS_MS
 
 export function estiloBase(): maplibregl.StyleSpecification {
   // Con el ahorro de datos del móvil (o 2G), sin el satélite de cerca: sólo lo que baja la pantalla de carga.
@@ -179,7 +191,7 @@ export function estiloBase(): maplibregl.StyleSpecification {
           type: 'raster',
           source: FUENTE_TESELAS,
           paint: {
-            'raster-fade-duration': 0,
+            'raster-fade-duration': fundidoDeTeselas(),
             // La PNOA sale algo más gris que Esri: un punto de color.
             'raster-saturation': 0.12,
           },
@@ -197,7 +209,7 @@ export function estiloBase(): maplibregl.StyleSpecification {
                 source: FUENTE_TESELAS_CERCA,
                 minzoom: 18.5,
                 layout: { visibility: 'none' as const },
-                paint: { 'raster-fade-duration': 0 },
+                paint: { 'raster-fade-duration': fundidoDeTeselas() },
               },
             ]
           : []),
@@ -614,7 +626,7 @@ export function estiloBase(): maplibregl.StyleSpecification {
            * Repartidas SÓLO de muy cerca (zoom 18): de lejos, repartidas
            * "quedan fatal". Hasta ahí van juntas en su sitio y se ve una.
            */
-          'icon-offset': ['step', ['zoom'], ['literal', [0, 0]], ZOOM_FOTOS_REPARTIDAS, DESPLAZAMIENTO_FOTOS],
+          'icon-offset': ['step', ['zoom'], ['literal', [0, BAJO_LOS_PIES_FOTO]], ZOOM_FOTOS_REPARTIDAS, DESPLAZAMIENTO_FOTOS],
           'symbol-sort-key': ['get', 'orden'],
         },
         // De lejos, sólo la primera de cada sitio; desde el zoom 18, todas repartidas.
@@ -639,7 +651,9 @@ export function estiloBase(): maplibregl.StyleSpecification {
           'symbol-height-offset': ALTURA_SIMBOLOS_M,
           'symbol-height-anchor': 'ground' as const,
           'icon-image': ['get', 'icono'],
-          'icon-anchor': 'center',
+          // 07/12: bajo los pies, como las fotos sueltas: el marcador ×N no tapa a quien esté en ese punto.
+          'icon-anchor': 'top',
+          'icon-offset': [0, 6],
           'icon-allow-overlap': true,
           'icon-ignore-placement': true,
           'icon-pitch-alignment': 'viewport',

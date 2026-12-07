@@ -293,11 +293,12 @@ export function dibujarMoneda(numero: string, estado: EstadoDeFicha, tipo: TipoD
     conSombra(ctx, false)
     discoLleno(ctx, c, c, r - anillo, estado === 'oro' ? '#fef3c7' : '#e2e8f0') // no-tema: horneado en la imagen del nodo
     ctx.fillStyle = '#475569' // no-tema: número horneado en la imagen del nodo
-    const alto = r * 0.95
+    // 07/12: el número un poco menor y hacia arriba a la izquierda, lejos de la chapa ✓ (abajo a la derecha): siempre se lee.
+    const alto = r * 0.86
     ctx.font = `900 ${numero.length > 1 ? alto * 0.86 : alto}px system-ui, -apple-system, "Segoe UI", sans-serif`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(numero, c, c + alto * 0.04)
+    ctx.fillText(numero, c - r * 0.07, c - r * 0.05 + alto * 0.04)
     const { radio, borde, desfase } = CHAPA_DE_HECHO
     const cx = c + r * desfase
     const cy = c + r * desfase
@@ -324,9 +325,13 @@ export function dibujarMoneda(numero: string, estado: EstadoDeFicha, tipo: TipoD
 }
 
 /**
- * 28/11 (organizador: «no un disco negro»): un grupo de nodos a vista de comarca es una pila de monedas con los colores de sus
- * nodos (hasta 3, `capas` de abajo arriba como «estado.tipo») y el número en la de encima. Mismo lienzo y centro que
- * `dibujarMoneda`, así comparte capa y tamaño con las monedas sueltas.
+ * 28/11 (organizador: «no un disco negro»): un grupo de nodos a vista de comarca es una pila de estaciones con los colores de
+ * sus nodos (hasta 3, `capas` de abajo arriba como «estado.tipo») y el número en la de encima. Mismo lienzo y centro que
+ * `dibujarMoneda`, así comparte capa y tamaño con las estaciones sueltas.
+ * 07/12 (Óscar: «en 2D lejano los nodos se agrupan muy mal, aparecen feos»): seguía con las bolas con degradado de antes de la
+ * «estación» (29/11) y no pegaba con las fichas de al lado. Ahora, la misma piel: debajo, estaciones (disco blanco con anillo
+ * del color del tipo; gris si está hecho) asomando arriba a la derecha; encima, el disco del grupo, pizarra con borde blanco
+ * y la cuenta en blanco, grande para que se lea.
  */
 export function dibujarPilaDeMonedas(cuantos: number, capas: readonly { estado: string; tipo: TipoDeNodo }[]): ImageData | null {
   const escala = 3
@@ -337,40 +342,33 @@ export function dibujarPilaDeMonedas(cuantos: number, capas: readonly { estado: 
   const ctx = lienzo.getContext('2d')
   if (!ctx) return null
   ctx.scale(escala, escala)
-  const r = 15.5
   const lista = capas.slice(0, 3)
-  lista.forEach((capa, i) => {
-    // De abajo arriba: cada moneda, un poco más arriba y a la derecha que la anterior.
-    const desfase = (i - (lista.length - 1) / 2) * 5
-    const x = lado / 2 + desfase
-    const y = lado / 2 - desfase
-    const hecho = capa.estado === 'hecho'
-    const color = hecho ? '#94a3b8' : COLOR_TIPO[capa.tipo] // no-tema: color horneado en la imagen del nodo
-    const oscuro = hecho ? '#475569' : OSCURO_TIPO[capa.tipo] // no-tema: color horneado en la imagen del nodo
-    const luz = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r * 1.05)
-    luz.addColorStop(0, 'rgba(255,255,255,.95)') // no-tema: horneado en la imagen del nodo
-    luz.addColorStop(0.28, color)
-    luz.addColorStop(1, oscuro)
-    ctx.fillStyle = luz
-    ctx.beginPath()
-    ctx.arc(x, y, r, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.lineWidth = 1.5
-    ctx.strokeStyle = 'rgba(11,18,32,.55)' // no-tema: horneado en la imagen del nodo
-    ctx.stroke()
-    if (i < lista.length - 1) return
-    const rd = r * 0.62
-    ctx.beginPath()
-    ctx.arc(x, y, rd, 0, Math.PI * 2)
-    ctx.fillStyle = 'rgba(255,255,255,.95)' // no-tema: horneado en la imagen del nodo
-    ctx.fill()
-    ctx.fillStyle = '#0b1220' // no-tema: número horneado en la imagen del nodo
-    const texto = String(Math.min(cuantos, 99))
-    ctx.font = `900 ${texto.length > 1 ? rd * 1.15 : rd * 1.35}px system-ui, -apple-system, sans-serif`
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(texto, x, y + 0.5)
+  const rTapa = radioDeFicha('actual')
+  const rDebajo = radioDeFicha('pendiente') + 1.5
+  // Las de debajo, de la más lejana a la más cercana: cada una asoma un poco más arriba y a la derecha.
+  const debajo = lista.slice(0, -1)
+  debajo.forEach((capa, i) => {
+    const paso = (debajo.length - i) * 5.5
+    const x = lado / 2 + paso
+    const y = lado / 2 - paso
+    const hecho = capa.estado.startsWith('hecho')
+    conSombra(ctx, true)
+    discoLleno(ctx, x, y, rDebajo, hecho ? '#94a3b8' : COLOR_TIPO[capa.tipo]) // no-tema: horneado en la imagen del nodo
+    conSombra(ctx, false)
+    discoLleno(ctx, x, y, rDebajo - 2.4, hecho ? '#e2e8f0' : '#ffffff') // no-tema: horneado en la imagen del nodo
   })
+  const c = lado / 2
+  conSombra(ctx, true)
+  discoLleno(ctx, c, c, rTapa, '#ffffff') // no-tema: borde blanco horneado en la imagen del nodo
+  conSombra(ctx, false)
+  discoLleno(ctx, c, c, rTapa - 2.2, '#1e293b') // no-tema: pizarra horneada en la imagen del nodo
+  ctx.fillStyle = '#ffffff' // no-tema: cuenta horneada en la imagen del nodo
+  const texto = String(Math.min(cuantos, 99))
+  const alto = rTapa * (texto.length > 1 ? 0.95 : 1.15)
+  ctx.font = `900 ${alto}px system-ui, -apple-system, "Segoe UI", sans-serif`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(texto, c, c + alto * 0.04)
   return ctx.getImageData(0, 0, lienzo.width, lienzo.height)
 }
 

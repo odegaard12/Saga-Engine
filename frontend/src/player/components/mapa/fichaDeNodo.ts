@@ -9,7 +9,8 @@ export function radioDeFicha(estado: EstadoDeFicha): number {
 }
 
 /** 06/12: la chapa verde ✓ del hecho, abajo a la derecha como en 3D: radio, borde blanco y desplazamiento en x e y (× radio). */
-export const CHAPA_DE_HECHO = { radio: 4.6, borde: 1.1, desfase: 0.74 } as const
+// 07/12: más pequeña y más hacia el borde (antes 4,6 y 0,74): el ✓ pisaba la esquina del número y de cerca sólo se veía la chapa.
+export const CHAPA_DE_HECHO = { radio: 4.0, borde: 1.1, desfase: 0.86 } as const
 
 /** Grosor del anillo del color del tipo (el del nodo en juego es el borde blanco alrededor del disco de color). */
 export function anilloDeFicha(estado: EstadoDeFicha): number {

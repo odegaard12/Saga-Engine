@@ -371,10 +371,12 @@ function texNumero(n: number, tipo: TipoDeNodo, estado: EstadoDeNodo, oro = fals
     g.arc(256, 256, 228, 0, Math.PI * 2)
     g.stroke()
     g.fillStyle = estado === 'hecho' ? '#475569' : '#0b1220' // no-tema: color horneado en la imagen del nodo
-    g.font = `900 ${n >= 10 ? 250 : 300}px "Segoe UI", system-ui, -apple-system, sans-serif`
+    // 07/12: en el hecho, el número menor y hacia arriba a la izquierda: la chapa ✓ (abajo a la derecha) ya no lo pisa.
+    const hecho = estado === 'hecho'
+    g.font = `900 ${n >= 10 ? (hecho ? 205 : 250) : hecho ? 255 : 300}px "Segoe UI", system-ui, -apple-system, sans-serif`
     g.textAlign = 'center'
     g.textBaseline = 'middle'
-    g.fillText(String(n), 256, 272)
+    g.fillText(String(n), hecho ? 232 : 256, hecho ? 246 : 272)
   })
 }
 
@@ -610,7 +612,7 @@ function construir(
      * luz. Plana y siempre de cara a la cámara "no se sentía integrada".
      * Más a la derecha (24/10): abajo del todo pisaba el cubo grande, y arriba tapa el número.
      */
-    const R_CHAPA = 0.78
+    const R_CHAPA = 0.66 // 07/12: antes 0,78: pisaba el número
     const chapa = new THREE.Group()
     const cuerpoChapa = new THREE.Mesh(new THREE.CylinderGeometry(R_CHAPA, R_CHAPA, 0.26, 64), [
       metal(VERDE_CHECK, { metalness: 0.3 }),
@@ -629,7 +631,7 @@ function construir(
     )
     aroChapa.position.z = 0.06
     chapa.add(cuerpoChapa, caraChapa, aroChapa)
-    chapa.position.set(RADIO_MONEDA * 0.85, -RADIO_MONEDA * 0.5, 0.2)
+    chapa.position.set(RADIO_MONEDA * 0.9, -RADIO_MONEDA * 0.58, 0.2)
     disco.add(chapa)
   }
 

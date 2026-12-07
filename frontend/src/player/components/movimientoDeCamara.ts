@@ -193,6 +193,20 @@ export function monedasSegunInclinacion(pitch: number, tresD: boolean, antes: bo
   return pitch < (antes ? mitad : 8)
 }
 
+/**
+ * 07/12 (Óscar: «la animación para volver de 3D a 2D va cuando quiere, con 2 dedos»): ¿el gesto de inclinar que acaba de
+ * soltarse deja el mapa en 3D (true) o en 2D (false)? Antes: estando en 3D se pasaba a 2D sólo por debajo de 20°, pero las
+ * monedas planas ya salen por debajo de 27,5° (`monedasSegunInclinacion`): entre 20° y 27° el mapa se veía en 2D y seguía
+ * en «3D» (sin la animación de aplanar), y lo mismo al revés. Ahora, un solo criterio que coincide con lo que se ve:
+ * - en 3D: pasa a 2D por debajo de 32°, o si se bajó 12° o más y se soltó por debajo de 42° (el gesto «aplanar»);
+ * - en 2D: pasa a 3D por encima de 12°, o si se subió 8° o más (el gesto «inclinar»).
+ */
+export function modoAlSoltarInclinacion(tresD: boolean, pitchAlEmpezar: number, pitchAlSoltar: number): boolean {
+  const cambio = pitchAlSoltar - pitchAlEmpezar
+  if (tresD) return !(pitchAlSoltar < 32 || (cambio <= -12 && pitchAlSoltar < 42))
+  return pitchAlSoltar > 12 || cambio >= 8
+}
+
 /** El zoom al que va el paso 2D/3D en curso, por mapa (ver `inclinar`). */
 const zoomDelPaso = new WeakMap<object, number>()
 
