@@ -69,7 +69,7 @@ def test_una_foto_pendiente_se_pinta_con_su_miniatura_no_con_la_entera():
 
 
 def test_la_foto_de_perfil_se_guarda_a_384_px_y_se_dibuja_con_calidad_alta():
-    panel = _leer("admin", "components", "PlayersPanel.tsx")
+    panel = _leer("admin", "lib", "avatarDeArchivo.ts")  # 7/12: el recorte vive en un módulo propio (fichas y campo lo comparten)
     assert "AVATAR_CANVAS_SIZE = 384" in panel and "toDataURL('image/jpeg', 0.9)" in panel
     assert "imageSmoothingQuality = 'high'" in panel
     retrato = _leer("player", "avatares", "retratoDeMapa.ts")
