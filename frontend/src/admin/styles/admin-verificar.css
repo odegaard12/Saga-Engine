@@ -1,0 +1,164 @@
+/* 8/12: «Verificar ganador». Pizarra lisa como el resto del campo: sin barras de acento ni tarjetas con borde de color.
+   El aviso grave es un bloque entero en rojo pizarra (fondo y texto), no una raya al lado. */
+.verif {
+  --v-tinta: var(--e-tinta, #f1f5f9);
+  --v-tinta-2: var(--e-tinta-2, #94a3b8);
+  --v-linea: rgba(148, 163, 184, 0.35);
+  --v-sup: var(--e-sup, #1e293b);
+  --v-linea-fuerte: rgba(148, 163, 184, 0.5);
+  --v-fondo: var(--e-fondo, #0b1222);
+  --v-grave-fondo: #4b1d24;
+  --v-grave-tinta: #fecaca;
+  --v-pend: #fca5a5;
+  --v-ok-fondo: #14342b;
+  --v-ok-tinta: #bbf7d0;
+  --v-claro: #e2e8f0;
+  --v-oscuro: #0b1222;
+  display: grid;
+  gap: 14px;
+  padding: 12px;
+  color: var(--v-tinta);
+  font-size: 15px;
+}
+
+.verif h2,
+.verif h3,
+.verif p {
+  margin: 0;
+}
+
+.verif h2 {
+  font-size: 18px;
+}
+
+.verif h3 {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--v-tinta-2);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--v-linea);
+}
+
+.verif-elegir {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.verif-elegir button,
+.verif-boton {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--v-linea);
+  background: var(--v-sup);
+  color: var(--v-tinta);
+  font: inherit;
+  font-weight: 700;
+}
+
+.verif-elegir button[aria-pressed='true'] {
+  background: var(--v-tinta);
+  color: var(--v-oscuro);
+}
+
+.verif-veredicto {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--v-sup);
+  display: grid;
+  gap: 4px;
+}
+
+.verif-veredicto.grave {
+  background: var(--v-grave-fondo);
+  color: var(--v-grave-tinta);
+}
+
+.verif-veredicto.limpio {
+  background: var(--v-ok-fondo);
+  color: var(--v-ok-tinta);
+}
+
+.verif-veredicto strong {
+  font-size: 16px;
+}
+
+.verif-lista {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.verif-lista li {
+  display: grid;
+  gap: 2px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--v-linea);
+}
+
+.verif-lista li:last-child {
+  border-bottom: 0;
+}
+
+.verif-lista small,
+.verif-nada {
+  color: var(--v-tinta-2);
+  font-size: 13px;
+}
+
+.verif-etiqueta {
+  font-weight: 700;
+}
+
+.verif-etiqueta.pendiente {
+  color: var(--v-pend);
+}
+
+.verif-fila-doble {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.verif-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.verif-cierre {
+  display: grid;
+  gap: 10px;
+}
+
+.verif-cierre textarea {
+  width: 100%;
+  min-height: 72px;
+  box-sizing: border-box;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--v-linea);
+  background: var(--v-fondo);
+  color: var(--v-tinta);
+  font: inherit;
+}
+
+.verif-boton.principal {
+  background: var(--v-claro);
+  color: var(--v-oscuro);
+  border-color: transparent;
+}
+
+.verif-hecho {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--v-ok-fondo);
+  color: var(--v-ok-tinta);
+  display: grid;
+  gap: 4px;
+}

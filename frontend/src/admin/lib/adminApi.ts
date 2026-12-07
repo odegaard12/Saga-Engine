@@ -1311,6 +1311,8 @@ export type TiempoDeNodo = {
   /** Cómo se comprobó la proximidad: cerca, lejos, modo_prueba, sin_gps (no penaliza). */
   proximidad?: 'cerca' | 'lejos' | 'modo_prueba' | 'sin_gps' | string | null
   prueba?: boolean
+  /** El servidor lo marcó como sospechoso (p. ej. un minijuego sin apertura). */
+  sospechoso?: boolean
   sospechas: { reason: string; severity: string; at: number }[]
 }
 
@@ -1337,6 +1339,28 @@ export type TiemposResponse = {
 
 export function fetchTiempos() {
   return adminPostJson<TiemposResponse>('/api/admin/tiempos', {})
+}
+
+export type VerificacionDeJugador = {
+  verificado: boolean
+  nota: string
+  en: number
+  historial?: { verificado: boolean; nota: string; en: number }[]
+}
+
+/** «Verificar ganador» (08/12): quién está marcado como verificado antes de entregar el premio. Sólo lectura. */
+export function fetchVerificacion() {
+  return adminPostJson<{ status: 'ok'; jugadores: Record<string, VerificacionDeJugador> }>('/api/admin/verificacion', {})
+}
+
+/** Marca (o con `verificado: false` deshace) la verificación de un jugador; queda en la auditoría del panel. */
+export function marcarVerificado(profileId: string, verificado: boolean, nota: string, opId: string) {
+  return adminPostJson<{ status: 'ok' } & VerificacionDeJugador>('/api/admin/verificacion/marcar', {
+    profile_id: profileId,
+    verificado,
+    nota,
+    op_id: opId,
+  })
 }
 
 /* Avisos al organizador por ntfy (ver backend/app/routers/integraciones.py). */

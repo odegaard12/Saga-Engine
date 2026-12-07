@@ -553,7 +553,7 @@ Para confirmar, escribe BORRAR:`)
     <div className="admin-cms-local-panel admin-players-panel admin-panel-modern r7-panel">
       <div className="r7-panel-cabeza r8-cabeza-compacta">
         <div>
-          <h2>Jugadores y equipos</h2>
+          <h2>Altas y equipos</h2>
           <p>Quién puede jugar esta misión, dónde va cada uno y qué se le puede hacer. Pulsa «Guardar jugadores» para conservar los cambios.</p>
         </div>
         <div className="r7-contador">

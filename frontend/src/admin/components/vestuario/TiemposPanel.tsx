@@ -39,7 +39,7 @@ const MOTIVO: Record<string, string> = {
  * que declaró el móvil, lo que observó el servidor, lo que se aplicó y las
  * sospechas. Sólo lectura. La regla está en backend/app/runtime/tiempos_de_nodo.py.
  */
-export default function TiemposPanel() {
+export default function TiemposPanel({ onVerificar }: { onVerificar?: () => void } = {}) {
   const [datos, setDatos] = useState<TiemposResponse | null>(null)
   const [error, setError] = useState('')
   const [cargando, setCargando] = useState(false)
@@ -85,6 +85,11 @@ export default function TiemposPanel() {
         <button type="button" style={boton} disabled={cargando} onClick={() => void cargar()}>
           {cargando ? 'Cargando…' : '🔄 Recargar'}
         </button>
+        {onVerificar ? (
+          <button type="button" style={{ ...boton, marginLeft: 8 }} onClick={onVerificar}>
+            Verificar ganador
+          </button>
+        ) : null}
         {error ? <p style={notaError}>{error}</p> : null}
 
         <div style={{ ...tablaWrap, marginTop: 10 }}>
