@@ -54,7 +54,8 @@ usa otro valor.
   ruta. Se guarda con hash y se cambia en Ajustes; `MISSION_PASS` es sólo la semilla inicial.
 - **PIN por jugador** (`backend/app/runtime/pines_jugador.py`): con PIN, la sesión sólo se da en
   `POST /api/jugador/entrar` con el PIN correcto (5 intentos cada 10 min por IP y jugador). Se guardan con hash y el
-  panel los enseña una sola vez. Se entra una vez con cobertura y después se juega sin red como siempre.
+  panel los enseña una sola vez. Se entra una vez con cobertura y después se juega sin red como siempre. Darle un PIN
+  nuevo a un jugador (olvido, móvil perdido) cierra sus sesiones y le borra el bloqueo por intentos.
 
 ## IP del cliente detrás de un proxy
 
@@ -116,4 +117,6 @@ Se comprueba siempre en el servidor:
   sospechosa (`tests/test_auditoria_antitrampas_7_12.py`). Antes de dar un premio, mira en el panel los avances
   sospechosos del ganador.
 - **Los códigos de las pegatinas viajan en el paquete como hash con sal** para que no se lean a ojo, no para resistir
-  un ataque: con 6 caracteres al azar se pueden sacar por fuerza bruta en un ordenador.
+  un ataque: con 6 caracteres al azar se pueden sacar por fuerza bruta en un ordenador. Quien quiera más margen puede
+  generar códigos de hasta 16 caracteres al azar (`generarPayloadQr(azar, largo)`): siguen siendo un QR de 25x25 y todo
+  lo que los comprueba los acepta (`tests/test_codigos_largos_pegatinas_07_12.py`).
