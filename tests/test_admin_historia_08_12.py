@@ -58,3 +58,15 @@ def test_plantillas_y_tiempos_sin_textos_pegados_ni_botones_torcidos() -> None:
     assert "Para un nodo" not in _t("components/MissionBuilderPanel.tsx")
     t = _t("components/vestuario/TiemposPanel.tsx")
     assert "marginLeft: 8" not in t and "flexWrap: 'wrap'" in t
+
+
+def test_dudosos_del_repaso_08_12() -> None:
+    css = _t("styles/admin-editor-campo.css")
+    assert "text-decoration: none" in css.split("Historia, «Editar» como botón")[1]
+    assert "table.saga-tabla-estrecha" in css and "display: table !important" in css
+    assert ".equipos-acciones button" in css and "min-height: 48px" in css.split(".equipos-acciones button")[1]
+    assert ".saga-tabla-registro" in css
+    assert "saga-pista-scroll" in _t("components/ActivityPanel.tsx")
+    assert "equipos-acciones" in _t("components/EquiposPanel.tsx")
+    d = _t("components/vestuario/DesbloqueablesPanel.tsx")
+    assert "flexWrap: 'nowrap', overflowX: 'auto'" not in d

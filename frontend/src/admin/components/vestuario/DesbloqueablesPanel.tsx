@@ -377,12 +377,12 @@ export default function DesbloqueablesPanel() {
         </div>
         {error ? <p style={notaError}>{error}</p> : null}
         {aviso ? <p style={notaOk}>{aviso}</p> : null}
-        <div style={{ ...fila, marginTop: 12, flexWrap: 'nowrap', overflowX: 'auto' }}>
+        <div style={{ ...fila, marginTop: 12, flexWrap: 'wrap' }}>
           {(['jugadores', 'objetos', 'reglas', 'catalogo', 'estrellas', 'eventos'] as Seccion[]).map((s) => (
             <button
               key={s}
               type="button"
-              style={{ ...(seccion === s ? botonPrincipal : boton), flex: 'none', whiteSpace: 'nowrap', minHeight: 44 }}
+              style={{ ...(seccion === s ? botonPrincipal : boton), flex: '1 1 auto', whiteSpace: 'nowrap', minHeight: 44 }}
               onClick={() => setSeccion(s)}
             >
               {

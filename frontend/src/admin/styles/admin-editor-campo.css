@@ -216,3 +216,67 @@
 .saga-template-card-head > div > small {
   display: block;
 }
+
+/* 8/12: Historia, «Editar» como botón con el mismo molde que «Nombre de la misión y pantalla de acceso». */
+.historia-lista li button span:last-child {
+  justify-self: start;
+  margin-top: 6px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 18px;
+  border: 1.5px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 10px;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+/* Pista de desplazamiento de las tablas que no caben en el móvil. */
+.saga-pista-scroll {
+  display: none;
+}
+@media (max-width: 860px) {
+  .saga-pista-scroll {
+    display: block;
+    margin: 4px 0 6px;
+    opacity: 0.75;
+    font-size: 12px;
+  }
+}
+
+/* 8/12: Equipos: «Repartir al azar» y «Guardar equipos» con el molde de la barra de guardar (48 px, 12 px, ancho completo). */
+@media (max-width: 860px) {
+  .equipos-acciones {
+    flex-wrap: nowrap !important;
+    gap: 10px !important;
+  }
+  .equipos-acciones .equipos-hueco {
+    display: none;
+  }
+  .equipos-acciones button {
+    flex: 1 1 0;
+    min-height: 48px;
+    border-radius: 12px;
+    font-size: 14px;
+    padding: 0 8px;
+    white-space: nowrap;
+    font-weight: 700;
+  }
+}
+
+/* Cabecera de la tabla de sospechas: sin mayúsculas ni espaciado para que quepa más y no se corte a media palabra. */
+@media (max-width: 860px) {
+  .saga-floating-body .saga-tabla-registro :is(th, td) {
+    font-size: 13px !important;
+    padding: 8px 6px !important;
+  }
+  .saga-floating-body .saga-tabla-registro th {
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+  }
+}
+
+/* Tiempos: la tabla se comportaba como bloque y no repartía el ancho sobrante; así llena la tarjeta (si no cabe, la envoltura se desliza). */
+.saga-floating-body table.saga-tabla-estrecha {
+  display: table !important;
+}
