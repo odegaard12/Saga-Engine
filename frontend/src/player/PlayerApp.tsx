@@ -235,6 +235,7 @@ import { instalarBitacora, ponerNodo } from './registro/bitacora'
 import { sinCoberturaAhora } from './offline/redEstado'
 import { obtenerFotoEntera } from './offline/fieldProofCache'
 import { textosDePantallasDe } from './components/textosDePantallas'
+import { ultimaFotoParaLaCamara } from './components/fotoDelVisor'
 
 /** 13/11: la config por defecto del repo trae «PUT PROLOGUE TITLE HERE»; un texto así (o vacío) no es un prólogo. */
 const sinTextoReal = (v?: string | null) => {
@@ -3050,6 +3051,14 @@ export default function PlayerApp() {
           busy={fieldPhotoUploading}
           onClose={() => setFieldCameraOpen(false)}
           onCapture={handleFieldCameraCapture}
+          usuario={payload.user}
+          ultimaFotoUrl={ultimaFotoParaLaCamara(todasAsFotos)?.miniatura}
+          onVerUltima={() => {
+            const ultima = ultimaFotoParaLaCamara(todasAsFotos)
+            if (!ultima) return
+            setFieldCameraOpen(false)
+            setSelectedFieldProofs([ultima.foto])
+          }}
         />
       </PanelDiferido>
 

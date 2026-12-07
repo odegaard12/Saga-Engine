@@ -144,3 +144,59 @@ export function IconoUbicacion({ size = 20, style }: IconoProps) {
     </svg>
   )
 }
+
+/** Cámara de campo: cerrar, girar cámara, linterna, repetir, aceptar y nota. Mismos trazos que el resto. */
+export function IconoCerrar({ size = 20, style }: IconoProps) {
+  return (
+    <svg width={size} height={size} {...base} style={style} aria-hidden="true">
+      <path d="M6 6l12 12" />
+      <path d="M18 6 6 18" />
+    </svg>
+  )
+}
+
+export function IconoGirarCamara({ size = 20, style }: IconoProps) {
+  return (
+    <svg width={size} height={size} {...base} style={style} aria-hidden="true">
+      <path d="M20 11a8 8 0 0 0-14.5-4.2L4 8.5" />
+      <path d="M4 4v4.5h4.5" />
+      <path d="M4 13a8 8 0 0 0 14.5 4.2l1.5-1.7" />
+      <path d="M20 20v-4.5h-4.5" />
+    </svg>
+  )
+}
+
+export function IconoLinterna({ size = 20, style }: IconoProps) {
+  return (
+    <svg width={size} height={size} {...base} style={style} aria-hidden="true">
+      <path d="M13 3 5.5 13.5H11L10 21l8-11h-5.5L13 3Z" />
+    </svg>
+  )
+}
+
+export function IconoRepetir({ size = 20, style }: IconoProps) {
+  return (
+    <svg width={size} height={size} {...base} style={style} aria-hidden="true">
+      <path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5" />
+      <path d="M4 4v4.5h4.5" />
+    </svg>
+  )
+}
+
+export function IconoCheck({ size = 20, style }: IconoProps) {
+  return (
+    <svg width={size} height={size} {...base} style={style} aria-hidden="true">
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </svg>
+  )
+}
+
+export function IconoNota({ size = 20, style }: IconoProps) {
+  return (
+    <svg width={size} height={size} {...base} style={style} aria-hidden="true">
+      <path d="M5 4h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-4.5 4v-4H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" />
+      <path d="M8 8.5h8" />
+      <path d="M8 12h5" />
+    </svg>
+  )
+}

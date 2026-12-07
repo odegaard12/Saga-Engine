@@ -61,7 +61,6 @@
  "player/components/ChipDeCobertura.tsx": 1,
  "player/components/CraftingPanel.tsx": 15,
  "player/components/DepuracionVista.tsx": 5,
- "player/components/FieldCameraCapture.tsx": 33,
  "player/components/FieldPhotoViewer.tsx": 15,
  "player/components/FieldPrepPanel.tsx": 15,
  "player/components/InteractionSheet.tsx": 29,

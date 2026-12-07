@@ -1,22 +1,34 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { flushSync } from 'react-dom'
-import { IconoCamara } from './PlayerIcons'
+import { IconoCamara, IconoCerrar, IconoCheck, IconoGirarCamara, IconoLinterna, IconoNota, IconoRepetir } from './PlayerIcons'
 import { useTextosDePantallas } from './useTextosDePantallas'
 import { useCubreElMapa } from '../hooks/useCubreElMapa'
+import { borrarBorrador, guardarFotoBorrador, guardarNotaBorrador, leerBorrador } from '../offline/borradorDeFoto'
 import { codificarConTope, restriccionesDeCamara } from '../utils/calidadDeFoto'
+import { CORTES_SEGUIDOS_MAXIMOS, cortesTrasCorte, falloDeCamara, plataformaDe, type FalloDeCamara } from '../utils/fallosDeCamara'
 import { reponerTrasTeclado } from '../utils/vistaTrasTeclado'
 import { avisarCapturaNativa, avisarPeticionDePermisoPropia, terminarCapturaNativa } from '../utils/permissionPromptGuard'
+import './FieldCameraCapture.css'
 
 /**
- * La cámara y el teclado del iPhone (5.49).
+ * La cámara de campo: visor con barra inferior (13/12, «opción B» aprobada en maqueta).
  *
- * La capa es su propio contenedor `fixed; inset: 0`, sin `vh` ni la medida del visual viewport ni variables
- * que cambie JavaScript (la raíz de la app tampoco depende de ellas).
+ * Tres pantallas: el VISOR (vídeo a pantalla completa y, abajo, una barra pizarra con la miniatura de la última foto,
+ * el obturador y el cambio de cámara), la PREVISUALIZACIÓN (la foto, la nota como campo bajo ella y Repetir / Usar foto)
+ * y las PANTALLAS PIZARRA de fallo (permiso, sin cámara, ocupada, cortada...: una frase y un botón).
  *
- * La NOTA ya no es un campo pegado al disparador: abajo, iOS desplazaba toda la página para enseñarlo sobre el
- * teclado. Ahora «Añadir nota» abre una hoja ARRIBA de la tarjeta (donde el teclado no tapa, así que no hay que
- * desplazar nada) con su propio desplazamiento interno. Todos los cierres pasan por `cerrarNota()`: primero quita
- * el foco (quitar del DOM un campo enfocado no lanza `focusout` en iOS) y luego pide reponer la vista.
+ * La capa es su propio contenedor `fixed; inset: 0`, sin `vh` ni la medida del visual viewport ni variables que cambie
+ * JavaScript (la raíz de la app tampoco depende de ellas).
+ *
+ * La NOTA no es un campo pegado a la barra: abajo, iOS desplazaba toda la página para enseñarlo sobre el teclado. El
+ * «campo» de la previsualización es un botón que abre una hoja ARRIBA (donde el teclado no tapa, así que no hay que
+ * desplazar nada) con su propio desplazamiento interno. Todos los cierres pasan por `cerrarNota()`: primero quita el
+ * foco (quitar del DOM un campo enfocado no lanza `focusout` en iOS) y luego pide reponer la vista.
+ *
+ * Que no falle: doble toque en el obturador o en Usar foto (un solo disparo/envío), cámara cortada (se reabre sola; a
+ * los 3 cortes seguidos se para y lo dice), memoria baja (la foto se prepara a media resolución antes de rendirse),
+ * envío caído (la foto se queda y se puede reintentar) y app cerrada con la foto sin enviar (borrador en el móvil, ver
+ * offline/borradorDeFoto.ts).
  */
 
 type FieldCameraCaptureProps = {
@@ -24,13 +36,24 @@ type FieldCameraCaptureProps = {
   busy?: boolean
   onClose: () => void
   onCapture: (imageDataUrl: string, note: string) => Promise<void> | void
+  /** El jugador: con él se guarda el borrador de la foto sin enviar. Sin él no hay borrador. */
+  usuario?: string
+  /** Miniatura de la última foto de campo del jugador (la barra del visor la enseña). */
+  ultimaFotoUrl?: string
+  /** Toque en esa miniatura: ver la foto. */
+  onVerUltima?: () => void
 }
+
+type FalloMostrado = FalloDeCamara | 'noDisponible' | 'cortada' | ''
 
 export function FieldCameraCapture({
   open,
   busy = false,
   onClose,
   onCapture,
+  usuario,
+  ultimaFotoUrl,
+  onVerUltima,
 }: FieldCameraCaptureProps) {
   // Cámara a pantalla completa: el mapa de detrás no necesita latir.
   useCubreElMapa(open)
@@ -38,6 +61,10 @@ export function FieldCameraCapture({
 
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
+  const seccionRef = useRef<HTMLElement | null>(null)
+  const obturadorRef = useRef<HTMLButtonElement | null>(null)
+  const usarRef = useRef<HTMLButtonElement | null>(null)
+  const permitirRef = useRef<HTMLButtonElement | null>(null)
   const [montada, setMontada] = useState(open)
   const [saliendo, setSaliendo] = useState(false)
 
@@ -67,32 +94,103 @@ export function FieldCameraCapture({
     estabaAbierta.current = open
   }, [open])
 
-  const [error, setError] = useState('')
+  // El foco vuelve a donde estaba (el botón que abrió la cámara) al cerrarse.
+  const focoPrevioRef = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    if (open) {
+      focoPrevioRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      return
+    }
+    const previo = focoPrevioRef.current
+    focoPrevioRef.current = null
+    if (previo && document.contains(previo)) previo.focus({ preventScroll: true })
+  }, [open])
+
+  const [fallo, setFallo] = useState<FalloMostrado>('')
+  /** Avisos puntuales (no se pudo preparar la foto, el envío falló): no paran la cámara. */
+  const [aviso, setAviso] = useState('')
   const [preview, setPreview] = useState('')
   const [note, setNote] = useState('')
+  /** La vista previa viene del borrador del móvil (la foto de una vez anterior que no llegó a enviarse). */
+  const [recuperada, setRecuperada] = useState(false)
   const [torchSupported, setTorchSupported] = useState(false)
   const [torchOn, setTorchOn] = useState(false)
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment')
   const [editandoNota, setEditandoNota] = useState(false)
+  /** El vídeo ya da imágenes (con el permiso resuelto). */
+  const [listo, setListo] = useState(false)
+  /** Lleva más de 0,7 s esperando a la cámara: sale el aviso del permiso (antes sería un parpadeo en cada apertura). */
+  const [esperaLarga, setEsperaLarga] = useState(false)
+  const [capturando, setCapturando] = useState(false)
+  const [miniaturaRota, setMiniaturaRota] = useState(false)
   /** 7/12: la cámara nativa del móvil está abierta (foto a resolución completa): la cámara en vivo se suelta mientras tanto. */
   const [nativa, setNativa] = useState(false)
   const inputNativoRef = useRef<HTMLInputElement | null>(null)
   /** Chrome en Android hace fotos de verdad con `takePhoto`; iPhone y los demás sólo dan un fotograma del vídeo (1-8 Mpx). */
   const hayTakePhoto = typeof window !== 'undefined' && 'ImageCapture' in window
   const notaRef = useRef<HTMLTextAreaElement | null>(null)
+  /** Un solo disparo y un solo envío aunque el jugador toque dos veces (el estado tarda un fotograma en llegar). */
+  const capturandoRef = useRef(false)
+  const enviandoRef = useRef(false)
+  const cortesRef = useRef(0)
   /** La app a la vista. Oculta (otra app, pantalla bloqueada, una llamada a pantalla completa) la cámara se apaga. */
   const [visible, setVisible] = useState(() => typeof document === 'undefined' || !document.hidden)
   /** Cada «Reintentar» o corte de la cámara (otra app la cogió) vuelve a abrirla. */
   const [intento, setIntento] = useState(0)
 
-  // Abrir otra vez la cámara empieza sin la vista previa de la vez anterior (cerrar con la X no la borraba).
+  // Abrir otra vez la cámara empieza sin la vista previa de la vez anterior (cerrar con la X no la borraba)...
   useEffect(() => {
-    if (open) setPreview('')
+    if (open) {
+      setPreview('')
+      setRecuperada(false)
+      setAviso('')
+      setMiniaturaRota(false)
+    }
   }, [open])
+
+  // ...salvo la foto que quedó sin enviar: está en el borrador del móvil y vuelve con su nota.
+  const borradorRef = useRef('')
+  useEffect(() => {
+    if (!open || !usuario) return undefined
+    let vivo = true
+    leerBorrador(usuario)
+      .then((borrador) => {
+        // Si mientras tanto ya hizo otra foto, la nueva manda.
+        if (!vivo || !borrador || ultimoRef.current.preview) return
+        borradorRef.current = borrador.foto
+        setPreview((actual) => actual || borrador.foto)
+        setNote((actual) => actual || borrador.nota)
+        setRecuperada(true)
+      })
+      .catch(() => undefined)
+    return () => {
+      vivo = false
+    }
+  }, [open, usuario])
+
+  // La foto hecha se guarda en cuanto existe; la nota, poco después de teclearla (y al irse la app, abajo).
+  useEffect(() => {
+    if (!open || !preview || !usuario || preview === borradorRef.current) return
+    void guardarFotoBorrador(usuario, preview, note).catch(() => undefined)
+    borradorRef.current = preview
+  }, [open, preview, usuario])
+  useEffect(() => {
+    if (!open || !preview || !usuario) return undefined
+    const id = window.setTimeout(() => void guardarNotaBorrador(usuario, note).catch(() => undefined), 600)
+    return () => window.clearTimeout(id)
+  }, [open, preview, note, usuario])
+
+  const ultimoRef = useRef({ preview, note, usuario })
+  ultimoRef.current = { preview, note, usuario }
 
   useEffect(() => {
     if (!open || typeof document === 'undefined') return undefined
-    const alCambiar = () => setVisible(!document.hidden)
+    const alCambiar = () => {
+      setVisible(!document.hidden)
+      // Se va a segundo plano (o a cerrar la app): la nota que se estaba tecleando también se guarda.
+      const { preview: foto, note: nota, usuario: quien } = ultimoRef.current
+      if (document.hidden && foto && quien) void guardarNotaBorrador(quien, nota).catch(() => undefined)
+    }
     alCambiar()
     document.addEventListener('visibilitychange', alCambiar)
     return () => document.removeEventListener('visibilitychange', alCambiar)
@@ -155,77 +253,6 @@ export function FieldCameraCapture({
     []
   )
 
-  useEffect(() => {
-    if (typeof document === 'undefined') return
-
-    if (!document.getElementById('saga-camera-grid-style')) {
-      const style = document.createElement('style')
-      style.id = 'saga-camera-grid-style'
-      style.textContent = `
-        .saga-camera-grid {
-          position: absolute;
-          inset: 0;
-          pointer-events: none;
-          z-index: 5;
-          overflow: hidden;
-        }
-        .saga-camera-center-target {
-          position: absolute;
-          top: 50%; left: 50%;
-          width: min(85vw, 320px); height: min(50vh, 340px);
-          transform: translate(-50%, -50%);
-          border: 2px solid rgba(255, 255, 255, 0.85);
-          border-radius: 24px;
-          box-shadow: 0 0 0 4000px rgba(0, 0, 0, 0.45);
-        }
-        .saga-camera-corner {
-          position: absolute;
-          width: 28px;
-          height: 28px;
-          border: 3px solid rgb(var(--theme-info));
-        }
-        .saga-camera-corner--tl { top: -2px; left: -2px; border-right: 0; border-bottom: 0; border-top-left-radius: 20px; }
-        .saga-camera-corner--tr { top: -2px; right: -2px; border-left: 0; border-bottom: 0; border-top-right-radius: 20px; }
-        .saga-camera-corner--bl { bottom: -2px; left: -2px; border-right: 0; border-top: 0; border-bottom-left-radius: 20px; }
-        .saga-camera-corner--br { bottom: -2px; right: -2px; border-left: 0; border-top: 0; border-bottom-right-radius: 20px; }
-        .saga-camera-hint {
-          position: absolute;
-          bottom: 12px; left: 0; right: 0;
-          text-align: center;
-          color: rgba(255, 255, 255, 0.9);
-          font-weight: 800;
-          font-size: 13px;
-          text-shadow: 0 2px 4px rgba(0,0,0,0.8);
-          letter-spacing: 0.08em;
-        }
-        .saga-shutter-btn {
-          width: 68px;
-          height: 68px;
-          border-radius: 50%;
-          border: 4px solid #ffffff;
-          background: transparent;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          transition: transform 0.15s ease;
-          padding: 0;
-        }
-        .saga-shutter-btn:active {
-          transform: scale(0.92);
-        }
-        .saga-shutter-inner {
-          width: 52px;
-          height: 52px;
-          border-radius: 50%;
-          background: linear-gradient(135deg, rgb(var(--theme-info)) 0%, #0284c7 100%);
-          box-shadow: 0 0 12px rgba(var(--theme-info), 0.6);
-        }
-      `
-      document.head.appendChild(style)
-    }
-  }, [])
-
   /**
    * 06/12: la cámara sólo está encendida mientras hace falta: abierta, sin vista previa y con la app a la vista.
    * Antes seguía grabando con la foto ya hecha (escribiendo la nota, subiendo) y con la app en segundo plano o la
@@ -235,14 +262,19 @@ export function FieldCameraCapture({
   useEffect(() => {
     if (!encendida) return undefined
     let cancelled = false
+    const inicio = Date.now()
+    const relojEspera = window.setTimeout(() => setEsperaLarga(true), 700)
 
     async function startCamera() {
-      setError('')
+      setFallo('')
+      setListo(false)
+      setEsperaLarga(false)
       setTorchSupported(false)
       setTorchOn(false)
 
       if (!navigator.mediaDevices?.getUserMedia) {
-        setError(T.noDisponible)
+        window.clearTimeout(relojEspera)
+        setFallo('noDisponible')
         return
       }
 
@@ -270,8 +302,16 @@ export function FieldCameraCapture({
         const track = stream.getVideoTracks()[0]
         if (track) {
           // Cortada por el sistema (otra app o una videollamada la coge): se vuelve a abrir. `stop()` no lo dispara.
+          // Si se corta una y otra vez nada más abrir, se para y se dice (un bucle de reaperturas no arregla nada).
           track.onended = () => {
-            if (!cancelled && !document.hidden) setIntento((n) => n + 1)
+            if (cancelled || document.hidden) return
+            cortesRef.current = cortesTrasCorte(cortesRef.current, Date.now() - inicio)
+            if (cortesRef.current >= CORTES_SEGUIDOS_MAXIMOS) {
+              setListo(false)
+              setFallo('cortada')
+              return
+            }
+            setIntento((n) => n + 1)
           }
         }
         if (track && 'getCapabilities' in track) {
@@ -293,16 +333,15 @@ export function FieldCameraCapture({
           videoRef.current.srcObject = stream
           await videoRef.current.play().catch(() => undefined)
         }
+        if (cancelled) return
+        window.clearTimeout(relojEspera)
+        setEsperaLarga(false)
+        setListo(true)
       } catch (fallo) {
         if (cancelled) return
+        window.clearTimeout(relojEspera)
         const nombre = (fallo as { name?: string })?.name
-        setError(
-          nombre === 'NotAllowedError' || nombre === 'SecurityError'
-            ? T.sinPermiso
-            : nombre === 'NotReadableError' || nombre === 'AbortError'
-              ? T.ocupada
-              : T.noSeAbre
-        )
+        setFallo(falloDeCamara(nombre))
       }
     }
 
@@ -310,6 +349,7 @@ export function FieldCameraCapture({
 
     return () => {
       cancelled = true
+      window.clearTimeout(relojEspera)
       const stream = streamRef.current
       stream?.getVideoTracks().forEach((track) => {
         track.onended = null
@@ -328,6 +368,15 @@ export function FieldCameraCapture({
       }
     }
   }, [encendida, facingMode, intento])
+
+  // El foco, a donde toca: el botón del permiso si falla, «Usar foto» con la foto hecha, el obturador con el visor listo.
+  useEffect(() => {
+    if (!open || editandoNota) return undefined
+    const destino = fallo ? permitirRef.current : preview ? usarRef.current : listo ? obturadorRef.current : null
+    if (!destino || document.activeElement === destino) return undefined
+    const id = window.requestAnimationFrame(() => destino.focus({ preventScroll: true }))
+    return () => window.cancelAnimationFrame(id)
+  }, [open, fallo, preview, listo])
 
   /**
    * "La camara se abre y se cierra muy brusco".
@@ -349,18 +398,32 @@ export function FieldCameraCapture({
    * Dibuja el original en un canvas a la resolución del sensor (hasta 4608 px y 15,5 Mpx) y lo codifica a JPEG 0,92
    * (bajando calidad sólo si se pasa del tope del servidor). El reencode quita el EXIF: ubicación y modelo del móvil no
    * viajan, y la orientación queda aplicada a los píxeles.
+   *
+   * Memoria baja: si el canvas grande no sale (iOS lo niega o lanza), se repite a la mitad de lado, que casi siempre
+   * cabe, antes de rendirse. El canvas se encoge a 0 al acabar: Safari no suelta su memoria hasta entonces.
    */
   function codificarFoto(fuente: CanvasImageSource, ancho: number, alto: number): string | null {
-    return codificarConTope(ancho, alto, (w, h, calidad) => {
+    const dibujar = (w: number, h: number, calidad: number): string => {
       const canvas = document.createElement('canvas')
-      canvas.width = w
-      canvas.height = h
-      const ctx = canvas.getContext('2d')
-      if (!ctx) return ''
-      ctx.imageSmoothingQuality = 'high'
-      ctx.drawImage(fuente, 0, 0, w, h)
-      return canvas.toDataURL('image/jpeg', calidad)
-    }).dataUrl || null
+      try {
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return ''
+        ctx.imageSmoothingQuality = 'high'
+        ctx.drawImage(fuente, 0, 0, w, h)
+        return canvas.toDataURL('image/jpeg', calidad)
+      } catch {
+        return ''
+      } finally {
+        canvas.width = 0
+        canvas.height = 0
+      }
+    }
+    const entera = codificarConTope(ancho, alto, dibujar).dataUrl
+    if (entera.startsWith('data:image/jpeg')) return entera
+    const mitad = codificarConTope(Math.max(1, Math.round(ancho / 2)), Math.max(1, Math.round(alto / 2)), dibujar).dataUrl
+    return mitad.startsWith('data:image/jpeg') ? mitad : null
   }
 
   /** La foto que hizo la cámara nativa (resolución completa; el navegador ya la pasó a JPEG y la orientó al decodificarla). */
@@ -395,7 +458,7 @@ export function FieldCameraCapture({
     const foto = await fotoDeArchivo(archivo)
     setNativa(false)
     if (foto) setPreview(foto)
-    else setError(T.noSePrepara)
+    else setAviso(T.noSePrepara)
   }
 
   /** Foto de verdad a resolución completa del sensor, si el navegador la ofrece. */
@@ -418,38 +481,76 @@ export function FieldCameraCapture({
   }
 
   async function captureFrame() {
-    const video = videoRef.current
-    if (!video || video.videoWidth <= 0 || video.videoHeight <= 0) {
-      setError(T.noLista)
-      return
-    }
+    if (capturandoRef.current || busy) return
+    capturandoRef.current = true
+    setCapturando(true)
+    setAviso('')
+    try {
+      const video = videoRef.current
+      if (!video || video.videoWidth <= 0 || video.videoHeight <= 0) {
+        setAviso(T.noLista)
+        return
+      }
 
-    // Primero la foto completa (ImageCapture); si no hay, el fotograma del vídeo.
-    const completa = await tomarFotoCompleta()
-    if (completa) {
-      setPreview(completa)
-      return
+      // Primero la foto completa (ImageCapture); si no hay, el fotograma del vídeo.
+      const completa = await tomarFotoCompleta()
+      if (completa) {
+        setPreview(completa)
+        return
+      }
+      const fotograma = codificarFoto(video, video.videoWidth, video.videoHeight)
+      if (!fotograma) {
+        setAviso(T.noSePrepara)
+        return
+      }
+      setPreview(fotograma)
+    } finally {
+      capturandoRef.current = false
+      setCapturando(false)
     }
-    const fotograma = codificarFoto(video, video.videoWidth, video.videoHeight)
-    if (!fotograma) {
-      setError(T.noSePrepara)
-      return
-    }
-    setPreview(fotograma)
   }
 
   async function submitPhoto() {
     if (!preview || busy) return
     cerrarNota()
-    await onCapture(preview, note.trim())
+    if (enviandoRef.current) return
+    enviandoRef.current = true
+    setAviso('')
+    try {
+      await onCapture(preview, note.trim())
+    } catch {
+      // Red caída u otro fallo al enviar: la foto y la nota siguen aquí (y en el borrador) para reintentar.
+      setAviso(T.envioFallido)
+      return
+    } finally {
+      enviandoRef.current = false
+    }
+    if (usuario) void borrarBorrador(usuario)
+    borradorRef.current = ''
     setPreview('')
     setNote('')
+    setRecuperada(false)
     cerrar()
+  }
+
+  /** «Repetir»: la foto se descarta (también del borrador) y vuelve el visor; la nota se conserva. */
+  function repetir() {
+    if (busy) return
+    if (usuario) void borrarBorrador(usuario)
+    borradorRef.current = ''
+    setPreview('')
+    setRecuperada(false)
+    setAviso('')
   }
 
   function cerrar() {
     cerrarNota()
     onClose()
+  }
+
+  function reintentar() {
+    cortesRef.current = 0
+    setIntento((n) => n + 1)
   }
 
   async function toggleTorch() {
@@ -465,6 +566,34 @@ export function FieldCameraCapture({
       // No se pudo (cámara sin flash, permiso...): el botón sigue como estaba, no marca «ON» sin luz.
     }
   }
+
+  /** Escape cierra; Tab no se sale de la cámara (es un diálogo a pantalla completa). */
+  function alTeclear(event: KeyboardEvent<HTMLElement>) {
+    if (event.key === 'Escape') {
+      event.stopPropagation()
+      if (editandoNota) cerrarNota()
+      else if (!busy) cerrar()
+      return
+    }
+    if (event.key !== 'Tab') return
+    const dentro = Array.from(
+      seccionRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]), textarea:not([disabled])') ?? []
+    ).filter((el) => el.getClientRects().length > 0)
+    if (!dentro.length) return
+    const primero = dentro[0]
+    const ultimo = dentro[dentro.length - 1]
+    if (event.shiftKey && document.activeElement === primero) {
+      event.preventDefault()
+      ultimo.focus()
+    } else if (!event.shiftKey && document.activeElement === ultimo) {
+      event.preventDefault()
+      primero.focus()
+    }
+  }
+
+  const plataforma = plataformaDe(navigator.userAgent, navigator.maxTouchPoints)
+  const esperando = esperaLarga && !listo && !fallo && !preview && !nativa
+  const hayPantalla = Boolean(fallo) || esperando
 
   return (
     <div
@@ -486,16 +615,21 @@ export function FieldCameraCapture({
     >
       <section
         data-saga-anim="camara-tarjeta"
+        ref={seccionRef}
+        className="saga-cam"
+        data-modo={preview ? 'previa' : 'visor'}
         style={{
-          ...sheet,
           transform: saliendo ? 'translateY(14px) scale(.97)' : 'translateY(0) scale(1)',
           opacity: saliendo ? 0 : 1,
           transition: saliendo
             ? 'transform var(--saga-motion-sale) var(--saga-curva-sale), opacity var(--saga-motion-sale) var(--saga-curva-sale)'
             : undefined,
-          animation: saliendo ? 'none' : sheet.animation,
+          animation: saliendo ? 'none' : 'sagaPanelEntra var(--saga-motion-entra) var(--saga-motion-curva)',
         }}
+        role="dialog"
+        aria-modal="true"
         aria-label={T.camara}
+        onKeyDown={alTeclear}
       >
         {editandoNota ? (
           <div
@@ -542,54 +676,43 @@ export function FieldCameraCapture({
             </div>
           </div>
         ) : null}
-        {/* Header bar */}
-        <div style={header}>
-          <strong style={headerTitle}>
-            <IconoCamara size={18} /> {T.titulo}
-          </strong>
-          <button type="button" style={closeBtnStyle} onClick={cerrar} disabled={busy} aria-label={T.cerrar}>
-            ✕
-          </button>
-        </div>
 
-        {/* Viewfinder frame (large height) */}
-        <div style={cameraFrame}>
-          {!preview ? (
-            <div style={topControlsGroup}>
-              <div style={{ display: 'flex', gap: 8 }}>
+        {/* Fila de arriba: cerrar, título y extras del visor */}
+        <div className="saga-cam__arriba">
+          <button type="button" className="saga-cam__redondo" onClick={cerrar} disabled={busy} aria-label={T.cerrar}>
+            <IconoCerrar size={22} />
+          </button>
+          {fallo ? null : (
+            <p className="saga-cam__pildora">
+              {preview ? null : <IconoCamara size={18} />}
+              {preview ? (recuperada ? T.fotoRecuperada : T.fotoHecha) : T.titulo}
+            </p>
+          )}
+          {!preview && !hayPantalla ? (
+            <div className="saga-cam__extras">
               {torchSupported ? (
                 <button
                   type="button"
-                  style={{
-                    ...pillControlBtn,
-                    background: torchOn ? '#facc15' : 'rgba(var(--theme-ink), .70)',
-                    color: torchOn ? '#000' : '#fff',
-                    border: torchOn ? '1px solid #facc15' : '1px solid rgba(255,255,255,.25)'
-                  }}
+                  className="saga-cam__redondo"
                   onClick={() => void toggleTorch()}
                   aria-label={T.linterna}
+                  aria-pressed={torchOn}
                 >
-                  {torchOn ? '🔦 FLASH ON' : '🔦 FLASH OFF'}
+                  <IconoLinterna size={22} />
                 </button>
               ) : null}
               {!hayTakePhoto && facingMode === 'environment' ? (
-                <button type="button" style={pillControlBtn} onClick={abrirCamaraNativa} disabled={busy} aria-label={T.altaCalidad}>
-                  📷 {T.altaCalidad}
+                <button type="button" className="saga-cam__pildora-boton" onClick={abrirCamaraNativa} disabled={busy} aria-label={T.altaCalidad}>
+                  <IconoCamara size={20} />
+                  <span>{T.altaCalidad}</span>
                 </button>
               ) : null}
-              </div>
-
-              <button
-                type="button"
-                style={pillControlBtn}
-                onClick={() => setFacingMode((prev) => (prev === 'environment' ? 'user' : 'environment'))}
-                aria-label={T.cambiarCamara}
-              >
-                🔄 {facingMode === 'environment' ? T.trasera : T.frontal}
-              </button>
             </div>
           ) : null}
+        </div>
 
+        {/* El visor: el vídeo, la foto hecha encima y, si hace falta, la pantalla pizarra de fallo */}
+        <div className="saga-cam__visor">
           {/* El vídeo no se desmonta con la vista previa encima: al «Repetir» se quedaba negro (un <video> nuevo sin stream). */}
           <video ref={videoRef} style={video} autoPlay muted playsInline />
           <input
@@ -606,67 +729,146 @@ export function FieldCameraCapture({
           />
           {preview ? <img src={preview} alt={T.vistaPrevia} style={previewImage} /> : null}
 
-          {error ? (
-            <div style={errorBox} role="alert">
-              <span>{error}</span>
-              {error !== T.noDisponible ? (
-                <button type="button" style={reintentarBtn} onClick={() => setIntento((n) => n + 1)}>
-                  {T.reintentar}
-                </button>
-              ) : null}
-            </div>
+          {fallo === 'sinPermiso' ? (
+            <PantallaDeCamara
+              frase={T.permisoFrase}
+              boton={T.permitirCamara}
+              alPulsar={reintentar}
+              botonRef={permitirRef}
+              ayuda={
+                <>
+                  <p>{T.sinPermiso}</p>
+                  {plataforma !== 'android' ? <p>{T.ayudaIos}</p> : null}
+                  {plataforma !== 'ios' ? <p>{T.ayudaAndroid}</p> : null}
+                </>
+              }
+            />
+          ) : fallo === 'noDisponible' ? (
+            <PantallaDeCamara frase={T.noDisponible} />
+          ) : fallo ? (
+            <PantallaDeCamara
+              frase={fallo === 'ocupada' ? T.ocupada : fallo === 'sinCamara' ? T.sinCamara : fallo === 'cortada' ? T.cortada : T.noSeAbre}
+              boton={T.reintentar}
+              alPulsar={reintentar}
+              botonRef={permitirRef}
+            />
+          ) : esperando ? (
+            <PantallaDeCamara frase={T.permisoFrase} espera />
           ) : null}
         </div>
 
-        {/* Bottom controls / Note */}
-        <div style={controlsBottomContainer}>
-          <button
-            type="button"
-            data-saga-nota-boton=""
-            style={note ? notaBotonConTexto : notaBoton}
-            onClick={abrirNota}
-            disabled={busy}
-            aria-label={note ? T.editarNota(note) : T.anadirNota}
-          >
-            <span aria-hidden="true">📝</span>
-            <span style={notaBotonTexto}>{note || T.anadirNota}</span>
-          </button>
-
-          <div style={shutterContainer}>
+        {/* Barra inferior: los mandos del visor o, con la foto hecha, la nota y Repetir / Usar foto */}
+        {hayPantalla ? null : (
+          <div className="saga-cam__barra">
+            {aviso ? (
+              <p className="saga-cam__aviso" role="alert">
+                {aviso}
+              </p>
+            ) : null}
             {preview ? (
-              <div style={previewActionsGroup}>
+              <>
                 <button
                   type="button"
-                  style={secondaryBtnStyle}
-                  onClick={() => setPreview('')}
+                  data-saga-nota-boton=""
+                  className="saga-cam__nota"
+                  data-vacia={note ? undefined : ''}
+                  onClick={abrirNota}
                   disabled={busy}
+                  aria-label={note ? T.editarNota(note) : T.anadirNota}
                 >
-                  {T.repetir}
+                  <IconoNota size={22} />
+                  <span className="saga-cam__nota-texto">{note || T.anadirNota}</span>
+                </button>
+                <div className="saga-cam__acciones">
+                  <button type="button" className="saga-cam__accion" onClick={repetir} disabled={busy}>
+                    <IconoRepetir size={22} />
+                    {T.repetir}
+                  </button>
+                  <button
+                    type="button"
+                    ref={usarRef}
+                    className="saga-cam__accion saga-cam__accion--principal"
+                    onClick={() => void submitPhoto()}
+                    disabled={busy}
+                  >
+                    <IconoCheck size={22} />
+                    {busy ? T.subiendo : T.usarFoto}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="saga-cam__mandos">
+                {ultimaFotoUrl && onVerUltima && !miniaturaRota ? (
+                  <button type="button" className="saga-cam__miniatura" onClick={onVerUltima} disabled={busy} aria-label={T.ultimaFoto}>
+                    <img src={ultimaFotoUrl} alt="" decoding="async" onError={() => setMiniaturaRota(true)} />
+                  </button>
+                ) : (
+                  <span className="saga-cam__miniatura saga-cam__miniatura--vacia" aria-hidden="true">
+                    <IconoCamara size={22} />
+                  </span>
+                )}
+                <button
+                  type="button"
+                  ref={obturadorRef}
+                  className="saga-cam__obturador"
+                  onClick={() => void captureFrame()}
+                  disabled={busy || !listo || capturando}
+                  aria-label={T.disparar}
+                  title={T.disparar}
+                >
+                  <span />
                 </button>
                 <button
                   type="button"
-                  style={primaryBtnStyle}
-                  onClick={() => void submitPhoto()}
+                  className="saga-cam__girar"
+                  onClick={() => setFacingMode((prev) => (prev === 'environment' ? 'user' : 'environment'))}
                   disabled={busy}
+                  aria-label={`${T.cambiarCamara}: ${facingMode === 'environment' ? T.trasera : T.frontal}`}
                 >
-                  {busy ? T.subiendo : T.guardarEnMapa}
+                  <IconoGirarCamara size={26} />
                 </button>
               </div>
-            ) : (
-              <button
-                type="button"
-                className="saga-shutter-btn"
-                onClick={() => void captureFrame()}
-                disabled={busy || Boolean(error)}
-                aria-label={T.disparar}
-                title={T.disparar}
-              >
-                <div className="saga-shutter-inner" />
-              </button>
             )}
           </div>
-        </div>
+        )}
+
+        {/* Lo que oye VoiceOver al pasar a la previsualización (el botón con foco ya dice el resto). */}
+        <p className="saga-cam__sr" role="status" aria-live="polite">
+          {preview ? (recuperada ? T.fotoRecuperada : T.fotoHecha) : ''}
+        </p>
       </section>
+    </div>
+  )
+}
+
+/** Pantalla pizarra de fallo o de espera: un icono, una frase y, si hay algo que hacer, un único botón. */
+function PantallaDeCamara({
+  frase,
+  boton,
+  alPulsar,
+  botonRef,
+  ayuda,
+  espera = false,
+}: {
+  frase: string
+  boton?: string
+  alPulsar?: () => void
+  botonRef?: Ref<HTMLButtonElement>
+  ayuda?: ReactNode
+  espera?: boolean
+}) {
+  return (
+    <div className={espera ? 'saga-cam__pantalla saga-cam__pantalla--espera' : 'saga-cam__pantalla'} role={espera ? 'status' : 'alert'}>
+      <span className="saga-cam__icono" aria-hidden="true">
+        <IconoCamara size={32} />
+      </span>
+      <p className="saga-cam__frase">{frase}</p>
+      {boton ? (
+        <button type="button" className="saga-cam__boton" ref={botonRef} onClick={alPulsar}>
+          {boton}
+        </button>
+      ) : null}
+      {ayuda ? <div className="saga-cam__ayuda">{ayuda}</div> : null}
     </div>
   )
 }
@@ -677,101 +879,16 @@ const overlay: CSSProperties = {
   inset: 0,
   zIndex: 7500,
   display: 'grid',
-  placeItems: 'center',
-  padding:
-    'max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left))',
+  placeItems: 'stretch center',
+  // Los lados respetan las muescas; arriba y abajo los reparten la fila de arriba y la barra (variables ESTÁTICAS).
+  padding: '0 env(safe-area-inset-right) 0 env(safe-area-inset-left)',
+  ['--saga-cam-arriba' as string]: 'max(12px, env(safe-area-inset-top))',
+  ['--saga-cam-abajo' as string]: 'max(16px, env(safe-area-inset-bottom))',
   boxSizing: 'border-box',
   overscrollBehavior: 'contain',
-  // Fondo difuminado, como el prologo y "antes de salir".
-  // 24/11: sin desenfoque (costaba cada fotograma sobre el mapa): velo plano del tema, algo más tupido.
-  background: 'rgba(var(--theme-ink-deep), .9)',
+  // 24/11: sin desenfoque (costaba cada fotograma sobre el mapa): velo plano del tema.
+  background: 'rgb(var(--theme-ink-deep))',
   transition: 'opacity var(--saga-motion-sale) var(--saga-curva-sale)',
-}
-
-// Tarjeta solida del diseño "B", como el resto: era el ultimo panel grande
-// que seguia con el cristal viejo -degradado, borde y desenfoque-.
-const sheet: CSSProperties = {
-  position: 'relative',
-  width: 'min(100%, 420px)',
-  // Todo el alto del área visible (menos el margen), nunca más: el disparador queda siempre a la vista.
-  height: '100%',
-  maxHeight: 760,
-  minHeight: 0,
-  boxSizing: 'border-box',
-  margin: '0 auto',
-  padding: 16,
-  borderRadius: 18,
-  border: 0,
-  background: 'var(--theme-card)',
-  boxShadow: 'var(--theme-card-shadow)',
-  animation: 'sagaPanelEntra var(--saga-motion-entra) var(--saga-motion-curva)',
-  color: '#fff',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 12,
-}
-
-const header: CSSProperties = {
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  padding: '0 4px',
-}
-
-const headerTitle: CSSProperties = {
-  fontSize: 17,
-  fontWeight: 900,
-  letterSpacing: '-0.02em',
-  color: '#f8fafc',
-}
-
-const closeBtnStyle: CSSProperties = {
-  width: 44,
-  height: 44,
-  borderRadius: 'var(--theme-radius-pill)',
-  border: '1px solid rgba(255,255,255,.20)',
-  background: 'rgba(255,255,255,.10)',
-  color: '#f8fafc',
-  fontWeight: 700,
-  fontSize: 16,
-  display: 'grid',
-  placeItems: 'center',
-  cursor: 'pointer',
-}
-
-const cameraFrame: CSSProperties = {
-  position: 'relative',
-  flex: 1,
-  width: '100%',
-  minHeight: 160,
-  borderRadius: 14,
-  background: 'var(--theme-card-inset)',
-  border: 0,
-  overflow: 'hidden',
-}
-
-const topControlsGroup: CSSProperties = {
-  position: 'absolute',
-  top: 12,
-  left: 12,
-  right: 12,
-  zIndex: 10,
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  gap: 8,
-}
-
-const pillControlBtn: CSSProperties = {
-  minHeight: 44,
-  padding: '0 14px',
-  borderRadius: 10,
-  border: 0,
-  background: 'var(--theme-card)',
-  color: '#fff',
-  fontWeight: 800,
-  fontSize: 12,
-  boxShadow: '0 4px 12px rgba(0,0,0,.45)',
 }
 
 const video: CSSProperties = {
@@ -785,43 +902,11 @@ const previewImage: CSSProperties = {
   ...video,
   position: 'absolute',
   inset: 0,
-}
-
-const errorBox: CSSProperties = {
-  position: 'absolute',
-  left: 12,
-  right: 12,
-  bottom: 12,
-  padding: 12,
-  borderRadius: 'var(--theme-radius-card)',
-  background: 'rgba(127,29,29,.90)',
-  color: '#fee2e2',
-  fontSize: 13,
-  fontWeight: 800,
-  textAlign: 'center',
-  display: 'grid',
-  gap: 10,
-  justifyItems: 'center',
-}
-
-const reintentarBtn: CSSProperties = {
-  minHeight: 44,
-  padding: '0 18px',
-  borderRadius: 'var(--theme-radius-pill)',
-  border: 0,
-  background: 'var(--theme-card)',
-  color: 'inherit',
-  fontWeight: 900,
-  fontSize: 14,
-  cursor: 'pointer',
-}
-
-const controlsBottomContainer: CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 12,
-  alignItems: 'center',
-  width: '100%',
+  // La foto entera, tal como se va a guardar (el visor recorta; la foto no).
+  objectFit: 'contain',
+  // Deja sitio a la fila de arriba.
+  boxSizing: 'border-box',
+  padding: '72px 0 0',
 }
 
 const noteInput: CSSProperties = {
@@ -830,9 +915,9 @@ const noteInput: CSSProperties = {
   maxHeight: 140,
   resize: 'none',
   borderRadius: 'var(--theme-radius-card)',
-  border: '1px solid rgba(255, 255, 255, 0.18)',
-  background: 'rgba(var(--theme-ink), 0.45)',
-  color: '#fff',
+  border: '1px solid var(--theme-hairline)',
+  background: 'rgb(var(--theme-ink-deep))',
+  color: 'var(--theme-text)',
   padding: '10px 14px',
   // 16 px: con menos, iOS amplía la página al enfocar.
   fontSize: 16,
@@ -842,40 +927,7 @@ const noteInput: CSSProperties = {
   boxSizing: 'border-box',
 }
 
-const notaBoton: CSSProperties = {
-  width: '100%',
-  minHeight: 44,
-  display: 'flex',
-  alignItems: 'center',
-  gap: 8,
-  padding: '0 14px',
-  borderRadius: 'var(--theme-radius-card)',
-  border: '1px dashed rgba(255, 255, 255, 0.28)',
-  background: 'rgba(var(--theme-ink), 0.35)',
-  color: 'rgba(255,255,255,.82)',
-  fontSize: 14,
-  fontWeight: 800,
-  textAlign: 'left',
-  cursor: 'pointer',
-  boxSizing: 'border-box',
-}
-
-const notaBotonConTexto: CSSProperties = {
-  ...notaBoton,
-  border: '1px solid rgba(255, 255, 255, 0.18)',
-  color: '#fff',
-  fontWeight: 600,
-}
-
-const notaBotonTexto: CSSProperties = {
-  flex: 1,
-  minWidth: 0,
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-}
-
-/** Velo de la hoja de la nota: cubre la tarjeta; la hoja va ARRIBA, lejos del teclado. */
+/** Velo de la hoja de la nota: cubre la cámara; la hoja va ARRIBA, lejos del teclado. */
 const notaVelo: CSSProperties = {
   position: 'absolute',
   inset: 0,
@@ -883,8 +935,7 @@ const notaVelo: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   justifyContent: 'flex-start',
-  padding: 12,
-  borderRadius: 18,
+  padding: 'max(12px, env(safe-area-inset-top)) 12px 12px',
   background: 'rgba(var(--theme-ink-deep), .62)',
   overflow: 'hidden',
   overscrollBehavior: 'contain',
@@ -909,7 +960,7 @@ const notaCabecera: CSSProperties = {
   alignItems: 'center',
   justifyContent: 'space-between',
   gap: 8,
-  color: '#f8fafc',
+  color: 'var(--theme-text)',
 }
 
 const notaHecho: CSSProperties = {
@@ -917,46 +968,9 @@ const notaHecho: CSSProperties = {
   padding: '0 16px',
   borderRadius: 'var(--theme-radius-pill)',
   border: 0,
-  background: 'rgb(var(--theme-info))',
-  color: '#fff',
+  background: 'var(--theme-text)',
+  color: 'var(--theme-bg)',
   fontWeight: 900,
   fontSize: 14,
-  cursor: 'pointer',
-}
-
-const shutterContainer: CSSProperties = {
-  display: 'flex',
-  justifyContent: 'center',
-  alignItems: 'center',
-  width: '100%',
-  minHeight: 68,
-}
-
-const previewActionsGroup: CSSProperties = {
-  display: 'grid',
-  gridTemplateColumns: '1fr 1fr',
-  gap: 12,
-  width: '100%',
-}
-
-const primaryBtnStyle: CSSProperties = {
-  minHeight: 46,
-  borderRadius: 'var(--theme-radius-card)',
-  border: '1px solid rgba(var(--theme-info-soft), .35)',
-  background: 'linear-gradient(135deg, rgb(var(--theme-info)) 0%, #2563eb 100%)',
-  color: '#fff',
-  fontSize: 14,
-  fontWeight: 950,
-  cursor: 'pointer',
-}
-
-const secondaryBtnStyle: CSSProperties = {
-  minHeight: 46,
-  borderRadius: 'var(--theme-radius-card)',
-  border: '1px solid rgba(255,255,255,.15)',
-  background: 'rgba(255,255,255,.10)',
-  color: '#e2e8f0',
-  fontSize: 14,
-  fontWeight: 950,
   cursor: 'pointer',
 }
