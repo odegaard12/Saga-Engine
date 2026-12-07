@@ -163,7 +163,7 @@ export default function TiemposPanel({ onVerificar }: { onVerificar?: () => void
                         fontWeight: 800,
                       }}
                     >
-                      {j.suspicion_count ? `${j.suspicion_count} avisos` : '0'}
+                      {j.suspicion_count ? `${j.suspicion_count} ${j.suspicion_count === 1 ? 'aviso' : 'avisos'}` : '0'}
                     </td>
                   </tr>
                   {abierto === j.user ? (
