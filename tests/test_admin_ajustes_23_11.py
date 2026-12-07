@@ -246,7 +246,7 @@ def test_no_queda_css_de_clases_que_nadie_pone():
             assert not re.search(r"\." + re.escape(c) + r"(?![\w-])", css), (rel, c)
     for c in muertas:
         assert not re.search(r"(?<![\w.-])" + re.escape(c) + r"(?![\w-])", fuente), c  # de verdad no las pone nadie
-    assert len(leer("adminStylesParte1.ts")) + len(leer("adminStylesParte2.ts")) < 20_000  # eran 57 KB
+    assert len(leer("adminStylesParte1.ts")) + len(leer("adminStylesParte2.ts")) < 21_500  # eran 57 KB; 7/12 +1 KB del login nuevo
     assert len(leer("styles/admin-modern-shell.css")) < 160_000
     # Lo que sí se usa sigue ahí.
     assert ".admin-root {" in leer("adminStylesParte1.ts") and ".saga-rail-brand {" in leer("styles/admin-modern-shell.css")

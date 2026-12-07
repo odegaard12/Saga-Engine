@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 
 SALIDA = Path(os.environ.get("SALIDA", "out/mapa-jugador"))
 SALIDA.mkdir(parents=True, exist_ok=True)
-URL = os.environ.get("ARNES", "http://127.0.0.1:18795/index.html?depurar-mapa=1")
+URL = os.environ.get("ARNES", "http://127.0.0.1:18795/index.html?v=1&depurar-mapa=1")
 
 
 @contextlib.contextmanager
