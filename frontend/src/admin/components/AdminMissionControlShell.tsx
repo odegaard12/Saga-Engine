@@ -853,11 +853,11 @@ export default function AdminMissionControlShell({
     },
     {
       id: 'tienda',
-      titulo: 'Personajes y tienda',
-      corto: 'Tienda',
+      titulo: 'Jugadores y objetos',
+      corto: 'Objetos',
       icono: 'tienda',
       entradas: [
-        panelEntrada('desbloqueables', 'tienda', 'Personajes y tienda', 'Ropa, accesorios y estrellas: dar, quitar y reglas'),
+        panelEntrada('desbloqueables', 'tienda', 'Jugadores y objetos', 'Qué tiene cada jugador, qué se gana y cómo: dar, quitar y reglas'),
       ],
     },
     {
@@ -1416,7 +1416,7 @@ export default function AdminMissionControlShell({
                           : cmsPanel === 'match-log'
                             ? 'Registro de partida'
                             : cmsPanel === 'desbloqueables'
-                              ? 'Personajes y tienda'
+                              ? 'Jugadores y objetos'
                               : cmsPanel === 'tiempos'
                                 ? 'Tiempos'
                                 : cmsPanel === 'exportar'
@@ -1596,7 +1596,7 @@ export default function AdminMissionControlShell({
             type="button"
             className={grupoMovil === grupo.id || grupoDelPanel === grupo.id ? 'active' : ''}
             aria-expanded={grupoMovil === grupo.id}
-            // 7/11: un grupo con una sola entrada (Personajes y tienda, Historia y textos) va directo, sin la hoja de una opción.
+            // 7/11: un grupo con una sola entrada (Jugadores y objetos, Historia y textos) va directo, sin la hoja de una opción.
             onClick={() =>
               grupo.entradas.length === 1
                 ? pulsarEntrada(grupo.entradas[0])

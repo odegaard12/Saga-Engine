@@ -119,9 +119,9 @@ export default function MasDeCampo(p: Props) {
           <Fila titulo="Objetos" detalle="Lo que se gana y se pide en la ruta" onClick={() => p.onAbrirEditor('objects')} />
         </ul>
 
-        <h3 className="campo-seccion">Personajes y tienda</h3>
+        <h3 className="campo-seccion">Jugadores y objetos</h3>
         <ul className="campo-ajustes">
-          <Fila titulo="Personajes y tienda" detalle="Ropa, accesorios y estrellas: dar, quitar y reglas" onClick={() => p.onAbrirEditor('desbloqueables')} />
+          <Fila titulo="Jugadores y objetos" detalle="Qué tiene cada jugador, qué se gana y cómo: dar, quitar y reglas" onClick={() => p.onAbrirEditor('desbloqueables')} />
         </ul>
 
         <h3 className="campo-seccion">Historia y textos</h3>

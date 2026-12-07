@@ -8,6 +8,7 @@ import { textoDeTiempoElegido, type TiempoDeSalto } from '../lib/mensajesDelPane
 import { Chips } from './Chip'
 import Deshacer from './Deshacer'
 import FotoDeJugador from './FotoDeJugador'
+import { objetosDeNodo } from '../lib/objetosDeNodo'
 import HojaDeConfirmacion from './HojaDeConfirmacion'
 
 // La hoja «Dar…» (buscador + accesorios + estrellas) solo se descarga al abrirla: no pesa en el panel.
@@ -334,6 +335,37 @@ export default function FichaDeCampo(props: Props) {
         </div>
       </section>
       )}
+
+      {(() => {
+        const aqui = stages[nivel]
+        if (!aqui || terminado) return null
+        const { pide, pideId, da } = objetosDeNodo(aqui)
+        if (!pide && !da) return null
+        const falta = Boolean(pideId) && !inventario.some((i) => String(i.item_id || '') === pideId)
+        return (
+          <section className="r8-seccion" aria-label="Objetos de este nodo">
+            <h4>Objetos de este nodo</h4>
+            <p className="r8-vacio">
+              Aquí pide: <strong>{pide || 'nada'}</strong> · Da: <strong>{da || 'nada'}</strong>
+            </p>
+            {pide ? (
+              <p className="r8-vacio">{falta ? `Le falta ${pide}.` : `Ya tiene ${pide}.`}</p>
+            ) : null}
+            {falta ? (
+              <button
+                type="button"
+                className="r8-boton"
+                disabled={aLaVez}
+                onClick={() => {
+                  if (window.confirm(`¿Dar «${pide}» a ${nombre}?`)) onAccion(`give_item:${pideId}`, { confirmado: true })
+                }}
+              >
+                Dar {pide}
+              </button>
+            ) : null}
+          </section>
+        )
+      })()}
 
       <section className="r8-seccion" aria-label="Mochila">
         <h4>Mochila ({inventario.length})</h4>
