@@ -401,7 +401,7 @@ ${porSubir}
           title={congelada ? MOTIVO_CONGELADA : undefined}
           onClick={() => void guardar()}
         >
-          {ocupado ? 'Guardando…' : 'Guardar'}
+          {ocupado ? 'Guardando equipos…' : 'Guardar equipos'}
         </button>
       </div>
       <small style={{ ...nota, textAlign: 'center' }}>
