@@ -774,11 +774,11 @@ export default function AdminMissionControlShell({
   // guardar»; 'error' ya NO se disfraza de «✓ Guardado».
   const saveLabel =
     saveState === 'saving'
-      ? '⏳ Guardando…'
+      ? 'Guardando…'
       : saveState === 'dirty'
-        ? '✏️ Sin guardar'
+        ? 'Sin guardar'
         : saveState === 'error'
-          ? '⚠️ Error, reintentar'
+          ? 'Error, reintentar'
           : saveState === 'saved'
             ? '✓ Guardado'
             : '✓ Sin cambios'
@@ -1081,7 +1081,7 @@ export default function AdminMissionControlShell({
             onClick={handleLogoutClick}
             title="Cierra la sesión de administración de este navegador"
           >
-            🔒 Cerrar sesión
+            Cerrar sesión
           </button>
         </div>
       </aside>
@@ -1118,7 +1118,7 @@ export default function AdminMissionControlShell({
               onClick={() => setShowHeatmap(!showHeatmap)}
               title="Ver en el mapa los rastros de los jugadores"
             >
-              {showHeatmap ? '🔥 Ocultar rastros' : '🔥 Ver rastros'}
+              {showHeatmap ? 'Ocultar rastros' : 'Ver rastros'}
             </button>
 
             <button
@@ -1132,7 +1132,7 @@ export default function AdminMissionControlShell({
                   : 'Modo normal: arrastra la línea y se ajusta a los caminos'
               }
             >
-              {freeShape ? '✏️ Modo libre' : '🔗 Modo normal'}
+              {freeShape ? 'Modo libre' : 'Modo normal'}
             </button>
           </div>
           {congelada ? (
@@ -1264,7 +1264,7 @@ export default function AdminMissionControlShell({
           <div className="saga-pin-placement-banner">
             <div className="saga-pin-placement-info">
               <span className="saga-pin-badge">
-                📍 Chincheta {activePinIndex + 1} de {pendingPinQueue.length} ({activePinIndex}/
+                Chincheta {activePinIndex + 1} de {pendingPinQueue.length} ({activePinIndex}/
                 {pendingPinQueue.length} confirmadas)
               </span>
               <strong style={{ fontSize: '14px', color: '#f8fafc' }}>
@@ -1279,7 +1279,7 @@ export default function AdminMissionControlShell({
               className="saga-pin-confirm-btn"
               onClick={handleConfirmCurrentPin}
             >
-              ✅ Confirmar ubicación ({activePinIndex}/{pendingPinQueue.length})
+              Confirmar ubicación ({activePinIndex}/{pendingPinQueue.length})
             </button>
           </div>
         ) : null}
@@ -1658,11 +1658,11 @@ export default function AdminMissionControlShell({
 
       {showUnsavedDialog ? (
         <AdminModal
-          title="⚠️ Cambios sin guardar"
+          title="Cambios sin guardar"
           onClose={() => setShowUnsavedDialog(false)}
           actions={[
             {
-              label: '💾 Guardar cambios',
+              label: 'Guardar cambios',
               tone: 'primary',
               onClick: () => {
                 setShowUnsavedDialog(false)
@@ -1688,7 +1688,7 @@ export default function AdminMissionControlShell({
 
       {saveConflict ? (
         <AdminModal
-          title="⚠️ La misión ha cambiado en el servidor"
+          title="La misión ha cambiado en el servidor"
           actions={[
             {
               label: '⬇️ Descargar mis cambios (JSON)',
