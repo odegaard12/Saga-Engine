@@ -123,3 +123,71 @@
     display: none;
   }
 }
+
+/* 8/12: en el móvil el editor de nodo tiene el menú de secciones UNA vez (las secciones desplegables con su resumen):
+   fuera el índice de arriba, que las repetía, y fuera los iconos de colores. */
+@media (max-width: 860px) {
+  .saga-admin-shell .r7-indice,
+  .saga-admin-shell .r7-sec-icono {
+    display: none;
+  }
+}
+
+.admin-settings-ayuda-guardar {
+  margin: 8px 0;
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.historia-lista {
+  padding: 12px;
+  display: grid;
+  gap: 12px;
+  color: inherit;
+}
+.historia-lista ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.historia-lista li {
+  display: grid;
+  gap: 4px;
+  padding: 8px 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+}
+.historia-orden {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.historia-lista li button,
+.historia-aparte {
+  display: grid;
+  gap: 2px;
+  min-height: 44px;
+  text-align: left;
+  padding: 8px 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+}
+.historia-lista li button small {
+  opacity: 0.75;
+  font-size: 13px;
+}
+.historia-lista li button span:last-child {
+  font-weight: 700;
+  text-decoration: underline;
+}
+.historia-aparte {
+  border: 1.5px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 10px;
+  padding: 0 14px;
+  text-align: center;
+  font-weight: 700;
+}

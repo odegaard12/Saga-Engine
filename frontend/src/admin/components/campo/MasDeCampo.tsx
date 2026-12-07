@@ -11,6 +11,7 @@ export type PanelDelEditor =
   | 'match-log'
   | 'tiempos'
   | 'verificar'
+  | 'historia'
   | 'avisos'
   | 'exportar'
   | 'listos'
@@ -127,7 +128,7 @@ export default function MasDeCampo(p: Props) {
 
         <h3 className="campo-seccion">Historia y textos</h3>
         <ul className="campo-ajustes">
-          <Fila titulo="Identidad y prólogo" detalle="Nombre, historia inicial y pantalla de acceso" onClick={() => p.onAbrirEditor('mission', 'identidad')} />
+          <Fila titulo="Historia de la ruta" detalle="Prólogo y texto de cada nodo, en el orden en que se leen" onClick={() => p.onAbrirEditor('historia')} />
         </ul>
 
         <h3 className="campo-seccion">Ajustes</h3>

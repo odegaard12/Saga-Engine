@@ -611,6 +611,7 @@ export default function SettingsPanel({
         </div>
       ) : null}
 
+      <p className="admin-settings-ayuda-guardar">Esto guarda solo los ajustes de la misión (historia inicial, fecha, mapa, contraseña). La ruta y los nodos se guardan con «Guardar», abajo.</p>
       <div className="admin-local-actions admin-panel-sticky-actions">
         <button
           type="button"
