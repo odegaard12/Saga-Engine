@@ -96,7 +96,7 @@ def test_las_pegatinas_qr_son_una_ficha_con_tipo_y_conservan_sus_ids():
     for gid in ("qr_key_gate", "clue_card", "bonus_cache"):
         assert JUEGOS[gid]["variant_of"] == "qr_collectible" and JUEGOS[gid]["title"].startswith("Pegatina QR · ")
     editor = leer("src/admin/components/AdminGameEditor.tsx")
-    assert "🏷️ Pegatina QR · tipo" in editor and "applyQr(getAdminGame(event.target.value))" in editor
+    assert "Pegatina QR · tipo" in editor and "applyQr(getAdminGame(event.target.value))" in editor
 
 
 def test_jszip_fuera_de_la_cache_del_jugador():

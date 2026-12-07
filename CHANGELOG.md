@@ -19,6 +19,19 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.38
+
+**Revisión de diseño del panel de administración en móvil y hoja de QRs que salía sin códigos**
+
+- **Hoja de QRs a imprimir:** salía sin códigos (solo texto) porque las tarjetas se leían como XML; ahora salen con el QR, el nombre y el código de respaldo, con saltos de línea para nombres y códigos largos y textos corregidos («Código interno», «Copiar código»).
+- **En directo:** franja de filtros en una sola fila (en ruta, atención, terminó, sin señal, por subir) y cabecera más baja.
+- **Avisos:** tarjetas un tono por encima del fondo y con borde suave; los tres filtros caben en una fila.
+- **Botones de guardar:** mismo molde a todo el ancho en Ajustes, Jugadores y Equipos («Guardar equipos»).
+- **Sin emojis de color** en botones y títulos del panel (los iconos que son datos no se tocan).
+- **Pulido:** pestañas de Objetos en dos filas, cabecera del Registro legible con pista de scroll, tabla de Tiempos a todo el ancho, «Editar» de Historia como botón, «Invitar jugadores» sin sangrado, «1 aviso» en singular y plantillas con el título separado de la descripción.
+
+---
+
 ## 6.12.37
 
 **Cámara de campo nueva, sin errores 503 con 15 jugadores y panel más claro**
