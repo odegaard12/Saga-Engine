@@ -36,12 +36,18 @@ function azarDelSistema(bytes: Uint8Array): Uint8Array {
   return cripto.getRandomValues(bytes)
 }
 
-/** Un payload nuevo, imposible de deducir del nodo. */
-export function generarPayloadQr(azar: FuenteDeAzar = azarDelSistema): string {
-  const bytes = azar(new Uint8Array(LARGO_ALEATORIO_QR))
+/**
+ * Un payload nuevo, imposible de deducir del nodo. `largo`: caracteres al azar tras el prefijo (6 = 30 bits, como
+ * hasta ahora). Hasta 16 el código sigue siendo alfanumérico de ≤ 20 caracteres, o sea versión 2 con corrección H: la
+ * misma rejilla de 25×25 que la tarjeta ya fuerza (`VERSION_MINIMA`), impresa y leída igual (medido 07/12). Todo lo
+ * que lo comprueba (servidor, móvil sin red, escáner) compara el hash del texto entero, sin mirar el largo.
+ */
+export function generarPayloadQr(azar: FuenteDeAzar = azarDelSistema, largo: number = LARGO_ALEATORIO_QR): string {
+  const n = Math.max(LARGO_ALEATORIO_QR, Math.min(16, Math.floor(largo) || LARGO_ALEATORIO_QR))
+  const bytes = azar(new Uint8Array(n))
   let sufijo = ''
   // 32 símbolos = 5 bits exactos: sin sesgo al hacer el módulo.
-  for (let i = 0; i < LARGO_ALEATORIO_QR; i += 1) sufijo += ALFABETO_QR[bytes[i] & 31]
+  for (let i = 0; i < n; i += 1) sufijo += ALFABETO_QR[bytes[i] & 31]
   return PREFIJO_QR + sufijo
 }
 
