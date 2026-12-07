@@ -9,3 +9,6 @@ export const TEXTO_EXIGIR_CERCA =
   'Encendido: nadie pasa un nodo de GPS si no está en él; si salta o falsea el GPS te sale un aviso; el rescate sin GPS de Herramientas sigue funcionando y queda marcado. Apagado: se puede pasar desde lejos, pero te sale un aviso.'
 
 export const encendidoApagado = (activo: boolean) => (activo ? 'Encendido' : 'Apagado')
+
+/** La versión corta para el móvil (el texto completo sigue en Ajustes del editor). */
+export const TEXTO_EXIGIR_CERCA_CORTO = 'Encendido: nadie pasa un nodo de GPS sin estar en él. Apagado: se puede pasar desde lejos, con aviso.'

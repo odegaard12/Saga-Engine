@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { pocosDatosPorLaRed } from '../../lib/pocosDatos'
-import { TEXTO_EXIGIR_CERCA, TEXTO_POCOS_DATOS, encendidoApagado } from '../../lib/textosDeAjustes'
+import { TEXTO_EXIGIR_CERCA_CORTO, TEXTO_POCOS_DATOS, encendidoApagado } from '../../lib/textosDeAjustes'
 import HojaDeConfirmacion from '../HojaDeConfirmacion'
 
 /** Paneles del editor que se abren desde «Más» (25/11: también los de contenido, igual que el menú del PC). */
@@ -93,7 +93,7 @@ export default function MasDeCampo(p: Props) {
           <Fila titulo="Registro de partida" detalle="Todo lo que pasó, con su hora" onClick={() => p.onAbrirEditor('match-log')} />
           <Fila titulo="Tiempos" detalle="Clasificación y tiempos por nodo" onClick={() => p.onAbrirEditor('tiempos')} />
           <Fila titulo="Exportar partida" detalle="Resultados en un fichero" onClick={() => p.onAbrirEditor('exportar')} />
-          <Fila titulo="Exigir estar cerca" detalle={TEXTO_EXIGIR_CERCA} estado={encendidoApagado(p.exigirCerca)}>
+          <Fila titulo="Exigir estar cerca" detalle={TEXTO_EXIGIR_CERCA_CORTO} estado={encendidoApagado(p.exigirCerca)}>
             <Interruptor activo={p.exigirCerca} etiqueta="Exigir estar cerca" onCambio={p.onExigirCerca} />
           </Fila>
           {p.ajustesSinGuardar || p.errorAjustes ? (
