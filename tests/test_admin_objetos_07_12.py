@@ -10,7 +10,7 @@ def _t(ruta: str) -> str:
 
 def test_un_solo_nombre_y_vistas_por_jugador_y_por_objeto():
     for f in ("components/AdminMissionControlShell.tsx", "components/campo/MasDeCampo.tsx"):
-        assert "Personajes y tienda" not in _t(f) and "Jugadores y objetos" in _t(f)
+        assert "Personajes y tienda" not in _t(f) and "Objetos de los jugadores" in _t(f)
     p = _t("components/vestuario/DesbloqueablesPanel.tsx")
     assert "useState<Seccion>('jugadores')" in p and "seccion === 'objetos'" in p
     assert "El jugador recibe:" in p and "Sin conseguir" in p and "alternarPieza(" in p

@@ -193,6 +193,7 @@ type CmsPanel =
   | 'match-log'
   | 'desbloqueables'
   | 'tiempos'
+  | 'verificar'
   | 'exportar'
   | 'avisos'
   | 'listos'

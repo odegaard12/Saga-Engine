@@ -10,6 +10,7 @@ export type PanelDelEditor =
   | 'mission'
   | 'match-log'
   | 'tiempos'
+  | 'verificar'
   | 'avisos'
   | 'exportar'
   | 'listos'
@@ -85,13 +86,18 @@ export default function MasDeCampo(p: Props) {
         </div>
       </header>
       <div className="campo-panel-cuerpo">
-        <h3 className="campo-seccion">Partida en directo</h3>
+        <h3 className="campo-seccion">Gente</h3>
+        <ul className="campo-ajustes">
+          <Fila titulo="Altas y equipos" detalle="Altas, nombres, fotos y su ficha" onClick={() => p.onAbrirEditor('players')} />
+          <Fila titulo="Objetos de los jugadores" detalle="Qué tiene cada jugador, qué se gana y cómo: dar, quitar y reglas" onClick={() => p.onAbrirEditor('desbloqueables')} />
+        </ul>
+
+        <h3 className="campo-seccion">Partida</h3>
         <ul className="campo-ajustes">
           <Fila titulo="¿Listo para salir?" detalle="Qué móvil está preparado, con su hora" onClick={p.onAbrirListos} />
-          <Fila titulo="Jugadores y equipos" detalle="Altas, nombres, fotos y su ficha" onClick={() => p.onAbrirEditor('players')} />
-          <Fila titulo="Actividad" detalle="Lo último que ha pasado y los avisos" onClick={() => p.onAbrirEditor('activity')} />
-          <Fila titulo="Registro de partida" detalle="Todo lo que pasó, con su hora" onClick={() => p.onAbrirEditor('match-log')} />
+          <Fila titulo="Registro y avisos" detalle="Lo último que ha pasado, con su hora, y los avisos" onClick={() => p.onAbrirEditor('match-log')} />
           <Fila titulo="Tiempos" detalle="Clasificación y tiempos por nodo" onClick={() => p.onAbrirEditor('tiempos')} />
+          <Fila titulo="Verificar ganador" detalle="Avisos, tiempos y posición de quien va primero, antes del premio" onClick={() => p.onAbrirEditor('verificar')} />
           <Fila titulo="Exportar partida" detalle="Resultados en un fichero" onClick={() => p.onAbrirEditor('exportar')} />
           <Fila titulo="Exigir estar cerca" detalle={TEXTO_EXIGIR_CERCA_CORTO} estado={encendidoApagado(p.exigirCerca)}>
             <Interruptor activo={p.exigirCerca} etiqueta="Exigir estar cerca" onCambio={p.onExigirCerca} />
@@ -116,12 +122,7 @@ export default function MasDeCampo(p: Props) {
         <h3 className="campo-seccion">Juegos y objetos</h3>
         <ul className="campo-ajustes">
           <Fila titulo="Juegos" detalle="Los minijuegos de cada nodo" onClick={() => p.onAbrirEditor('labels')} />
-          <Fila titulo="Objetos" detalle="Lo que se gana y se pide en la ruta" onClick={() => p.onAbrirEditor('objects')} />
-        </ul>
-
-        <h3 className="campo-seccion">Jugadores y objetos</h3>
-        <ul className="campo-ajustes">
-          <Fila titulo="Jugadores y objetos" detalle="Qué tiene cada jugador, qué se gana y cómo: dar, quitar y reglas" onClick={() => p.onAbrirEditor('desbloqueables')} />
+          <Fila titulo="Objetos de la ruta" detalle="Lo que se gana y se pide en cada nodo" onClick={() => p.onAbrirEditor('objects')} />
         </ul>
 
         <h3 className="campo-seccion">Historia y textos</h3>

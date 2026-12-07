@@ -68,6 +68,7 @@ const partes = {
   banco: () => import('./SimulationBenchPanel'),
   desbloqueables: () => import('./vestuario/DesbloqueablesPanel'),
   tiempos: () => import('./vestuario/TiemposPanel'),
+  verificar: () => import('./vestuario/VerificarGanadorPanel'),
   exportar: () => import('./ExportarPartidaPanel'),
   avisos: () => import('./AvisosPanel'),
   listos: () => import('./ListosParaSalirPanel'),
@@ -86,6 +87,7 @@ const SettingsPanel = lazy(partes.ajustes)
 const SimulationBenchPanel = lazy(partes.banco)
 const DesbloqueablesPanel = lazy(partes.desbloqueables)
 const TiemposPanel = lazy(partes.tiempos)
+const VerificarGanadorPanel = lazy(partes.verificar)
 const ExportarPartidaPanel = lazy(partes.exportar)
 const AvisosPanel = lazy(partes.avisos)
 const ListosParaSalirPanel = lazy(partes.listos)
@@ -134,6 +136,7 @@ type CmsPanel =
   | 'match-log'
   | 'desbloqueables'
   | 'tiempos'
+  | 'verificar'
   | 'exportar'
   | 'avisos'
   | 'listos'
@@ -799,10 +802,11 @@ export default function AdminMissionControlShell({
           ? [{ id: 'campo', icono: 'campo', etiqueta: 'Panel de campo', detalle: 'Mapa, jugadores y avisos en vivo', accion: onAbrirCampo, titulo: 'Mapa, jugadores y avisos de la partida' }]
           : []),
         panelEntrada('listos', 'listos', '¿Listo para salir?', 'Qué móvil está preparado, con su hora'),
-        panelEntrada('players', 'jugadores', 'Jugadores y equipos', 'Altas, nombres, fotos y su ficha'),
-        panelEntrada('activity', 'actividad', 'Actividad', 'Lo último que ha pasado y los avisos'),
-        panelEntrada('match-log', 'registro', 'Registro de partida', 'Todo lo que pasó, con su hora'),
+        panelEntrada('players', 'jugadores', 'Altas y equipos', 'Altas, nombres, fotos y su ficha'),
+        panelEntrada('desbloqueables', 'tienda', 'Objetos de los jugadores', 'Qué tiene cada jugador, qué se gana y cómo: dar, quitar y reglas'),
+        panelEntrada('match-log', 'registro', 'Registro y avisos', 'Lo último que ha pasado, con su hora, y los avisos'),
         panelEntrada('tiempos', 'tiempos', 'Tiempos', 'Clasificación y tiempos por nodo'),
+        panelEntrada('verificar', 'verificar', 'Verificar ganador', 'Todo lo que revisar antes de entregar el premio'),
         panelEntrada('exportar', 'exportar', 'Exportar partida', 'Resultados en un fichero'),
       ],
     },
@@ -848,16 +852,7 @@ export default function AdminMissionControlShell({
       icono: 'juegos',
       entradas: [
         panelEntrada('labels', 'juegos', 'Juegos', 'Los minijuegos de cada nodo'),
-        panelEntrada('objects', 'objetos', 'Objetos', 'Lo que se gana y se pide en la ruta'),
-      ],
-    },
-    {
-      id: 'tienda',
-      titulo: 'Jugadores y objetos',
-      corto: 'Objetos',
-      icono: 'tienda',
-      entradas: [
-        panelEntrada('desbloqueables', 'tienda', 'Jugadores y objetos', 'Qué tiene cada jugador, qué se gana y cómo: dar, quitar y reglas'),
+        panelEntrada('objects', 'objetos', 'Objetos de la ruta', 'Lo que se gana y se pide en cada nodo'),
       ],
     },
     {
@@ -1402,7 +1397,7 @@ export default function AdminMissionControlShell({
             <strong>
               {/* 25/11: el mismo nombre que la entrada del menú que lo abre. */}
               {cmsPanel === 'players'
-                ? 'Jugadores y equipos'
+                ? 'Altas y equipos'
                 : cmsPanel === 'labels'
                   ? 'Juegos'
                   : cmsPanel === 'builder'
@@ -1414,10 +1409,12 @@ export default function AdminMissionControlShell({
                         : cmsPanel === 'activity'
                           ? 'Actividad'
                           : cmsPanel === 'match-log'
-                            ? 'Registro de partida'
+                            ? 'Registro y avisos'
                             : cmsPanel === 'desbloqueables'
-                              ? 'Jugadores y objetos'
-                              : cmsPanel === 'tiempos'
+                              ? 'Objetos de los jugadores'
+                              : cmsPanel === 'verificar'
+                                ? 'Verificar ganador'
+                                : cmsPanel === 'tiempos'
                                 ? 'Tiempos'
                                 : cmsPanel === 'exportar'
                                   ? 'Exportar partida'
@@ -1496,7 +1493,8 @@ export default function AdminMissionControlShell({
               </Suspense>
             ) : null}
 
-            {cmsPanel === 'activity' ? <ActivityPanel /> : null}
+            {/* 8/12: «Actividad» ya no es una entrada aparte: sus avisos y lo último van en «Registro y avisos», junto al registro. */}
+            {cmsPanel === 'match-log' ? <ActivityPanel /> : null}
 
             {cmsPanel === 'match-log' ? (
               <Suspense fallback={<p role="status">Cargando…</p>}>
@@ -1506,7 +1504,9 @@ export default function AdminMissionControlShell({
 
             {cmsPanel === 'desbloqueables' ? <DesbloqueablesPanel /> : null}
 
-            {cmsPanel === 'tiempos' ? <TiemposPanel /> : null}
+            {cmsPanel === 'tiempos' ? <TiemposPanel onVerificar={() => onSetCmsPanel('verificar')} /> : null}
+
+            {cmsPanel === 'verificar' ? <VerificarGanadorPanel /> : null}
 
             {cmsPanel === 'exportar' ? <ExportarPartidaPanel /> : null}
 

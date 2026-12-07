@@ -207,3 +207,43 @@ async def admin_jugador_foto(request: Request):
         return _error(404, "unknown profile", "Ese jugador no existe.")
     _auditar(request, "jugador:foto", profile_id, {"accion": "poner" if foto else "quitar"})
     return {"status": "ok", "profile_id": profile_id, "avatar_url": foto_por_url(profile_id, foto), "tiene_foto": bool(foto)}
+
+
+@router.post("/api/admin/verificacion")
+async def admin_verificacion(request: Request):
+    """Sólo lectura: quién está marcado como verificado antes de entregar el premio (runtime/verificacion.py)."""
+    import main
+    from backend.app.runtime import verificacion as _verificacion
+
+    data = await _entradas.leer_cuerpo_json(request)
+    if not await _autorizado(main, request, data):
+        return JSONResponse(status_code=403, content={"status": "error", "detail": "bad password"})
+    if (bloqueo := _clave_por_cambiar(main)):
+        return bloqueo
+    return {"status": "ok", "jugadores": await run_in_threadpool(_verificacion.estado, main)}
+
+
+@router.post("/api/admin/verificacion/marcar")
+async def admin_verificacion_marcar(request: Request):
+    """«Marcar como verificado» (o `verificado: false` para deshacer): `{profile_id, verificado, nota?, op_id?}`. Queda en
+    la auditoría del panel y en el historial del jugador."""
+    import main
+    from backend.app.runtime import verificacion as _verificacion
+
+    data = await _entradas.leer_cuerpo_json(request)
+    if not await _autorizado(main, request, data):
+        return JSONResponse(status_code=403, content={"status": "error", "detail": "bad password"})
+    if (bloqueo := _clave_por_cambiar(main)):
+        return bloqueo
+    profile_id = _as_str(data.get("profile_id")).strip()
+    ids = {_as_str((p or {}).get("id")).strip() for p in main.get_player_profiles(main.load_config())}
+    if not profile_id or profile_id not in ids:
+        return _error(404, "unknown profile", "Ese jugador no existe.")
+    verificado = data.get("verificado") is not False
+    nota = _entradas.texto_seguro(data.get("nota"), _verificacion.MAX_NOTA).strip()
+    op_id = _operaciones.id_valido(data.get("op_id")) or ""
+    r = await run_in_threadpool(_verificacion.marcar, main, profile_id, verificado, nota, op_id)
+    if not r.get("repetida"):
+        _auditar(request, "jugador:verificado" if verificado else "jugador:verificacion_deshecha", profile_id,
+                 {"nota": nota} if nota else None)
+    return {"status": "ok", "profile_id": profile_id, **{k: r[k] for k in ("verificado", "nota", "en", "historial")}}
