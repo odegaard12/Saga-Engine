@@ -21,3 +21,15 @@ def test_objetos_del_nodo_pide_da_en_editor_y_ficha():
     assert "Pide: {pide" in _t("components/BarraDeNodos.tsx")
     f = _t("components/FichaDeCampo.tsx")
     assert "Aquí pide" in f and "Le falta" in f and "give_item:" in f
+
+
+def test_cabecera_compacta_pestanas_en_una_fila_y_lo_da_el_nodo():
+    p = _t("components/vestuario/DesbloqueablesPanel.tsx")
+    assert "desbloqueables-hero" in p and "overflowX: 'auto'" in p
+    assert "Lo da el nodo" in p and "Borrar regla" in p
+    assert "desbloqueables-hero" in _t("styles/admin-editor-campo.css")
+
+
+def test_mas_exigir_cerca_corto_y_interruptor_de_44px():
+    assert "TEXTO_EXIGIR_CERCA_CORTO" in _t("components/campo/MasDeCampo.tsx")
+    assert "height: 44px;\n  border-radius: 22px;" in _t("styles/admin-campo.css")

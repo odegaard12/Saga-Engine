@@ -935,8 +935,8 @@ button.campo-ajuste {
   flex: none;
   position: relative;
   width: 62px;
-  height: 38px;
-  border-radius: 19px;
+  height: 44px;
+  border-radius: 22px;
   background: var(--c-sup-3);
   cursor: pointer;
   border: 0;
@@ -944,7 +944,7 @@ button.campo-ajuste {
 
 .campo-interruptor span {
   position: absolute;
-  top: 4px;
+  top: 9px;
   left: 4px;
   width: 26px;
   height: 26px;

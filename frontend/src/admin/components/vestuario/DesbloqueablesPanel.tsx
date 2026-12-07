@@ -331,11 +331,20 @@ export default function DesbloqueablesPanel() {
     )
   }
 
+  /** «Lo da el nodo N»: las reglas de nodo que la entregan. */
+  const nodosQueLoDan = (clave: string) =>
+    reglas
+      .filter((x) => x.cuando.nodo && x.da.includes(clave))
+      .map((x) => {
+        const i = datos.nodos.findIndex((n) => n.id === x.cuando.nodo)
+        return i >= 0 ? `Lo da el nodo ${i + 1}` : 'Lo da un nodo'
+      })
+
   const piezasBloqueadas = catalogo.filter((p) => bloqueados.includes(p.clave))
 
   return (
     <div className="admin-cms-local-panel admin-settings-panel admin-panel-modern">
-      <div className="admin-panel-hero">
+      <div className="admin-panel-hero desbloqueables-hero">
         <div>
           <h2 className="saga-oculto-visual">Jugadores y objetos</h2>
           <p>
@@ -368,12 +377,12 @@ export default function DesbloqueablesPanel() {
         </div>
         {error ? <p style={notaError}>{error}</p> : null}
         {aviso ? <p style={notaOk}>{aviso}</p> : null}
-        <div style={{ ...fila, marginTop: 12 }}>
+        <div style={{ ...fila, marginTop: 12, flexWrap: 'nowrap', overflowX: 'auto' }}>
           {(['jugadores', 'objetos', 'reglas', 'catalogo', 'estrellas', 'eventos'] as Seccion[]).map((s) => (
             <button
               key={s}
               type="button"
-              style={seccion === s ? botonPrincipal : boton}
+              style={{ ...(seccion === s ? botonPrincipal : boton), flex: 'none', whiteSpace: 'nowrap', minHeight: 44 }}
               onClick={() => setSeccion(s)}
             >
               {
@@ -656,7 +665,7 @@ export default function DesbloqueablesPanel() {
                   style={botonPeligro}
                   onClick={() => setBorradorReglas(reglas.filter((x) => x.id !== r.id))}
                 >
-                  Quitar
+                  Borrar regla
                 </button>
               </div>
             </div>
@@ -788,7 +797,7 @@ export default function DesbloqueablesPanel() {
                         <span>
                           <strong>{p.nombre}</strong>
                           <br />
-                          <span style={{ ...nota, margin: 0 }}>{p.se_consigue || 'Solo se regala'}</span>
+                          <span style={{ ...nota, margin: 0 }}>{[p.se_consigue || 'Solo se regala', ...nodosQueLoDan(p.clave)].join(' · ')}</span>
                         </span>
                         <strong>
                           {con.length} de {datos.jugadores.length}

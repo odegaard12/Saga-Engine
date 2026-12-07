@@ -117,4 +117,9 @@
   .saga-admin-shell .saga-ficha-nodo-icono {
     display: none;
   }
+
+  /* «Jugadores y objetos»: sin la cabecera con texto largo, la pantalla es para la lista. */
+  .saga-admin-shell .desbloqueables-hero {
+    display: none;
+  }
 }

@@ -27,7 +27,7 @@ def test_los_interruptores_dicen_que_pasa_al_encenderlos_igual_en_el_movil_y_en_
     assert "Apagado: se puede pasar desde lejos, pero te sale un aviso." in textos
     mas = leer("components", "campo", "MasDeCampo.tsx")
     assert "detalle={TEXTO_POCOS_DATOS}" in mas and "estado={encendidoApagado(p.pocos)" in mas
-    assert "detalle={TEXTO_EXIGIR_CERCA} estado={encendidoApagado(p.exigirCerca)}" in mas
+    assert "detalle={TEXTO_EXIGIR_CERCA_CORTO} estado={encendidoApagado(p.exigirCerca)}" in mas
     ajustes = leer("components", "SettingsPanel.tsx")
     assert "<strong>Exigir estar cerca</strong>" in ajustes and "<span>{TEXTO_EXIGIR_CERCA}</span>" in ajustes
     assert "{encendidoApagado(missionDraft.require_server_proximity === 'true')}" in ajustes
