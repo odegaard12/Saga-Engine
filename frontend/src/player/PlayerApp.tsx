@@ -242,6 +242,9 @@ const sinTextoReal = (v?: string | null) => {
   return !t || t.toUpperCase().startsWith('PUT ')
 }
 
+/** 07/12: lo máximo que el velo espera al primer fix del GPS con el mapa ya pintado (ver `gpsAlDia`). */
+const TOPE_ESPERA_GPS_MS = 8000
+
 export default function PlayerApp() {
   const user = getPlayerNameFromLocation() || getUserFromUrl()
   const { locale } = useI18n()
@@ -1100,6 +1103,23 @@ export default function PlayerApp() {
    */
   const [mapaListo, setMapaListo] = useState(false)
   /**
+   * 07/12: la cámara ya está en su encuadre final. El mapa se crea donde se sabe (el nodo) y, al llegar el primer fix del
+   * GPS, se desliza hasta ti: con el velo ya fuera era «el mapa raro de la vista inicial». Ver el efecto de `gpsAlDia`.
+   */
+  const [gpsAlDia, setGpsAlDia] = useState(false)
+  const gpsBuscandoRef = useRef(false)
+  // Con el mapa pintado: tope de 8 s esperando el primer fix si el GPS está buscando; con fix o sin GPS, 1,2 s para que la
+  // cámara acabe de encuadrar.
+  useEffect(() => {
+    if (!mapaListo || gpsAlDia) return undefined
+    const inicio = Date.now()
+    const id = window.setInterval(() => {
+      const ms = Date.now() - inicio
+      if (ms >= TOPE_ESPERA_GPS_MS || (ms >= 1200 && !gpsBuscandoRef.current)) setGpsAlDia(true)
+    }, 200)
+    return () => window.clearInterval(id)
+  }, [mapaListo, gpsAlDia])
+  /**
    * Lo último que enseñó la pantalla de carga con barra. Si la carga terminó
    * en ella, el velo sigue con ESA pantalla (y los permisos debajo) en vez de
    * cambiar a la neutra: «hay que hacer bien la transición entre descargas».
@@ -1166,7 +1186,7 @@ export default function PlayerApp() {
     // DENTRO de ella. Una partida ya terminada no pide nada.
     if (permisosPendientes && !payloadRef.current?.finished) return undefined
     // Y mientras el mapa 3D no haya pintado su primera vista (con tope).
-    if (state.status === 'ready' && !mapaListo) {
+    if (state.status === 'ready' && (!mapaListo || !gpsAlDia)) {
       return undefined
     }
     // Dos fotogramas antes de empezar a apagarlo: si se pone opacity:0 en el
@@ -1184,7 +1204,7 @@ export default function PlayerApp() {
       window.cancelAnimationFrame(idInicio)
       window.clearTimeout(idRespaldo)
     }
-  }, [velo, permisosPendientes, mapaListo, state.status, eleccionBloqueaLaEntrada])
+  }, [velo, permisosPendientes, mapaListo, gpsAlDia, state.status, eleccionBloqueaLaEntrada])
 
   /**
    * Tope para la espera del mapa: siete segundos. Si `idle` no llega -sin
@@ -1490,6 +1510,9 @@ export default function PlayerApp() {
         : browserGpsStatus === 'error'
           ? 'error'
           : 'unavailable'
+
+  // 07/12: lo lee el efecto de `gpsAlDia` (arriba, antes de los return tempranos: aquí no cabe un hook).
+  gpsBuscandoRef.current = gpsState === 'searching'
 
   // El HUD y el botón deben mirar la MISMA posición.
   //

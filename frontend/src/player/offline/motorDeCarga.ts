@@ -422,6 +422,15 @@ export function mapaEnPreparacion(a: { continuar: boolean; preparandoMapa: boole
   return a.continuar && a.preparandoMapa && !a.fallo
 }
 
+/** 07/12: lo más deprisa que sube la cifra enseñada (puntos por segundo): un salto de 85 a 95 se ve subir, no aparece. */
+export const VELOCIDAD_DE_LA_BARRA = 12
+
+/** La cifra enseñada, un paso más cerca de la real (nunca la pasa ni baja de ella si ya era mayor). */
+export function pasoSuave(mostrada: number | null, real: number, ms: number): number {
+  if (mostrada === null || real <= mostrada) return real
+  return Math.min(real, mostrada + (VELOCIDAD_DE_LA_BARRA * ms) / 1000)
+}
+
 /**
  * La parte que se está bajando ahora. 23/11: si van dos a la vez (la app y el mapa), la que más espera deja por delante
  * (peso × lo que le falta): antes, la primera, y la pantalla decía «Preparando la app y los personajes…» durante los

@@ -33,7 +33,7 @@ def test_carga_no_se_queda_en_todo_listo_mientras_prepara_el_mapa():
     # 20/11: la barra no vuelve a empezar y late (quieta con reducir movimiento). 23/11: con número, en su último tramo
     # (lo bajado llega al 97; el 100, con el mapa pintado: ver porcentajeDeLaBarra), no llena y sin cifra.
     assert "width: pct === null ? '38%' : `${pct}%`" in c and "LATIDO_DE_LA_BARRA" in c and "--saga-latido-estado" in c
-    assert "const pct = real === null ? null" in c and "mapaHecho: continuar && (mapaListo ?? !preparandoMapa)" in c
+    assert "const pctBruto = real === null ? null" in c and "mapaHecho: continuar && (mapaListo ?? !preparandoMapa)" in c
     assert "data-indeterminada={pct === null ? '' : undefined}" in c
     assert "@media (prefers-reduced-motion: reduce)" in c and "[data-indeterminada] { animation: none" in c
     app = leer(SRC / "player" / "PlayerApp.tsx")
