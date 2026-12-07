@@ -316,7 +316,7 @@ function detalleDeAvance(entrada: MatchLogEntry): string {
   }
   if (Array.isArray(p.sospechas) && p.sospechas.length) {
     partes.push(
-      `🚩 ${(p.sospechas as string[]).map((motivo) => etiquetaProximidad(motivo) || ETIQUETA_MOTIVO[motivo] || motivo).join(', ')}`
+      `${(p.sospechas as string[]).map((motivo) => etiquetaProximidad(motivo) || ETIQUETA_MOTIVO[motivo] || motivo).join(', ')}`
     )
   }
   return partes.join(' · ') || '—'
@@ -482,7 +482,7 @@ export default function MatchLogPanel({ missionLaunchAt = '' }: { missionLaunchA
             lineHeight: 1.5,
           }}
         >
-          <strong>⚠️ El Registro de partida está apagado.</strong> La misión no tiene fecha de
+          <strong>El Registro de partida está apagado.</strong> La misión no tiene fecha de
           inicio y, sin ella, no se anota nada: ni este registro ni los rastros GPS («Ver rastros»
           en el mapa). Pon la fecha en Ajustes → «Fecha y Hora de Inicio» (vale una hora que ya haya
           pasado) para que empiece a anotar. Lo que se juegue mientras tanto no se podrá revisar
@@ -559,7 +559,7 @@ export default function MatchLogPanel({ missionLaunchAt = '' }: { missionLaunchA
             disabled={estado === 'loading'}
             onClick={() => void cargar()}
           >
-            {estado === 'loading' ? 'Cargando…' : '🔄 Aplicar filtro'}
+            {estado === 'loading' ? 'Cargando…' : 'Aplicar filtro'}
           </button>
         </div>
 
@@ -647,12 +647,12 @@ export default function MatchLogPanel({ missionLaunchAt = '' }: { missionLaunchA
                       <span style={chip}>{nodo.entradas.length} filas</span>
                       {nSinRed > 0 && (
                         <span style={chipSinRed}>
-                          📵 {nSinRed} sin cobertura
+                          {nSinRed} sin cobertura
                           {retrasoMax > 0 ? ` · subido ${formatDuracion(retrasoMax)} después` : ''}
                         </span>
                       )}
                       {nSospechas > 0 && (
-                        <span style={chipSospecha}>🚩 {nSospechas} sospechas</span>
+                        <span style={chipSospecha}>{nSospechas} sospechas</span>
                       )}
                     </summary>
                     <TablaDeFilas entradas={nodo.entradas} />
@@ -724,7 +724,7 @@ function TablaDeFilas({ entradas: todas }: { entradas: MatchLogEntry[] }) {
                 <td style={{ ...td, fontWeight: 700, color: sospecha ? '#fbbf24' : undefined }}>
                   {ICONO_POR_TIPO[entrada.type] || '•'}{' '}
                   {ETIQUETA_POR_TIPO[entrada.type] || entrada.type}
-                  {diferido ? <span style={marcaSinCobertura}> 📵 sin cobertura</span> : null}
+                  {diferido ? <span style={marcaSinCobertura}> sin cobertura</span> : null}
                 </td>
                 <td style={td}>{detalleDe(entrada)}</td>
               </tr>
