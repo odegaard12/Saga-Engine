@@ -1,0 +1,111 @@
+/* 7/12: el editor en el móvil habla el mismo idioma que el panel de campo: fondos lisos de pizarra, sin degradados ni
+   sombras de color, letra y pesos de campo, iconos de línea sin color propio. Solo cambia la piel; la estructura se queda. */
+@media (max-width: 860px) {
+  .saga-admin-shell {
+    --e-fondo: var(--r5-fondo, #0b1222);
+    --e-sup: #1e293b;
+    --e-borde: rgba(148, 163, 184, 0.5);
+    --e-tinta: #f1f5f9;
+    --e-tinta-2: #94a3b8;
+  }
+
+  .saga-admin-shell .saga-left-rail,
+  .saga-admin-shell .saga-centered-route-hud,
+  .saga-admin-shell .saga-mini-stats,
+  .saga-admin-shell .saga-barra-nodos,
+  .saga-admin-shell .saga-nav-movil,
+  .saga-admin-shell .saga-hoja-grupo,
+  .saga-admin-shell .saga-floating-panel {
+    background: var(--e-fondo) !important;
+    background-image: none !important;
+    border: 1.5px solid var(--e-borde) !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    color: var(--e-tinta);
+  }
+
+  .saga-admin-shell .saga-nav-movil {
+    border-width: 1.5px 0 0 !important;
+    border-radius: 0 !important;
+  }
+
+  .saga-admin-shell .saga-brand-mark {
+    background: var(--e-sup) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    color: var(--e-tinta) !important;
+    display: grid;
+    place-items: center;
+  }
+
+  .saga-admin-shell .saga-brand-mark svg {
+    width: 22px;
+    height: 22px;
+    stroke: currentColor;
+  }
+
+  .saga-admin-shell .saga-rail-brand strong,
+  .saga-admin-shell .saga-centered-route-hud strong,
+  .saga-admin-shell .saga-mini-stats b {
+    color: var(--e-tinta) !important;
+    font-weight: 800;
+  }
+
+  .saga-admin-shell .saga-rail-brand small,
+  .saga-admin-shell .saga-hud-titulo,
+  .saga-admin-shell .saga-hud-fuente {
+    color: var(--e-tinta-2) !important;
+    background: none !important;
+    font-weight: 600;
+  }
+
+  .saga-admin-shell .saga-cmd-campo,
+  .saga-admin-shell .saga-hud-play,
+  .saga-admin-shell .saga-command-primary,
+  .saga-admin-shell .saga-ghost-action {
+    background: var(--e-sup) !important;
+    background-image: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: var(--e-tinta) !important;
+    font-weight: 700;
+    min-height: 44px;
+    border-radius: 10px;
+  }
+
+  .saga-admin-shell .saga-floating-body,
+  .saga-admin-shell .admin-panel-modern,
+  .saga-admin-shell .admin-settings-section-modern,
+  .saga-admin-shell .admin-panel-hero {
+    background: var(--e-fondo) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+
+  /* Iconos de familia y de la bandeja de nodos: línea del color de la tinta, no un color por familia. */
+  .saga-admin-shell .saga-familias li,
+  .saga-admin-shell .saga-familias li svg,
+  .saga-admin-shell .saga-barra-nodos-qr,
+  .saga-admin-shell .saga-barra-nodos-qr svg {
+    color: var(--e-tinta) !important;
+    stroke: currentColor;
+  }
+
+  .saga-admin-shell .saga-familias li.is-cero {
+    color: var(--e-tinta-2) !important;
+  }
+
+  .saga-admin-shell .saga-barra-nodos-qr,
+  .saga-admin-shell .saga-barra-nodos-nuevo {
+    background: var(--e-sup) !important;
+    background-image: none !important;
+    border: 0 !important;
+    min-height: 44px;
+  }
+
+  .saga-admin-shell .saga-nav-movil button,
+  .saga-admin-shell .saga-nav-movil button svg {
+    color: var(--e-tinta) !important;
+    stroke: currentColor;
+  }
+}

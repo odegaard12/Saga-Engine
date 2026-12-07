@@ -33,6 +33,7 @@ import '../styles/admin-r7-editor.css'
 import '../styles/admin-r7-paneles.css'
 import '../styles/admin-r8-ficha.css'
 import '../styles/admin-pulido.css'
+import '../styles/admin-editor-campo.css'
 
 import type { ExtraDeAccion, ExtraDeAjuste } from './FichaDeCampo'
 
@@ -994,7 +995,7 @@ export default function AdminMissionControlShell({
     >
       <aside className="saga-left-rail" aria-label="Navegación de la misión">
         <div className="saga-rail-brand">
-          <span className="saga-brand-mark">⚡</span>
+          <span className="saga-brand-mark"><IconoAdmin id="directo" /></span>
           <div>
             <strong>SAGA Engine</strong>
             <small>{t('admin.missionPanel')}</small>
@@ -1026,7 +1027,7 @@ export default function AdminMissionControlShell({
 
         {saveValidationWarning ? (
           <div className="saga-save-validation-warning" role="alert">
-            <b>⚠️ Misión incompleta</b>
+            <b>Misión incompleta</b>
             <p>{saveValidationWarning}</p>
           </div>
         ) : null}
@@ -1035,7 +1036,7 @@ export default function AdminMissionControlShell({
             estado y nunca se pintaba, y el botón seguía diciendo «Guardado». */}
         {saveState === 'error' && saveError ? (
           <div className="saga-save-validation-warning" role="alert">
-            <b>⚠️ No se ha podido guardar</b>
+            <b>No se ha podido guardar</b>
             <p>{saveError}</p>
             <button type="button" onClick={handleSaveStages}>
               Reintentar
@@ -1140,7 +1141,7 @@ export default function AdminMissionControlShell({
           </div>
           {congelada ? (
             <div className="saga-congelada" role="status" title={MOTIVO_CONGELADA}>
-              ❄ {textoCongelada(congelada)}
+              {textoCongelada(congelada)}
             </div>
           ) : null}
         </div>
@@ -1159,9 +1160,9 @@ export default function AdminMissionControlShell({
             maxWidth: posicionHud ? posicionHud.ancho : undefined,
           }}
         >
-          <span className="saga-hud-titulo">🟢 RUTA SENDEROS</span>
+          <span className="saga-hud-titulo">RUTA SENDEROS</span>
           <span>
-            📏 Distancia: <strong className="saga-hud-km">{displayDistanceKm.toFixed(2).replace('.', ',')} km</strong>
+            Distancia: <strong className="saga-hud-km">{displayDistanceKm.toFixed(2).replace('.', ',')} km</strong>
             <span
               className={distanceIsMeasured ? 'saga-hud-fuente medida' : 'saga-hud-fuente'}
               title={
@@ -1177,7 +1178,7 @@ export default function AdminMissionControlShell({
             |
           </span>
           <span>
-            ⏱️ Tiempo:{' '}
+            Tiempo:{' '}
             <strong className="saga-hud-tiempo">
               {displayDurationMin >= 60
                 ? `${Math.floor(displayDurationMin / 60)}h ${displayDurationMin % 60}m`
@@ -1188,7 +1189,7 @@ export default function AdminMissionControlShell({
             |
           </span>
           <span>
-            ⛰️ Desnivel:{' '}
+            Desnivel:{' '}
             <strong className="saga-hud-desnivel">
               {displayElevationM === null ? '—' : `+${displayElevationM}m`}
             </strong>
@@ -1197,7 +1198,7 @@ export default function AdminMissionControlShell({
             |
           </span>
           <span>
-            📍 <strong>{localStageCount} nodos</strong>
+            <strong>{localStageCount} nodos</strong>
           </span>
           <button
             type="button"
@@ -1205,11 +1206,11 @@ export default function AdminMissionControlShell({
             onClick={() => setPlayCounter((c) => c + 1)}
             title="Reproducir recorrido"
           >
-            ▶️ PLAY
+            PLAY
           </button>
           {congelada ? (
             <span className="saga-hud-congelada" title={MOTIVO_CONGELADA}>
-              ❄ {textoCongelada(congelada)}
+              {textoCongelada(congelada)}
             </span>
           ) : null}
         </div>
