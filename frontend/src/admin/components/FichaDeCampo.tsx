@@ -73,6 +73,7 @@ type Confirmacion =
   | { accion: 'restore_node' }
   | { accion: 'clear_inventory' }
   | { accion: 'remove_item'; itemId: string; etiqueta: string }
+  | { accion: 'give_item'; itemId: string; etiqueta: string }
 
 const PLAZO_DESHACER_MS = 6000
 
@@ -137,7 +138,7 @@ export default function FichaDeCampo(props: Props) {
       if (tiempo.modo === 'cifra' || tiempo.modo === 'nodo') extra.tiempo_ms = tiempo.ms
       if (tiempo.modo === 'nodo' && stage?.id != null) extra.nodo_id = String(stage.id)
     }
-    onAccion(c.accion === 'remove_item' ? `remove_item:${c.itemId}` : c.accion, extra)
+    onAccion(c.accion === 'remove_item' || c.accion === 'give_item' ? `${c.accion}:${c.itemId}` : c.accion, extra)
   }
 
   function hojaDe(c: Confirmacion) {
@@ -203,6 +204,15 @@ export default function FichaDeCampo(props: Props) {
           conTiempo: false,
           texto: 'Vaciar mochila',
           peligro: true,
+        }
+      case 'give_item':
+        return {
+          titulo: `Dar «${c.etiqueta}»`,
+          intro: `Se le da ese objeto a ${nombre}. Lo verá en su mochila al reconectar.`,
+          entrega: [] as string[],
+          avisos: [] as string[],
+          conTiempo: false,
+          texto: 'Dar',
         }
       default:
         return {
@@ -356,9 +366,7 @@ export default function FichaDeCampo(props: Props) {
                 type="button"
                 className="r8-boton"
                 disabled={aLaVez}
-                onClick={() => {
-                  if (window.confirm(`¿Dar «${pide}» a ${nombre}?`)) onAccion(`give_item:${pideId}`, { confirmado: true })
-                }}
+                onClick={() => setConfirmando({ accion: 'give_item', itemId: String(pideId), etiqueta: String(pide) })}
               >
                 Dar {pide}
               </button>
