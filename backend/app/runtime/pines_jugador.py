@@ -73,6 +73,11 @@ def _generar(ids: list[str], solo_sin_pin: bool) -> dict[str, str]:
                         "desde": int(time.time())}
         nuevos[clave] = pin
     main.save_document(main.PLAYER_PINS_DB, DOCUMENTO, {"pins": pines})
+    # 07/12: un PIN nuevo es empezar de cero. Si el jugador ya estaba bloqueado (PIN olvidado a la quinta), el
+    # organizador le daba el nuevo y seguía en «demasiados intentos» el resto del bloqueo, que además sube (10, 20, 40
+    # min...). El bloqueo es de memoria y va por «ip|jugador»: se quitan los de estos jugadores.
+    for clave_de_bloqueo in [k for k in INTENTOS if k.rpartition("|")[2] in nuevos]:
+        INTENTOS.pop(clave_de_bloqueo, None)
     return nuevos
 
 
@@ -81,6 +86,7 @@ def quitar() -> None:
 
     with _CANDADO:
         main.save_document(main.PLAYER_PINS_DB, DOCUMENTO, {"pins": {}})
+        INTENTOS.clear()
 
 
 def tiene_pin(jugador: str) -> bool:
