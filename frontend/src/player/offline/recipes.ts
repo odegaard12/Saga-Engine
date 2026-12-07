@@ -1,4 +1,4 @@
-﻿import { loadInventorySnapshot, saveInventorySnapshot, type InventoryItem } from './inventory'
+﻿import { conEntregasApuntadas, loadInventorySnapshot, saveInventorySnapshot } from './inventory'
 import { queuePhysicalEvent } from './physicalEvents'
 
 // El catalogo vive en shared/recipeCatalog.ts para que el panel de
@@ -30,8 +30,9 @@ export function craftRecipe(user: string, recipeId: string): boolean {
     return false
   }
 
-  const snapshot = loadInventorySnapshot(user)
+  let snapshot = loadInventorySnapshot(user)
   const timestamp = new Date().toISOString()
+  const lote = nuevoLote(recipe)
 
   // 1. Deducir inputs
   for (const input of recipe.inputs) {
@@ -65,9 +66,19 @@ export function craftRecipe(user: string, recipeId: string): boolean {
     }
   }
 
+  // Las recogidas de lo fabricado ya van apuntadas: cuando el servidor las devuelva en `grants` no se suman otra vez.
+  snapshot = conEntregasApuntadas(snapshot, recipe.outputs.map((o) => claveDeLinea(lote, 'collected', o.item_id)))
   saveInventorySnapshot(snapshot)
-  anotarFabricacion(user, recipe)
+  anotarFabricacion(user, recipe, lote)
   return true
+}
+
+function nuevoLote(recipe: Recipe): string {
+  return `craft:${recipe.recipe_id}:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+}
+
+function claveDeLinea(lote: string, accion: 'used' | 'collected', itemId: string): string {
+  return `${lote}:${accion === 'used' ? 'in' : 'out'}:${itemId}`
 }
 
 /**
@@ -79,8 +90,7 @@ export function craftRecipe(user: string, recipeId: string): boolean {
  * resucitados y una pieza forjada que sólo existía en la copia. Cada línea va
  * con su `grant_id`, así que repetida cuenta una vez.
  */
-function anotarFabricacion(user: string, recipe: Recipe): void {
-  const lote = `craft:${recipe.recipe_id}:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+function anotarFabricacion(user: string, recipe: Recipe, lote: string): void {
   const lineas = [
     ...recipe.inputs.map((input) => ({ ...input, accion: 'used' as const, label: '' })),
     ...recipe.outputs.map((output) => ({ ...output, accion: 'collected' as const })),
@@ -97,7 +107,7 @@ function anotarFabricacion(user: string, recipe: Recipe): void {
             ...(linea.label ? { inventory_label: linea.label } : {}),
             inventory_action: linea.accion,
             inventory_quantity: linea.quantity,
-            grant_id: `${lote}:${linea.accion === 'used' ? 'in' : 'out'}:${linea.item_id}`,
+            grant_id: claveDeLinea(lote, linea.accion, linea.item_id),
             crafted_recipe: recipe.recipe_id,
           },
         })

@@ -9,7 +9,7 @@ import {
 import { queuePhysicalEvent } from '../offline/physicalEvents'
 import { leerMarcaDeTiempo } from '../../shared/fechas'
 import { useTextosDePantallas } from './useTextosDePantallas'
-import type { TextosDePantallas } from './textosDePantallas'
+import type { TextosDePantallas } from './textosDePantallas'
 import { cadaMientrasVisible } from '../../shared/cadaMientrasVisible'
 import ItemIconSvg from './ItemIconSvg'
 
@@ -60,6 +60,7 @@ export function InventoryPanel({ user }: InventoryPanelProps) {
   const T = useTextosDePantallas().ui.mochila
   const [snapshot, setSnapshot] = useState<InventorySnapshot>(() => loadInventorySnapshot(user))
   const [selected, setSelected] = useState<InventoryItem | null>(null)
+  const [confirmarUso, setConfirmarUso] = useState<string | null>(null)
   const [feedbackId, setFeedbackId] = useState<string | null>(null)
   const [showGuide, setShowGuide] = useState(false)
 
@@ -246,16 +247,31 @@ export function InventoryPanel({ user }: InventoryPanelProps) {
             </div>
           </div>
           {selected.state !== 'used' && selected.quantity > 0 ? (
-            <button
-              type="button"
-              style={useBtn}
-              onClick={() => {
-                handleUseItem(selected)
-                setSelected(null)
-              }}
-            >
-              {T.usar}
-            </button>
+            confirmarUso === selected.item_id ? (
+              // Gastar un objeto desde aquí es para siempre y no lo repone nadie: con un toque suelto se perdía la pieza
+              // que pide un nodo y el jugador se quedaba bloqueado en la ruta. Se pide confirmación.
+              <div data-saga-confirmar-uso>
+                <div style={usedText}>{T.usarAviso}</div>
+                <button
+                  type="button"
+                  style={useBtn}
+                  onClick={() => {
+                    handleUseItem(selected)
+                    setConfirmarUso(null)
+                    setSelected(null)
+                  }}
+                >
+                  {T.usarSi}
+                </button>
+                <button type="button" style={{ ...useBtn, background: 'transparent', boxShadow: 'none', marginTop: 6 }} onClick={() => setConfirmarUso(null)}>
+                  {T.usarNo}
+                </button>
+              </div>
+            ) : (
+              <button type="button" style={useBtn} onClick={() => setConfirmarUso(selected.item_id)}>
+                {T.usar}
+              </button>
+            )
           ) : (
             <div style={usedText}>{T.yaUsado}</div>
           )}

@@ -1,5 +1,6 @@
 import type { PlayerGamePayload, PlayerStage, PublicConfig } from '../../types/player'
 import {
+  devolverObjetoGastado,
   loadInventorySnapshot,
   markInventoryItemUsed,
   type InventoryItem,
@@ -942,6 +943,22 @@ async function enviarTanda(
          * supiera por qué. Se anota para enseñar «N nodos no aceptados».
          */
         const definitivo = !isSynced && esRechazoDefinitivo(motivo)
+        // El nodo no se aceptó nunca: el objeto que el móvil gastó al darlo por bueno sin cobertura vuelve a la mochila
+        // (el jugador repite el nodo). Un eco («ya avanzado») no: ahí el servidor sí lo gastó.
+        if (definitivo && event.type === 'node_completed' && !RECHAZOS_SIN_AVISO.some((eco) => motivo.toLowerCase().includes(eco))) {
+          const gastado = asRecord(event.payload?.consumed_item)
+          if (gastado.item_id) {
+            try {
+              devolverObjetoGastado(user, event.id, {
+                item_id: String(gastado.item_id),
+                quantity: Number(gastado.quantity) || 1,
+                label: String(gastado.label || ''),
+              })
+            } catch {
+              // Sin almacenamiento: queda el «Dar objeto» del organizador.
+            }
+          }
+        }
         if (event.type === 'node_completed') {
           // Aplicado (también un duplicado de una subida cuya respuesta se perdió): queda su recibo.
           if (backendStatus === 'synced') guardarRecibo(user, event)

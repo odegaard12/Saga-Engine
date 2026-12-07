@@ -348,6 +348,57 @@ export function yaEntregado(user: string, grantId: string): boolean {
   return (loadInventorySnapshot(user).grants || []).includes(clave)
 }
 
+/**
+ * La misma mochila con estas entregas ya apuntadas (sin guardarla).
+ *
+ * Lo fabricado en la mesa de trabajo viaja al servidor como recogida con su `grant_id`, y el servidor lo devuelve
+ * en `grants`: si el móvil no lo tiene apuntado, `hydrateInventoryFromServer` lo suma OTRA vez («Sello ×2») o
+ * resucita el sello que el jugador ya gastó en el nodo.
+ */
+export function conEntregasApuntadas(snapshot: InventorySnapshot, claves: string[]): InventorySnapshot {
+  const previas = snapshot.grants || []
+  const nuevas = claves.map((c) => cleanText(c, '', 160)).filter((c) => c && !previas.includes(c))
+  if (!nuevas.length) return snapshot
+  return { ...snapshot, grants: [...previas, ...nuevas].slice(-MAX_GRANTS) }
+}
+
+/**
+ * Devuelve a la mochila un objeto que el móvil gastó al dar un nodo por bueno sin cobertura y que el servidor
+ * rechazó para siempre: el nodo se repite y el objeto tiene que seguir ahí. Una sola vez por `claveUnica`
+ * (el id del evento rechazado), aunque la cola se repase. No genera evento: el servidor nunca lo gastó.
+ */
+export function devolverObjetoGastado(
+  user: string,
+  claveUnica: string,
+  item: { item_id: string; quantity: number; label?: string }
+): boolean {
+  const clave = `devuelto:${cleanText(claveUnica, '', 150)}`
+  const itemId = cleanText(item.item_id, '', 120)
+  const cantidad = Math.max(1, Math.min(999, Math.round(Number(item.quantity) || 1)))
+  if (!itemId || yaEntregado(user, clave)) return false
+
+  const snapshot = loadInventorySnapshot(user)
+  const timestamp = nowIso()
+  const existente = snapshot.items.find((i) => i.item_id === itemId)
+  if (existente) {
+    existente.quantity = (existente.state === 'used' ? 0 : existente.quantity) + cantidad
+    existente.state = 'collected'
+    existente.updated_at = timestamp
+  } else {
+    snapshot.items.unshift({
+      item_id: itemId,
+      label: cleanText(item.label, itemId),
+      state: 'collected',
+      quantity: cantidad,
+      source: 'system',
+      collected_at: timestamp,
+      updated_at: timestamp,
+    })
+  }
+  saveInventorySnapshot(conEntregasApuntadas(snapshot, [clave]))
+  return true
+}
+
 function anotarEntrega(user: string, grantId: string): void {
   const clave = cleanText(grantId, '', 160)
   if (!clave) return
