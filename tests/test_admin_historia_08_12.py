@@ -51,3 +51,10 @@ def test_invitar_en_ajustes_no_va_metido_hacia_dentro() -> None:
     css = _t("styles/invitar.css")
     bloque = css.split(".admin-settings-section-modern .invitar {")[1].split("}")[0]
     assert "padding: 0" in bloque and "background: none" in bloque
+
+
+def test_plantillas_y_tiempos_sin_textos_pegados_ni_botones_torcidos() -> None:
+    assert "display: block" in _t("styles/admin-editor-campo.css").split(".saga-template-card-head > div > small")[1]
+    assert "Para un nodo" not in _t("components/MissionBuilderPanel.tsx")
+    t = _t("components/vestuario/TiemposPanel.tsx")
+    assert "marginLeft: 8" not in t and "flexWrap: 'wrap'" in t
