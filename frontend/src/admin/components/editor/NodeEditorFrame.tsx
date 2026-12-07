@@ -249,7 +249,7 @@ export default function NodeEditorFrame({
                 className="r7-boton primario"
                 onClick={onGuardar}
                 disabled={estadoGuardado === 'saving'}
-                title="Guardar la misión (Ctrl+S)"
+                title="Guardar la ruta: nodos, orden y sus textos (Ctrl+S). Los ajustes de la misión se guardan aparte."
               >
                 {estadoGuardado === 'saving' ? 'Guardando…' : 'Guardar'}
               </button>

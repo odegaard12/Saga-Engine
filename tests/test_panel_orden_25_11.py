@@ -66,7 +66,7 @@ def test_menu_por_temas_igual_en_el_pc_y_en_mas_del_movil():
     mas = leer("components", "campo", "MasDeCampo.tsx")
     assert re.findall(r'<h3 className="campo-seccion">([^<]+)</h3>', mas) == GRUPOS_MAS
     # Los mismos nombres en los dos sitios.
-    for nombre in ("Altas y equipos", "Plantillas de misión", "Objetos de los jugadores", "Identidad y prólogo",
+    for nombre in ("Altas y equipos", "Plantillas de misión", "Objetos de los jugadores", "Historia de la ruta",
                    "Ajustes de la misión", "Avisos al organizador", "Simular (pruebas)", "Exportar partida"):
         assert nombre in menu and nombre in mas, nombre
     # Todos los paneles de antes siguen en el menú del PC.

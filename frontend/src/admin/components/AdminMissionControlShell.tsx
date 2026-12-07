@@ -69,6 +69,7 @@ const partes = {
   desbloqueables: () => import('./vestuario/DesbloqueablesPanel'),
   tiempos: () => import('./vestuario/TiemposPanel'),
   verificar: () => import('./vestuario/VerificarGanadorPanel'),
+  historia: () => import('./HistoriaPanel'),
   exportar: () => import('./ExportarPartidaPanel'),
   avisos: () => import('./AvisosPanel'),
   listos: () => import('./ListosParaSalirPanel'),
@@ -88,6 +89,7 @@ const SimulationBenchPanel = lazy(partes.banco)
 const DesbloqueablesPanel = lazy(partes.desbloqueables)
 const TiemposPanel = lazy(partes.tiempos)
 const VerificarGanadorPanel = lazy(partes.verificar)
+const HistoriaPanel = lazy(partes.historia)
 const ExportarPartidaPanel = lazy(partes.exportar)
 const AvisosPanel = lazy(partes.avisos)
 const ListosParaSalirPanel = lazy(partes.listos)
@@ -137,6 +139,7 @@ type CmsPanel =
   | 'desbloqueables'
   | 'tiempos'
   | 'verificar'
+  | 'historia'
   | 'exportar'
   | 'avisos'
   | 'listos'
@@ -175,6 +178,8 @@ type AdminMissionControlShellProps = {
   settingsSaveError: string | null
   onRefresh: () => void
   onSelectStage: (stage: AdminReactOverviewStage | null) => void
+  /** 8/12: «Historia y textos» abre un nodo en el editor completo (sale de la visita del campo). */
+  onAbrirNodoEnEditor?: (stage: AdminReactOverviewStage) => void
   onCreateNode: () => void
   onCreateNodeAt: (
     lat: number,
@@ -288,6 +293,7 @@ export default function AdminMissionControlShell({
   settingsSaveError,
   onRefresh,
   onSelectStage,
+  onAbrirNodoEnEditor,
   onCreateNode,
   onCreateNodeAt,
   onInsertNodeAt,
@@ -861,12 +867,7 @@ export default function AdminMissionControlShell({
       corto: 'Historia',
       icono: 'historia',
       entradas: [
-        {
-          ...panelEntrada('mission', 'historia', 'Identidad y prólogo', 'Nombre, historia inicial y pantalla de acceso'),
-          id: 'historia',
-          seccion: 'identidad',
-          activa: cmsPanel === 'mission' && seccionAjustes === 'identidad',
-        },
+        panelEntrada('historia', 'historia', 'Historia de la ruta', 'Prólogo y texto de cada nodo, en el orden en que se leen'),
       ],
     },
     {
@@ -877,7 +878,7 @@ export default function AdminMissionControlShell({
         {
           ...panelEntrada('mission', 'ajustes', 'Ajustes de la misión', 'Fecha, exigir estar cerca, mapa y contraseña'),
           seccion: 'inicio',
-          activa: cmsPanel === 'mission' && seccionAjustes !== 'identidad',
+          activa: cmsPanel === 'mission',
         },
         panelEntrada('avisos', 'avisos', 'Avisos al organizador', 'Qué avisos llegan a tu móvil'),
         {
@@ -1422,7 +1423,7 @@ export default function AdminMissionControlShell({
                                     ? 'Avisos al organizador'
                                     : cmsPanel === 'listos'
                                       ? '¿Listo para salir?'
-                                    : seccionAjustes === 'identidad'
+                                    : cmsPanel === 'historia'
                                       ? 'Historia y textos'
                                       : 'Ajustes de la misión'}
             </strong>
@@ -1508,6 +1509,34 @@ export default function AdminMissionControlShell({
 
             {cmsPanel === 'verificar' ? <VerificarGanadorPanel /> : null}
 
+            {cmsPanel === 'historia' ? (
+              <HistoriaPanel
+                stages={stages}
+                prologoTitulo={String(missionDraft.prologue_title || '')}
+                prologoCuerpo={String(missionDraft.prologue_body || '')}
+                onPrologo={() => {
+                  setSeccionAjustes('prologo')
+                  onSetCmsPanel('mission')
+                }}
+                onIdentidad={() => {
+                  setSeccionAjustes('identidad')
+                  onSetCmsPanel('mission')
+                }}
+                onNodo={(stage) => {
+                  ;(window as unknown as { __sagaSeccionPendiente?: string }).__sagaSeccionPendiente = 'historia'
+                  // Solo vale para el editor que se abra ahora (otros, como el del QR, no la consumen).
+                  window.setTimeout(() => {
+                    delete (window as unknown as { __sagaSeccionPendiente?: string }).__sagaSeccionPendiente
+                  }, 2000)
+                  if (onAbrirNodoEnEditor) onAbrirNodoEnEditor(stage)
+                  else {
+                    cerrarPanel()
+                    onSelectStage(stage)
+                  }
+                }}
+              />
+            ) : null}
+
             {cmsPanel === 'exportar' ? <ExportarPartidaPanel /> : null}
 
             {cmsPanel === 'avisos' ? <AvisosPanel /> : null}
@@ -1575,6 +1604,7 @@ export default function AdminMissionControlShell({
           className="saga-nav-movil-guardar"
           data-state={saveState}
           onClick={handleSaveStages}
+          title="Guarda la ruta: nodos, orden y sus textos. Los ajustes de la misión se guardan aparte, en su panel."
           disabled={saveState === 'saving'}
         >
           <span aria-hidden="true">

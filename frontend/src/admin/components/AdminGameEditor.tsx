@@ -107,7 +107,13 @@ export default function AdminGameEditor({
   estadoGuardado = 'idle',
   onGuardar,
 }: AdminGameEditorProps) {
-  const [solicitud, setSolicitud] = useState<{ id: SeccionEditor; n: number } | null>(null)
+  // 8/12: «Historia y textos» abre el nodo ya en su sección de historia (la pide con window.__sagaSeccionPendiente).
+  const [solicitud, setSolicitud] = useState<{ id: SeccionEditor; n: number } | null>(() => {
+    const pendiente = (window as unknown as { __sagaSeccionPendiente?: SeccionEditor }).__sagaSeccionPendiente
+    if (!pendiente) return null
+    delete (window as unknown as { __sagaSeccionPendiente?: SeccionEditor }).__sagaSeccionPendiente
+    return { id: pendiente, n: Date.now() }
+  })
   const [_notice, setNotice] = useState<string | null>(null)
   // Resultado de la última foto de pista de «Mapa mudo» (o por qué no cupo).
   const [clueNotice, setClueNotice] = useState<{ text: string; failed: boolean } | null>(null)

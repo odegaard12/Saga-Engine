@@ -194,6 +194,7 @@ type CmsPanel =
   | 'desbloqueables'
   | 'tiempos'
   | 'verificar'
+  | 'historia'
   | 'exportar'
   | 'avisos'
   | 'listos'
@@ -2635,6 +2636,12 @@ export default function AdminApp() {
       <AdminMissionControlShell
         seccionAjustesInicial={seccionAjustesInicial}
         sinMapa={volverACampo}
+        onAbrirNodoEnEditor={(stage) => {
+          setCmsPanel('none')
+          setVolverACampo(false)
+          fijarSinMapa(false)
+          selectLocalStage(stage)
+        }}
         onAbrirCampo={() => {
           setVolverACampo(false)
           fijarSinMapa(false)

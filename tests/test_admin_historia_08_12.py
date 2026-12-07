@@ -1,0 +1,30 @@
+# -*- coding: utf-8 -*-
+"""08/12: Historia A (lista en orden de lectura), editor de nodo sin menú repetido, y «Guardar» frente a «Guardar ajustes»."""
+from pathlib import Path
+
+A = Path(__file__).resolve().parent.parent / "frontend" / "src" / "admin"
+
+
+def _t(ruta: str) -> str:
+    return (A / ruta).read_text(encoding="utf-8")
+
+
+def test_historia_en_orden_de_lectura_y_abre_el_nodo_en_su_historia():
+    h = _t("components/HistoriaPanel.tsx")
+    assert "Antes de salir" in h and "sort((a, b) => a.index - b.index)" in h
+    shell = _t("components/AdminMissionControlShell.tsx")
+    assert "panelEntrada('historia'" in shell and "<HistoriaPanel" in shell
+    assert "__sagaSeccionPendiente = 'historia'" in shell
+    assert "__sagaSeccionPendiente" in _t("components/AdminGameEditor.tsx")
+    assert "onAbrirEditor('historia')" in _t("components/campo/MasDeCampo.tsx")
+
+
+def test_editor_de_nodo_sin_el_indice_repetido_ni_iconos_de_colores_en_movil():
+    css = _t("styles/admin-editor-campo.css")
+    assert ".saga-admin-shell .r7-indice," in css and ".saga-admin-shell .r7-sec-icono" in css
+
+
+def test_guardar_ruta_y_guardar_ajustes_se_explican():
+    assert "Guarda la ruta" in _t("components/AdminMissionControlShell.tsx")
+    assert "Esto guarda solo los ajustes de la misión" in _t("components/SettingsPanel.tsx")
+    assert "Guardar la ruta" in _t("components/editor/NodeEditorFrame.tsx")
