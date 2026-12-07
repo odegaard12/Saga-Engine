@@ -28,3 +28,8 @@ def test_guardar_ruta_y_guardar_ajustes_se_explican():
     assert "Guarda la ruta" in _t("components/AdminMissionControlShell.tsx")
     assert "Esto guarda solo los ajustes de la misión" in _t("components/SettingsPanel.tsx")
     assert "Guardar la ruta" in _t("components/editor/NodeEditorFrame.tsx")
+
+
+def test_avisos_tienen_lo_ultimo_en_vez_de_notas():
+    a = _t("components/campo/AvisosDeCampo.tsx")
+    assert "['notas', 'Lo último']" in a and "ActivityPanel" in a and "'Notas'" not in a
