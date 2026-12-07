@@ -197,7 +197,7 @@ export default function ActivityPanel() {
 
       <section className="admin-settings-section-modern">
         <div className="admin-settings-section-head">
-          <strong>🛡️ Motor antitrampas SAGA Engine</strong>
+          <strong>Motor antitrampas SAGA Engine</strong>
           <span>
             Avisos automáticos del servidor: velocidad imposible, retos superados demasiado rápido
             (mínimo propio por minijuego) o eventos offline con fecha futura. No afectan solos a la
@@ -285,7 +285,7 @@ export default function ActivityPanel() {
             disabled={estado === 'loading'}
             onClick={() => void cargar()}
           >
-            {estado === 'loading' ? 'Cargando…' : '🔄 Recargar'}
+            {estado === 'loading' ? 'Cargando…' : 'Recargar'}
           </button>
         </div>
 

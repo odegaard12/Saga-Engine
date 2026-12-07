@@ -74,10 +74,10 @@ export default function CongelarMision() {
     <div className="congelar-mision" role="group" aria-label="Congelar misión">
       <div className="congelar-mision-linea">
         <span className={desde ? 'congelar-mision-estado is-congelada' : 'congelar-mision-estado'}>
-          {desde ? `❄ ${textoCongelada(desde)}` : 'Misión editable'}
+          {desde ? `${textoCongelada(desde)}` : 'Misión editable'}
         </span>
         <button type="button" className="congelar-mision-boton" onClick={() => lanzar(desde ? 'descongelar' : 'congelar')}>
-          {desde ? 'Desbloquear…' : '❄ Congelar misión'}
+          {desde ? 'Desbloquear…' : 'Congelar misión'}
         </button>
       </div>
       <small className="congelar-mision-ayuda">
