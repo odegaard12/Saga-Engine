@@ -19,6 +19,17 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.32
+
+**Fotos de campo a máxima calidad y descarga que se retoma**
+
+- **Calidad máxima:** la foto conserva hasta 4608 px y unos 15 Mpx con JPEG q0,92 (antes 2048 px q0,85 y el servidor la recomprimía). El servidor guarda tal cual un JPEG ya limpio, sin ubicación y con la orientación aplicada. El ZIP y el botón de descarga dan siempre la original.
+- **Cámara nativa en iPhone** (o sin captura de máxima resolución): resolución completa del sensor; en Chrome Android sigue la captura de foto de máxima resolución.
+- **Descarga que se retoma:** la foto entera se baja en trozos de 512 KB con `Range`; si se corta, sigue por donde iba y no mezcla versiones.
+- **Perfil más nítido:** avatar de 160 a 384 px; miniatura propia para las fotos pendientes de subir y marcador de posición sin saltos.
+
+---
+
 ## 6.12.31
 
 **Menos datos al pulsar: mapa, visor de fotos, clasificación y mensajes**
