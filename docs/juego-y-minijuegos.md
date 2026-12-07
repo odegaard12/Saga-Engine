@@ -36,13 +36,13 @@ Todo esto (títulos, familias, configuración por defecto, claves, estado) vive 
 | Laberinto de equilibrio (`tilt_maze`) | `circuit_matrix` | Guiar una bola inclinando el móvil | Acelerómetro |
 | Chispas (`spark_radar`) | `circuit_matrix` | Reflejos: tocar las señales buenas y esquivar las malas | — |
 | Dinamo (`shake_charge`) | `motion_challenge` | Agitar el móvil en pulsos para cargar una antena | Acelerómetro |
-| Pulso de hierro (`pulso_hierro`) | `motion_challenge` | Mantener el móvil quieto mientras se repite una secuencia | Acelerómetro |
 | Faros (`rumbo_doble`) | `bearing_hunt` | Apuntar, uno tras otro, a 2-3 cosas visibles desde el nodo | Brújula |
 | Trampa de palabras (`trampa_palabras`) | `word_trap` | Rondas contrarreloj con opciones casi idénticas | — |
 
-Juegos retirados (6/12): el Relevo de equipo (`team_relay`), el Desafío de audio (`audio_challenge`) y la Caza de rumbo
-(`bearing_hunt` de un solo objetivo). Siguen en el registro con `retired_for` y un nodo viejo carga con su alias
-(`minigames.alias_de_juego` en el servidor, `aliasDeJuego` en `core/resolver.ts`): punto de control, Eco rítmico y Faros.
+Juegos retirados: el Pulso de hierro (`pulso_hierro`, fusionado el 15/11 con el Eco rítmico) y, el 6/12, el Relevo de
+equipo (`team_relay`), el Desafío de audio (`audio_challenge`) y la Caza de rumbo (`bearing_hunt` de un solo objetivo).
+Siguen en el registro con `retired_for` y un nodo viejo carga con su alias (`minigames.alias_de_juego` en el servidor,
+`aliasDeJuego` en `core/resolver.ts`): Eco rítmico (el Pulso), punto de control, Eco rítmico (el Audio) y Faros.
 Los juegos de grupo (Cerradura, Semáforo, Contrabando, Código partido, Rumbo compartido y Cadena de códigos) están
 abajo, en «Equipos y presencia».
 
@@ -139,7 +139,7 @@ Las sospechas se revisan en el panel y decide el organizador.
 
 ### Equipos
 
-Desde «Jugadores y equipos» del panel: sin equipos, 2 o 3 (nombre y color), arrastrar jugadores o «Repartir al azar»
+Desde «Jugadores y equipos» del panel: sin equipos, de 2 a 4 (nombre y color), arrastrar jugadores o «Repartir al azar»
 (`backend/app/runtime/equipos.py`, `/api/admin/equipos`). El `team_id` de los eventos sigue siendo el jugador; el
 reparto vive en `config.equipos`. Con la misión en marcha (alguien ya superó un nodo) el reparto queda congelado y
 cambiarlo pide confirmar: cambia las llaves de los cofres y la media de dos equipos.
@@ -205,7 +205,7 @@ las claves, rehace la partida y anota lo dudoso en el panel de equipos («Juegos
 - **Solo:** quien se queda sin grupo (equipo de uno, o todos los demás marcados ausentes) ve «Seguir la ruta»: pasa el
   nodo sin jugar y sin estrellas.
 - **Por tamaño de equipo** (medido en `tests/test_juegos_grupo_escala.py`; la ruta no está fijada: valen para cualquier
-  ruta y para 8, 10, 12 o 15 jugadores en 2 o 3 equipos, también desiguales):
+  ruta y para 8, 10, 12 o 15 jugadores en 2 a 4 equipos, también desiguales):
 
   | Equipo | Semáforo (fila · min · mensaje entero) | Contrabando (dados · tope · min) | Cerradura (retos por persona · min) |
   |---|---|---|---|
@@ -216,7 +216,7 @@ las claves, rehace la partida y anota lo dudoso en el panel de equipos («Juegos
 
   Con 5 o más, el Semáforo reparte en dos filas (no una de 5) y en Contrabando el tope de dudas evita que un equipo de 5
   tarde más de 5 min o que los eliminados se aburran: al llegar al tope gana quien conserve más dados (empate, sin
-  ganador). Hoy se admiten 2 o 3 equipos; con 16 jugadores en 4×4 haría falta ampliar `equipos.py`.
+  ganador). Se admiten de 2 a 4 equipos (`MAX_EQUIPOS` en `equipos.py`).
 - Un móvil caído se marca ausente en el resto de móviles al empezar: el juego sigue con los presentes y el servidor
   revisa lo que haya subido. Sin informe, el jugador pasa el nodo igual y se queda «sin datos» (sin premio del juego).
 - Mentir al apostar es el juego; mentir al contar o al decir quién pierde, no. Enseñar los dados a un compañero es

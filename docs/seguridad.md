@@ -111,3 +111,9 @@ Se comprueba siempre en el servidor:
 - La posición la declara el móvil: un GPS simulado en el propio teléfono no se distingue desde el servidor.
 - Los minijuegos se juegan en el móvil: el servidor revisa la evidencia, pero no ve la partida.
 - El resto del antitrampas (saltos imposibles, tiempos, salidas de la app) anota, no bloquea.
+- **La cola sin red es lo que dice el móvil.** Quien fabrique a mano toda su cola (aperturas y horas incluidas) la sube
+  y avanza: el servidor sólo puede ponerle suelo al tiempo, cobrar lo que falta de GPS y dejarla marcada como
+  sospechosa (`tests/test_auditoria_antitrampas_7_12.py`). Antes de dar un premio, mira en el panel los avances
+  sospechosos del ganador.
+- **Los códigos de las pegatinas viajan en el paquete como hash con sal** para que no se lean a ojo, no para resistir
+  un ataque: con 6 caracteres al azar se pueden sacar por fuerza bruta en un ordenador.
