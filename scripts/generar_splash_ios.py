@@ -9,8 +9,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-FONDO = (2, 6, 23)  # #020617: el de la portada de index.html
-SIZES = [(440, 956, 3), (430, 932, 3), (428, 926, 3), (414, 896, 3), (414, 896, 2), (402, 874, 3), (393, 852, 3), (390, 844, 3), (375, 812, 3), (375, 667, 2), (360, 780, 3), (414, 736, 3)]
+FONDO = (22, 28, 40)  # #161c28: el de la portada de index.html (pizarra oscura del juego)
+SIZES = [(440, 956, 3), (430, 932, 3), (428, 926, 3), (414, 896, 3), (414, 896, 2), (402, 874, 3), (393, 852, 3), (390, 844, 3), (375, 812, 3), (375, 667, 2), (360, 780, 3), (414, 736, 3), (420, 912, 3)]
 SALIDA = Path(__file__).resolve().parent.parent / "frontend" / "public" / "ios"
 FUENTES = ("C:/Windows/Fonts/ariblk.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
 

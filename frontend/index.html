@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" style="background:#161c28">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
@@ -8,11 +8,11 @@
     <meta name="application-name" content="SAGA Engine" />
     <meta name="mobile-web-app-capable" content="yes" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#1f302b" />
+    <meta name="theme-color" content="#161c28" />
     <meta name="color-scheme" content="dark" />
     <!-- 23/11 («5 s en blanco al abrir»): el fondo de la portada ya en la cabecera, antes de que baje la hoja de estilos
          (que bloquea el primer pintado): sin esto, hasta que llega, el navegador pinta blanco. Mismo color que la portada. -->
-    <style>html,body{margin:0;background:#020617}</style>
+    <style>html,body{margin:0;background:#161c28}</style>
     <!-- 29/11 (poca cobertura: «algunas páginas fallaron»): si un paquete de arranque no llega (un 52x, un corte), la portada
          no se queda con la barra para siempre: lo dice, ofrece reintentar y se reintenta sola (5, 10, 20… s). Sólo antes de
          que arranque React (mientras la portada lleva `data-arranque`); después ya responde el service worker. -->
@@ -35,6 +35,7 @@
     <link rel="apple-touch-startup-image" href="/ios/splash-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
     <link rel="apple-touch-startup-image" href="/ios/splash-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
     <link rel="apple-touch-startup-image" href="/ios/splash-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/ios/splash-1260x2736.png" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
     <link rel="apple-touch-startup-image" href="/ios/splash-1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
     <link rel="apple-touch-startup-image" href="/ios/splash-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
     <link rel="apple-touch-startup-image" href="/ios/splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
@@ -48,7 +49,7 @@
          mínima se ve al instante (va dentro de la página) y React la sustituye al arrancar.
          20/11: React pinta la MISMA portada (PortadaDeArranque, en shared/PuertaDeMision.tsx) y la funde al decidir qué
          toca: si se cambia aquí, cambiarla allí. -->
-    <div id="root"><div data-arranque style="position:fixed;inset:0;display:grid;place-items:center;background:var(--theme-bg,#020617);color:#fff;font-family:system-ui,sans-serif"><div style="text-align:center"><div style="font-weight:900;letter-spacing:.18em;font-size:40px;padding-left:.18em">SAGA</div><div style="width:180px;height:5px;border-radius:3px;background:rgba(255,255,255,.15);margin:18px auto 0;overflow:hidden"><div style="width:38%;height:100%;border-radius:3px;background:#38bdf8;animation:sagaArranque 1.4s ease-in-out infinite"></div></div></div><style>@keyframes sagaArranque{0%{transform:translateX(-100%)}100%{transform:translateX(280%)}}</style></div></div>
+    <div id="root"><div data-arranque style="position:fixed;inset:0;display:grid;place-items:center;background:#161c28;color:#fff;font-family:system-ui,sans-serif"><div style="text-align:center"><div style="font-weight:900;letter-spacing:.18em;font-size:40px;padding-left:.18em">SAGA</div><div style="width:180px;height:5px;border-radius:3px;background:rgba(255,255,255,.15);margin:18px auto 0;overflow:hidden"><div style="width:38%;height:100%;border-radius:3px;background:#38bdf8;animation:sagaArranque 1.4s ease-in-out infinite"></div></div></div><style>@keyframes sagaArranque{0%{transform:translateX(-100%)}100%{transform:translateX(280%)}}</style></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

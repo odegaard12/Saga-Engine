@@ -1,9 +1,11 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useI18n } from '../../i18n/useI18n'
 import {
   PARTES,
   algunaFallo,
+  avanceDelMapa,
+  mapaEnPreparacion,
   faseDeCarga,
   minutosQueQuedan,
   parteEnCurso,
@@ -61,7 +63,8 @@ const TEXTOS = {
     tituloPreparacion: 'Prepararse antes de salir',
     tituloFallo: 'No se ha podido completar',
     tituloListo: 'Todo listo',
-    faseMapa: 'Colocando el terreno y los nodos…',
+    faseMapa: 'Preparando el mapa…',
+    entrando: 'Entrando…',
     fases: { app: 'Aplicación', mision: 'Misión', mapa: 'Mapa' } as Record<ParteId, string>,
     que: {
       comprobando: 'Comprobando lo que ya tienes…',
@@ -101,7 +104,8 @@ const TEXTOS = {
     tituloPreparacion: 'Prepararse antes de saír',
     tituloFallo: 'Non se puido completar',
     tituloListo: 'Todo listo',
-    faseMapa: 'Colocando o terreo e os nodos…',
+    faseMapa: 'Preparando o mapa…',
+    entrando: 'Entrando…',
     fases: { app: 'Aplicación', mision: 'Misión', mapa: 'Mapa' } as Record<ParteId, string>,
     que: {
       comprobando: 'Comprobando o que xa tes…',
@@ -171,6 +175,8 @@ interface Props {
   resumenDe?: string | null
   /** 7/11: la tarjeta de permisos va debajo: en pantallas bajas la cara se quita para que quepa. */
   conPermisos?: boolean
+  /** 07/12: se pulsó «Entrar ya» y la descarga se está parando: se dice al momento (antes no pasaba nada visible). */
+  entrando?: boolean
 }
 
 /**
@@ -232,6 +238,7 @@ export function PantallaDeCarga({
   mapaListo,
   resumenDe = null,
   conPermisos = false,
+  entrando = false,
 }: Props) {
   const { locale } = useI18n()
   // «Entrada» solo se funde si es la primera pantalla de carga de la sesion: si
@@ -270,14 +277,42 @@ export function PantallaDeCarga({
 
   // La barra nunca retrocede: el mapa cambia de fase (teselas, caminos, casas) y
   // una fase sin número no puede hacer que lo ya bajado parezca perdido.
-  const [maximo, setMaximo] = useState(() => (continuar ? ultimoPctMostrado : modo === 'entrada' ? sueloGuardado() : 0))
+  // 07/12: y nunca por debajo de lo que enseñó la bienvenida (98 → 95 al pulsar «Seguir jugando»: dos cuentas distintas).
+  const [maximo, setMaximo] = useState(() =>
+    continuar
+      ? ultimoPctMostrado
+      : modo === 'entrada'
+        ? Math.max(sueloGuardado(), Math.min(99, datosDeBienvenida().pct ?? 0))
+        : 0
+  )
   // 23/11: una sola barra también para preparar el mapa tras la descarga (ver `porcentajeDeLaBarra`).
   const calculado = porcentajeDeLaBarra(partes, {
     entrada: modo === 'entrada',
     mapaHecho: continuar && (mapaListo ?? !preparandoMapa),
   })
   if (calculado !== null && calculado > maximo) setMaximo(calculado)
-  const real = porcentajeVisible(calculado, maximo)
+  const realBase = porcentajeVisible(calculado, maximo)
+  const mapaEnCurso = mapaEnPreparacion({ continuar, preparandoMapa, fallo })
+  // 07/12: preparando el mapa la barra avanza hacia 99 en el tiempo que puede tardar (ver `avanceDelMapa`), sin parar en 95.
+  const [tramoMapa, setTramoMapa] = useState<{ inicio: number; base: number } | null>(null)
+  const [ahoraMapa, setAhoraMapa] = useState(0)
+  const baseDelMapa = realBase ?? 0
+  const baseRef = useRef(baseDelMapa)
+  baseRef.current = baseDelMapa
+  useEffect(() => {
+    if (!mapaEnCurso) return undefined
+    const inicio = Date.now()
+    setTramoMapa({ inicio, base: baseRef.current })
+    setAhoraMapa(inicio)
+    const id = window.setInterval(() => setAhoraMapa(Date.now()), 500)
+    return () => window.clearInterval(id)
+  }, [mapaEnCurso])
+  const real =
+    mapaEnCurso && tramoMapa !== null && realBase !== null && realBase < 100
+      ? Math.max(realBase, avanceDelMapa(tramoMapa.base, ahoraMapa - tramoMapa.inicio))
+      : realBase
+  // Lo que avanzó la barra sola también cuenta como «ya enseñado»: si luego se pausa (permisos) no retrocede.
+  if (real !== null && real > maximo && real < 100) setMaximo(real)
   // Recién montada tras la carga, el primer fotograma pinta la barra donde se
   // quedó; el siguiente la lleva a lo real con la transición de su ancho.
   const [desde, setDesde] = useState<number | null>(() => (continuar ? ultimoPctMostrado : null))
@@ -292,7 +327,6 @@ export function PantallaDeCarga({
       window.cancelAnimationFrame(segundo)
     }
   }, [desde])
-  const mapaEnCurso = continuar && preparandoMapa && listo && !fallo
   // 7/11: «Todo descargado ✓ · N MB» y la cuenta atrás, en la línea de la barra (no en una pastilla aparte).
   const resumen = useResumenDeDescarga(listo && !fallo ? resumenDe : null)
   const completo = listo && !fallo && !mapaEnCurso && resumen?.estado === 'completo'
@@ -336,7 +370,7 @@ export function PantallaDeCarga({
   const cabecera = fallo || modo === 'preparacion' || !nombre ? titulo : `${tx.hola}, ${nombre}`
 
   // Qué se prepara, en palabras; el tiempo sólo si la espera es larga.
-  const fase = mapaEnCurso ? tx.faseMapa : tx.que[faseDeCarga(partes, real)]
+  const fase = entrando ? tx.entrando : mapaEnCurso ? tx.faseMapa : tx.que[faseDeCarga(partes, real)]
   // 20/11: si se corta la cobertura a mitad, se dice (antes seguía «Bajando… 56 %» y «quedan 2 minutos»).
   const [enLinea, setEnLinea] = useState(() => typeof navigator === 'undefined' || navigator.onLine !== false)
   useEffect(() => {
@@ -435,7 +469,7 @@ export function PantallaDeCarga({
                     ...relleno,
                     // Preparando el mapa, la barra NO vuelve a empezar: sigue donde iba (el último tramo) y late.
                     width: pct === null ? '38%' : `${pct}%`,
-                    animation: mapaEnCurso || parada
+                    animation: mapaEnCurso || parada || entrando
                       ? LATIDO_DE_LA_BARRA
                       : pct === null
                         ? 'sagaCargaDesliza 1.4s infinite ease-in-out'

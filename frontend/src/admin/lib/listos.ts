@@ -10,6 +10,8 @@
  * - Ámbar si la misión cambió después del parte; la versión de la app vieja, en rojo.
  */
 
+import { porcentajeDePartes } from '../../player/offline/motorDeCarga'
+
 export type ParteDatos = {
   v?: string
   mr?: string
@@ -131,17 +133,13 @@ export type EstadoFila = {
   clase: 'listo' | 'sin_noticias' | 'problema'
 }
 
-function minimo(...valores: (number | null | undefined)[]): number | null {
-  const n = valores.filter((v): v is number => typeof v === 'number')
-  return n.length ? Math.min(...n) : null
-}
-
 export function estadoDeFila(f: FilaListos, ahoraMs: number, t: Pick<TablaListos, 'mr' | 'v'>): EstadoFila {
   const haceMs = f.contactoMs === null ? null : Math.max(0, ahoraMs - f.contactoMs)
   const contacto: Contacto =
     haceMs === null ? (f.parte ? 'gris' : 'nunca') : haceMs < VERDE_MS ? 'verde' : haceMs < GRIS_MS ? 'ambar' : 'gris'
   const p = f.parte
-  const descarga = p ? minimo(p.a, p.m, p.t) : null
+  // 07/12: la misma cuenta que la barra de carga del móvil (antes el mínimo: 31 % en el panel con 95 % en la pantalla).
+  const descarga = p ? porcentajeDePartes({ app: p.a, mision: p.m, mapa: p.t }) : null
   const parteViejo = f.medidoMs === null || ahoraMs - f.medidoMs > VIEJO_MS
   const cifrasGrises = Boolean(p) && (parteViejo || contacto === 'gris')
   const misionCambiada = Boolean(p && t.mr && p.mr && p.mr !== t.mr)

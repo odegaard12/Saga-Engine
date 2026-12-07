@@ -314,7 +314,7 @@ const portadaFondo: CSSProperties = {
   zIndex: 1000010,
   display: 'grid',
   placeItems: 'center',
-  background: 'var(--theme-bg,#020617)', // no-tema: copia de la portada de index.html
+  background: '#161c28', // no-tema: copia de la portada de index.html; fijo (no `--theme-bg`): al aplicarse el tema, la portada no cambia de color
   color: '#fff', // no-tema: copia de la portada de index.html
   fontFamily: 'system-ui,sans-serif',
 }

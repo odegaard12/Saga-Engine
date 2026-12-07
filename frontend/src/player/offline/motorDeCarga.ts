@@ -343,14 +343,32 @@ const PESO_DE_PARTE: Record<ParteId, number> = { app: 4, mision: 1, mapa: 15 }
  */
 export function porcentajeGeneral(estado: EstadoDeCarga): number | null {
   if (PARTES.some((id) => estado[id].estado === 'comprobando')) return null
+  return porcentajeDePartes({
+    app: porcentajeDeParte(estado.app) ?? 0,
+    mision: porcentajeDeParte(estado.mision) ?? 0,
+    mapa: porcentajeDeParte(estado.mapa) ?? 0,
+  })
+}
+
+/**
+ * 07/12: LA regla del porcentaje de descarga, una sola para la pantalla de carga del móvil y el panel de campo (antes el
+ * panel enseñaba el MÍNIMO de las tres partes —31 %— cuando el móvil decía 95 %). Pesos de `PESO_DE_PARTE`; una parte sin
+ * cifra (`null`) no cuenta; 100 sólo con todas las conocidas al 100.
+ */
+export function porcentajeDePartes(p: Record<ParteId, number | null | undefined>): number | null {
   let peso = 0
   let hecho = 0
+  let todas = true
   for (const id of PARTES) {
+    const v = p[id]
+    if (typeof v !== 'number') continue
     peso += PESO_DE_PARTE[id]
-    hecho += PESO_DE_PARTE[id] * (porcentajeDeParte(estado[id]) ?? 0)
+    hecho += PESO_DE_PARTE[id] * v
+    if (v < 100) todas = false
   }
+  if (peso === 0) return null
   const pct = Math.round(hecho / peso)
-  return PARTES.every((id) => ['listo', 'al_dia'].includes(estado[id].estado)) ? pct : Math.min(99, pct)
+  return todas ? pct : Math.min(99, pct)
 }
 
 /**
@@ -380,6 +398,28 @@ export function porcentajeDeLaBarra(
   if (args.mapaHecho && todoListo(estado)) return 100
   const tope = args.entrada && !args.mapaHecho ? TOPE_ANTES_DEL_MAPA : 100
   return Math.min(tope, Math.round((general * tope) / 100))
+}
+
+/** 07/12: lo que tarda, como mucho, en pintarse el mapa tras bajarlo (el tope de PlayerApp). La barra llega a 99 en ese tiempo. */
+export const TOPE_DEL_MAPA_MS = 16000
+
+/**
+ * 07/12 («se quedó en 95 con Casi listo»): preparando el mapa tras la carga, la barra avanza sola desde donde iba hasta
+ * 99 en `TOPE_DEL_MAPA_MS` (nunca por debajo de `base`, nunca 100: el 100 es el mapa pintado). Es un tiempo, no una medida,
+ * pero el tiempo es lo único que de verdad acota esta espera.
+ */
+export function avanceDelMapa(base: number, transcurridoMs: number): number {
+  const t = Math.max(0, Math.min(1, transcurridoMs / TOPE_DEL_MAPA_MS))
+  return Math.max(base, Math.min(99, Math.round(base + (99 - base) * t)))
+}
+
+/**
+ * 07/12: ¿se está preparando el mapa bajo la pantalla de carga? Tras la carga (`continuar`: el juego ya está `ready` y el
+ * velo espera al primer pintado) siempre, haya terminado todo o se haya entrado con «Entrar ya» a medias: antes, con algo
+ * sin bajar, la pantalla decía «Casi listo…» quieta en 95 hasta el tope de 16 s.
+ */
+export function mapaEnPreparacion(a: { continuar: boolean; preparandoMapa: boolean; fallo: boolean }): boolean {
+  return a.continuar && a.preparandoMapa && !a.fallo
 }
 
 /**

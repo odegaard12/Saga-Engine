@@ -49,8 +49,8 @@ def _sin_comentarios(t: str) -> str:
 
 def test_la_pantalla_recuerda_lo_ensenado_y_late_si_se_para():
     t = _sin_comentarios(PANTALLA.read_text(encoding="utf-8"))
-    assert "const real = porcentajeVisible(calculado, maximo)" in t
-    assert "modo === 'entrada' ? sueloGuardado() : 0" in t
+    assert "const realBase = porcentajeVisible(calculado, maximo)" in t
+    assert "Math.max(sueloGuardado(), Math.min(99, datosDeBienvenida().pct ?? 0))" in t
     assert "if (modo === 'entrada') guardarSuelo(real)" in t
     assert "if (pct >= 100) window.sessionStorage.removeItem(CLAVE_SUELO)" in t
     assert "animation: mapaEnCurso || parada" in t
