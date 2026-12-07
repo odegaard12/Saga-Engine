@@ -9,6 +9,10 @@
     --e-tinta-2: #94a3b8;
   }
 
+  .saga-admin-shell {
+    background-image: none !important;
+  }
+
   .saga-admin-shell .saga-left-rail,
   .saga-admin-shell .saga-centered-route-hud,
   .saga-admin-shell .saga-mini-stats,
@@ -107,5 +111,10 @@
   .saga-admin-shell .saga-nav-movil button svg {
     color: var(--e-tinta) !important;
     stroke: currentColor;
+  }
+
+  /* El tipo del nodo se dice con palabras: el emoji de cada familia fuera de la bandeja. */
+  .saga-admin-shell .saga-ficha-nodo-icono {
+    display: none;
   }
 }

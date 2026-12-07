@@ -22,9 +22,9 @@ export const boton: CSSProperties = {
 
 export const botonPrincipal: CSSProperties = {
   ...boton,
-  background: '#2563eb',
-  border: '1px solid #3b82f6',
-  color: '#fff',
+  background: 'var(--c-acento, #38bdf8)',
+  border: 0,
+  color: 'var(--c-acento-tinta, #04121f)',
 }
 
 export const botonPeligro: CSSProperties = {

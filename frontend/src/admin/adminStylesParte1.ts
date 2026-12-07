@@ -414,6 +414,79 @@ export const estilosAdminParte1 = `
   }
 }
 
+/* 7/12: entrada del admin como la maqueta A que eligió Óscar: fondo liso de pizarra, una sola caja redonda, marca a la
+   izquierda con su icono de línea, sin degradados, sin esferas de luz y sin chip de acento. Misma lógica de siempre. */
+.admin-root.admin-root:has(> .admin-login-minimal) {
+  background: #0b1222;
+}
+
+.admin-login-orb {
+  display: none;
+}
+
+.admin-login-card-minimal {
+  background: #111b30;
+  border-radius: 20px;
+  padding: 22px 20px 18px;
+}
+
+.admin-root .admin-login-minimal .admin-login-card-minimal .admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: #94a3b8;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+.admin-root .admin-login-minimal .admin-login-card-minimal .admin-brand::before {
+  content: '';
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f1f5f9' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 4v5c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V7z'/%3E%3C/svg%3E")
+    center / 24px 24px no-repeat,
+    #1e293b;
+}
+
+.admin-login-copy {
+  margin: 16px 0 18px;
+  text-align: left;
+}
+
+.admin-login-card-minimal .admin-login-form input:not([type='checkbox']) {
+  border: 0;
+  background: #1e293b;
+}
+
+.admin-login-card-minimal .admin-login-form button {
+  border-radius: 14px;
+}
+
+.admin-login-card-minimal .admin-login-form button[type='button'] {
+  background: #1e293b;
+}
+
+.admin-login-card-minimal .admin-error {
+  border: 0;
+  border-radius: 14px;
+  background: rgba(248, 113, 113, 0.14);
+}
+
+.admin-login-card-minimal .admin-error {
+  margin-top: 12px;
+}
+
+.admin-login-foot a {
+  background: #1e293b;
+  border-radius: 14px;
+}
+
 /* Unlocked workspace glass pass */
 .admin-root:not(.admin-root-login-only) {
   height: 100vh;

@@ -60,3 +60,11 @@ def test_chips_de_la_tienda_con_palabras():
     assert "'sin regla'" in s and "'bloqueada'" in s
     for e in ("✓", "🔒", "✋", "✕"):
         assert e not in s
+
+
+def test_login_del_admin_plano_sin_esferas_y_con_logica_intacta():
+    css = _t("adminStylesParte1.ts")
+    assert ".admin-login-orb {\n  display: none;" in css and "background: #0b1222;" in css
+    app = _t("AdminApp.tsx")
+    for t in ("loginLockedSeconds", "autoComplete=\"current-password\"", "mostrarClave", "Contraseña de admin"):
+        assert t in app
