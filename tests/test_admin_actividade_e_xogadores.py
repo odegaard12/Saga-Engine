@@ -37,9 +37,11 @@ def test_panel_actividad_lee_e_marca_eventos() -> None:
 def test_actividade_enganchada_ao_menu_agrupado() -> None:
     shell = _leer("components", "AdminMissionControlShell.tsx")
     assert "actividad: () => import('./ActivityPanel')" in shell
-    # 07/12: la actividad ya no tiene entrada propia en Más; vive dentro de Registro y avisos.
+    # La actividad se abre desde la entrada «Registro y avisos» (match-log) y,
+    # en el panel de campo, desde Avisos «Lo último».
+    assert "panelEntrada('match-log'" in shell
     assert "cmsPanel === 'match-log' ? <ActivityPanel />" in shell
-    assert "<ActivityPanel />" in shell
+    assert "<ActivityPanel />" in _leer("components", "campo", "AvisosDeCampo.tsx")
 
     # Las dos copias del tipo CmsPanel (shell y AdminApp) tienen que ir a la
     # vez: si sólo una lleva 'activity', tsc rompe al pasar el setter entre
