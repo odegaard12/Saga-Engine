@@ -19,6 +19,18 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.37
+
+**Cámara de campo nueva, sin errores 503 con 15 jugadores y panel más claro**
+
+- **Cámara:** visor con barra inferior, previa con nota, pantallas de fallo con un solo botón, borrador recuperable si se cierra la app y protección contra doble toque y cámara que se corta.
+- **Cola sin conexión:** las sospechas del antitrampas se escriben una vez por sincronización y un fallo de disco ya no tumba el avance (con 15 móviles y 70 % de pérdida, 0 errores de servidor).
+- **PIN de jugador:** darle un PIN nuevo a un jugador bloqueado por intentos le quita el bloqueo.
+- **Pegatinas:** el generador admite códigos de hasta 16 caracteres (por defecto siguen en 6).
+- **Panel de administración:** «Verificar ganador» antes de dar el premio; «Gente» y «Partida» en Más; «Historia de la ruta» en orden de lectura; avisos con «Lo último»; filtros «sin señal» y «por subir» y cobertura en la ficha; ayudas en «Guardar» y «Guardar ajustes».
+
+---
+
 ## 6.12.36
 
 **Objetos y mesa de trabajo más seguros, y «Jugadores y objetos» en el panel**

@@ -80,9 +80,14 @@ type Confirmacion =
 const PLAZO_DESHACER_MS = 6000
 
 /** Segundos que lleva en su nodo actual según el panel (null si no se sabe). */
-function segundosEnElNodo(vivo: AdminPerfilEnVivo | undefined, serverTs: number | null): number | null {
+function segundosEnElNodo(
+  vivo: AdminPerfilEnVivo | undefined,
+  serverTs: number | null
+): number | null {
   const desde = Number(vivo?.en_nodo_desde)
-  return vivo && !vivo.finished && serverTs && Number.isFinite(desde) && desde > 0 ? Math.max(0, serverTs - desde) : null
+  return vivo && !vivo.finished && serverTs && Number.isFinite(desde) && desde > 0
+    ? Math.max(0, serverTs - desde)
+    : null
 }
 
 /**
@@ -140,7 +145,10 @@ export default function FichaDeCampo(props: Props) {
       if (tiempo.modo === 'cifra' || tiempo.modo === 'nodo') extra.tiempo_ms = tiempo.ms
       if (tiempo.modo === 'nodo' && stage?.id != null) extra.nodo_id = String(stage.id)
     }
-    onAccion(c.accion === 'remove_item' || c.accion === 'give_item' ? `${c.accion}:${c.itemId}` : c.accion, extra)
+    onAccion(
+      c.accion === 'remove_item' || c.accion === 'give_item' ? `${c.accion}:${c.itemId}` : c.accion,
+      extra
+    )
   }
 
   function hojaDe(c: Confirmacion) {
@@ -154,7 +162,10 @@ export default function FichaDeCampo(props: Props) {
           conTiempo: true,
           // 24/11: en un nodo con juego se apunta el tiempo que tardó (como si lo hubiera superado), no una penalización.
           tiempoDeNodo: stage?.lleva_tiempo
-            ? { nombre: String(stage.title || `nodo ${nivel + 1}`), enNodoS: segundosEnElNodo(vivo, serverTs) }
+            ? {
+                nombre: String(stage.title || `nodo ${nivel + 1}`),
+                enNodoS: segundosEnElNodo(vivo, serverTs),
+              }
             : undefined,
           texto: 'Pasar de nodo',
         }
@@ -171,7 +182,11 @@ export default function FichaDeCampo(props: Props) {
         return {
           titulo: 'Terminar partida',
           intro: `${nombre} termina la partida ahora${
-            total - nivel > 1 ? ` (le quedaban ${total - nivel} nodos)` : total - nivel === 1 ? ' (le quedaba 1 nodo)' : ''
+            total - nivel > 1
+              ? ` (le quedaban ${total - nivel} nodos)`
+              : total - nivel === 1
+                ? ' (le quedaba 1 nodo)'
+                : ''
           }.`,
           entrega: stages.slice(nivel).flatMap((s) => entregaDeNodo(s)),
           avisos: [] as string[],
@@ -279,7 +294,13 @@ export default function FichaDeCampo(props: Props) {
               onClick={() => setConfirmando({ accion: 'level_next' })}
             >
               <strong>Nodo adelante ›</strong>
-              <small>{terminado ? 'ya terminó' : nivel + 1 >= total ? 'termina la ruta' : `pasa al ${nivel + 2}`}</small>
+              <small>
+                {terminado
+                  ? 'ya terminó'
+                  : nivel + 1 >= total
+                    ? 'termina la ruta'
+                    : `pasa al ${nivel + 2}`}
+              </small>
             </button>
           </div>
           <Deshacer pendientes={pendientes} jugador={profileId} />
@@ -288,79 +309,80 @@ export default function FichaDeCampo(props: Props) {
       ) : null}
 
       {variante === 'campo' ? null : (
-      <section className="r8-seccion" aria-label="Tiempo">
-        <h4>Tiempo</h4>
-        <div className="r8-fila-botones">
-          <button
-            type="button"
-            className="r8-boton primario"
-            disabled={aLaVez}
-            onClick={() => onAjustar(60, '', { confirmado: true, retenerMs: PLAZO_DESHACER_MS })}
-          >
-            <strong>+1 min</strong>
-            <small>Se aplica y puedes deshacerlo</small>
-          </button>
-          <button
-            type="button"
-            className="r8-boton"
-            disabled={aLaVez}
-            onClick={() => onAjustar(30, '', { confirmado: true, retenerMs: PLAZO_DESHACER_MS })}
-          >
-            <strong>+30 s</strong>
-            <small>Se aplica y puedes deshacerlo</small>
-          </button>
-        </div>
-      </section>
-
+        <section className="r8-seccion" aria-label="Tiempo">
+          <h4>Tiempo</h4>
+          <div className="r8-fila-botones">
+            <button
+              type="button"
+              className="r8-boton primario"
+              disabled={aLaVez}
+              onClick={() => onAjustar(60, '', { confirmado: true, retenerMs: PLAZO_DESHACER_MS })}
+            >
+              <strong>+1 min</strong>
+              <small>Se aplica y puedes deshacerlo</small>
+            </button>
+            <button
+              type="button"
+              className="r8-boton"
+              disabled={aLaVez}
+              onClick={() => onAjustar(30, '', { confirmado: true, retenerMs: PLAZO_DESHACER_MS })}
+            >
+              <strong>+30 s</strong>
+              <small>Se aplica y puedes deshacerlo</small>
+            </button>
+          </div>
+        </section>
       )}
 
       {variante === 'campo' ? null : <Deshacer pendientes={pendientes} jugador={profileId} />}
 
       {variante === 'campo' ? null : (
-      <section className="r8-seccion" aria-label="Nodo">
-        <h4>{nodoLinea}</h4>
-        <div className="r8-fila-botones">
-          <button
-            type="button"
-            className="r8-boton"
-            disabled={aLaVez || (!terminado && nivel <= 0)}
-            onClick={() => setConfirmando({ accion: 'level_prev' })}
-          >
-            <strong>Un nodo atrás</strong>
-            <small>
-              {terminado ? 'reabre el último nodo' : `vuelve al nodo ${Math.max(1, nivel)}`}
-            </small>
-          </button>
-          <button
-            type="button"
-            className="r8-boton"
-            disabled={aLaVez || terminado}
-            onClick={() => setConfirmando({ accion: 'level_next' })}
-          >
-            <strong>Un nodo adelante</strong>
-            <small>
-              {terminado
-                ? 'ya terminó'
-                : `${nivel + 1 >= total ? 'termina la ruta' : `pasa al nodo ${nivel + 2}`} · ${textoDeTiempoElegido({ modo: 'ninguno', ms: 0 })}`}
-            </small>
-          </button>
-        </div>
-      </section>
+        <section className="r8-seccion" aria-label="Nodo">
+          <h4>{nodoLinea}</h4>
+          <div className="r8-fila-botones">
+            <button
+              type="button"
+              className="r8-boton"
+              disabled={aLaVez || (!terminado && nivel <= 0)}
+              onClick={() => setConfirmando({ accion: 'level_prev' })}
+            >
+              <strong>Un nodo atrás</strong>
+              <small>
+                {terminado ? 'reabre el último nodo' : `vuelve al nodo ${Math.max(1, nivel)}`}
+              </small>
+            </button>
+            <button
+              type="button"
+              className="r8-boton"
+              disabled={aLaVez || terminado}
+              onClick={() => setConfirmando({ accion: 'level_next' })}
+            >
+              <strong>Un nodo adelante</strong>
+              <small>
+                {terminado
+                  ? 'ya terminó'
+                  : `${nivel + 1 >= total ? 'termina la ruta' : `pasa al nodo ${nivel + 2}`} · ${textoDeTiempoElegido({ modo: 'ninguno', ms: 0 })}`}
+              </small>
+            </button>
+          </div>
+        </section>
       )}
 
       {(() => {
         // 8/12 (Cobertura C): cómo está de cobertura este móvil, dicho en una frase.
-        const edad = textoDeAntiguedad(antiguedadDeLaSenalS(vivo?.pos_at ?? vivo?.last_seen ?? null, serverTs))
+        const edad = textoDeAntiguedad(
+          antiguedadDeLaSenalS(vivo?.pos_at ?? vivo?.last_seen ?? null, serverTs)
+        )
         const subir = textoPorSubir(vivo?.por_subir)
         const frase = !vivo
           ? 'Sin señal: este móvil todavía no ha avisado.'
           : subir
-          ? `Tiene ${subir}: están guardados en su móvil y suben solos cuando vuelva la cobertura.`
-          : !edad
-            ? 'Sin señal reciente: no ha mandado su posición. No tiene avances pendientes de subir.'
-            : edad !== 'ahora'
-              ? `Última señal ${edad}. No tiene avances pendientes de subir.`
-              : 'Con señal ahora. No tiene avances pendientes de subir.'
+            ? `Tiene ${subir}: están guardados en su móvil y suben solos cuando vuelva la cobertura.`
+            : !edad
+              ? 'Sin señal reciente: no ha mandado su posición. No tiene avances pendientes de subir.'
+              : edad !== 'ahora'
+                ? `Última señal ${edad}. No tiene avances pendientes de subir.`
+                : 'Con señal ahora. No tiene avances pendientes de subir.'
         return (
           <section className="r8-seccion" aria-label="Cobertura">
             <h4>Cobertura</h4>
@@ -389,7 +411,13 @@ export default function FichaDeCampo(props: Props) {
                 type="button"
                 className="r8-boton"
                 disabled={aLaVez}
-                onClick={() => setConfirmando({ accion: 'give_item', itemId: String(pideId), etiqueta: String(pide) })}
+                onClick={() =>
+                  setConfirmando({
+                    accion: 'give_item',
+                    itemId: String(pideId),
+                    etiqueta: String(pide),
+                  })
+                }
               >
                 Dar {pide}
               </button>
