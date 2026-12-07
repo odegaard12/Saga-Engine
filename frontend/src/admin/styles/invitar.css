@@ -130,3 +130,11 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* 08/12: dentro de Ajustes ya hay una sección con su relleno: sin caja propia para no quedar metido hacia dentro. */
+.admin-settings-section-modern .invitar {
+  margin-top: 6px;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+}
