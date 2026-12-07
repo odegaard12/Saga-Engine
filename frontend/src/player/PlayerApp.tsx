@@ -2725,7 +2725,8 @@ export default function PlayerApp() {
                     }
                     modo="entrada"
                     continuar
-                    preparandoMapa={!mapaListo && !permisosPendientes && !payload.finished}
+                    // 07/12: también con permisos por dar: el mapa se prepara debajo igual y la barra no se queda quieta en 97 mientras tanto.
+                    preparandoMapa={!mapaListo && !payload.finished}
                     mapaListo={mapaListo || payload.finished}
                     resumenDe={user}
                     conPermisos={permisosPendientes && !payload.finished}
