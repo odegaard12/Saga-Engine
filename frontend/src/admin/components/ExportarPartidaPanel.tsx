@@ -85,7 +85,7 @@ export default function ExportarPartidaPanel() {
         </p>
       ) : errorResumen ? (
         <div className="saga-exportar-error" role="alert">
-          <p>⚠️ {errorResumen}</p>
+          <p>{errorResumen}</p>
           <button type="button" onClick={() => void cargar()}>
             Reintentar
           </button>
@@ -94,7 +94,7 @@ export default function ExportarPartidaPanel() {
         <>
           {!resumen.registro_activo ? (
             <p className="saga-exportar-aviso" role="note">
-              ⚠️ El Registro de partida está apagado (la misión no tiene fecha de inicio o aún no ha
+              El Registro de partida está apagado (la misión no tiene fecha de inicio o aún no ha
               llegado). La exportación sale igual, pero sin la línea de tiempo de lo que se juegue
               ahora.
             </p>
@@ -149,7 +149,7 @@ export default function ExportarPartidaPanel() {
         onClick={() => void exportar()}
         disabled={exportando}
       >
-        {exportando ? '⏳ Preparando el ZIP…' : '📦 Exportar partida (ZIP)'}
+        {exportando ? 'Preparando el ZIP…' : 'Exportar partida (ZIP)'}
       </button>
 
       {hecho ? (
@@ -159,12 +159,12 @@ export default function ExportarPartidaPanel() {
       ) : null}
       {errorExportar ? (
         <p className="saga-exportar-error" role="alert">
-          ⚠️ {errorExportar}
+          {errorExportar}
         </p>
       ) : null}
 
       <p className="saga-exportar-privacidad">
-        🔒 El ZIP lleva nombres y posiciones de personas. Guárdalo sólo donde haga falta y bórralo
+        El ZIP lleva nombres y posiciones de personas. Guárdalo sólo donde haga falta y bórralo
         al acabar. La purga de «Datos personales» (en Jugadores) también borra estos registros.
       </p>
 

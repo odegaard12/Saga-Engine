@@ -50,7 +50,7 @@ function describeLaunchState(valor: string) {
   if (!texto || !Number.isFinite(instante)) {
     return {
       texto:
-        '⚠️ Sin fecha de inicio: el Registro de partida y los rastros GPS («Ver rastros») están APAGADOS y no se anota nada de lo que se juegue. Pon la hora de salida (vale una que ya haya pasado) para activarlos.',
+        'Sin fecha de inicio: el Registro de partida y los rastros GPS («Ver rastros») están APAGADOS y no se anota nada de lo que se juegue. Pon la hora de salida (vale una que ya haya pasado) para activarlos.',
       color: '#fde68a',
       fondo: 'rgba(250, 204, 21, 0.1)',
       borde: 'rgba(250, 204, 21, 0.45)',
@@ -59,7 +59,7 @@ function describeLaunchState(valor: string) {
 
   if (instante > Date.now()) {
     return {
-      texto: `🔒 La misión queda bloqueada hasta el ${new Date(instante).toLocaleString('es-ES')}: hasta entonces nadie podrá completar ningún nodo. Se anota el Registro de partida desde esa hora.`,
+      texto: `La misión queda bloqueada hasta el ${new Date(instante).toLocaleString('es-ES')}: hasta entonces nadie podrá completar ningún nodo. Se anota el Registro de partida desde esa hora.`,
       color: '#bae6fd',
       fondo: 'rgba(56, 189, 248, 0.1)',
       borde: 'rgba(56, 189, 248, 0.4)',
@@ -476,7 +476,7 @@ export default function SettingsPanel({
                 setCopiada(false)
               }}
             >
-              🎲 Generar clave
+              Generar clave
             </button>
             <button
               type="button"
@@ -484,7 +484,7 @@ export default function SettingsPanel({
               aria-pressed={verClave}
               onClick={() => setVerClave((valor) => !valor)}
             >
-              {verClave ? '🙈 Ocultar' : '👁 Mostrar'}
+              {verClave ? 'Ocultar' : 'Mostrar'}
             </button>
             <button
               type="button"
@@ -498,7 +498,7 @@ export default function SettingsPanel({
                   .catch(() => setCopiada(false))
               }}
             >
-              {copiada ? '✓ Copiada' : '📋 Copiar'}
+              {copiada ? '✓ Copiada' : 'Copiar'}
             </button>
           </div>
           {missionDraft.mission_pass ? (

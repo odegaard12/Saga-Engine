@@ -383,13 +383,13 @@ Para confirmar, escribe BORRAR:`)
                   />
                   {duplicatedIds.includes(savedPlayerId(draft, index)) ? (
                     <small style={{ color: '#f87171', fontWeight: 700 }}>
-                      ⚠ ID repetido. Cada jugador necesita uno distinto: al guardar, el servidor
+                      ID repetido. Cada jugador necesita uno distinto: al guardar, el servidor
                       descartaría una de las dos fichas (con su foto y su nombre).
                     </small>
                   ) : null}
                   {isPlayerIdChanged(draft, index) ? (
                     <small style={{ color: '#fbbf24', fontWeight: 700 }}>
-                      ⚠ Cambiar el ID deja el progreso de «{draft.original_id}»
+                      Cambiar el ID deja el progreso de «{draft.original_id}»
                       {profileProgress[draft.original_id || '']
                         ? ` (nodo ${(profileProgress[draft.original_id || '']?.level ?? 0) + 1})`
                         : ''}{' '}
@@ -814,7 +814,7 @@ Para confirmar, escribe BORRAR:`)
       >
         <div className="admin-panel-hero">
           <div>
-            <span className="admin-kicker" style={{ color: '#fca5a5' }}>⚠️ Datos personales</span>
+            <span className="admin-kicker" style={{ color: '#fca5a5' }}>Datos personales</span>
             <h2>Fotos de campo y posiciones GPS</h2>
             <p>
               SAGA guarda las fotos que hacen los jugadores y el rastro GPS de cada latido. Aquí se
@@ -836,7 +836,7 @@ Para confirmar, escribe BORRAR:`)
               disabled={cargandoPersonales || (conteoPersonales.fotos === 0 && conteoPersonales.posiciones_gps === 0)}
               onClick={() => void borrarDatosPersonales()}
             >
-              🗑️ Borrar fotos y posiciones GPS
+              Borrar fotos y posiciones GPS
             </button>
           ) : null}
         </div>

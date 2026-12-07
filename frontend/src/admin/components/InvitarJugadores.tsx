@@ -112,7 +112,7 @@ export default function InvitarJugadores({ borrador = '', onGenerarClave }: Prop
           puede entrar.
           {onGenerarClave ? (
             <button type="button" className="invitar-boton" onClick={onGenerarClave}>
-              🎲 Generar clave
+              Generar clave
             </button>
           ) : (
             <> Para cerrarla, ponla en Ajustes → Contraseña de misión («Generar clave»).</>
@@ -185,11 +185,11 @@ export default function InvitarJugadores({ borrador = '', onGenerarClave }: Prop
               className="invitar-boton invitar-principal"
               onClick={() => copiar(enlace, 'Enlace copiado')}
             >
-              📋 Copiar enlace
+              Copiar enlace
             </button>
             {puedeCompartir ? (
               <button type="button" className="invitar-boton" onClick={compartir}>
-                📤 Compartir
+                Compartir
               </button>
             ) : null}
             <button
@@ -197,7 +197,7 @@ export default function InvitarJugadores({ borrador = '', onGenerarClave }: Prop
               className="invitar-boton"
               onClick={() => copiar(mensaje, 'Mensaje copiado')}
             >
-              💬 Copiar mensaje
+              Copiar mensaje
             </button>
             <button
               type="button"
