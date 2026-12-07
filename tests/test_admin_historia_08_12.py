@@ -45,3 +45,9 @@ def test_hoja_de_qrs_se_parsea_como_html_y_no_como_xml():
     # Con image/svg+xml los <div> de la tarjeta perdian el espacio de nombres HTML y la hoja salia sin codigos.
     p = _t("utils/printQrs.tsx")
     assert "'text/html'" in p and "'image/svg+xml'" not in p
+
+
+def test_invitar_en_ajustes_no_va_metido_hacia_dentro() -> None:
+    css = _t("styles/invitar.css")
+    bloque = css.split(".admin-settings-section-modern .invitar {")[1].split("}")[0]
+    assert "padding: 0" in bloque and "background: none" in bloque
