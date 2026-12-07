@@ -7,6 +7,7 @@ import { saldoDeEstrellas } from '../lib/estrellasEnCache'
 import { textoDeTiempoElegido, type TiempoDeSalto } from '../lib/mensajesDelPanel'
 import { Chips } from './Chip'
 import Deshacer from './Deshacer'
+import FotoDeJugador from './FotoDeJugador'
 import HojaDeConfirmacion from './HojaDeConfirmacion'
 
 // La hoja «Dar…» (buscador + accesorios + estrellas) solo se descarga al abrirla: no pesa en el panel.
@@ -58,6 +59,9 @@ type Props = {
    */
   variante?: 'lista' | 'campo'
   trasAcciones?: React.ReactNode
+  /** 7/12: su foto de perfil (URL del panel, '' sin foto) para poder cambiarla o quitarla desde la ficha. */
+  foto?: string
+  fotoBloqueada?: boolean
 }
 
 type Confirmacion =
@@ -104,6 +108,8 @@ export default function FichaDeCampo(props: Props) {
     ajusteLibre,
     variante = 'lista',
     trasAcciones,
+    foto = '',
+    fotoBloqueada = false,
   } = props
   const [confirmando, setConfirmando] = useState<Confirmacion | null>(null)
   const [dando, setDando] = useState(false)
@@ -373,6 +379,8 @@ export default function FichaDeCampo(props: Props) {
           <small>Objetos, accesorios y estrellas, con buscador</small>
         </button>
       </section>
+
+      <FotoDeJugador profileId={profileId} nombre={nombre} foto={foto} bloqueada={fotoBloqueada} />
 
       <details className="r8-datos">
         <summary>Otras acciones</summary>

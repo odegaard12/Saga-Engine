@@ -868,3 +868,31 @@
     align-items: center;
   }
 }
+
+/* 7/12: foto de perfil en la ficha (cambiar / quitar). */
+.r8-foto-fila {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.r8-foto-imagen {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--r7-fondo-3);
+  color: var(--r7-texto-2);
+  font-weight: 800;
+}
+.r8-foto-imagen img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.r8-foto-imagen i {
+  font-style: normal;
+}

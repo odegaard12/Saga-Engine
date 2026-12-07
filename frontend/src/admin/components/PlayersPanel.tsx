@@ -50,12 +50,7 @@ import {
   type PlayerDraft,
 } from '../lib/playerDrafts'
 import { getPlayerInitials, getStablePlayerColor } from '../../shared/playerIdentity'
-
-/**
- * 7/12: de 160 a 384 px y JPEG 0,9 (~25-40 KB). A 160 px el retrato del mapa (38 px lógicos, 116 físicos a 3x) y el de la
- * clasificación se veían borrosos en pantallas de alta densidad. Sigue siendo un cuadrado recortado desde el centro.
- */
-const AVATAR_CANVAS_SIZE = 384
+import { fotoVigente, useFotosCambiadas } from '../lib/fotosDeJugadores'
 
 /** Tinta de la inicial del avatar: la que más contraste da, blanca o casi negra (#0b1220), para que se lea. */
 function tintaSobre(fondo: string): string {
@@ -74,53 +69,6 @@ function shortAvatarValue(value: string): string {
   // Nunca la dirección: «/api/admin/foto/…» no le dice nada al organizador.
   if (value.startsWith('data:image/')) return `Foto nueva, ${Math.max(1, Math.round(value.length / 1024))} KB (sin guardar todavía)`
   return 'Se verá en su ficha y en el mapa.'
-}
-
-function fileToAvatarDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    if (!file.type.startsWith('image/')) {
-      reject(new Error('El archivo debe ser una imagen.'))
-      return
-    }
-
-    const reader = new FileReader()
-
-    reader.onerror = () => reject(new Error('No se pudo leer la imagen.'))
-    reader.onload = () => {
-      const image = new Image()
-
-      image.onerror = () => reject(new Error('No se pudo procesar la imagen.'))
-      image.onload = () => {
-        const canvas = document.createElement('canvas')
-        canvas.width = AVATAR_CANVAS_SIZE
-        canvas.height = AVATAR_CANVAS_SIZE
-
-        const ctx = canvas.getContext('2d')
-        if (!ctx) {
-          reject(new Error('Canvas no disponible.'))
-          return
-        }
-
-        ctx.fillStyle = '#0f172a'
-        ctx.fillRect(0, 0, AVATAR_CANVAS_SIZE, AVATAR_CANVAS_SIZE)
-
-        const scale = Math.max(AVATAR_CANVAS_SIZE / image.width, AVATAR_CANVAS_SIZE / image.height)
-        const width = image.width * scale
-        const height = image.height * scale
-        const x = (AVATAR_CANVAS_SIZE - width) / 2
-        const y = (AVATAR_CANVAS_SIZE - height) / 2
-
-        // Una foto de móvil de 4000 px a 384 de un salto sale con dientes de sierra sin esto.
-        ctx.imageSmoothingQuality = 'high'
-        ctx.drawImage(image, x, y, width, height)
-        resolve(canvas.toDataURL('image/jpeg', 0.9))
-      }
-
-      image.src = String(reader.result || '')
-    }
-
-    reader.readAsDataURL(file)
-  })
 }
 
 type PlayersPanelProps = {
@@ -285,25 +233,6 @@ Para confirmar, escribe BORRAR:`)
     }
   }
 
-  async function handleAvatarFile(event: ChangeEvent<HTMLInputElement>, index: number) {
-    // El input se guarda ANTES del `await`: React deja `event.currentTarget` a null al acabar el manejador, y el
-    // `finally` de abajo reventaba (TypeError sin capturar) sin vaciar el campo; volver a elegir la misma foto,
-    // p. ej. tras un error, ya no disparaba `onChange` (revisión 23/10).
-    const input = event.currentTarget
-    const file = input.files?.[0]
-    if (!file) return
-
-    try {
-      const dataUrl = await fileToAvatarDataUrl(file)
-      onUpdatePlayer(index, 'avatar_url', dataUrl)
-      onUpdatePlayer(index, 'avatar_initials', '')
-    } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'No se pudo cargar el avatar.')
-    } finally {
-      input.value = ''
-    }
-  }
-
   const [busqueda, setBusqueda] = useState('')
   const [filtro, setFiltro] = useState<FiltroDeJugadores>('todos')
   const [menuFila, setMenuFila] = useState<number | null>(null)
@@ -314,6 +243,7 @@ Para confirmar, escribe BORRAR:`)
    * entera del panel y no se movían solos.
    */
   const enVivo = useEstadoEnVivo()
+  useFotosCambiadas()
   const [pocos] = usePocosDatos()
   // 24/11: sin una respuesta buena en dos turnos, lo que se ve ya no es «en vivo»: se dice de cuándo es.
   const viejosS = datosViejosS(enVivo)
@@ -403,6 +333,8 @@ Para confirmar, escribe BORRAR:`)
           : null
     return (
       <FichaDeCampo
+        foto={String(perfil?.avatar_url || '')}
+        fotoBloqueada={congelada !== ''}
         profileId={id}
         nombre={nombre}
         nivel={progreso?.level ?? 0}
@@ -503,8 +435,8 @@ Para confirmar, escribe BORRAR:`)
                       flex: '0 0 auto',
                     }}
                   >
-                    {draft.avatar_url ? (
-                      <img src={draft.avatar_url} alt="" className="admin-player-avatar-image" />
+                    {fotoVigente(String(draft.id), draft.avatar_url) ? (
+                      <img src={fotoVigente(String(draft.id), draft.avatar_url)} alt="" className="admin-player-avatar-image" />
                     ) : (
                       draft.avatar_initials || getPlayerInitials(draft.display_name || draft.id)
                     )}
@@ -551,28 +483,6 @@ Para confirmar, escribe BORRAR:`)
                     />
                   </label>
                 </div>
-
-                <label className="admin-player-avatar-upload">
-                  {draft.avatar_url ? 'Cambiar foto' : 'Subir foto'}
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    onChange={(event) => void handleAvatarFile(event, index)}
-                  />
-                  <span>
-                    La imagen se comprime y se guarda en runtime al pulsar Guardar jugadores.
-                  </span>
-                </label>
-
-                {draft.avatar_url ? (
-                  <button
-                    type="button"
-                    className="admin-inline-soft"
-                    onClick={() => onUpdatePlayer(index, 'avatar_url', '')}
-                  >
-                    Quitar foto
-                  </button>
-                ) : null}
               </div>
 
               {draft.mode === 'team' ? (
@@ -767,7 +677,7 @@ Para confirmar, escribe BORRAR:`)
                       color: tintaSobre(draft.color || getStablePlayerColor(draft.id || draft.display_name)),
                     }}
                   >
-                    {draft.avatar_url && !pocos ? <img src={draft.avatar_url} alt="" /> : personajeInicial}
+                    {fotoVigente(String(draft.id), draft.avatar_url) && !pocos ? <img src={fotoVigente(String(draft.id), draft.avatar_url)} alt="" /> : personajeInicial}
                   </span>
                   <span className="r8-fila-texto">
                     <strong>{nombre}</strong>
@@ -873,8 +783,8 @@ Para confirmar, escribe BORRAR:`)
                   color: tintaSobre(fichaDraft.color || getStablePlayerColor(fichaDraft.id || fichaDraft.display_name)),
                 }}
               >
-                {fichaDraft.avatar_url && !pocos ? (
-                  <img src={fichaDraft.avatar_url} alt="" />
+                {fotoVigente(String(fichaDraft.id), fichaDraft.avatar_url) && !pocos ? (
+                  <img src={fotoVigente(String(fichaDraft.id), fichaDraft.avatar_url)} alt="" />
                 ) : (
                   fichaDraft.avatar_initials || getPlayerInitials(fichaDraft.display_name || fichaDraft.id)
                 )}

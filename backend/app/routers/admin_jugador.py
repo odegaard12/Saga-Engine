@@ -6,6 +6,8 @@ panel no tenga que volver a pedir la vista general entera.
 """
 import base64
 import hashlib
+import os
+import threading
 
 from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
@@ -16,13 +18,20 @@ from backend.app.routers.admin import (
     _autorizado,
     _bajo_el_candado_del_jugador,
     _clave_por_cambiar,
+    _congelada,
     _error,
+    _FOTO_RASTER,
     _PREFIJO_FOTO,
+    MAX_AVATAR_CHARS,
+    foto_por_url,
+    foto_sin_metadatos,
     estado_del_jugador,
 )
+from backend.app.runtime import cambios_del_jugador as _cambios_del_jugador
 from backend.app.runtime import entradas as _entradas
 from backend.app.runtime import operaciones_admin as _operaciones
 from backend.app.runtime.core_engine import _as_str
+from backend.app.security import imagenes as _imagenes
 
 router = APIRouter()
 
@@ -143,3 +152,58 @@ async def admin_foto_de_jugador(perfil_id: str, request: Request):
     if request.headers.get("if-none-match") == etag:
         return Response(status_code=304, headers=cabeceras)
     return Response(content=cuerpo, media_type=tipo, headers=cabeceras)
+
+
+_CERROJO_FOTO = threading.Lock()
+
+
+def _poner_foto(main, profile_id, foto):
+    """Cambia SOLO la foto de una ficha y guarda. `foto` ya validada y limpia; '' = quitarla. None si no hay ficha."""
+    with _CERROJO_FOTO:
+        cfg = main.load_config()
+        fichas = cfg.get("player_profiles") or []
+        ficha = next((p for p in fichas if isinstance(p, dict) and _as_str(p.get("id")).strip() == profile_id), None)
+        if ficha is None:
+            return None
+        ficha["avatar_url"] = foto
+        if foto:
+            ficha["avatar_initials"] = ""  # con foto no se pintan las iniciales (como al subirla desde las fichas)
+        token = os.getenv("VITE_MAPBOX_TOKEN") or os.getenv("MAPBOX_TOKEN")
+        if token and cfg.get("mapbox_token") == token:
+            cfg.pop("mapbox_token", None)  # un secreto del entorno no se escribe en el config.json
+        main.save_config(cfg)
+        _cambios_del_jugador.marcar(profile_id)
+        return ficha
+
+
+@router.post("/api/admin/jugador/foto")
+async def admin_jugador_foto(request: Request):
+    """Cambia (`foto`: imagen JPEG/PNG/WebP en data URL) o quita (`foto` vacía) la foto de perfil de UN jugador.
+
+    `{profile_id, foto}`. Solo el organizador con sesión. La foto se valida como en «Guardar jugadores» (tipo real,
+    tope de tamaño, sin EXIF/GPS). Es la misma que ve el jugador en el login y en la partida. Es reversible: el panel
+    guarda la anterior (la pide a `/api/admin/foto/<id>`) y «Deshacer» vuelve a mandarla por aquí.
+    """
+    import main
+
+    data = await _entradas.leer_cuerpo_json(request)
+    if not await _autorizado(main, request, data):
+        return JSONResponse(status_code=403, content={"status": "error", "detail": "bad password"})
+    if (bloqueo := _clave_por_cambiar(main)):
+        return bloqueo
+    if (bloqueo := _congelada(main)):
+        return bloqueo
+
+    profile_id = _as_str(data.get("profile_id")).strip()
+    foto = _as_str(data.get("foto")).strip()
+    if foto:
+        if not _FOTO_RASTER.match(foto) or _imagenes.decodificar_data_url_de_imagen(foto) is None:
+            return _error(400, "bad photo", "Eso no es una foto válida (JPEG, PNG o WebP).")
+        foto = _as_str(foto_sin_metadatos(foto))
+        if not foto or len(foto) > MAX_AVATAR_CHARS:
+            return _error(413, "photo too large", "La foto pesa demasiado. Prueba con otra más pequeña.")
+    ficha = await run_in_threadpool(_poner_foto, main, profile_id, foto)
+    if ficha is None:
+        return _error(404, "unknown profile", "Ese jugador no existe.")
+    _auditar(request, "jugador:foto", profile_id, {"accion": "poner" if foto else "quitar"})
+    return {"status": "ok", "profile_id": profile_id, "avatar_url": foto_por_url(profile_id, foto), "tiene_foto": bool(foto)}
