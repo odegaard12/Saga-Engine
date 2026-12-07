@@ -524,7 +524,7 @@ def test_os_nodos_son_modelos_3d_dentro_do_mapa(fonte: str) -> None:
     # Fotos, compañeros y jugador a tres; los nodos a dos y con su suelo tumbado en el
     # mapa (con el relieve de una sola resolución, la cota ya coincide).
     # Fotos y celebración a 3 m; los jugadores (retrato y aro, tuyo y de los demás) a 1 m desde 5.49.
-    assert fonte.count("'symbol-height-offset': ALTURA_SIMBOLOS_M") == 2
+    assert fonte.count("'symbol-height-offset': ALTURA_SIMBOLOS_M") == 3  # 07/12: fotos, grupo de fotos y jugadores
     assert fonte.count("'symbol-height-offset': ALTURA_JUGADORES_M") == 4
     assert fonte.count("'symbol-height-offset': ALTURA_NODOS_M") == 10
     assert "id: CAPA_NODOS_SUELO" in fonte and "'icon-pitch-alignment': 'map'" in fonte

@@ -498,6 +498,78 @@ export function dibujarPila(imagen: HTMLImageElement | null, cuantas: number): I
   return ctx.getImageData(0, 0, lienzo.width, lienzo.height)
 }
 
+/**
+ * 07/12: el marcador de grupo de fotos de campo de lejos (agruparFotos.ts): dos tarjetas de pizarra detrás, la miniatura
+ * ya guardada delante y «×N» grande en una pastilla oscura. Se pinta con la piel del juego (pizarra, borde blanco).
+ */
+export function dibujarGrupoDeFotos(imagen: HTMLImageElement | null, cuantas: number): ImageData | null {
+  const ancho = 84
+  const alto = 72
+  const lienzo = document.createElement('canvas')
+  lienzo.width = ancho * 2
+  lienzo.height = alto * 2
+  const ctx = lienzo.getContext('2d')
+  if (!ctx) return null
+  ctx.scale(2, 2)
+  const tarjeta = (angulo: number, dx: number) => {
+    ctx.save()
+    ctx.translate(36 + dx, 40)
+    ctx.rotate((angulo * Math.PI) / 180)
+    ctx.beginPath()
+    ctx.roundRect(-23, -23, 46, 46, 8)
+    ctx.fillStyle = '#334155' // no-tema: pizarra horneada en la imagen del grupo
+    ctx.shadowColor = 'rgba(0,0,0,.45)'
+    ctx.shadowBlur = 5
+    ctx.shadowOffsetY = 2
+    ctx.fill()
+    ctx.lineWidth = 2.5
+    ctx.strokeStyle = '#f8fafc'
+    ctx.stroke()
+    ctx.restore()
+  }
+  tarjeta(-11, -5)
+  tarjeta(9, 5)
+  ctx.save()
+  ctx.beginPath()
+  ctx.roundRect(13, 17, 46, 46, 8)
+  ctx.fillStyle = '#f8fafc'
+  ctx.shadowColor = 'rgba(0,0,0,.5)'
+  ctx.shadowBlur = 6
+  ctx.shadowOffsetY = 2
+  ctx.fill()
+  ctx.restore()
+  ctx.save()
+  ctx.beginPath()
+  ctx.roundRect(16, 20, 40, 40, 6)
+  ctx.clip()
+  if (imagen) {
+    const escala = Math.max(40 / imagen.width, 40 / imagen.height)
+    const w = imagen.width * escala
+    const h = imagen.height * escala
+    ctx.drawImage(imagen, 16 + (40 - w) / 2, 20 + (40 - h) / 2, w, h)
+  } else {
+    ctx.fillStyle = '#94a3b8' // no-tema: hueco de foto sin cargar
+    ctx.fillRect(16, 20, 40, 40)
+  }
+  ctx.restore()
+  // «×N»: pastilla de pizarra con borde blanco, arriba a la derecha, con texto grande.
+  const texto = `×${cuantas > 99 ? '99+' : cuantas}`
+  ctx.font = '800 16px system-ui, sans-serif'
+  const w = Math.max(34, ctx.measureText(texto).width + 14)
+  ctx.beginPath()
+  ctx.roundRect(ancho - w - 1, 1, w, 26, 13)
+  ctx.fillStyle = '#0f172a' // no-tema: pizarra horneada en la imagen del grupo
+  ctx.fill()
+  ctx.lineWidth = 2.5
+  ctx.strokeStyle = '#ffffff'
+  ctx.stroke()
+  ctx.fillStyle = '#ffffff'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(texto, ancho - w / 2 - 1, 14.5)
+  return ctx.getImageData(0, 0, lienzo.width, lienzo.height)
+}
+
 export function dibujarFoto(imagen: HTMLImageElement | null): ImageData | null {
   const lado = 48
   const ancho = 60
