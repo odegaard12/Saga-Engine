@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { AdminReactOverviewStage } from '../../lib/adminApi'
 import {
@@ -14,6 +14,9 @@ import {
   type FiltroDeAvisos,
   type GrupoDeAvisos,
 } from '../../lib/campo'
+
+// 8/12 (Avisos A): «Lo último» = las notas que no acusan y, debajo, lo último que ha pasado (el antiguo panel «Actividad»).
+const ActivityPanel = lazy(() => import('../ActivityPanel'))
 
 type Props = {
   avisos: AvisoDeCampo[] | null
@@ -65,7 +68,7 @@ export default function AvisosDeCampo(props: Props) {
           {(
             [
               ['revisar', 'Para revisar'],
-              ['notas', 'Notas'],
+              ['notas', 'Lo último'],
               ['revisados', 'Revisados'],
             ] as const
           ).map(([clave, texto]) => (
@@ -105,7 +108,7 @@ export default function AvisosDeCampo(props: Props) {
           </p>
         ) : lista.length === 0 ? (
           <div className="campo-vacio">
-            <strong>{filtro === 'revisar' ? 'Nada que revisar' : filtro === 'notas' ? 'Sin notas' : 'Ninguno revisado todavía'}</strong>
+            <strong>{filtro === 'revisar' ? 'Nada que revisar' : filtro === 'notas' ? 'Sin notas todavía' : 'Ninguno revisado todavía'}</strong>
             <span>
               {filtro === 'revisar'
                 ? 'El servidor avisa aquí de velocidades imposibles, juegos superados demasiado rápido, avances lejos del nodo o GPS que no parece un GPS.'
@@ -165,6 +168,11 @@ export default function AvisosDeCampo(props: Props) {
             })}
           </ul>
         )}
+        {filtro === 'notas' && !soloDe ? (
+          <Suspense fallback={<p className="campo-vacio" role="status">Cargando…</p>}>
+            <ActivityPanel />
+          </Suspense>
+        ) : null}
         {lista.length < enteras.length ? (
           <button type="button" className="campo-boton campo-ver-mas" onClick={() => setTodasLasTarjetas(true)}>
             Ver {enteras.length - lista.length} más
