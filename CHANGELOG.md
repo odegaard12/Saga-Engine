@@ -19,6 +19,17 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.36
+
+**Objetos y mesa de trabajo más seguros, y «Jugadores y objetos» en el panel**
+
+- **Mesa de trabajo:** lo fabricado ya no se duplica ni reaparece en el móvil tras gastarse en un nodo; el objeto gastado sin red se devuelve si el servidor rechaza el nodo para siempre.
+- **Mochila:** desaparece «Usar objeto»; los objetos y coleccionables solo se gastan al fabricar o al abrir el nodo que los pide, y el servidor ignora cualquier uso suelto.
+- **«+1 nodo» en pegatinas QR:** ya no duplica el objeto, y las pistas de pegatina se entregan al saltar el nodo.
+- **Panel de administración:** un solo sitio, «Jugadores y objetos» (por jugador y por objeto, reglas escritas como frases); el nodo muestra qué pide y qué da, y la ficha de campo permite dar lo que falta; cabecera compacta, «Borrar regla» y texto corto en «Exigir estar cerca».
+
+---
+
 ## 6.12.35
 
 **Mapa más claro, entrada con el mapa ya encuadrado y login del panel nuevo**
