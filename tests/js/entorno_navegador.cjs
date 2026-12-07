@@ -165,7 +165,16 @@ function crearIndexedDB(entorno) {
         const lista = Array.isArray(nombres) ? nombres : [nombres]
         const tx = { pendientes: 0, oncomplete: null, onerror: null, error: null }
         const cerrar = () => {
-          if (tx.pendientes === 0 && tx.oncomplete) {
+          if (tx.pendientes !== 0) return
+          // Un navegador con el disco lleno suele avisar AL CONFIRMAR, no al escribir: cada `put` contesta bien y es la
+          // transacción la que se aborta (`onabort`, sin `onerror`) y no guarda nada (`cuota.idbCommitFalla`).
+          if (tx.sinConfirmar && !tx.abortada) {
+            tx.abortada = true
+            tx.error = new ErrorDeDominio('QuotaExceededError')
+            if (tx.onabort) tx.onabort()
+            return
+          }
+          if (tx.oncomplete && !tx.abortada) {
             const f = tx.oncomplete
             tx.oncomplete = null
             f()
@@ -198,6 +207,10 @@ function crearIndexedDB(entorno) {
             put: (registro) =>
               lanzar(() => {
                 if (entorno.cuota.idbPutFalla) throw new ErrorDeDominio('QuotaExceededError')
+                if (entorno.cuota.idbCommitFalla) {
+                  tx.sinConfirmar = true
+                  return registro[almacen.keyPath]
+                }
                 almacen.filas.set(registro[almacen.keyPath], structuredClone(registro))
                 return registro[almacen.keyPath]
               }),
@@ -240,7 +253,7 @@ function crearIndexedDB(entorno) {
 
 function crearEntorno() {
   const entorno = {
-    cuota: { cachePutFalla: false, idbPutFalla: false },
+    cuota: { cachePutFalla: false, idbPutFalla: false, idbCommitFalla: false },
     peticiones: [],
     recargas: 0,
     conReact: false,

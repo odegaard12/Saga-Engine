@@ -244,13 +244,20 @@ function writeRecord<T>(storeName: string, record: T): Promise<T> {
         const request = store.put(record)
 
         request.onerror = () => reject(request.error || new Error(`Could not write ${storeName}.`))
-        request.onsuccess = () => resolve(record)
 
-        tx.oncomplete = () => db.close()
-        tx.onerror = () => {
+        // 07/12 (auditoría): «guardado» es cuando el navegador CONFIRMA la transacción, no cuando `put` contesta. Con el
+        // disco lleno (iPhone, Android) el aviso de cuota llega al confirmar: `put` decía bien, la transacción se
+        // abortaba y el avance o el evento se daban por guardados sin estarlo (el nodo salía como hecho y no subía nunca).
+        tx.oncomplete = () => {
+          db.close()
+          resolve(record)
+        }
+        const fallo = () => {
           db.close()
           reject(tx.error || new Error(`Transaction failed for ${storeName}.`))
         }
+        tx.onerror = fallo
+        tx.onabort = fallo
       })
   )
 }
