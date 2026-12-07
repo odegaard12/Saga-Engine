@@ -741,7 +741,9 @@ export function estiloBase(): maplibregl.StyleSpecification {
           'symbol-height-anchor': 'ground' as const,
           'icon-image': ['get', 'icono'],
           'icon-anchor': 'bottom-left',
-          'icon-offset': [48, -4],
+          // 07/12: el offset se escala con el tamaño de la pila (0,3 a zoom 12) pero el retrato no: de lejos, 48 dejaba la pila
+          // encima del jugador que está en el nodo. Más aparte de lejos, 48 desde el zoom 17.
+          'icon-offset': ['interpolate', ['linear'], ['zoom'], 12, ['literal', [84, -4]], 15, ['literal', [52, -4]], 17, ['literal', [48, -4]]],
           'icon-allow-overlap': true,
           'icon-ignore-placement': true,
           'icon-pitch-alignment': 'viewport',

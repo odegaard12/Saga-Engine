@@ -60,14 +60,14 @@ def test_el_latido_lleva_el_rumbo_y_la_tabla_del_equipo_lo_devuelve():
     assert "heading: typeof profile.heading === 'number'" in presencia
 
 
-# ---------------------------------------------------------------- 2. fotos encima de los jugadores
+# ---------------------------------------------------------------- 2. fotos nunca encima de los jugadores
 
-def test_las_fotos_van_encima_de_los_jugadores_y_su_toque_gana():
+def test_las_fotos_no_se_suben_sobre_los_jugadores_y_su_toque_gana():
     mapa = leer(FRONT / "player" / "components" / "MapSurfaceGL.tsx")
-    assert "const subirFotos = (vivo: maplibregl.Map) =>" in mapa
-    assert "vivo.moveLayer(id, CAPA_CELEB_ONDA)" in mapa and "for (const id of [CAPA_FOTOS_PILA, CAPA_FOTOS_GRUPO, CAPA_FOTOS])" in mapa
-    # Se suben al montar el estilo y otra vez cuando entra la capa 3D (los cuerpos).
-    assert mapa.count("subirFotos(vivo)") == 2
+    # 07/12: antes se subían por encima de los retratos; Oscar: «la foto queda solapada encima de mi jugador».
+    assert "subirFotos" not in mapa and "vivo.moveLayer(id, CAPA_CELEB_ONDA)" not in mapa
+    estilo = leer(FRONT / "player" / "components" / "mapa" / "estilo.ts")
+    assert estilo.index("id: CAPA_FOTOS,") < estilo.index("id: CAPA_JUGADOR,")
     # El toque que abre una foto no abre además la ficha del jugador de debajo.
     assert mapa.count("if (toqueDeFoto !== null && toqueDeFoto === evento.originalEvent) return") == 3
 

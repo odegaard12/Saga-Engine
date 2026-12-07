@@ -79,7 +79,13 @@ def test_tu_retrato_se_aclara_sobre_la_moneda_que_no_puede_esquivar():
 
 def test_las_fotos_cuelgan_bajo_los_pies(js):
     f = js["fotos"]
-    assert f["bajo"] == 60
-    assert f["sola"][1] == 60 and all(h[1] >= 60 for h in f["grupoFuera"]) and f["enNodo"][1] == 72
+    assert f["bajo"] == 108
+    assert f["sola"][1] == 108 and all(h[1] >= 60 for h in f["grupoFuera"]) and f["enNodo"][1] == 72
     estilo = _leer("mapa/estilo.ts")
     assert "BAJO_LOS_PIES_FOTO" in estilo and "'icon-anchor': 'top'" in estilo
+
+
+def test_la_pila_de_fotos_de_un_nodo_no_tapa_al_jugador_de_lejos():
+    estilo = _leer("mapa/estilo.ts")
+    pila = estilo.split("id: CAPA_FOTOS_PILA,", 1)[1].split("id: CAPA_NODOS_MONEDA", 1)[0]
+    assert "['literal', [84, -4]]" in pila and "['literal', [48, -4]]" in pila and "'icon-offset': [48, -4]" not in pila

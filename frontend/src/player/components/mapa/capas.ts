@@ -251,9 +251,10 @@ export const MAX_FOTOS_GRUPO = 8
 /**
  * 07/12 (Óscar: «la foto queda solapada encima de mi jugador: no puede solaparse»): una foto hecha donde estás salía con su base
  * en tu punto, o sea encima de tu retrato (que sube desde ahí). Ahora cuelga por DEBAJO de los pies (px a tamaño 1: alto de
- * la foto más un poco de aire), de lejos y de cerca; ya no hay foto con desplazamiento 0.
+ * la foto más el radio del retrato: el icono mide 64 y la foto empieza a 4 de su borde alto, así que con 60 la foto arrancaba en
+ * el propio punto y seguía tapando el retrato), de lejos y de cerca; ya no hay foto con desplazamiento 0.
  */
-export const BAJO_LOS_PIES_FOTO = 60
+export const BAJO_LOS_PIES_FOTO = 108
 /**
  * Dónde va cada foto de un grupo, en píxeles a tamaño 1: en filas de
  * cuatro, en leve sonrisa. Junto a un nodo, por DEBAJO de su peana, para
