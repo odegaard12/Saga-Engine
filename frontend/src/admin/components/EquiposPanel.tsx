@@ -384,7 +384,7 @@ ${porSubir}
         </p>
       )}
 
-      <div style={fila}>
+      <div style={fila} className="equipos-acciones">
         <button
           type="button"
           className="r7-btn"
@@ -393,7 +393,7 @@ ${porSubir}
         >
           Repartir al azar
         </button>
-        <span style={{ flex: 1 }} />
+        <span style={{ flex: 1 }} className="equipos-hueco" />
         <button
           type="button"
           className="r7-btn primario"

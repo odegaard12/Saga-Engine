@@ -215,7 +215,8 @@ export default function ActivityPanel() {
           </div>
         ) : (
           <div style={tablaWrap}>
-            <table style={tabla}>
+            <small className="saga-pista-scroll">Desliza de lado para ver todas las columnas.</small>
+            <table style={tabla} className="saga-tabla-registro">
               <thead>
                 <tr>
                   <th style={th}>Jugador</th>
