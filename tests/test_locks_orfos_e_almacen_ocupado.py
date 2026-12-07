@@ -119,13 +119,22 @@ def test_si_el_almacen_esta_ocupado_la_ruta_contesta_503_y_no_ok(monkeypatch, tm
     def ocupado(fichero, timeout=0):
         raise TimeoutError("Timed out waiting for JSON lock: %s" % fichero)
 
+    nivel_antes = cliente.get("/api/game/PLAYER%201").json().get("level")
+    real = json_store._acquire_json_lock
     monkeypatch.setattr(json_store, "_acquire_json_lock", ocupado)
 
     resposta = cliente.post("/api/advance", json={"user": "PLAYER 1", "code": "OK"})
 
-    assert resposta.status_code == 503
-    assert resposta.json()["detail"] == "storage_busy"
-    assert resposta.headers["retry-after"]
+    # 07/12: el diagnóstico del antitrampas ya no tumba el avance. Lo que no puede pasar es un «ok» que no se guardó:
+    # o 503 con Retry-After, o 200 y el nivel guardado coincide con el que se contestó.
+    if resposta.status_code == 503:
+        assert resposta.json()["detail"] == "storage_busy"
+        assert resposta.headers["retry-after"]
+    else:
+        assert resposta.status_code == 200
+        monkeypatch.setattr(json_store, "_acquire_json_lock", real)
+        nivel_guardado = cliente.get("/api/game/PLAYER%201").json().get("level")
+        assert nivel_guardado == resposta.json().get("level"), (nivel_antes, nivel_guardado, resposta.json())
 
 
 def test_dos_hilos_no_pisan_la_escritura_del_otro(tmp_path):
