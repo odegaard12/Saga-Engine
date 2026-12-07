@@ -342,10 +342,11 @@ function montarHojaDeImpresion(ventana: Window, qrSvgs: string[]) {
 
   function renderGrid(copias: number) {
     if (!grid) return
-    // Sin innerHTML: cada SVG se parsea como XML y se importa como nodo.
+    // Sin innerHTML: cada tarjeta se parsea y se importa como nodo. Como HTML, no como XML: la tarjeta es un <div> con un
+    // <svg> dentro, y como XML (`image/svg+xml`) los <div> quedaban sin espacio de nombres HTML y la hoja salía sin códigos.
     grid.replaceChildren()
     for (const qrSvg of qrSvgs) {
-      const svg = new DOMParser().parseFromString(qrSvg, 'image/svg+xml').documentElement
+      const svg = new DOMParser().parseFromString(qrSvg, 'text/html').body.firstElementChild as Element
       for (let i = 0; i < copias; i++) {
         const card = doc.createElement('div')
         card.className = 'sticker-card'

@@ -191,3 +191,22 @@
   text-align: center;
   font-weight: 700;
 }
+
+/* 8/12: barra de guardar coherente en el móvil. Los paneles con su propio guardado (Ajustes, Jugadores, Tiempos…) usan
+   el mismo molde que el editor de nodo: un botón a todo el ancho, 48 px, esquinas de 12 px y relleno de acento. La barra
+   ya va fija abajo (admin-modern-shell.css), así que no salta con el teclado. */
+@media (max-width: 860px) {
+  .saga-admin-shell .admin-panel-sticky-actions {
+    display: flex !important;
+    grid-template-columns: none !important;
+  }
+
+  .saga-admin-shell .admin-panel-sticky-actions button {
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 48px;
+    border-radius: 12px !important;
+    font-size: 15px;
+    font-weight: 700 !important;
+  }
+}

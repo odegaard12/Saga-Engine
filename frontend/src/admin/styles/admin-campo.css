@@ -257,8 +257,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 40px;
-  padding: 6px 12px;
+  min-height: 36px;
+  padding: 3px 10px;
   border-bottom: var(--c-grosor) solid var(--c-linea);
 }
 
@@ -295,17 +295,24 @@
   background: var(--c-tinta-3);
 }
 
+/* 8/12: una sola fila de cinco filtros, números pequeños y poco texto. Los dos grupos (ruta/atención/terminó y
+   cobertura) se juntan en la franja. */
+.campo-franja {
+  display: flex;
+}
+
 .campo-contadores {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  display: contents;
 }
 
 .campo-contador {
   display: grid;
   justify-items: center;
-  gap: 1px;
-  min-height: 56px;
-  padding: 6px 4px;
+  gap: 0;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 3px 2px;
   border: 0;
   background: var(--c-sup);
   cursor: pointer;
@@ -316,12 +323,13 @@
 }
 
 .campo-contador strong {
-  font-size: 23px;
+  font-size: 17px;
   line-height: 1.1;
 }
 
 .campo-contador small {
-  font-size: 13px;
+  font-size: 11px;
+  white-space: nowrap;
   font-weight: 600;
   color: var(--c-tinta-2);
 }
@@ -745,13 +753,14 @@
 }
 
 .campo-filtro {
-  flex: none;
+  flex: 1 1 auto;
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0 10px;
+  white-space: nowrap;
   border: var(--c-grosor) solid var(--c-linea);
   border-radius: 12px;
   background: var(--c-sup);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -783,9 +792,10 @@
 }
 
 .campo-tarjeta {
-  border: var(--c-grosor) solid var(--c-linea);
+  border: var(--c-grosor) solid var(--c-linea-suave);
   border-radius: 12px;
-  background: var(--c-sup);
+  /* 8/12: un tono por encima del fondo del panel (antes más oscuro que él, como un agujero). */
+  background: var(--c-sup-3);
   overflow: hidden;
 }
 

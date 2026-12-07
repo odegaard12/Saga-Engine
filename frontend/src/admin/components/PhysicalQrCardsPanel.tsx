@@ -185,7 +185,7 @@ export default function PhysicalQrCardsPanel({
             </label>
 
             <label style={field}>
-              ID interno
+              Identificador interno
               <input
                 value={manualId}
                 onChange={(event) => setManualId(event.target.value)}
@@ -198,7 +198,7 @@ export default function PhysicalQrCardsPanel({
       </div>
 
       <div style={payloadBox}>
-        <span>Payload interno</span>
+        <span>Código interno</span>
         <code>{payload}</code>
         <small>Va dentro del QR y debajo, como código de respaldo. Normalmente no se escribe a mano.</small>
         {avisos.map((aviso) => (
@@ -225,8 +225,8 @@ export default function PhysicalQrCardsPanel({
           Código nuevo al azar
         </button>
 
-        <button type="button" style={button} onClick={() => void handleCopy('Payload QR', payload)}>
-          Copiar payload
+        <button type="button" style={button} onClick={() => void handleCopy('Código QR', payload)}>
+          Copiar código
         </button>
 
         <button type="button" style={button} onClick={handleDownloadSvg}>
@@ -369,13 +369,14 @@ const payloadBox: CSSProperties = {
 
 const actions: CSSProperties = {
   display: 'flex',
+  flexWrap: 'wrap',
   gap: 12,
   marginTop: 6,
 }
 
 const button: CSSProperties = {
-  flex: 1,
-  height: 44,
+  flex: '1 1 140px',
+  minHeight: 44,
   border: 'none',
   borderRadius: 12,
   background: 'rgba(255,255,255,.08)',
@@ -392,8 +393,11 @@ const primaryButton: CSSProperties = {
 }
 
 const noticeBox: CSSProperties = {
-  position: 'absolute',
-  bottom: 24,
+  position: 'fixed',
+  zIndex: 200,
+  maxWidth: 'calc(100vw - 32px)',
+  textAlign: 'center',
+  bottom: 96,
   left: '50%',
   transform: 'translateX(-50%)',
   background: '#10b981',

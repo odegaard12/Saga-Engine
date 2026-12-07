@@ -168,6 +168,9 @@ export function SagaQrCard({
           fontSize: paraImprimir ? '3mm' : '12px',
           letterSpacing: '0.1em',
           color: '#333333',
+          maxWidth: ladoCodigo,
+          textAlign: 'center',
+          overflowWrap: 'anywhere',
         }}
       >
         {data.payload}

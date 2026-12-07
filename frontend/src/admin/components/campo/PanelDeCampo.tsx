@@ -432,6 +432,7 @@ export default function PanelDeCampo(props: Props) {
             Editor
           </button>
         </div>
+        <div className="campo-franja">
         <div className="campo-contadores" role="group" aria-label="Filtrar jugadores">
           {(['ruta', 'atencion', 'fin'] as Grupo[]).map((g) => (
             <button
@@ -472,6 +473,7 @@ export default function PanelDeCampo(props: Props) {
               <small>{texto}</small>
             </button>
           ))}
+        </div>
         </div>
       </header>
 

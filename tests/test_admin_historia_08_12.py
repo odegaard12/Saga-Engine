@@ -39,3 +39,9 @@ def test_cobertura_franja_filtros_y_ficha():
     p = _t("components/campo/PanelDeCampo.tsx")
     assert "Filtrar por cobertura" in p and "sin señal" in p and "por subir" in p and "pasaCobertura" in p
     assert "aria-label=\"Cobertura\"" in _t("components/FichaDeCampo.tsx")
+
+
+def test_hoja_de_qrs_se_parsea_como_html_y_no_como_xml():
+    # Con image/svg+xml los <div> de la tarjeta perdian el espacio de nombres HTML y la hoja salia sin codigos.
+    p = _t("utils/printQrs.tsx")
+    assert "'text/html'" in p and "'image/svg+xml'" not in p
