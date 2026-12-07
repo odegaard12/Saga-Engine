@@ -224,7 +224,7 @@ export default function SimulationBenchPanel() {
               void ejecutar(false, 15, 'a_saltos')
             }}
           >
-            📈 Grande (15 · a saltos)
+            Grande (15 · a saltos)
           </button>
           <button
             type="button"
@@ -237,10 +237,10 @@ export default function SimulationBenchPanel() {
               void ejecutar(false, 5, 'gps_degradado')
             }}
           >
-            📍 GPS malo (5)
+            GPS malo (5)
           </button>
           <button type="button" style={botonSecundario} disabled={limpiando} onClick={limpiar}>
-            {limpiando ? 'Limpiando…' : '🧹 Limpiar rastro (SIM_*)'}
+            {limpiando ? 'Limpiando…' : 'Limpiar rastro (SIM_*)'}
           </button>
         </div>
 
@@ -254,7 +254,7 @@ export default function SimulationBenchPanel() {
 
         {estado === 'blocked' && (
           <div style={avisoBloqueo}>
-            <strong>⚠️ Hay jugadores de verdad con la ruta empezada:</strong> {jugadoresEnMarcha.join(', ')}.
+            <strong>Hay jugadores de verdad con la ruta empezada:</strong> {jugadoresEnMarcha.join(', ')}.
             <br />
             Lanzar el banco ahora metería jugadores de mentira en medio de la partida real.
             <div style={{ marginTop: 8 }}>
@@ -357,7 +357,7 @@ export default function SimulationBenchPanel() {
 
         {estadoLarga === 'blocked' && (
           <div style={avisoBloqueo}>
-            <strong>⚠️ Hay jugadores de verdad con la ruta empezada:</strong>{' '}
+            <strong>Hay jugadores de verdad con la ruta empezada:</strong>{' '}
             {jugadoresEnMarchaLarga.join(', ')}.
             <div style={{ marginTop: 8 }}>
               <button type="button" style={botonSecundario} onClick={() => ejecutarPartidaLarga(true)}>

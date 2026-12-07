@@ -32,7 +32,7 @@ export default function ReleaseNotesModal({ onClose }: ReleaseNotesModalProps) {
       <div style={card} onClick={(e) => e.stopPropagation()}>
         <header style={header}>
           <div>
-            <span style={badge}>🚀 NOVEDADES DE SAGA ENGINE</span>
+            <span style={badge}>NOVEDADES DE SAGA ENGINE</span>
             <h2 style={title}>Novedades de las Versiones</h2>
             {version ? <p data-saga-version-publicada="" style={{ margin: '4px 0 0', fontSize: 13, opacity: 0.8 }}>Versión publicada: <strong>{version}</strong> · abajo, el historial de las primeras versiones.</p> : null}
           </div>
@@ -49,23 +49,23 @@ export default function ReleaseNotesModal({ onClose }: ReleaseNotesModalProps) {
               <span style={vDate}>31 de Julio, 2026</span>
             </div>
 
-            <h3 style={releaseTitle}>🚀 Consolidación de mejoras QR físicas, Leaflet, rutas OSM y HUD</h3>
+            <h3 style={releaseTitle}>Consolidación de mejoras QR físicas, Leaflet, rutas OSM y HUD</h3>
 
             <ul style={featureList}>
               <li>
-                <strong>🏷️ QR físicos y edición unificada:</strong> Rediseño de tarjetas QR físicas, títulos editables desde el editor principal y correcciones de impresión para que payloads y nodos físicos coincidan.
+                <strong>QR físicos y edición unificada:</strong> Rediseño de tarjetas QR físicas, títulos editables desde el editor principal y correcciones de impresión para que payloads y nodos físicos coincidan.
               </li>
               <li>
-                <strong>🗺️ Leaflet, zoom y senderos OSM:</strong> Correcciones de clipping, uso de renderer específico y <code>noClip</code> para estabilizar rutas, senderos amarillos y capas base a cualquier zoom.
+                <strong>Leaflet, zoom y senderos OSM:</strong> Correcciones de clipping, uso de renderer específico y <code>noClip</code> para estabilizar rutas, senderos amarillos y capas base a cualquier zoom.
               </li>
               <li>
-                <strong>📍 Edición de rutas más precisa:</strong> Inserción correcta de waypoints al arrastrar líneas, actualización dinámica de rutas al hacer pan y basemap OSM estándar en el admin.
+                <strong>Edición de rutas más precisa:</strong> Inserción correcta de waypoints al arrastrar líneas, actualización dinámica de rutas al hacer pan y basemap OSM estándar en el admin.
               </li>
               <li>
-                <strong>⚡ HUD y playback en tiempo real:</strong> Reproducción animada de ruta con marcador Leaflet y sincronización instantánea de distancia y métricas mientras se arrastran nodos.
+                <strong>HUD y playback en tiempo real:</strong> Reproducción animada de ruta con marcador Leaflet y sincronización instantánea de distancia y métricas mientras se arrastran nodos.
               </li>
               <li>
-                <strong>🌐 Contenido y robustez:</strong> Texto narrativo en gallego para stages, perfil OSRM en modo peatón y fixes TypeScript en impresión QR y canvas renderer.
+                <strong>Contenido y robustez:</strong> Texto narrativo en gallego para stages, perfil OSRM en modo peatón y fixes TypeScript en impresión QR y canvas renderer.
               </li>
             </ul>
           </article>
@@ -77,20 +77,20 @@ export default function ReleaseNotesModal({ onClose }: ReleaseNotesModalProps) {
               <span style={vDate}>30 de Julio, 2026</span>
             </div>
 
-            <h3 style={releaseTitle}>✨ Resolución de PRs, lockfile auto-sync, mapa 60 FPS y HUD compacto</h3>
+            <h3 style={releaseTitle}>Resolución de PRs, lockfile auto-sync, mapa 60 FPS y HUD compacto</h3>
 
             <ul style={featureList}>
               <li>
-                <strong>🔁 Resolución de PRs y estabilidad general:</strong> Integración de correcciones pendientes para dejar la rama alineada tras la tanda de pull requests.
+                <strong>Resolución de PRs y estabilidad general:</strong> Integración de correcciones pendientes para dejar la rama alineada tras la tanda de pull requests.
               </li>
               <li>
-                <strong>📦 Lockfile auto-sync:</strong> Sincronización automática del lockfile para evitar desajustes entre dependencias instaladas y despliegues.
+                <strong>Lockfile auto-sync:</strong> Sincronización automática del lockfile para evitar desajustes entre dependencias instaladas y despliegues.
               </li>
               <li>
-                <strong>🗺️ Mapa más fluido:</strong> Ajustes de rendimiento para acercar el editor a 60 FPS y soporte visual para senderos OSM.
+                <strong>Mapa más fluido:</strong> Ajustes de rendimiento para acercar el editor a 60 FPS y soporte visual para senderos OSM.
               </li>
               <li>
-                <strong>🧭 HUD compacto:</strong> Refinamiento del HUD para mostrar mejor la información clave ocupando menos espacio en pantalla.
+                <strong>HUD compacto:</strong> Refinamiento del HUD para mostrar mejor la información clave ocupando menos espacio en pantalla.
               </li>
             </ul>
           </article>
@@ -102,17 +102,17 @@ export default function ReleaseNotesModal({ onClose }: ReleaseNotesModalProps) {
               <span style={vDate}>29 de Julio, 2026</span>
             </div>
 
-            <h3 style={releaseTitle}>🌲 Motor de Rutas Multinodo, Pegatinas QR Personalizables y Sincronización SQLite</h3>
+            <h3 style={releaseTitle}>Motor de Rutas Multinodo, Pegatinas QR Personalizables y Sincronización SQLite</h3>
 
             <ul style={featureList}>
               <li>
-                <strong>🗺️ Motor de Rutas Multinodo:</strong> Configuración mística con coleccionables de mochila y minijuegos activos.
+                <strong>Motor de Rutas Multinodo:</strong> Configuración mística con coleccionables de mochila y minijuegos activos.
               </li>
               <li>
-                <strong>🖨️ Pegatinas QR Personalizables:</strong> Generador ultra-limpio con selector de multiplicador (1x, 2x, 4x, 6x, 8x copias) y códigos independientes del orden.
+                <strong>Pegatinas QR Personalizables:</strong> Generador ultra-limpio con selector de multiplicador (1x, 2x, 4x, 6x, 8x copias) y códigos independientes del orden.
               </li>
               <li>
-                <strong>🗄️ Persistencia SQLite en Producción:</strong> Sincronización bi-direccional en tiempo real y corrección de permisos de archivo en el servidor.
+                <strong>Persistencia SQLite en Producción:</strong> Sincronización bi-direccional en tiempo real y corrección de permisos de archivo en el servidor.
               </li>
             </ul>
           </article>
@@ -124,31 +124,31 @@ export default function ReleaseNotesModal({ onClose }: ReleaseNotesModalProps) {
               <span style={vDate}>24 de Julio, 2026</span>
             </div>
 
-            <h3 style={releaseTitle}>🔮 10 Recetas Temáticas, Colocación de Chinchetas e i18n Gallego 100%</h3>
+            <h3 style={releaseTitle}>10 Recetas Temáticas, Colocación de Chinchetas e i18n Gallego 100%</h3>
 
             <ul style={featureList}>
               <li>
-                <strong>🔮 10 Recetas Temáticas Completas:</strong> Recetas ampliadas en 3 familias de juego:
+                <strong>10 Recetas Temáticas Completas:</strong> Recetas ampliadas en 3 familias de juego:
                 <ul style={subList}>
-                  <li><b>🚀 Tecnología / Sci-Fi:</b> Reparar Llave Maestra, Carga EMP, Decodificador Cuántico, Escáner Biométrico.</li>
-                  <li><b>🛡️ Medieval / Fantasía:</b> Amuleto del Guardián, Elixir de Alquimia, Escudo Rúnico.</li>
-                  <li><b>🔮 Místico / Oculto:</b> Orbe de Fuego Arcano, Reliquia Sagrada, Amuleto de Visión Suprema.</li>
+                  <li><b>Tecnología / Sci-Fi:</b> Reparar Llave Maestra, Carga EMP, Decodificador Cuántico, Escáner Biométrico.</li>
+                  <li><b>Medieval / Fantasía:</b> Amuleto del Guardián, Elixir de Alquimia, Escudo Rúnico.</li>
+                  <li><b>Místico / Oculto:</b> Orbe de Fuego Arcano, Reliquia Sagrada, Amuleto de Visión Suprema.</li>
                 </ul>
               </li>
               <li>
-                <strong>📍 Colocación Interactivas de Chinchetas:</strong> Generación paso a paso de chinchetas en el mapa (1/2, 2/2) con confirmación sin modales molestos.
+                <strong>Colocación Interactivas de Chinchetas:</strong> Generación paso a paso de chinchetas en el mapa (1/2, 2/2) con confirmación sin modales molestos.
               </li>
               <li>
-                <strong>🌐 Traducción Gallego 100% Bi-direccional:</strong> Cambio instantáneo entre Español y Gallego sin textos atascados.
+                <strong>Traducción Gallego 100% Bi-direccional:</strong> Cambio instantáneo entre Español y Gallego sin textos atascados.
               </li>
               <li>
-                <strong>💻 Panel Flotante Ampliado en PC:</strong> Ancho de 1180px con organización de jugadores y objetos en rejilla de 2 a 3 columnas.
+                <strong>Panel Flotante Ampliado en PC:</strong> Ancho de 1180px con organización de jugadores y objetos en rejilla de 2 a 3 columnas.
               </li>
               <li>
-                <strong>🎒 Vaciar Mochila y Gestión de Objetos:</strong> Acción para vaciar mochila completa o retirar objetos específicos de jugadores en directo.
+                <strong>Vaciar Mochila y Gestión de Objetos:</strong> Acción para vaciar mochila completa o retirar objetos específicos de jugadores en directo.
               </li>
               <li>
-                <strong>📸 Cámara Glassmorphic:</strong> UI pulida de cámara en directo con selector frontal/trasera y visor libre de bordes sobrantes.
+                <strong>Cámara Glassmorphic:</strong> UI pulida de cámara en directo con selector frontal/trasera y visor libre de bordes sobrantes.
               </li>
             </ul>
           </article>
@@ -160,20 +160,20 @@ export default function ReleaseNotesModal({ onClose }: ReleaseNotesModalProps) {
               <span style={vDate}>20 de Julio, 2026</span>
             </div>
 
-            <h3 style={releaseTitle}>📍 Cono de Dirección GPS, Caché PWA y Memoria de Sesión</h3>
+            <h3 style={releaseTitle}>Cono de Dirección GPS, Caché PWA y Memoria de Sesión</h3>
 
             <ul style={featureList}>
               <li>
-                <strong>🧭 Cono de Dirección y Orientación GPS:</strong> Visualización en tiempo real de la dirección del jugador en el mapa mediante un cono azul translucido.
+                <strong>Cono de Dirección y Orientación GPS:</strong> Visualización en tiempo real de la dirección del jugador en el mapa mediante un cono azul translucido.
               </li>
               <li>
-                <strong>📱 PWA Cache Revamp:</strong> Sistema de almacenamiento offline optimizado para precargar mapas y activos sin conexión a internet.
+                <strong>PWA Cache Revamp:</strong> Sistema de almacenamiento offline optimizado para precargar mapas y activos sin conexión a internet.
               </li>
               <li>
-                <strong>🔒 Memoria de Sesión de Jugador:</strong> Persistencia del login de jugador activo tras recargar o reabrir la app.
+                <strong>Memoria de Sesión de Jugador:</strong> Persistencia del login de jugador activo tras recargar o reabrir la app.
               </li>
               <li>
-                <strong>🛡️ Validación de Rutas de Receta:</strong> El comprobador del Admin verifica automáticamente que existan todos los ingredientes en el mapa antes de guardar.
+                <strong>Validación de Rutas de Receta:</strong> El comprobador del Admin verifica automáticamente que existan todos los ingredientes en el mapa antes de guardar.
               </li>
             </ul>
           </article>
