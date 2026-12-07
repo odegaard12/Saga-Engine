@@ -58,4 +58,4 @@ def test_cubo_mas_grande_nitido_y_sin_pisar_la_moneda():
     hueco_pantalla = (media + hueco) * math.cos(fi) - cubo_arriba * lado / 1.3
     assert hueco_pantalla > 0.1
     # El check de hecho, en el canto a la derecha: abajo del todo pisaba el cubo; arriba tapaba el número.
-    assert "chapa.position.set(RADIO_MONEDA * 0.85, -RADIO_MONEDA * 0.5, 0.2)" in s
+    assert "chapa.position.set(RADIO_MONEDA * 0.9, -RADIO_MONEDA * 0.58, 0.2)" in s
