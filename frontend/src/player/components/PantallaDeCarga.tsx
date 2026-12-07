@@ -6,6 +6,7 @@ import {
   algunaFallo,
   avanceDelMapa,
   mapaEnPreparacion,
+  pasoSuave,
   faseDeCarga,
   minutosQueQuedan,
   parteEnCurso,
@@ -331,7 +332,22 @@ export function PantallaDeCarga({
   const resumen = useResumenDeDescarga(listo && !fallo ? resumenDe : null)
   const completo = listo && !fallo && !mapaEnCurso && resumen?.estado === 'completo'
   // 23/11: preparando el mapa también con número (el último tramo de la barra, ver `tope`), no llena y sin cifra.
-  const pct = real === null ? null : desde === null ? real : Math.min(real, desde)
+  const pctBruto = real === null ? null : desde === null ? real : Math.min(real, desde)
+  // 07/12: la cifra sube como mucho a `VELOCIDAD_DE_LA_BARRA`: el salto 85 → 95 del final de la descarga se ve subir.
+  const [suave, setSuave] = useState<number | null>(pctBruto)
+  const ultimoPasoRef = useRef(Date.now())
+  useEffect(() => {
+    if (pctBruto === null) return undefined
+    ultimoPasoRef.current = Date.now()
+    const id = window.setInterval(() => {
+      const ahora = Date.now()
+      const ms = ahora - ultimoPasoRef.current
+      ultimoPasoRef.current = ahora
+      setSuave((s) => pasoSuave(s, pctBruto, ms))
+    }, 100)
+    return () => window.clearInterval(id)
+  }, [pctBruto])
+  const pct = pctBruto === null ? null : suave === null || suave >= pctBruto ? pctBruto : Math.floor(suave)
   useEffect(() => {
     if (real === null) return
     ultimoPctMostrado = real

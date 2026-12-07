@@ -52,6 +52,7 @@ const salida = {
     mapaPintado: motor.mapaEnPreparacion({ continuar: true, preparandoMapa: false, fallo: false }),
     fallo: motor.mapaEnPreparacion({ continuar: true, preparandoMapa: true, fallo: true }),
   },
+  suave: [motor.pasoSuave(85, 95, 100), motor.pasoSuave(85, 95, 10000), motor.pasoSuave(95, 90, 100), motor.pasoSuave(null, 40, 100)],
   frio: motor.porcentajeDeLaBarra(carga(parte('app', 'comprobando'), parte('mision', 'comprobando'), parte('mapa', 'comprobando')), entrada),
   alDia: motor.porcentajeDeLaBarra(carga(parte('app', 'al_dia'), parte('mision', 'al_dia'), parte('mapa', 'al_dia')), entrada),
   fallo: motor.porcentajeDeLaBarra(carga(parte('app', 'listo', 1, 1), parte('mision', 'listo', 1, 1), parte('mapa', 'error', 30, 100)), entrada),
