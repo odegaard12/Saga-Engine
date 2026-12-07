@@ -554,7 +554,7 @@ export default function AdminGameEditor({
                       marginBottom: 12,
                     }}
                   >
-                    <b>📍 Nodo de llegada / Pista</b>
+                    <b>Nodo de llegada / Pista</b>
                     <span>
                       Este nodo solo muestra un texto, historia o pista cuando el jugador llega al
                       punto. No tiene minijuego. Escribe el texto en el paso 3 (Historia y Pistas).
@@ -579,7 +579,7 @@ export default function AdminGameEditor({
                   {mode === 'game' && selectedGame.retiredFor ? (
                     <article className="saga-guided-v4-note wide saga-juego-retirado" role="alert">
                       <b>
-                        ⚠️ Juego retirado: cámbialo por {getAdminGame(selectedGame.retiredFor).title}
+                        Juego retirado: cámbialo por {getAdminGame(selectedGame.retiredFor).title}
                       </b>
                       <span>
                         Este nodo sigue funcionando, pero «{selectedGame.title}» ya no se ofrece al crear o cambiar un
@@ -603,7 +603,7 @@ export default function AdminGameEditor({
                         marginBottom: 12,
                       }}
                     >
-                      <b>⚠️ {selectedGame.title}: {statusLabel(selectedGame)}</b>
+                      <b>{selectedGame.title}: {statusLabel(selectedGame)}</b>
                       <span>{selectedGame.offlineNote}</span>
                     </article>
                   ) : null}
@@ -652,7 +652,7 @@ export default function AdminGameEditor({
                   {/* 7/11: una sola ficha «Pegatina QR» con tipo. Cada tipo sigue siendo su id de siempre
                       (qr_collectible, qr_key_gate, clue_card, bonus_cache): los nodos guardados se abren igual. */}
                   <label className="wide">
-                    <span>🏷️ Pegatina QR · tipo</span>
+                    <span>Pegatina QR · tipo</span>
                     <select value={selectedQr.id} onChange={(event) => applyQr(getAdminGame(event.target.value))}>
                       {qrOptions().map((game) => (
                         <option key={game.id} value={game.id}>
@@ -670,7 +670,7 @@ export default function AdminGameEditor({
               {mode === 'map_collectible' ? (
                 <div className="wide">
                   <article className="saga-guided-v4-note wide" style={{ borderLeft: '3px solid var(--saga-primary)', background: 'rgba(14, 165, 233, 0.04)', padding: 14, borderRadius: 8 }}>
-                    <b>📌 Coleccionable Digital en Mapa</b>
+                    <b>Coleccionable Digital en Mapa</b>
                     <span>El jugador recoge este objeto automáticamente al estar físicamente en la ubicación GPS.</span>
                   </article>
                 </div>
@@ -680,7 +680,7 @@ export default function AdminGameEditor({
               {mode === 'game' ? null : mode === 'map_collectible' ? (
                 <>
                   <label className="wide">
-                    <span>🎁 Objeto que entrega este nodo en el mapa</span>
+                    <span>Objeto que entrega este nodo en el mapa</span>
                     <select
                       value={
                         ['placa_base', 'cables_cobre', 'bateria_litio', 'cinta_aislante', 'llave_rota'].includes(stage.physical_item_id || '')
@@ -698,12 +698,12 @@ export default function AdminGameEditor({
                         }
                       }}
                     >
-                      <option value="placa_base">💾 Placa base → ingrediente EMP</option>
-                      <option value="cables_cobre">🔌 Cables de cobre → ingrediente EMP</option>
-                      <option value="bateria_litio">🔋 Batería de litio → ingrediente EMP</option>
-                      <option value="cinta_aislante">🩹 Cinta aislante → ingrediente Llave Maestra</option>
-                      <option value="llave_rota">🔑 Llave rota → ingrediente Llave Maestra</option>
-                      <option value="custom">✏️ Objeto personalizado</option>
+                      <option value="placa_base">Placa base → ingrediente EMP</option>
+                      <option value="cables_cobre">Cables de cobre → ingrediente EMP</option>
+                      <option value="bateria_litio">Batería de litio → ingrediente EMP</option>
+                      <option value="cinta_aislante">Cinta aislante → ingrediente Llave Maestra</option>
+                      <option value="llave_rota">Llave rota → ingrediente Llave Maestra</option>
+                      <option value="custom">Objeto personalizado</option>
                     </select>
                   </label>
                   {!['placa_base', 'cables_cobre', 'bateria_litio', 'cinta_aislante', 'llave_rota'].includes(stage.physical_item_id || '') ? (
@@ -729,7 +729,7 @@ export default function AdminGameEditor({
                     />
                   </label>
                   <label className="wide">
-                    <span>🎁 Objeto que entrega al escanear</span>
+                    <span>Objeto que entrega al escanear</span>
                     <select
                       value={
                         ['placa_base', 'cables_cobre', 'bateria_litio', 'cinta_aislante', 'llave_rota'].includes(stage.physical_item_id || '')
@@ -747,12 +747,12 @@ export default function AdminGameEditor({
                         }
                       }}
                     >
-                      <option value="placa_base">💾 Placa base → ingrediente EMP</option>
-                      <option value="cables_cobre">🔌 Cables de cobre → ingrediente EMP</option>
-                      <option value="bateria_litio">🔋 Batería de litio → ingrediente EMP</option>
-                      <option value="cinta_aislante">🩹 Cinta aislante → ingrediente Llave Maestra</option>
-                      <option value="llave_rota">🔑 Llave rota → ingrediente Llave Maestra</option>
-                      <option value="custom">✏️ Objeto personalizado</option>
+                      <option value="placa_base">Placa base → ingrediente EMP</option>
+                      <option value="cables_cobre">Cables de cobre → ingrediente EMP</option>
+                      <option value="bateria_litio">Batería de litio → ingrediente EMP</option>
+                      <option value="cinta_aislante">Cinta aislante → ingrediente Llave Maestra</option>
+                      <option value="llave_rota">Llave rota → ingrediente Llave Maestra</option>
+                      <option value="custom">Objeto personalizado</option>
                     </select>
                   </label>
                   {!['placa_base', 'cables_cobre', 'bateria_litio', 'cinta_aislante', 'llave_rota'].includes(stage.physical_item_id || '') ? (
@@ -801,7 +801,7 @@ export default function AdminGameEditor({
                         {/* Radio GPS de aproximación */}
               {mode === 'game' && usesLocationRadius(selectedGame) ? (
                 <label className="wide">
-                  <span>📍 Radio de aproximación (metros)</span>
+                  <span>Radio de aproximación (metros)</span>
                   <CampoNumero
                     min={RADIO_MINIMO_M}
                     max={RADIO_MAXIMO_M}
@@ -816,7 +816,7 @@ export default function AdminGameEditor({
                 </label>
               ) : mode === 'map_collectible' ? (
                 <label className="wide">
-                  <span>📍 Radio de recolección (metros)</span>
+                  <span>Radio de recolección (metros)</span>
                   <input
                     type="number"
                     min={RADIO_MINIMO_M}
@@ -834,7 +834,7 @@ export default function AdminGameEditor({
 
                         {/* Requisitos de Mochila */}
               <label className="wide">
-                <span>🔑 ¿Requiere algún objeto de la mochila para abrirse?</span>
+                <span>¿Requiere algún objeto de la mochila para abrirse?</span>
                 <select
                   value={
                     !stage.required_item_id
@@ -858,19 +858,19 @@ export default function AdminGameEditor({
                     }
                   }}
                 >
-                  <option value="none">🟢 Ninguno (Abierto a todos los jugadores)</option>
-                  <option value="llave_maestra">🔑 Requiere Llave Maestra</option>
-                  <option value="emp_device">⚡ Requiere Dispositivo EMP</option>
-                  <option value="decodificador_cuantico">💻 Requiere Decodificador Cuántico</option>
-                  <option value="escaner_biometrico">🔬 Requiere Escáner Biométrico</option>
-                  <option value="amuleto_guardian">🛡️ Requiere Amuleto del Guardián</option>
-                  <option value="elixir_alquimia">🧪 Requiere Elixir de Alquimia</option>
-                  <option value="escudo_runico">🛡️ Requiere Escudo Rúnico</option>
-                  <option value="orbe_fuego">🔮 Requiere Orbe de Fuego Arcano</option>
-                  <option value="reliquia_sagrada">🏛️ Requiere Reliquia Sagrada</option>
-                  <option value="amuleto_vision">👁️ Requiere Amuleto de Visión</option>
+                  <option value="none">Ninguno (Abierto a todos los jugadores)</option>
+                  <option value="llave_maestra">Requiere Llave Maestra</option>
+                  <option value="emp_device">Requiere Dispositivo EMP</option>
+                  <option value="decodificador_cuantico">Requiere Decodificador Cuántico</option>
+                  <option value="escaner_biometrico">Requiere Escáner Biométrico</option>
+                  <option value="amuleto_guardian">Requiere Amuleto del Guardián</option>
+                  <option value="elixir_alquimia">Requiere Elixir de Alquimia</option>
+                  <option value="escudo_runico">Requiere Escudo Rúnico</option>
+                  <option value="orbe_fuego">Requiere Orbe de Fuego Arcano</option>
+                  <option value="reliquia_sagrada">Requiere Reliquia Sagrada</option>
+                  <option value="amuleto_vision">Requiere Amuleto de Visión</option>
                   {collectibleItems.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-                  <option value="custom">✏️ ID personalizado...</option>
+                  <option value="custom">ID personalizado...</option>
                 </select>
               </label>
 
@@ -994,7 +994,7 @@ export default function AdminGameEditor({
                           role={clueNotice.failed ? 'alert' : 'status'}
                           style={{ color: clueNotice.failed ? '#f87171' : '#7dd3fc', fontWeight: 700 }}
                         >
-                          {clueNotice.failed ? '⚠️ ' : ''}
+                          {clueNotice.failed ? '' : ''}
                           {clueNotice.text}
                         </small>
                       ) : null}
@@ -1063,7 +1063,7 @@ export default function AdminGameEditor({
               )}
 
               <CampoTexto
-                etiqueta="💡 Pista del juego"
+                etiqueta="Pista del juego"
                 ayuda="Aparece si el jugador se atasca."
                 valor={textoPista}
                 max={240}
@@ -1086,7 +1086,7 @@ export default function AdminGameEditor({
               {mode !== 'map_collectible' && mode !== 'qr' ? (
                 <>
                   <label className="wide">
-                    <span>🎁 ¿Entrega algún objeto de regalo al superar el juego?</span>
+                    <span>¿Entrega algún objeto de regalo al superar el juego?</span>
                     <select
                       value={['placa_base', 'cables_cobre', 'bateria_litio', 'cinta_aislante', 'llave_rota'].includes(stage.config?.reward_item_id || '') ? stage.config?.reward_item_id || 'placa_base' : stage.config?.reward_item_id ? 'custom' : 'none'}
                       onChange={(event) => {
@@ -1099,13 +1099,13 @@ export default function AdminGameEditor({
                         }
                       }}
                     >
-                      <option value="none">🟢 Ninguno</option>
-                      <option value="placa_base">💾 Placa base</option>
-                      <option value="cables_cobre">🔌 Cables de cobre</option>
-                      <option value="bateria_litio">🔋 Batería de litio</option>
-                      <option value="cinta_aislante">🩹 Cinta aislante</option>
-                      <option value="llave_rota">🔑 Llave rota</option>
-                      <option value="custom">✏️ Otro objeto...</option>
+                      <option value="none">Ninguno</option>
+                      <option value="placa_base">Placa base</option>
+                      <option value="cables_cobre">Cables de cobre</option>
+                      <option value="bateria_litio">Batería de litio</option>
+                      <option value="cinta_aislante">Cinta aislante</option>
+                      <option value="llave_rota">Llave rota</option>
+                      <option value="custom">Otro objeto...</option>
                     </select>
                   </label>
                   {stage.config?.reward_item_id && !['placa_base', 'cables_cobre', 'bateria_litio', 'cinta_aislante', 'llave_rota'].includes(stage.config?.reward_item_id) ? (
@@ -1193,7 +1193,7 @@ export default function AdminGameEditor({
                       </small>
                     ) : (
                       <small style={{ color: '#fbbf24' }}>
-                        ⚠️ Sin código: si falla el GPS o la cámara, este nodo no tiene salida manual.{' '}
+                        Sin código: si falla el GPS o la cámara, este nodo no tiene salida manual.{' '}
                         <button type="button" className="admin-inline-soft" onClick={() => ponerCodigo(sugerido)}>
                           Usar {sugerido}
                         </button>

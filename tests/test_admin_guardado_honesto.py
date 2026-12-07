@@ -157,7 +157,7 @@ def test_a4_la_validacion_de_la_mision_pasa_por_todos_los_botones():
     assert "onClick={onSaveStages}" not in shell, "un botón manda la misión sin validarla"
     assert shell.count("onClick={handleSaveStages}") >= 3  # lateral, barra de arriba, móvil
     # El aviso de «cambios sin guardar» también.
-    inicio = shell.index('title="⚠️ Cambios sin guardar"')
+    inicio = shell.index('title="Cambios sin guardar"')
     aviso = shell[inicio: shell.index("{saveConflict ? (", inicio)]
     assert "handleSaveStages()" in aviso and "onSaveStages()" not in aviso
     # Y la función que valida es la de la librería, no una copia dentro del componente.
@@ -169,7 +169,7 @@ def test_a4_un_error_de_guardado_no_se_disfraza_de_guardado():
     shell = leer("components", "AdminMissionControlShell.tsx")
 
     etiqueta = shell[shell.index("const saveLabel"): shell.index("return (", shell.index("const saveLabel"))]
-    assert "'⚠️ Error, reintentar'" in etiqueta
+    assert "'Error, reintentar'" in etiqueta
     assert etiqueta.count("'✓ Guardado'") == 1
     # El mensaje real se pinta.
     assert "{saveError}" in shell
