@@ -3,6 +3,7 @@ import type { AdminReactOverviewStage } from '../lib/adminApi'
 import { getAdminGameForStage } from '../lib/gameCatalog'
 import { getPhysicalNodeVisual } from '../lib/physicalNodeVisuals'
 import { ETIQUETA_NIVEL, estadoDeLosNodos } from '../lib/estadoNodo'
+import { objetosDeNodo } from '../lib/objetosDeNodo'
 
 /**
  * La barra de nodos de la ruta, en horizontal sobre el mapa.
@@ -410,6 +411,14 @@ export default function BarraDeNodos({
                       ) : null}
                       {tipo.texto}
                     </small>
+                    {(() => {
+                      const { pide, da } = objetosDeNodo(stage)
+                      return pide || da ? (
+                        <small className="saga-ficha-nodo-objetos">
+                          Pide: {pide || 'nada'} · Da: {da || 'nada'}
+                        </small>
+                      ) : null
+                    })()}
                     <span className={`saga-ficha-nodo-estado ${estado.nivel}`}>
                       <i aria-hidden="true" />
                       {sinGps && estado.nivel === 'incompleto'

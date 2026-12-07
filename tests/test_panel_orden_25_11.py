@@ -54,7 +54,7 @@ def test_la_ficha_del_editor_guarda_sin_tener_que_cerrarla():
     assert "disabled={playerSaveState === 'saving' || Boolean(congelada)}" in ficha
 
 
-GRUPOS_A = ["Partida en directo", "Ruta y nodos", "Juegos y objetos", "Personajes y tienda", "Historia y textos", "Ajustes"]
+GRUPOS_A = ["Partida en directo", "Ruta y nodos", "Juegos y objetos", "Jugadores y objetos", "Historia y textos", "Ajustes"]
 
 
 def test_menu_por_temas_igual_en_el_pc_y_en_mas_del_movil():
@@ -65,7 +65,7 @@ def test_menu_por_temas_igual_en_el_pc_y_en_mas_del_movil():
     mas = leer("components", "campo", "MasDeCampo.tsx")
     assert re.findall(r'<h3 className="campo-seccion">([^<]+)</h3>', mas) == GRUPOS_A
     # Los mismos nombres en los dos sitios.
-    for nombre in ("Jugadores y equipos", "Plantillas de misión", "Personajes y tienda", "Identidad y prólogo",
+    for nombre in ("Jugadores y equipos", "Plantillas de misión", "Jugadores y objetos", "Identidad y prólogo",
                    "Ajustes de la misión", "Avisos al organizador", "Simular (pruebas)", "Exportar partida"):
         assert nombre in menu and nombre in mas, nombre
     # Todos los paneles de antes siguen en el menú del PC.
