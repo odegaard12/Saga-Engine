@@ -15,15 +15,11 @@ export default function MissionBuilderPanel({
   return (
     <div className="admin-cms-local-panel saga-mission-builder-panel">
       <strong>Plantillas de misión</strong>
-      <span>
-        Arranca una ruta entera desde un modelo. Nada se guarda hasta pulsar Guardar. Para un nodo
-        suelto,{' '}
-        {/* 25/11: crear nodos tiene un solo nombre, «＋ Añadir nodo»; este enlace hace lo mismo que el del menú. */}
-        <button type="button" className="admin-inline-soft" onClick={onCreateNode}>
-          ＋ Añadir nodo
-        </button>
-        .
-      </span>
+      <span>Arranca una ruta entera desde un modelo. Nada se guarda hasta pulsar Guardar.</span>
+      {/* 25/11: crear nodos tiene un solo nombre, «＋ Añadir nodo»; este botón hace lo mismo que el del menú. */}
+      <button type="button" className="admin-inline-soft" onClick={onCreateNode}>
+        ＋ Añadir nodo
+      </button>
 
       {stages.length > 0 ? (
         <div className="saga-builder-warning">

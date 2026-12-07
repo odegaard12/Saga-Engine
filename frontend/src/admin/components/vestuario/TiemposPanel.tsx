@@ -82,14 +82,16 @@ export default function TiemposPanel({ onVerificar }: { onVerificar?: () => void
       </div>
 
       <section className="admin-settings-section-modern">
-        <button type="button" style={boton} disabled={cargando} onClick={() => void cargar()}>
-          {cargando ? 'Cargando…' : 'Recargar'}
-        </button>
-        {onVerificar ? (
-          <button type="button" style={{ ...boton, marginLeft: 8 }} onClick={onVerificar}>
-            Verificar ganador
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" style={{ ...boton, flex: '1 1 140px' }} disabled={cargando} onClick={() => void cargar()}>
+            {cargando ? 'Cargando…' : 'Recargar'}
           </button>
-        ) : null}
+          {onVerificar ? (
+            <button type="button" style={{ ...boton, flex: '1 1 140px' }} onClick={onVerificar}>
+              Verificar ganador
+            </button>
+          ) : null}
+        </div>
         {error ? <p style={notaError}>{error}</p> : null}
 
         <div style={{ ...tablaWrap, marginTop: 10 }}>

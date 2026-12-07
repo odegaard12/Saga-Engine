@@ -203,7 +203,7 @@ export default function SimulationBenchPanel() {
 
         <div style={filaBotones}>
           <button type="button" style={botonPrimario} disabled={estado === 'running'} onClick={() => ejecutar(false)}>
-            {estado === 'running' ? 'Corriendo…' : `▶️ Ejecutar con estos parámetros (${playerCount} · ${network})`}
+            {estado === 'running' ? 'Corriendo…' : `Ejecutar con estos parámetros (${playerCount} · ${network})`}
           </button>
         </div>
 

@@ -210,3 +210,9 @@
     font-weight: 700 !important;
   }
 }
+
+/* 08/12: plantillas de misión: título y descripción en líneas distintas (iban pegados). */
+.saga-template-card-head > div > strong,
+.saga-template-card-head > div > small {
+  display: block;
+}
