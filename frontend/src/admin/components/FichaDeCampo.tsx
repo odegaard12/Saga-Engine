@@ -9,6 +9,8 @@ import { Chips } from './Chip'
 import Deshacer from './Deshacer'
 import FotoDeJugador from './FotoDeJugador'
 import { objetosDeNodo } from '../lib/objetosDeNodo'
+import { antiguedadDeLaSenalS, textoDeAntiguedad } from '../lib/estadoEnVivo'
+import { textoPorSubir } from '../lib/porSubir'
 import HojaDeConfirmacion from './HojaDeConfirmacion'
 
 // La hoja «Dar…» (buscador + accesorios + estrellas) solo se descarga al abrirla: no pesa en el panel.
@@ -345,6 +347,27 @@ export default function FichaDeCampo(props: Props) {
         </div>
       </section>
       )}
+
+      {(() => {
+        // 8/12 (Cobertura C): cómo está de cobertura este móvil, dicho en una frase.
+        const edad = textoDeAntiguedad(antiguedadDeLaSenalS(vivo?.pos_at ?? vivo?.last_seen ?? null, serverTs))
+        const subir = textoPorSubir(vivo?.por_subir)
+        const frase = !vivo
+          ? 'Sin señal: este móvil todavía no ha avisado.'
+          : subir
+          ? `Tiene ${subir}: están guardados en su móvil y suben solos cuando vuelva la cobertura.`
+          : !edad
+            ? 'Sin señal reciente: no ha mandado su posición. No tiene avances pendientes de subir.'
+            : edad !== 'ahora'
+              ? `Última señal ${edad}. No tiene avances pendientes de subir.`
+              : 'Con señal ahora. No tiene avances pendientes de subir.'
+        return (
+          <section className="r8-seccion" aria-label="Cobertura">
+            <h4>Cobertura</h4>
+            <p className="r8-vacio">{frase}</p>
+          </section>
+        )
+      })()}
 
       {(() => {
         const aqui = stages[nivel]
