@@ -268,15 +268,37 @@ def test_saltar_una_pista_de_pegatina_entrega_el_objeto_y_la_puerta_que_lo_pide_
     assert otra.json()["status"] == "ok" and _cuenta("pista_del_faro") == 0
 
 
-def test_gastar_un_objeto_desde_la_mochila_pide_confirmacion():
-    """Un toque suelto en «Usar objeto» gastaba para siempre la pieza que pide un nodo (el servidor no lo repone): el
-    jugador se quedaba bloqueado. Ahora el botón sólo arma la confirmación, y el aviso existe en los dos idiomas."""
+def test_la_mochila_no_tiene_boton_de_usar_y_lo_explica():
+    """Los objetos (coleccionables e ingredientes) sólo se gastan al fabricar o al abrir el nodo que los pide: ningún
+    camino de la mochila descuenta unidades a mano."""
     panel = (RAIZ / "frontend/src/player/components/InventoryPanel.tsx").read_text(encoding="utf-8")
-    assert panel.count("handleUseItem(selected)") == 1
-    # La única llamada a handleUseItem está dentro de la rama de confirmación.
-    assert panel.index("confirmarUso === selected.item_id") < panel.index("handleUseItem(selected)")
+    assert "markInventoryItemUsed" not in panel and "handleUseItem" not in panel and "inventory_action" not in panel
+    assert "data-saga-sin-uso-manual" in panel
     textos = (RAIZ / "frontend/src/player/components/textosDePantallas.ts").read_text(encoding="utf-8")
-    assert textos.count("usarAviso:") == 2 and textos.count("usarSi:") == 2 and textos.count("usarNo:") == 2
+    assert textos.count("usarAviso:") == 2
+
+
+def test_el_servidor_no_descuenta_un_uso_manual_de_un_coleccionable(cliente):
+    _sync(cliente, {"user": USUARIO, "events": [
+        {"client_event_id": "c1", "type": "qr_scanned", "payload": {
+            "inventory_item_id": "gemas_antiguas", "inventory_action": "collected", "inventory_quantity": 3,
+            "grant_id": "collect:601", "local_created_at": "2099-01-01T00:00:00Z"}},
+    ]})
+    assert _cuenta("gemas_antiguas") == 3
+    for i, (tipo, extra) in enumerate([("qr_scanned", {}), ("inventory_item_used", {}), ("manual", {"inventory_quantity": 3})]):
+        r = _sync(cliente, {"user": USUARIO, "events": [
+            {"client_event_id": f"u{i}", "type": tipo if tipo != "manual" else "qr_scanned", "payload": {
+                "inventory_item_id": "gemas_antiguas", "inventory_action": "used", "local_created_at": "2099-01-01T00:00:00Z", **extra}},
+        ]})
+        assert r["events"][0]["status"] == "ignored", r
+    assert _cuenta("gemas_antiguas") == 3, "ningún uso manual gasta un coleccionable"
+    # El gasto de la mesa (con su craft:) sí cuenta.
+    _sync(cliente, {"user": USUARIO, "events": [
+        {"client_event_id": "f1", "type": "qr_scanned", "payload": {
+            "inventory_item_id": "gemas_antiguas", "inventory_action": "used", "inventory_quantity": 1,
+            "grant_id": "craft:forge_seal:x:in:gemas_antiguas", "local_created_at": "2099-01-01T00:00:00Z"}},
+    ]})
+    assert _cuenta("gemas_antiguas") == 2
 
 
 def test_saltar_el_mismo_nodo_de_pegatina_dos_veces_no_duplica(panel):

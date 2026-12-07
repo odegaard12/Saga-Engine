@@ -194,6 +194,17 @@ def apply_synced_player_event(normalized_event, user, profile, active=None):
         # cobertura: es exactamente el mismo camino offline-first que ya usa
         # cualquier otro evento del jugador.
         payload = event.get("payload") if isinstance(event.get("payload"), dict) else {}
+        # Un objeto no se gasta a mano: sólo al fabricar (`craft:`) o al abrir el nodo que lo pide (lo anota el servidor).
+        # Un «uso» suelto del móvil (versión vieja con el botón «Usar objeto», cliente roto) se anota pero NO descuenta.
+        if _mochila._es_gasto(event) and not main._as_str(payload.get("grant_id")).startswith("craft:"):
+            event = {
+                **event,
+                "type": "inventory_use_ignored",
+                "status": "ignored",
+                "error": "manual_use_not_allowed",
+                "payload": {**payload, "inventory_action": "manual_use_ignored"},
+            }
+            return main.append_event(main.EVENT_LOG_DB, event)
         razon = main._as_str(payload.get("anti_cheat_reason")).strip()
         profile_id_evento = main._as_str(profile.get("id") or user).strip() or "PLAYER 1"
         if razon in ("left_app_during_minigame", "opened_app_switcher_during_minigame"):

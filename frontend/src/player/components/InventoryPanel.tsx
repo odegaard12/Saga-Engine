@@ -2,11 +2,9 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import {
   countInventoryItems,
   loadInventorySnapshot,
-  markInventoryItemUsed,
   type InventoryItem,
   type InventorySnapshot,
 } from '../offline/inventory'
-import { queuePhysicalEvent } from '../offline/physicalEvents'
 import { leerMarcaDeTiempo } from '../../shared/fechas'
 import { useTextosDePantallas } from './useTextosDePantallas'
 import type { TextosDePantallas } from './textosDePantallas'
@@ -60,7 +58,6 @@ export function InventoryPanel({ user }: InventoryPanelProps) {
   const T = useTextosDePantallas().ui.mochila
   const [snapshot, setSnapshot] = useState<InventorySnapshot>(() => loadInventorySnapshot(user))
   const [selected, setSelected] = useState<InventoryItem | null>(null)
-  const [confirmarUso, setConfirmarUso] = useState<string | null>(null)
   const [feedbackId, setFeedbackId] = useState<string | null>(null)
   const [showGuide, setShowGuide] = useState(false)
 
@@ -80,27 +77,6 @@ export function InventoryPanel({ user }: InventoryPanelProps) {
       window.removeEventListener('storage', refresh)
     }
   }, [user])
-
-  function handleUseItem(item: InventoryItem) {
-    const next = markInventoryItemUsed(user, item.item_id, 1)
-    setSnapshot(next)
-    setFeedbackId(item.item_id)
-    setTimeout(() => setFeedbackId(null), 1500)
-
-    queuePhysicalEvent({
-      user,
-      source: item.source === 'nfc' ? 'nfc' : item.source === 'qr' ? 'qr' : 'manual',
-      node_id: item.node_id,
-      physical_id: item.physical_id || item.item_id,
-      payload: {
-        inventory_item_id: item.item_id,
-        inventory_label: item.label,
-        inventory_action: 'used',
-        inventory_quantity_after_use:
-          next.items.find((n) => n.item_id === item.item_id)?.quantity || 0,
-      },
-    })
-  }
 
   const totalItems = countInventoryItems(user)
   // Las tarjetas QR primero: son la prueba de haber estado en el sitio y es lo
@@ -247,31 +223,8 @@ export function InventoryPanel({ user }: InventoryPanelProps) {
             </div>
           </div>
           {selected.state !== 'used' && selected.quantity > 0 ? (
-            confirmarUso === selected.item_id ? (
-              // Gastar un objeto desde aquí es para siempre y no lo repone nadie: con un toque suelto se perdía la pieza
-              // que pide un nodo y el jugador se quedaba bloqueado en la ruta. Se pide confirmación.
-              <div data-saga-confirmar-uso>
-                <div style={usedText}>{T.usarAviso}</div>
-                <button
-                  type="button"
-                  style={useBtn}
-                  onClick={() => {
-                    handleUseItem(selected)
-                    setConfirmarUso(null)
-                    setSelected(null)
-                  }}
-                >
-                  {T.usarSi}
-                </button>
-                <button type="button" style={{ ...useBtn, background: 'transparent', boxShadow: 'none', marginTop: 6 }} onClick={() => setConfirmarUso(null)}>
-                  {T.usarNo}
-                </button>
-              </div>
-            ) : (
-              <button type="button" style={useBtn} onClick={() => setConfirmarUso(selected.item_id)}>
-                {T.usar}
-              </button>
-            )
+            // Ningún objeto se gasta a mano: se consumen solos al fabricar en la mesa o al abrir el nodo que los pide.
+            <div style={usedText} data-saga-sin-uso-manual>{T.usarAviso}</div>
           ) : (
             <div style={usedText}>{T.yaUsado}</div>
           )}
@@ -583,21 +536,6 @@ const qtyText: CSSProperties = {
   fontSize: 11,
   fontWeight: 700,
   color: '#fde68a',
-}
-
-const useBtn: CSSProperties = {
-  width: '100%',
-  padding: '11px 0',
-  borderRadius: 'var(--theme-radius-card)',
-  border: 'none',
-  background: 'linear-gradient(135deg, rgb(var(--theme-done)), rgb(var(--theme-done)))',
-  color: '#fff',
-  fontWeight: 900,
-  fontSize: 13,
-  letterSpacing: '0.06em',
-  cursor: 'pointer',
-  boxShadow: '0 4px 14px rgba(var(--theme-done), 0.35)',
-  transition: 'transform 0.15s, box-shadow 0.15s',
 }
 
 const usedText: CSSProperties = {
