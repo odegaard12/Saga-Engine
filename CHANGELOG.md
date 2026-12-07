@@ -19,6 +19,17 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.34
+
+**Entrada sin parpadeos y panel de administración en el móvil**
+
+- **Arranque:** fondo pizarra fijo desde el primer fotograma (también en las pantallas de arranque de iOS); la barra de carga no retrocede ni se para, usa una sola cuenta en bienvenida y carga, y «Entrar ya» / «Seguir jugando» responden al instante con «Preparando el mapa…».
+- **Panel de campo:** el porcentaje de descarga de cada jugador usa la misma cuenta que su móvil.
+- **Administración en móvil:** barra inferior bien ajustada en iPhone, la tienda y los paneles ya no cargan el mapa y al cerrarlos se vuelve a campo, iconos de línea y zonas táctiles de 44 px, «76 min» en lugar de «76'» y texto claro para «posición puesta a mano».
+- **Fotos de perfil:** se ven en la lista, la ficha y el panel de campo; la organización puede cambiarlas o quitarlas, con confirmación y deshacer.
+
+---
+
 ## 6.12.33
 
 **Fotos de campo agrupadas al alejar el mapa**
