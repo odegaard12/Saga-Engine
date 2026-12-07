@@ -237,6 +237,13 @@ export const TAMANO_PILA: maplibregl.ExpressionSpecification = [
   12, ['*', 0.3, SIN_ESCALON],
   19.5, ['*', 1.8, SIN_ESCALON],
 ]
+/**
+ * 07/12: el marcador de grupo («×N») de las fotos de sitios que de lejos se pisan (ver `agruparSitiosDeFotos`). Sólo se
+ * ve por debajo de `ZOOM_FOTOS_SUELTAS` (`maxzoom` de la capa: sin repintar nada al cruzarlo); de ahí en adelante, las pilas.
+ * Tamaño casi fijo: el contador tiene que leerse a cualquier zoom.
+ */
+export const CAPA_FOTOS_GRUPO = 'saga-fotos-grupo-capa'
+export const TAMANO_GRUPO: maplibregl.ExpressionSpecification = ['interpolate', ['linear'], ['zoom'], 8, 0.8, 13, 1]
 /** Desde qué zoom se reparten las fotos de un mismo sitio. */
 export const ZOOM_FOTOS_REPARTIDAS = 18
 /** Cuántas fotos de un mismo sitio se enseñan repartidas; el visor las tiene todas. */

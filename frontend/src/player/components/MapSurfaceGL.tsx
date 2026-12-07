@@ -189,6 +189,7 @@ import { textosDePantallasDe } from './textosDePantallas'
 import { getLocale } from '../../i18n'
 import { cadaMientrasVisible } from '../../shared/cadaMientrasVisible'
 import { crearAbanicos, type Abanico } from './abanicoDeJugadores'
+import { agruparSitiosDeFotos, ZOOM_AL_ABRIR_GRUPO, ZOOM_FOTOS_SUELTAS } from './mapa/agruparFotos'
 import {
   duracionDeCamara,
   encuadrarPuntos,
@@ -197,6 +198,7 @@ import {
   monedasSegunInclinacion,
   seguirA,
   volarA,
+  PASO_2D_3D_MS,
   ZOOM_AL_INCLINAR,
 } from './movimientoDeCamara'
 import { destelloDeMoneda, encuadrarJugador, ENCUADRE_MS, ORO_MONEDA_MS, pulsoDorado, sellarNodo, verRutaEntera, VER_RUTA_MS } from './efectosDelMapa'
@@ -259,6 +261,7 @@ import {
   RADIO_ENTRADA_PX,
   METROS_POR_PX_Z0,
   CAPA_FOTOS_PILA,
+  CAPA_FOTOS_GRUPO,
   MAX_FOTOS_GRUPO,
   CAPA_NODOS_VOLUMEN,
   refrescarColoresDelMapa,
@@ -295,6 +298,7 @@ import {
   dibujarEntrada,
   dibujarHalo,
   dibujarPila,
+  dibujarGrupoDeFotos,
   dibujarFoto,
   dibujarGrupo,
   dibujarPilaDeMonedas,
@@ -380,7 +384,7 @@ let conmutadoresActivos: ConmutadorDelMapa[] = []
  */
 const CAPAS_SOLO_CON_DATOS: Readonly<Record<string, readonly string[]>> = {
   [FUENTE_CELEBRACION]: [CAPA_CELEB_ONDA, CAPA_CELEB_BRILLO, CAPA_CELEB_CHISPAS, CAPA_CELEB_INSIGNIA],
-  [FUENTE_FOTOS]: [CAPA_FOTOS, CAPA_FOTOS_PILA],
+  [FUENTE_FOTOS]: [CAPA_FOTOS, CAPA_FOTOS_PILA, CAPA_FOTOS_GRUPO],
   /**
    * 22/11 (r2): el trazado y la guía también (sus capas sólo se ocultan aquí). Son líneas sobre el relieve: vacías,
    * MapLibre seguía buscando en cada fotograma las teselas del terreno de cada tesela suya (`getTerrainCoords`).
@@ -977,6 +981,26 @@ export function MapSurfaceGL({
         imagen.src = url
         return
       }
+      // 07/12: el marcador de grupo («×N»): la miniatura ya guardada de su primera foto, sin pedir nada nuevo.
+      const grupoDeFotos = /^grupofoto-(.+)-(\d+)$/.exec(evento.id)
+      if (grupoDeFotos) {
+        if (mapa.hasImage(evento.id)) return
+        const cuantas = Number(grupoDeFotos[2])
+        const vacio = dibujarGrupoDeFotos(null, cuantas)
+        if (vacio) mapa.addImage(evento.id, vacio, { pixelRatio: 2 })
+        const url = fotosPorIconoRef.current.get(`foto-${grupoDeFotos[1]}`)
+        if (!url) return
+        const imagen = new Image()
+        imagen.crossOrigin = 'anonymous'
+        imagen.onload = () => {
+          const lista = dibujarGrupoDeFotos(imagen, cuantas)
+          if (!lista || !mapaRef.current) return
+          if (mapa.hasImage(evento.id)) mapa.updateImage(evento.id, lista)
+          else mapa.addImage(evento.id, lista, { pixelRatio: 2 })
+        }
+        imagen.src = url
+        return
+      }
       if (evento.id.startsWith('foto-')) {
         if (mapa.hasImage(evento.id)) return
         const url = fotosPorIconoRef.current.get(evento.id)
@@ -1157,13 +1181,13 @@ export function MapSurfaceGL({
         const orden = vivo.getLayersOrder()
         const celeb = orden.indexOf(CAPA_CELEB_ONDA)
         if (celeb < 0) return
-        for (const id of [CAPA_FOTOS_PILA, CAPA_FOTOS]) {
+        for (const id of [CAPA_FOTOS_PILA, CAPA_FOTOS_GRUPO, CAPA_FOTOS]) {
           const i = orden.indexOf(id)
           if (
             i >= 0 &&
             orden
               .slice(i + 1, celeb)
-              .some((otra) => otra !== CAPA_FOTOS && otra !== CAPA_FOTOS_PILA)
+              .some((otra) => otra !== CAPA_FOTOS && otra !== CAPA_FOTOS_PILA && otra !== CAPA_FOTOS_GRUPO)
           ) {
             vivo.moveLayer(id, CAPA_CELEB_ONDA)
           }
@@ -1701,9 +1725,28 @@ export function MapSurfaceGL({
 
     /** El toque que abrió una foto: la foto va ENCIMA de los jugadores, así que ese toque no abre además su ficha. */
     let toqueDeFoto: unknown = null
+    /**
+     * 07/12: tocar un grupo («×N») acerca hasta abrirlo en sus pilas. Con «reducir movimiento» la cámara salta; sigue
+     * a quien lo toca (suelta el seguimiento) y no abre además el mapa de debajo.
+     */
+    mapa.on('click', CAPA_FOTOS_GRUPO, (evento) => {
+      const punto = evento.features?.[0]?.geometry
+      if (!punto || punto.type !== 'Point') return
+      fotoTocadaRef.current = true
+      toqueDeFoto = evento.originalEvent ?? null
+      onUserMapMoveRef.current?.()
+      mapa.easeTo({
+        center: punto.coordinates as [number, number],
+        zoom: Math.max(mapa.getZoom(), ZOOM_AL_ABRIR_GRUPO),
+        duration: duracionDeCamara(PASO_2D_3D_MS),
+      })
+    })
+    // Los sitios agrupados siguen en el mapa (a opacidad 0) mientras el grupo los tapa: de lejos, sin toque propio.
+    const sueltaDeLejos = (props: { agrupada?: boolean } | undefined) =>
+      props?.agrupada === true && mapa.getZoom() < ZOOM_FOTOS_SUELTAS
     mapa.on('click', CAPA_FOTOS, (evento) => {
-      const props = evento.features?.[0]?.properties as { grupo?: number; id?: string | number } | undefined
-      if (!props || typeof props.grupo !== 'number') return
+      const props = evento.features?.[0]?.properties as { grupo?: number; id?: string | number; agrupada?: boolean } | undefined
+      if (!props || typeof props.grupo !== 'number' || sueltaDeLejos(props)) return
       fotoTocadaRef.current = true
       toqueDeFoto = evento.originalEvent ?? null
       // Se abren TODAS las de ese sitio -en un nodo suele haber varias y el
@@ -1714,8 +1757,8 @@ export function MapSurfaceGL({
       if (ordenadas.length) abrirFotosRef.current?.(ordenadas)
     })
     mapa.on('click', CAPA_FOTOS_PILA, (evento) => {
-      const props = evento.features?.[0]?.properties as { grupo?: number; id?: string | number } | undefined
-      if (!props || typeof props.grupo !== 'number') return
+      const props = evento.features?.[0]?.properties as { grupo?: number; id?: string | number; agrupada?: boolean } | undefined
+      if (!props || typeof props.grupo !== 'number' || sueltaDeLejos(props)) return
       fotoTocadaRef.current = true
       toqueDeFoto = evento.originalEvent ?? null
       // Se abren TODAS las de ese sitio -en un nodo suele haber varias y el
@@ -1903,6 +1946,12 @@ export function MapSurfaceGL({
       mapa.getCanvas().style.cursor = 'pointer'
     })
     mapa.on('mouseleave', CAPA_FOTOS, () => {
+      mapa.getCanvas().style.cursor = debugRef.current.activo ? 'crosshair' : ''
+    })
+    mapa.on('mouseenter', CAPA_FOTOS_GRUPO, () => {
+      mapa.getCanvas().style.cursor = 'pointer'
+    })
+    mapa.on('mouseleave', CAPA_FOTOS_GRUPO, () => {
       mapa.getCanvas().style.cursor = debugRef.current.activo ? 'crosshair' : ''
     })
 
@@ -3635,9 +3684,27 @@ export function MapSurfaceGL({
     }
     gruposFotosRef.current = grupos.map((grupo) => grupo.fotos)
 
+    // 07/12: los sitios a menos de ~100 m que de lejos se pisan: un marcador «×N» por debajo de ZOOM_FOTOS_SUELTAS (la capa
+    // lo quita al cruzarlo, sin repintar) y sus pilas se esconden hasta entonces. Datos fijos: nada se recalcula al zoom.
+    const juntos = agruparSitiosDeFotos(
+      grupos.map((grupo) => ({ lat: grupo.lat, lon: grupo.lon, fotos: grupo.fotos.length })),
+      ZOOM_FOTOS_SUELTAS - 0.01
+    )
+    const agrupados = new Set(juntos.flatMap((junto) => junto.sitios))
+    const marcadoresDeGrupo = juntos.map((junto) => ({
+      type: 'Feature' as const,
+      properties: {
+        tipo: 'grupo',
+        icono: `grupofoto-${grupos[junto.sitios[0]].fotos[0].id}-${junto.fotos}`,
+        id: grupos[junto.sitios[0]].fotos[0].id,
+      },
+      geometry: { type: 'Point' as const, coordinates: [junto.lon, junto.lat] },
+    }))
+
     pintarFuente(FUENTE_FOTOS, {
       type: 'FeatureCollection',
-      features: grupos.flatMap((grupo, indiceGrupo) => {
+      features: [...marcadoresDeGrupo, ...grupos.flatMap((grupo, indiceGrupo) => {
+        const agrupada = agrupados.has(indiceGrupo)
         if (grupo.nodo >= 0) {
           // Las de un nodo: un solo montón con la primera y cuántas hay.
           return [
@@ -3648,6 +3715,7 @@ export function MapSurfaceGL({
                 icono: `pila-${grupo.fotos[0].id}-${grupo.fotos.length}`,
                 id: grupo.fotos[0].id,
                 grupo: indiceGrupo,
+                agrupada,
               },
               geometry: { type: 'Point' as const, coordinates: [grupo.lon, grupo.lat] },
             },
@@ -3661,12 +3729,13 @@ export function MapSurfaceGL({
             icono: `foto-${foto.id}`,
             id: foto.id,
             grupo: indiceGrupo,
+            agrupada,
             hueco: `${grupo.nodo >= 0 ? 1 : 0}-${vistas.length}-${indice}`,
             orden: indice,
           },
           geometry: { type: 'Point' as const, coordinates: [grupo.lon, grupo.lat] },
         }))
-      }),
+      })],
     })
   }, [fieldProofs, onOpenFieldProofs, pintarFuente, missionStages])
 

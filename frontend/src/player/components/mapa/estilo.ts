@@ -9,7 +9,8 @@ import { redPidePocosDatos } from '../../../admin/lib/pocosDatos'
 import { PLANTILLA_CERCA } from './teselasDeCerca'
 import { DESPLAZAMIENTO_PIES_PX } from '../../avatares/retratoDeMapa'
 import { OPACIDAD_BASE_DEL_ARO } from './pulsoDelNodo'
-import { FUENTE_TESELAS, CAPA_TESELAS, FUENTE_TESELAS_CERCA, CAPA_TESELAS_CERCA, CAPA_FONDO, COLOR_FONDO_SIN_TESELA, FUENTE_RELIEVE, CAPA_SOMBRAS, FUENTE_RADIO, CAPA_RADIO_RELLENO, CAPA_RADIO_BORDE, FUENTE_RUTA, CAPA_RUTA, CAPA_RUTA_BORDE, FUENTE_NODOS_VOLUMEN, FUENTE_RELIEVE_SOMBRAS, FUENTE_EDIFICIOS, CAPA_EDIFICIOS, EDIFICIOS_EN_EL_MAPA, SIN_TRANSICION, FUENTE_NODOS_ICONOS, FUENTE_FOTOS, CAPA_RUTA_PULSO, FUENTE_JUGADOR, CAPA_JUGADOR, CAPA_AURA, CAPA_TU_SITIO_REAL, CAPA_SUELO_JUGADOR, CAPA_SUELO_OTROS, CAPA_RUTA_FLECHAS, ICONO_FLECHA_RUTA, CAPA_RUTA_FLECHAS_LEJOS, ICONO_FLECHA_LEJOS, CAPA_GUIA_FLECHAS, CAPA_GUIA_SIN_CAMINO, FUENTE_CELEBRACION, CAPA_CELEB_ONDA, CAPA_CELEB_BRILLO, CAPA_CELEB_CHISPAS, CAPA_CELEB_INSIGNIA, ICONO_CELEB_ONDA, ICONO_CELEB_BRILLO, ICONO_CELEB_CHISPA, ICONO_CELEB_INSIGNIA, FUENTE_OTROS, FUENTE_OTROS_LINEAS, CAPA_OTROS_LINEAS, CAPA_OTROS, FUENTE_GUIA, CAPA_GUIA, CAPA_GUIA_BORDE, CAPA_FOTOS, CAPA_NODOS_ICONOS, CAPA_NODOS_HALO, CAPA_NODOS_MONEDA, CAPA_NODOS_MONEDAS_2D, OPACIDAD_DEL_HALO, ICONO_HALO, ALTURA_SIMBOLOS_M, ALTURA_JUGADORES_M, ALTURA_NODOS_M, CAPA_NODOS_SUELO, CAPA_NODO_ENTRADA, RADIO_ENTRADA_PX, TAMANO_NODOS, TAMANO_FOTOS, TAMANO_JUGADOR, TAMANO_CELEBRACION, TAMANO_CHISPAS, OPACIDAD_SIN_TRES_D, VISTO_SIN_CUERPO, CAPA_FOTOS_PILA, TAMANO_PILA, ZOOM_FOTOS_REPARTIDAS, DESPLAZAMIENTO_FOTOS, CAPA_NODOS_VOLUMEN, colorDeLaRuta, COLOR_RUTA_CONTORNO, COLOR_GUIA, COLOR_RADIO } from './capas'
+import { ZOOM_FOTOS_SUELTAS } from './agruparFotos'
+import { FUENTE_TESELAS, CAPA_TESELAS, FUENTE_TESELAS_CERCA, CAPA_TESELAS_CERCA, CAPA_FONDO, COLOR_FONDO_SIN_TESELA, FUENTE_RELIEVE, CAPA_SOMBRAS, FUENTE_RADIO, CAPA_RADIO_RELLENO, CAPA_RADIO_BORDE, FUENTE_RUTA, CAPA_RUTA, CAPA_RUTA_BORDE, FUENTE_NODOS_VOLUMEN, FUENTE_RELIEVE_SOMBRAS, FUENTE_EDIFICIOS, CAPA_EDIFICIOS, EDIFICIOS_EN_EL_MAPA, SIN_TRANSICION, FUENTE_NODOS_ICONOS, FUENTE_FOTOS, CAPA_RUTA_PULSO, FUENTE_JUGADOR, CAPA_JUGADOR, CAPA_AURA, CAPA_TU_SITIO_REAL, CAPA_SUELO_JUGADOR, CAPA_SUELO_OTROS, CAPA_RUTA_FLECHAS, ICONO_FLECHA_RUTA, CAPA_RUTA_FLECHAS_LEJOS, ICONO_FLECHA_LEJOS, CAPA_GUIA_FLECHAS, CAPA_GUIA_SIN_CAMINO, FUENTE_CELEBRACION, CAPA_CELEB_ONDA, CAPA_CELEB_BRILLO, CAPA_CELEB_CHISPAS, CAPA_CELEB_INSIGNIA, ICONO_CELEB_ONDA, ICONO_CELEB_BRILLO, ICONO_CELEB_CHISPA, ICONO_CELEB_INSIGNIA, FUENTE_OTROS, FUENTE_OTROS_LINEAS, CAPA_OTROS_LINEAS, CAPA_OTROS, FUENTE_GUIA, CAPA_GUIA, CAPA_GUIA_BORDE, CAPA_FOTOS, CAPA_NODOS_ICONOS, CAPA_NODOS_HALO, CAPA_NODOS_MONEDA, CAPA_NODOS_MONEDAS_2D, OPACIDAD_DEL_HALO, ICONO_HALO, ALTURA_SIMBOLOS_M, ALTURA_JUGADORES_M, ALTURA_NODOS_M, CAPA_NODOS_SUELO, CAPA_NODO_ENTRADA, RADIO_ENTRADA_PX, TAMANO_NODOS, TAMANO_FOTOS, TAMANO_JUGADOR, TAMANO_CELEBRACION, TAMANO_CHISPAS, OPACIDAD_SIN_TRES_D, VISTO_SIN_CUERPO, CAPA_FOTOS_PILA, TAMANO_PILA, CAPA_FOTOS_GRUPO, TAMANO_GRUPO, ZOOM_FOTOS_REPARTIDAS, DESPLAZAMIENTO_FOTOS, CAPA_NODOS_VOLUMEN, colorDeLaRuta, COLOR_RUTA_CONTORNO, COLOR_GUIA, COLOR_RADIO } from './capas'
 import { COLECCION_VACIA } from './guia'
 import { CAPAS_HILOS, CAPAS_RADIOS_SUELO, FUENTE_HILOS_2D, FUENTE_RADIOS_2D } from './radiosDeEntrada'
 import { tamanoDelHalo } from '../jugadoresEnMapa'
@@ -596,8 +597,8 @@ export function estiloBase(): maplibregl.StyleSpecification {
         id: CAPA_FOTOS,
         type: 'symbol',
         source: FUENTE_FOTOS,
-        // Las de los nodos van en su montón (CAPA_FOTOS_PILA).
-        filter: ['!=', ['get', 'tipo'], 'pila'],
+        // Las de los nodos van en su montón (CAPA_FOTOS_PILA); los grupos de lejos, en la suya (CAPA_FOTOS_GRUPO).
+        filter: ['all', ['!=', ['get', 'tipo'], 'pila'], ['!=', ['get', 'tipo'], 'grupo']],
         layout: {
           'symbol-height-offset': ALTURA_SIMBOLOS_M,
           'symbol-height-anchor': 'ground' as const,
@@ -617,8 +618,33 @@ export function estiloBase(): maplibregl.StyleSpecification {
           'symbol-sort-key': ['get', 'orden'],
         },
         // De lejos, sólo la primera de cada sitio; desde el zoom 18, todas repartidas.
+        // 07/12: las de un sitio que forma parte de un grupo (`agrupada`) no se ven por debajo de ZOOM_FOTOS_SUELTAS.
         paint: {
-          'icon-opacity': ['step', ['zoom'], ['case', ['==', ['get', 'orden'], 0], 1, 0], ZOOM_FOTOS_REPARTIDAS, 1],
+          'icon-opacity': [
+            'step', ['zoom'],
+            ['case', ['all', ['!=', ['get', 'agrupada'], true], ['==', ['get', 'orden'], 0]], 1, 0],
+            ZOOM_FOTOS_SUELTAS, ['case', ['==', ['get', 'orden'], 0], 1, 0],
+            ZOOM_FOTOS_REPARTIDAS, 1,
+          ],
+        },
+      },
+      {
+        // 07/12: el grupo («×N») de los sitios que de lejos se pisan; `maxzoom` lo quita al abrirse en pilas.
+        id: CAPA_FOTOS_GRUPO,
+        type: 'symbol',
+        source: FUENTE_FOTOS,
+        maxzoom: ZOOM_FOTOS_SUELTAS,
+        filter: ['==', ['get', 'tipo'], 'grupo'],
+        layout: {
+          'symbol-height-offset': ALTURA_SIMBOLOS_M,
+          'symbol-height-anchor': 'ground' as const,
+          'icon-image': ['get', 'icono'],
+          'icon-anchor': 'center',
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
+          'icon-pitch-alignment': 'viewport',
+          'icon-rotation-alignment': 'viewport',
+          'icon-size': TAMANO_GRUPO,
         },
       },
       {
@@ -708,6 +734,8 @@ export function estiloBase(): maplibregl.StyleSpecification {
           'icon-rotation-alignment': 'viewport',
           'icon-size': TAMANO_PILA,
         },
+        // 07/12: la pila de un sitio que forma parte de un grupo no se ve por debajo de ZOOM_FOTOS_SUELTAS.
+        paint: { 'icon-opacity': ['step', ['zoom'], ['case', ['==', ['get', 'agrupada'], true], 0, 1], ZOOM_FOTOS_SUELTAS, 1] },
       },
       {
         /**
