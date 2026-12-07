@@ -41,8 +41,10 @@ def test_la_foto_de_campo_vuelve_si_se_corta_y_explica_cada_fallo():
     c = leer("FieldCameraCapture.tsx")
     assert "track.onended = () => {" in c and "setIntento((n) => n + 1)" in c
     assert "'OverconstrainedError'" in c, "sin el tamaño pedido, la cámara que haya"
-    assert "? T.sinPermiso" in c and "? T.ocupada" in c and ": T.noSeAbre" in c
-    assert "{T.reintentar}" in c
+    # 13/12: el motivo sale de `falloDeCamara` (utils/fallosDeCamara.ts, probado en tests/test_camara_de_campo_13_12.py).
+    assert "setFallo(falloDeCamara(nombre))" in c
+    assert "T.sinPermiso" in c and "T.ocupada" in c and "T.noSeAbre" in c
+    assert "{T.reintentar}" in c or "boton={T.reintentar}" in c
 
 
 def test_las_dos_camaras_avisan_al_antitrampas_antes_de_pedir_permiso():

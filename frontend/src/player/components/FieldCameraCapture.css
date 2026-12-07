@@ -1,0 +1,446 @@
+/* La cámara de campo: visor a pantalla completa con una barra inferior pizarra.
+ *
+ * Sólo tokens del tema (nada de colores escritos a mano; ver tests/test_sin_colores_a_mano_nuevos.py). La barra del
+ * visor es la tarjeta del tema al ~86 %: `color-mix` y, debajo, el color plano para los navegadores que no lo conocen.
+ * Las zonas táctiles miden 44 px o más. Sin desenfoque (`backdrop-filter`): costaba cada fotograma sobre el vídeo.
+ *
+ * Con el teclado: ninguna pieza de la barra recibe el foco de escritura (la nota se edita en una hoja ARRIBA), así que
+ * en iOS no hay nada que desplazar; en Android la ventana encoge y la barra sube con ella.
+ */
+
+.saga-cam {
+  position: relative;
+  width: min(100%, 560px);
+  height: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+  color: var(--theme-text);
+  background: rgb(var(--theme-ink-deep));
+}
+
+/* --- Visor ------------------------------------------------------------- */
+.saga-cam__visor {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  background: rgb(var(--theme-ink-deep));
+}
+.saga-cam[data-modo='visor'] .saga-cam__visor {
+  position: absolute;
+  inset: 0;
+}
+
+/* --- Fila de arriba: cerrar, título y extras ------------------------------ */
+.saga-cam__arriba {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: var(--saga-cam-arriba) 12px 0;
+  pointer-events: none;
+}
+.saga-cam__arriba > * {
+  pointer-events: auto;
+}
+.saga-cam__redondo,
+.saga-cam__pildora,
+.saga-cam__pildora-boton {
+  min-height: 48px;
+  box-sizing: border-box;
+  border: 0;
+  color: var(--theme-text);
+  background: var(--theme-card);
+  background: color-mix(in srgb, var(--theme-card) 80%, transparent);
+  font: inherit;
+}
+.saga-cam__redondo {
+  flex: 0 0 auto;
+  width: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: var(--theme-radius-pill);
+  cursor: pointer;
+}
+.saga-cam__redondo[aria-pressed='true'] {
+  background: var(--theme-text);
+  color: var(--theme-bg);
+}
+.saga-cam__redondo:disabled,
+.saga-cam__pildora-boton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.saga-cam__pildora,
+.saga-cam__pildora-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  border-radius: var(--theme-radius-pill);
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.saga-cam__pildora {
+  margin: 0 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.saga-cam__pildora-boton {
+  cursor: pointer;
+  font-size: 14px;
+}
+.saga-cam__extras {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.saga-cam__pildora + .saga-cam__extras {
+  margin-left: 0;
+}
+
+/* --- Barra inferior ------------------------------------------------------ */
+.saga-cam__barra {
+  position: relative;
+  z-index: 5;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  padding: 16px 20px var(--saga-cam-abajo);
+  border-radius: 28px 28px 0 0;
+  background: var(--theme-card);
+}
+.saga-cam[data-modo='visor'] .saga-cam__barra {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--theme-card) 86%, transparent);
+}
+.saga-cam__mandos {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-height: 76px;
+}
+.saga-cam__mandos > :first-child {
+  justify-self: start;
+}
+.saga-cam__mandos > :last-child {
+  justify-self: end;
+}
+
+.saga-cam__obturador {
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 4px solid var(--theme-text);
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.saga-cam__obturador > span {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: var(--theme-text);
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+.saga-cam__obturador:active:not(:disabled) > span {
+  transform: scale(0.88);
+}
+.saga-cam__obturador:disabled {
+  cursor: default;
+}
+.saga-cam__obturador:disabled > span {
+  opacity: 0.45;
+}
+
+.saga-cam__miniatura {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--theme-hairline);
+  border-radius: 14px;
+  background: var(--theme-card-inset);
+  color: var(--theme-text);
+  cursor: pointer;
+}
+.saga-cam__miniatura img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.saga-cam__miniatura--vacia {
+  cursor: default;
+  opacity: 0.6;
+}
+.saga-cam__girar {
+  width: 56px;
+  min-height: 56px;
+  border: 0;
+  border-radius: var(--theme-radius-pill);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--theme-text);
+  background: var(--theme-card-inset);
+  cursor: pointer;
+}
+.saga-cam__girar:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Aviso puntual (no se pudo preparar la foto, el envío falló): flota sobre la barra, no la hace crecer ni saltar. */
+.saga-cam__aviso {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(100% + 10px);
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--theme-radius-card);
+  background: var(--theme-card);
+  color: var(--theme-text);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+}
+
+/* --- Previsualización: la nota como campo bajo la imagen ----------------------- */
+.saga-cam__nota {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--theme-radius-card);
+  background: rgb(var(--theme-ink-deep));
+  color: var(--theme-text);
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+.saga-cam__nota[data-vacia] {
+  color: color-mix(in srgb, var(--theme-text) 62%, transparent);
+}
+.saga-cam__nota > svg {
+  flex: 0 0 auto;
+}
+.saga-cam__nota-texto {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.saga-cam__acciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+.saga-cam__accion {
+  min-height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--theme-radius-card);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  color: var(--theme-text);
+  background: var(--theme-card-inset);
+}
+.saga-cam__accion--principal {
+  background: var(--theme-text);
+  color: var(--theme-bg);
+}
+.saga-cam__accion:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* --- Pantallas pizarra: permiso, sin cámara, ocupada... ------------------------ */
+.saga-cam__pantalla {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  box-sizing: border-box;
+  padding: 80px 28px 28px;
+  overflow-y: auto;
+  text-align: center;
+  background: var(--theme-card);
+}
+.saga-cam__pantalla--espera {
+  animation: sagaCamEspera 0.2s ease-out both;
+  animation-delay: 0s;
+}
+.saga-cam__icono {
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--theme-card-inset);
+}
+.saga-cam__frase {
+  margin: 0;
+  max-width: 22em;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.saga-cam__boton {
+  width: min(100%, 320px);
+  min-height: 52px;
+  border: 0;
+  border-radius: var(--theme-radius-card);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  background: var(--theme-text);
+  color: var(--theme-bg);
+}
+.saga-cam__ayuda {
+  margin: 0;
+  max-width: 24em;
+  font-size: 14px;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--theme-text) 72%, transparent);
+}
+.saga-cam__ayuda p {
+  margin: 0 0 6px;
+}
+
+.saga-cam__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.saga-cam button:focus-visible {
+  outline: 3px solid var(--theme-text);
+  outline-offset: 2px;
+}
+
+@keyframes sagaCamEspera {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Pantallas estrechas: la píldora «Máxima calidad» se queda en el icono (el nombre sigue en su etiqueta). */
+@media (max-width: 359px) {
+  .saga-cam__pildora-boton > span {
+    display: none;
+  }
+}
+
+/* Horizontal con poca altura: los mandos pasan a una columna al lado; la previa, imagen y panel en fila.
+ * `min-width`: con el teclado abierto un móvil en vertical también queda «más ancho que alto» (390 x 330) y la barra
+ * saltaría de sitio justo al escribir la nota; un móvil de verdad en horizontal mide >= 560 px de ancho. */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+  .saga-cam {
+    width: 100%;
+    max-width: none;
+  }
+  .saga-cam[data-modo='visor'] .saga-cam__barra {
+    left: auto;
+    top: 0;
+    width: 132px;
+    padding: var(--saga-cam-arriba) 16px 12px;
+    border-radius: 28px 0 0 28px;
+    display: flex;
+    align-items: center;
+  }
+  .saga-cam[data-modo='visor'] .saga-cam__mandos {
+    width: 100%;
+    grid-template-columns: none;
+    grid-template-rows: 1fr auto 1fr;
+    justify-items: center;
+    min-height: 0;
+    height: 100%;
+    gap: 8px;
+  }
+  .saga-cam[data-modo='visor'] .saga-cam__mandos > :first-child,
+  .saga-cam[data-modo='visor'] .saga-cam__mandos > :last-child {
+    justify-self: center;
+  }
+  .saga-cam[data-modo='visor'] .saga-cam__arriba {
+    right: 132px;
+  }
+  .saga-cam[data-modo='previa'] {
+    flex-direction: row;
+  }
+  .saga-cam[data-modo='previa'] .saga-cam__arriba {
+    right: min(46%, 360px);
+  }
+  .saga-cam[data-modo='previa'] .saga-cam__barra {
+    width: min(46%, 360px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 12px 16px;
+    border-radius: 28px 0 0 28px;
+  }
+  .saga-cam__aviso {
+    bottom: auto;
+    top: 8px;
+    right: auto;
+    max-width: 60%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .saga-cam__obturador,
+  .saga-cam__obturador > span {
+    transition: none;
+  }
+  .saga-cam__pantalla--espera {
+    animation: none;
+  }
+}
