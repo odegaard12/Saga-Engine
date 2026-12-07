@@ -26,9 +26,10 @@ def leer(ruta: Path) -> str:
 def test_carga_no_se_queda_en_todo_listo_mientras_prepara_el_mapa():
     c = leer(COMP / "PantallaDeCarga.tsx")
     # 20/11: el título no cambia (parecía una segunda carga); lo dice la línea de la fase.
-    assert "faseMapa: 'Colocando el terreno y los nodos…'" in c and "faseMapa: 'Colocando o terreo e os nodos…'" in c
+    assert "faseMapa: 'Preparando el mapa…'" in c and "faseMapa: 'Preparando o mapa…'" in c
     assert "tituloMapa" not in c
-    assert "const mapaEnCurso = continuar && preparandoMapa && listo && !fallo" in c
+    # 07/12: también con algo sin bajar (Entrar ya) y con permisos por dar: ver mapaEnPreparacion (motorDeCarga.ts).
+    assert "const mapaEnCurso = mapaEnPreparacion({ continuar, preparandoMapa, fallo })" in c
     # 20/11: la barra no vuelve a empezar y late (quieta con reducir movimiento). 23/11: con número, en su último tramo
     # (lo bajado llega al 97; el 100, con el mapa pintado: ver porcentajeDeLaBarra), no llena y sin cifra.
     assert "width: pct === null ? '38%' : `${pct}%`" in c and "LATIDO_DE_LA_BARRA" in c and "--saga-latido-estado" in c
@@ -36,7 +37,7 @@ def test_carga_no_se_queda_en_todo_listo_mientras_prepara_el_mapa():
     assert "data-indeterminada={pct === null ? '' : undefined}" in c
     assert "@media (prefers-reduced-motion: reduce)" in c and "[data-indeterminada] { animation: none" in c
     app = leer(SRC / "player" / "PlayerApp.tsx")
-    assert "preparandoMapa={!mapaListo && !permisosPendientes && !payload.finished}" in app
+    assert "preparandoMapa={!mapaListo && !payload.finished}" in app
 
 
 # 2 · GPS: con una posición vieja, «Buscando señal…» -----------------------------------------------------------------
