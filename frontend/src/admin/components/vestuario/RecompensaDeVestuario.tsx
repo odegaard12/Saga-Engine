@@ -128,7 +128,7 @@ export default function RecompensaDeVestuario({ nodeId }: { nodeId: string }) {
                       )
                     }
                   >
-                    {marcada ? '✓ ' : ''}
+                    
                     {p.nombre}
                   </button>
                 )

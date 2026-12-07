@@ -320,7 +320,7 @@ export default function BarraDeNodos({
             disabled={stages.length === 0}
             title="Imprimir las tarjetas QR de todos los nodos"
           >
-            <span aria-hidden="true">🖨️</span> Imprimir QRs
+            Imprimir QRs
           </button>
         </span>
       </div>

@@ -45,3 +45,18 @@ def test_menu_del_editor_con_iconos_de_linea():
 def test_zonas_tactiles_de_44px():
     c = _t("styles/admin-campo.css")
     assert "min-height: 44px;\n  padding: 0 14px;" in c and "inset: -12px 0" in c
+
+
+def test_editor_con_la_piel_de_campo_y_sin_emojis_de_barra():
+    assert "admin-editor-campo.css" in _t("components/AdminMissionControlShell.tsx")
+    s = _t("components/AdminMissionControlShell.tsx")
+    for e in ("📏", "⏱", "⛰", "▶️", "🟢"):
+        assert e not in s
+    assert "background-image: none !important" in _t("styles/admin-editor-campo.css")
+
+
+def test_chips_de_la_tienda_con_palabras():
+    s = _t("components/vestuario/DesbloqueablesPanel.tsx")
+    assert "'sin regla'" in s and "'bloqueada'" in s
+    for e in ("✓", "🔒", "✋", "✕"):
+        assert e not in s

@@ -340,7 +340,7 @@ export default function DesbloqueablesPanel() {
           <p>
             Lo especial de la tienda (tocados, objetos, colores y gestos) se gana jugando. Los 10
             personajes son libres siempre. Lo ganado es para siempre; con sospecha se concede igual
-            (⚠) y en modo prueba no se gana nada.
+            (sin regla) y en modo prueba no se gana nada.
           </p>
         </div>
         <div className="admin-panel-count">
@@ -423,7 +423,7 @@ export default function DesbloqueablesPanel() {
                           )
                         }
                       >
-                        {libre ? '✓' : p.sin_regla ? '⚠' : '🔒'} {p.nombre}
+                        {p.nombre} · {libre ? 'libre' : p.sin_regla ? 'sin regla' : 'bloqueada'}
                       </button>
                     )
                   })}
@@ -431,7 +431,7 @@ export default function DesbloqueablesPanel() {
             </div>
           ))}
           <p style={nota}>
-            ⚠ = bloqueada y ninguna regla la da (se podrá regalar o, más adelante, ganar en un
+            «Sin regla» = bloqueada y ninguna regla la da (se podrá regalar o, más adelante, ganar en un
             cofre).
           </p>
           <div style={{ ...fila, marginTop: 10 }}>
@@ -718,7 +718,7 @@ export default function DesbloqueablesPanel() {
       {seccion === 'jugadores' ? (
         <section className="admin-settings-section-modern">
           <p style={nota}>
-            ✓ ganada · ✋ regalada · ⚠ con sospecha · ✕ retirada. Toca una celda para regalar o
+            Sí = ganada · Regalo = dada por la organización · Aviso = con sospecha · Quitada = retirada. Toca una celda para regalar o
             retirar.
           </p>
           <div style={{ ...tablaWrap, marginTop: 8 }}>
@@ -764,12 +764,12 @@ export default function DesbloqueablesPanel() {
                       const marca = !pieza
                         ? '·'
                         : pieza.retirado
-                          ? '✕'
+                          ? 'Quitada'
                           : pieza.sospecha
-                            ? '⚠'
+                            ? 'Aviso'
                             : pieza.por === 'admin'
-                              ? '✋'
-                              : '✓'
+                              ? 'Regalo'
+                              : 'Sí'
                       return (
                         <td
                           key={p.clave}
@@ -811,7 +811,7 @@ export default function DesbloqueablesPanel() {
                     <td style={td}>{nombreDePieza(catalogo, e.clave)}</td>
                     <td style={td}>
                       {e.fuente}
-                      {e.sospecha ? ' ⚠' : ''}
+                      {e.sospecha ? ' · con sospecha' : ''}
                       {e.motivo ? ` · ${e.motivo}` : ''}
                     </td>
                   </tr>
@@ -927,7 +927,7 @@ function NuevaRegla({
               style={chip(marcada)}
               onClick={() => setDa(marcada ? da.filter((c) => c !== p.clave) : [...da, p.clave])}
             >
-              {marcada ? '✓ ' : ''}
+              
               {p.nombre}
             </button>
           )
