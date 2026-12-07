@@ -177,6 +177,8 @@ export default function PanelDeCampo(props: Props) {
   const [pestana, setPestana] = useState<Pestana>(props.pestanaInicial ?? 'mapa')
   const [elegido, setElegido] = useState<string | null>(null)
   const [filtro, setFiltro] = useState<Grupo | null>(null)
+  // 8/12 (Cobertura A): además del grupo, «Sin señal» y «Por subir» filtran por cómo está de cobertura cada móvil.
+  const [cobertura, setCobertura] = useState<'sin_senal' | 'por_subir' | null>(null)
   const [hojaAlta, setHojaAlta] = useState(false)
   const [alturaFicha, setAlturaFicha] = useState<AlturaDeFicha>('tira')
   const [avisosDe, setAvisosDe] = useState<{ id: string; nombre: string } | null>(null)
@@ -357,11 +359,17 @@ export default function PanelDeCampo(props: Props) {
 
   // La lista de abajo: la del filtro elegido; sin filtro, todos por grupos y primero quien necesita atención (con la hoja
   // baja se ven los tres primeros; subiéndola, el resto).
-  const secciones: Grupo[] = filtro ? [filtro] : (['atencion', 'ruta', 'fin'] as Grupo[]).filter((g) => cuenta[g] > 0)
+  const pasaCobertura = (j: JugadorDeCampo) =>
+    !cobertura || (cobertura === 'sin_senal' ? j.atencion === 'sin_conexion' : Boolean(textoPorSubir(j.vivo?.por_subir)))
+  const nSinSenal = jugadores.filter((j) => j.atencion === 'sin_conexion').length
+  const nPorSubir = jugadores.filter((j) => Boolean(textoPorSubir(j.vivo?.por_subir))).length
+  const secciones: Grupo[] = filtro
+    ? [filtro]
+    : (['atencion', 'ruta', 'fin'] as Grupo[]).filter((g) => jugadores.some((j) => j.grupo === g && pasaCobertura(j)))
   const grupoDeLaLista: Grupo = secciones[0] ?? 'ruta'
 
   const pines: PinDeCampo[] = jugadores
-    .filter((j) => (!filtro || j.grupo === filtro || j.id === elegido) && typeof j.vivo?.lat === 'number' && typeof j.vivo?.lon === 'number')
+    .filter((j) => (!filtro || j.grupo === filtro || j.id === elegido) && pasaCobertura(j) && typeof j.vivo?.lat === 'number' && typeof j.vivo?.lon === 'number')
     .map((j) => ({
       id: j.id,
       lat: j.vivo!.lat as number,
@@ -439,6 +447,29 @@ export default function PanelDeCampo(props: Props) {
             >
               <strong className="campo-num">{cuenta[g]}</strong>
               <small>{g === 'ruta' ? 'en ruta' : g === 'atencion' ? 'atención' : 'terminó'}</small>
+            </button>
+          ))}
+        </div>
+        <div className="campo-contadores" role="group" aria-label="Filtrar por cobertura">
+          {(
+            [
+              ['sin_senal', 'sin señal', nSinSenal],
+              ['por_subir', 'por subir', nPorSubir],
+            ] as const
+          ).map(([clave, texto, n]) => (
+            <button
+              key={clave}
+              type="button"
+              className={`campo-contador${clave === 'sin_senal' && n > 0 ? ' alerta' : ''}`}
+              aria-pressed={cobertura === clave}
+              onClick={() => {
+                setCobertura(cobertura === clave ? null : clave)
+                setElegido(null)
+                setPestana('mapa')
+              }}
+            >
+              <strong className="campo-num">{n}</strong>
+              <small>{texto}</small>
             </button>
           ))}
         </div>
@@ -570,9 +601,9 @@ export default function PanelDeCampo(props: Props) {
             </header>
             <Deshacer pendientes={pendientes} nombreDe={nombreDe} />
             <div className="campo-hoja-cuerpo">
-              {cuenta[grupoDeLaLista] === 0 ? (
+              {!jugadores.some((j) => j.grupo === grupoDeLaLista && pasaCobertura(j)) ? (
                 <p className="campo-vacio">
-                  {grupoDeLaLista === 'fin' ? 'Nadie ha terminado todavía.' : 'Nadie en este grupo ahora mismo.'}
+                  {cobertura ? 'Nadie en este grupo ahora mismo.' : grupoDeLaLista === 'fin' ? 'Nadie ha terminado todavía.' : 'Nadie en este grupo ahora mismo.'}
                 </p>
               ) : (
                 secciones.map((g, i) => (
@@ -583,7 +614,7 @@ export default function PanelDeCampo(props: Props) {
                   </h3>
                 ) : null}
                 <ul className="campo-filas">
-                  {jugadores.filter((j) => j.grupo === g).map((j) => {
+                  {jugadores.filter((j) => j.grupo === g && pasaCobertura(j)).map((j) => {
                     const linea = lineaDeEstado(j)
                     return (
                       <li key={j.id} className={`campo-fila${j.id === elegido ? ' elegida' : ''}`}>

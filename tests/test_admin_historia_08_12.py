@@ -33,3 +33,9 @@ def test_guardar_ruta_y_guardar_ajustes_se_explican():
 def test_avisos_tienen_lo_ultimo_en_vez_de_notas():
     a = _t("components/campo/AvisosDeCampo.tsx")
     assert "['notas', 'Lo último']" in a and "ActivityPanel" in a and "'Notas'" not in a
+
+
+def test_cobertura_franja_filtros_y_ficha():
+    p = _t("components/campo/PanelDeCampo.tsx")
+    assert "Filtrar por cobertura" in p and "sin señal" in p and "por subir" in p and "pasaCobertura" in p
+    assert "aria-label=\"Cobertura\"" in _t("components/FichaDeCampo.tsx")
