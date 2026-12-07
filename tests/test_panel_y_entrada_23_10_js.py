@@ -84,8 +84,8 @@ def test_borrar_una_foto_desde_el_panel_no_pierde_el_fallo():
 
 
 def test_el_avatar_vacia_el_campo_sin_reventar():
-    codigo = _leer("admin/components/PlayersPanel.tsx")
-    trozo = codigo[codigo.index("async function handleAvatarFile"):]
+    codigo = _leer("admin/components/FotoDeJugador.tsx")
+    trozo = codigo[codigo.index("async function alElegir"):]
     trozo = trozo[: trozo.index("\n  }\n")]
     assert "const input = event.currentTarget" in trozo
     assert "event.currentTarget.value" not in trozo, "tras el await, currentTarget es null"
