@@ -50,8 +50,10 @@ detalle interno:
 """
 from __future__ import annotations
 
+import contextlib
 import math
 import logging
+import threading
 import time
 from typing import Any, Dict, Optional
 
@@ -347,6 +349,75 @@ def _accuracy_margin(*accuracies: Optional[float]) -> float:
 # Almacén: un JSON por jugador, con la lista de sospechas.
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# Escritura en lote y sin tumbar nada (07/12, 15 móviles sincronizando a la vez)
+# ---------------------------------------------------------------------------
+#
+# `anti_cheat.json` es UN fichero global que se reescribía entero por cada sospecha, bajo un cerrojo de 5 s: con quince
+# móviles subiendo la cola a la vez la espera pasaba de 5 s y /api/events/sync respondía 503 por un registro de
+# diagnóstico. Ahora cada sospecha entra en una lista en memoria y se vuelca de una vez (`volcar_pendientes`): al salir
+# de un `lote_de_sospechas` (una sync entera = una escritura) o enseguida si no hay lote. Si el fichero no se puede
+# escribir (cerrojo, disco), NO sube el error: las sospechas se quedan en la lista y se vuelcan en la siguiente
+# oportunidad (otra sospecha, otra sync o una lectura del panel). Sólo se pierden si el proceso muere antes.
+# ponytail: la lista vive en memoria; si hiciera falta sobrevivir a un reinicio con el fichero bloqueado, un append-only.
+
+_pendientes: Dict[str, list] = {}
+_cerrojo_buffer = threading.Lock()
+_cerrojo_vuelco = threading.Lock()
+_en_lote = threading.local()
+
+
+@contextlib.contextmanager
+def lote_de_sospechas():
+    """Las sospechas de dentro se anotan juntas, con una sola escritura al salir. Se puede anidar."""
+    _en_lote.profundidad = getattr(_en_lote, "profundidad", 0) + 1
+    try:
+        yield
+    finally:
+        _en_lote.profundidad -= 1
+        if not _en_lote.profundidad:
+            volcar_pendientes()
+
+
+def volcar_pendientes(db_path: Optional[str] = None) -> bool:
+    """Escribe lo pendiente (de `db_path` o de todos los ficheros). Nunca lanza. Devuelve si no queda nada pendiente."""
+    if not _cerrojo_vuelco.acquire(blocking=False):
+        return False  # otro hilo está volcando: lo que llegó después sale en el siguiente
+    try:
+        with _cerrojo_buffer:
+            rutas = [db_path] if db_path else list(_pendientes)
+            tomadas = {ruta: list(_pendientes.get(ruta) or []) for ruta in rutas}
+        limpio = True
+        for ruta, lista in tomadas.items():
+            if not lista:
+                continue
+
+            def _actualizar(actual, lista=lista):
+                actual = actual if isinstance(actual, dict) else {}
+                for user_key, entrada in lista:
+                    anteriores = actual.get(user_key)
+                    anteriores = list(anteriores) if isinstance(anteriores, list) else []
+                    anteriores.append(entrada)
+                    # No crece sin límite: con cientos de sospechas el panel deja de ser
+                    # legible y el fichero deja de ser pequeño. Se queda con las últimas.
+                    actual[user_key] = anteriores[-200:]
+                return actual
+
+            try:
+                update_json(ruta, {}, _actualizar)
+            except Exception:  # noqa: BLE001 - un registro de diagnóstico no puede tumbar una sync ni un avance
+                logging.getLogger("saga.antitrampas").warning(
+                    "no se pudo escribir %d sospechas: quedan en memoria para el próximo intento", len(lista), exc_info=True
+                )
+                limpio = False
+                continue
+            with _cerrojo_buffer:
+                del _pendientes[ruta][: len(lista)]
+        return limpio
+    finally:
+        _cerrojo_vuelco.release()
+
+
 def record_suspicion(
     db_path: str,
     user: str,
@@ -371,17 +442,11 @@ def record_suspicion(
     if not user_key:
         return entrada
 
-    def _actualizar(actual):
-        actual = actual if isinstance(actual, dict) else {}
-        lista = actual.get(user_key)
-        lista = list(lista) if isinstance(lista, list) else []
-        lista.append(entrada)
-        # No crece sin límite: con cientos de sospechas el panel deja de ser
-        # legible y el fichero deja de ser pequeño. Se queda con las últimas.
-        actual[user_key] = lista[-200:]
-        return actual
-
-    update_json(db_path, {}, _actualizar)
+    with _cerrojo_buffer:
+        _pendientes.setdefault(db_path, []).append((user_key, entrada))
+    # Dentro de un `lote_de_sospechas` se escribe UNA vez al final; fuera, ya.
+    if not getattr(_en_lote, "profundidad", 0):
+        volcar_pendientes(db_path)
 
     if _match_log_sink is not None and user_key:
         try:
@@ -406,6 +471,7 @@ CLAVES_CON_COORDENADAS = ("from", "to", "lat", "lon", "samples", "position", "or
 
 def count_entries_with_coordinates(db_path: str) -> int:
     """Cuántas sospechas guardadas llevan coordenadas en su evidencia."""
+    volcar_pendientes(db_path)
     datos = load_json(db_path, {})
     if not isinstance(datos, dict):
         return 0
@@ -453,6 +519,7 @@ def scrub_coordinates(db_path: str) -> int:
 
 def list_suspicions(db_path: str, user: Optional[str] = None) -> dict:
     """Todas las sospechas, o sólo las de `user` si se pide."""
+    volcar_pendientes(db_path)
     data = load_json(db_path, {})
     if not isinstance(data, dict):
         return {}
@@ -489,12 +556,14 @@ def mark_reviewed(db_path: str, user: str, at: int, reason: str, como: str = "re
         return actual
 
     if user_key:
+        volcar_pendientes(db_path)
         update_json(db_path, {}, _marcar)
     return hallada["entrada"]
 
 
 def count_suspicions(db_path: str) -> dict:
     """Cuántas entradas (sospechas + info) tiene cada jugador. Resumen del panel."""
+    volcar_pendientes(db_path)
     data = load_json(db_path, {})
     if not isinstance(data, dict):
         return {}
@@ -590,7 +659,10 @@ def _bump_speed_streak(streak_db_path: str, user: str) -> int:
         resultado["n"] = n
         return actual
 
-    update_json(streak_db_path, {}, _actualizar)
+    try:
+        update_json(streak_db_path, {}, _actualizar)
+    except Exception:  # noqa: BLE001 - la racha es diagnóstico: sin poder escribirla, cuenta como un tramo
+        logging.getLogger("saga.antitrampas").warning("no se pudo guardar la racha de velocidad", exc_info=True)
     return resultado["n"]
 
 
@@ -767,7 +839,10 @@ def _registrar_muestra(samples_db_path: str, game_id: str, ms: int) -> None:
         actual[game_id] = lista[-_MAX_MUESTRAS_POR_JUEGO:]
         return actual
 
-    update_json(samples_db_path, {}, _actualizar)
+    try:
+        update_json(samples_db_path, {}, _actualizar)
+    except Exception:  # noqa: BLE001 - una muestra de ayuda no puede tumbar un avance (cerrojo del fichero)
+        logging.getLogger("saga.antitrampas").warning("no se pudo guardar una muestra de tiempos", exc_info=True)
 
 
 def check_completion_time(

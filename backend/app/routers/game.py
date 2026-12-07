@@ -535,7 +535,8 @@ def _procesar_sync(request: Request, data: dict):
         raise HTTPException(status_code=403, detail="unknown player")
     _listos.tocar(profile.get("id") or user)  # «último contacto» del panel ¿Listo para salir?
 
-    with candado_del_jugador(profile.get("id") or user):
+    # 07/12: las sospechas de TODA la tanda se escriben juntas, una vez (y si el fichero no se deja, no tumban la sync).
+    with main._anti_cheat.lote_de_sospechas(), candado_del_jugador(profile.get("id") or user):
         return _sync_con_candado(main, data, user, profile)
 
 
