@@ -1176,33 +1176,9 @@ export function MapSurfaceGL({
       } catch {
         // Estilo a medias: se repite en el siguiente `styledata`.
       }
-      subirFotos(vivo)
     }
-    /**
-     * Las fotos de campo, ENCIMA de los jugadores (retratos, suelos y cuerpos 3D) y debajo sólo de la celebración:
-     * «si hago foto, queda detrás de los jugadores». En el estilo van bajo los nodos y los jugadores; aquí se suben
-     * una vez por estilo (y otra si la capa 3D entra después). Los nodos y la ruta siguen debajo de la foto.
-     */
-    const subirFotos = (vivo: maplibregl.Map) => {
-      try {
-        const orden = vivo.getLayersOrder()
-        const celeb = orden.indexOf(CAPA_CELEB_ONDA)
-        if (celeb < 0) return
-        for (const id of [CAPA_FOTOS_PILA, CAPA_FOTOS_GRUPO, CAPA_FOTOS]) {
-          const i = orden.indexOf(id)
-          if (
-            i >= 0 &&
-            orden
-              .slice(i + 1, celeb)
-              .some((otra) => otra !== CAPA_FOTOS && otra !== CAPA_FOTOS_PILA && otra !== CAPA_FOTOS_GRUPO)
-          ) {
-            vivo.moveLayer(id, CAPA_CELEB_ONDA)
-          }
-        }
-      } catch {
-        // Estilo a medias: se repite en el siguiente `styledata`.
-      }
-    }
+    // 07/12: las fotos ya no se suben sobre los jugadores (Óscar: «la foto queda solapada encima de mi jugador»): van en su sitio del
+    // estilo, bajo los nodos y los jugadores, y las de campo abierto cuelgan por debajo de los pies (BAJO_LOS_PIES_FOTO).
     /**
      * 04/11: cambiar una propiedad de diseño SÓLO si cambia. `setLayoutProperty` repinta el mapa aunque el valor sea el
      * mismo, y esto va colgado de `styledata`, que salta con cada cambio de estilo (también con estos): medido andando,
@@ -1220,7 +1196,6 @@ export function MapSurfaceGL({
     const volcarPendientes = () => {
       const vivo = mapaRef.current
       if (!vivo) return
-      subirFotos(vivo)
       aplicarCapaAvataresRef.current?.()
       sincronizarTresDRef.current()
       for (const [id, datos] of ultimoDatoRef.current) {
