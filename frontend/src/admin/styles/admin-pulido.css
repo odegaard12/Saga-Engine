@@ -265,3 +265,23 @@
     font-size: 11px;
   }
 }
+
+/* 7/12: la barra de abajo del editor en el móvil: siete botones a 375 px dejaban «Guar…» e «Histo…». Letra y huecos
+   algo más cortos para que cada nombre entre entero. */
+@media (max-width: 860px) {
+  .saga-admin-shell .saga-nav-movil {
+    gap: 2px;
+    padding-left: calc(var(--r5-seguro-izq) + 2px);
+    padding-right: calc(var(--r5-seguro-dcha) + 2px);
+  }
+
+  .saga-admin-shell .saga-nav-movil button {
+    font-size: 10.5px;
+    letter-spacing: -0.02em;
+    padding: 5px 0;
+  }
+
+  .saga-admin-shell .saga-nav-movil button > span:last-child {
+    text-overflow: clip;
+  }
+}

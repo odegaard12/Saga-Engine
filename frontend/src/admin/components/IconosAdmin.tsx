@@ -47,6 +47,93 @@ const TRAZOS: Record<string, ReactNode> = {
       <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1" />
     </>
   ),
+  campo: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <circle cx="12" cy="12" r="9" />
+    </>
+  ),
+  listos: <path d="M20 6L9 17l-5-5" />,
+  jugadores: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2 21a7 7 0 0 1 14 0M16 4.5a3.5 3.5 0 0 1 0 7M22 21a7 7 0 0 0-4-6.3" />
+    </>
+  ),
+  actividad: <path d="M3 12h4l3-8 4 16 3-8h4" />,
+  registro: (
+    <>
+      <path d="M5 3h11l3 3v15H5z" />
+      <path d="M9 9h6M9 13h6M9 17h4" />
+    </>
+  ),
+  tiempos: (
+    <>
+      <circle cx="12" cy="13" r="8" />
+      <path d="M12 9v4l2.5 2.5M9 2h6" />
+    </>
+  ),
+  exportar: (
+    <>
+      <path d="M12 3v12M7 10l5 5 5-5" />
+      <path d="M4 17v3h16v-3" />
+    </>
+  ),
+  anadir: <path d="M12 5v14M5 12h14" />,
+  plantillas: (
+    <>
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="3" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+      <path d="M14 17.5h7M17.5 14v7" />
+    </>
+  ),
+  rastros: <path d="M3 17c3-8 6 2 9-6s6 2 9-4" />,
+  trazado: (
+    <>
+      <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+      <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+    </>
+  ),
+  trazadoLibre: <path d="M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z" />,
+  objetos: (
+    <>
+      <path d="M6 8a6 6 0 0 1 12 0v12H6z" />
+      <path d="M9 13h6M9 8h6" />
+    </>
+  ),
+  avisos: (
+    <>
+      <path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7z" />
+      <path d="M10 20a2 2 0 0 0 4 0" />
+    </>
+  ),
+  red: <path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01" />,
+  simular: (
+    <>
+      <path d="M9 3h6M10 3v6L4 20h16L14 9V3" />
+      <path d="M7 15h10" />
+    </>
+  ),
+  refrescar: <path d="M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8M18 2v4h-4M6 22v-4h4" />,
+  copia: (
+    <>
+      <path d="M12 3v12M7 10l5 5 5-5" />
+      <path d="M4 17v3h16v-3" />
+    </>
+  ),
+  novedades: (
+    <>
+      <path d="M5 3h11l3 3v15H5z" />
+      <path d="M9 8h4M9 12h6M9 16h6" />
+    </>
+  ),
+  salir: (
+    <>
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <path d="M16 17l5-5-5-5M21 12H9" />
+    </>
+  ),
   // Familias de juego (chips «Nodos por familia»)
   llegar_y_escanear: (
     <>

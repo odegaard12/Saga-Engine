@@ -24,7 +24,7 @@ const ETIQUETA_MOTIVO: Record<string, string> = {
   offline_event_timestamp_in_future: 'Evento offline con fecha futura',
   left_app_during_minigame: 'Salió de la app durante el minijuego',
   opened_app_switcher_during_minigame: 'Abrió el selector de apps durante el minijuego',
-  manual_position_used: 'Usó posición manual (modo prueba)',
+  manual_position_used: 'Posición puesta a mano (modo prueba)',
   // Revisión de la evidencia de la partida (backend/app/runtime/evidencia.py):
   // el servidor vuelve a comprobar lo que el móvil dio por bueno. Son avisos,
   // no bloqueos: el jugador avanzó igual.

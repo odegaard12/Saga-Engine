@@ -158,14 +158,14 @@ export default function MapaDeCampo({ stages, pines, elegido, pocos, onElegir, r
     for (const p of sueltos) {
       const clases = ['campo-pin', CLASE_DE_ESTADO[p.atencion] || '', tintaClara(p.color) ? 'tinta-clara' : 'tinta-oscura']
       if (p.id === elegido) clases.push('elegido')
-      const etiqueta = p.atencion === 'atascado' && p.minutos ? `<b class="campo-pin-min">${p.minutos}'</b>` : ''
+      const etiqueta = p.atencion === 'atascado' && p.minutos ? `<b class="campo-pin-min">${p.minutos} min</b>` : ''
       const marca = L.marker([p.lat, p.lon], {
         icon: L.divIcon({
           className: 'campo-pin-icono',
           html: `<span class="${clases.filter(Boolean).join(' ')}" style="--pin:${escapeHtml(p.color)}">${escapeHtml(p.iniciales)}${etiqueta}</span>`,
           iconSize: [36, 36],
         }),
-        title: p.nombre,
+        title: p.atencion === 'atascado' && p.minutos ? `${p.nombre}: lleva ${p.minutos} min en el mismo nodo` : p.nombre,
         alt: p.nombre,
         keyboard: true,
         zIndexOffset: p.id === elegido ? 1000 : p.atencion === 'normal' ? 0 : 500,

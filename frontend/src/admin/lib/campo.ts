@@ -144,7 +144,7 @@ const TITULO: Record<string, string> = {
   proximity_far_from_node: 'Lejos del nodo',
   proximity_no_gps: 'Sin GPS',
   proximity_test_mode: 'Modo prueba',
-  manual_position_used: 'Posición manual',
+  manual_position_used: 'Posición puesta a mano',
   salio_app: 'Salió de la app',
   left_app_during_minigame: 'Salió de la app',
   opened_app_switcher_during_minigame: 'Abrió otras apps',
@@ -178,7 +178,7 @@ export function tituloDeMotivo(reason: string): string {
 const DESCRIPCION: Record<string, string> = {
   proximity_no_gps: 'Avanzó sin dar ninguna posición de GPS (rescate o GPS denegado)',
   proximity_test_mode: 'Avanzó en modo prueba, con la posición simulada',
-  manual_position_used: 'Usó la posición manual',
+  manual_position_used: 'Su móvil mandó una posición puesta a mano (modo prueba), no la del GPS. Si estaba probando, no es nada',
   opened_app_switcher_during_minigame: 'Abrió el selector de apps con un juego abierto',
   evidence_answer_mismatch: 'La respuesta que mandó su móvil no es la que tiene el servidor',
   evidence_rounds_mismatch: 'Las rondas que jugó no son las que tocaban',

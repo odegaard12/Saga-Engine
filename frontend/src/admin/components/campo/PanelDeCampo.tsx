@@ -42,6 +42,9 @@ import {
 } from '../../lib/estadoEnVivo'
 import { textoDeNodo } from '../../lib/estadoDeJugador'
 import { usePocosDatos } from '../../lib/pocosDatos'
+import { useCongelada } from '../../lib/congelacion'
+import { fotoDePerfil } from '../../lib/fotoDePerfil'
+import { fotoVigente, useFotosCambiadas } from '../../lib/fotosDeJugadores'
 import { getStablePlayerColor } from '../../../shared/playerIdentity'
 import AjusteDeTiempo from '../AjusteDeTiempo'
 import Deshacer from '../Deshacer'
@@ -77,6 +80,8 @@ type Props = {
   onUpdateMissionDraft: (key: string, value: string) => void
   onSaveSettings: () => void
   onAbrirEditor: (panel: PanelDelEditor, seccion?: string) => void
+  /** 7/12: pestaña con la que se abre (al volver de un panel del editor se vuelve a «Más»). */
+  pestanaInicial?: 'mapa' | 'mas'
   /** «＋ Añadir nodo» desde «Más»: crea el nodo y abre el editor. */
   onAnadirNodo?: () => void
   onLogout: () => void
@@ -169,7 +174,7 @@ const ICONO = {
  */
 export default function PanelDeCampo(props: Props) {
   const { profiles, stages, profileProgress, profileActionState, profileActionError, localNotice } = props
-  const [pestana, setPestana] = useState<Pestana>('mapa')
+  const [pestana, setPestana] = useState<Pestana>(props.pestanaInicial ?? 'mapa')
   const [elegido, setElegido] = useState<string | null>(null)
   const [filtro, setFiltro] = useState<Grupo | null>(null)
   const [hojaAlta, setHojaAlta] = useState(false)
@@ -177,6 +182,8 @@ export default function PanelDeCampo(props: Props) {
   const [avisosDe, setAvisosDe] = useState<{ id: string; nombre: string } | null>(null)
   const enVivo = useEstadoEnVivo()
   const [pocos, fijarPocos] = usePocosDatos()
+  const congelada = useCongelada()
+  useFotosCambiadas() // repinta los discos cuando se cambia una foto desde una ficha
   const pendientes = useOperacionesPendientes()
   const ahora = useAhora(5000)
   const columnas = useDosColumnas()
@@ -305,13 +312,15 @@ export default function PanelDeCampo(props: Props) {
   const disco = (id: string, lado?: 'chico' | 'grande') => {
     const j = porId.get(id)
     const color = j?.color || getStablePlayerColor(id)
+    // 7/12: la misma foto que ve el jugador en el login (su ficha `avatar_url`); sin foto o con pocos datos, las iniciales.
+    const foto = pocos ? '' : fotoDePerfil(fotoVigente(id, profiles.find((p) => String(p.id) === id)?.avatar_url))
     return (
       <span
         className={`campo-disco${lado ? ` ${lado}` : ''} ${tintaClara(color) ? 'tinta-clara' : 'tinta-oscura'}`}
         style={{ '--pin': color } as React.CSSProperties}
         aria-hidden="true"
       >
-        {j?.iniciales || id.slice(0, 2).toUpperCase()}
+        {foto ? <img src={foto} alt="" loading="lazy" decoding="async" /> : j?.iniciales || id.slice(0, 2).toUpperCase()}
       </span>
     )
   }
@@ -483,6 +492,8 @@ export default function PanelDeCampo(props: Props) {
             <div className="campo-hoja-cuerpo">
               <FichaDeCampo
                 variante="campo"
+                foto={String(fichaPerfil?.avatar_url || '')}
+                fotoBloqueada={Boolean(congelada)}
                 profileId={fichaJugador.id}
                 nombre={fichaJugador.nombre}
                 nivel={fichaJugador.nivel}

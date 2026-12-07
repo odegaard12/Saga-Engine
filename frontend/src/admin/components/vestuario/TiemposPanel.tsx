@@ -31,7 +31,7 @@ const MOTIVO: Record<string, string> = {
   completion_faster_than_possible: 'Demasiado rápido',
   offline_event_timestamp_in_future: 'Hora del futuro',
   impossible_travel_speed: 'Velocidad imposible',
-  manual_position_used: 'GPS manual (prueba)',
+  manual_position_used: 'Posición puesta a mano (prueba)',
 }
 
 /**
