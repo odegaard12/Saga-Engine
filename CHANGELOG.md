@@ -19,6 +19,18 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.35
+
+**Mapa más claro, entrada con el mapa ya encuadrado y login del panel nuevo**
+
+- **Mapa:** el gesto de dos dedos entre 3D y 2D decide con la inclinación de partida y aplana siempre; el zoom mínimo baja a 10; el terreno aparece con un fundido corto; los grupos lejanos de nodos 2D usan la piel de estación con contador legible; los nodos hechos conservan su número junto a la marca ✓ también con el jugador encima.
+- **Fotos:** las fotos y el marcador «×N» cuelgan por debajo de los pies del jugador y por detrás de su retrato, también en las pilas de un nodo.
+- **Entrada:** el velo «Preparando el mapa…» espera al primer GPS (hasta 8 s) para que la cámara ya esté encuadrada, y la barra sube con suavidad, sin saltos.
+- **Panel de administración en móvil:** login nuevo (una caja sobre fondo liso), editor con la misma piel que el panel de campo, chips de la tienda con palabras y bandeja de nodos sin emojis.
+- **Pruebas:** 12 ataques contra el antitrampas como tests y documentación al día sobre sus límites.
+
+---
+
 ## 6.12.34
 
 **Entrada sin parpadeos y panel de administración en el móvil**
