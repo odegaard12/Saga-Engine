@@ -1,0 +1,47 @@
+"""Panel de administración en el móvil (07/12): un test por arreglo, sobre el código fuente."""
+from pathlib import Path
+
+A = Path(__file__).resolve().parent.parent / "frontend" / "src" / "admin"
+
+
+def _t(ruta: str) -> str:
+    return (A / ruta).read_text(encoding="utf-8")
+
+
+def test_pin_muestra_min_no_comilla():
+    assert "${p.minutos} min" in _t("components/campo/MapaDeCampo.tsx")
+
+
+def test_posicion_manual_con_texto_claro():
+    assert "Posición puesta a mano" in _t("lib/campo.ts")
+    assert "Posición manual" not in _t("lib/campo.ts")
+
+
+def test_disco_de_campo_usa_la_foto_vigente():
+    s = _t("components/campo/PanelDeCampo.tsx")
+    assert "fotoVigente(" in s and "fotoDePerfil(" in s
+
+
+def test_ficha_ensena_foto_de_jugador():
+    assert "<FotoDeJugador" in _t("components/FichaDeCampo.tsx")
+    assert "Quitar foto" in _t("components/FotoDeJugador.tsx")
+
+
+def test_volver_a_campo_y_sin_mapa():
+    s = _t("AdminApp.tsx")
+    assert "volverACampo" in s and "sinMapaAhora()" in s
+    assert "mapaPedido" in _t("components/AdminMissionControlShell.tsx")
+
+
+def test_barra_inferior_sin_100vh_y_ajustada():
+    assert "  height: 100vh;" not in _t("styles/admin-modern-shell.css")
+    assert "text-overflow" in _t("styles/admin-pulido.css")
+
+
+def test_menu_del_editor_con_iconos_de_linea():
+    assert "<IconoAdmin" in _t("components/AdminMissionControlShell.tsx")
+
+
+def test_zonas_tactiles_de_44px():
+    c = _t("styles/admin-campo.css")
+    assert "min-height: 44px;\n  padding: 0 14px;" in c and "inset: -12px 0" in c

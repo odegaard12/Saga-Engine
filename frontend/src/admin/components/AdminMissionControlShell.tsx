@@ -95,10 +95,11 @@ const ReleaseNotesModal = lazy(partes.novedades)
  * ancho de banda del propio mapa y de sus teselas (con 3G el mapa salía más tarde que sin trocear).
  */
 let partesPrecargadas = false
-function precargarPartes() {
+function precargarPartes(sinMapa = false) {
   if (partesPrecargadas) return
   partesPrecargadas = true
-  const cola: Array<() => Promise<unknown>> = [...Object.values(partes), cargarImpresion]
+  const { mapa: partesDelMapa, ...partesSinMapa } = partes
+  const cola: Array<() => Promise<unknown>> = [...Object.values(sinMapa ? partesSinMapa : { partesDelMapa, ...partesSinMapa }), cargarImpresion]
   const enReposo = (fn: () => void) =>
     typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 300)
   const siguiente = () => {
@@ -108,6 +109,11 @@ function precargarPartes() {
     void parte()
       .catch(() => undefined)
       .then(() => enReposo(siguiente))
+  }
+  // 7/12: en una visita sin mapa no se baja Leaflet y lo demás empieza antes (no hay mapa que dejar pintar primero).
+  if (sinMapa) {
+    setTimeout(() => enReposo(siguiente), 1500)
+    return
   }
   void partes
     .mapa()
@@ -193,6 +199,8 @@ type AdminMissionControlShellProps = {
   onCreateNodesWithItems?: (items: Array<{ id: string; label: string }>) => void
   /** 24/11: vuelve al panel de campo (mapa, jugadores y avisos del día de partida). */
   onAbrirCampo?: () => void
+  /** 7/12: visita desde «Más» del campo: sin el mapa de edición (no se baja ni se monta). */
+  sinMapa?: boolean
   /** Sección de Ajustes con la que llega desde «Más» del panel de campo (Historia y textos → identidad). */
   seccionAjustesInicial?: string
 }
@@ -299,6 +307,7 @@ export default function AdminMissionControlShell({
   onApplyMissionTemplate,
   onCreateNodesWithItems,
   onAbrirCampo,
+  sinMapa = false,
   seccionAjustesInicial,
 }: AdminMissionControlShellProps) {
   const { t } = useI18n()
@@ -322,7 +331,9 @@ export default function AdminMissionControlShell({
   const [saveValidationWarning, setSaveValidationWarning] = useState<string | null>(null)
   const [conflictCopyDownloaded, setConflictCopyDownloaded] = useState(false)
 
-  useEffect(precargarPartes, [])
+  // Una acción que sí necesita el mapa (añadir nodo, rastros, trazado) lo monta aunque sea una visita.
+  const [mapaPedido, setMapaPedido] = useState(false)
+  useEffect(() => precargarPartes(sinMapa), [sinMapa])
   // 04/12: misión congelada: franja a la vista y los botones de editar desactivados con el motivo.
   const congelada = useCongelada()
 
@@ -781,36 +792,36 @@ export default function AdminMissionControlShell({
       titulo: 'Partida en directo',
       // En la barra de abajo del móvil el título entero no cabe a 375 px.
       corto: 'Directo',
-      icono: '📡',
+      icono: 'directo',
       entradas: [
         ...(onAbrirCampo
-          ? [{ id: 'campo', icono: '◉', etiqueta: 'Panel de campo', detalle: 'Mapa, jugadores y avisos en vivo', accion: onAbrirCampo, titulo: 'Mapa, jugadores y avisos de la partida' }]
+          ? [{ id: 'campo', icono: 'campo', etiqueta: 'Panel de campo', detalle: 'Mapa, jugadores y avisos en vivo', accion: onAbrirCampo, titulo: 'Mapa, jugadores y avisos de la partida' }]
           : []),
-        panelEntrada('listos', '✅', '¿Listo para salir?', 'Qué móvil está preparado, con su hora'),
-        panelEntrada('players', '👥', 'Jugadores y equipos', 'Altas, nombres, fotos y su ficha'),
-        panelEntrada('activity', '📋', 'Actividad', 'Lo último que ha pasado y los avisos'),
-        panelEntrada('match-log', '🕵️', 'Registro de partida', 'Todo lo que pasó, con su hora'),
-        panelEntrada('tiempos', '⏱️', 'Tiempos', 'Clasificación y tiempos por nodo'),
-        panelEntrada('exportar', '📦', 'Exportar partida', 'Resultados en un fichero'),
+        panelEntrada('listos', 'listos', '¿Listo para salir?', 'Qué móvil está preparado, con su hora'),
+        panelEntrada('players', 'jugadores', 'Jugadores y equipos', 'Altas, nombres, fotos y su ficha'),
+        panelEntrada('activity', 'actividad', 'Actividad', 'Lo último que ha pasado y los avisos'),
+        panelEntrada('match-log', 'registro', 'Registro de partida', 'Todo lo que pasó, con su hora'),
+        panelEntrada('tiempos', 'tiempos', 'Tiempos', 'Clasificación y tiempos por nodo'),
+        panelEntrada('exportar', 'exportar', 'Exportar partida', 'Resultados en un fichero'),
       ],
     },
     {
       id: 'ruta',
       titulo: 'Ruta y nodos',
       corto: 'Ruta',
-      icono: '🗺️',
+      icono: 'ruta',
       entradas: [
         {
           id: 'add',
-          icono: '＋',
+          icono: 'anadir',
           etiqueta: t('admin.addNode'),
           detalle: 'Un nodo nuevo en el centro de la ruta',
           accion: onCreateNode,
         },
-        panelEntrada('builder', '✨', 'Plantillas de misión', 'Empezar una ruta entera desde un modelo'),
+        panelEntrada('builder', 'plantillas', 'Plantillas de misión', 'Empezar una ruta entera desde un modelo'),
         {
           id: 'heatmap',
-          icono: '🔥',
+          icono: 'rastros',
           etiqueta: showHeatmap ? 'Ocultar rastros' : 'Ver rastros',
           detalle: 'Por dónde anduvo la gente',
           accion: () => setShowHeatmap((valor) => !valor),
@@ -820,7 +831,7 @@ export default function AdminMissionControlShell({
         },
         {
           id: 'forma',
-          icono: freeShape ? '✏️' : '🔗',
+          icono: freeShape ? 'trazadoLibre' : 'trazado',
           etiqueta: freeShape ? 'Trazado: libre' : 'Trazado: caminos',
           detalle: 'Por caminos o línea libre',
           accion: () => setFreeShape((valor) => !valor),
@@ -833,29 +844,29 @@ export default function AdminMissionControlShell({
       id: 'juegos',
       titulo: 'Juegos y objetos',
       corto: 'Juegos',
-      icono: '🎮',
+      icono: 'juegos',
       entradas: [
-        panelEntrada('labels', '🎮', 'Juegos', 'Los minijuegos de cada nodo'),
-        panelEntrada('objects', '🎒', 'Objetos', 'Lo que se gana y se pide en la ruta'),
+        panelEntrada('labels', 'juegos', 'Juegos', 'Los minijuegos de cada nodo'),
+        panelEntrada('objects', 'objetos', 'Objetos', 'Lo que se gana y se pide en la ruta'),
       ],
     },
     {
       id: 'tienda',
       titulo: 'Personajes y tienda',
       corto: 'Tienda',
-      icono: '🛍️',
+      icono: 'tienda',
       entradas: [
-        panelEntrada('desbloqueables', '🛍️', 'Personajes y tienda', 'Ropa, accesorios y estrellas: dar, quitar y reglas'),
+        panelEntrada('desbloqueables', 'tienda', 'Personajes y tienda', 'Ropa, accesorios y estrellas: dar, quitar y reglas'),
       ],
     },
     {
       id: 'historia',
       titulo: 'Historia y textos',
       corto: 'Historia',
-      icono: '📖',
+      icono: 'historia',
       entradas: [
         {
-          ...panelEntrada('mission', '📖', 'Identidad y prólogo', 'Nombre, historia inicial y pantalla de acceso'),
+          ...panelEntrada('mission', 'historia', 'Identidad y prólogo', 'Nombre, historia inicial y pantalla de acceso'),
           id: 'historia',
           seccion: 'identidad',
           activa: cmsPanel === 'mission' && seccionAjustes === 'identidad',
@@ -865,17 +876,17 @@ export default function AdminMissionControlShell({
     {
       id: 'ajustes',
       titulo: 'Ajustes',
-      icono: '⚙️',
+      icono: 'ajustes',
       entradas: [
         {
-          ...panelEntrada('mission', '⚙️', 'Ajustes de la misión', 'Fecha, exigir estar cerca, mapa y contraseña'),
+          ...panelEntrada('mission', 'ajustes', 'Ajustes de la misión', 'Fecha, exigir estar cerca, mapa y contraseña'),
           seccion: 'inicio',
           activa: cmsPanel === 'mission' && seccionAjustes !== 'identidad',
         },
-        panelEntrada('avisos', '🔔', 'Avisos al organizador', 'Qué avisos llegan a tu móvil'),
+        panelEntrada('avisos', 'avisos', 'Avisos al organizador', 'Qué avisos llegan a tu móvil'),
         {
           id: 'pocos-datos',
-          icono: '📶',
+          icono: 'red',
           etiqueta: pocosDatos ? 'Pocos datos: sí' : 'Pocos datos: no',
           detalle: 'Sólo este móvil: sin satélite ni fotos',
           accion: () => fijarPocosDatos(!pocosDatos),
@@ -885,10 +896,10 @@ export default function AdminMissionControlShell({
           // pantalla. En el PC sale únicamente si está encendido, para poder apagarlo.
           soloMovil: !pocosDatos,
         },
-        panelEntrada('simulation', '🧪', 'Simular (pruebas)', 'Jugadores falsos para probar la ruta'),
+        panelEntrada('simulation', 'simular', 'Simular (pruebas)', 'Jugadores falsos para probar la ruta'),
         {
           id: 'refresh',
-          icono: '🔄',
+          icono: 'refrescar',
           etiqueta: t('admin.refresh'),
           detalle: 'Pedir otra vez los datos',
           accion: handleRefreshClick,
@@ -896,7 +907,7 @@ export default function AdminMissionControlShell({
         },
         {
           id: 'copia',
-          icono: '⬇️',
+          icono: 'copia',
           etiqueta: exportando
             ? 'Exportando…'
             : exportError
@@ -911,14 +922,14 @@ export default function AdminMissionControlShell({
         },
         {
           id: 'novedades',
-          icono: '📜',
+          icono: 'novedades',
           etiqueta: 'Novedades',
           detalle: 'Qué cambió en cada versión',
           accion: () => setShowReleaseNotes(true),
         },
         {
           id: 'salir',
-          icono: '🔒',
+          icono: 'salir',
           etiqueta: 'Cerrar sesión',
           accion: handleLogoutClick,
           soloMovil: true,
@@ -942,6 +953,7 @@ export default function AdminMissionControlShell({
       return
     }
     setGrupoMovil(null)
+    if (entrada.id === 'add' || entrada.id === 'heatmap' || entrada.id === 'forma') setMapaPedido(true)
     entrada.accion?.()
   }
 
@@ -1053,7 +1065,7 @@ export default function AdminMissionControlShell({
                       title={entrada.titulo || entrada.etiqueta}
                       onClick={() => pulsarEntrada(entrada)}
                     >
-                      <span aria-hidden="true">{entrada.icono}</span>
+                      <IconoAdmin id={entrada.icono} />
                       <span className="saga-menu-etiqueta">
                         {entrada.etiqueta}
                         {entrada.detalle ? <small className="saga-menu-detalle">{entrada.detalle}</small> : null}
@@ -1208,6 +1220,7 @@ export default function AdminMissionControlShell({
         ) : null}
 
         <div className="saga-map-frame">
+          {sinMapa && !mapaPedido ? null : (
           <Suspense fallback={null}>
           <AdminMissionMap
             stages={stages}
@@ -1225,6 +1238,7 @@ export default function AdminMissionControlShell({
             playRouteTrigger={playCounter}
           />
           </Suspense>
+          )}
         </div>
 
         <BarraDeNodos
@@ -1514,7 +1528,7 @@ export default function AdminMissionControlShell({
           <section className="saga-hoja-grupo" role="dialog" aria-label={grupoMovilAbierto.titulo}>
             <header>
               <strong>
-                {grupoMovilAbierto.icono} {grupoMovilAbierto.titulo}
+                <IconoAdmin id={grupoMovilAbierto.id} /> {grupoMovilAbierto.titulo}
               </strong>
               <button type="button" onClick={() => setGrupoMovil(null)}>
                 Cerrar
@@ -1532,7 +1546,7 @@ export default function AdminMissionControlShell({
                     title={entrada.titulo || entrada.etiqueta}
                     onClick={() => pulsarEntrada(entrada)}
                   >
-                    <span aria-hidden="true">{entrada.icono}</span>
+                    <IconoAdmin id={entrada.icono} />
                     <span>
                       {entrada.etiqueta}
                       {entrada.detalle ? <small className="saga-menu-detalle">{entrada.detalle}</small> : null}
@@ -1545,7 +1559,7 @@ export default function AdminMissionControlShell({
               .map((entrada) => (
                 <div key={entrada.id} className="saga-hoja-grupo-aparte">
                   <button type="button" onClick={() => pulsarEntrada(entrada)}>
-                    <span aria-hidden="true">{entrada.icono}</span>
+                    <IconoAdmin id={entrada.icono} />
                     <span>{entrada.etiqueta}</span>
                   </button>
                 </div>

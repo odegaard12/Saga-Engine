@@ -12,7 +12,8 @@
   position: fixed;
   inset: 0;
   width: 100vw;
-  height: 100vh;
+  /* 7/12: sin `height: 100vh`. En el iPhone 100vh es la altura CON la barra de Safari recogida: con `inset: 0` la caja
+     ya llena justo lo que se ve, y con 100vh la barra de abajo quedaba debajo del borde visible. */
   overflow: hidden;
   background: var(--a-fondo, #020617);
   color: var(--a-texto, #f8fafc);
@@ -36,7 +37,6 @@
   inset: 0;
   z-index: 1;
   min-width: 0;
-  height: 100vh;
   overflow: hidden;
   background: var(--a-fondo, #020617);
 }

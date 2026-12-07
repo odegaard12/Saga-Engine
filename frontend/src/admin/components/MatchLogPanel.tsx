@@ -112,7 +112,7 @@ const ETIQUETA_MOTIVO: Record<string, string> = {
   offline_event_timestamp_in_future: 'Evento offline con fecha futura',
   left_app_during_minigame: 'Salió de la app durante el minijuego',
   opened_app_switcher_during_minigame: 'Abrió el selector de apps durante el minijuego',
-  manual_position_used: 'Usó posición manual (modo prueba)',
+  manual_position_used: 'Posición puesta a mano (modo prueba)',
   evidence_answer_mismatch: 'La respuesta enviada no cuadra con la del servidor',
   evidence_rounds_mismatch: 'Las rondas de la partida no cuadran con lo que tocaba',
   evidence_penalty_short: 'Penalización recortada respecto a los fallos',

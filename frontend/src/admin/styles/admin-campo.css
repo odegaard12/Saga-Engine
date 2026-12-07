@@ -192,6 +192,10 @@
   z-index: 2;
 }
 
+/* Zonas táctiles de 44 px en el móvil (el pulgar no acertaba con el asa ni con «Editor») */
+.campo-asa { position: relative; }
+.campo-asa::after { content: ''; position: absolute; inset: -12px 0; }
+
 .campo-pin-min {
   position: absolute;
   top: -13px;
@@ -203,6 +207,7 @@
   color: var(--c-tinta-sobre-claro);
   font-size: 11px;
   font-weight: 800;
+  white-space: nowrap;
 }
 
 .campo-racimo {
@@ -442,6 +447,7 @@
 
 .campo-disco {
   flex: none;
+  overflow: hidden;
   width: 40px;
   height: 40px;
   font-size: 14px;
@@ -1291,7 +1297,7 @@ body:has(.campo) .saga-build-info--floating {
 /* 30/11: acceso claro al editor completo desde campo, y de vuelta. */
 .campo-editor {
   flex: none;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 14px;
   border-radius: 10px;
   background: var(--c-sup);
@@ -1345,4 +1351,11 @@ body:has(.campo) .saga-build-info--floating {
 
 .campo-pestanas button[aria-current='page'] svg {
   color: inherit;
+}
+
+.campo-disco img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }

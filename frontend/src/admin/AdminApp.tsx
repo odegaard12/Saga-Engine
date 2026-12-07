@@ -1,3 +1,4 @@
+import { fijarSinMapa, sinMapaAhora } from './lib/sinMapa'
 import { leerModo, type ModoDelPanel } from './lib/modoDelPanel'
 import { FormEvent, Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -127,7 +128,8 @@ import {
 // 03/12: el mapa del editor (Leaflet) va en su propio trozo; se pide A LA VEZ que el editor, no cuando éste ya ha llegado
 // y se pinta (otra ronda en serie: con 3G el mapa salía 1 s más tarde).
 const importarShell = () => {
-  void import('./AdminMissionMap').catch(() => undefined)
+  // 7/12: una visita desde «Más» del campo (sinMapa) no pide el mapa de edición.
+  if (!sinMapaAhora()) void import('./AdminMissionMap').catch(() => undefined)
   return import('./components/AdminMissionControlShell')
 }
 const AdminMissionControlShell = lazy(importarShell)
@@ -269,6 +271,21 @@ export default function AdminApp() {
   const [seccionAjustesInicial, setSeccionAjustesInicial] = useState<string | undefined>(undefined)
   const [modo, setModoEstado] = useState<ModoDelPanel>(leerModo)
   const cambiarModo = setModoEstado
+  // 7/12: un panel abierto desde «Más» del campo (Jugadores, Tienda, Ajustes…) es una VISITA: al cerrarlo se vuelve al campo,
+  // a «Más». Antes «Cerrar» dejaba el editor entero (el mapa de edición y su barra de 7 botones: «el diseño de PC»).
+  const [volverACampo, setVolverACampo] = useState(false)
+  const [pestanaDeCampo, setPestanaDeCampo] = useState<'mapa' | 'mas'>('mapa')
+  const fijarPanelDelEditor = (panel: CmsPanel) => {
+    if (panel === 'none' && volverACampo) {
+      setVolverACampo(false)
+      fijarSinMapa(false)
+      setCmsPanel('none')
+      setPestanaDeCampo('mas')
+      cambiarModo('campo')
+      return
+    }
+    setCmsPanel(panel)
+  }
   const [localNotice, setLocalNotice] = useState<string | null>(null)
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error' | 'dirty'>(
     'idle'
@@ -2596,14 +2613,19 @@ export default function AdminApp() {
           settingsSaveError={settingsSaveError}
           onUpdateMissionDraft={updateMissionDraft}
           onSaveSettings={saveMissionSettings}
+          pestanaInicial={pestanaDeCampo}
           onAbrirEditor={(panel, seccion) => {
             setSeccionAjustesInicial(seccion)
             setCmsPanel(panel)
+            setVolverACampo(panel !== 'none')
+            fijarSinMapa(panel !== 'none')
             cambiarModo('editor')
           }}
           onAnadirNodo={() => {
             createLocalNodeAt()
             setCmsPanel('none')
+            setVolverACampo(false)
+            fijarSinMapa(false)
             cambiarModo('editor')
           }}
           onLogout={() => void handleLogout()}
@@ -2611,7 +2633,11 @@ export default function AdminApp() {
       ) : (
       <AdminMissionControlShell
         seccionAjustesInicial={seccionAjustesInicial}
+        sinMapa={volverACampo}
         onAbrirCampo={() => {
+          setVolverACampo(false)
+          fijarSinMapa(false)
+          setPestanaDeCampo('mapa')
           setCmsPanel('none')
           setSelectedStage(null)
           cambiarModo('campo')
@@ -2666,7 +2692,7 @@ export default function AdminApp() {
         onDeleteStage={deleteLocalStage}
         onReorderStage={reorderLocalStage}
         onSaveStages={saveLocalStages}
-        onSetCmsPanel={setCmsPanel}
+        onSetCmsPanel={fijarPanelDelEditor}
         onUpdatePlayer={updatePlayerDraft}
         onDeletePlayer={deletePlayerDraft}
         onAddPlayer={addPlayerDraft}
