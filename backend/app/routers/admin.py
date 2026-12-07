@@ -1794,6 +1794,23 @@ def _es_coleccionable(stage):
     return juego == "qr_collectible" and bool(_stage_item_id(stage))
 
 
+def _es_pegatina_con_objeto(stage):
+    """¿Nodo de pegatina QR que da un objeto al superarse? Mismo criterio que `objetoDePegatina` del móvil: clase
+    coleccionable, pista o extra, no de mapa, con pegatina y con el id del objeto."""
+    if not isinstance(stage, dict):
+        return False
+    config = _config_del_nodo(stage)
+    fisico = _dict(stage.get("physical_qr"))
+    clase = _as_str(stage.get("physical_node_kind") or stage.get("physical_item_kind") or fisico.get("kind")).strip().lower()
+    if clase not in ("collectible", "clue", "bonus"):
+        return False
+    if _as_bool(stage.get("is_map_collectible")) or _as_bool(config.get("is_map_collectible")):
+        return False
+    if not (stage.get("qr_payload") or stage.get("qr_hashes") or stage.get("physical_qr") or config.get("qr_payload")):
+        return False
+    return bool(_stage_item_id(stage))
+
+
 def _alinear_copia_de_mochila(main, profile_id, item_id, label):
     """Deja la copia de la mochila (la que ve el panel) con las unidades que cuenta el servidor: eventos + copia -
     gastado. Es lo que el móvil recibe en /api/game, así que panel y móvil dicen lo mismo."""
@@ -1813,11 +1830,13 @@ def _alinear_copia_de_mochila(main, profile_id, item_id, label):
     main.save_player_inventory(profile_id, inventario, desde_admin=True)
 
 
-def _dar_objeto_unico(main, profile_id, item_id, label, unidades, grant_id):
+def _dar_objeto_unico(main, profile_id, item_id, label, unidades, grant_id, equivalentes=()):
     """Entrega un objeto de un nodo UNA vez por `grant_id` (`collect:<nodo>`, el mismo que usa el móvil al recogerlo):
-    si el móvil ya lo había recogido, no se duplica. Devuelve False si ya estaba entregado."""
+    si el móvil ya lo había recogido, no se duplica. `equivalentes` son otras claves que cuentan como la misma entrega.
+    Devuelve False si ya estaba entregado."""
     eventos, copia = main._eventos_y_copia_de_mochila(profile_id)
-    if main._mochila.ya_entregado(eventos, grant_id, main._mochila.marca_de_inventario(copia)):
+    marca = main._mochila.marca_de_inventario(copia)
+    if any(main._mochila.ya_entregado(eventos, clave, marca) for clave in (grant_id, *equivalentes)):
         return False
     _anotar_evento_de_mochila(main, profile_id, item_id, label, unidades, "collected", grant_id=grant_id)
     _alinear_copia_de_mochila(main, profile_id, item_id, label)
@@ -1831,6 +1850,18 @@ def _entregar_lo_del_nodo(main, profile_id, stage):
     entregado, avisos = [], []
     node_id = _as_str(stage.get("id")).strip()
     nombre = _nombre_del_nodo(stage)
+    if _es_pegatina_con_objeto(stage):
+        # La pegatina del nodo (coleccionable, pista o extra) la entrega el móvil con `qr-nodo:<nodo>`, no con
+        # `collect:<nodo>`: con otra clave el objeto entraba dos veces si el jugador ya lo había recogido sin red.
+        item_id = _stage_item_id(stage)
+        label = _stage_item_label(stage) or nombre or item_id
+        unidades = _unidades_que_entrega(stage)
+        if _dar_objeto_unico(main, profile_id, item_id, label, unidades, f"qr-nodo:{node_id}", (f"collect:{node_id}",)):
+            origen = "coleccionable" if _es_coleccionable(stage) else "pegatina"
+            entregado.append({"item_id": item_id, "label": label, "quantity": unidades, "origen": origen})
+        else:
+            avisos.append(f"«{label}» ya lo tenía recogido: no se duplica.")
+        return entregado, avisos
     if _es_coleccionable(stage):
         item_id = _stage_item_id(stage) or f"item_{node_id}"
         label = _stage_item_label(stage) or nombre or item_id
