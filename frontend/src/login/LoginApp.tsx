@@ -420,30 +420,12 @@ export default function LoginApp() {
     const href = `/player/${encodeURIComponent(id)}?login=${loginId}`
 
     /**
-     * SE ENTRA YA. El GPS se pide por detras.
+     * SE ENTRA YA, y aquí NO se pide ningún permiso.
      *
-     * Antes esto esperaba a `getCurrentPosition` -hasta 4
-     * segundos de espera permitida- ANTES de navegar: se pulsaba
-     * un jugador y no pasaba nada durante un segundo largo, sin
-     * nada en pantalla que dijera que se habia registrado el
-     * toque. Y la espera ya no sirve para lo que servia: los
-     * permisos se piden ahora en la pantalla de carga, que es
-     * donde el jugador los ve y los concede.
-     *
-     * Se sigue disparando la peticion, pero sin esperarla: sirve
-     * para que el navegador vaya calentando la posicion mientras
-     * se monta la mision.
+     * 08/12: esto pedía la ubicación al pulsar tu nombre: en el iPhone salía el aviso de ubicación del sistema
+     * SOBRE la portada, antes de ver nada de la app, y la pantalla de carga lo volvía a pedir en su tarjeta (dos peticiones
+     * de lo mismo, la primera sin contexto). Los permisos se piden UNA vez, en la pantalla de carga (usePermisos).
      */
-    try {
-      window.navigator.geolocation?.getCurrentPosition(
-        () => {},
-        () => {},
-        { timeout: 4000, enableHighAccuracy: false, maximumAge: 60000 }
-      )
-    } catch {
-      /* sin geolocalizacion tampoco pasa nada: se entra igual */
-    }
-
     navegarFundido(() => {
       window.history.pushState(null, '', href)
       window.dispatchEvent(new CustomEvent('saga:navigate'))

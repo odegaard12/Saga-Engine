@@ -79,8 +79,10 @@ def test_el_salto_85_95_se_ve_subir(r):
 def test_el_velo_espera_al_primer_fix_con_tope():
     # El mapa se crea en el nodo y se desliza hasta ti con el primer fix: el velo no se retira antes (tope 8 s; 1,2 s si ya hay fix).
     app = (SRC / "player" / "PlayerApp.tsx").read_text(encoding="utf-8")
-    assert "(!mapaListo || !gpsAlDia)" in app
-    assert "const TOPE_ESPERA_GPS_MS = 8000" in app
-    assert "ms >= 1200 && !gpsBuscandoRef.current" in app
+    # 08/12: la regla vive en hooks/permisosDeEntrada.ts (y el velo ya no espera a los permisos).
+    reglas = (SRC / "player" / "hooks" / "permisosDeEntrada.ts").read_text(encoding="utf-8")
+    assert "return !e.ready || (e.mapaListo && e.gpsAlDia)" in reglas
+    assert "export const TOPE_ESPERA_GPS_MS = 8000" in reglas and "export const ESPERA_ENCUADRE_MS = 1200" in reglas
+    assert "gpsAlDiaTrasMs(ms, gpsBuscandoRef.current, gpsPermisoRef.current)" in app
     # El efecto va ANTES de los return tempranos (error 310: un hook detrás de ellos rompe la pantalla del jugador).
     assert app.index("[mapaListo, gpsAlDia]") < app.index("if (eleccion === 'comprobando')")

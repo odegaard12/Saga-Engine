@@ -16,7 +16,7 @@ def test_la_prevision_sigue_mientras_se_prepara_el_mapa():
     app = leer("player/PlayerApp.tsx")
     velo = app.split("preparandoMapa={", 1)[1].split("</PantallaDeCarga>", 1)[0]
     # Sin permisos que pedir la previsión sigue; si se pidieron (19/11) no vuelve a asomar tras darlos.
-    assert "{permisosPendientes ? (" in velo
+    assert "{tarjetaEnElVelo ? (" in velo  # 08/12: el velo sólo continúa la tarjeta de la carga
     assert "permisosSalieronRef.current || permisosEnLaCargaRef.current ? null" in velo
     resto = velo.split(") : permisosSalieronRef", 1)[1]
     assert "animation: ENTRADA_EN_SU_SITIO" in resto and "<PrevisionDePartida />" in resto
@@ -119,7 +119,7 @@ def test_con_los_permisos_pendientes_seguir_sin_eso_cabe_en_pantalla():
     # 7/11: el resumen va en la línea de la barra (no empuja nada); con los permisos debajo, el logo se quita.
     # 20/11: los permisos se piden desde el principio de la descarga, no al 100 %.
     assert "conPermisos={permisosPendientes}" in app
-    assert "conPermisos={permisosPendientes && !payload.finished}" in app
+    assert "conPermisos={tarjetaEnElVelo}" in app  # 08/12
     c = leer("player/components/PantallaDeCarga.tsx")
     assert "data-con-permisos={conPermisos ? '' : undefined}" in c
     # 20/11: el logo va en línea (vectorial) en un span con data-saga-logo, no en un <img>.

@@ -415,6 +415,8 @@ export function FieldPrepPanel({
 
   const pendientes = filas.filter((f) => !f.hecho)
   const listos = filas.filter((f) => f.hecho)
+  // 08/12: un solo aviso del sistema a la vez: con una fila esperando respuesta, las demás no se pueden pulsar.
+  const algunoOcupado = filas.some((f) => f.ocupado)
   // 21/11 (C1): dentro de la pantalla de carga (incrustada y sin «Prepararse»), tarjeta translúcida y compacta sobre la
   // foto: «Todo listo · 4 de 4» y las filas hechas con su nombre y su ✓, sin apagarse.
   const enLaCarga = incrustado && !preparacion
@@ -532,7 +534,7 @@ export function FieldPrepPanel({
             ) : pendientes.length === 1 ? null : (
               // 2/11: con UN solo permiso pendiente ya está el botón grande de abajo («Permitir cámara»): dos «Permitir»
               // para lo mismo confundían. Con varios, cada fila conserva el suyo.
-              <button type="button" style={boton} disabled={f.ocupado} onClick={f.accion}>
+              <button type="button" style={boton} disabled={f.ocupado || algunoOcupado} onClick={f.accion}>
                 {f.etiqueta}
               </button>
             )}
@@ -596,7 +598,7 @@ export function FieldPrepPanel({
             <button
               type="button"
               style={botonPrimario}
-              disabled={pendientes[0].ocupado}
+              disabled={algunoOcupado}
               onClick={pendientes[0].accion}
             >
               {pendientes[0].ocupado
@@ -612,7 +614,7 @@ export function FieldPrepPanel({
           <button
             type="button"
             style={botonPrimario}
-            disabled={pendientes[0].ocupado}
+            disabled={algunoOcupado}
             onClick={pendientes[0].accion}
           >
             {pendientes[0].ocupado

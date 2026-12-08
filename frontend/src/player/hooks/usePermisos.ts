@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { puedePedirOtroPermiso } from './permisosDeEntrada'
 import { avisarPeticionDePermisoPropia } from '../utils/permissionPromptGuard'
 import { reprogramarParte } from '../offline/parteDePreparacion'
 
@@ -118,7 +119,12 @@ export function usePermisos(offlinePrepVisible = false) {
   /** El jugador cerró la tarjeta de preparación: no vuelve a salir sola. */
   const [prepCerrada, setPrepCerrada] = useState(false)
 
+  /** 08/12: un solo aviso del sistema a la vez (ver `puedePedirOtroPermiso`). */
+  const enCursoRef = useRef(false)
+
   async function pedirCamara() {
+    if (!puedePedirOtroPermiso(enCursoRef.current)) return
+    enCursoRef.current = true
     setCamara('pidiendo')
     avisarPeticionDePermisoPropia()
 
@@ -136,10 +142,14 @@ export function usePermisos(offlinePrepVisible = false) {
       recordar(CLAVE_CAMARA)
     } catch {
       setCamara('error')
+    } finally {
+      enCursoRef.current = false
     }
   }
 
   async function pedirMicrofono() {
+    if (!puedePedirOtroPermiso(enCursoRef.current)) return
+    enCursoRef.current = true
     setMicrofono('pidiendo')
     avisarPeticionDePermisoPropia()
 
@@ -155,10 +165,13 @@ export function usePermisos(offlinePrepVisible = false) {
       recordar(CLAVE_MICROFONO)
     } catch {
       setMicrofono('error')
+    } finally {
+      enCursoRef.current = false
     }
   }
 
   async function pedirMovimiento() {
+    if (!puedePedirOtroPermiso(enCursoRef.current)) return
     setMovimiento('pidiendo')
 
     const Orientacion = window.DeviceOrientationEvent as
@@ -173,6 +186,7 @@ export function usePermisos(offlinePrepVisible = false) {
     }
 
     avisarPeticionDePermisoPropia()
+    enCursoRef.current = true
 
     try {
       const concedido = (await Orientacion.requestPermission()) === 'granted'
@@ -183,6 +197,8 @@ export function usePermisos(offlinePrepVisible = false) {
       }
     } catch {
       setMovimiento('error')
+    } finally {
+      enCursoRef.current = false
     }
   }
 
@@ -214,6 +230,11 @@ export function usePermisos(offlinePrepVisible = false) {
           Orientacion?.requestPermission?.()
             .then((estado) => {
               if (estado === 'granted') window.dispatchEvent(new CustomEvent(AVISO_MOVIMIENTO))
+              else {
+                // 08/12: iOS lo había retirado y el jugador dijo que no: la fila lo cuenta (antes se quedaba «ok» sin sensores).
+                olvidar(CLAVE_MOVIMIENTO)
+                setMovimiento('error')
+              }
             })
             .catch(() => {
               // Si lo retiraron, la brújula lo pedirá cuando se use.

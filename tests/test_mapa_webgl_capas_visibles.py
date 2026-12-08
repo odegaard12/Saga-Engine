@@ -241,7 +241,7 @@ def test_o_velo_espera_a_que_o_mapa_pinte(fonte: str) -> None:
     # Con `memo` el mapa recibe la función estable (auditoría 23/10); sigue poniendo `mapaListo`.
     assert "const alPintarseElMapa = useCallback(() => setMapaListo(true), [])" in app
     assert "onListo={alPintarseElMapa}" in app
-    assert "(!mapaListo || !gpsAlDia)) {" in app, "el velo tiene que esperar al mapa"
+    assert "mapaListo, gpsAlDia })" in app and "e.mapaListo && e.gpsAlDia" in (Path(__file__).resolve().parents[1] / "frontend" / "src" / "player" / "hooks" / "permisosDeEntrada.ts").read_text(encoding="utf-8"), "el velo tiene que esperar al mapa"
     assert "setTimeout(() => setMapaListo(true), 16000)" in app, "sin tope, la carga podría ser eterna"
     # Bajo el velo se hornean los nodos y se pasa por los zooms de alrededor:
     # antes los nodos salían al llegar a la zona y al desampliar había blanco.
