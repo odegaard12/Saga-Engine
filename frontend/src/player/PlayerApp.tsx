@@ -174,6 +174,7 @@ import { teamProfilesToMapMarkers } from './offline/teamMapPresence'
 import { getDistanceMeters } from './utils/geo'
 import { useFotosDeCampo } from './hooks/useFotosDeCampo'
 import { usePermisos } from './hooks/usePermisos'
+import { gpsAlDiaTrasMs, tarjetaEnElJuego, veloPuedeRetirarse } from './hooks/permisosDeEntrada'
 import { fotoDePerfil, publicarBienvenida } from './components/Bienvenida'
 import { useLatidoYCola } from './hooks/useLatidoYCola'
 import { useCargaDeMision } from './hooks/useCargaDeMision'
@@ -242,9 +243,6 @@ const sinTextoReal = (v?: string | null) => {
   const t = String(v ?? '').trim()
   return !t || t.toUpperCase().startsWith('PUT ')
 }
-
-/** 07/12: lo máximo que el velo espera al primer fix del GPS con el mapa ya pintado (ver `gpsAlDia`). */
-const TOPE_ESPERA_GPS_MS = 8000
 
 export default function PlayerApp() {
   const user = getPlayerNameFromLocation() || getUserFromUrl()
@@ -547,6 +545,7 @@ export default function PlayerApp() {
     distanciaAlNodoRef,
     handleRequestLiveGpsRef,
     handleRequestLiveGps,
+    gpsPermisoRef,
   } = useGpsDelJugador({
     user,
     localDebugEnabled,
@@ -1116,7 +1115,8 @@ export default function PlayerApp() {
     const inicio = Date.now()
     const id = window.setInterval(() => {
       const ms = Date.now() - inicio
-      if (ms >= TOPE_ESPERA_GPS_MS || (ms >= 1200 && !gpsBuscandoRef.current)) setGpsAlDia(true)
+      // 08/12: sólo se espera al GPS si busca CON permiso (sin contestar o denegado no llegará ningún fix: 8 s de barra parada).
+      if (gpsAlDiaTrasMs(ms, gpsBuscandoRef.current, gpsPermisoRef.current)) setGpsAlDia(true)
     }, 200)
     return () => window.clearInterval(id)
   }, [mapaListo, gpsAlDia])
@@ -1130,6 +1130,8 @@ export default function PlayerApp() {
   const permisosEnLaCargaRef = useRef(false)
   /** 19/11: la tarjeta de permisos salió en algún momento de esta carga: la previsión ya no vuelve a asomar. */
   const permisosSalieronRef = useRef(false)
+  /** 08/12: el jugador pulsó algo de la tarjeta en la carga o en el velo: lo que falte NO se le vuelve a ofrecer dentro del juego. */
+  const tarjetaTocadaEnLaCargaRef = useRef(false)
   /**
    * 20/11 (QA): lo que había en el hueco de la pantalla de carga en su último fotograma. El velo la vuelve a montar y
    * sigue con ESO (la previsión quieta, o la tarjeta de permisos apagándose) en vez de que desaparezca de golpe.
@@ -1182,12 +1184,10 @@ export default function PlayerApp() {
   }
 
   useEffect(() => {
-    if (!velo || eleccionBloqueaLaEntrada) return undefined
-    // La carga se queda puesta mientras falte un permiso: ahora se piden
-    // DENTRO de ella. Una partida ya terminada no pide nada.
-    if (permisosPendientes && !payloadRef.current?.finished) return undefined
-    // Y mientras el mapa 3D no haya pintado su primera vista (con tope).
-    if (state.status === 'ready' && (!mapaListo || !gpsAlDia)) {
+    if (!velo) return undefined
+    // 08/12: la carga NUNCA espera a los permisos (ver hooks/permisosDeEntrada.ts): con la ubicación sin contestar o
+    // denegada la pantalla se quedaba parada al 100 % hasta pulsar «Seguir sin eso». Sólo espera al mapa 3D (con tope).
+    if (!veloPuedeRetirarse({ ready: state.status === 'ready', eleccionBloquea: eleccionBloqueaLaEntrada, mapaListo, gpsAlDia })) {
       return undefined
     }
     // Dos fotogramas antes de empezar a apagarlo: si se pone opacity:0 en el
@@ -1205,7 +1205,7 @@ export default function PlayerApp() {
       window.cancelAnimationFrame(idInicio)
       window.clearTimeout(idRespaldo)
     }
-  }, [velo, permisosPendientes, mapaListo, gpsAlDia, state.status, eleccionBloqueaLaEntrada])
+  }, [velo, mapaListo, gpsAlDia, state.status, eleccionBloqueaLaEntrada])
 
   /**
    * Tope para la espera del mapa: siete segundos. Si `idle` no llega -sin
@@ -1310,15 +1310,25 @@ export default function PlayerApp() {
         offlinePrepState={offlinePrepState}
         browserGpsStatus={browserGpsStatus}
         onPrepareOfflinePack={preparacion.abrir}
-        onRequestGps={() => void handleRequestLiveGps({ forceFocus: true })}
+        onRequestGps={() => {
+          tarjetaTocadaEnLaCargaRef.current = true
+          void handleRequestLiveGps({ forceFocus: true })
+        }}
         onDismiss={() => {
+          tarjetaTocadaEnLaCargaRef.current = true
           setPrepCerrada(true)
           setOfflinePrepVisible(false)
         }}
         permisoCamara={permisoCamara}
         permisoMovimiento={permisoMovimiento}
-        onRequestCamera={() => void pedirCamara()}
-        onRequestMotion={() => void pedirMovimiento()}
+        onRequestCamera={() => {
+          tarjetaTocadaEnLaCargaRef.current = true
+          void pedirCamara()
+        }}
+        onRequestMotion={() => {
+          tarjetaTocadaEnLaCargaRef.current = true
+          void pedirMovimiento()
+        }}
       />
     </div>
   )
@@ -2639,6 +2649,9 @@ export default function PlayerApp() {
   const celdaDelRelevo = celdaDelRelevoDeCarga
   const hayGpsParaLaTarjeta = hasBrowserGps || Boolean(browserGpsPosition) || gpsConcedido
   const tarjetaDePermisos = tarjetaDePermisosCon(hayGpsParaLaTarjeta)
+  // 08/12: el velo sólo CONTINÚA la tarjeta que ya estaba en la carga (sin ella, saldría aquí unos segundos, se iría con el
+  // velo y volvería a salir dentro del juego); y ya no frena nada (ver `veloPuedeRetirarse`).
+  const tarjetaEnElVelo = permisosPendientes && !payload.finished && huecoDeLaCargaRef.current === 'permisos'
 
   return (
     <ScreenFrame mobile={isPhone}>
@@ -2684,7 +2697,7 @@ export default function PlayerApp() {
             <div
               // Deja de ser decorado cuando lleva los permisos dentro: ahi hay
               // botones que hay que poder pulsar y leer con un lector de pantalla.
-              aria-hidden={permisosPendientes && !payload.finished ? undefined : true}
+              aria-hidden={tarjetaEnElVelo ? undefined : true}
               data-saga-anim="velo"
               style={{
                 position: 'fixed',
@@ -2730,7 +2743,7 @@ export default function PlayerApp() {
                     : 'opacity 260ms ease-in',
                   // Con los permisos dentro se puede tocar (y desplazar en móviles bajos).
                   pointerEvents:
-                    permisosPendientes && !payload.finished && !veloSaliendo ? 'auto' : 'none',
+                    tarjetaEnElVelo && !veloSaliendo ? 'auto' : 'none',
                 }}
               >
                 {/**
@@ -2753,13 +2766,13 @@ export default function PlayerApp() {
                     preparandoMapa={!mapaListo && !payload.finished}
                     mapaListo={mapaListo || payload.finished}
                     resumenDe={user}
-                    conPermisos={permisosPendientes && !payload.finished}
+                    conPermisos={tarjetaEnElVelo}
                   >
                     {payload.finished ? (
                       <PrevisionDePartida />
                     ) : (
                       <div style={{ display: 'grid', width: '100%', justifyItems: 'center' }}>
-                        {permisosPendientes ? (
+                        {tarjetaEnElVelo ? (
                           <>
                             {/* Sólo si la previsión estaba en pantalla se apaga; si ya estaba la tarjeta, sigue sin más. */}
                             {(permisosSalieronRef.current = true) && null}
@@ -3094,13 +3107,15 @@ export default function PlayerApp() {
          * cuando el velo se iba, el panel ya estaba quieto, así que se veía
          * aparecer de golpe. La animación existía; nunca se llegó a ver.
          */
-        visible={
-          !velo &&
-          !showPrologue &&
-          !prepCerrada &&
-          (offlinePrepVisible || permisoMovimiento !== 'ok' || permisoCamara !== 'ok') &&
-          !payload.finished
-        }
+        visible={tarjetaEnElJuego({
+          velo,
+          prologo: Boolean(showPrologue),
+          prepCerrada,
+          finished: Boolean(payload.finished),
+          pendientes: Boolean(offlinePrepVisible) || permisoMovimiento !== 'ok' || permisoCamara !== 'ok',
+          // 08/12: si el jugador ya contestó algo en la carga (o en el velo) la tarjeta no vuelve a salir dentro del juego.
+          yaPreguntado: tarjetaTocadaEnLaCargaRef.current,
+        })}
         mobile={isPhone}
         hasOfflineMission={hasOfflineMission}
         hasBrowserGps={hasBrowserGps}

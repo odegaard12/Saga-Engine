@@ -1,6 +1,7 @@
 import { useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 
 import type { PlayerGpsStatus } from '../../types/player'
+import { estadoDelPermisoGps, puedePedirLaPosicion, type PermisoGps } from './permisosDeEntrada'
 import { gpsEnLaCaja } from '../registro/bitacora'
 import { usePlayerStore } from '../store/usePlayerStore'
 import { getDistanceMeters } from '../utils/geo'
@@ -102,6 +103,13 @@ export function useGpsDelJugador({
     t: number
   } | null>(null)
   const gpsAvisoModoRef = useRef(false)
+  /**
+   * 08/12: lo que se sabe del permiso de ubicación. SOLO con `concedido` se vuelve a pedir la posición en silencio (al
+   * volver a la app, cada 90 s, tras un error): en el iPhone cada `getCurrentPosition` con el permiso sin contestar
+   * (o denegado) es OTRO aviso del sistema, sin que nadie haya tocado nada («se pidieron, desaparecieron y volvieron a
+   * pedirse»). Con `desconocido` (navegador sin Permissions API) se intenta, como siempre; el aviso sólo lo provoca un toque.
+   */
+  const gpsPermisoRef = useRef<PermisoGps>('desconocido')
   /** 22/11: atrasadas, saltos imposibles y el baile parado, fuera (ver `FiltroGps`). */
   const filtroGpsRef = useRef(new FiltroGps())
   /** 22/11: reintento tras «sin señal» (GPS apagado y vuelto a encender): antes esperaba al ciclo de 90 s. */
@@ -222,6 +230,7 @@ export function useGpsDelJugador({
         const estado = await permisos.query({ name: 'geolocation' as PermissionName })
         if (cancelado) return
 
+        gpsPermisoRef.current = estadoDelPermisoGps(estado.state)
         if (estado.state === 'granted') {
           void handleRequestLiveGps({ silent: true, forceFocus: true })
         } else {
@@ -230,6 +239,7 @@ export function useGpsDelJugador({
         }
 
         estado.addEventListener?.('change', () => {
+          if (!cancelado) gpsPermisoRef.current = estadoDelPermisoGps(estado.state)
           if (!cancelado && estado.state === 'granted') {
             void handleRequestLiveGps({ silent: true, forceFocus: true })
           }
@@ -287,6 +297,9 @@ export function useGpsDelJugador({
       return
     }
 
+    // 08/12: en silencio SÓLO con el permiso concedido (ver `gpsPermisoRef`); un toque del jugador siempre puede pedirlo.
+    if (!puedePedirLaPosicion(gpsPermisoRef.current, Boolean(options.silent))) return
+
     // Reactivar GPS debe crear un watch nuevo, no reutilizar uno bloqueado.
     if (gpsWatchRef.current !== null) {
       window.navigator.geolocation.clearWatch(gpsWatchRef.current)
@@ -324,6 +337,7 @@ export function useGpsDelJugador({
 
       // Un fix -en el modo que sea- demuestra que la vía actual funciona.
       gpsTimeoutsSeguidosRef.current = 0
+      gpsPermisoRef.current = 'concedido'
       gpsEnLaCaja(true)
       // 22/11 (auditoría): ya hay lectura: el reintento de los 30 s sobra (rehacía la escucha que ya funciona).
       if (reintentoGpsRef.current !== null) {
@@ -461,6 +475,7 @@ export function useGpsDelJugador({
       const isTimeout = error.code === 3 // GeolocationPositionError.TIMEOUT
       const sinSenal = error.code === error.POSITION_UNAVAILABLE
       const denied = error.code === error.PERMISSION_DENIED
+      if (denied) gpsPermisoRef.current = 'denegado'
       // A la caja negra sólo la caída de verdad (un timeout suelto es el chip buscando), una vez hasta que vuelva.
       if (denied || sinSenal) gpsEnLaCaja(false, error.code)
 
@@ -549,5 +564,6 @@ export function useGpsDelJugador({
     distanciaAlNodoRef,
     handleRequestLiveGpsRef,
     handleRequestLiveGps,
+    gpsPermisoRef,
   }
 }
