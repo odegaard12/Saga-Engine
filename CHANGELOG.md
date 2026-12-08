@@ -19,6 +19,17 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.39
+
+**La entrada ya no se queda parada por los permisos y cada permiso se pide una sola vez**
+
+- **Carga:** la pantalla de carga ya no espera a los permisos; si la ubicación, la cámara o el movimiento están sin contestar o denegados, la barra termina y se entra al juego sin pulsar «Seguir sin eso».
+- **Ubicación:** deja de repetirse en silencio al volver a la app, cada 90 s o en reintentos cuando el permiso está sin contestar o denegado; solo se pide cuando el jugador toca.
+- **Tarjeta de permisos:** sale una vez, no reaparece dentro del juego si ya se contestó algo en la carga y solo hay un aviso del sistema a la vez (las demás filas quedan deshabilitadas mientras tanto).
+- **Portada:** quitada la petición de ubicación al pulsar el nombre.
+
+---
+
 ## 6.12.38
 
 **Revisión de diseño del panel de administración en móvil y hoja de QRs que salía sin códigos**
