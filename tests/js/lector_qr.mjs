@@ -116,6 +116,12 @@ salida.clasificar = {
   ajeno: c('https://ejemplo.invalid/cartel'),
   vacio: c('   '),
   sinActivoPeroDelNodo: c('SAGABBBBBB', 'text', 2, null),
+  // 09/12: lo tecleado en el iPhone llega con guiones largos, espacios duros y letras de ancho completo.
+  tecleadoGuionLargo: c(clasificar.limpiarTecleado('SAGA–BBBBBB')),
+  tecleadoEspacioDuro: c(clasificar.limpiarTecleado('saga bbbbbb')),
+  tecleadoAnchoCompleto: c(clasificar.limpiarTecleado('ＳＡＧＡＢＢＢＢＢＢ')),
+  tecleadoInvisible: c(clasificar.limpiarTecleado('SAGA​BBBBBB')),
+  tecleadoAscii: clasificar.limpiarTecleado('SAGA-BBBBBB'),
   huellaDelServidor: clasificar.huellaQr({ id: 7, qr_hashes: ['h1', 'h2'] }),
   huellaSinCodigos: clasificar.huellaQr({ id: 7 }),
 }
@@ -124,6 +130,37 @@ salida.clasificar = {
 const payload = 'SAGAK7Q2MX'
 const { gris } = rasterizar(payload, 6)
 const lee = (g, estrategias) => nucleo.leerConEstrategias(g, estrategias, jsQR)?.texto === payload
+
+// 09/12: la pegatina real en un encuadre de 720 px (5 px por módulo, a ~30 cm) y desenfocada medio módulo: lo que
+// ninguna de las pasadas de antes leía y 'desenfocada' sí.
+function enEncuadre(g, fondo = 110, lado = 720) {
+  const px = new Uint8Array(lado * lado).fill(fondo)
+  const x0 = Math.floor((lado - g.ancho) / 2)
+  const y0 = Math.floor((lado - g.alto) / 2)
+  for (let y = 0; y < g.alto; y += 1) for (let x = 0; x < g.ancho; x += 1) px[(y0 + y) * lado + x0 + x] = g.px[y * g.ancho + x]
+  return { px, ancho: lado, alto: lado }
+}
+function gaussiana(g, sigma) {
+  const r = Math.ceil(sigma * 3)
+  const k = Array.from({ length: 2 * r + 1 }, (_, i) => Math.exp(-((i - r) ** 2) / (2 * sigma * sigma)))
+  const t = k.reduce((a, b) => a + b, 0)
+  const paso = (src, horiz) => {
+    const out = new Uint8Array(src.length)
+    for (let y = 0; y < g.alto; y += 1)
+      for (let x = 0; x < g.ancho; x += 1) {
+        let a = 0
+        for (let i = -r; i <= r; i += 1) {
+          const xx = horiz ? Math.min(g.ancho - 1, Math.max(0, x + i)) : x
+          const yy = horiz ? y : Math.min(g.alto - 1, Math.max(0, y + i))
+          a += src[yy * g.ancho + xx] * k[i + r]
+        }
+        out[y * g.ancho + x] = a / t
+      }
+    return out
+  }
+  return { px: paso(paso(g.px, true), false), ancho: g.ancho, alto: g.alto }
+}
+const borroso = gaussiana(enEncuadre(rasterizar(payload, 5).gris), 2.7)
 
 const invertido = nucleo.invertir(gris)
 const oscuro = conRuido(gris, 3, 0.1)
@@ -134,6 +171,8 @@ salida.nucleo = {
   limpioPrimerFotograma: lee(gris, [nucleo.ROTACION_DEL_BUCLE[0]]),
   // jsQR 1.4 revienta con `onlyInvert`: la estrategia invertida no debe lanzar.
   invertidoSoloConInvertida: !lee(invertido, ['suavizada']) && lee(invertido, ['invertida']),
+  borrosoConDesenfocada: lee(borroso, ['desenfocada']),
+  borrosoSinDesenfocada: lee(borroso, nucleo.ESTRATEGIAS.filter((e) => e !== 'desenfocada' && e !== 'ampliada')),
   oscuroConTodas: lee(oscuro, nucleo.ESTRATEGIAS),
   ruidosoConTodas: lee(ruidoso, nucleo.ESTRATEGIAS),
   imagenDegeneradaNoLanza: (() => {
