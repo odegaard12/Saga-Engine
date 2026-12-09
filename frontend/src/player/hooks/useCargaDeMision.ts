@@ -2,6 +2,7 @@ import { useEffect, type Dispatch, type MutableRefObject, type SetStateAction } 
 
 import type { PlayerGamePayload } from '../../types/player'
 import { cargarTodo } from '../offline/cargaCompleta'
+import { partesSinCompletar } from '../offline/motorDeCarga'
 import type { EstadoDeLoGuardado } from '../offline/revisiones'
 import { aplicarTema } from '../../shared/tema'
 import { NOTICES, type LoadState, type NoticeTone } from '../playerAppBase'
@@ -115,6 +116,21 @@ export function useCargaDeMision({
 
         initialLoadDoneRef.current = true
         setState({ status: 'ready', payload: resultado.payload, config: resultado.config })
+
+        // 09/12: entró sola porque una parte no acababa; lo que falte sigue bajando de fondo. Un aviso al entrar y otro al
+        // terminar (una vez cada uno): ni se repiten ni salen si la pantalla ya no es la de este jugador.
+        if (resultado.entroSola) {
+          const textos = NRef.current
+          showNotice(
+            textos.entraYSigue(resultado.faltan.map((id) => textos.partesDeLaCarga[id]).join(', ')),
+            'info'
+          )
+          void resultado.seguir?.then((estado) => {
+            if (cancelled || partesSinCompletar(estado).length > 0) return
+            setOfflineListo(true)
+            showNotice(NRef.current.descargaCompleta, 'success')
+          })
+        }
 
         if (resultado.entroIgualmente) {
           const textos = NRef.current

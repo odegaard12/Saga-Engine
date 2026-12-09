@@ -30,12 +30,15 @@ import {
 import { contarAvancesPendentes, subir } from './cola'
 import { combinarConGuardado, pedirPartidaCompleta, pedirPartidaLigera } from './missionSync'
 import {
+  ESPERAS_DE_REINTENTO_MS,
+  PARON_DE_PARTE_MS,
   PARTES,
   comprobarPartes,
   algunaFallo,
   descargarPartes,
   hayQueBajar,
   partesSinCompletar,
+  puedeEntrarSola,
   reabrirFallidas,
   type AvanceDeParte,
   type EstadoDeCarga,
@@ -47,6 +50,7 @@ import { urlDeAgarre, urlDeAnimaciones, urlDePersonaje } from '../avatares3d/mix
 import { descargarPaquetesDelJugador, verificarPaquetesDelJugador } from './pwaShell'
 import { registrarHoraDelServidor } from './relojDelServidor'
 import { conDatosMoviles, notarRedLenta } from './redEstado'
+import { esperarAQueSePuedaBajar, esperarOReanudar, noSePuedeBajarAhora, ultimoLatidoDeRed } from './peticiones'
 import { programarParte } from './parteDePreparacion'
 import { aplicarResetDelServidor } from './reseteoDelServidor'
 import { getLocale } from '../../i18n'
@@ -110,6 +114,10 @@ export interface OpcionesDeCarga {
   reintentos?(): number
   /** La partida que se ve ahora mismo, para no hacer retroceder el nivel. */
   payloadEnPantalla(): PlayerGamePayload | null
+  /** 09/12: sólo para pruebas: tiempo sin avance tras el que una parte se da por atascada (ver `PARON_DE_PARTE_MS`). */
+  paronMs?: number
+  /** 09/12: sólo para pruebas: esperas entre reintentos automáticos (por defecto `ESPERAS_DE_REINTENTO_MS`). */
+  esperasDeReintentoMs?: readonly number[]
 }
 
 export interface ResultadoDeCarga {
@@ -133,6 +141,12 @@ export interface ResultadoDeCarga {
   entroIgualmente: boolean
   /** Se enseñó la pantalla de carga con descargas. */
   huboPantalla: boolean
+  /**
+   * 09/12: la app entró SOLA porque una parte no acababa (atascada o fallando) y lo imprescindible para jugar ya estaba;
+   * `faltan` dice qué sigue bajando. `seguir` termina cuando acaba de completarlo (o se rinde) y trae cómo quedó.
+   */
+  entroSola?: boolean
+  seguir?: Promise<EstadoDeCarga>
 }
 
 interface Contexto {
@@ -731,7 +745,14 @@ async function cargarTodoInterno(
   opciones: OpcionesDeCarga
 ): Promise<ResultadoDeCarga> {
   const enPreparacion = opciones.modo === 'preparacion'
-  const detenido = () => opciones.cancelado() || opciones.entrarIgualmente()
+  // 09/12: ya dentro del juego, lo que sigue bajando de fondo sólo se detiene al irse la pantalla (no por «Entrar»).
+  let enSegundoPlano = false
+  const detenido = () => opciones.cancelado() || (!enSegundoPlano && opciones.entrarIgualmente())
+  const vigilancia = {
+    paronMs: opciones.paronMs ?? PARON_DE_PARTE_MS,
+    vida: ultimoLatidoDeRed,
+    enPausa: noSePuedeBajarAhora,
+  }
 
   opciones.alCambiar(null, textosDePantallasDe(getLocale()).ui.carga.conectando)
   // 22/11 (cargas): el almacenamiento persistente sólo se pedía en «Prepararse»; quien entraba directo bajaba los
@@ -920,7 +941,9 @@ async function cargarTodoInterno(
   let final = await descargarPartes(partes, estadoInicial, {
     cancelado: detenido,
     alCambiar: (estado) => opciones.alCambiar(estado, ''),
+    ...vigilancia,
   })
+  let entroSola = false
 
   /**
    * No se entra con algo a medias. Si una parte falló se queda la pantalla, con
@@ -931,25 +954,53 @@ async function cargarTodoInterno(
   if (!enPreparacion) {
     // 5.59: un reintento solo, sin pantalla de error, antes de pedir nada al jugador: casi siempre es un corte
     // de datos de un segundo, y el «No se ha podido completar» que cambiaba de golpe a «Todo preparado» asustaba.
-    // Sin espacio no se reintenta (no se arregla solo); y si entras a medias, se queda lo que de verdad falló.
-    if (algunaFallo(final) && !detenido() && !Object.values(final).some((p) => p.sinEspacio)) {
+    // 09/12: una parte ATASCADA (sin avance, ver `descargarPartes`) cuenta como fallo. Si lo imprescindible para jugar ya está
+    // (misión y ruta del mapa, `puedeEntrarSola`) la app entra SOLA y lo que falte sigue bajando de fondo, con reintentos de
+    // espera creciente (`completarEnSegundoPlano`): cada parte ya agotó antes sus propias rondas, así que no se espera más.
+    // Si lo imprescindible NO está, aquí van varios reintentos con esperas crecientes y a la vista (`reintento`) y, agotados,
+    // se queda la pantalla con el error y «Reintentar» / «Entrar igualmente», como siempre. Sin espacio no se reintenta.
+    const esperas = opciones.esperasDeReintentoMs ?? ESPERAS_DE_REINTENTO_MS
+    let ronda = 0
+    let reintentosVistos = opciones.reintentos?.() ?? 0
+    const bajarOtraVez = async (marca?: { ronda: number; de: number }) => {
       const antes = final
-      const otra = await descargarPartes(partes, reabrirFallidas(final), {
+      const otra = await descargarPartes(partes, reabrirFallidas(final, marca), {
         cancelado: detenido,
         alCambiar: (estado) => opciones.alCambiar(estado, ''),
+        ...vigilancia,
       })
       final = detenido() ? antes : otra
       if (detenido()) opciones.alCambiar(antes, '')
     }
-    let reintentosVistos = opciones.reintentos?.() ?? 0
     while (algunaFallo(final) && !detenido()) {
       const reintentosAhora = opciones.reintentos?.() ?? 0
       if (reintentosAhora !== reintentosVistos) {
         reintentosVistos = reintentosAhora
-        final = await descargarPartes(partes, reabrirFallidas(final), {
-          cancelado: detenido,
-          alCambiar: (estado) => opciones.alCambiar(estado, ''),
-        })
+        ronda = 0
+        await bajarOtraVez()
+        continue
+      }
+      if (Object.values(final).some((p) => p.sinEspacio)) {
+        await new Promise<void>((resolver) => setTimeout(resolver, 250))
+        continue
+      }
+      if (puedeEntrarSola(final)) {
+        entroSola = true
+        break
+      }
+      if (ronda < esperas.length) {
+        const marca = { ronda: ronda + 1, de: esperas.length }
+        // Mientras espera, las partes están «pendientes» con su marca: la pantalla dice «reintentando», no «falló».
+        opciones.alCambiar(reabrirFallidas(final, marca), '')
+        await esperarOReanudar(esperas[ronda], () => detenido() || (opciones.reintentos?.() ?? 0) !== reintentosVistos)
+        if (detenido()) {
+          opciones.alCambiar(final, '')
+          break
+        }
+        // «Reintentar» pulsado durante la espera: lo atiende la vuelta siguiente (con sus rondas a cero).
+        if ((opciones.reintentos?.() ?? 0) !== reintentosVistos) continue
+        ronda += 1
+        await bajarOtraVez(marca)
         continue
       }
       await new Promise<void>((resolver) => setTimeout(resolver, 250))
@@ -960,7 +1011,10 @@ async function cargarTodoInterno(
   // pantalla de carga: ella comprueba y baja lo suyo (su plan de teselas). Antes decía «Todo listo» con el mapa de la
   // versión vieja y la nueva, al abrirla sin red, no tenía su mapa: «lo tenía descargado y el mapa cargó mal».
   if (!enPreparacion && contexto.versionNuevaBajada && !algunaFallo(final) && !detenido()) {
-    if (recargarEnLaVersionNueva()) return new Promise<ResultadoDeCarga>(() => undefined)
+    // 09/12: antes la promesa no acababa nunca (barra parada si la recarga no llegaba a ocurrir): ahora, pasados 4 s sin
+    // que la página se haya ido, se sigue y se entra con esta versión. La recarga es legítima (sale con todo bajado, la barra
+    // conserva su cifra y el guardián de sesión impide repetirla).
+    if (recargarEnLaVersionNueva()) await new Promise<void>((resolver) => setTimeout(resolver, 4000))
   }
 
   // «Prepararse» revisa además a los otros jugadores de este móvil aunque la
@@ -991,7 +1045,56 @@ async function cargarTodoInterno(
     partes: final,
     faltan: partesSinCompletar(final),
     loGuardado: null,
-    entroIgualmente: opciones.entrarIgualmente() && partesSinCompletar(final).length > 0,
+    entroIgualmente: !entroSola && opciones.entrarIgualmente() && partesSinCompletar(final).length > 0,
     huboPantalla: true,
+    ...(entroSola
+      ? {
+          entroSola: true,
+          seguir: ((): Promise<EstadoDeCarga> => {
+            enSegundoPlano = true
+            return completarEnSegundoPlano(partes, final, {
+              cancelado: opciones.cancelado,
+              paronMs: vigilancia.paronMs,
+              esperasMs: opciones.esperasDeReintentoMs,
+            }).then((estado) => {
+              programarParte(user, undefined, true)
+              return estado
+            })
+          })(),
+        }
+      : null),
   }
+}
+
+/** 09/12: esperas entre las rondas de fondo (crecientes y acotadas): ~16 min en total, luego se rinde sin ruido. */
+export const ESPERAS_DE_FONDO_MS: readonly number[] = [5000, 15000, 45000, 120000, 300000, 300000]
+
+/**
+ * 09/12: lo que quedó sin bajar tras entrar SOLA se sigue bajando aquí, ya dentro del juego y sin tocar la pantalla. Cada ronda
+ * espera a poder bajar (con red y la app a la vista: no gasta intentos sin cobertura) y se adelanta si vuelve la red.
+ * Devuelve cómo quedaron las partes; no lanza nunca.
+ */
+export async function completarEnSegundoPlano(
+  partes: ParteDeCarga[],
+  inicial: EstadoDeCarga,
+  args: { cancelado: () => boolean; paronMs?: number; esperasMs?: readonly number[] }
+): Promise<EstadoDeCarga> {
+  let actual = inicial
+  for (const espera of args.esperasMs ?? ESPERAS_DE_FONDO_MS) {
+    if (!algunaFallo(actual) || args.cancelado() || Object.values(actual).some((p) => p.sinEspacio)) break
+    await esperarOReanudar(espera, args.cancelado)
+    await esperarAQueSePuedaBajar(args.cancelado)
+    if (args.cancelado()) break
+    try {
+      actual = await descargarPartes(partes, reabrirFallidas(actual), {
+        cancelado: args.cancelado,
+        paronMs: args.paronMs ?? PARON_DE_PARTE_MS,
+        vida: ultimoLatidoDeRed,
+        enPausa: noSePuedeBajarAhora,
+      })
+    } catch {
+      // una ronda que se rompe no mata a las demás
+    }
+  }
+  return actual
 }

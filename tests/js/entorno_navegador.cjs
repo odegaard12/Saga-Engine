@@ -279,6 +279,7 @@ function crearEntorno() {
     Request: RequestConBase,
     Response,
     Headers,
+    ReadableStream,
     Blob,
     CustomEvent,
     Buffer,
