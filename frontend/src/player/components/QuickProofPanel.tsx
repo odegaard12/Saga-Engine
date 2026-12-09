@@ -10,6 +10,7 @@ import { entregarUnaVez } from '../offline/inventory'
 import { sounds, haptics } from '../utils/haptics'
 import { useTextosDePantallas } from './useTextosDePantallas'
 import { anotar } from '../registro/bitacora'
+import { IconoCheck, IconoNota } from './PlayerIcons'
 import { avisarPeticionDePermisoPropia } from '../utils/permissionPromptGuard'
 
 interface QuickProofPanelProps {
@@ -1165,7 +1166,7 @@ export function QuickProofPanel({
     <div style={getWrapperStyle(mobile)} aria-label={tc.escaneoQr}>
       {notice ? (
         <div style={noticeBox(noticeTone)} role="status">
-          <span style={noticeIcon}>{noticeTone === 'success' ? '✅' : 'ℹ️'}</span>
+          <span style={noticeIcon}>{noticeTone === 'success' ? <IconoCheck size={22} /> : <IconoNota size={22} />}</span>
           <div style={noticeCopy}>
             <strong style={noticeTitle}>
               {noticeTone === 'success' ? tx.avisoValidada : tx.avisoEscaner}
@@ -1555,7 +1556,7 @@ function noticeBox(tone: 'success' | 'info'): CSSProperties {
 }
 
 const noticeIcon: CSSProperties = {
-  fontSize: 22,
+  display: 'inline-flex',
   lineHeight: 1,
   flex: 'none',
 }

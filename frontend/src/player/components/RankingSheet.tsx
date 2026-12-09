@@ -6,6 +6,7 @@ import { prefiereMenosMovimiento } from '../avatares/celebracion'
 import { aspectoDe } from '../avatares3d/mixamo/catalogo'
 import { EnsayoDeHoja, SwipeableSheet } from './SwipeableSheet'
 import { sinRedAhora } from '../offline/redEstado'
+import { IconoTrofeo } from './PlayerIcons'
 import './rankingVivo.css'
 import {
   MAX_FILAS_ANIMADAS,
@@ -454,7 +455,7 @@ function HojaDeClasificacion({ open, players, onClose, selfUser, equipos }: Rank
         />
       ) : sorted.length === 0 ? (
         <div style={emptyState}>
-          <div style={{ fontSize: 32, marginBottom: 8, opacity: 0.5 }}>🏆</div>
+          <IconoTrofeo size={34} style={{ marginBottom: 8, opacity: 0.6 }} />
           <div style={{ fontWeight: 800, color: '#f8fafc', fontSize: 15 }}>{tx.vacioTitulo}</div>
           <div style={{ color: 'rgba(255,255,255,.55)', marginTop: 5, fontSize: 12.5 }}>
             {tx.vacioDetalle}

@@ -17,8 +17,8 @@ AVISOS = {
     "¡Nodo superado! ⚡": "Nodo superado! ⚡",
     "¡Misión completada! 🏆": "Misión completada! 🏆",
     "Error al enviar. Comprueba la cobertura.": "Erro ao enviar. Comproba a cobertura.",
-    "¡Nodo superado sin cobertura! ⚡ Se enviará solo cuando haya cobertura.":
-        "Nodo superado sen cobertura! ⚡ Enviarase só cando haxa cobertura.",
+    "¡Nodo superado sin cobertura! ⚡":
+        "Nodo superado sen cobertura! ⚡",
 }
 
 

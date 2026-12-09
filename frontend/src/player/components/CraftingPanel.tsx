@@ -43,8 +43,8 @@ const TEXTOS = {
     yaLoLlevas: (objeto: string) => `${objeto} ya está en tu mochila.`,
     tusObjetos: 'Tus objetos',
     nadaEncima: 'Aún no llevas nada encima.',
-    creado: (objeto: string) => `✅ ${objeto} creado con éxito`,
-    sinMateriales: '❌ No hay materiales suficientes',
+    creado: (objeto: string) => `${objeto} creado con éxito`,
+    sinMateriales: 'No hay materiales suficientes',
     objeto: 'Objeto',
     vacioTitulo: 'La mesa está lista',
     vacioTexto:
@@ -64,8 +64,8 @@ const TEXTOS = {
     yaLoLlevas: (objeto: string) => `${objeto} xa está na túa mochila.`,
     tusObjetos: 'Os teus obxectos',
     nadaEncima: 'Aínda non levas nada encima.',
-    creado: (objeto: string) => `✅ ${objeto} feito con éxito`,
-    sinMateriales: '❌ Non hai materiais suficientes',
+    creado: (objeto: string) => `${objeto} feito con éxito`,
+    sinMateriales: 'Non hai materiais suficientes',
     objeto: 'Obxecto',
     vacioTitulo: 'A mesa está lista',
     vacioTexto:

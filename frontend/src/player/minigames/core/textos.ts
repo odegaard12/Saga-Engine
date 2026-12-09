@@ -38,7 +38,7 @@ const es = {
     verHistoria: 'Ver historia',
     historia: 'Historia',
     guardando: 'Guardando…',
-    recogerObjeto: '🎒 RECOGER OBJETO',
+    recogerObjeto: 'RECOGER OBJETO',
     objetoDeMision: 'Objeto de misión',
     coleccionable:
       '¡Has encontrado un objeto coleccionable en esta ubicación! Presiona el botón de abajo para recogerlo y guardarlo en tu mochila.',
@@ -123,7 +123,7 @@ const es = {
   },
 
   checkpoint: {
-    puntoDeControl: '📍 Nodo',
+    puntoDeControl: 'Nodo',
     distancia: (metros: number) => `Distancia al punto · zona de ${metros} m`,
     sinCoordenadas: 'Este punto no tiene coordenadas. Puedes continuar.',
     informativo: 'Punto informativo. Lee el texto y continúa.',
@@ -131,11 +131,11 @@ const es = {
     sinPermiso: 'Sin permiso de ubicación: no podemos comprobar que has llegado.',
     sinGps: 'Este navegador no permite GPS: no podemos comprobar que has llegado.',
     sinGpsCuesta: (coste: string) => `Puedes continuar, pero suma ${coste} a tu tiempo, como el código de respaldo.`,
-    heLlegadoSinGps: (extra: string) => `✅ He llegado sin GPS · ${extra}`,
+    heLlegadoSinGps: (extra: string) => `He llegado sin GPS · ${extra}`,
     llegaste: '¡Has llegado al punto de control!',
     acercate: 'Acércate al punto marcado en el mapa.',
     registrando: 'Registrando…',
-    heLlegado: '✅ He llegado · Continuar',
+    heLlegado: 'He llegado · Continuar',
     acercateBoton: '🚶 Acércate para continuar',
     gpsFalla: 'Si el GPS falla, pide el código de respaldo a la organización.',
   },
@@ -341,7 +341,7 @@ const es = {
       `: son señales falsas. Cada roja y cada toque al aire te quitan ${segundos} s de la cuenta atrás.`,
     objetivo: (aciertos: number, segundos: number) => `${aciertos} señales en ${segundos}s`,
     comenzar: 'Empezar',
-    recuperada: '✅ Señal recuperada',
+    recuperada: 'Señal recuperada',
     aciertosAntes: 'Aciertos: ',
     aciertosDespues: (toques: number) => `/${toques} toques.`,
     fallosReloj: (n: number, segundos: number) =>
@@ -355,7 +355,7 @@ const es = {
     guardando: 'Guardando…',
     continuar: 'Continuar',
     leeElResultado: 'Lee el resultado…',
-    tiempoAgotado: '⏱ Tiempo agotado',
+    tiempoAgotado: 'Tiempo agotado',
     llegaste: (aciertos: number, total: number) =>
       `Llegaste a ${aciertos} de ${total} señales. Inténtalo otra vez.`,
     reintentar: 'Reintentar',
@@ -381,7 +381,7 @@ const gl: Textos = {
     verHistoria: 'Ver historia',
     historia: 'Historia',
     guardando: 'Gardando…',
-    recogerObjeto: '🎒 RECOLLER OBXECTO',
+    recogerObjeto: 'RECOLLER OBXECTO',
     objetoDeMision: 'Obxecto de misión',
     coleccionable:
       'Atopaches un obxecto coleccionable neste lugar! Preme o botón de abaixo para recollelo e gardalo na túa mochila.',
@@ -465,7 +465,7 @@ const gl: Textos = {
   },
 
   checkpoint: {
-    puntoDeControl: '📍 Nodo',
+    puntoDeControl: 'Nodo',
     distancia: (metros: number) => `Distancia ao punto · zona de ${metros} m`,
     sinCoordenadas: 'Este punto non ten coordenadas. Podes continuar.',
     informativo: 'Punto informativo. Le o texto e continúa.',
@@ -473,11 +473,11 @@ const gl: Textos = {
     sinPermiso: 'Sen permiso de ubicación: non podemos comprobar que chegaches.',
     sinGps: 'Este navegador non permite GPS: non podemos comprobar que chegaches.',
     sinGpsCuesta: (coste: string) => `Podes continuar, pero suma ${coste} ao teu tempo, como o código de respaldo.`,
-    heLlegadoSinGps: (extra: string) => `✅ Cheguei sen GPS · ${extra}`,
+    heLlegadoSinGps: (extra: string) => `Cheguei sen GPS · ${extra}`,
     llegaste: 'Chegaches ao punto de control!',
     acercate: 'Achégate ao punto marcado no mapa.',
     registrando: 'Rexistrando…',
-    heLlegado: '✅ Cheguei · Continuar',
+    heLlegado: 'Cheguei · Continuar',
     acercateBoton: '🚶 Achégate para continuar',
     gpsFalla: 'Se o GPS falla, pide o código de respaldo á organización.',
   },
@@ -680,7 +680,7 @@ const gl: Textos = {
       `: son sinais falsas. Cada vermella e cada toque ao aire quítanche ${segundos} s da conta atrás.`,
     objetivo: (aciertos: number, segundos: number) => `${aciertos} sinais en ${segundos}s`,
     comenzar: 'Comezar',
-    recuperada: '✅ Sinal recuperado',
+    recuperada: 'Sinal recuperado',
     aciertosAntes: 'Acertos: ',
     aciertosDespues: (toques: number) => `/${toques} toques.`,
     fallosReloj: (n: number, segundos: number) =>
@@ -694,7 +694,7 @@ const gl: Textos = {
     guardando: 'Gardando…',
     continuar: 'Continuar',
     leeElResultado: 'Le o resultado…',
-    tiempoAgotado: '⏱ Tempo esgotado',
+    tiempoAgotado: 'Tempo esgotado',
     llegaste: (aciertos: number, total: number) =>
       `Chegaches a ${aciertos} de ${total} sinais. Próbao outra vez.`,
     reintentar: 'Reintentar',
