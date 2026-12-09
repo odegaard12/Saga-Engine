@@ -51,6 +51,10 @@ export interface ProgresoDeParte {
   velocidadBps?: number
   /** 04/12: la descarga va tan lenta que merece un aviso («puedes dejarla puesta con wifi»). */
   lenta?: boolean
+  /** 09/12: se abandonó por no avanzar (ver `PARON_DE_PARTE_MS`); sale como `error` y se reintenta sola. */
+  atascada?: boolean
+  /** 09/12: reintento automático en curso (ronda `ronda` de `de`): la pantalla dice que reintenta, no que falló. */
+  reintento?: { ronda: number; de: number }
 }
 
 export type EstadoDeCarga = Record<ParteId, ProgresoDeParte>
@@ -79,7 +83,7 @@ export function algunaFallo(estado: EstadoDeCarga): boolean {
 }
 
 /** Las partes que fallaron vuelven a estar pendientes: es lo que hace «Reintentar». */
-export function reabrirFallidas(estado: EstadoDeCarga): EstadoDeCarga {
+export function reabrirFallidas(estado: EstadoDeCarga, reintento?: { ronda: number; de: number }): EstadoDeCarga {
   const salida: EstadoDeCarga = {
     app: { ...estado.app },
     mision: { ...estado.mision },
@@ -87,7 +91,14 @@ export function reabrirFallidas(estado: EstadoDeCarga): EstadoDeCarga {
   }
   for (const id of PARTES) {
     if (salida[id].estado === 'error') {
-      salida[id] = { ...salida[id], estado: 'pendiente', error: undefined, sinEspacio: undefined }
+      salida[id] = {
+        ...salida[id],
+        estado: 'pendiente',
+        error: undefined,
+        sinEspacio: undefined,
+        atascada: undefined,
+        reintento,
+      }
     }
   }
   return salida
@@ -188,6 +199,36 @@ export interface OpcionesDeDescarga {
   alCambiar?: (estado: EstadoDeCarga) => void
   /** Cada cuánto mirar `cancelado` mientras se espera a una descarga. */
   cadaMs?: number
+  /** 09/12: una parte sin avanzar este tiempo se da por atascada y deja de bloquear (por defecto `PARON_DE_PARTE_MS`). */
+  paronMs?: number
+  /** 09/12: hora (ms) del último byte llegado de la red: recibir datos no es estar atascado. */
+  vida?: () => number
+  /** 09/12: ahora mismo no se puede bajar nada (sin red, app oculta): ese tiempo no cuenta como atasco. */
+  enPausa?: () => boolean
+}
+
+/**
+ * 09/12 (la barra parada al 95 % en el iPhone): una parte que no avanza NADA (ni su cuenta ni un byte de la red) durante
+ * este tiempo se da por atascada. `descargarPartes` esperaba sin fin a una petición que se quedaba colgada y la única
+ * salida era el botón manual. Más que cualquier espera normal (los lotes y los archivos grandes avisan cada trozo).
+ */
+export const PARON_DE_PARTE_MS = 30_000
+
+/** 09/12: esperas (crecientes) entre los reintentos automáticos de lo que falló, antes de decidir si se entra sola. */
+export const ESPERAS_DE_REINTENTO_MS: readonly number[] = [1000, 4000, 12000]
+
+/**
+ * 09/12: ¿se puede entrar al juego aunque algo siga sin bajar? Lo imprescindible para el primer nodo es la misión
+ * guardada y la ruta del mapa (`esencialListo`: corredor y nodos); de la aplicación, casi todo lo obligatorio (`esencialListo`: falta ≤ 10 %, sin contar avatares). Sin espacio en el móvil
+ * no: eso no se arregla solo y hay que decírselo a quien juega.
+ * ponytail: umbral del 10 % de la app (en pwaShell); una lista de «lo del primer nodo» si el servidor llega a publicarla.
+ */
+export function puedeEntrarSola(estado: EstadoDeCarga): boolean {
+  if (PARTES.some((id) => estado[id].sinEspacio)) return false
+  const hecha = (id: ParteId) => estado[id].estado === 'al_dia' || estado[id].estado === 'listo'
+  if (!hecha('mision')) return false
+  if (!hecha('mapa') && !estado.mapa.esencialListo) return false
+  return hecha('app') || Boolean(estado.app.esencialListo)
 }
 
 /**
@@ -227,10 +268,22 @@ export async function descargarPartes(
 
     // Desde dónde se mide el ritmo: se reinicia al cambiar de fase (otro total).
     let inicio = { ms: Date.now(), hecho: estado[id].hecho, total: estado[id].total }
+    // 09/12: el vigilante de atasco. `ultimoAvance` se mueve cuando cambia lo hecho, los bytes o el detalle.
+    const paronMs = opciones.paronMs ?? PARON_DE_PARTE_MS
+    let ultimoAvance = Date.now()
+    let ultimaHuella = ''
+    let abandonada = false
+    let vigilante: ReturnType<typeof setInterval> | undefined
 
     try {
-      const resultado = await parte.descargar((avance) => {
+      const trabajo = parte.descargar((avance) => {
+        if (abandonada) return
         const ahora = Date.now()
+        const huella = `${avance.hecho}|${avance.total}|${avance.bytes ?? ''}|${avance.detalle}`
+        if (huella !== ultimaHuella) {
+          ultimaHuella = huella
+          ultimoAvance = ahora
+        }
         // 23/11: la parte no retrocede. Una fase sin número (`total: 0`) deja lo que había; un total que crece (las
         // caras del grupo tras la app) sigue desde la misma proporción, no desde una menor.
         const antes = estado[id].total > 0 ? estado[id].hecho / estado[id].total : 0
@@ -262,6 +315,38 @@ export async function descargarPartes(
         }
         avisar()
       })
+      // Si se abandona, lo que llegue después de esta parte no cuenta (ni lanza sin que nadie lo recoja).
+      trabajo.catch(() => undefined)
+      const atasco = new Promise<null>((resolver) => {
+        vigilante = setInterval(
+          () => {
+            if (opciones.enPausa?.()) {
+              ultimoAvance = Date.now()
+              return
+            }
+            const vivo = Math.max(ultimoAvance, opciones.vida?.() ?? 0)
+            if (Date.now() - vivo >= paronMs) resolver(null)
+          },
+          Math.max(20, Math.min(1000, Math.floor(paronMs / 4)))
+        )
+      })
+      const resultado = await Promise.race([trabajo, atasco])
+
+      if (resultado === null) {
+        abandonada = true
+        estado[id] = {
+          ...estado[id],
+          estado: 'error',
+          error: '',
+          atascada: true,
+          reintento: undefined,
+          restanteMs: null,
+          velocidadBps: undefined,
+          lenta: false,
+        }
+        avisar()
+        return
+      }
 
       estado[id] = resultado.ok
         ? {
@@ -275,9 +360,12 @@ export async function descargarPartes(
             restanteMs: null,
             velocidadBps: undefined,
             lenta: false,
+            atascada: undefined,
+            reintento: undefined,
           }
         : {
             ...estado[id],
+            reintento: undefined,
             estado: 'error',
             error: resultado.error || 'No se pudo completar',
             sinEspacio: resultado.sinEspacio || undefined,
@@ -285,7 +373,9 @@ export async function descargarPartes(
             detalle: resultado.detalle ?? estado[id].detalle,
           }
     } catch (error) {
-      estado[id] = { ...estado[id], estado: 'error', error: mensajeDeError(error) }
+      estado[id] = { ...estado[id], estado: 'error', error: mensajeDeError(error), reintento: undefined }
+    } finally {
+      if (vigilante) clearInterval(vigilante)
     }
     avisar()
   }

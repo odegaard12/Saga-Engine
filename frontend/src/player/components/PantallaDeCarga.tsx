@@ -84,6 +84,9 @@ const TEXTOS = {
     lenta: 'La descarga va lenta: puedes dejarla puesta con wifi.',
     velocidad: (mbps: number) => `${mbps >= 10 ? Math.round(mbps) : mbps.toFixed(1).replace('.', ',')} MB/s`,
     fallo: 'No se pudo completar',
+    // 09/12: la barra nunca se queda parada sin decir por qué.
+    reintentando: (lista: string, n: number, de: number) => `Sin avance en ${lista}: reintentando (${n} de ${de})…`,
+    esperando: (parte: string) => `Esperando datos de ${parte}…`,
     sinEspacio: 'Sin espacio en el móvil',
     entrarIgualmente: 'Entrar igualmente',
     entrarYa: 'Entrar ya',
@@ -125,6 +128,8 @@ const TEXTOS = {
     lenta: 'A descarga vai lenta: podes deixala posta con wifi.',
     velocidad: (mbps: number) => `${mbps >= 10 ? Math.round(mbps) : mbps.toFixed(1).replace('.', ',')} MB/s`,
     fallo: 'Non se puido completar',
+    reintentando: (lista: string, n: number, de: number) => `Sen avance en ${lista}: tentando de novo (${n} de ${de})…`,
+    esperando: (parte: string) => `Agardando datos de ${parte}…`,
     sinEspacio: 'Sen espazo no móbil',
     entrarIgualmente: 'Entrar igualmente',
     entrarYa: 'Entrar xa',
@@ -405,6 +410,10 @@ export function PantallaDeCarga({
   const textoVelocidad = velocidadBps && velocidadBps >= 1000 ? tx.velocidad(velocidadBps / 1e6) : ''
   const vaLenta = enCurso !== null && !listo && enLinea && partes[enCurso].lenta === true
 
+  // 09/12: reintento automático en curso (lo que falló o se atascó): se dice, y no sale como fallo.
+  const enReintento = PARTES.filter((id) => partes[id].reintento && partes[id].estado !== 'listo' && partes[id].estado !== 'al_dia')
+  const marcaDeReintento = enReintento.length ? partes[enReintento[0]].reintento : undefined
+
   const errores = PARTES.filter((id) => partes[id].estado === 'error').map(
     (id) =>
       `${tx.fases[id]}: ${partes[id].sinEspacio ? tx.sinEspacio : partes[id].error || tx.fallo}`
@@ -522,6 +531,12 @@ export function PantallaDeCarga({
               <span style={notaTiempo} data-saga-carga-tiempo>
                 {!enLinea && (!listo || mapaEnCurso)
                   ? listo ? tx.sinRedGuardado : tx.sinRedDescargando
+                  : marcaDeReintento && !listo
+                  ? tx.reintentando(
+                      enumerar(enReintento.map((id) => tx.partes[id]), tx.y),
+                      marcaDeReintento.ronda,
+                      marcaDeReintento.de
+                    )
                   : vaLenta
                   ? [tx.lenta, minutos !== null ? tx.quedan(minutos) : ''].filter(Boolean).join(' ')
                   : minutos !== null
@@ -530,6 +545,8 @@ export function PantallaDeCarga({
                     ? textoVelocidad
                   : mapaEnCurso && resumen
                     ? [resumen.texto, resumen.cuentaAtras].filter(Boolean).join(' · ')
+                    : parada && enCurso
+                      ? tx.esperando(tx.partes[enCurso])
                     : !listo && conDatosMoviles()
                       ? tx.datosMoviles
                       : ''}

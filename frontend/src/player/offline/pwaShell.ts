@@ -518,6 +518,8 @@ export interface ProgresoDeApp {
   detalle: string
   /** Bytes bajados en esta vuelta (para los MB de la pantalla de carga). */
   bytes?: number
+  /** 09/12: de lo obligatorio (sin avatares, que son opcionales) falta como mucho el 10 %: la app puede entrar y seguir de fondo. */
+  esencialListo?: boolean
 }
 
 export interface InformeDeDescarga extends InformeDePaquetes {
@@ -615,6 +617,8 @@ export async function descargarPaquetesDelJugador(
   let avataresFaltan = totalAvatares
 
   let bytes = 0
+  // 09/12: cuántos archivos OBLIGATORIOS faltan (los avatares no cuentan: sin ellos la app sigue con el retrato 2D).
+  let obligatoriosFaltan = 0
   const avisar = (faltan: number) => {
     const hecho = esperados.length - faltan
     const avatares =
@@ -624,6 +628,7 @@ export async function descargarPaquetesDelJugador(
       total: esperados.length,
       bytes,
       detalle: `${hecho} de ${esperados.length} archivos de la aplicación${avatares}`,
+      esencialListo: obligatoriosFaltan * 10 <= esperados.length,
     })
   }
 
@@ -635,6 +640,7 @@ export async function descargarPaquetesDelJugador(
   let sinEspacio = false
   let faltan = await quedanPorGuardar()
   avataresFaltan = faltan.filter(esDeAvatar).length
+  obligatoriosFaltan = pendientesDe(faltan).filter((r) => !esDeAvatar(r)).length
   avisar(faltan.length)
 
   // 25/10 (auditoría): las páginas (HTML) se guardan las ÚLTIMAS y sólo con todos sus paquetes ya guardados. Iban las
@@ -673,6 +679,7 @@ export async function descargarPaquetesDelJugador(
             bytes += Number(respuesta.headers.get('content-length')) || 0
             restantes -= 1
             if (esDeAvatar(ruta)) avataresFaltan -= 1
+            else obligatoriosFaltan -= 1
             avisar(restantes)
           } else if (esDeAvatar(ruta) && respuesta.status === 404) {
             ausentes.add(ruta)
@@ -689,6 +696,7 @@ export async function descargarPaquetesDelJugador(
 
     faltan = await quedanPorGuardar()
     avataresFaltan = faltan.filter(esDeAvatar).length
+    obligatoriosFaltan = pendientesDe(faltan).filter((r) => !esDeAvatar(r)).length
     avisar(faltan.length)
   }
 

@@ -18,7 +18,8 @@ export const CABECERA_DE_CARGA: Readonly<Record<string, string>> = { 'X-Saga-Car
 export async function fetchConLimite(
   input: RequestInfo | URL,
   init: RequestInit = {},
-  limiteMs = 20000
+  limiteMs = 20000,
+  paronMs = PARON_DEL_CUERPO_MS
 ): Promise<Response> {
   const control = new AbortController()
   const externa = init.signal
@@ -30,13 +31,83 @@ export async function fetchConLimite(
   }
 
   const temporizador = setTimeout(() => control.abort(), limiteMs)
+  const soltar = () => externa?.removeEventListener('abort', alAbortar)
 
   try {
-    return await fetch(input, { ...init, signal: control.signal })
+    const respuesta = await fetch(input, { ...init, signal: control.signal })
+    latidoDeRed()
+    // 09/12 (la barra parada al 95 %): el límite de arriba sólo cubría hasta las cabeceras. Con la cobertura mala del iPhone
+    // llegaban las cabeceras y el cuerpo se paraba: `cache.put(respuesta)` esperaba SIN fin y con él toda la parte «App».
+    // Ahora el cuerpo también se abandona si se queda `paronMs` sin recibir un byte (ver `conParonDelCuerpo`).
+    return conParonDelCuerpo(respuesta, control, paronMs, soltar)
   } finally {
     clearTimeout(temporizador)
-    externa?.removeEventListener('abort', alAbortar)
   }
+}
+
+/**
+ * 09/12: la última vez que llegó un byte de la red a la pantalla de carga (cabeceras o trozos de cuerpo, de cualquier
+ * petición). El vigilante de `descargarPartes` lo mira: una descarga que recibe datos no está atascada aunque su
+ * progreso por archivos tarde en cambiar (un lote grande con poca cobertura).
+ */
+let ultimoLatido = Date.now()
+export function latidoDeRed(): void {
+  ultimoLatido = Date.now()
+}
+export function ultimoLatidoDeRed(): number {
+  return ultimoLatido
+}
+
+/**
+ * La misma respuesta, con un cuerpo que se corta (error de lectura) si pasan `paronMs` sin recibir nada. El temporizador
+ * sólo corre mientras se espera un trozo: si quien lee tarda en consumirlo (escribiendo en el disco), no cuenta.
+ * Sin ReadableStream o sin cuerpo se devuelve tal cual.
+ */
+function conParonDelCuerpo(
+  respuesta: Response,
+  control: AbortController,
+  paronMs: number,
+  soltar: () => void
+): Response {
+  const cuerpo = respuesta.body
+  if (!cuerpo || typeof cuerpo.getReader !== 'function' || typeof ReadableStream === 'undefined') {
+    soltar()
+    return respuesta
+  }
+  const lector = cuerpo.getReader()
+  const flujo = new ReadableStream<Uint8Array>({
+    async pull(destino) {
+      let parado = false
+      const reloj = setTimeout(() => {
+        parado = true
+        control.abort()
+        void lector.cancel().catch(() => undefined)
+        soltar()
+        destino.error(new Error('AbortError: cuerpo parado'))
+      }, paronMs)
+      try {
+        const { done, value } = await lector.read()
+        clearTimeout(reloj)
+        if (parado) return
+        if (done) {
+          soltar()
+          destino.close()
+          return
+        }
+        latidoDeRed()
+        destino.enqueue(value)
+      } catch (error) {
+        clearTimeout(reloj)
+        soltar()
+        if (!parado) destino.error(error)
+      }
+    },
+    cancel(motivo) {
+      soltar()
+      return lector.cancel(motivo)
+    },
+  })
+  return new Response(flujo, { status: respuesta.status, statusText: respuesta.statusText, headers: respuesta.headers })
 }
 
 /** 23/11: sin un byte durante este tiempo, el cuerpo se da por colgado. */
@@ -64,6 +135,7 @@ export async function fetchSinParon(
   let paron = setTimeout(() => control.abort(), tiempos.esperaMs)
   const tope = setTimeout(() => control.abort(), tiempos.maximoMs)
   const latido = () => {
+    latidoDeRed()
     clearTimeout(paron)
     paron = setTimeout(() => control.abort(), tiempos.paronMs ?? PARON_DEL_CUERPO_MS)
   }
@@ -125,6 +197,24 @@ export function noSePuedeBajarAhora(): boolean {
 /** Espera (sin límite) a que se pueda bajar otra vez, o a que se cancele. */
 export async function esperarAQueSePuedaBajar(cancelado: () => boolean = () => false, cadaMs = 2000): Promise<void> {
   while (!cancelado() && noSePuedeBajarAhora()) await new Promise<void>((resolver) => setTimeout(resolver, cadaMs))
+}
+
+/**
+ * 09/12: espera `ms` (cancelable, comprobando cada `cadaMs`) y se despierta antes si vuelve la red: es la espera entre
+ * reintentos de lo que quedó sin bajar. Con la red de vuelta no tiene sentido seguir esperando el resto.
+ */
+export function esperarOReanudar(ms: number, cancelado: () => boolean = () => false, cadaMs = 250): Promise<void> {
+  return new Promise<void>((resolver) => {
+    const fin = () => {
+      clearInterval(reloj)
+      clearTimeout(tope)
+      if (typeof window !== 'undefined') window.removeEventListener('online', fin)
+      resolver()
+    }
+    const reloj = setInterval(() => cancelado() && fin(), cadaMs)
+    const tope = setTimeout(fin, ms)
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('online', fin)
+  })
 }
 
 /**
