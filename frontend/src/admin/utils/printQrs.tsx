@@ -1,5 +1,5 @@
 import { renderToString } from 'react-dom/server'
-import { LADO_IMPRESO_MM, SagaQrCard } from '../../shared/qrCard'
+import { LADO_RECOMENDADO_MM, SagaQrCard } from '../../shared/qrCard'
 import { revisarPayloadQr, TEXTO_AVISO_PAYLOAD } from '../../shared/qrPayload'
 import type { AdminReactOverviewStage } from '../lib/adminApi'
 
@@ -193,6 +193,21 @@ export function printAllQrs(stages: AdminReactOverviewStage[]) {
           cursor: pointer;
           transition: all 0.15s ease;
         }
+        .btn-lado {
+          background: #1e293b;
+          color: #cbd5e1;
+          border: 1px solid #334155;
+          padding: 6px 12px;
+          border-radius: 8px;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+        .btn-lado.active, .btn-copies.active {
+          background: #38bdf8;
+          color: #0f172a;
+          border-color: #38bdf8;
+        }
         .btn-copies.active {
           background: #38bdf8;
           color: #0f172a;
@@ -240,6 +255,9 @@ export function printAllQrs(stages: AdminReactOverviewStage[]) {
           color: #78350f;
         }
         .aviso-alerta ul { margin: 4px 0 0; padding-left: 18px; }
+        /* La regla de comprobación: SÍ sale impresa. Si no mide 10 cm exactos, la impresora ha escalado. */
+        .regla { margin: 0 0 4mm; font-size: 3mm; font-family: Arial, sans-serif; color: #000; }
+        .regla div { width: 100mm; height: 0; border-top: 0.5mm solid #000; margin-top: 1mm; }
         .sticker-grid {
           display: flex;
           flex-wrap: wrap;
@@ -264,7 +282,7 @@ export function printAllQrs(stages: AdminReactOverviewStage[]) {
           /* Tamano real, no "lo que quepa". Un QR reescalado por la impresora
              deja de tener el tamano de modulo que se calculo para leerse a un
              brazo de distancia. */
-          @page { margin: 8mm; }
+          @page { size: A4; margin: 8mm; }
           body {
             background: #ffffff;
             color: #000000;
@@ -296,6 +314,10 @@ export function printAllQrs(stages: AdminReactOverviewStage[]) {
           <button class="btn-copies" data-copias="4">4x</button>
           <button class="btn-copies" data-copias="6">6x</button>
           <button class="btn-copies" data-copias="8">8x</button>
+          <span class="toolbar-label">Tamaño:</span>
+          <button class="btn-lado" data-lado="45">45 mm</button>
+          <button class="btn-lado" data-lado="60">60 mm</button>
+          <button class="btn-lado" data-lado="75">75 mm</button>
           <button class="btn-print" id="imprimir">🖨️ IMPRIMIR</button>
         </div>
       </div>
@@ -303,13 +325,15 @@ export function printAllQrs(stages: AdminReactOverviewStage[]) {
       <div class="page-container">
         <div class="aviso">
           <b>Imprime a tamaño real (100 %), sin «ajustar a la página».</b>
-          El código mide ${LADO_IMPRESO_MM} mm de lado (con su margen blanco) a propósito: es
-          lo que hace que se lea a 20-40 cm y con luz mala. Si la impresora lo encoge,
+          El código mide por defecto ${LADO_RECOMENDADO_MM} mm de lado (con su margen blanco) a propósito: es
+          lo que hace que se lea a 20-50 cm y con luz mala. 45 mm sólo si el sitio es pequeño; 75 mm si el jugador va
+          a leerlo desde más lejos o con guantes. Si la impresora lo encoge,
           deja de leerse. Se puede imprimir en blanco y negro; mejor papel mate (el
           brillo hace reflejos). La línea de puntos es por donde cortar sin comerse
           el margen blanco del código, que es parte del código.
         </div>
         ${avisosHtml}
+        <div class="regla">Comprueba que esta línea mida 10 cm con una regla: si no, la impresora ha escalado la hoja.<div></div></div>
         <div class="sticker-grid" id="grid"></div>
       </div>
 
@@ -365,6 +389,13 @@ function montarHojaDeImpresion(ventana: Window, qrSvgs: string[]) {
   for (const boton of botones) {
     boton.addEventListener('click', () => renderGrid(Number(boton.dataset.copias) || 1))
   }
+  const lados = Array.from(doc.querySelectorAll<HTMLButtonElement>('.btn-lado'))
+  function ponerLado(mm: number) {
+    doc.documentElement.style.setProperty('--saga-qr-mm', `${mm}mm`)
+    for (const b of lados) b.classList.toggle('active', b.dataset.lado === String(mm))
+  }
+  for (const b of lados) b.addEventListener('click', () => ponerLado(Number(b.dataset.lado) || LADO_RECOMENDADO_MM))
+  ponerLado(LADO_RECOMENDADO_MM)
   doc.getElementById('imprimir')?.addEventListener('click', () => ventana.print())
   renderGrid(1)
 }
