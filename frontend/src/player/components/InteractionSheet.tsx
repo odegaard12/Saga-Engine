@@ -10,6 +10,7 @@ import { duracionLegible, penalizacionDeRespaldo, textoDePenalizacion } from '..
 import { FichaDelJuego } from '../guia/FichaDelJuego'
 import { claveDeJuego } from '../guia/guia'
 import { useI18n } from '../../i18n/useI18n'
+import { IconoLlave, IconoReloj } from './PlayerIcons'
 import { registrarEvidencia } from '../avance/evidencia'
 import { PENALIZACION_POR_SALIDA_MS, useAntiTrampas } from '../hooks/useAntiTrampas'
 import { debeReportarSospecha } from '../hooks/salidasDeLaApp'
@@ -849,7 +850,7 @@ export function InteractionSheet({
                     : compactGameClock
                 }
               >
-                {isStageCollectible(currentStage) ? null : '⏱️ '}
+                {isStageCollectible(currentStage) ? null : <IconoReloj size={16} style={{ marginRight: 6, flex: 'none' }} />}
                 {isStageCollectible(currentStage)
                   ? ''
                   : Math.floor((totalTimeMs + activeMs) / 60000).toString().padStart(2, '0') +
@@ -1085,7 +1086,7 @@ export function InteractionSheet({
                   margin: '0 auto',
                 }}
               >
-                🔑{' '}
+                <IconoLlave size={16} />
                 {fallbackOpen
                   ? t.hoja.respaldoOcultar
                   : t.hoja.respaldoAbrir.replace('+2 min', textoDePenalizacion(penalizacionDeRespaldo(currentStage)))}

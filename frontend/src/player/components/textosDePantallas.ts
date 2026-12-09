@@ -140,7 +140,7 @@ const es = {
     sigueJugando: 'Puedes seguir jugando: usa la brújula, la lista de nodos y el QR.',
     colocarmeEnNodo: 'Modo prueba: colocarme en el nodo',
     /** El rótulo del reloj de los nodos de pegatina (QrScanClock). */
-    buscaPegatina: '📷 Busca la pegatina',
+    buscaPegatina: 'Busca la pegatina',
     aria: 'Mapa de la misión (WebGL)',
     /** La píldora «Fuera del trazado · 312 m» (MapSurfaceGL). */
     fueraDelTrazado: 'Fuera del trazado ·',
@@ -185,7 +185,7 @@ const es = {
       consejo: '💡 Algunos objetos se gastan al usarlos; los demás se quedan en la mochila.',
       vacia: 'Mochila vacía',
       vaciaAyuda: 'Acércate a un nodo coleccionable en el mapa para recoger objetos o escanea un código QR físico.',
-      verComo: '❓ Ver cómo funciona',
+      verComo: 'Ver cómo funciona',
       tarjetaQr: 'Tarjeta QR',
       nodo: (n: string): string => `Nodo ${n}`,
       usar: '✅ Usar objeto',
@@ -388,7 +388,7 @@ const es = {
     nodoConServidorCaido: '⚡ Nodo superado. El servidor ha fallado: se guarda aquí y sube cuando responda.',
     nodoConPaseCaducado:
       '⚡ Nodo superado. Tu sesión ha caducado. Sal y vuelve a entrar con tu nombre; el avance está guardado.',
-    nodoSinRed: '¡Nodo superado sin cobertura! ⚡ Se enviará solo cuando haya cobertura.',
+    nodoSinRed: '¡Nodo superado sin cobertura! ⚡',
   },
 
   /**
@@ -654,7 +654,7 @@ const gl: TextosDePantallas = {
     sinWebGL: 'Este dispositivo non pode amosar o mapa (WebGL non dispoñible).',
     sigueJugando: 'Podes seguir xogando: usa a brúxula, a lista de nodos e o QR.',
     colocarmeEnNodo: 'Modo proba: poñerme no nodo',
-    buscaPegatina: '📷 Busca a pegatina',
+    buscaPegatina: 'Busca a pegatina',
     aria: 'Mapa da misión (WebGL)',
     fueraDelTrazado: 'Fóra do trazado ·',
     sinCaminoConocido: ' · sen camiño coñecido',
@@ -695,7 +695,7 @@ const gl: TextosDePantallas = {
       consejo: '💡 Algúns obxectos gástanse ao usalos; os demais quedan na mochila.',
       vacia: 'Mochila baleira',
       vaciaAyuda: 'Achégate a un nodo coleccionable no mapa para recoller obxectos ou escanea un código QR físico.',
-      verComo: '❓ Ver como funciona',
+      verComo: 'Ver como funciona',
       tarjetaQr: 'Tarxeta QR',
       nodo: (n: string): string => `Nodo ${n}`,
       usar: '✅ Usar obxecto',
@@ -888,7 +888,7 @@ const gl: TextosDePantallas = {
     nodoConServidorCaido: '⚡ Nodo superado. O servidor fallou: gárdase aquí e sube cando responda.',
     nodoConPaseCaducado:
       '⚡ Nodo superado. A túa sesión caducou. Sae e volve entrar co teu nome; o avance está gardado.',
-    nodoSinRed: 'Nodo superado sen cobertura! ⚡ Enviarase só cando haxa cobertura.',
+    nodoSinRed: 'Nodo superado sen cobertura! ⚡',
   },
 
   rechazos: {

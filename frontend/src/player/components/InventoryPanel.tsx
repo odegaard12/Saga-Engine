@@ -10,6 +10,7 @@ import { useTextosDePantallas } from './useTextosDePantallas'
 import type { TextosDePantallas } from './textosDePantallas'
 import { cadaMientrasVisible } from '../../shared/cadaMientrasVisible'
 import ItemIconSvg from './ItemIconSvg'
+import { IconoMochila } from './PlayerIcons'
 
 type TMochila = TextosDePantallas['ui']['mochila']
 
@@ -188,12 +189,12 @@ export function InventoryPanel({ user }: InventoryPanelProps) {
         </div>
       ) : (
         <div style={emptyMsg}>
-          <span style={{ fontSize: 40 }}>🎒</span>
+          <IconoMochila size={44} style={{ opacity: 0.8 }} />
           <div style={{ fontWeight: 900, color: 'rgba(255,255,255,0.7)', fontSize: 14 }}>{T.vacia}</div>
           <div
             style={{
               fontSize: 12,
-              opacity: 0.55,
+              opacity: 0.8,
               marginTop: 4,
               lineHeight: 1.5,
               maxWidth: 220,

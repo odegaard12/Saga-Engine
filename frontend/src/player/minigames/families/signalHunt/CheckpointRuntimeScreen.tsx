@@ -94,10 +94,10 @@ const STYLES = `
   text-align: center;
 }
 .cp-overline {
-  font-size: 10px;
-  letter-spacing: .18em;
+  font-size: 12px;
+  letter-spacing: .16em;
   text-transform: uppercase;
-  color: rgba(var(--a-texto-rgb, 226, 238, 255), .54);
+  color: rgba(var(--a-texto-rgb, 226, 238, 255), .8);
   font-weight: 800;
 }
 .cp-distance {
@@ -109,9 +109,10 @@ const STYLES = `
 .cp-distance small {
   display: block;
   margin-top: 6px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  color: rgba(var(--a-texto-rgb, 226, 238, 255), .6);
+  letter-spacing: 0;
+  color: rgba(var(--a-texto-rgb, 226, 238, 255), .78);
 }
 .cp-status {
   font-size: 13px;

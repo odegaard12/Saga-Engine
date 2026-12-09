@@ -104,6 +104,27 @@ export function IconoCamiseta({ size = 20, style }: IconoProps) {
   )
 }
 
+export function IconoMochila({ size = 20, style }: IconoProps) {
+  return (
+    <svg width={size} height={size} {...base} style={style} aria-hidden="true">
+      <path d="M9 6.5V5a3 3 0 0 1 6 0v1.5" />
+      <path d="M6.5 6.5h11A2.5 2.5 0 0 1 20 9v9.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2.5 2.5 0 0 1 2.5-2.5Z" />
+      <path d="M9 14.5h6" />
+      <path d="M12 12v4.5" />
+    </svg>
+  )
+}
+
+export function IconoReloj({ size = 20, style }: IconoProps) {
+  return (
+    <svg width={size} height={size} {...base} style={style} aria-hidden="true">
+      <circle cx="12" cy="13.5" r="7" />
+      <path d="M12 10v3.8l2.4 1.4" />
+      <path d="M9.5 3.5h5" />
+    </svg>
+  )
+}
+
 export function IconoTrofeo({ size = 20, style }: IconoProps) {
   return (
     <svg width={size} height={size} {...base} style={style} aria-hidden="true">
