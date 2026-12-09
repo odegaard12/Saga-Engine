@@ -109,7 +109,8 @@ export function SagaQrCard({
   /** Con `true` el tamaño va en milímetros, no en píxeles. */
   paraImprimir?: boolean
 }) {
-  const ladoCodigo = paraImprimir ? `${LADO_IMPRESO_MM}mm` : '160px'
+  // Al imprimir, el lado sale de una variable CSS que la hoja de impresión puede cambiar (45/60/75 mm) sin redibujar.
+  const ladoCodigo = paraImprimir ? `var(--saga-qr-mm, ${LADO_IMPRESO_MM}mm)` : '160px'
 
   return (
     <div
@@ -179,4 +180,7 @@ export function SagaQrCard({
   )
 }
 
-export { LADO_IMPRESO_MM, VERSION_MINIMA, ZONA_DE_SILENCIO }
+/** El tamaño con el que sale la hoja de impresión: 60 mm leen a 50 cm con luz mala (45 mm, a 40). Ver docs/pegatinas-qr.md. */
+const LADO_RECOMENDADO_MM = 60
+
+export { LADO_IMPRESO_MM, LADO_RECOMENDADO_MM, VERSION_MINIMA, ZONA_DE_SILENCIO }

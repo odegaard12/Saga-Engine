@@ -83,7 +83,7 @@ def test_la_hoja_de_impresion_no_inventa_codigos_con_el_titulo():
     codigo = sin_comentarios(IMPRIMIR)
     assert "slugify(label)" not in codigo
     assert "sinCodigo" in codigo
-    assert "LADO_IMPRESO_MM" in codigo, "el aviso de tamaño sale del mismo número que la tarjeta"
+    assert "LADO_RECOMENDADO_MM" in codigo, "el aviso de tamaño sale del mismo número que la tarjeta"
     assert "revisarPayloadQr" in codigo
     assert "escaparHtml" in codigo, "los avisos llevan títulos de nodos: se escapan"
 
@@ -134,6 +134,8 @@ def test_nucleo_lee_casos_dificiles(js):
     assert n["invertidoSoloConInvertida"], "jsQR 1.4 revienta con onlyInvert: se invierte a mano"
     assert n["oscuroConTodas"]
     assert n["ruidosoConTodas"]
+    assert n["borrosoConDesenfocada"], "una pegatina a ~30 cm con medio módulo de desenfoque"
+    assert not n["borrosoSinDesenfocada"], "si otra pasada ya lo lee, 'desenfocada' sobra: revisar el banco"
     assert n["imagenDegeneradaNoLanza"]
     assert set(n["rotacion"]) <= set(n["estrategias"])
     assert len(n["rotacion"]) >= 8
@@ -186,6 +188,10 @@ def test_clasificar_lo_leido(js):
     assert c["ajeno"] == {"tipo": "ajeno"}
     assert c["vacio"] == {"tipo": "ajeno"}
     assert c["sinActivoPeroDelNodo"] == {"tipo": "nodo_actual"}
+    # 09/12: guiones largos, espacios duros, ancho completo y caracteres invisibles del teclado valen igual.
+    for clave in ("tecleadoGuionLargo", "tecleadoEspacioDuro", "tecleadoAnchoCompleto", "tecleadoInvisible"):
+        assert c[clave] == {"tipo": "nodo_actual"}, clave
+    assert c["tecleadoAscii"] == "SAGA-BBBBBB"
     # 15/10: la huella (sal + hashes), nunca los códigos; lo que manda el servidor pasa tal cual.
     assert c["huellaDelServidor"] == {"sal": "7:codigo", "hashes": ["h1", "h2"]}
     assert c["huellaSinCodigos"] is None
@@ -283,3 +289,22 @@ def test_banco_inclinada_y_poca_luz(tmp_path):
     assert len(datos["resultados"]) == 2
     for r in datos["resultados"]:
         assert r["unSegundo"] == r["tomas"], r
+
+
+def test_banco_de_camara_simulada(tmp_path):
+    """La pegatina de 45 mm, vista por una cámara simulada (perspectiva, desenfoque, ruido): el banco de 09/12.
+
+    Dos casos rápidos: limpio a 35 cm y desenfoque de medio módulo, que antes del 09/12 no leía ninguna pasada.
+    """
+    node = shutil.which("node")
+    if not node or not (FRONT / "node_modules" / "jsqr").exists():
+        pytest.skip("sin Node o sin dependencias")
+    for caso in ("limpio a 35 cm", "desenfocada σ2,5"):
+        res = subprocess.run(
+            [node, "tests/js/banco_lectura_qr.mjs", "--pruebas", "4", "--solo", caso, "--sin-foto", "--json"],
+            capture_output=True, text=True, encoding="utf-8", timeout=900, cwd=str(RAIZ),
+        )
+        assert res.returncode == 0, res.stdout[-2000:] + res.stderr[-2000:]
+        datos = json.loads(res.stdout)
+        assert datos["lecturasFalsas"] == 0
+        assert [r["bucle"] for r in datos["resultados"]] == [1.0], (caso, datos["resultados"])

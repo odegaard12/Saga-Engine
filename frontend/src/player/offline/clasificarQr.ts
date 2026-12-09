@@ -15,6 +15,18 @@
 
 import { sha256Hex } from '../utils/sha256'
 
+/**
+ * Lo tecleado a mano, en ASCII: el iPhone y los teclados con autocorrección cambian «-» por un guion largo, meten
+ * espacios duros o letras de ancho completo, y un código que se ve igual no coincidía. Se aplica antes de enviar, para
+ * que el servidor y el móvil sin red reciban lo mismo.
+ */
+export function limpiarTecleado(valor: string | null | undefined): string {
+  return String(valor || '')
+    .normalize('NFKC')
+    .replace(/[​-‍⁠﻿­]/g, '')
+    .replace(/[‐-―−]/g, '-')
+}
+
 /** Mayúsculas, sin espacios ni guiones: así se compara en todo el juego. */
 export function normalizarCodigo(valor: string | null | undefined): string {
   return String(valor || '')

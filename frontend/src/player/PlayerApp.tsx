@@ -20,7 +20,7 @@ import {
 import { createPortal } from 'react-dom'
 import { ToastNotice } from './components/ToastNotice'
 import { QuickProofPanel } from './components/QuickProofPanel'
-import { huellaQr } from './offline/clasificarQr'
+import { huellaQr, limpiarTecleado } from './offline/clasificarQr'
 import { QuietNotice } from './components/QuietNotice'
 import { fetchEstadoPersonaje } from '../shared/api'
 import { debeMostrarseLaEleccion, leerEstadoDePersonaje } from './avatares/avatarConfig'
@@ -2595,6 +2595,8 @@ export default function PlayerApp() {
     aMano?: boolean,
     mantenerHoja?: boolean
   ): Promise<boolean> {
+    // Lo tecleado a mano llega a veces con guiones largos o espacios duros: se deja en ASCII antes de comparar.
+    code = limpiarTecleado(code)
     return enviarCodigo(
       {
         payload,

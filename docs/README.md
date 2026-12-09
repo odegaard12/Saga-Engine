@@ -11,6 +11,7 @@ Todo lo de esta carpeta describe cómo funciona el código hoy. Lo que cambió e
 | [modo-sin-conexion.md](modo-sin-conexion.md) | Pantalla de carga, service worker, cola de eventos y sincronización. |
 | [PLAN-DE-CAIDAS.md](PLAN-DE-CAIDAS.md) | Qué hacer si el servidor deja de contestar en plena ruta: antes de salir, en ruta y clasificación. |
 | [panel-de-administracion.md](panel-de-administracion.md) | Qué hay en el panel (`/admin-react`) y para qué sirve cada sección. |
+| [pegatinas-qr.md](pegatinas-qr.md) | Tamaño, impresión, plastificado y colocación de las pegatinas QR de los nodos. |
 
 ## Desarrollo
 
