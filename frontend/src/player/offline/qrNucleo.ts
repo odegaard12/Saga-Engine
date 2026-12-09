@@ -21,6 +21,9 @@
  *   - Imagen reducida a la mitad: con la foto movida o con mucho ruido,
  *     promediar píxeles limpia más que cualquier filtro.
  *   - Recorte central ampliado: una pegatina pequeña en el encuadre.
+ *   - Enfoque fuerte (`desenfocada`) y recorte ampliado (`ampliada`), 09/12: la foto con medio módulo de desenfoque
+ *     o una pegatina de 45 mm a 40-50 cm (módulos de 3 px) que ninguna otra pasada leía (banco de cámara simulada,
+ *     `tests/js/banco_lectura_qr.mjs`: a 40 cm con luz mala, sombra y movimiento suave, de 13 % a 100 %).
  *   - Invertida, al final y sola: casi nunca hace falta y cuesta otra pasada.
  *
  * Cada estrategia es UNA pasada de jsQR. En el bucle de la cámara se hace una
@@ -53,6 +56,8 @@ export const ESTRATEGIAS = [
   'reducida',
   'enfocada',
   'cerrada',
+  'desenfocada',
+  'ampliada',
   'invertida',
 ] as const
 
@@ -60,7 +65,7 @@ export type Estrategia = (typeof ESTRATEGIAS)[number]
 
 /**
  * El orden del bucle continuo: la pasada que lee en el caso corriente se
- * repite cada pocas vueltas; el resto se reparte. Ocho pasadas ≈ un segundo.
+ * repite cada pocas vueltas; el resto se reparte. Catorce pasadas ≈ dos segundos.
  */
 export const ROTACION_DEL_BUCLE: readonly Estrategia[] = [
   'suavizada',
@@ -74,6 +79,8 @@ export const ROTACION_DEL_BUCLE: readonly Estrategia[] = [
   'cerrada',
   'reducida',
   'enfocada',
+  'desenfocada',
+  'ampliada',
   'invertida',
 ]
 
@@ -225,10 +232,9 @@ export function umbralLocal(g: Gris, t = 0.15): Gris {
 }
 
 /** Máscara de enfoque: resta una versión borrosa para recuperar bordes. */
-export function enfocar(g: Gris, cantidad = 1.2): Gris {
+export function enfocar(g: Gris, cantidad = 1.2, radio = 2): Gris {
   const tabla = integral(g)
   const ancho = g.ancho + 1
-  const radio = 2
   const px = new Uint8Array(g.px.length)
   for (let y = 0; y < g.alto; y += 1) {
     const y1 = Math.max(0, y - radio)
@@ -347,6 +353,14 @@ export function prepararEstrategia(g: Gris, estrategia: Estrategia): Gris {
       // Con la foto movida, leer o no depende de dónde caen los píxeles, y un
       // recorte distinto es otra oportunidad (el lector de antes la tenía).
       return recortar(g, 0.7, Math.min(LADO_NATIVO, Math.floor(ladoCorto * 0.7)))
+    case 'desenfocada':
+      // Foto sin enfocar o algo movida: un enfoque FUERTE (cantidad 3, radio 5) sobre el 70 % a resolución completa y
+      // un umbral global. Con el desenfoque de 0,5 módulos que dejaba a 30 cm, las demás pasadas leían 0 de 8 y esta 8 de 8.
+      return otsu(enfocar(recortar(g, 0.7, Math.min(LADO_NATIVO, Math.floor(ladoCorto * 0.7))), 3, 5))
+    case 'ampliada':
+      // El 40 % central ampliado (hasta 576 px) y enfocado: una pegatina pequeña y borrosa (40 cm, algo movida) que a
+      // tamaño real no tiene módulos de 3 px. Es lo que más lee de lo que queda sin leer.
+      return otsu(enfocar(recortar(g, 0.4, 576), 3, 6))
     case 'invertida':
       // jsQR 1.4 revienta con `onlyInvert` (lee una imagen que no calcula):
       // se invierte aquí y se le pide la lectura normal.
