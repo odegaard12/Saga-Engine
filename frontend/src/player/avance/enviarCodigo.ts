@@ -459,6 +459,9 @@ export async function enviarCodigo(
         const aviso = avisoDeAvanceSinServidor(culpa, finished)
 
         entorno.pantalla(finished ? 'finish' : 'node')
+        // Superar un nodo suena y vibra igual con red que sin ella (sin cobertura —lo normal en la ruta— se quedaba mudo).
+        sounds.success()
+        haptics.success()
         entorno.aviso(aviso.texto, aviso.tono)
 
         return true

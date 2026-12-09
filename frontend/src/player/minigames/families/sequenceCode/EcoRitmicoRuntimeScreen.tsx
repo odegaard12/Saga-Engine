@@ -217,12 +217,12 @@ export function EcoRitmicoRuntimeScreen({ resolved, stage, submitting, onWin, on
     if (golpe.fallo === 'ficha') return fallar(t.malFicha(penaS))
     if (golpe.fallo === 'ritmo') return fallar(t.malRitmo(penaS, actual.pulsos[i] === 2))
     if (hechos.length < actual.fichas.length) return haptics.tick()
-    haptics.success()
+    // La última ronda no suena ni vibra aquí: el sonido y la vibración de superar el nodo los da enviarCodigo (con red y sin ella).
+    if (ronda < rondas) haptics.success()
     cambiar((p) => {
       p.datos.enTurno = false
     })
     if (ronda >= rondas) {
-      sounds.success()
       cambiar((p) => (p.datos.resuelto = true))
       setFase('bien')
       void ganar()
