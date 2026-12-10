@@ -111,7 +111,6 @@ import {
 } from './components/PlayerIcons'
 import { MissionLockScreen } from './components/MissionLockScreen'
 import {
-  ENTRADA_EN_SU_SITIO,
   PantallaDeCarga,
   SALIDA_EN_SU_SITIO,
 } from './components/PantallaDeCarga'
@@ -149,12 +148,14 @@ import {
   registrarQuienPuedeRecargar,
 } from './offline/recargaSegura'
 import {
+  cargaAlDia,
   cargaInicial,
   darPorTerminada,
   listaFinalDePreparacion,
   rutaUsaMicrofono,
   parteVacia,
   porcentajeDeLaBarra,
+  sinDescarga,
   TOPE_ANTES_DEL_MAPA,
   todoListo,
   type EstadoDeCarga,
@@ -652,9 +653,15 @@ export default function PlayerApp() {
   // 20/11: la bienvenida (encima, ver Bienvenida.tsx) enseña el avance real, tu nombre y tu cara.
   // 07/12: la MISMA cuenta que la pantalla de carga (antes 98 aquí y 95 allí al pulsar «Seguir jugando»): con la partida lista
   // sólo llega al tope antes del mapa; el 100, con el mapa pintado (ver el efecto de `mapaListo`).
+  // 10/12: el 97 «ya bajado» sólo si se bajó algo; si todo estaba ya guardado la barra empieza en 0 y la sube la pantalla de
+  // carga (publica su cifra): antes saltaba de golpe al 97 sin que se hubiera bajado nada.
+  const huboDescargaRef = useRef(false)
+  if (state.status === 'loading' && state.carga && !sinDescarga(state.carga)) huboDescargaRef.current = true
   const pctBienvenida =
     state.status === 'ready'
-      ? TOPE_ANTES_DEL_MAPA
+      ? huboDescargaRef.current
+        ? TOPE_ANTES_DEL_MAPA
+        : null
       : state.status === 'loading' && state.carga
         ? porcentajeDeLaBarra(state.carga, { entrada: true, mapaHecho: false })
         : null
@@ -2762,7 +2769,9 @@ export default function PlayerApp() {
                       // «Entrar igualmente» deja lo que faltaba tal cual; si no, terminó.
                       ultimaCargaRef.current && entrarIgualmenteRef.current
                         ? ultimaCargaRef.current
-                        : darPorTerminada(ultimaCargaRef.current ?? cargaInicial())
+                        : ultimaCargaRef.current
+                          ? darPorTerminada(ultimaCargaRef.current)
+                          : cargaAlDia() // 10/12: nada que bajar: ni «bajado» ni 97 de golpe
                     }
                     modo="entrada"
                     continuar
@@ -2810,7 +2819,9 @@ export default function PlayerApp() {
                         ) : permisosSalieronRef.current || permisosEnLaCargaRef.current ? null : (
                           // 19/11: si se pidieron permisos, la previsión no vuelve (era previsión → permisos → previsión,
                           // y parecía una pantalla que salta). Sin permisos que pedir, la previsión estuvo siempre.
-                          <div style={{ ...celdaDelRelevo, animation: ENTRADA_EN_SU_SITIO }}>
+                          // 10/12: sin entrada: la bienvenida (con su tiempo) se funde encima y el de aquí ya está en su sitio;
+                          // con fundido propio el tiempo se iba y volvía.
+                          <div style={celdaDelRelevo}>
                             <PrevisionDePartida />
                           </div>
                         )}

@@ -57,7 +57,8 @@ def test_entrar_ya_dice_preparando_el_mapa_en_vez_de_casi_listo(r):
 
 def test_casos_de_la_maquina_de_estados(r):
     assert r["frio"] is None  # comprobando: barra sin cifra, no un 0 mentiroso
-    assert r["alDia"] == 97  # todo al día, mapa sin pintar: el último tramo es el mapa
+    # 10/12: todo al día = nada que bajar: la barra empieza en 0 y la sube el mapa (antes saltaba a 97 sin haber bajado nada).
+    assert r["alDia"] == 0
     assert r["todoSinMapa"] == 97 and r["todoConMapa"] == 100
     assert r["fallo"] < 97  # un fallo no llena la barra
 
@@ -73,7 +74,7 @@ def test_el_salto_85_95_se_ve_subir(r):
     # 100 ms solo dan 1,2 puntos; con tiempo llega a 95 y nunca lo pasa; nunca baja la cifra; sin cifra previa, la real.
     assert r["suave"] == [pytest.approx(86.2), 95, 90, 40]
     carga = (SRC / "player" / "components" / "PantallaDeCarga.tsx").read_text(encoding="utf-8")
-    assert "pasoSuave(s, pctBruto, ms)" in carga
+    assert "pasoSuave(s, pctBruto, ms, cerrando ? VELOCIDAD_AL_CERRAR : undefined)" in carga
 
 
 def test_el_velo_espera_al_primer_fix_con_tope():

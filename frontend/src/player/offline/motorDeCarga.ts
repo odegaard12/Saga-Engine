@@ -77,6 +77,22 @@ export function todoListo(estado: EstadoDeCarga): boolean {
   return PARTES.every((id) => estado[id].estado === 'al_dia' || estado[id].estado === 'listo')
 }
 
+/**
+ * 10/12: nada que bajar en esta apertura (todo ya estaba guardado y al día). Entonces la carga son sólo la comprobación y
+ * preparar el mapa: la barra NO salta de 0 al 97 sin explicación, empieza en 0 y sube con el mapa (ver `porcentajeDeLaBarra`).
+ */
+export function cargaAlDia(): EstadoDeCarga {
+  return {
+    app: { ...parteVacia('app'), estado: 'al_dia' },
+    mision: { ...parteVacia('mision'), estado: 'al_dia' },
+    mapa: { ...parteVacia('mapa'), estado: 'al_dia' },
+  }
+}
+
+export function sinDescarga(estado: EstadoDeCarga): boolean {
+  return PARTES.every((id) => estado[id].estado === 'al_dia')
+}
+
 /** Alguna parte se intentó y no quedó entera. */
 export function algunaFallo(estado: EstadoDeCarga): boolean {
   return PARTES.some((id) => estado[id].estado === 'error')
@@ -486,6 +502,8 @@ export function porcentajeDeLaBarra(
   const general = porcentajeGeneral(estado)
   if (general === null) return null
   if (args.mapaHecho && todoListo(estado)) return 100
+  // 10/12: sin nada que bajar, el tramo «bajado» no existe: se empieza en 0 (antes: 97 de golpe, y luego parado).
+  if (args.entrada && !args.mapaHecho && sinDescarga(estado)) return 0
   const tope = args.entrada && !args.mapaHecho ? TOPE_ANTES_DEL_MAPA : 100
   return Math.min(tope, Math.round((general * tope) / 100))
 }
@@ -516,10 +534,13 @@ export function mapaEnPreparacion(a: { continuar: boolean; preparandoMapa: boole
 export const VELOCIDAD_DE_LA_BARRA = 12
 
 /** La cifra enseñada, un paso más cerca de la real (nunca la pasa ni baja de ella si ya era mayor). */
-export function pasoSuave(mostrada: number | null, real: number, ms: number): number {
+export function pasoSuave(mostrada: number | null, real: number, ms: number, velocidad = VELOCIDAD_DE_LA_BARRA): number {
   if (mostrada === null || real <= mostrada) return real
-  return Math.min(real, mostrada + (VELOCIDAD_DE_LA_BARRA * ms) / 1000)
+  return Math.min(real, mostrada + (velocidad * ms) / 1000)
 }
+
+/** 10/12: con el mapa ya pintado la barra termina deprisa (no hay nada que esperar): de 40 a 100 en ~1 s, no en 5. */
+export const VELOCIDAD_AL_CERRAR = 60
 
 /**
  * La parte que se está bajando ahora. 23/11: si van dos a la vez (la app y el mapa), la que más espera deja por delante
