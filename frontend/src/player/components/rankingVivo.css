@@ -37,7 +37,7 @@
     transparent
   );
 }
-.saga-rk-yo .saga-rk-puesto {
+.saga-rk-yo .saga-rk-puesto:not([data-metal]) {
   background: var(--theme-primary);
   /* !important: el color del número va en línea y ganaría. */
   color: var(--theme-on-primary) !important;
