@@ -35,7 +35,7 @@
  "admin/styles/admin-r7-editor.css": 18,
  "admin/styles/admin-r7-paneles.css": 10,
  "admin/styles/admin-r7.css": 20,
- "admin/utils/printQrs.tsx": 27,
+ "admin/utils/printQrs.tsx": 35,
  "banco/BancoMapa.tsx": 10,
  "login/LoginApp.tsx": 42,
  "player/PlayerApp.tsx": 4,

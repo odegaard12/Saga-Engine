@@ -1089,7 +1089,7 @@ export function InteractionSheet({
                 <IconoLlave size={16} />
                 {fallbackOpen
                   ? t.hoja.respaldoOcultar
-                  : t.hoja.respaldoAbrir.replace('+2 min', textoDePenalizacion(penalizacionDeRespaldo(currentStage)))}
+                  : t.hoja.respaldoAbrir.replace(/\+2 \S+/, textoDePenalizacion(penalizacionDeRespaldo(currentStage)))}
               </button>
 
               {fallbackOpen && (

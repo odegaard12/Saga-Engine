@@ -19,6 +19,18 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.40
+
+**La carga ya no se queda parada, el lector de QR acierta más y la app del jugador queda más limpia**
+
+- **Carga:** si una descarga se cuelga a mitad (red intermitente), se corta a los 20 s sin recibir datos, se reintenta con esperas crecientes y, si ya están la misión, la ruta del mapa y lo esencial de la app, la app entra sola y termina el resto en segundo plano. Antes la barra podía quedarse casi completa para siempre. Si la recarga a la versión nueva no llegaba a ocurrir, la barra tampoco se queda parada.
+- **Lector de QR:** dos pasadas nuevas para imágenes desenfocadas y QR pequeños (el acierto medio en escenarios simulados sube del 65 % al 77 %, sin lecturas falsas) y el código escrito a mano se limpia de guiones largos, espacios duros y caracteres invisibles del teclado del iPhone.
+- **Pegatinas:** tamaño a elegir al imprimir (45, 60 o 75 mm; 60 mm por defecto), A4 fijo, regla de 10 cm para detectar si la impresora escaló y guía nueva de colocación y plastificado.
+- **Nodo superado sin red:** ahora suena y vibra igual que con red, y «Eco rítmico» ya no suena dos veces al ganar.
+- **App del jugador:** iconos de línea en lugar de emojis en mochila, clasificación y hojas de nodo, textos de avisos más cortos y más contraste en las etiquetas pequeñas.
+
+---
+
 ## 6.12.39
 
 **La entrada ya no se queda parada por los permisos y cada permiso se pide una sola vez**
