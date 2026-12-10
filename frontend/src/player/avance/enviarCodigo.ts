@@ -1,11 +1,11 @@
-import { advancePlayer } from '../../shared/api'
+import { advancePlayer, EVENTO_SUBIR_COLA } from '../../shared/api'
 import type { PlayerGamePayload, PlayerStage } from '../../types/player'
 import { cerrarNodo } from '../nodeClock'
 import { entregarUnaVez, markInventoryItemUsed } from '../offline/inventory'
 import { flushOfflineEvents, syncInventoryToServer } from '../offline/localFirst'
 import { advanceLocalProgress, guardarRecibo, reponerRecibos } from '../offline/missionPack'
 import { contarAvancesPendentes, subir } from '../offline/cola'
-import { sinCoberturaAhora } from '../offline/redEstado'
+import { sinCoberturaAhora, sinRedAhora } from '../offline/redEstado'
 import { salidaLocalDada } from '../offline/salidaLocal'
 import { getCachedPublicConfig } from '../../shared/offlinePublicConfig'
 import { esErrorDeCuota } from '../offline/almacenamiento'
@@ -463,6 +463,10 @@ export async function enviarCodigo(
         sounds.success()
         haptics.success()
         entorno.aviso(aviso.texto, aviso.tono)
+
+        // 10/12: guardado en el móvil porque el servidor iba LENTO (la descarga del mapa lo ocupa) o falló, no porque no
+        // hubiera cobertura: la cola sube ya, sin esperar al ciclo de 30 s con «se enviará solo cuando haya cobertura».
+        if (!sinRedAhora() && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(EVENTO_SUBIR_COLA))
 
         return true
       }

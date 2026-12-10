@@ -6,6 +6,7 @@ import {
   salidaCuenta,
   PENALIZACION_POR_SALIDA_MS,
   salidaPendienteQueCuenta,
+  inicioDeLaRecarga,
   vigilarInteraccion,
   type SalidaPendiente,
   type EventoSalida,
@@ -160,7 +161,7 @@ export function useAntiTrampas(activo: boolean, nodoId: string, sinReto = false)
       const pendiente = salidaEnCurso.get(nodoId)
       if (pendiente) {
         salidaEnCurso.delete(nodoId)
-        const evento = salidaPendienteQueCuenta(pendiente, Date.now())
+        const evento = salidaPendienteQueCuenta(pendiente, Date.now(), inicioDeLaRecarga())
         if (evento) cobrar(evento)
       }
     }
