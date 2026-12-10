@@ -29,3 +29,24 @@ def test_compras_en_vuelo_no_se_duplican():
 def test_tarjeta_sin_retrato_lleva_inicial():
     fuente = TIENDA.read_text(encoding="utf-8")
     assert ".charAt(0)" in fuente and "saga-tienda-sin-foto" in fuente
+
+
+def test_como_la_tienes_dice_comprada_ganada_regalo_de_serie():
+    node = shutil.which("node")
+    if not node or not (RAIZ / "frontend" / "node_modules" / "typescript").exists():
+        pytest.skip("sin node o sin frontend/node_modules")
+    r = subprocess.run([node, str(RAIZ / "tests" / "js" / "como_la_tienes_10_12.cjs")], cwd=str(RAIZ / "frontend"),
+                       capture_output=True, text=True, timeout=120, encoding="utf-8")
+    assert r.returncode == 0, r.stderr[-3000:]
+    s = json.loads(r.stdout.strip().splitlines()[-1])
+    # comprada, ganada en el nodo, regalo, secreta (sin decir dónde), de serie y bloqueada (nada)
+    assert s["es"] == ["Comprada", "Ganada en «Paso»", "Regalo", "Ganada", "De serie", ""]
+    assert s["gl"] == ["Comprada", "Gañada en «Paso»", "Agasallo", "De serie"]
+    assert s["apagado"] == ""
+
+
+def test_sin_barra_de_color_y_textos_de_quitar():
+    css = (TIENDA.parent / "tienda.css").read_text(encoding="utf-8")
+    assert "inset 4px 0 0 var(--procedencia)" not in css
+    textos = (TIENDA.parent / "textosTienda.ts").read_text(encoding="utf-8")
+    assert "Puesto · toca para quitar" in textos and "Posto · toca para quitar" in textos

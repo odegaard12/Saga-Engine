@@ -78,6 +78,7 @@ export function normalizarDesbloqueos(crudo: unknown): Desbloqueos | null {
       : [],
     estrellas: normalizarEstrellas(d.estrellas),
     compras: normalizarCompras(d.compras),
+    fuentes: normalizarCompras(d.fuentes),
   }
 }
 
@@ -104,6 +105,26 @@ function normalizarEstrellas(crudo: unknown): Desbloqueos['estrellas'] {
     por_nodo: n(e.por_nodo),
     precios,
   }
+}
+
+/**
+ * CÓMO consiguió ESTE jugador una pieza que ya es suya (10/12): «Comprada», «Ganada en «nodo»», «Regalo» o, si no
+ * consta (lo libre desde el principio), «De serie». Sin desbloqueos activos o si la pieza no es suya: ''.
+ * Una regla secreta no dice el nodo (no se spoilea el siguiente cofre).
+ */
+export function comoLaTienes(d: Desbloqueos | null | undefined, clave: string, idioma: 'es' | 'gl' = 'es'): string {
+  if (!d?.activos || estaBloqueada(d, clave)) return ''
+  const gl = idioma === 'gl'
+  const fuente = d.fuentes?.[clave] ?? ''
+  if (fuente === 'compra') return gl ? 'Comprada' : 'Comprada'
+  if (fuente === 'admin') return gl ? 'Agasallo' : 'Regalo'
+  if (fuente.startsWith('regla:')) {
+    const regla = d.reglas.find((r) => r.id === fuente.slice(6))
+    const nodo = regla?.cuando?.tipo === 'nodo' ? /«(.+)»/.exec(String(regla.texto ?? ''))?.[1] : ''
+    if (nodo) return gl ? `Gañada en «${nodo}»` : `Ganada en «${nodo}»`
+    return gl ? 'Gañada' : 'Ganada'
+  }
+  return gl ? 'De serie' : 'De serie'
 }
 
 /** Cuánto cuesta comprar una pieza bloqueada (0 = no se compra, sólo se gana o se regala). */

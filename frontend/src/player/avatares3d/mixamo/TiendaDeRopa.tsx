@@ -47,6 +47,7 @@ import {
   claveEstilo,
   claveHair,
   claveItem,
+  comoLaTienes,
   claveRopa,
   estaBloqueada,
   faltaDeConjunto,
@@ -704,6 +705,8 @@ export function TiendaDeRopa({
                       ...a,
                       items: puesto ? sinComplemento(a.items, c) : conComplemento(a.items, c),
                     }))
+                    // 10/12: al quitarlo, una frase breve (reutiliza el renglón de avisos de la tienda).
+                    if (puesto) setAvisoCompra(t.quitado(idioma === 'gl' ? COMPLEMENTOS[c].gl : COMPLEMENTOS[c].es))
                   }}
                 >
                   {miniaturas[c] && !oculto ? (
@@ -718,9 +721,11 @@ export function TiendaDeRopa({
                     {oculto ? t.secreto : idioma === 'gl' ? COMPLEMENTOS[c].gl : COMPLEMENTOS[c].es}
                   </span>
                   {desbloqueos?.activos ? (
-                    <span className="saga-tienda-procedencia">{t.procedencias[procedencia]}</span>
+                    <span className="saga-tienda-procedencia">
+                      {bloqueada ? t.procedencias[procedencia] : comoLaTienes(desbloqueos, claveItem(c), idioma)}
+                    </span>
                   ) : null}
-                  {puesto ? <span className="saga-tienda-puesto">{t.equipado}</span> : null}
+                  {puesto ? <span className="saga-tienda-puesto">{t.puestoQuitar}</span> : null}
                   {precio > 0 ? <span className="saga-tienda-precio">★ {precio}</span> : null}
                   {motivo ? <span className="saga-tienda-motivo">{motivo}</span> : null}
                   <Marca d={desbloqueos} clave={claveItem(c)} t={t} />
