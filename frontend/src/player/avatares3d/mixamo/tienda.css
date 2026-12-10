@@ -976,7 +976,7 @@ html.saga-ahorro .saga-tienda-chispa {
     background-color var(--saga-dur-corta, 120ms) ease;
 }
 .saga-tienda-gesto:active {
-  transform: scale(0.96);
+  background: color-mix(in srgb, var(--theme-text) 14%, transparent);
 }
 .saga-tienda-gesto-icono {
   font-size: 28px;
@@ -986,19 +986,10 @@ html.saga-ahorro .saga-tienda-chispa {
   border-color: var(--theme-primary, #7dd3fc);
   background: rgba(125, 211, 252, 0.14);
 }
-.saga-tienda-gesto-sonando .saga-tienda-gesto-icono {
-  animation: saga-tienda-gesto-late 0.9s ease-in-out infinite;
-}
-@keyframes saga-tienda-gesto-late {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.15); }
-}
+/* 10/12: la que suena sólo se marca con el borde del acento (sin latido ni escala, como el resto de la hoja). */
 @media (prefers-reduced-motion: reduce) {
   .saga-tienda-gesto {
     transition: none;
-  }
-  .saga-tienda-gesto-sonando .saga-tienda-gesto-icono {
-    animation: none;
   }
 }
 
@@ -1490,7 +1481,6 @@ html.saga-tienda-abierta #root {
   background: var(--theme-primary);
   color: var(--theme-on-primary);
   font: 900 17px system-ui, sans-serif;
-  box-shadow: 0 8px 20px rgba(var(--theme-ink-deep, 2, 6, 23), 0.25);
 }
 /* El lienzo acaba donde empiezan las píldoras: la peana se funde ahí en vez de cortarse en seco. */
 .saga-tienda-vitrina .saga-tienda-escenario canvas {
@@ -1688,7 +1678,12 @@ html.saga-tienda-abierta [data-saga-qr-reloj] {
   min-height: calc(266px + var(--tienda-abajo, 0px));
 }
 .saga-tienda-vitrina .saga-tienda-listo {
-  margin-top: auto;
+  margin-top: 0;
+}
+/* 10/12: el alto fijo de la hoja ya no deja un hueco entre las piezas y «Listo»: lo que sobra va ARRIBA, y todo el conjunto
+   (pestañas, piezas, botón) queda junto, pegado abajo. */
+.saga-tienda-vitrina .saga-tienda-hoja {
+  justify-content: flex-end;
 }
 
 /* 15/11: las pestañas de accesorios (Personaje, Pelo…) miden 30 px de caja y llegan a 44 de toque con una capa invisible.
