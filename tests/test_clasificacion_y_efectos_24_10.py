@@ -173,7 +173,4 @@ def test_la_pizarra_sale_del_tema_y_no_toca_la_mochila():
     # 05/12: salvo la cruz de cerrar, que lleva el mismo azul noche que todas las demás (aprobado por el organizador).
     for f in ("SwipeableSheet.tsx", "InventoryPanel.tsx", "PlayerHud.tsx"):
         codigo = _leer(COMP / f)
-        if f == "PlayerHud.tsx":
-            inicio = codigo.index("const closeButton: CSSProperties = {")
-            codigo = codigo[:inicio] + codigo[codigo.index("\n}\n", inicio):]
         assert "saga-pizarra" not in codigo, f

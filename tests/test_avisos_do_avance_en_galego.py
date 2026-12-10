@@ -14,11 +14,11 @@ AVISOS = {
     "Código no aceptado. Inténtalo de nuevo.": "Código non aceptado. Téntao de novo.",
     "Todavía no es la hora de la misión.": "Aínda non é a hora da misión.",
     "¡Necesitas un objeto! Revisa tu mochila.": "Precisas un obxecto! Revisa a túa mochila.",
-    "¡Nodo superado! ⚡": "Nodo superado! ⚡",
-    "¡Misión completada! 🏆": "Misión completada! 🏆",
+    "¡Nodo superado!": "Nodo superado!",
+    "¡Misión completada!": "Misión completada!",
     "Error al enviar. Comprueba la cobertura.": "Erro ao enviar. Comproba a cobertura.",
-    "¡Nodo superado sin cobertura! ⚡":
-        "Nodo superado sen cobertura! ⚡",
+    "¡Nodo superado sin cobertura!":
+        "Nodo superado sen cobertura!",
 }
 
 
@@ -36,5 +36,5 @@ def test_cada_aviso_ten_traducion_galega():
 
 
 def test_o_obxecto_recollido_traducese_co_seu_nome():
-    assert "recogido: (objeto: string) => `⭐ ¡Recogido: ${objeto}!`" in ES
-    assert "recogido: (objeto: string) => `⭐ Recollido: ${objeto}!`" in GL
+    assert "recogido: (objeto: string) => `¡Recogido: ${objeto}!`" in ES
+    assert "recogido: (objeto: string) => `Recollido: ${objeto}!`" in GL
