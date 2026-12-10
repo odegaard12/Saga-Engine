@@ -19,6 +19,18 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.42
+
+**Tienda más viva y fácil de entender, con muñeco plano cuando el móvil no puede mostrar el 3D**
+
+- **Sin 3D:** en vez de solo la cara, se ve un muñeco plano con el pelo, la camiseta, el pantalón y los zapatos en sus colores, que se actualiza al probar piezas.
+- **Se entiende:** pestañas con iconos de línea, ayuda breve la primera vez (una sola vez, sin ventana encima), leyenda de las marcas (candado, precio, sin confirmar, puesto, nuevo) en el panel del saldo y botón principal inequívoco («Guardar» si hay cambios, «Listo» si no).
+- **Compras:** el aviso «Ya es tuya… te quedan N ★» ya no desaparece al confirmarse y el saldo restante cuenta ya la compra.
+- **Se siente viva:** estado pulsado inmediato en los botones y una celebración discreta al comprar (el «−N ★» sale del saldo), sin confeti y respetando el movimiento reducido y el ahorro de batería.
+- **360 px:** arreglado un solape de la burbuja de Gestos con las píldoras cuando se prueba una pieza bloqueada; erratas del gallego corregidas.
+
+---
+
 ## 6.12.41
 
 **Tienda más clara: cómo conseguiste cada pieza y compras sin duplicar**
