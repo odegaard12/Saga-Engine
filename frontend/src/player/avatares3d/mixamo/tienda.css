@@ -2146,7 +2146,7 @@ html.saga-ahorro .saga-tienda button:not(:disabled):active {
 }
 .saga-tienda-chispa {
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--theme-radius-pill);
   background: rgba(var(--theme-ink, 15, 23, 42), 0.94);
   color: var(--tn-3);
   font-size: 14px;
@@ -2264,7 +2264,7 @@ html.saga-ahorro .saga-tienda button:not(:disabled):active {
   top: 20.6%;
   width: 17.33%;
   height: 30.3%;
-  border-radius: 999px;
+  border-radius: var(--theme-radius-pill);
   background: var(--fp-top);
 }
 .saga-fp-bra-i {

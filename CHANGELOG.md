@@ -19,6 +19,17 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.43
+
+**Un solo lenguaje de diseño: aviso de desbloqueo discreto, cruz de cierre y estados vacíos comunes, menos emojis**
+
+- **Desbloqueo:** el aviso «Desbloqueado» deja de ser una ventana con rayos y pasa a una píldora breve en el carril de avisos del mapa, con el estilo del resto del HUD, que no tapa el mapa ni bloquea toques; varias piezas juntas salen en un solo aviso.
+- **Cruz de cierre y estados vacíos:** una sola cruz de cierre de 44 px en las hojas del jugador (antes había 7 variantes) y un estado vacío común en mochila, mesa y clasificación.
+- **Emojis:** quitados los emojis decorativos de avisos, guía, entrada, registro de partida y cabeceras del panel (de 284 a 158); en su lugar, iconos de línea. La linterna del escáner marca su estado sin texto ON/OFF.
+- **Guía de diseño:** nuevo documento `docs/lenguaje-de-diseno.md` con los tokens reales, las piezas, la iconografía, el movimiento y lo prohibido, y un test que impide que los emojis decorativos y los radios a mano vuelvan a subir.
+
+---
+
 ## 6.12.42
 
 **Tienda más viva y fácil de entender, con muñeco plano cuando el móvil no puede mostrar el 3D**
