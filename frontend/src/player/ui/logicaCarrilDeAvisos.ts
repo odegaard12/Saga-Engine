@@ -27,6 +27,7 @@ export const PRIORIDAD_EN_CARRIL = {
   fotosFallidas: 30,
   carteles: 40,
   tiempo: 50,
+  desbloqueos: 55,
   loGuardado: 60,
   cobertura: 70,
   personajes: 80,

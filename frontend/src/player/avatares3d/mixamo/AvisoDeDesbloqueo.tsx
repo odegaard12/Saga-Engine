@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { getLocale } from '../../../i18n'
+import { EnCarril } from '../../ui/CarrilDeAvisos'
+import { PRIORIDAD_EN_CARRIL } from '../../ui/logicaCarrilDeAvisos'
+import { IconoCamiseta } from '../../components/PlayerIcons'
 import { mapaCubierto } from '../../hooks/useCubreElMapa'
-import { IconoCandadoAbierto } from '../../components/PlayerIcons'
 import { sinCoberturaAhora } from '../../offline/redEstado'
 import {
   EVENTO_DESBLOQUEOS,
@@ -15,30 +16,32 @@ import {
 import './aviso.css'
 
 /**
- * El aviso grande de «¡Desbloqueado!» (y los de sustitución: «X ahora se gana en …»).
+ * El aviso de «Desbloqueado» (y los de sustitución: «X ahora se gana en …»): una píldora en el carril de avisos del
+ * mapa (como «Faltan personajes»), breve, que no tapa nada y se va sola.
  *
  * Mira el vestuario del jugador al arrancar, cada minuto, al volver la red y al pasar de nodo (lo que más
  * desbloquea). Si hay piezas nuevas que aún no se anunciaron, espera a que el mapa esté LIBRE —sin hojas, ni
- * tienda, ni ficha, ni minijuego encima— y lo enseña con su animación. «Nuevo» lo sigue marcando la tienda hasta
+ * tienda, ni ficha, ni minijuego encima— y lo enseña. «Nuevo» lo sigue marcando la tienda hasta
  * que se ve allí; aquí sólo se recuerda (en el móvil) qué se anunció, para no repetirlo.
  */
 
 const TEXTOS = {
   es: {
-    titulo: '¡Desbloqueado!',
+    titulo: 'Desbloqueado',
     aviso: 'Cambio en el vestuario',
-    ver: 'Verlo en la tienda',
-    vale: 'Vale',
-    yMas: (n: number) => `y ${n} más`,
+    ver: 'Ver en la tienda',
+    piezas: (n: number) => `${n} piezas nuevas`,
   },
   gl: {
-    titulo: 'Desbloqueado!',
+    titulo: 'Desbloqueado',
     aviso: 'Cambio no vestiario',
-    ver: 'Velo na tenda',
-    vale: 'Vale',
-    yMas: (n: number) => `e ${n} máis`,
+    ver: 'Ver na tenda',
+    piezas: (n: number) => `${n} pezas novas`,
   },
 } as const
+
+/** Milisegundos que se queda a la vista (sólo cuenta con el mapa libre y la pantalla visible). */
+const VISTO_MS = 9000
 
 const claveAnunciados = (u: string) => `saga:desbloqueos-anunciados:${u}`
 function leerAnunciados(u: string): Set<string> {
@@ -180,59 +183,52 @@ export function AvisoDeDesbloqueo({
     [mostrando, saliendo, usuario, alVerTienda]
   )
 
+  // Se va sola, pero sólo cuenta el tiempo en que se ve: con una hoja encima o la pantalla apagada espera.
+  useEffect(() => {
+    if (!mostrando || saliendo) return undefined
+    let visto = 0
+    const reloj = window.setInterval(() => {
+      if (document.visibilityState !== 'visible' || mapaCubierto()) return
+      visto += 500
+      if (visto >= VISTO_MS) cerrar(false)
+    }, 500)
+    return () => window.clearInterval(reloj)
+  }, [mostrando, saliendo, cerrar])
+
   if (!mostrando) return null
   const nombres = mostrando.claves.map((k) => nombreDeClave(k, idioma === 'gl' ? 'gl' : 'es'))
-  const visibles = nombres.slice(0, 4)
-  return createPortal(
-    <div
-      className={`saga-aviso-desbloqueo${saliendo ? ' saga-aviso-desbloqueo-sale' : ''}`}
-      role="alertdialog"
-      aria-label={t.titulo}
-    >
-      <div className="saga-aviso-desbloqueo-tarjeta">
+  const linea = nombres.length > 1 ? t.piezas(nombres.length) : nombres[0]
+  return (
+    <EnCarril id="desbloqueos" prioridad={PRIORIDAD_EN_CARRIL.desbloqueos}>
+      <div
+        role="status"
+        className={`saga-aviso-desbloqueo${saliendo ? ' saga-aviso-desbloqueo-sale' : ''}`}
+      >
+        <button
+          type="button"
+          className="saga-aviso-desbloqueo-texto saga-toque"
+          onClick={() => cerrar(false)}
+        >
+          <IconoCamiseta size={18} />
+          <span>
+            <b>{mostrando.claves.length ? t.titulo : t.aviso}</b>
+            {mostrando.claves.length ? <span>{linea}</span> : null}
+            {mostrando.avisos.map((a) => (
+              <span key={a.id}>{a.texto}</span>
+            ))}
+          </span>
+        </button>
         {mostrando.claves.length ? (
-          <>
-            <div className="saga-aviso-desbloqueo-rayos" aria-hidden="true" />
-            <div className="saga-aviso-desbloqueo-icono" aria-hidden="true">
-              <IconoCandadoAbierto size={34} />
-            </div>
-            <b className="saga-aviso-desbloqueo-titulo">{t.titulo}</b>
-            <ul>
-              {visibles.map((n) => (
-                <li key={n}>{n}</li>
-              ))}
-              {nombres.length > visibles.length ? (
-                <li>{t.yMas(nombres.length - visibles.length)}</li>
-              ) : null}
-            </ul>
-          </>
-        ) : (
-          <b className="saga-aviso-desbloqueo-titulo saga-aviso-desbloqueo-titulo-suave">
-            {t.aviso}
-          </b>
-        )}
-        {mostrando.avisos.map((a) => (
-          <p key={a.id} className="saga-aviso-desbloqueo-texto">
-            {a.texto}
-          </p>
-        ))}
-        <div className="saga-aviso-desbloqueo-botones">
-          {mostrando.claves.length ? (
-            <button
-              type="button"
-              className="saga-aviso-desbloqueo-principal"
-              onClick={() => cerrar(true)}
-            >
-              {t.ver}
-            </button>
-          ) : null}
-          <button type="button" onClick={() => cerrar(false)}>
-            {t.vale}
+          <button
+            type="button"
+            className="saga-aviso-desbloqueo-ver saga-toque"
+            onClick={() => cerrar(true)}
+          >
+            {t.ver}
           </button>
-        </div>
+        ) : null}
       </div>
-    </div>,
-    document.body
+    </EnCarril>
   )
 }
 

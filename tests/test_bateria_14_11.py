@@ -76,7 +76,7 @@ def test_el_ahorro_pausa_los_latidos_de_adorno_y_apaga_los_desenfoques():
     t = leer("mobile-themes.css")
     i = t.index("14/11 · Ahorro")
     bloque = t[i:]
-    for sel in (".saga-yo-pulso > span", ".puerta-emblema::before", ".puerta-emblema::after", ".saga-aviso-desbloqueo-rayos"):
+    for sel in (".saga-yo-pulso > span", ".puerta-emblema::before", ".puerta-emblema::after"):
         assert "html.saga-ahorro " + sel in bloque, sel
     assert "animation-play-state" in bloque and "backdrop-filter: none !important" in bloque
     # sólo con la clase de ahorro: nada de reglas globales sueltas

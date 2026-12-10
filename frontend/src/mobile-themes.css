@@ -1603,7 +1603,6 @@ body.saga-ahorro {
 html.saga-ahorro .saga-yo-pulso > span,
 html.saga-ahorro .puerta-emblema::before,
 html.saga-ahorro .puerta-emblema::after,
-html.saga-ahorro .saga-aviso-desbloqueo-rayos,
 html.saga-ahorro .saga-tienda-nuevo,
 html.saga-ahorro .saga-tienda-gesto-sonando .saga-tienda-gesto-icono {
   animation-play-state: var(--saga-latido-estado, paused);
