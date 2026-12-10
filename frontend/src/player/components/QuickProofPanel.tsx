@@ -1,4 +1,3 @@
-import { duracionLegible } from '../avance/decisiones'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { marcarInicioQr, pecharQr } from '../qrClock'
 import { createPortal } from 'react-dom'
@@ -10,9 +9,10 @@ import { entregarUnaVez } from '../offline/inventory'
 import { sounds, haptics } from '../utils/haptics'
 import { useTextosDePantallas } from './useTextosDePantallas'
 import { anotar } from '../registro/bitacora'
-import { IconoCheck, IconoLinterna, IconoNota, IconoReloj } from './PlayerIcons'
+import { IconoCerrar, IconoCheck, IconoLinterna, IconoNota, IconoReloj } from './PlayerIcons'
+import { CodigoDeRespaldo } from './CodigoDeRespaldo'
+import './escaner-qr.css'
 import { avisarPeticionDePermisoPropia } from '../utils/permissionPromptGuard'
-import { botonCerrarHoja } from '../ui/estilos'
 
 interface QuickProofPanelProps {
   user: string
@@ -215,6 +215,7 @@ export function QuickProofPanel({
   const [torchSupported, setTorchSupported] = useState(false)
   const [torchOn, setTorchOn] = useState(false)
   const [manualCode, setManualCode] = useState('')
+  const [respaldoAbierto, setRespaldoAbierto] = useState(false)
   const [analysing, setAnalysing] = useState(false)
   /** Hay linterna y está apagada: con poca luz se dice que se toque 🔦 (si no la hay, no se nombra). */
   const linternaApagadaRef = useRef(false)
@@ -230,114 +231,6 @@ export function QuickProofPanel({
 
   useEffect(() => {
     if (typeof document === 'undefined') return
-
-    if (!document.getElementById('saga-qr-scanner-style')) {
-      const style = document.createElement('style')
-      style.id = 'saga-qr-scanner-style'
-      style.textContent = `
-        /* Se oculta SIN sacarlo del flujo. Con display:none la barra dejaba de
-           ocupar sitio, el mapa se reajustaba, y al cerrar el escáner volvía a
-           aparecer de golpe estirándose durante un par de segundos. Así el
-           hueco se mantiene y la vuelta es un fundido, no un salto. */
-        [data-saga-player-hud="bottom"] {
-          transition: opacity 140ms ease;
-        }
-        body.saga-qr-scanner-open [data-saga-player-hud="bottom"] {
-          opacity: 0 !important;
-          visibility: hidden !important;
-          pointer-events: none !important;
-        }
-        /* El visor es cuadrado y con object-fit: cover, así que enseña justo
-           el cuadrado central del fotograma, que es lo que se analiza. El marco
-           va al 90% como guía de encuadre, no como recorte: el análisis prueba
-           el cuadro entero y luego versiones más cerradas. */
-        .saga-scanner-viewfinder {
-          position: absolute;
-          top: 50%;
-          left: 50%;
-          transform: translate(-50%, -50%);
-          width: 90%;
-          aspect-ratio: 1 / 1;
-          max-height: 90%;
-          border: 2px solid rgba(var(--theme-done-soft), 0.55);
-          border-radius: 18px;
-          box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
-          pointer-events: none;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-        .saga-scanner-viewfinder::after {
-          content: '';
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
-          background: #4ade80;
-          opacity: 0.6;
-          animation: sagaScannerPulse 1.5s infinite ease-in-out;
-        }
-        .saga-scanner-corner {
-          position: absolute;
-          width: 16px;
-          height: 16px;
-          border: 3px solid #4ade80;
-          pointer-events: none;
-        }
-        .saga-scanner-corner--tl { top: -2px; left: -2px; border-right: 0; border-bottom: 0; border-top-left-radius: 6px; }
-        .saga-scanner-corner--tr { top: -2px; right: -2px; border-left: 0; border-bottom: 0; border-top-right-radius: 6px; }
-        .saga-scanner-corner--bl { bottom: -2px; left: -2px; border-right: 0; border-top: 0; border-bottom-left-radius: 6px; }
-        .saga-scanner-corner--br { bottom: -2px; right: -2px; border-left: 0; border-top: 0; border-bottom-right-radius: 6px; }
-        @keyframes sagaNoticeIn {
-          from { transform: translateX(-50%) translateY(-14px); opacity: 0; }
-          to { transform: translateX(-50%) translateY(0); opacity: 1; }
-        }
-        @keyframes sagaScannerPulse {
-          0%, 100% { transform: scale(1); opacity: 0.4; }
-          50% { transform: scale(1.3); opacity: 0.8; }
-        }
-        /* La línea de barrido se declaraba en el JSX pero no existía en CSS:
-           no se pintaba nada. Se anima con porcentajes para que valga sea cual
-           sea el tamaño del visor. */
-        @keyframes sagaCarteEntra {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-        @keyframes sagaMarcaEntra {
-          from { opacity: 0; transform: scale(.55); }
-          to { opacity: 1; transform: scale(1); }
-        }
-        /* 13/11: el barrido anima transform (no top: eso era un layout por fotograma sobre el visor de la cámara). El
-           contenedor ocupa todo el visor y la raya de 3 px va dentro: translateY en % es de SU alto. */
-        .saga-scanner-line {
-          position: absolute;
-          inset: 0;
-          pointer-events: none;
-          z-index: 3;
-          animation: sagaScanline 2.6s infinite ease-in-out;
-        }
-        .saga-scanner-line::after {
-          content: '';
-          position: absolute;
-          left: 0;
-          right: 0;
-          top: 0;
-          height: 3px;
-          background: linear-gradient(90deg, transparent, #4ade80, transparent);
-          box-shadow: 0 0 16px rgba(var(--theme-done-soft), 0.75);
-        }
-        @keyframes sagaScanline {
-          0% { transform: translateY(2%); opacity: 0; }
-          12% { opacity: 0.95; }
-          88% { opacity: 0.95; }
-          100% { transform: translateY(97%); opacity: 0; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .saga-scanner-viewfinder::after, .saga-scanner-line { animation: none; }
-          .saga-scanner-line { opacity: 0.6; transform: translateY(50%); }
-        }
-      `
-      document.head.appendChild(style)
-    }
 
     const scannerOpen = mode !== 'idle'
     document.body.classList.toggle('saga-qr-scanner-open', scannerOpen)
@@ -380,6 +273,7 @@ export function QuickProofPanel({
     stopCamera()
     setMode('idle')
     setCompletado(false)
+    setRespaldoAbierto(false)
     reponerTrasTeclado()
   }
 
@@ -987,19 +881,16 @@ export function QuickProofPanel({
   // el resultado y se cierra sola. Eran tres confirmaciones para lo mismo.
   const scannerPanel =
     mode === 'qr' ? (
-
-      <div style={scannerBackdrop}>
+      <div className="saga-qr" role="dialog" aria-modal="true" aria-label={tx.titulo}>
         {completado ? (
-          <div style={carteFondo}>
-            <div style={carteCaixa}>
-              <div style={carteMarca}>✓</div>
-              <strong style={carteTitulo}>{tx.validadaTitulo}</strong>
-              <p style={carteTexto}>{tx.validadaTexto}</p>
-              <button
-                type="button"
-                style={carteBoton}
-                onClick={() => cerrarEscaner()}
-              >
+          <div className="saga-qr-capa">
+            <div className="saga-qr-tarjeta">
+              <div className="saga-qr-marca">
+                <IconoCheck size={28} />
+              </div>
+              <strong>{tx.validadaTitulo}</strong>
+              <p>{tx.validadaTexto}</p>
+              <button type="button" className="saga-btn-primary" onClick={() => cerrarEscaner()}>
                 {tx.continuar}
               </button>
             </div>
@@ -1007,133 +898,119 @@ export function QuickProofPanel({
         ) : null}
 
         {fotoFallida ? (
-          <div style={carteFondo}>
-            <div style={{ ...carteCaixa, borderColor: 'rgba(239,68,68,.42)' }}>
-              <div
-                style={{
-                  ...carteMarca,
-                  color: '#fecaca',
-                  borderColor: 'rgba(239,68,68,.5)',
-                  background: 'rgba(127,29,29,.34)',
-                }}
-              >
-                ✕
+          <div className="saga-qr-capa">
+            <div className="saga-qr-tarjeta">
+              <div className="saga-qr-marca" data-tono="descartada">
+                <IconoCerrar size={26} />
               </div>
-              <strong style={{ ...carteTitulo, color: '#fecaca' }}>{tx.fotoDescartada}</strong>
-              <p style={carteTexto}>{tx.fotoDescartadaTexto}</p>
+              <strong>{tx.fotoDescartada}</strong>
+              <p>{tx.fotoDescartadaTexto}</p>
             </div>
           </div>
         ) : null}
 
-        <section style={panel}>
-          <header style={panelHead}>
-            <div>
-              <div style={eyebrow}>{tx.cabecera}</div>
-              <strong style={panelTitle}>{tx.titulo}</strong>
+        <section className="saga-qr-panel">
+          <header className="saga-qr-cab">
+            <div className="saga-qr-titulo">
+              <small>{tx.cabecera}</small>
+              <strong>{tx.titulo}</strong>
             </div>
 
             {/* 05/12: el reloj, en la cabecera: dentro del visor tapaba la esquina de arriba a la izquierda del marco. */}
             {scanning ? (
-              <div style={relojDelEscaner}>
-                <IconoReloj size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />{(scanElapsedMs / 1000).toFixed(1).replace('.', ',')} s
+              <div className="saga-qr-reloj">
+                <IconoReloj size={14} />
+                {(scanElapsedMs / 1000).toFixed(1).replace('.', ',')} s
               </div>
             ) : null}
 
-            <button
-              type="button"
-              style={closeButton}
-              aria-label={tc.cerrarEscaner}
-              onClick={() => cerrarEscaner()}
-            >
-              ×
+            <button type="button" className="saga-qr-cerrar saga-toque" aria-label={tc.cerrarEscaner} onClick={() => cerrarEscaner()}>
+              <IconoCerrar size={20} />
             </button>
           </header>
 
-          <div style={scannerStage}>
-          <div style={scannerBox}>
-            <video ref={videoRef} style={videoStyle} playsInline muted />
-            {torchSupported ? (
-              <button
-                type="button"
-                style={torchButton}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  toggleTorch()
-                }}
-                aria-label={tc.linterna}
-                aria-pressed={torchOn}
-              >
-                <IconoLinterna size={18} style={{ verticalAlign: '-3px', opacity: torchOn ? 1 : 0.5 }} />
-              </button>
-            ) : null}
-            {zoomInfo ? (
-              <button
-                type="button"
-                style={{ ...torchButton, top: 52 }}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  void cambiarZoom()
-                }}
-                aria-label={tc.cambiarZoom}
-              >
-                {`${zoomInfo.actual > zoomInfo.min + 0.01 ? Math.round(zoomInfo.actual * 10) / 10 : 1}×`}
-              </button>
-            ) : null}
-            <canvas ref={canvasRef} style={canvasStyle} />
-            {scanning ? <div className="saga-scanner-line" /> : null}
-            {scanning ? (
-              <div className="saga-scanner-viewfinder">
-                <div className="saga-scanner-corner saga-scanner-corner--tl" />
-                <div className="saga-scanner-corner saga-scanner-corner--tr" />
-                <div className="saga-scanner-corner saga-scanner-corner--bl" />
-                <div className="saga-scanner-corner saga-scanner-corner--br" />
-              </div>
-            ) : null}
-          </div>
-          </div>
-
-          <div style={footer}>
-            <div style={hintText}>
-              {analysing
-                ? tx.analizando
-                : scanning
-                  ? message || tx.pista
-                  : message || tx.activando}
+          <div className="saga-qr-escena">
+            <div className="saga-qr-visor">
+              <video ref={videoRef} className="saga-qr-video" playsInline muted />
+              {torchSupported || zoomInfo ? (
+                <div className="saga-qr-herramientas">
+                  {torchSupported ? (
+                    <button
+                      type="button"
+                      className="saga-qr-herr"
+                      aria-pressed={torchOn}
+                      aria-label={tc.linterna}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        toggleTorch()
+                      }}
+                    >
+                      <IconoLinterna size={20} />
+                    </button>
+                  ) : null}
+                  {zoomInfo ? (
+                    <button
+                      type="button"
+                      className="saga-qr-herr"
+                      aria-label={tc.cambiarZoom}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        void cambiarZoom()
+                      }}
+                    >
+                      {`${zoomInfo.actual > zoomInfo.min + 0.01 ? Math.round(zoomInfo.actual * 10) / 10 : 1}×`}
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+              <canvas ref={canvasRef} style={canvasStyle} />
+              {scanning ? (
+                <div className="saga-qr-marco">
+                  <div className="saga-qr-esquina saga-qr-esquina--tl" />
+                  <div className="saga-qr-esquina saga-qr-esquina--tr" />
+                  <div className="saga-qr-esquina saga-qr-esquina--bl" />
+                  <div className="saga-qr-esquina saga-qr-esquina--br" />
+                </div>
+              ) : null}
             </div>
+          </div>
 
-          {/* Analizar un fotograma a máxima resolución bajo demanda: es más
-              preciso que el análisis continuo, que trabaja reducido. */}
-          <button
-            type="button"
-            style={captureButton}
-            disabled={!scanning || analysing}
-            onClick={() => void captureAndAnalyse()}
-          >
-            {analysing ? tx.botonAnalizando : tx.botonFoto}
-          </button>
+          <div className="saga-qr-pie">
+            <p className="saga-qr-pista">
+              {analysing ? tx.analizando : scanning ? message || tx.pista : message || tx.activando}
+            </p>
 
-          {/* Código de RESCATE del nodo, siempre visible. No guarda un objeto:
-              completa el nodo igual que el código de emergencia de la ficha, y
-              por eso lleva la penalización del nodo (1 min como mínimo). */}
-          <div style={rescueBox}>
-            <div style={rescueTitle}>{tx.respaldoTitulo}</div>
-            <div style={rescueNote}>
-              {tx.respaldoNota.replace(/2 min/, duracionLegible(penalizacionRespaldoMs ?? 60_000))}
-            </div>
-            <form
-              onSubmit={async (event) => {
-                event.preventDefault()
+            {/* Analizar un fotograma a máxima resolución bajo demanda: es más
+                preciso que el análisis continuo, que trabaja reducido. */}
+            <button
+              type="button"
+              className="saga-btn-primary saga-qr-foto"
+              data-grande
+              disabled={!scanning || analysing}
+              onClick={() => void captureAndAnalyse()}
+            >
+              {analysing ? tx.botonAnalizando : tx.botonFoto}
+            </button>
+
+            {/* Código de RESCATE del nodo, siempre a mano (cerrado, una línea). No guarda un objeto: completa el nodo
+                igual que el código de emergencia de la ficha, y por eso lleva la penalización del nodo (1 min como
+                mínimo). Mismo patrón que en las hojas de los retos (CodigoDeRespaldo). */}
+            <CodigoDeRespaldo
+              abierto={respaldoAbierto}
+              alAlternar={() => setRespaldoAbierto((abierto) => !abierto)}
+              valor={manualCode}
+              alCambiar={setManualCode}
+              penalizacionMs={penalizacionRespaldoMs ?? 60_000}
+              alEnviar={async () => {
                 const clean = manualCode.trim().toUpperCase()
                 if (!clean || recoveryBusyRef.current) return
                 recoveryBusyRef.current = true
                 try {
-                  // Sólo el tiempo que estuvo abierta la cámara. Los 2 minutos de
-                  // penalización los suma quien recibe esto, aparte: si se metían
-                  // aquí también, se contaban dos veces (4 minutos por un respaldo).
+                  // Sólo el tiempo que estuvo abierta la cámara. La penalización la suma quien recibe esto, aparte: si
+                  // se metía aquí también, se contaba dos veces (4 minutos por un respaldo).
                   //
-                  // Se ESPERA la respuesta, como en la casilla de la ficha: antes
-                  // se borraba lo escrito y se cerraba la cámara antes de saber si
-                  // valía, y una errata obligaba a reabrir y reescribirlo todo.
+                  // Se ESPERA la respuesta, como en la casilla de la ficha: antes se borraba lo escrito y se cerraba la
+                  // cámara antes de saber si valía, y una errata obligaba a reabrir y reescribirlo todo.
                   const superado = await onRescueCode?.(clean, scanElapsedMs || 0)
                   if (superado !== false) {
                     setManualCode('')
@@ -1143,22 +1020,7 @@ export function QuickProofPanel({
                   recoveryBusyRef.current = false
                 }
               }}
-              style={manualRow}
-            >
-              <input
-                value={manualCode}
-                onChange={(event) => setManualCode(event.target.value)}
-                placeholder={tx.respaldoEjemplo}
-                style={manualInput}
-                autoCapitalize="characters"
-                autoCorrect="off"
-                spellCheck={false}
-              />
-              <button type="submit" style={manualButton} disabled={!manualCode.trim()}>
-                {tx.enviar}
-              </button>
-            </form>
-          </div>
+            />
           </div>
         </section>
       </div>
@@ -1167,8 +1029,8 @@ export function QuickProofPanel({
   return (
     <div style={getWrapperStyle(mobile)} aria-label={tc.escaneoQr}>
       {notice ? (
-        <div style={noticeBox(noticeTone)} role="status">
-          <span style={noticeIcon}>{noticeTone === 'success' ? <IconoCheck size={22} /> : <IconoNota size={22} />}</span>
+        <div style={noticeBox()} role="status">
+          <span style={noticeIcon(noticeTone)}>{noticeTone === 'success' ? <IconoCheck size={22} /> : <IconoNota size={22} />}</span>
           <div style={noticeCopy}>
             <strong style={noticeTitle}>
               {noticeTone === 'success' ? tx.avisoValidada : tx.avisoEscaner}
@@ -1249,271 +1111,11 @@ const dockButtonWide: CSSProperties = {
   color: 'rgba(248,250,252,.90)',
 }
 
-const carteFondo: CSSProperties = {
-  position: 'absolute',
-  inset: 0,
-  zIndex: 40,
-  display: 'grid',
-  placeItems: 'center',
-  padding: 22,
-  background: 'radial-gradient(circle at 50% 40%, rgba(6,40,26,.62), rgba(var(--theme-ink-deep), .82))',
-  backdropFilter: 'var(--theme-blur)',
-  WebkitBackdropFilter: 'var(--theme-blur)',
-  animation: 'sagaCarteEntra 220ms ease-out',
-}
-
-const carteCaixa: CSSProperties = {
-  width: 'min(100%, 330px)',
-  display: 'grid',
-  justifyItems: 'center',
-  gap: 10,
-  padding: '24px 20px 20px',
-  borderRadius: 'var(--theme-radius-panel)',
-  border: '1px solid rgba(var(--theme-done-soft), .45)',
-  background: 'linear-gradient(180deg, rgba(30,58,44,.78), rgba(15,32,24,.78))',
-  backdropFilter: 'var(--theme-blur)',
-  WebkitBackdropFilter: 'var(--theme-blur)',
-  boxShadow: 'inset 0 1px 0 rgba(255,255,255,.18), 0 24px 56px rgba(var(--theme-ink-deep), .55)',
-  textAlign: 'center',
-}
-
-const carteMarca: CSSProperties = {
-  width: 64,
-  height: 64,
-  display: 'grid',
-  placeItems: 'center',
-  borderRadius: 'var(--theme-radius-pill)',
-  border: '2px solid rgba(var(--theme-done-soft), .6)',
-  background: 'rgba(var(--theme-done-soft), .18)',
-  color: '#bbf7d0',
-  fontSize: 32,
-  fontWeight: 900,
-  animation: 'sagaMarcaEntra 340ms cubic-bezier(.34,1.56,.64,1)',
-}
-
-const carteTitulo: CSSProperties = {
-  fontSize: 16,
-  fontWeight: 900,
-  letterSpacing: '.06em',
-  color: '#f0fdf4',
-}
-
-const carteTexto: CSSProperties = {
-  margin: 0,
-  fontSize: 12.5,
-  lineHeight: 1.4,
-  color: 'rgba(209,250,229,.8)',
-}
-
-const carteBoton: CSSProperties = {
-  marginTop: 6,
-  width: '100%',
-  minHeight: 46,
-  borderRadius: 'var(--theme-radius-pill)',
-  border: '1px solid rgba(var(--theme-done-soft), .6)',
-  background: 'linear-gradient(180deg, rgba(var(--theme-done-soft), .95), rgba(21,128,61,.95))',
-  boxShadow: 'inset 0 1px 0 rgba(255,255,255,.32), 0 10px 24px rgba(21,128,61,.4)',
-  color: '#04220f',
-  fontSize: 14.5,
-  fontWeight: 900,
-  cursor: 'pointer',
-}
-
-const scannerBackdrop: CSSProperties = {
-  position: 'fixed',
-  inset: 0,
-  // Opaco y a pantalla completa: la barra de clasificación del jugador se
-  // colaba por debajo cuando esto era sólo una tarjeta flotante.
-  background: 'rgb(var(--theme-ink-deep))',
-  zIndex: 2147483000,
-  display: 'flex',
-  justifyContent: 'center',
-}
-
-const rescueBox: CSSProperties = {
-  display: 'grid',
-  gap: 6,
-  padding: '10px 12px',
-  borderRadius: 'var(--theme-radius-card)',
-  border: '1px solid rgba(251,191,36,.35)',
-  background: 'rgba(251,191,36,.08)',
-}
-
-const rescueTitle: CSSProperties = {
-  color: '#fbbf24',
-  fontSize: 13,
-  fontWeight: 900,
-}
-
-const rescueNote: CSSProperties = {
-  color: 'rgba(251,191,36,.75)',
-  fontSize: 11,
-  fontWeight: 700,
-}
-
-const captureButton: CSSProperties = {
-  minHeight: 58,
-  border: 'none',
-  borderRadius: 'var(--theme-radius-card)',
-  background: 'linear-gradient(135deg, rgb(var(--theme-ok-soft)), rgb(var(--theme-ok-deep)))',
-  color: 'var(--theme-on-ok, #022c22)',
-  fontSize: 17,
-  fontWeight: 950,
-  letterSpacing: '-.01em',
-  boxShadow: '0 12px 28px rgba(var(--theme-ok), .35)',
-  cursor: 'pointer',
-}
-
-const manualRow: CSSProperties = {
-  display: 'flex',
-  gap: 8,
-}
-
-const manualInput: CSSProperties = {
-  flex: 1,
-  minHeight: 46,
-  borderRadius: 'var(--theme-radius-card)',
-  border: '1px solid rgba(251,191,36,.5)',
-  background: 'rgba(var(--theme-ink-deep), .6)',
-  color: '#fff',
-  padding: '0 12px',
-  fontSize: 16,
-  fontWeight: 800,
-}
-
-const manualButton: CSSProperties = {
-  minHeight: 46,
-  padding: '0 18px',
-  borderRadius: 'var(--theme-radius-card)',
-  border: 'none',
-  background: '#fbbf24',
-  color: '#422006',
-  fontSize: 14,
-  fontWeight: 900,
-  cursor: 'pointer',
-}
-
-const panel: CSSProperties = {
-  width: '100%',
-  maxWidth: 520,
-  height: '100%',
-  // Cabecera y pie fijos, el visor ocupa lo que sobra. Antes era una tarjeta
-  // anclada arriba que en iPhone dejaba el código de respaldo fuera de pantalla.
-  display: 'grid',
-  gridTemplateRows: 'auto 1fr auto',
-  gap: 10,
-  padding: 14,
-  paddingTop: 'calc(env(safe-area-inset-top) + 12px)',
-  paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)',
-  color: '#f8fafc',
-  overflow: 'hidden',
-}
-
-const panelHead: CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: 12,
-}
-
-const relojDelEscaner: CSSProperties = {
-  marginLeft: 'auto',
-  flexShrink: 0,
-  background: 'rgba(var(--theme-ink-deep), .72)',
-  border: '1px solid rgba(var(--theme-done-soft), .4)',
-  borderRadius: 'var(--theme-radius-pill)',
-  padding: '4px 11px',
-  color: '#4ade80',
-  fontSize: 12,
-  fontWeight: 900,
-  letterSpacing: '.04em',
-  fontVariantNumeric: 'tabular-nums',
-}
-
-const panelTitle: CSSProperties = {
-  fontSize: 19,
-  fontWeight: 950,
-  letterSpacing: '-.01em',
-}
-
-const eyebrow: CSSProperties = {
-  color: '#bbf7d0',
-  fontSize: 9,
-  fontWeight: 950,
-  letterSpacing: '0.14em',
-  textTransform: 'uppercase',
-}
-
-const closeButton: CSSProperties = botonCerrarHoja
-
-const torchButton: CSSProperties = {
-  position: 'absolute',
-  top: 12,
-  right: 12,
-  zIndex: 10,
-  minHeight: 44,
-  padding: '0 12px',
-  borderRadius: 'var(--theme-radius-pill)',
-  border: '1px solid rgba(255,255,255,.2)',
-  background: 'rgba(0,0,0,.5)',
-  color: '#fff',
-  fontWeight: 900,
-  backdropFilter: 'var(--theme-blur)',
-  fontSize: 10,
-  cursor: 'pointer',
-}
-
-const scannerStage: CSSProperties = {
-  display: 'grid',
-  placeItems: 'center',
-  minHeight: 0,
-}
-
-const scannerBox: CSSProperties = {
-  position: 'relative',
-  overflow: 'hidden',
-  // CUADRADO a propósito. Con object-fit: cover, un contenedor cuadrado enseña
-  // exactamente el cuadrado central del fotograma, que es justo lo que recorta
-  // el analizador. Así el marco verde marca de verdad la zona que se lee; con
-  // el visor rectangular anterior el jugador encuadraba una zona distinta de la
-  // que se analizaba.
-  width: 'min(100%, 100%)',
-  maxWidth: '100%',
-  maxHeight: '100%',
-  aspectRatio: '1 / 1',
-  borderRadius: 'var(--theme-radius-panel)',
-  border: '2px solid rgba(var(--theme-done-soft), .40)',
-  background: '#000',
-  boxShadow: '0 24px 60px rgba(0,0,0,.6)',
-}
-
-const videoStyle: CSSProperties = {
-  width: '100%',
-  height: '100%',
-  objectFit: 'cover',
-  display: 'block',
-}
-
 const canvasStyle: CSSProperties = {
   display: 'none',
 }
 
-const footer: CSSProperties = {
-  display: 'grid',
-  gap: 10,
-}
-
-const hintText: CSSProperties = {
-  color: '#cbd5f5',
-  fontSize: 12.5,
-  fontWeight: 700,
-  lineHeight: 1.35,
-  textAlign: 'center',
-}
-
-
-function noticeBox(tone: 'success' | 'info'): CSSProperties {
-  const accent = tone === 'success' ? '#4ade80' : 'rgb(var(--theme-line))'
+function noticeBox(): CSSProperties {
   return {
     position: 'fixed',
     left: '50%',
@@ -1526,24 +1128,25 @@ function noticeBox(tone: 'success' | 'info'): CSSProperties {
     alignItems: 'center',
     gap: 12,
     borderRadius: 'var(--theme-radius-card)',
-    border: `1px solid ${accent}55`,
-    borderLeft: `4px solid ${accent}`,
-    background: 'linear-gradient(180deg, rgba(var(--theme-ink), .97), rgba(var(--theme-ink-deep), .97))',
-    color: '#f8fafc',
+    // 10/12: pizarra y raya fina, sin la barra de color a un lado; el tono lo lleva sólo el icono.
+    border: '1px solid var(--saga-pizarra-borde)',
+    background: 'var(--saga-pizarra)',
+    color: 'var(--s-texto)',
     padding: '12px 14px',
     textAlign: 'left',
-    boxShadow: '0 18px 40px rgba(var(--theme-ink-deep), .45)',
-    backdropFilter: 'var(--theme-blur)',
-    WebkitBackdropFilter: 'var(--theme-blur)',
+    boxShadow: 'var(--saga-sombra-2)',
     zIndex: 2147483000,
     animation: 'sagaNoticeIn .22s ease-out',
   }
 }
 
-const noticeIcon: CSSProperties = {
-  display: 'inline-flex',
-  lineHeight: 1,
-  flex: 'none',
+function noticeIcon(tone: 'success' | 'info'): CSSProperties {
+  return {
+    display: 'inline-flex',
+    lineHeight: 1,
+    flex: 'none',
+    color: tone === 'success' ? 'rgb(var(--theme-done-soft))' : 'var(--s-texto-2)',
+  }
 }
 
 const noticeCopy: CSSProperties = {
@@ -1554,13 +1157,12 @@ const noticeCopy: CSSProperties = {
 
 const noticeTitle: CSSProperties = {
   fontSize: 13.5,
-  fontWeight: 950,
-  letterSpacing: '-.01em',
+  fontWeight: 800,
 }
 
 const noticeText: CSSProperties = {
   fontSize: 12,
   fontWeight: 700,
   lineHeight: 1.35,
-  color: '#cbd5f5',
+  color: 'var(--s-texto-2)',
 }
