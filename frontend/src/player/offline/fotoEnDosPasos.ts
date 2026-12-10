@@ -3,7 +3,7 @@
  *
  * Con mala cobertura una foto de 600-700 KB tardaba 100-260 s en subir, cortaba a los 45 s y volvía a empezar. Ahora:
  *
- *  1. SUBE LA LIGERA al momento: unos 150-250 KB (1280 px, JPEG 0,7), como imagen binaria (sin base64: un 33 % menos)
+ *  1. SUBE LA LIGERA al momento: unos 150-250 KB (1280 px, JPEG 0,76), como imagen binaria (sin base64: un 33 % menos)
  *     y con los datos en la query. El servidor la marca «falta la original» y ya sale en el mapa y el álbum.
  *  2. LA ORIGINAL (resolución completa del móvil, 0,92: la máxima calidad) espera en el móvil y sube SOLA después, sólo con buena red y sin
  *     avances pendientes. Sustituye a la ligera en el servidor (una sola foto en disco) y la descarga ya da ésa.
@@ -57,7 +57,33 @@ export function blobDeDataUrl(dataUrl: string): Blob | null {
   }
 }
 
-/** La versión ligera de una foto (JPEG, 1280 px, 0,7). `null` si no se puede o no gana nada. */
+/**
+ * 10/12: la imagen reducida de golpe de 12 Mpx a 1280 px sale con dientes de sierra en Safari (un solo paso de interpolación
+ * bilineal, sin promediar): se baja por mitades hasta quedar a menos del doble y el último paso ya es suave. En Chromium da
+ * lo mismo que un paso (probado: mismos bytes y nitidez). Devuelve la fuente a dibujar y los lienzos intermedios a soltar.
+ */
+function reducirPorMitades(imagen: CanvasImageSource, ancho: number, alto: number, destino: { ancho: number; alto: number }) {
+  const intermedios: HTMLCanvasElement[] = []
+  let fuente: CanvasImageSource = imagen
+  let w = ancho
+  let h = alto
+  while (w / 2 >= destino.ancho && h / 2 >= destino.alto) {
+    const lienzo = document.createElement('canvas')
+    w = Math.round(w / 2)
+    h = Math.round(h / 2)
+    lienzo.width = w
+    lienzo.height = h
+    const ctx = lienzo.getContext('2d')
+    if (!ctx) break
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(fuente, 0, 0, w, h)
+    fuente = lienzo
+    intermedios.push(lienzo)
+  }
+  return { fuente, intermedios }
+}
+
+/** La versión ligera de una foto (JPEG, 1280 px, 0,76). `null` si no se puede o no gana nada. */
 async function ligeraDe(dataUrl: string, bytesOriginal: number): Promise<Blob | null> {
   if (typeof document === 'undefined' || typeof Image === 'undefined') return null
   try {
@@ -75,7 +101,13 @@ async function ligeraDe(dataUrl: string, bytesOriginal: number): Promise<Blob | 
     const ctx = lienzo.getContext('2d')
     if (!ctx) return null
     ctx.imageSmoothingQuality = 'high'
-    ctx.drawImage(imagen, 0, 0, dim.ancho, dim.alto)
+    const { fuente, intermedios } = reducirPorMitades(imagen, ancho, alto, dim)
+    ctx.drawImage(fuente, 0, 0, dim.ancho, dim.alto)
+    // Safari no suelta la memoria de un lienzo hasta que se encoge.
+    for (const lienzoIntermedio of intermedios) {
+      lienzoIntermedio.width = 0
+      lienzoIntermedio.height = 0
+    }
     const blob = await new Promise<Blob | null>((resolver) => lienzo.toBlob(resolver, 'image/jpeg', CALIDAD_LIGERA))
     return blob && blob.size > 0 && blob.size < bytesOriginal * 0.9 ? blob : null
   } catch {

@@ -26,9 +26,13 @@ export const LADO_FOTO_PX = 4608
 export const MAX_PIXELES_FOTO = 15_500_000
 /** Calidad JPEG de partida de la original. */
 export const CALIDAD_FOTO = 0.92
-/** La ligera: lo que sube en el momento con mala cobertura (~150-250 KB). */
+/**
+ * La ligera: lo que sube en el momento con mala cobertura (~150-250 KB) y lo que se ve en el mapa y el álbum hasta que
+ * sube la original. 10/12 («pierde un poquito de calidad»): 0,7 → 0,76. Medido en Chromium con una foto de 12 Mpx de
+ * detalle fino: 214 KB → 245 KB (+14 %, sigue dentro de los 250 KB de arriba); a 0,8 eran 262 KB.
+ */
 export const LADO_LIGERA_PX = 1280
-export const CALIDAD_LIGERA = 0.7
+export const CALIDAD_LIGERA = 0.76
 /** Peso máximo de la foto codificada (bytes): por debajo del tope del servidor (12 MB, que en base64 son 16). */
 export const TOPE_FOTO_BYTES = 9_000_000
 /** Calidades a las que se baja, por orden, si la foto se pasa del tope (una escena de hierba y hojas a 12 Mpx). */

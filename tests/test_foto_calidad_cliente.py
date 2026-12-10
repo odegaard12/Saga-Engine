@@ -52,8 +52,8 @@ console.log(JSON.stringify({ antes, durante, justoDespues }))
 def test_la_original_cabe_en_el_servidor_y_en_la_cola():
     cal = _leer("player", "utils", "calidadDeFoto.ts")
     assert "LADO_FOTO_PX = 4608" in cal and "CALIDAD_FOTO = 0.92" in cal and "MAX_PIXELES_FOTO = 15_500_000" in cal
-    # La ligera no cambia: 1280 px al 0,7 y sube primero.
-    assert "LADO_LIGERA_PX = 1280" in cal and "CALIDAD_LIGERA = 0.7" in cal
+    # La ligera: 1280 px y sube primero; 10/12 la calidad pasa de 0,7 a 0,76 (+14 % de peso, ver calidadDeFoto.ts).
+    assert "LADO_LIGERA_PX = 1280" in cal and "CALIDAD_LIGERA = 0.76" in cal
     # Las calidades de reserva no bajan de 0,78 antes de empezar a encoger la foto.
     reserva = re.search(r"CALIDADES_DE_RESERVA = \[([^\]]+)\]", cal).group(1)
     assert min(float(x) for x in reserva.split(",")) >= 0.78
