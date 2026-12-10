@@ -155,6 +155,7 @@ import { agruparNodosA, agruparNodosLejos, repartirNodos } from './repartoDeNodo
 import { pintarRadiosDeEntrada } from './mapa/radiosDeEntrada'
 import { recortarTransparente } from './mapa/recorteDeImagenes'
 import { crearPulsoDelNodo, type PulsoDelNodo } from './mapa/pulsoDelNodo'
+import { conEntradaDeNodos, crearEntradaDeNodos, ESTADO_ENTRADA_NODOS, opacidadApagada } from './mapa/entradaDeNodos'
 import { AvisoPersonajes } from '../avatares3d/mixamo/AvisoPersonajes'
 import { bajarModelosQueFaltan, debeMostrarseElPanel, hayDepuracionDeMapa, instalarPanelDeDepuracion } from '../avatares3d/mixamo/panelDepuracion'
 import { motivoDeRetrato, type FilaDeDiagnostico } from '../avatares3d/mixamo/diagnosticoMapa'
@@ -456,6 +457,23 @@ export function MapSurfaceGL({
       ahora: () => performance.now(),
       reducido: () => prefiereMenosMovimiento(typeof window !== 'undefined' ? window.matchMedia?.bind(window) : undefined),
       ahorro: () => ahorroActivo(window.localStorage),
+    })
+  }
+  /** 10/12: fundido breve cuando los nodos cambian de forma (grupo ↔ postes, moneda ↔ poste): ver mapa/entradaDeNodos.ts. */
+  const entradaNodosRef = useRef<ReturnType<typeof crearEntradaDeNodos> | null>(null)
+  if (!entradaNodosRef.current) {
+    entradaNodosRef.current = crearEntradaDeNodos({
+      poner: (k) => {
+        try {
+          mapaRef.current?.setGlobalStateProperty(ESTADO_ENTRADA_NODOS, k)
+        } catch {
+          // Estilo a medio montar: el fundido se pierde, los nodos salen directos.
+        }
+      },
+      ahora: () => performance.now(),
+      pedirFotograma: (f) => requestAnimationFrame(f),
+      reducido: () => prefiereMenosMovimiento(typeof window !== 'undefined' ? window.matchMedia?.bind(window) : undefined),
+      ahorro: () => typeof document !== 'undefined' && document.documentElement.classList.contains('saga-ahorro'),
     })
   }
   // Nodo nuevo (y al montar): que se vea dónde está.
@@ -1280,8 +1298,10 @@ export function MapSurfaceGL({
            * enciende si venía apagado de 2D. Si no, esto (colgado de `styledata`) y el latido se la pisaban: cada
            * `setPaintProperty` vuelve a disparar `styledata`, y el mapa quieto repintaba a ~6 fps sin fin.
            */
-          if (capa === CAPA_NODOS_HALO && enTresD && actual !== 0) continue
-          if (JSON.stringify(actual) !== JSON.stringify(valor)) vivo.setPaintProperty(capa, 'icon-opacity', valor)
+          // 10/12: la opacidad lleva el fundido de entrada (`entradaNodos`); «apagado» es esa misma expresión por 0.
+          const nueva = conEntradaDeNodos(valor)
+          if (capa === CAPA_NODOS_HALO && enTresD && JSON.stringify(actual) !== JSON.stringify(conEntradaDeNodos(0))) continue
+          if (JSON.stringify(actual) !== JSON.stringify(nueva)) vivo.setPaintProperty(capa, 'icon-opacity', nueva)
         }
       } catch {
         // Estilo a medio montar: se repite en el siguiente `styledata`.
@@ -1619,6 +1639,7 @@ export function MapSurfaceGL({
       const agrupados = agruparNodosA(mapa.getZoom())
       if (gruposDeNodosActivosRef.current !== agrupados) {
         gruposDeNodosActivosRef.current = agrupados
+        entradaNodosRef.current?.arrancar()
         pintarNodosRef.current()
       }
     }
@@ -1638,6 +1659,7 @@ export function MapSurfaceGL({
       const ahora = monedasSegunInclinacion(mapa.getPitch(), tresDRef.current, antes, PITCH_3D)
       if (ahora === antes) return
       monedasRef.current = ahora
+      entradaNodosRef.current?.arrancar()
       aplicarModoRef.current?.()
       // Imagen y sitio en el mismo fotograma: el reparto de la moneda no vale para el poste (y al revés).
       pintarNodosRef.current()
@@ -1918,7 +1940,7 @@ export function MapSurfaceGL({
     const alTocarCluster = (evento: maplibregl.MapLayerMouseEvent) => {
       // 20/11: poste y moneda 2D están siempre maquetados; sólo vale el toque en la capa que se ve.
       const capa = evento.features?.[0]?.layer?.id
-      if (capa && mapa.getPaintProperty(capa, 'icon-opacity') === 0) return
+      if (capa && opacidadApagada(mapa.getPaintProperty(capa, 'icon-opacity'))) return
       const id = (evento.features?.[0]?.properties as { grupoId?: string } | undefined)?.grupoId
       const g = id ? gruposDeNodosRef.current.get(id) : undefined
       if (!g) return
@@ -3584,6 +3606,7 @@ export function MapSurfaceGL({
     const ahora = monedasSegunInclinacion(mapaRef.current?.getPitch() ?? 0, tresD, monedasRef.current, PITCH_3D)
     if (ahora === monedasRef.current) return
     monedasRef.current = ahora
+    entradaNodosRef.current?.arrancar()
     aplicarModoRef.current?.()
     pintarNodosRef.current()
     setMonedas(ahora)

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import * as maplibregl from 'maplibre-gl'
 import type { ComplementoDeCapa, ContextoDeFotograma } from './nodosTresD'
+import { opacidadApagada } from './mapa/entradaDeNodos'
 
 /**
  * 25/10: un muñeco 3D DETRÁS de un nodo se pintaba encima de él (el organizador: «personajes encima de nodo... mal»).
@@ -191,7 +192,7 @@ export function crearOcultadoresDeNodos(opciones: {
           [opciones.capaMoneda, true],
         ] as const) {
           // 20/11: el modo 2D/3D apaga capas por opacidad (MapSurfaceGL, `aplicarModo`): una capa a 0 no tapa a nadie.
-          if (!mapa.getLayer(id) || mapa.getLayoutProperty(id, 'visibility') === 'none' || mapa.getPaintProperty(id, 'icon-opacity') === 0) continue
+          if (!mapa.getLayer(id) || mapa.getLayoutProperty(id, 'visibility') === 'none' || opacidadApagada(mapa.getPaintProperty(id, 'icon-opacity'))) continue
           const clave = claveDeImagen(mapa.getLayoutProperty(id, 'icon-image'))
           if (!clave) continue
           const off = mapa.getLayoutProperty(id, 'icon-offset') as number[] | undefined
