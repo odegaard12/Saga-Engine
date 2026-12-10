@@ -7,6 +7,7 @@ import {
   avanceDelMapa,
   mapaEnPreparacion,
   pasoSuave,
+  VELOCIDAD_AL_CERRAR,
   faseDeCarga,
   minutosQueQuedan,
   parteEnCurso,
@@ -30,6 +31,7 @@ import {
   SOBRE_LA_FOTO,
   datosDeBienvenida,
   fotoDelJugador,
+  publicarBienvenida,
 } from './Bienvenida'
 
 /**
@@ -341,6 +343,8 @@ export function PantallaDeCarga({
   // 07/12: la cifra sube como mucho a `VELOCIDAD_DE_LA_BARRA`: el salto 85 → 95 del final de la descarga se ve subir.
   const [suave, setSuave] = useState<number | null>(pctBruto)
   const ultimoPasoRef = useRef(Date.now())
+  // 10/12: con el mapa ya pintado (y la carga terminada) lo que falta hasta el 100 se recorre deprisa.
+  const cerrando = continuar && !mapaEnCurso
   useEffect(() => {
     if (pctBruto === null) return undefined
     ultimoPasoRef.current = Date.now()
@@ -348,16 +352,22 @@ export function PantallaDeCarga({
       const ahora = Date.now()
       const ms = ahora - ultimoPasoRef.current
       ultimoPasoRef.current = ahora
-      setSuave((s) => pasoSuave(s, pctBruto, ms))
+      setSuave((s) => pasoSuave(s, pctBruto, ms, cerrando ? VELOCIDAD_AL_CERRAR : undefined))
     }, 100)
     return () => window.clearInterval(id)
-  }, [pctBruto])
+  }, [pctBruto, cerrando])
   const pct = pctBruto === null ? null : suave === null || suave >= pctBruto ? pctBruto : Math.floor(suave)
   useEffect(() => {
     if (real === null) return
-    ultimoPctMostrado = real
+    // 10/12: lo que se VE (`pct`, que va por detrás de `real` mientras sube suave), no lo real: el velo que sigue arranca
+    // donde la barra estaba de verdad (antes saltaba de 34 a 95 al montarse).
+    ultimoPctMostrado = pct ?? real
     if (modo === 'entrada') guardarSuelo(real)
-  }, [real, modo])
+  }, [real, pct, modo])
+  // 10/12: la bienvenida (si sigue encima) enseña la MISMA cifra que la barra de debajo: antes saltaba de golpe al 97.
+  useEffect(() => {
+    if (continuar && pct !== null) publicarBienvenida({ pct })
+  }, [continuar, pct])
   // La cifra que lleva PARADA_MS sin cambiar (bajando por tandas con poca cobertura): la barra late hasta que cambie.
   const [paradaEn, setParadaEn] = useState<number | null>(null)
   useEffect(() => {
@@ -391,7 +401,15 @@ export function PantallaDeCarga({
   const cabecera = fallo || modo === 'preparacion' || !nombre ? titulo : `${tx.hola}, ${nombre}`
 
   // Qué se prepara, en palabras; el tiempo sólo si la espera es larga.
-  const fase = entrando ? tx.entrando : mapaEnCurso ? tx.faseMapa : tx.que[faseDeCarga(partes, real)]
+  // 10/12: bajado todo y a la espera del juego (antes de que siga el velo) ya se dice lo que viene, «Preparando el mapa…», sin
+  // pasar por «Todo preparado» / «Comprobando lo descargado…» y volver: un solo mensaje para toda la fase.
+  // Y hasta llegar al 100 (la barra termina deprisa con el mapa ya pintado) no se dice «Todo descargado».
+  const preparando =
+    mapaEnCurso ||
+    (modo === 'entrada' && !continuar && listo && !fallo) ||
+    (continuar && listo && !fallo && pct !== null && pct < 100)
+  // La fase sigue a la cifra que se ve (con la real, «Casi listo…» salía con la barra aún en el 34 %).
+  const fase = entrando ? tx.entrando : preparando ? tx.faseMapa : tx.que[faseDeCarga(partes, pct)]
   // 20/11: si se corta la cobertura a mitad, se dice (antes seguía «Bajando… 56 %» y «quedan 2 minutos»).
   const [enLinea, setEnLinea] = useState(() => typeof navigator === 'undefined' || navigator.onLine !== false)
   useEffect(() => {
@@ -510,12 +528,12 @@ export function PantallaDeCarga({
                 {/* Una sola línea que se releva: el resumen sustituye a la fase sin quedarse vacía. */}
                 <span
                   data-saga-carga-fase
-                  data-saga-resumen-descarga={resumen && listo && !mapaEnCurso ? resumen.estado : undefined}
+                  data-saga-resumen-descarga={resumen && listo && !preparando ? resumen.estado : undefined}
                   style={{ color: completo ? 'var(--s-ok)' : undefined }}
                 >
-                  <Relevo texto={resumen && listo && !mapaEnCurso ? resumen.texto : fase} />
+                  <Relevo texto={resumen && listo && !preparando ? resumen.texto : fase} />
                 </span>
-                {listo && !mapaEnCurso && resumen?.cuentaAtras ? (
+                {listo && !preparando && resumen?.cuentaAtras ? (
                   <span style={numero} data-saga-carga-cuenta>
                     {resumen.cuentaAtras}
                   </span>
@@ -543,9 +561,7 @@ export function PantallaDeCarga({
                   ? [tx.quedan(minutos), textoVelocidad].filter(Boolean).join(' · ')
                   : textoVelocidad && !mapaEnCurso
                     ? textoVelocidad
-                  : mapaEnCurso && resumen
-                    ? [resumen.texto, resumen.cuentaAtras].filter(Boolean).join(' · ')
-                    : parada && enCurso
+                  : parada && enCurso
                       ? tx.esperando(tx.partes[enCurso])
                     : !listo && conDatosMoviles()
                       ? tx.datosMoviles

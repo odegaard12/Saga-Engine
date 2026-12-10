@@ -21,7 +21,7 @@ def test_la_pastilla_suelta_ya_no_existe_y_el_resumen_va_en_la_barra():
     assert "<ResumenDeDescarga" not in app
     c = leer("components/PantallaDeCarga.tsx")
     assert "const resumen = useResumenDeDescarga(listo && !fallo ? resumenDe : null)" in c
-    assert "data-saga-resumen-descarga={resumen && listo && !mapaEnCurso ? resumen.estado : undefined}" in c
+    assert "data-saga-resumen-descarga={resumen && listo && !preparando ? resumen.estado : undefined}" in c
     assert "data-saga-carga-cuenta" in c
 
 
@@ -33,7 +33,9 @@ def test_la_barra_llena_en_verde_cuando_esta_todo():
 def test_preparando_el_mapa_la_barra_se_ve_y_lo_descargado_va_debajo():
     c = leer("components/PantallaDeCarga.tsx")
     assert "height: 8,\n  background: 'color-mix(in srgb, var(--s-texto) 16%, transparent)'," in c
-    assert "mapaEnCurso && resumen\n                    ? [resumen.texto, resumen.cuentaAtras]" in c
+    # 10/12: preparando el mapa la línea de debajo ya no repite «Todo descargado · N MB» (contradecía «Preparando el mapa…»):
+    # el resumen sale al terminar, en la línea de la barra (ver test_pantalla_de_carga_10_12.py).
+    assert "mapaEnCurso && resumen\n                    ? [resumen.texto, resumen.cuentaAtras]" not in c
 
 
 def test_logo_solo_se_quita_con_permisos_y_creditos_pequenos():

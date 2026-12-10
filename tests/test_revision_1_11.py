@@ -19,7 +19,8 @@ def test_la_prevision_sigue_mientras_se_prepara_el_mapa():
     assert "{tarjetaEnElVelo ? (" in velo  # 08/12: el velo sólo continúa la tarjeta de la carga
     assert "permisosSalieronRef.current || permisosEnLaCargaRef.current ? null" in velo
     resto = velo.split(") : permisosSalieronRef", 1)[1]
-    assert "animation: ENTRADA_EN_SU_SITIO" in resto and "<PrevisionDePartida />" in resto
+    # 10/12: sin fundido de entrada propio (el tiempo se iba y volvía al pasar de la bienvenida al velo)
+    assert "animation: ENTRADA_EN_SU_SITIO" not in resto and "<PrevisionDePartida />" in resto
     assert "export const ENTRADA_EN_SU_SITIO = RELEVO_DE_TEXTO" in leer("player/components/PantallaDeCarga.tsx")
 
 
