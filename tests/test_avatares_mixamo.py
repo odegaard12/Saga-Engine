@@ -388,7 +388,7 @@ def test_los_activos_de_mixamo_no_estan_en_git():
             assert not binarios, binarios
     assert not (FRONT / "public" / "assets" / "avatares").exists(), "los activos no viven en public/ (se copiarían al build y a git)"
     harness = RAIZ / "sim" / "playwright-bench" / "harness"
-    assert sorted(p.name for p in harness.iterdir() if p.is_dir()) == ["carga-atascada", "entrada", "juegos", "mapa-avatares", "mapa-jugador", "mixamo4", "transiciones"], "bancos viejos fuera"
+    assert sorted(p.name for p in harness.iterdir() if p.is_dir()) == ["carga-atascada", "entrada", "juegos", "mapa-avatares", "mapa-jugador", "mixamo4", "tienda", "transiciones"], "bancos viejos fuera"
     for f in (harness / "mixamo4").rglob("*"):
         if f.is_file() and f.suffix in (".js", ".mjs", ".py", ".html", ".md"):
             assert not re.search(r"rokoko|mocap.?online|MCO_Demo|unitypackage", leer(f), re.I), f

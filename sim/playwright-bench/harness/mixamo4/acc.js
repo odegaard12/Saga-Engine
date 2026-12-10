@@ -61,39 +61,61 @@ const def = (n, d) => { ITEMS[n] = d }
 const brass = () => mat(0xc29a3c, { metalness: .8, roughness: .32 })
 
 // ---- mochila ----
-function mochilaBuild(Lm, o = {}) { const g = new THREE.Group(), k = Lm.k, w = .30 * k, h = .42 * k, d = .17 * k, yC = Lm.c.y - .045
-  const z0 = Lm.backZ(-w / 2, w / 2, yC - h / 2, yC + h / 2) - .014, zc = z0 - d / 2
-  // o.cuero: cuerpo de cuero (zurrón); o.piel: solapa y rollo de piel de oveja; las hebillas, de hueso en vez de latón.
+// ---- ajuste a la espalda y tirantes (10/12/2026: «las tiras no se ajustan a la ropa, muy separado todo») ----
+// El plano de la mochila sigue la inclinacion REAL de la espalda (arriba y abajo por separado: con la chaqueta el
+// torso se inclina y una caja vertical quedaba despegada abajo) y toca la ropa (4 mm), no a 1,4 cm.
+function asentar(Lm, w, h, yC, holgura = .004) {
+  const b = (y0, y1) => Lm.backZ(-w / 2, w / 2, y0, y1), zT = b(yC + h * .2, yC + h / 2), zB = b(yC - h / 2, yC - h * .2), zM = b(yC - h * .1, yC + h * .1)
+  const tilt = Math.max(-.35, Math.min(.35, Math.atan2(zT - zB, h * .7)))
+  return { yC, tilt, z0: Math.min((zT + zB) / 2, zM) - holgura }
+}
+// La caja se construye con su cara trasera en z0 y se gira alrededor de ese punto hasta la inclinacion de la espalda.
+function inclinar(g, A) { const P = new THREE.Group(); P.position.set(0, A.yC, A.z0); P.rotation.x = A.tilt; g.position.set(0, -A.yC, -A.z0); P.add(g); return P }
+// Tirantes: por la espalda, sobre el hombro, por el pecho y de vuelta bajo el sobaco a la esquina de abajo de la mochila,
+// siempre a pocos mm de la ropa (antes se abrian 5 cm hacia fuera bajo el brazo y colgaban separados del cuerpo).
+function tirantes(Lm, G, mt, hebilla, o) {
+  for (const s of [-1, 1]) { const sx = s * Math.min(.105, Lm.shW * .55), pts = [], nrm = []
+    const yS = Lm.topY(sx - .025, sx + .025, -.04, .04, Lm.c.y) + .012
+    for (let y = o.yTop; y < yS; y += .03) { pts.push(new V3(sx, y, Lm.backZ(sx - .03, sx + .03, y - .02, y + .02) - .006)); nrm.push(new V3(0, 0, -1)) }
+    if (!pts.length) continue
+    const zb = pts[pts.length - 1].z, zf = Lm.frontZ(sx - .03, sx + .03, yS - .08, yS - .02)
+    for (let z = zb + .02; z < zf; z += .025) { pts.push(new V3(sx, Lm.topY(sx - .025, sx + .025, z - .02, z + .02, Lm.c.y) + .008, z)); nrm.push(new V3(0, 1, 0)) }
+    const yb = pts[pts.length - 1].y; for (let y = yb - .03; y > Lm.c.y - .13; y -= .03) { pts.push(new V3(sx, y, Lm.frontZ(sx - .03, sx + .03, y - .02, y + .02) + .006)); nrm.push(new V3(0, 0, 1)) }
+    const ye = pts[pts.length - 1], yL = ye.y - .09, zL = (ye.z + Lm.backZ(Lm.shW * .5, Lm.shW * .85, yL - .03, yL + .03)) / 2
+    pts.push(new V3(s * (Math.abs(sx) + .02), ye.y - .045, ye.z - .018)); nrm.push(new V3(s * .7, 0, .7))
+    pts.push(new V3(s * Lm.shW * .68, yL, zL)); nrm.push(new V3(s, 0, 0))
+    pts.push(new V3(s * o.xFin, o.yFin, o.zFin)); nrm.push(new V3(s, 0, -.3))
+    const [rp, rn] = resample(pts, nrm, 70); G.add(M(ribbon(rp, rn, o.ancho || .044, o.grueso || .014, 8), mt))
+    if (hebilla) G.add(M(new RoundedBoxGeometry(.03, .022, .02, 2, .004), hebilla, rp[10].clone().add(new V3(0, 0, -.004)))) } }
+function mochilaBuild(Lm, o = {}) { const G = new THREE.Group(), g = new THREE.Group(), k = Lm.k, w = .30 * k, h = .42 * k, d = .17 * k, yC = Lm.c.y - .045
+  const A = asentar(Lm, w, h, yC), z0 = A.z0, zc = z0 - d / 2
+  // o.cuero: cuerpo de cuero (zurron); o.piel: solapa y rollo de piel de oveja; las hebillas, de hueso en vez de latón.
   const cv = o.cuero ? tmat(T.leather(o.col, 61, [2, 2.5]), { roughness: .8 }) : tmat(T.cloth(o.col || '#7a6a3e', 61, [2, 2.5]), { roughness: .95 }), cd = tmat(T.leather(o.dark || '#4a3622', 62, [2, 2]), { roughness: .9 })
   const pf = o.piel ? tmat(T.wool(o.piel, 64, [3, 3]), { roughness: 1 }) : cd, hebilla = () => o.cuero ? mat(0xd9ceb2, { roughness: .6 }) : brass()
+  // cuerpo: mas ancho abajo que arriba (cuerpo + panel de espalda acolchado) y no una caja
   g.add(M(new RoundedBoxGeometry(w, h, d, 5, .05), cv, [0, yC, zc]))
+  g.add(M(new RoundedBoxGeometry(w * .94, h * .96, d * .5, 5, .05), cd, [0, yC, z0 + d * .02]))
   const flap = M(new RoundedBoxGeometry(w * 1.03, h * .36, d * 1.12, 5, .05), pf, [0, yC + h / 2 - h * .15, zc - .003]); flap.rotation.x = .05; g.add(flap)
   g.add(M(new RoundedBoxGeometry(w * .72, h * .4, d * .42, 4, .03), cv, [0, yC - h * .13, zc - d / 2 - .03]))
   g.add(M(new RoundedBoxGeometry(w * .72, h * .12, d * .44, 3, .02), cd, [0, yC - h * .13 + h * .13, zc - d / 2 - .03]))
+  // bolsillos laterales para la botella, con su cincha elastica
+  for (const s of [-1, 1]) { g.add(M(new RoundedBoxGeometry(.06 * k, h * .46, d * .72, 4, .022), cv, [s * (w / 2 + .012 * k), yC - h * .2, zc + d * .06])); g.add(M(new RoundedBoxGeometry(.064 * k, .012, d * .76, 2, .004), cd, [s * (w / 2 + .012 * k), yC - h * .2 + h * .2, zc + d * .06])) }
   for (const s of [-1, 1]) { g.add(M(new RoundedBoxGeometry(.025, .09, .012, 2, .004), cd, [s * w * .24, yC + h * .1, zc - d / 2 - .066])); g.add(M(new RoundedBoxGeometry(.02, .016, .014, 2, .003), hebilla(), [s * w * .24, yC + h * .02, zc - d / 2 - .07])) }
   const roll = o.roll || '#7d8a5a'; g.add(M(new THREE.CylinderGeometry(.062 * k, .062 * k, w * 1.1, 24), o.piel ? pf : tmat(T.cloth(roll, 63, [3, 1]), { roughness: .95 }), [0, yC + h / 2 + .052 * k, zc], [0, 0, Math.PI / 2]))
   for (const s of [-1, 1]) { g.add(M(new THREE.CylinderGeometry(.0635 * k, .0635 * k, .03, 24), cd, [s * w * .38, yC + h / 2 + .052 * k, zc], [0, 0, Math.PI / 2])) }
   if (o.mat) g.add(M(new THREE.CylinderGeometry(.052 * k, .052 * k, w * .98, 20), mat(0xd9c694, { roughness: .8 }), [0, yC - h / 2 - .045 * k, zc], [0, 0, Math.PI / 2]))
   if (o.vieira) { const sc = scallop(.05); sc.position.set(0, yC - h * .26, zc - d / 2 - .085); sc.rotation.set(0, 0, 0); g.add(sc); g.add(M(tubeG([[0, yC - h * .26 + .002, zc - d / 2 - .078], [0, yC - h * .26 + .09, zc - d / 2 - .06], [0, yC - h * .13 + .06, zc - d / 2 - .04]], .0028, 10, 5), mat(0x8a2a22))) }
-  if (!o.thumb) for (const s of [-1, 1]) { const sx = s * Math.min(.105, Lm.shW * .55), pts = [], nrm = []
-    const yTop = yC + h / 2 - .04; const yS = Lm.topY(sx - .025, sx + .025, -.04, .04, Lm.c.y) + .014
-    for (let y = yTop; y < yS; y += .03) { pts.push(new V3(sx, y, Lm.backZ(sx - .03, sx + .03, y - .02, y + .02) - .009)); nrm.push(new V3(0, 0, -1)) }
-    const zb = pts[pts.length - 1].z, zf = Lm.frontZ(sx - .03, sx + .03, yS - .08, yS - .02)
-    for (let z = zb + .02; z < zf; z += .025) { pts.push(new V3(sx, Lm.topY(sx - .025, sx + .025, z - .02, z + .02, Lm.c.y) + .011, z)); nrm.push(new V3(0, 1, 0)) }
-    const yb = pts[pts.length - 1].y; for (let y = yb - .03; y > Lm.c.y - .13; y -= .03) { pts.push(new V3(sx, y, Lm.frontZ(sx - .03, sx + .03, y - .02, y + .02) + .009)); nrm.push(new V3(0, 0, 1)) }
-    const ye = pts[pts.length - 1], xs = s * (Math.abs(sx) + .06)
-    pts.push(new V3(xs, ye.y - .05, ye.z - .035)); nrm.push(new V3(s * .7, 0, .7)); pts.push(new V3(s * (Lm.shW * .78), ye.y - .08, (ye.z + zc) / 2 * .35)); nrm.push(new V3(s, 0, 0)); pts.push(new V3(s * w * .46, yC - h * .42, z0 + .004)); nrm.push(new V3(s, 0, -.3))
-    const [rp, rn] = resample(pts, nrm, 70); g.add(M(ribbon(rp, rn, .042, .014, 8), cd))
-    g.add(M(new RoundedBoxGeometry(.03, .022, .02, 2, .004), hebilla(), rp[10].clone().add(new V3(0, 0, -.004)))) }
-  return { g } }
+  G.add(inclinar(g, A))
+  if (!o.thumb) { const yF = yC - h * .42; tirantes(Lm, G, cd, hebilla(), { yTop: yC + h / 2 - .04, xFin: w * .44, yFin: yF, zFin: z0 + Math.tan(A.tilt) * (yF - yC) + .004 }) }
+  return { g: G } }
 def('mochila', { label: 'Mochila', slot: 'espalda', occ: [], mount: 'bone', bone: 'Spine2', note: 'espalda', cam: Lm => ({ t: new V3(0, Lm.c.y - .02, -.2), d: 1.5, az: Math.PI - .5, el: .1, fov: 28 }), build: (Lm, o = {}) => mochilaBuild(Lm, Object.assign({ mat: false }, o)) })
 def('mochilaP', { label: 'Mochila de peregrino', slot: 'espalda', occ: [], mount: 'bone', bone: 'Spine2', note: 'espalda', cam: Lm => ({ t: new V3(0, Lm.c.y - .02, -.2), d: 1.5, az: Math.PI + .5, el: .1, fov: 28 }),
   build: (Lm, o = {}) => mochilaBuild(Lm, Object.assign({ col: '#3d5a3a', dark: '#2e2a22', roll: '#c9702a', mat: true, vieira: true }, o)) })
 // Escudo vikingo (19/10/2026; el id sigue siendo `mochila_vikinga` para no perder lo guardado ni lo ganado). Antes era
 // un zurron: la misma mochila con otros colores («es una mochila», el organizador). Ahora un escudo redondo de tablas pintado
 // en gajos (rojo teja y crema), con canto de cuero y umbo de hierro, colgado a la espalda: la romería.
-function escudoBuild(Lm, o = {}) { const g = new THREE.Group(), k = Lm.k, R = .25 * k, th = .022, yC = Lm.c.y - .06
-  const zEsp = Lm.backZ(-R * .6, R * .6, yC - R * .5, yC + R * .5), z0 = zEsp - .012 - th / 2
+function escudoBuild(Lm, o = {}) { const G = new THREE.Group(), g = new THREE.Group(), k = Lm.k, R = .25 * k, th = .022, yC = Lm.c.y - .06
+  const A = asentar(Lm, R * 1.2, R, yC, .004), z0 = A.z0 - th / 2
   const cara = tmat(tex(512, 512, (c, w, h) => { const cx = w / 2, cols = [o.col || '#a8402b', o.col2 || '#ece0c4']
     c.fillStyle = cols[1]; c.fillRect(0, 0, w, h)
     for (let i = 0; i < 8; i++) { c.fillStyle = cols[i % 2]; c.beginPath(); c.moveTo(cx, cx); c.arc(cx, cx, cx, i * Math.PI / 4 + .2, (i + 1) * Math.PI / 4 + .2); c.closePath(); c.fill() }
@@ -104,14 +126,21 @@ function escudoBuild(Lm, o = {}) { const g = new THREE.Group(), k = Lm.k, R = .2
   g.add(M(new THREE.TorusGeometry(R, .011, 8, 72), canto, [0, yC, z0]))
   g.add(M(new THREE.SphereGeometry(.052 * k, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), hierro, [0, yC, z0 - th / 2], [-Math.PI / 2, 0, 0]))
   g.add(M(new THREE.TorusGeometry(.052 * k, .006, 6, 32), hierro, [0, yC, z0 - th / 2]))
-  // 19/10: la correa de cuero por el hombro derecho (como las de la mochila): sin ella, de lado parecia flotar
-  if (!o.thumb) { const sx = Math.min(.1, Lm.shW * .52), pts = [], nrm = [], yTop = yC + R * .55, yS = Lm.topY(sx - .025, sx + .025, -.04, .04, Lm.c.y) + .014
-    for (let y = yTop; y < yS; y += .03) { pts.push(new V3(sx, y, Lm.backZ(sx - .03, sx + .03, y - .02, y + .02) - .009)); nrm.push(new V3(0, 0, -1)) }
+  // 19/10: la correa de cuero por el hombro derecho (como las de la mochila): sin ella, de lado parecia flotar.
+  // 10/12: antes acababa en el aire a media altura del pecho; ahora cruza el pecho en diagonal, pasa bajo el brazo
+  // contrario y vuelve al canto de abajo del escudo, pegada a la ropa.
+  if (!o.thumb) { const sx = Math.min(.1, Lm.shW * .52), pts = [], nrm = [], yTop = yC + R * .55, yS = Lm.topY(sx - .025, sx + .025, -.04, .04, Lm.c.y) + .012
+    for (let y = yTop; y < yS; y += .03) { pts.push(new V3(sx, y, Lm.backZ(sx - .03, sx + .03, y - .02, y + .02) - .006)); nrm.push(new V3(0, 0, -1)) }
     if (pts.length) { const zb = pts[pts.length - 1].z, zf = Lm.frontZ(sx - .03, sx + .03, yS - .08, yS - .02)
-      for (let z = zb + .02; z < zf; z += .025) { pts.push(new V3(sx, Lm.topY(sx - .025, sx + .025, z - .02, z + .02, Lm.c.y) + .011, z)); nrm.push(new V3(0, 1, 0)) }
-      const yb = pts[pts.length - 1].y; for (let y = yb - .03; y > Lm.c.y - .14; y -= .03) { const x = sx - (yb - y) * .9; pts.push(new V3(x, y, Lm.frontZ(x - .03, x + .03, y - .02, y + .02) + .009)); nrm.push(new V3(0, 0, 1)) }
-      if (pts.length > 3) { const [rp, rn] = resample(pts, nrm, 60); g.add(M(ribbon(rp, rn, .034, .008, 8), canto)) } } }
-  return { g } }
+      for (let z = zb + .02; z < zf; z += .025) { pts.push(new V3(sx, Lm.topY(sx - .025, sx + .025, z - .02, z + .02, Lm.c.y) + .008, z)); nrm.push(new V3(0, 1, 0)) }
+      const yb = pts[pts.length - 1].y; let xl = sx, yl = yb
+      for (let y = yb - .03; y > Lm.c.y - .12; y -= .03) { const x = sx - (yb - y) * 1.1; xl = x; yl = y; pts.push(new V3(x, y, Lm.frontZ(x - .03, x + .03, y - .02, y + .02) + .006)); nrm.push(new V3(0, 0, 1)) }
+      const zL = (Lm.frontZ(-.05, .05, yl - .09, yl - .03) + Lm.backZ(-.05, .05, yl - .09, yl - .03)) / 2
+      pts.push(new V3(-Math.sign(sx) * Lm.shW * .62, yl - .08, zL * .6)); nrm.push(new V3(-1, 0, 0))
+      pts.push(new V3(-Math.sign(sx) * R * .8, yC - R * .1, z0 + .006)); nrm.push(new V3(-1, 0, -.3))
+      const [rp, rn] = resample(pts, nrm, 70); g.add(M(ribbon(rp, rn, .034, .008, 8), canto)) } }
+  G.add(inclinar(g, A))
+  return { g: G } }
 def('mochila_vikinga', { label: 'Escudo vikingo', slot: 'espalda', occ: [], mount: 'bone', bone: 'Spine2', note: 'espalda', cam: Lm => ({ t: new V3(0, Lm.c.y - .06, -.2), d: 1.5, az: Math.PI - .5, el: .1, fov: 28 }),
   build: (Lm, o = {}) => escudoBuild(Lm, o) })
 
@@ -262,7 +291,7 @@ def('pano', { label: 'Pano', slot: 'cabeza', occ: [], mount: 'bone', bone: 'Head
 
 // ---- sueste (sombreiro de augas de marineiro: hule amarillo, ala larga detras) ----
 // 20/10: ala más corta por delante y más levantada (antes 0.055 y caída .3: el ala tapaba la frente y las cejas); detrás sigue larga para la nuca.
-const anchoAla = t => { const atras = (1 - Math.cos(t)) / 2; return [.028 + .075 * atras, .12 + .5 * atras] }
+const anchoAla = t => { const atras = Math.pow((1 - Math.cos(t)) / 2, 1.8); return [.022 + .11 * atras, .12 + 1.1 * atras] }
 def('sueste', { label: 'Sueste', slot: 'cabeza', occ: [], mount: 'bone', bone: 'Head', note: 'cabeza', cam: Lm => ({ t: new V3(0, Lm.top - .04, Lm.headZ), d: 1.1, az: 1.0, el: .2, fov: 28 }),
   build(Lm, o = {}) { const F = ajusteCabeza(Lm, .09, .012, -.06), hg = new THREE.Group(), { a, h, c } = F
     const hule = mat(o.col || 0xf2c200, { roughness: .32, metalness: .02 }), cos = mat(0x8a6a00, { roughness: .5 })
@@ -481,28 +510,29 @@ def('capucha', { label: 'Capucha', slot: 'cabeza', occ: [], mount: 'bone', bone:
     return tocado(F, hg) } })
 
 // ---- mochila de dia: pequena, redondeada, de nailon, con cremallera en arco y bolsillo delante ----
-function mochilaDiaBuild(Lm, o = {}) { const g = new THREE.Group(), k = Lm.k, w = .27 * k, h = .37 * k, d = .13 * k, yC = Lm.c.y - .035
-  const z0 = Lm.backZ(-w / 2, w / 2, yC - h / 2, yC + h / 2) - .012, zc = z0 - d / 2
+function mochilaDiaBuild(Lm, o = {}) { const G = new THREE.Group(), g = new THREE.Group(), k = Lm.k, w = .27 * k, h = .37 * k, d = .13 * k, yC = Lm.c.y - .035
+  const A = asentar(Lm, w, h, yC), z0 = A.z0, zc = z0 - d / 2
   const nylon = tmat(T.cloth(o.col || '#2b3a4a', 181, [3, 4]), { roughness: .7, metalness: .02 }), oscuro = tmat(T.cloth(o.dark || '#1b1f26', 182, [3, 3]), { roughness: .8 })
   const vivo = mat(o.vivo || 0xd8742a, { roughness: .6 })
-  g.add(M(new RoundedBoxGeometry(w, h, d, 6, .06), nylon, [0, yC, zc]))
+  // 10/12: la caja de nailon era «muy basica»: ahora el cuerpo es mas ancho abajo que arriba (dos piezas), con fondo
+  // reforzado oscuro, bolsillos laterales elasticos, asa arriba y el bolsillo delantero con su cremallera.
+  g.add(M(new RoundedBoxGeometry(w, h * .62, d, 6, .06), nylon, [0, yC - h * .19, zc]))
+  g.add(M(new RoundedBoxGeometry(w * .9, h * .6, d * .94, 6, .07), nylon, [0, yC + h * .2, zc + d * .02]))
+  g.add(M(new RoundedBoxGeometry(w * 1.01, h * .16, d * 1.01, 5, .05), oscuro, [0, yC - h / 2 + h * .08, zc]))
   g.add(M(new RoundedBoxGeometry(w * .74, h * .42, d * .3, 5, .045), nylon, [0, yC - h * .14, zc - d / 2 - .012]))
+  for (const s of [-1, 1]) { g.add(M(new RoundedBoxGeometry(.045 * k, h * .38, d * .6, 4, .02), oscuro, [s * (w / 2 + .006 * k), yC - h * .2, zc + d * .06])) }
+  const asa = []; for (let i = 0; i <= 12; i++) { const t = i / 12 * Math.PI; asa.push(new V3(-.032 + .064 * (i / 12), yC + h / 2 + .004 + Math.sin(t) * .026, zc)) }
+  g.add(M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(asa), 20, .006, 5), oscuro))
   // cremallera en arco por el canto de arriba y la del bolsillo
-  const arco = []; for (let i = 0; i <= 24; i++) { const t = i / 24 * Math.PI; arco.push(new V3(Math.cos(t) * w * .44, yC + h * .2 + Math.sin(t) * h * .26, zc - d / 2 + .002)) }
+  const arco = []; for (let i = 0; i <= 24; i++) { const t = i / 24 * Math.PI; arco.push(new V3(Math.cos(t) * w * .4, yC + h * .2 + Math.sin(t) * h * .24, zc - d / 2 + .002)) }
   g.add(M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arco), 40, .0035, 5), oscuro))
   g.add(M(new RoundedBoxGeometry(w * .6, .006, .006, 2, .002), oscuro, [0, yC - h * .14 + h * .16, zc - d / 2 - .012 - d * .15]))
   for (const x of [-w * .3, w * .3]) g.add(M(new RoundedBoxGeometry(.012, .028, .006, 2, .002), vivo, [x, yC + h * .2 + .01, zc - d / 2 - .002]))
   // franja reflectante abajo
   g.add(M(new RoundedBoxGeometry(w * .5, .012, .004, 2, .002), mat(0xe8eef2, { roughness: .25, metalness: .3 }), [0, yC - h * .38, zc - d / 2 - .001]))
-  if (!o.thumb) for (const s of [-1, 1]) { const sx = s * Math.min(.1, Lm.shW * .52), pts = [], nrm = []
-    const yTop = yC + h / 2 - .05, yS = Lm.topY(sx - .025, sx + .025, -.04, .04, Lm.c.y) + .014
-    for (let y = yTop; y < yS; y += .03) { pts.push(new V3(sx, y, Lm.backZ(sx - .03, sx + .03, y - .02, y + .02) - .009)); nrm.push(new V3(0, 0, -1)) }
-    const zb = pts[pts.length - 1].z, zf = Lm.frontZ(sx - .03, sx + .03, yS - .08, yS - .02)
-    for (let z = zb + .02; z < zf; z += .025) { pts.push(new V3(sx, Lm.topY(sx - .025, sx + .025, z - .02, z + .02, Lm.c.y) + .011, z)); nrm.push(new V3(0, 1, 0)) }
-    const yb = pts[pts.length - 1].y; for (let y = yb - .03; y > Lm.c.y - .12; y -= .03) { pts.push(new V3(sx, y, Lm.frontZ(sx - .03, sx + .03, y - .02, y + .02) + .009)); nrm.push(new V3(0, 0, 1)) }
-    const ye = pts[pts.length - 1]; pts.push(new V3(s * (Math.abs(sx) + .05), ye.y - .05, ye.z - .035)); nrm.push(new V3(s * .7, 0, .7)); pts.push(new V3(s * (Lm.shW * .76), ye.y - .08, (ye.z + zc) / 2 * .35)); nrm.push(new V3(s, 0, 0)); pts.push(new V3(s * w * .46, yC - h * .4, z0 + .004)); nrm.push(new V3(s, 0, -.3))
-    const [rp, rn] = resample(pts, nrm, 70); g.add(M(ribbon(rp, rn, .038, .01, 8), oscuro)) }
-  return { g } }
+  G.add(inclinar(g, A))
+  if (!o.thumb) { const yF = yC - h * .4; tirantes(Lm, G, oscuro, null, { yTop: yC + h / 2 - .05, xFin: w * .44, yFin: yF, zFin: z0 + Math.tan(A.tilt) * (yF - yC) + .004, ancho: .04, grueso: .012 }) }
+  return { g: G } }
 def('mochila_dia', { label: 'Mochila de dia', slot: 'espalda', occ: [], mount: 'bone', bone: 'Spine2', note: 'espalda', cam: Lm => ({ t: new V3(0, Lm.c.y - .02, -.2), d: 1.5, az: Math.PI - .5, el: .1, fov: 28 }), build: (Lm, o = {}) => mochilaDiaBuild(Lm, o) })
 
 // ---- rinonera: cinta plana alrededor de la cintura y bolsa delante, algo ladeada ----

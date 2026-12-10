@@ -3,6 +3,8 @@
 
 - Paraguas: con él en la mano el encuadre no se acerca al busto (la tela se cortaba por el borde de arriba del lienzo),
   deja holgura a los lados y corre el cuerpo para que quepa entera.
+- Mochilas: el plano de la mochila sigue la inclinacion de la espalda y los tirantes van pegados a la ropa (antes se abrian
+  hacia fuera bajo el brazo); el escudo lleva su correa cruzada y cerrada; el sueste cae por detras y los lados.
 - «Todo cargado es mentira»: con el personaje listo se compilan de fondo los sombreadores de todo lo elegible y la
   tienda dice «Preparando accesorios» con la cuenta hasta que de verdad está todo.
 """
@@ -36,3 +38,15 @@ def test_precarga_real_de_complementos():
     textos = _leer("textosTienda.ts")
     assert textos.count("precarga: 'Preparando accesorios'") == 2  # castellano y gallego
     assert ".saga-tienda-precarga" in _leer("tienda.css")
+
+
+def test_mochilas_pegadas_a_la_espalda_y_sueste_que_cae():
+    banco = (RAIZ / "sim" / "playwright-bench" / "harness" / "mixamo4" / "acc.js").read_text(encoding="utf-8")
+    motor = (MIXAMO / "motor" / "acc.ts").read_text(encoding="utf-8")
+    for f in (banco, motor):  # el motor se genera del banco (portar-motor-mixamo.mjs): tienen que coincidir
+        assert "function asentar(Lm, w, h, yC, holgura = .004)" in f
+        assert "function inclinar(g, A)" in f
+        assert "function tirantes(Lm, G, mt, hebilla, o)" in f
+        assert f.count("tirantes(Lm, G, ") == 3  # definicion + mochila + mochila de dia
+        assert "Math.pow((1 - Math.cos(t)) / 2, 1.8)" in f  # sueste: ala corta delante, larga y caida detras
+        assert "pts.push(new V3(s * (Math.abs(sx) + .05)" not in f  # el abombado de 5 cm hacia fuera, fuera
