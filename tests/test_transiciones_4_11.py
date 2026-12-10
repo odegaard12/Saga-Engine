@@ -39,7 +39,8 @@ def test_el_panel_de_la_tienda_mide_lo_mismo_en_todas_las_pestanas():
     css = leer("avatares3d/mixamo/tienda.css")
     bloque = css.split("4/11: el panel medía distinto en cada pestaña", 1)[1]
     assert "min-height: calc(266px + var(--tienda-abajo, 0px));" in bloque
-    assert ".saga-tienda-vitrina .saga-tienda-listo {\n  margin-top: auto;" in bloque.replace("\r\n", "\n")
+    # 10/12: lo que sobra va ARRIBA y el conjunto (pestañas, piezas, «Listo») queda junto abajo.
+    assert ".saga-tienda-vitrina .saga-tienda-hoja {\n  justify-content: flex-end;" in bloque.replace("\r\n", "\n")
 
 
 def test_el_pulso_espera_a_que_se_vaya_la_hoja():

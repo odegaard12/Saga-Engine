@@ -114,7 +114,7 @@ def test_o_contrato_do_escaner_segue_ahi():
     codigo = ESCANER.read_text(encoding="utf-8")
 
     assert "saga-qr-scanner-open" in codigo
-    assert "body.saga-qr-scanner-open" in codigo
+    assert "body.saga-qr-scanner-open" in (ESCANER.parent / "escaner-qr.css").read_text(encoding="utf-8")
 
 
 def test_o_tema_sae_da_configuracion_cargada_non_so_da_cache():

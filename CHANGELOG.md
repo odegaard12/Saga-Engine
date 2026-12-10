@@ -19,6 +19,17 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.44
+
+**Escáner, clasificación y fin de misión sin aspecto de plantilla; avance y fotos más fiables con mala cobertura**
+
+- **Escáner QR:** sin caja ámbar, sin botón amarillo ni verde fosforito; el código de respaldo es un desplegable discreto (el mismo en las hojas de minijuego) y el visor no se desborda a 360 px.
+- **Clasificación y fin de misión:** podio en oro, plata y bronce marcado en la columna del puesto; tu puesto y tu tiempo primero; el trofeo flotante ya no se pone encima de las hojas.
+- **Tienda:** fuera el «✓» de «Listo», menos hueco entre las piezas y el botón.
+- **Fiabilidad:** el avance guardado por red lenta sube enseguida, recargar a mitad de nodo no cobra salida y las fotos en cola se adelantan al volver la red (de 242 s a 84 s en la prueba).
+
+---
+
 ## 6.12.43
 
 **Un solo lenguaje de diseño: aviso de desbloqueo discreto, cruz de cierre y estados vacíos comunes, menos emojis**
