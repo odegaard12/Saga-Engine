@@ -80,7 +80,9 @@ def test_tanda3_el_jugador_elige_tema_en_herramientas_y_dia_se_lee():
     hud = (RAIZ / "frontend/src/player/components/PlayerHud.tsx").read_text(encoding="utf-8")
     assert "data-saga-tema-jugador" in hud and "elegirTemaDelJugador(id)" in hud
     assert "ponerClase(temaDelJugador() || tema)" in TEMA_TS
-    assert "rgba(var(--s-aviso-rgb, 252, 211, 77), 0.72)" in (RAIZ / "frontend/src/player/components/minijuegos-hoja.css").read_text(encoding="utf-8")
+    # 10/12: la barra de respaldo ya no es ámbar (rgba del aviso): lleva la raya y el fondo de la pizarra, que se leen en los tres temas.
+    hoja = (RAIZ / "frontend/src/player/components/minijuegos-hoja.css").read_text(encoding="utf-8")
+    assert "--s-aviso-rgb" not in hoja and "background: var(--saga-pizarra-b)" in hoja
     assert "body.theme-dia [data-saga-tiempo='chip'] b" in CSS
 
 
