@@ -83,4 +83,6 @@ def test_o_visor_do_escaner_segue_en_verde():
     """Contrasta a cualquier hora y no se confunde con un error."""
     codigo = ESCANER.read_text(encoding="utf-8")
 
-    assert "#4ade80" in codigo, "el visor del escáner se queda verde a propósito"
+    # 10/12: el verde fosforito del visor se quitó a propósito (parecía de plantilla); las esquinas siguen el tema.
+    assert "#4ade80" not in codigo
+    assert "var(--theme-primary)" in (ESCANER.parent / "escaner-qr.css").read_text(encoding="utf-8")

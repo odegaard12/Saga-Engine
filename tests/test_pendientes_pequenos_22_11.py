@@ -59,7 +59,7 @@ def test_zonas_de_toque_de_44_en_el_jugador():
     hoja = leer(SRC / "player" / "components" / "InteractionSheet.tsx")
     assert 'className="mg-btn mg-btn-ayuda saga-toque"' in hoja
     assert 'className="mg-btn mg-btn-cerrar saga-toque saga-toque-cierre"' in hoja
-    assert 'className="mg-respaldo-boton saga-toque"' in hoja
+    assert 'mg-respaldo-boton saga-toque"' in leer(SRC / "player" / "components" / "CodigoDeRespaldo.tsx")
     assert hoja.count('className="saga-toque" style={reintentarEnvioBoton}') == 3
     comp = SRC / "player" / "components"
     assert leer(comp / "AvisosDeDatos.tsx").count('className="saga-toque"') >= 3  # 30/11: la ✕ de las compactas es una sola

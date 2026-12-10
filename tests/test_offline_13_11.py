@@ -186,8 +186,8 @@ def test_animaciones_infinitas_respetan_reducir_movimiento():
     lay = leer("player", "components", "PlayerLayout.tsx")
     assert "[data-saga-status-card], [data-saga-status-ring] { animation: none !important; }" in lay
     assert ".saga-finish-orb, .saga-finish-card { animation: none !important" in lay
-    q = leer("player", "components", "QuickProofPanel.tsx")
-    assert "@media (prefers-reduced-motion: reduce)" in q and "translateY(97%)" in q and "top: 2%" not in q
+    q = leer("player", "components", "escaner-qr.css")
+    assert "@media (prefers-reduced-motion: reduce)" in q and "html.saga-ahorro .saga-qr-esquina" in q and "top: 2%" not in q
 
 
 def test_modo_ahorro_apaga_cristal_y_pausa_latidos():

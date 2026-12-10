@@ -117,12 +117,9 @@ def test_penalizaciones_del_cliente_y_del_servidor_coinciden():
 def test_la_nota_del_codigo_de_respaldo_se_deja_reescribir():
     # QuickProofPanel cambia «2 min» (de «+2 min») por la duración real con esta expresión: si la redacción cambia, se rompe en silencio.
     textos = _leer(FRONT / "player/components/textosDePantallas.ts")
-    notas = re.findall(r"respaldoNota:\s*'([^']*)'", textos)
-    assert len(notas) == 2
-    for nota in notas:
-        assert re.search(r"\+2 min\b", nota), nota
-    panel = _leer(FRONT / "player/components/QuickProofPanel.tsx")
-    assert "/2 min/" in panel
+    # 10/12: la nota sale del componente común con la duración real; el catálogo la recibe como parámetro (es y gl).
+    assert textos.count("nota: (duracion: string)") == 2
+    assert "tx.nota(duracion)" in _leer(FRONT / "player/components/CodigoDeRespaldo.tsx")
 
 
 def test_comentarios_ya_no_dicen_dos_minutos_para_el_codigo_a_mano():

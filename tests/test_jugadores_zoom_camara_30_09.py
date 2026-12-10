@@ -79,17 +79,17 @@ def test_todo_campo_de_texto_del_jugador_va_a_16_px_o_mas():
     for fichero, nombre in (
         ("FieldCameraCapture.tsx", "noteInput"),
         ("PlayerHud.tsx", "fallbackToolInput"),
-        ("QuickProofPanel.tsx", "manualInput"),
     ):
         src = leer(COMP / fichero)
         objeto = src[src.index(f"const {nombre}: CSSProperties"):]
         objeto = objeto[: objeto.index("\n}")]
         tam = int(re.search(r"fontSize:\s*(\d+)", objeto).group(1))
         assert tam >= 16, f"{nombre} a {tam}px: iOS amplía la página al enfocarlo"
-    hoja = leer(COMP / "InteractionSheet.tsx")
-    codigo = hoja[hoja.index("value={fallbackInputCode}"):]
-    codigo = codigo[: codigo.index("/>")]
-    assert int(re.search(r"fontSize:\s*(\d+)", codigo).group(1)) >= 16
+    # 10/12: el código de respaldo (escáner y hojas) es un campo común con su estilo en saga-lenguaje.css.
+    lenguaje = leer(FRONT / "saga-lenguaje.css")
+    campo = lenguaje[lenguaje.index(".saga-respaldo-campo {"):]
+    campo = campo[: campo.index("}")]
+    assert int(re.search(r"font-size:\s*(\d+)px", campo).group(1)) >= 16
 
 
 def test_el_pellizco_de_pagina_esta_apagado_y_el_del_mapa_no():
