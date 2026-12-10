@@ -14,6 +14,14 @@ export const TEXTOS_TIENDA = {
       'Así te verán tú y tu equipo en el mapa. Cámbialo cuando quieras en «Tienda de ropa».',
     cerrar: 'Cerrar',
     listo: 'Listo',
+    guardar: 'Guardar',
+    ayudaPestanas: 'Toca los iconos de la izquierda para cambiar de sección.',
+    marcasTitulo: 'Qué significa cada marca',
+    marcaBloqueada: 'Bloqueada: puedes probarla, pero aún no es tuya.',
+    marcaPrecio: 'Lo que cuesta. Se paga con estrellas.',
+    marcaPendiente: 'Sin confirmar: comprada sin cobertura. Se confirma al volver la red.',
+    marcaPuesto: 'Lo llevas ahora. Tócala otra vez para quitarla.',
+    marcaNuevo: 'Acabas de ganarla.',
     guardando: 'Guardando…',
     cancelar: 'Cancelar',
     pestanas: { pj: 'Personaje', ropa: 'Ropa', con: 'Conjuntos', obj: 'Accesorios', ges: 'Gestos' },
@@ -42,7 +50,7 @@ export const TEXTOS_TIENDA = {
     gestos: 'Gestos',
     gestosAyuda: 'Toca uno para verlo. En el mapa, toca a tu personaje para hacerlo.',
     cargando: 'Preparando el vestuario…',
-    sinTresD: 'Tu móvil no puede mostrar el personaje en 3D; puedes elegir igualmente.',
+    sinTresD: 'Tu móvil no puede mostrar el 3D. Aquí ves lo que llevas puesto.',
     sinModelo: 'No se pudo bajar el personaje. Revisa la cobertura e inténtalo otra vez.',
     reintentar: 'Reintentar',
     ocupado:
@@ -65,8 +73,8 @@ export const TEXTOS_TIENDA = {
     conjuntoCompleto: '✓ Completo',
     conjuntoFalta: (n: number, sinPrecio: boolean) =>
       n > 0
-        ? `🔒 Te falta: ${n} ★${sinPrecio ? ' y algo que se gana' : ''}`
-        : '🔒 Te falta algo que se gana',
+        ? `Te falta: ${n} ★${sinPrecio ? ' y algo que se gana' : ''}`
+        : 'Te falta algo que se gana',
     // Estrellas
     estrellas: (n: number) => (n === 1 ? '1 estrella' : `${n} estrellas`),
     estrellasAyuda: 'Ganas estrellas por cada nodo que superas. Gástalas en lo que esté bloqueado.',
@@ -79,7 +87,7 @@ export const TEXTOS_TIENDA = {
     comprada: (nombre: string, quedan?: number) =>
       `Ya es tuya: ${nombre}` + (typeof quedan === 'number' ? ` · te quedan ${quedan} ★` : ''),
     // 2/11: lo fijo de arriba (cómo van las estrellas) y el aviso del saldo a cero.
-    estrellasFija: 'Ganas ★ al superar cada nodo. Gástalas en lo bloqueado 🔒',
+    estrellasFija: 'Ganas ★ al superar nodos. Gástalas en lo que tiene candado.',
     sinEstrellas: 'Aún no tienes estrellas: supera nodos',
     llevasConPrecio: 'Lo que llevas y aún no es tuyo',
     // 30/11: tienda nueva (estilos, dos tonos, procedencia, estrellas sin red y camino de premios)
@@ -114,6 +122,7 @@ export const TEXTOS_TIENDA = {
     devueltas: (nombres: string, n: number) =>
       `No se confirmó: ${nombres}. Te devolvemos ${n === 1 ? '1 estrella' : `${n} estrellas`}.`,
     comprarPor: (n: number) => `Comprar por ${n === 1 ? '1 estrella' : `${n} estrellas`}`,
+    quedaran: (nombre: string, n: number) => `${nombre} · te quedarán ${n} ★`,
     teQuedarian: (nombre: string, precio: number, quedan: number) =>
       `${nombre}: ${precio} ★ · te quedarían ${quedan}`,
     procedencia: 'Procedencia',
@@ -130,6 +139,14 @@ export const TEXTOS_TIENDA = {
       'Así te verán ti e o teu equipo no mapa. Cámbiao cando queiras en «Tenda de roupa».',
     cerrar: 'Pechar',
     listo: 'Listo',
+    guardar: 'Gardar',
+    ayudaPestanas: 'Toca as iconas da esquerda para cambiar de sección.',
+    marcasTitulo: 'Que significa cada marca',
+    marcaBloqueada: 'Bloqueada: podes probala, pero aínda non é túa.',
+    marcaPrecio: 'O que custa. Págase con estrelas.',
+    marcaPendiente: 'Sen confirmar: mercada sen cobertura. Confírmase ao volver a rede.',
+    marcaPuesto: 'Levas agora. Toca outra vez para quitala.',
+    marcaNuevo: 'Acabas de gañala.',
     guardando: 'Gardando…',
     cancelar: 'Cancelar',
     pestanas: {
@@ -162,9 +179,9 @@ export const TEXTOS_TIENDA = {
     manosOcupadas: 'Mans ocupadas',
     sustituye: 'Quita:',
     gestos: 'Acenos',
-    gestosAyuda: 'Toca un para velo. No mapa, toca o teu personaxe para facelo.',
+    gestosAyuda: 'Toca un aceno para velo. No mapa, toca o teu personaxe para facelo.',
     cargando: 'Preparando o vestiario…',
-    sinTresD: 'O teu móbil non pode amosar o personaxe en 3D; podes escoller igualmente.',
+    sinTresD: 'O teu móbil non pode amosar o 3D. Aquí ves o que levas posto.',
     sinModelo: 'Non se puido baixar o personaxe. Revisa a cobertura e téntao outra vez.',
     reintentar: 'Tentar de novo',
     ocupado:
@@ -185,8 +202,8 @@ export const TEXTOS_TIENDA = {
     conjuntoCompleto: '✓ Completo',
     conjuntoFalta: (n: number, sinPrecio: boolean) =>
       n > 0
-        ? `🔒 Fáltache: ${n} ★${sinPrecio ? ' e algo que se gaña' : ''}`
-        : '🔒 Fáltache algo que se gaña',
+        ? `Fáltache: ${n} ★${sinPrecio ? ' e algo que se gaña' : ''}`
+        : 'Fáltache algo que se gaña',
     estrellas: (n: number) => (n === 1 ? '1 estrela' : `${n} estrelas`),
     estrellasAyuda: 'Gañas estrelas por cada nodo que superas. Gástaas no que estea bloqueado.',
     comprar: 'Mercar',
@@ -197,7 +214,7 @@ export const TEXTOS_TIENDA = {
     compraReintentar: 'Non se puido completar a compra agora. Téntao de novo nun momento.',
     comprada: (nombre: string, quedan?: number) =>
       `Xa é túa: ${nombre}` + (typeof quedan === 'number' ? ` · quédanche ${quedan} ★` : ''),
-    estrellasFija: 'Gañas ★ ao superar cada nodo. Gástaas no bloqueado 🔒',
+    estrellasFija: 'Gañas ★ ao superar nodos. Gástaas no que ten cadeado.',
     sinEstrellas: 'Aínda non tes estrelas: supera nodos',
     llevasConPrecio: 'O que levas e aínda non é teu',
     estilo: 'Estilo',
@@ -231,6 +248,7 @@ export const TEXTOS_TIENDA = {
     devueltas: (nombres: string, n: number) =>
       `Non se confirmou: ${nombres}. Devolvémosche ${n === 1 ? '1 estrela' : `${n} estrelas`}.`,
     comprarPor: (n: number) => `Mercar por ${n === 1 ? '1 estrela' : `${n} estrelas`}`,
+    quedaran: (nombre: string, n: number) => `${nombre} · quedaranche ${n} ★`,
     teQuedarian: (nombre: string, precio: number, quedan: number) =>
       `${nombre}: ${precio} ★ · quedaríanche ${quedan}`,
     procedencia: 'Procedencia',

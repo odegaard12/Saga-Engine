@@ -88,8 +88,8 @@ def test_el_saldo_de_estrellas_esta_en_el_mapa():
 
 def test_la_tienda_explica_las_estrellas_a_la_vista():
     t = leer("avatares3d/mixamo/textosTienda.ts")
-    assert "estrellasFija: 'Ganas ★ al superar cada nodo. Gástalas en lo bloqueado 🔒'," in t
-    assert "estrellasFija: 'Gañas ★ ao superar cada nodo. Gástaas no bloqueado 🔒'," in t
+    assert "estrellasFija: 'Ganas ★ al superar nodos. Gástalas en lo que tiene candado.'," in t
+    assert "estrellasFija: 'Gañas ★ ao superar nodos. Gástaas no que ten cadeado.'," in t
     assert "sinEstrellas: 'Aún no tienes estrellas: supera nodos'," in t and "sinEstrellas: 'Aínda non tes estrelas: supera nodos'," in t
     tienda = leer("avatares3d/mixamo/TiendaDeRopa.tsx")
     # 30/11: con estrellas sin confirmar, el texto fijo dice cuántas son confirmadas y cuántas no.
@@ -99,7 +99,7 @@ def test_la_tienda_explica_las_estrellas_a_la_vista():
 def test_precio_en_las_muestras_bloqueadas_y_saldo_tras_comprar():
     tienda = leer("avatares3d/mixamo/TiendaDeRopa.tsx")
     assert tienda.count("conPrecio />") == 5, "pelo, las dos paletas de ropa, el calzado y su suela"
-    assert "t.comprada(nombreDeClave(clave, idioma), r.estado?.estrellas?.saldo)" in tienda
+    assert "t.comprada(nombre, Math.max(0, saldo - coste))" in tienda
     t = leer("avatares3d/mixamo/textosTienda.ts")
     assert "te quedan ${quedan} ★" in t and "quédanche ${quedan} ★" in t
 

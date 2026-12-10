@@ -2063,3 +2063,313 @@ html.saga-ahorro .saga-tienda-cambia { animation: none; }
     font-size: 12px;
   }
 }
+
+/* ===== 10/12: tienda más viva y más clara (respuesta al toque, ayuda de primera vez, marcas explicadas, muñeco plano sin 3D).
+   Todo va encima de lo anterior sin tocar la estructura. ============================================================ */
+
+/* Respuesta inmediata al toque: estado pulsado (sólo transform y filtro, sin esperar al `click`) y sin la espera de doble
+   toque del navegador. Con reducir movimiento o modo ahorro no se mueve nada: sólo se aclara. */
+.saga-tienda button,
+.saga-gestos button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+:where(.saga-tienda, .saga-gestos) button {
+  transition: transform 140ms ease-out, filter 140ms ease-out;
+}
+.saga-tienda button:not(:disabled):active {
+  transform: scale(0.95);
+  filter: brightness(1.14);
+  transition-duration: 60ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .saga-tienda button:not(:disabled):active {
+    transform: none;
+  }
+}
+html.saga-ahorro .saga-tienda button:not(:disabled):active {
+  transform: none;
+}
+
+/* Los títulos de sección («Estilo Lisa», «Color de camiseta Mostaza») parecían botones: ahora son texto. */
+.saga-tienda-vitrina .saga-tienda-cuerpo h2 {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding-left: 4px;
+}
+
+/* El saldo se toca (abre «Tus estrellas»): lleva su flecha y una zona de toque de 44 px. */
+.saga-tienda-arriba .saga-tienda-estrellas {
+  position: relative;
+}
+.saga-tienda-arriba .saga-tienda-estrellas::after {
+  content: '';
+  position: absolute;
+  inset: -6px -8px;
+}
+.saga-tienda-estrellas-mas {
+  margin-left: 2px;
+  font-size: 18px;
+  line-height: 1;
+  opacity: 0.8;
+  transition: transform 160ms ease-out;
+}
+.saga-tienda-estrellas[aria-pressed='true'] .saga-tienda-estrellas-mas {
+  transform: rotate(90deg);
+}
+.saga-tienda-arriba .saga-tienda-estrellas-ayuda {
+  font-size: 12.5px;
+  color: inherit;
+}
+.saga-tienda-ayuda-primera {
+  pointer-events: auto;
+  cursor: pointer;
+  min-height: 36px;
+}
+
+/* Ayuda de la primera vez: los cinco iconos con su nombre a la vista hasta que se toca algo. */
+.saga-tienda-pestanas-ayuda .saga-tienda-pestana em {
+  animation: none;
+  opacity: 1;
+}
+
+/* Aviso de lo conseguido: con su marca de visto. */
+.saga-tienda-aviso-ok {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.saga-tienda-aviso-ok svg {
+  flex: none;
+}
+.saga-tienda-chispa {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(var(--theme-ink, 15, 23, 42), 0.94);
+  color: var(--tn-3);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+/* «Qué significa cada marca», dentro de «Tus estrellas». */
+.saga-tienda-marcas {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.saga-tienda-marcas li {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--tn-14);
+  font: 600 12.5px/1.3 system-ui, sans-serif;
+}
+.saga-tienda-marcas-signo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  color: var(--tn-3);
+  font: 800 12px/1 system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+/* Sin 3D: el aviso arriba y el muñeco plano debajo (variante A). Cajas con porcentajes de una figura de 150 x 330. */
+.saga-tienda-vitrina .saga-tienda-velo-plano {
+  justify-content: flex-end;
+  padding-top: 0;
+  padding-bottom: calc(var(--tienda-escena-abajo, 0px) + 8px);
+  background: none;
+  pointer-events: none;
+}
+.saga-tienda-vitrina .saga-tienda-velo-plano > span {
+  max-width: 100%;
+}
+.saga-tienda-vitrina .saga-tienda-velo-plano button {
+  pointer-events: auto;
+}
+.saga-fp {
+  position: absolute;
+  left: var(--tienda-escena-izq, 0px);
+  right: 0;
+  top: calc(var(--tienda-escena-arriba, 0px) + 4px);
+  bottom: calc(var(--tienda-escena-abajo, 0px) + 56px);
+  display: grid;
+  place-items: center;
+  padding: 4px 0 8px;
+  pointer-events: none;
+}
+.saga-fp-ficha {
+  --fp-piel: #e8c4a6;
+  --fp-zapato-base: #2b2b30;
+  height: 100%;
+  max-height: 340px;
+  aspect-ratio: 150 / 330;
+}
+.saga-fp-ficha[data-mx='Ch26'],
+.saga-fp-ficha[data-mx='Ch28'] {
+  --fp-piel: #8a5a3c;
+}
+.saga-fp-cuerpo {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
+  animation: saga-fp-respira 3.6s ease-in-out infinite alternate;
+}
+.saga-fp-cuerpo > i {
+  position: absolute;
+  display: block;
+  transition: background-color 220ms ease-out;
+}
+.saga-fp-cab {
+  left: 36.67%;
+  top: 2.4%;
+  width: 26.67%;
+  height: 13.9%;
+  border-radius: 50%;
+  background: var(--fp-piel);
+}
+.saga-fp-pel {
+  left: 34.67%;
+  top: 0.6%;
+  width: 30.67%;
+  height: 7.3%;
+  border-radius: 50% 50% 12% 12% / 95% 95% 25% 25%;
+  background: var(--fp-pelo);
+}
+.saga-fp-cue {
+  left: 44%;
+  top: 15.2%;
+  width: 12%;
+  height: 4.3%;
+  background: var(--fp-piel);
+}
+.saga-fp-cam {
+  left: 14.67%;
+  top: 18.8%;
+  width: 70.67%;
+  height: 33.3%;
+  border-radius: 26% 26% 10% 10% / 24% 24% 9% 9%;
+  background: var(--fp-top);
+}
+.saga-fp-bra {
+  top: 20.6%;
+  width: 17.33%;
+  height: 30.3%;
+  border-radius: 999px;
+  background: var(--fp-top);
+}
+.saga-fp-bra-i {
+  left: 1.33%;
+}
+.saga-fp-bra-d {
+  left: 81.33%;
+}
+.saga-fp-pan {
+  top: 50.9%;
+  width: 29.33%;
+  height: 42.4%;
+  border-radius: 6% 6% 14% 14%;
+  background: var(--fp-pan);
+}
+.saga-fp-pan-i {
+  left: 20%;
+}
+.saga-fp-pan-d {
+  left: 50.67%;
+}
+.saga-fp-zap {
+  top: 92.4%;
+  width: 36%;
+  height: 6.4%;
+  overflow: hidden;
+  background: var(--fp-zapato, var(--fp-zapato-base));
+}
+.saga-fp-zap::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30%;
+  background: var(--fp-suela, transparent);
+}
+.saga-fp-zap-i {
+  left: 16%;
+  border-radius: 40% 55% 12% 12% / 70% 70% 12% 12%;
+}
+.saga-fp-zap-d {
+  left: 48%;
+  border-radius: 55% 40% 12% 12% / 70% 70% 12% 12%;
+}
+@keyframes saga-fp-respira {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(1.012); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .saga-fp-cuerpo {
+    animation: none;
+  }
+}
+html.saga-ahorro .saga-fp-cuerpo {
+  animation: none;
+}
+
+/* El botón de compra lleva debajo qué se compra y lo que queda (antes una línea aparte que alargaba la hoja). */
+.saga-tienda-vitrina .saga-tienda-listo-compra {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  line-height: 1.15;
+}
+.saga-tienda-listo-compra small {
+  font: 700 12px/1.2 system-ui, sans-serif;
+}
+
+/* Con «Tus estrellas» abierto el escenario es un hueco: ni muñeco ni aviso. */
+.saga-tienda-viendo-estrellas .saga-fp,
+.saga-tienda-viendo-estrellas .saga-tienda-velo-plano {
+  display: none;
+}
+/* Las líneas de ayuda son texto, no botones: sin recuadro. */
+.saga-tienda-vitrina .saga-tienda-ayuda-linea {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding-left: 4px;
+}
+
+/* 10/12: a 360x640, con una pieza bloqueada a prueba la hoja sube y la última burbuja (Gestos) pisaba las píldoras.
+   Burbujas de 38 y el aviso de «solo probar» más bajo: caben las cinco sobre la hoja más alta. */
+@media (max-height: 660px) and (orientation: portrait) {
+  .saga-tienda-vitrina .saga-tienda-pestanas {
+    gap: 4px;
+  }
+  .saga-tienda-vitrina .saga-tienda-pestana {
+    width: 38px;
+    height: 38px;
+  }
+  .saga-tienda-vitrina .saga-tienda-pestana::after {
+    inset: -3px;
+  }
+  .saga-tienda-vitrina .saga-tienda-pestana span {
+    font-size: 17px;
+  }
+  .saga-tienda-vitrina .saga-tienda-pestana em {
+    left: 46px;
+  }
+  .saga-tienda-vitrina .saga-tienda-hoja .saga-tienda-aviso-suave {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+}
