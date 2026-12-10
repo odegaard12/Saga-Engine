@@ -7,6 +7,7 @@ import { anilloDeFicha, CHAPA_DE_HECHO, radioDeFicha, type EstadoDeFicha } from 
 import { DESPLAZAMIENTO_PIES_PX } from '../../avatares/retratoDeMapa'
 import { RADIO_ENTRADA_PX, COLOR_NODO_ACTUAL } from './capas'
 import { pintarChapitaDeGrupo } from './marcaDeGrupo'
+import { pintarMarcaDeTipo } from './marcaDeTipo'
 
 /**
  * Dibuja una chincheta con el número dentro, en un canvas.
@@ -253,6 +254,17 @@ function conSombra(ctx: CanvasRenderingContext2D, si: boolean) {
   ctx.shadowOffsetY = si ? 1.5 : 0
 }
 
+/**
+ * 10/12 (el organizador: «el número no está centrado»): el texto con su TINTA centrada en (x, y), en los dos ejes. `textBaseline:
+ * 'middle'` centra la caja de la fuente, no el dibujo de las cifras (quedaban altas y, el «1», corridas a un lado).
+ */
+export function escribirCentrado(ctx: CanvasRenderingContext2D, texto: string, x: number, y: number) {
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
+  const m = ctx.measureText(texto)
+  ctx.fillText(texto, x - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2, y + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2)
+}
+
 function marcaDeHecho(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
   ctx.strokeStyle = '#ffffff' // no-tema: horneado en la imagen del nodo
   ctx.lineWidth = s * 0.32
@@ -293,18 +305,19 @@ export function dibujarMoneda(numero: string, estado: EstadoDeFicha, tipo: TipoD
     conSombra(ctx, false)
     discoLleno(ctx, c, c, r - anillo, estado === 'oro' ? '#fef3c7' : '#e2e8f0') // no-tema: horneado en la imagen del nodo
     ctx.fillStyle = '#475569' // no-tema: número horneado en la imagen del nodo
-    // 07/12: el número un poco menor y hacia arriba a la izquierda, lejos de la chapa ✓ (abajo a la derecha): siempre se lee.
+    // 07/12: el número un poco menor, lejos de la chapa ✓ (abajo a la derecha): siempre se lee.
+    // 10/12 (el organizador: «el número no está centrado»): en el centro del disco, como en los demás; con el disco de 11 la chapa
+    // ✓ (esquina) y la marca de tipo (esquina opuesta) quedan fuera de su caja.
     const alto = r * 0.86
     ctx.font = `900 ${numero.length > 1 ? alto * 0.86 : alto}px system-ui, -apple-system, "Segoe UI", sans-serif`
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(numero, c - r * 0.07, c - r * 0.05 + alto * 0.04)
+    escribirCentrado(ctx, numero, c, c)
     const { radio, borde, desfase } = CHAPA_DE_HECHO
     const cx = c + r * desfase
     const cy = c + r * desfase
     discoLleno(ctx, cx, cy, radio + borde, '#ffffff') // no-tema: horneado en la imagen del nodo
     discoLleno(ctx, cx, cy, radio, '#16a34a') // no-tema: chapa de hecho horneada
     marcaDeHecho(ctx, cx, cy, radio * 0.95)
+    pintarMarcaDeTipo(ctx, c, r, tipo)
     if (grupo) pintarChapitaDeGrupo(ctx, c + r * 0.82, c - r * 0.82, 7, true)
     return ctx.getImageData(0, 0, lienzo.width, lienzo.height)
   }
@@ -317,9 +330,8 @@ export function dibujarMoneda(numero: string, estado: EstadoDeFicha, tipo: TipoD
   ctx.fillStyle = actual ? '#ffffff' : '#0b1220' // no-tema: número horneado en la imagen del nodo
   const alto = r * (actual ? 1.05 : 0.95)
   ctx.font = `900 ${numero.length > 1 ? alto * 0.86 : alto}px system-ui, -apple-system, "Segoe UI", sans-serif`
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(numero, c, c + alto * 0.04)
+  escribirCentrado(ctx, numero, c, c)
+  pintarMarcaDeTipo(ctx, c, r, tipo)
   if (grupo) pintarChapitaDeGrupo(ctx, c + r * 0.82, c - r * 0.82, actual ? 9.5 : 8, false)
   return ctx.getImageData(0, 0, lienzo.width, lienzo.height)
 }

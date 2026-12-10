@@ -38,10 +38,12 @@ def js():
 def test_el_hecho_2d_lleva_su_numero_y_la_chapa_de_hecho():
     iconos = (COMP / "mapa" / "iconos.ts").read_text(encoding="utf-8")
     hecho = iconos.split("if (estado === 'hecho' || estado === 'oro') {", 1)[1].split("return ctx.getImageData", 1)[0]
-    assert "ctx.fillText(numero, c - r * 0.07, c - r * 0.05 + alto * 0.04)" in hecho, "el número, como en los pendientes"
+    # 10/12: el número, en el centro (tinta centrada), como en los pendientes
+    assert "escribirCentrado(ctx, numero, c, c)" in hecho
     assert "discoLleno(ctx, cx, cy, radio, '#16a34a')" in hecho and "marcaDeHecho(ctx, cx, cy, radio * 0.95)" in hecho
     ficha = (COMP / "mapa" / "fichaDeNodo.ts").read_text(encoding="utf-8")
-    assert "return estado === 'actual' ? 13.5 : estado === 'siguiente' ? 11 : 9" in ficha, "del tamaño del pendiente"
+    # 10/12: el hecho, del tamaño del siguiente (antes del pendiente: «puntos muy pequeños»)
+    assert "return estado === 'actual' ? 13.5 : estado === 'siguiente' || estado === 'hecho' || estado === 'oro' ? 11 : 9" in ficha
     assert "CHAPA_DE_HECHO.desfase * Math.SQRT2 + CHAPA_DE_HECHO.radio + CHAPA_DE_HECHO.borde" in ficha
 
 
