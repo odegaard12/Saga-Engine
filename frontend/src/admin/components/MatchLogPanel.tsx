@@ -13,50 +13,11 @@ import IncidenciasDeLaApp from './IncidenciasDeLaApp'
 type Estado = 'idle' | 'loading' | 'done' | 'error'
 type Vista = 'nodos' | 'cronologica'
 
-const ICONO_POR_TIPO: Record<string, string> = {
-  session_open: '🔓',
-  position_sample: '📍',
-  node_opened: '📂',
-  node_completed: '✅',
-  advance: '✅',
-  advance_rejected: '⛔',
-  minigame_started: '🎮',
-  minigame_finished: '🏁',
-  minigame_restarted: '🔁',
-  qr_scanned: '🔳',
-  nfc_url_opened: '📶',
-  inventory_item_collected: '🎒',
-  inventory_item_used: '🛠️',
-  team_ready: '🤝',
-  team_proof_created: '🖼️',
-  team_proof_accepted: '🖼️',
-  offline_sync_batch: '📡',
-  offline_sync_received: '📡',
-  suspicion: '🚩',
-  info_note: 'ℹ️',
-  time_returned: '⏪',
-  app_inicio: '📱',
-  app_oculta: '🙈',
-  app_visible: '👀',
-  app_sin_red: '📵',
-  app_con_red: '📶',
-  app_gps_error: '🛰️',
-  app_gps_vuelve: '🛰️',
-  app_hoja: '📂',
-  app_comenzar: '▶️',
-  app_reto_fallo: '❌',
-  app_reto_superado: '🏁',
-  app_reto_reinicio: '🔁',
-  app_avance_ok: '✅',
-  app_avance_sin_red: '💾',
-  app_avance_rechazado: '⛔',
-  app_avance_error: '⚠️',
-  app_codigo_mal: '🔤',
-  app_qr_fallo: '🔳',
-  app_camara_denegada: '📷',
-  app_error: '🐞',
-  app_reloj: '🕰️',
-}
+// Tipos de evento que merecen una «!» delante; el resto lleva un punto (el texto ya dice qué pasó).
+const TIPOS_CON_PROBLEMA = new Set([
+  'advance_rejected', 'suspicion', 'app_sin_red', 'app_gps_error', 'app_reto_fallo', 'app_avance_rechazado',
+  'app_avance_error', 'app_codigo_mal', 'app_qr_fallo', 'app_camara_denegada', 'app_error',
+])
 
 const ETIQUETA_POR_TIPO: Record<string, string> = {
   session_open: 'Sesión abierta',
@@ -587,7 +548,7 @@ export default function MatchLogPanel({ missionLaunchAt = '' }: { missionLaunchA
             disabled={exportando !== ''}
             onClick={() => void exportar('json')}
           >
-            {exportando === 'json' ? 'Exportando…' : '⬇️ Exportar JSON'}
+            {exportando === 'json' ? 'Exportando…' : 'Exportar JSON'}
           </button>
           <button
             type="button"
@@ -595,7 +556,7 @@ export default function MatchLogPanel({ missionLaunchAt = '' }: { missionLaunchA
             disabled={exportando !== ''}
             onClick={() => void exportar('csv')}
           >
-            {exportando === 'csv' ? 'Exportando…' : '⬇️ Exportar CSV'}
+            {exportando === 'csv' ? 'Exportando…' : 'Exportar CSV'}
           </button>
         </div>
 
@@ -722,7 +683,7 @@ function TablaDeFilas({ entradas: todas }: { entradas: MatchLogEntry[] }) {
                 </td>
                 <td style={td}>{entrada.display_name || entrada.user}</td>
                 <td style={{ ...td, fontWeight: 700, color: sospecha ? '#fbbf24' : undefined }}>
-                  {ICONO_POR_TIPO[entrada.type] || '•'}{' '}
+                  {TIPOS_CON_PROBLEMA.has(entrada.type) ? '!' : '·'}{' '}
                   {ETIQUETA_POR_TIPO[entrada.type] || entrada.type}
                   {diferido ? <span style={marcaSinCobertura}> sin cobertura</span> : null}
                 </td>

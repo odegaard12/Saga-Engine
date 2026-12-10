@@ -36,6 +36,7 @@ import {
 import type { TextosDePantallas } from './textosDePantallas'
 import { useTextosDePantallas } from './useTextosDePantallas'
 import { PestanasDeClasificacion, TablaDeEquipos, type EquiposDelMovil } from './ClasificacionDeEquipos'
+import { botonCerrarHoja } from '../ui/estilos'
 
 interface RankingSheetProps {
   open: boolean
@@ -454,12 +455,10 @@ function HojaDeClasificacion({ open, players, onClose, selfUser, equipos }: Rank
           }}
         />
       ) : sorted.length === 0 ? (
-        <div style={emptyState}>
-          <IconoTrofeo size={34} style={{ marginBottom: 8, opacity: 0.6 }} />
-          <div style={{ fontWeight: 800, color: '#f8fafc', fontSize: 15 }}>{tx.vacioTitulo}</div>
-          <div style={{ color: 'rgba(255,255,255,.55)', marginTop: 5, fontSize: 12.5 }}>
-            {tx.vacioDetalle}
-          </div>
+        <div className="saga-vacio">
+          <IconoTrofeo size={40} />
+          <div className="saga-vacio-titulo">{tx.vacioTitulo}</div>
+          <div className="saga-vacio-texto">{tx.vacioDetalle}</div>
         </div>
       ) : (
         <Tabla sorted={sorted} selfUser={selfUser} tx={tx} key={selfUser || ''} equipos={conEquipos ? equipos : undefined} />
@@ -698,24 +697,7 @@ const subtitulo: CSSProperties = {
   color: 'rgba(255,255,255,.55)',
 }
 
-const closeBtn: CSSProperties = {
-  // Ver la nota de PlayerHud.tsx: area de toque.
-  width: 44,
-  height: 44,
-  borderRadius: 10,
-  // Azul noche, como las cruces del HUD y de la tienda (antes, la tarjeta del tema: azul en «ría»).
-  border: '1px solid var(--saga-pizarra-borde)',
-  background: 'var(--saga-pizarra-noche)',
-  color: '#ffffff',
-  fontSize: 17,
-  fontWeight: 900,
-  lineHeight: 1,
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  cursor: 'pointer',
-  flexShrink: 0,
-}
+const closeBtn: CSSProperties = botonCerrarHoja
 
 const tarjeta: CSSProperties = {
   display: 'flex',
@@ -830,11 +812,3 @@ const puntoEnLinea: CSSProperties = {
   flexShrink: 0,
 }
 
-const emptyState: CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: '36px 16px',
-  textAlign: 'center',
-}

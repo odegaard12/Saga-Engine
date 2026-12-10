@@ -1004,6 +1004,9 @@ body {
   --saga-radio-hoja: 22px;
   --saga-radio-tarjeta: 14px;
   --saga-radio-pildora: 999px;
+  --saga-radio-chico: 10px; /* cruces de cierre, campos y botones pequeños (el --r7-radio-chico del panel) */
+  --saga-radio-control: 12px; /* botones, campos y filas de lista */
+  --saga-toque: 44px; /* lado mínimo de todo lo que se toca */
   --saga-sombra-1: 0 2px 8px rgba(var(--theme-ink-deep, 8, 14, 26), 0.25);
   --saga-sombra-2: 0 8px 20px rgba(var(--theme-ink-deep, 8, 14, 26), 0.32);
   --saga-sombra-3: 0 18px 44px rgba(var(--theme-ink-deep, 8, 14, 26), 0.5);

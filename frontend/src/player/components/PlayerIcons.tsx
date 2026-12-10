@@ -212,6 +212,15 @@ export function IconoCheck({ size = 20, style }: IconoProps) {
   )
 }
 
+export function IconoAdvertencia({ size = 20, style }: IconoProps) {
+  return (
+    <svg width={size} height={size} {...base} style={style} aria-hidden="true">
+      <path d="M12 4.2 21 19.5H3z" />
+      <path d="M12 10v4.2M12 17.1v.1" />
+    </svg>
+  )
+}
+
 export function IconoNota({ size = 20, style }: IconoProps) {
   return (
     <svg width={size} height={size} {...base} style={style} aria-hidden="true">

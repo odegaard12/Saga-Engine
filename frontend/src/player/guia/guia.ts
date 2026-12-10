@@ -304,11 +304,11 @@ export function notasDeLaGuia(
   const t = {
     es: [
       'Ahorro de batería: el mapa va más sencillo para que dure la batería. El juego, igual.',
-      (s: number) => `Tienes ${s} ★: en la «Tienda de ropa» desbloqueas lo que tenga 🔒.`,
+      (s: number) => `Tienes ${s} ★: en la «Tienda de ropa» desbloqueas lo que tenga candado.`,
     ],
     gl: [
       'Aforro de batería: o mapa vai máis sinxelo para que dure a batería. O xogo, igual.',
-      (s: number) => `Tes ${s} ★: na «Tenda de roupa» desbloqueas o que teña 🔒.`,
+      (s: number) => `Tes ${s} ★: na «Tenda de roupa» desbloqueas o que teña candado.`,
     ],
   }[idioma] as [string, (s: number) => string]
   const notas: string[] = []

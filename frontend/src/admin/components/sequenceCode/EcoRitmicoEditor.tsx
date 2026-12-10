@@ -118,7 +118,7 @@ export function EcoRitmicoEditor({ config, onChange }: Props) {
     <div className="sds">
       <style>{CSS}</style>
       <div className="sds-head">
-        <h4>🥁 Eco rítmico</h4>
+        <h4>Eco rítmico</h4>
         <p>
           El jugador ve (y oye, si quiere) una secuencia de golpes con su ritmo y la repite en orden
           y a ritmo. Cada ronda suma un golpe. Un fallo suma segundos y trae otra secuencia en la

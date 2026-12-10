@@ -12,6 +12,7 @@ import { formatearBytes } from '../offline/almacenamiento'
 import type { ElementoDeLista } from '../offline/motorDeCarga'
 import type { EstadoDeEspacio, FaseDePreparacion } from '../offline/usePreparacion'
 import { textosDePantallasDe } from './textosDePantallas'
+import { botonCerrarHoja } from '../ui/estilos'
 
 export type EstadoPermiso = 'idle' | 'pidiendo' | 'ok' | 'error'
 
@@ -779,23 +780,7 @@ const recuento: CSSProperties = {
   marginBottom: 20,
 }
 
-const cerrar: CSSProperties = {
-  flex: '0 0 auto',
-  // Ver la nota de PlayerHud.tsx: area de toque (44 desde el 13/11: era 36).
-  width: 44,
-  height: 44,
-  display: 'grid',
-  placeItems: 'center',
-  padding: 0,
-  borderRadius: 10,
-  border: 0,
-  background: 'var(--theme-card-inset)',
-  color: 'var(--s-texto-2)',
-  fontSize: 17,
-  fontWeight: 900,
-  lineHeight: 1,
-  cursor: 'pointer',
-}
+const cerrar: CSSProperties = botonCerrarHoja
 
 // Entre DOS lineas finas, no solo con una arriba: la fila del permiso es lo
 // unico accionable de la tarjeta y asi queda enmarcada sin necesitar caja.

@@ -319,7 +319,6 @@ export default function NodeEditorFrame({
                 className="r7-indice-previa"
                 onClick={() => setVerPrevia((v) => !v)}
               >
-                <span aria-hidden="true">📱</span>
                 <span>Vista previa</span>
               </button>
             ) : null}
@@ -369,7 +368,7 @@ export default function NodeEditorFrame({
         <footer className="r7-pie-movil">
           {vistaPrevia ? (
             <button type="button" className="r7-boton" onClick={() => setVerPrevia((v) => !v)}>
-              📱 Vista previa
+              Vista previa
             </button>
           ) : null}
           <button type="button" className="r7-boton" onClick={onCerrar}>
@@ -469,7 +468,7 @@ export function MaquetaMovil({
         {texto ? <p>{texto}</p> : null}
         {!prologo && !texto ? <p className="vacio">Aún no hay texto para el jugador.</p> : null}
         <div className="r7-movil-accion">{accion}</div>
-        {pista ? <div className="r7-movil-pista">💡 {pista}</div> : null}
+        {pista ? <div className="r7-movil-pista">{pista}</div> : null}
       </div>
     </div>
   )

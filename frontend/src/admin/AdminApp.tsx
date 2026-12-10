@@ -2305,8 +2305,8 @@ export default function AdminApp() {
     markStagesEdited()
     setLocalNotice(
       itemsToCreate.length === 1
-        ? `📍 Chincheta colocada en el mapa para "${itemsToCreate[0].label}". Arrástrala a su posición final.`
-        : `📍 Se han colocado ${itemsToCreate.length} chinchetas en el mapa. Arrástralas a sus posiciones finales.`
+        ? `Chincheta colocada en el mapa para "${itemsToCreate[0].label}". Arrástrala a su posición final.`
+        : `Se han colocado ${itemsToCreate.length} chinchetas en el mapa. Arrástralas a sus posiciones finales.`
     )
   }
 

@@ -4,6 +4,7 @@ import { usePresencia } from '../ui/movimiento'
 import { useCubreElMapa } from '../hooks/useCubreElMapa'
 import { useAtrasCierra } from '../hooks/useAtrasCierra'
 import { useTextosDePantallas } from './useTextosDePantallas'
+import { botonCerrarHoja } from '../ui/estilos'
 
 interface StoryModalProps {
   title: string
@@ -191,20 +192,4 @@ export function StoryModal({ title, subtitle, body, buttonText, onClose, cerrarT
 }
 
 /** La × de las hojas (PlayerHud): cuadrado de esquina suave, 44 px de toque, color del tema. */
-const botonCerrar: CSSProperties = {
-  position: 'absolute',
-  top: 10,
-  right: 10,
-  width: 44,
-  height: 44,
-  display: 'grid',
-  placeItems: 'center',
-  borderRadius: 10,
-  // 05/12: el mismo azul noche que las demás cruces (clasificación, ficha, tienda, hoja del nodo): ésta era gris.
-  border: '1px solid var(--saga-pizarra-borde)',
-  background: 'var(--saga-pizarra-noche)',
-  color: '#ffffff',
-  fontSize: 17,
-  fontWeight: 900,
-  cursor: 'pointer',
-}
+const botonCerrar: CSSProperties = { ...botonCerrarHoja, position: 'absolute', top: 10, right: 10 }

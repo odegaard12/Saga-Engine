@@ -314,8 +314,8 @@ function MesaVacia({ tx }: { tx: Textos }) {
       <span style={{ ...resultadoVacio, opacity: 0.55, color: 'var(--s-texto-3)' }} aria-hidden="true">
         <IconoYunque size={30} />
       </span>
-      <strong style={vacioTitulo}>{tx.vacioTitulo}</strong>
-      <span style={vacioTexto}>{tx.vacioTexto}</span>
+      <strong className="saga-vacio-titulo">{tx.vacioTitulo}</strong>
+      <span className="saga-vacio-texto">{tx.vacioTexto}</span>
     </div>
   )
 }
@@ -754,21 +754,7 @@ const progreso: CSSProperties = {
   fontVariantNumeric: 'tabular-nums',
 }
 
-const vacioTitulo: CSSProperties = {
-  fontSize: 15,
-  fontWeight: 900,
-  color: 'var(--s-texto)',
-  marginTop: 2,
-}
 
-const vacioTexto: CSSProperties = {
-  maxWidth: 280,
-  fontSize: 12.5,
-  lineHeight: 1.45,
-  fontWeight: 600,
-  textAlign: 'center',
-  color: 'var(--s-texto-2)',
-}
 
 const notas: CSSProperties = {
   display: 'grid',

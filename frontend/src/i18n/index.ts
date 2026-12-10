@@ -61,7 +61,7 @@ export const messages = {
         zoom: 'Zoom',
         mapboxTitle: 'Configuración de Mapbox',
         mapboxSubtitle: 'Mapas y diseño premium',
-        mapboxWarningTitle: '⚠️ Aviso de Cuota Mapbox',
+        mapboxWarningTitle: 'Aviso de Cuota Mapbox',
         mapboxWarningText:
           'El límite gratuito es de 200.000 peticiones al mes. Si configuras un token, vigila tu consumo en console.mapbox.com para evitar cargos sorpresa. Las descargas offline de SAGA consumen estas peticiones.',
         mapboxToken: 'Token de Mapbox',
@@ -228,7 +228,7 @@ export const messages = {
         zoom: 'Zoom',
         mapboxTitle: 'Configuración de Mapbox',
         mapboxSubtitle: 'Mapas e deseño premium',
-        mapboxWarningTitle: '⚠️ Aviso de Cota Mapbox',
+        mapboxWarningTitle: 'Aviso de Cota Mapbox',
         mapboxWarningText:
           'O límite gratuíto é de 200.000 peticións ao mes. Se configuras un token, vixía o teu consumo en console.mapbox.com para evitar cargos sorpresa.',
         mapboxToken: 'Token de Mapbox',

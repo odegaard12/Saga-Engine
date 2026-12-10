@@ -10,7 +10,7 @@ import { useTextosDePantallas } from './useTextosDePantallas'
 import type { TextosDePantallas } from './textosDePantallas'
 import { cadaMientrasVisible } from '../../shared/cadaMientrasVisible'
 import ItemIconSvg from './ItemIconSvg'
-import { IconoMochila } from './PlayerIcons'
+import { IconoLibro, IconoMochila } from './PlayerIcons'
 
 type TMochila = TextosDePantallas['ui']['mochila']
 
@@ -109,30 +109,30 @@ export function InventoryPanel({ user }: InventoryPanelProps) {
           style={guideToggleBtn}
           title={T.ayuda}
         >
-          {showGuide ? '✕' : '?'}
+          {showGuide ? '×' : '?'}
         </button>
       </div>
 
       {/* How to play guide */}
       {showGuide && (
         <div style={guideBox}>
-          <div style={guideTitle}>📖 {T.ayuda}</div>
+          <div style={guideTitle}><IconoLibro size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />{T.ayuda}</div>
           <div style={guideStep}>
-            <span style={guideNum}>1</span>
+            <span style={guideNum}>1.</span>
             <span>
-              {T.paso1.icono} <strong>{T.paso1.negrita}</strong>{T.paso1.texto}
+              <strong>{T.paso1.negrita}</strong>{T.paso1.texto}
             </span>
           </div>
           <div style={guideStep}>
-            <span style={guideNum}>2</span>
+            <span style={guideNum}>2.</span>
             <span>
-              {T.paso2.icono} <strong>{T.paso2.negrita}</strong>{T.paso2.texto}
+              <strong>{T.paso2.negrita}</strong>{T.paso2.texto}
             </span>
           </div>
           <div style={guideStep}>
-            <span style={guideNum}>3</span>
+            <span style={guideNum}>3.</span>
             <span>
-              {T.paso3.icono} <strong>{T.paso3.negrita}</strong>{T.paso3.texto}
+              <strong>{T.paso3.negrita}</strong>{T.paso3.texto}
             </span>
           </div>
           <div style={guideTip}>
@@ -188,21 +188,10 @@ export function InventoryPanel({ user }: InventoryPanelProps) {
           ))}
         </div>
       ) : (
-        <div style={emptyMsg}>
-          <IconoMochila size={44} style={{ opacity: 0.8 }} />
-          <div style={{ fontWeight: 900, color: 'rgba(255,255,255,0.7)', fontSize: 14 }}>{T.vacia}</div>
-          <div
-            style={{
-              fontSize: 12,
-              opacity: 0.8,
-              marginTop: 4,
-              lineHeight: 1.5,
-              maxWidth: 220,
-              textAlign: 'center',
-            }}
-          >
-            {T.vaciaAyuda}
-          </div>
+        <div className="saga-vacio">
+          <IconoMochila size={40} />
+          <div className="saga-vacio-titulo">{T.vacia}</div>
+          <div className="saga-vacio-texto">{T.vaciaAyuda}</div>
           <button type="button" className="saga-toque" style={{ ...guideToggleBtn, marginTop: 8, padding: '0 18px' }} onClick={() => setShowGuide(true)}>
             {T.verComo}
           </button>
@@ -330,19 +319,12 @@ const guideStep: CSSProperties = {
   lineHeight: 1.45,
 }
 
+// Número de la lista, sin ficha ni círculo.
 const guideNum: CSSProperties = {
-  background: 'rgba(var(--theme-info-soft), 0.18)',
   color: 'rgb(var(--theme-info-soft))',
-  borderRadius: 'var(--theme-radius-pill)',
-  width: 20,
-  height: 20,
-  minWidth: 20,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  fontSize: 10,
+  minWidth: 14,
+  fontSize: 12,
   fontWeight: 900,
-  marginTop: 1,
 }
 
 const guideTip: CSSProperties = {
@@ -547,14 +529,3 @@ const usedText: CSSProperties = {
   padding: '8px 0',
 }
 
-const emptyMsg: CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  gap: 6,
-  padding: '28px 8px',
-  color: 'var(--s-texto-2)',
-  fontSize: 13,
-  fontWeight: 700,
-  textAlign: 'center',
-}

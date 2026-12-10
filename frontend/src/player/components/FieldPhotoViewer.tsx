@@ -6,6 +6,7 @@ import { useCubreElMapa } from '../hooks/useCubreElMapa'
 import { useTextosDePantallas } from './useTextosDePantallas'
 import { usePresencia, useValorCongelado } from '../ui/movimiento'
 import { ESPERA_DE_LA_GRANDE_MS } from './fotoDelVisor'
+import { botonCerrarHoja } from '../ui/estilos'
 
 type FieldPhotoViewerProps = {
   proofs: FieldProof[]
@@ -266,17 +267,7 @@ const counter: CSSProperties = {
   fontWeight: 950,
 }
 
-const closeButton: CSSProperties = {
-  width: 44,
-  height: 44,
-  borderRadius: 'var(--theme-radius-pill)',
-  border: '1px solid rgba(255,255,255,.12)',
-  background: 'rgba(255,255,255,.08)',
-  color: '#e2e8f0',
-  fontSize: 24,
-  lineHeight: 1,
-  fontWeight: 700,
-}
+const closeButton: CSSProperties = botonCerrarHoja
 
 const imageFrame: CSSProperties = {
   width: '100%',

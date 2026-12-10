@@ -85,7 +85,7 @@ export default function AvisosPanel() {
     }
   }
 
-  if (!estado) return <p style={error ? notaError : nota}>{error || '⏳ Cargando…'}</p>
+  if (!estado) return <p style={error ? notaError : nota}>{error || 'Cargando…'}</p>
 
   return (
     <div data-saga-panel="avisos">

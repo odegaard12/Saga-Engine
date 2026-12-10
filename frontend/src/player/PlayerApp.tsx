@@ -104,6 +104,8 @@ import {
   IconoCamiseta,
   IconoLibro,
   IconoTrofeo,
+  IconoReloj,
+  IconoAdvertencia,
   IconoBrujula,
   IconoDiana,
 } from './components/PlayerIcons'
@@ -2932,7 +2934,7 @@ export default function PlayerApp() {
       {!isSecure && !hideInsecureNotice ? (
         <div style={insecureNoticeCardStyle}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start' }}>
-            <div style={insecureNoticeTitle}>⚠️ ENTORNO NO SEGURO (HTTP)</div>
+            <div style={{ ...insecureNoticeTitle, display: 'flex', alignItems: 'center', gap: 6 }}><IconoAdvertencia size={15} /> ENTORNO NO SEGURO (HTTP)</div>
             <button
               type="button"
               aria-label={TP.cerrarAviso}
@@ -3242,7 +3244,7 @@ export default function PlayerApp() {
               title={TU.mapaBotones.fotoCampo}
             >
               <span aria-hidden="true" style={mapQuickIcon}>
-                {fieldPhotoUploading ? '⏳' : <IconoCamara />}
+                {fieldPhotoUploading ? <IconoReloj /> : <IconoCamara />}
               </span>
             </button>
 
@@ -3474,7 +3476,7 @@ export default function PlayerApp() {
           aria-label={TU.mapaBotones.verFinal}
           title={TU.mapaBotones.verFinal}
         >
-          🏆
+          <IconoTrofeo />
         </button>
       ) : null}
 

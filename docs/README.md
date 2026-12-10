@@ -18,6 +18,7 @@ Todo lo de esta carpeta describe cómo funciona el código hoy. Lo que cambió e
 | Documento | Qué cubre |
 |---|---|
 | [arquitectura.md](arquitectura.md) | Piezas del servidor y del cliente, rutas de la API, mapa, avatares e integraciones. |
+| [lenguaje-de-diseno.md](lenguaje-de-diseno.md) | Tokens, piezas y reglas visuales comunes al jugador y al panel. |
 | [como-anadir-un-minijuego.md](como-anadir-un-minijuego.md) | Los pasos para añadir un juego nuevo al registro común. |
 | [banco-de-simulacion.md](banco-de-simulacion.md) | Jugar la ruta sin caminarla: banco del panel, consola del navegador, carga y Playwright. |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | Tests, commits y versiones. |

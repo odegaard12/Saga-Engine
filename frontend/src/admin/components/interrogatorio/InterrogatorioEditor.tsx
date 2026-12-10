@@ -93,7 +93,7 @@ export function InterrogatorioEditor({ config, onChange }: Props) {
     <div className="itg">
       <style>{CSS}</style>
       <div>
-        <h4>🕵️ Casos propios (opcional)</h4>
+        <h4>Casos propios (opcional)</h4>
         <p>
           Si no escribes ninguno, cada jugador recibe casos generados distintos, con la dificultad
           del nivel. Si escribes los tuyos, se juegan éstos en orden y el número de casos es el de
