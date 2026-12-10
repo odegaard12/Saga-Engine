@@ -165,7 +165,7 @@ def test_o_aviso_conta_o_que_pasou_de_verdade():
     aviso = cuerpo(codigo, "export function avisoDeAvanceSinServidor", 1200)
 
     assert "tx.nodoConServidorCaido" in aviso and "tx.nodoConPaseCaducado" in aviso and "tx.nodoSinRed" in aviso
-    assert "nodoConServidorCaido: '⚡ Nodo superado. El servidor ha fallado" in AVISOS_ES
+    assert "nodoConServidorCaido: 'Nodo superado. El servidor ha fallado" in AVISOS_ES
     assert "Tu sesión ha caducado" in AVISOS_ES and "renovado" not in AVISOS_ES
     assert "nodoSinRed: '¡Nodo superado sin cobertura!" in AVISOS_ES
 

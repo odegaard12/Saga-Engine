@@ -36,7 +36,7 @@ def test_mision_sin_conexion_en_gallego():
 
 def test_palabras_gallegas():
     assert "sobre as caselas" in leer("shared/PuertaDeMision.tsx")
-    assert "Non se le soa? Preme 📸" in leer("player/components/textosDePantallas.ts")
+    assert "Non se le soa? Preme o botón da cámara" in leer("player/components/textosDePantallas.ts")
 
 
 def test_glosario_ruta_no_travesia():

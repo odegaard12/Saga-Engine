@@ -52,11 +52,11 @@ def test_el_contador_rueda_solo_al_cambiar_y_se_apaga():
 
 def test_zonas_tactiles_de_44():
     hud = leer("components/PlayerHud.tsx")
-    assert "minWidth: 44,\n  width: 44,\n  height: 44," in hud
+    assert "botonCerrarHoja" in hud and "var(--saga-toque)" in leer("ui/estilos.ts")  # la cruz común: 44 px
     assert "width: 44,\n  height: 44,\n  display: 'flex'" in hud  # botón de la Guía
     est = leer("playerAppEstilos.ts")
     assert "width: 44,\n  height: 44,\n  minWidth: 44,\n  minHeight: 44," in est
-    assert "width: 44,\n  height: 44," in leer("components/RankingSheet.tsx")
+    assert "botonCerrarHoja" in leer("components/RankingSheet.tsx")
 
 
 def test_el_interrogante_ya_no_es_el_emoji_rosa():

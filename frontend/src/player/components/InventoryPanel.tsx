@@ -109,7 +109,7 @@ export function InventoryPanel({ user }: InventoryPanelProps) {
           style={guideToggleBtn}
           title={T.ayuda}
         >
-          {showGuide ? '×' : '?'}
+          {showGuide ? '✕' : '?'}
         </button>
       </div>
 
