@@ -306,11 +306,15 @@ export function PlayerHud({
        *
        * Lo de dentro de la hoja no puede estorbar a la hoja, asi que no se
        * toca. El barrido sigue valiendo para lo de fuera, que es su trabajo.
+       *
+       * 10/12: de TODAS las hojas, no de la primera. Con `querySelector` sólo se respetaba la de Mochila (la primera del
+       * documento, esté abierta o no): la «×» de Herramientas se escondía (opacidad 0) y quedaba, como único «cerrar»
+       * a la vista, el botón de la barra de abajo cambiado a «Pechar ferramentas», fuera de sitio y a medias tapado.
        */
-      const hojaAbierta = document.querySelector('.saga-hoja')
+      const hojas = Array.from(document.querySelectorAll('.saga-hoja'))
 
       document.querySelectorAll<HTMLButtonElement>('button').forEach((button) => {
-        if (hojaAbierta?.contains(button)) return
+        if (hojas.some((hoja) => hoja.contains(button))) return
         if (button.dataset.sagaPanelHidden) return
         if (shouldHideButton(button)) hideElement(button)
       })
@@ -547,6 +551,8 @@ export function PlayerHud({
           </button>
         </div>
 
+        {/* 10/12: el texto de cada botón NO cambia al abrir su hoja («Pechar ferramentas» salía en la barra, junto a la «×»
+            de la propia hoja): la hoja abierta se marca con el estilo activo y se cierra con su «×», arrastrando o tocando fuera. */}
         {/* Version aprobada tras varias rondas de maquetas: sueltos, no en
             caja -sin fondo ni borde propio, solo la linea fina del medio-,
             centrados y juntos, y SIN icono: solo texto. Un icono al lado de
@@ -558,7 +564,7 @@ export function PlayerHud({
             style={detailsOpen ? dockButtonActive : dockButton}
             onClick={abrirMochila}
           >
-            {detailsOpen ? t('player.backpack.close', locale) : t('player.backpack.button', locale)}
+            {t('player.backpack.button', locale)}
           </button>
 
           <span style={dockDivisor} aria-hidden="true" />
@@ -568,7 +574,7 @@ export function PlayerHud({
             style={toolsOpen ? dockButtonActive : dockButton}
             onClick={onOpenTools}
           >
-            {toolsOpen ? t('player.tools.close', locale) : t('player.tools.button', locale)}
+            {t('player.tools.button', locale)}
           </button>
         </div>
       </section>
