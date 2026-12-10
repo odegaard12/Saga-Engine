@@ -1561,7 +1561,7 @@ export function TiendaDeRopa({
             disabled={guardando || tomado || sinGanar.length > 0}
             onClick={() => alConfirmar(aspecto)}
           >
-            {guardando ? t.guardando : `✓ ${!pleno && cambios ? t.guardar : t.listo}`}
+            {guardando ? t.guardando : !pleno && cambios ? t.guardar : t.listo}
           </button>
         )}
       </div>
