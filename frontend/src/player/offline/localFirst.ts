@@ -659,6 +659,25 @@ async function subirFotoDeLaCola(photo: OfflinePhoto, fetchImpl: typeof fetch): 
   }
 }
 
+/**
+ * 10/12: volvió la red (o una petición llegó tras un fallo): las fotos que esperaban una cita lejana (hasta 30 min de
+ * espera creciente tras intentos con mala cobertura) se citan para dentro de `ESPERA_FOTO_INICIAL_MS` como mucho. Sin
+ * esto, un rato de barra mala dejaba fotos buenas esperando media hora con la red ya disponible. Los intentos ya hechos
+ * se conservan (un fallo vuelve a alargar la espera) y una ráfaga de «online» no mete más de un intento cada 15 s.
+ * Devuelve cuántas adelantó.
+ */
+export async function adelantarReintentosDeFotos(user: string): Promise<number> {
+  const photos = await getOfflinePhotos(user).catch(() => [])
+  const tope = Date.now() + ESPERA_FOTO_INICIAL_MS
+  let adelantadas = 0
+  for (const photo of photos) {
+    if (photo.fallida || !photo.proximo_intento_ms || photo.proximo_intento_ms <= tope) continue
+    await updateOfflinePhoto({ ...photo, proximo_intento_ms: tope }).catch(() => {})
+    adelantadas += 1
+  }
+  return adelantadas
+}
+
 export async function flushOfflinePhotos(user: string, fetchImpl: typeof fetch = fetch): Promise<void> {
   void flushBorradosDeFotos(user, fetchImpl).catch(() => {})
 

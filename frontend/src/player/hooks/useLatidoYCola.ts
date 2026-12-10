@@ -12,7 +12,7 @@ import { loadInventorySnapshot } from '../offline/inventory'
 import { pedirPartidaCompleta } from '../offline/missionSync'
 import { refrescarConfigDeLaMision } from '../offline/configDeMision'
 import { aplicarResetDelServidor } from '../offline/reseteoDelServidor'
-import { flushOfflineEvents } from '../offline/localFirst'
+import { adelantarReintentosDeFotos, flushOfflineEvents } from '../offline/localFirst'
 import { cacheTeamProfiles, envejecerPresencia, getCachedTeamProfiles } from '../offline/teamPresence'
 import { conIsSelf, esPorDiferencias, fusionarEquipo, resumenDeAvancesDelEquipo, type EstadoDelEquipo } from '../offline/equipoPorDiferencias'
 import { apuntarPosicionSinRed, volcarRastro } from '../offline/rastroSinRed'
@@ -317,7 +317,12 @@ export function useLatidoYCola({
     const refreshAfterReconnect = () => {
       avisarRedOkRef.current = true
       // 22/11: la cola (un POST pequeño; sin nada, ni eso) sube ya, sin esperar a la espera tras fallo ni al azar.
-      if (initialLoadDoneRef.current && !submitting) void subirColaYAvisar()
+      if (initialLoadDoneRef.current && !submitting) {
+        // 10/12: las fotos con cita lejana por el mal rato de cobertura se adelantan: la red ha vuelto.
+        void adelantarReintentosDeFotos(user)
+          .catch(() => 0)
+          .then(() => subirColaYAvisar())
+      }
       window.setTimeout(() => void refreshMissionFromServer(), Math.random() * 3000)
     }
 

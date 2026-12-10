@@ -82,6 +82,18 @@ export function debeReportarSospecha(indice: number): boolean {
  * 14/11: de 1,5 a 6 s (decisión del organizador). `useRegenerarAoOcultar` usa el mismo valor para decidir si rehace el patrón.
  */
 export const SALIDA_MINIMA_MS = 6_000
+/** Una recarga de la página que vuelve en menos de esto no cuenta como salida (ver `salidaPendienteQueCuenta`). */
+export const RECARGA_RAPIDA_MS = 25_000
+
+/** Si esta página se abrió recargándola (no entrando de nuevo en la app), el instante en que empezó a cargar; si no, null. */
+export function inicioDeLaRecarga(): number | null {
+  try {
+    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+    return nav?.type === 'reload' ? performance.timeOrigin : null
+  } catch {
+    return null
+  }
+}
 
 /**
  * Cuánto tiempo, hacia atrás, vale «el jugador tocó la pantalla hace poco».
@@ -256,8 +268,17 @@ export type SalidaPendiente = { desde: number; motivo: MotivoSalida }
  * `visibilitychange` de vuelta no había nada que contar y salía gratis. La salida en curso se guarda al irse; al volver
  * a abrir el reto de ese nodo se cobra si duró `SALIDA_MINIMA_MS` o más, como cualquier otra.
  */
-export function salidaPendienteQueCuenta(p: SalidaPendiente | null | undefined, ahora: number): EventoSalida | null {
+export function salidaPendienteQueCuenta(
+  p: SalidaPendiente | null | undefined,
+  ahora: number,
+  /** Si la página se abrió con una recarga (refrescar, actualizar la versión), cuándo empezó a cargar. */
+  inicioDeLaRecarga: number | null = null
+): EventoSalida | null {
   if (!p || !Number.isFinite(p.desde) || ahora - p.desde < SALIDA_MINIMA_MS) return null
+  // 10/12: recargar la página dispara `pagehide` como irse, y con un móvil lento el arranque pasa de 6 s: se cobraba
+  // +30 s y se reiniciaba el reto por recargar. Una recarga que vuelve enseguida no es salir a buscar la respuesta.
+  // Se mide hasta que la página empezó a cargar, no hasta ahora: el jugador puede tardar en volver a abrir el reto.
+  if (inicioDeLaRecarga !== null && inicioDeLaRecarga - p.desde < RECARGA_RAPIDA_MS) return null
   return { motivo: p.motivo === 'selector_apps' ? 'selector_apps' : 'salio_app', at: ahora }
 }
 
