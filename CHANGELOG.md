@@ -19,6 +19,17 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.41
+
+**Tienda más clara: cómo conseguiste cada pieza y compras sin duplicar**
+
+- **Compras:** dos toques seguidos en «Comprar» ya no apuntan varias compras a la vez; solo hay una compra en vuelo por jugador.
+- **Etiquetas:** las piezas tuyas dicen cómo las conseguiste (Comprada, Ganada en un nodo, Regalo, De serie); un premio secreto dice solo «Ganada». Las piezas gratis ya no ponen «Tienda».
+- **Complementos:** «Puesto · toca para quitar» y un aviso breve al quitarlos; las tarjetas sin retrato llevan la inicial en lugar de un cuadro vacío.
+- **Diseño:** fuera la barra de color a la izquierda de las tarjetas, y en pantallas bajas (360 px) la fila «Estilo» se compacta para que se vean los zapatos del muñeco.
+
+---
+
 ## 6.12.40
 
 **La carga ya no se queda parada, el lector de QR acierta más y la app del jugador queda más limpia**
