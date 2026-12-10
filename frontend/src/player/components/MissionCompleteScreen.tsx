@@ -7,7 +7,7 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { finishOverlayStyle } from './PlayerLayout'
 import { usePresencia } from '../ui/movimiento'
-import { filasDelFinal, medallaDe, ordenarPorTiempoTotal } from './clasificacion'
+import { filasDelFinal, metalDe, ordenarPorTiempoTotal } from './clasificacion'
 import { tiempoDeEquipo } from '../../shared/fechas'
 import { useCubreElMapa } from '../hooks/useCubreElMapa'
 import { useTextosDePantallas } from './useTextosDePantallas'
@@ -174,24 +174,28 @@ export function MissionCompleteScreen({
         const fila = filas[idx]
         const isSelf = player.user === selfUser
         const finished = Boolean(player.finished)
-        // Sin puesto (no acabó, o tu llegada sin confirmar): «–» o «?» en lugar de la medalla.
-        const medal = fila.puesto === null ? (finished ? '#?' : '#–') : medallaDe(idx + 1, finished)
+        // Sin puesto (no acabó, o tu llegada sin confirmar): «–» o «?» en lugar del número. Los tres primeros que han
+        // acabado llevan su metal (oro, plata, bronce) en la propia columna del puesto: nada se superpone.
+        const metal = fila.puesto === null ? null : metalDe(idx + 1, finished)
+        const marca = fila.puesto === null ? (finished ? '?' : '–') : String(idx + 1)
         const avatarSrc = getPlayerAvatarUrl(player)
         const nodo = Math.min(Number(player.level) || 0, totalNodes)
+        // Sin «nodo 0» técnico: quien no ha pasado del primer nodo, «sin empezar»; el resto, «en ruta».
         const estado =
           fila.estado === 'no_termino'
             ? tx.noTermino(nodo, totalNodes)
-            : fila.estado === 'sin_senal'
-              ? tx.sinSenal(nodo, horaDe(player.pos_at))
-              : fila.estado === 'jugando'
-                ? tx.jugando(nodo, totalNodes)
-                : isSelf && llegando
-                  ? tx.seConfirma
-                  : ''
+            : fila.estado === 'sin_senal' || fila.estado === 'jugando'
+              ? nodo === 0
+                ? tx.sinEmpezar
+                : fila.estado === 'sin_senal'
+                  ? tx.sinSenal(nodo, horaDe(player.pos_at))
+                  : tx.jugando(nodo, totalNodes)
+              : isSelf && llegando
+                ? tx.seConfirma
+                : ''
         const clases = [
           'saga-rank-row',
           isSelf ? 'saga-rank-row--self' : '',
-          fila.puesto === 1 ? 'saga-rank-row--gana' : '',
           finished ? '' : 'saga-rank-row--fuera',
         ]
           .filter(Boolean)
@@ -199,11 +203,8 @@ export function MissionCompleteScreen({
 
         return (
           <li key={player.user} className={clases}>
-            <span
-              className={medal.startsWith('#') ? 'saga-rank-pos' : 'saga-rank-pos saga-rank-pos--medalla'}
-              style={medal.startsWith('#') ? undefined : { animationDelay: `${180 + idx * 140}ms` }}
-            >
-              {medal.replace(/^#/, '')}
+            <span className="saga-rank-pos" data-metal={metal ?? undefined}>
+              {marca}
             </span>
 
             <span className="saga-rank-avatar" style={{ background: getPlayerColor(player) }}>
@@ -259,7 +260,7 @@ export function MissionCompleteScreen({
       >
         {llegando ? (
           <>
-            <h2 className="saga-finish-title saga-fin-titulo">{tx.llegaste}</h2>
+            <h2 className="saga-finish-title saga-fin-titulo saga-fin-titulo--centro">{tx.llegaste}</h2>
             <p className="saga-finish-subtitle saga-fin-texto">
               <strong>{displayName}</strong> · {tx.llegasteTexto}
             </p>
@@ -271,7 +272,7 @@ export function MissionCompleteScreen({
                 <span className="saga-fin-etq">{tx.nodos}</span>
               </div>
               <div>
-                <span className="saga-fin-cifra saga-fin-cifra--oro">{tiempoDeEquipo(selfEntry?.total_time_ms || 0)}</span>
+                <span className="saga-fin-cifra saga-fin-cifra--tiempo">{tiempoDeEquipo(selfEntry?.total_time_ms || 0)}</span>
                 <span className="saga-fin-etq">{tx.tuTiempo}</span>
               </div>
               <div>
@@ -297,8 +298,8 @@ export function MissionCompleteScreen({
         ) : (
           <>
             <div className="saga-fin-cabecera">
-              <span className="saga-rank-title">{tx.titulo}</span>
-              <span className={definitiva ? 'saga-fin-pildora saga-fin-pildora--ok' : 'saga-fin-pildora'}>
+              <h2 className="saga-finish-title saga-fin-titulo">{tx.titulo}</h2>
+              <span className="saga-fin-estado-txt" data-definitiva={definitiva ? '' : undefined}>
                 {cerrada ? tx.cerrada : allFinished ? tx.definitiva(sorted.length) : tx.provisional(finishedCount, sorted.length)}
               </span>
             </div>
@@ -314,7 +315,7 @@ export function MissionCompleteScreen({
               </div>
               <div className="saga-fin-tiempo">
                 <span className="saga-fin-etq">{tx.tuTiempo}</span>
-                <span className="saga-fin-cifra saga-fin-cifra--oro">{tiempoDeEquipo(selfEntry?.total_time_ms || 0)}</span>
+                <span className="saga-fin-cifra saga-fin-cifra--tiempo">{tiempoDeEquipo(selfEntry?.total_time_ms || 0)}</span>
                 <span className="saga-fin-etq">
                   {/* Con empate también se dice cuánto le sacas al primero: «empate» solo no dice nada. */}
                   {selfFila?.puesto === 1
@@ -374,89 +375,78 @@ const missionCompleteStyle = `
 .saga-finish-card.saga-mov-tarjeta { animation: none; will-change: auto; }
 .saga-finish-overlay.saga-mov-capa[data-animando="true"],
 .saga-finish-card.saga-mov-tarjeta[data-animando="true"] { will-change: transform, opacity; }
+/* 10/12: el lenguaje del resto de la app (pizarra, texto y rayas del tema, botones del sistema): sin mayúsculas con letra
+   espaciada, sin pastillas de colores ni medallas de emoji. Primero tu puesto y tu tiempo. */
 .saga-finish-card--wide {
-  --fin-oro: #fbbf24;
-  --fin-oro-rgb: 251, 191, 36;
-  --fin-texto: #f1f5f9;
-  --fin-texto-2: rgba(226, 232, 240, 0.72);
-  --fin-raya-rgb: 255, 255, 255;
+  --fin-texto: var(--s-texto);
+  --fin-texto-2: var(--s-texto-2);
   width: min(100%, 440px);
-  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   overflow-y: auto;
   gap: 12px;
   text-align: left;
   padding: 20px 18px;
 }
-/* Cabecera: «Misión completada» y el estado de la clasificación en una línea. */
-.saga-fin-cabecera {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+.saga-fin-cabecera { display: grid; gap: 3px; }
+.saga-fin-titulo { text-align: left; }
+.saga-fin-estado-txt {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fin-texto-2);
 }
 .saga-fin-pildora {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 11.5px;
-  font-weight: 800;
-  color: var(--fin-oro);
-  background: rgba(var(--fin-oro-rgb), 0.12);
-  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--fin-texto);
+  background: var(--saga-pizarra-tarjeta);
+  border-radius: var(--saga-radio-pildora);
   padding: 5px 11px;
-  white-space: nowrap;
 }
-.saga-fin-pildora--ok {
-  color: rgb(var(--theme-ok-soft));
-  background: rgba(var(--theme-ok), 0.14);
-}
-.saga-fin-pildora--sinred {
-  color: var(--fin-texto-2);
-  background: rgba(var(--fin-raya-rgb), 0.08);
-}
+.saga-fin-pildora--sinred { color: var(--fin-texto-2); }
 /* Tu puesto a la izquierda y tu tiempo a la derecha, a la misma altura. */
 .saga-fin-yo {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
-  padding: 4px 0 10px;
-  border-bottom: 1px solid rgba(var(--fin-raya-rgb), 0.1);
+  padding: 6px 0 12px;
+  border-bottom: 1px solid var(--saga-pizarra-raya);
 }
 .saga-fin-puesto { display: flex; align-items: baseline; gap: 8px; }
 .saga-fin-puesto-n {
-  font-size: 46px;
+  font-size: 44px;
   line-height: 1;
-  font-weight: 950;
-  letter-spacing: -0.04em;
-  color: var(--fin-oro);
-  font-variant-numeric: tabular-nums;
-}
-.saga-fin-puesto-o { font-size: 22px; vertical-align: 18px; letter-spacing: 0; }
-.saga-fin-puesto-de { font-size: 16px; font-weight: 800; color: var(--fin-texto-2); }
-.saga-fin-tiempo { display: grid; justify-items: end; gap: 1px; }
-.saga-fin-cifra {
-  font-size: 22px;
-  font-weight: 900;
+  font-weight: 800;
+  letter-spacing: -0.03em;
   color: var(--fin-texto);
   font-variant-numeric: tabular-nums;
 }
-.saga-fin-cifra--oro { color: var(--fin-oro); }
-.saga-fin-etq {
-  font-size: 11px;
+.saga-fin-puesto-o { font-size: 20px; vertical-align: 16px; letter-spacing: 0; }
+.saga-fin-puesto-de { font-size: 15px; font-weight: 700; color: var(--fin-texto-2); }
+.saga-fin-tiempo { display: grid; justify-items: end; gap: 1px; }
+.saga-fin-cifra {
+  font-size: 24px;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  color: var(--fin-texto);
+  font-variant-numeric: tabular-nums;
+}
+.saga-fin-etq {
+  font-size: 12px;
+  font-weight: 600;
   color: var(--fin-texto-2);
 }
 /* «¡Llegaste!» */
-.saga-fin-titulo { text-align: center; text-transform: none; font-size: 28px; }
-.saga-fin-texto { text-align: center; }
+.saga-fin-titulo--centro, .saga-fin-texto { text-align: center; }
+.saga-fin-titulo--centro { font-size: 26px; }
 .saga-fin-cifras {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   text-align: center;
-  padding: 8px 0 10px;
-  border-bottom: 1px solid rgba(var(--fin-raya-rgb), 0.1);
+  padding: 8px 0 12px;
+  border-bottom: 1px solid var(--saga-pizarra-raya);
 }
 .saga-fin-cifras > div { display: grid; gap: 2px; }
 .saga-fin-estado { display: flex; justify-content: center; }
@@ -468,31 +458,30 @@ const missionCompleteStyle = `
   align-items: center;
   gap: 10px;
   padding: 9px 2px;
-  border-bottom: 1px solid rgba(var(--fin-raya-rgb), 0.07);
+  border-bottom: 1px solid var(--saga-pizarra-raya);
   font-size: 15px;
   font-weight: 800;
   color: var(--fin-texto);
 }
 .saga-fin-punto { width: 12px; height: 12px; border-radius: 50%; }
 .saga-fin-equipo-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.saga-fin-tuyo { font-weight: 700; color: var(--fin-texto-2); }
+.saga-fin-tuyo { font-weight: 600; color: var(--fin-texto-2); }
 .saga-fin-equipo-n { font-size: 13px; color: var(--fin-texto-2); font-variant-numeric: tabular-nums; }
-.saga-fin-equipo-t { color: var(--fin-oro); font-variant-numeric: tabular-nums; }
-.saga-fin-equipo--mio .saga-fin-equipo-nombre { color: var(--fin-texto); }
+.saga-fin-equipo-t { color: var(--fin-texto); font-variant-numeric: tabular-nums; }
 /* A regra do reloxo, en pequeno pero visible. */
 .saga-rank-regra {
   margin: 0;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.45;
-  color: rgba(var(--theme-line-soft), .78);
+  color: var(--fin-texto-2);
   text-align: left;
 }
 .saga-rank-spinner {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  border: 2px solid rgba(var(--fin-oro-rgb), 0.25);
-  border-top-color: var(--fin-oro);
+  border: 2px solid var(--saga-pizarra-borde);
+  border-top-color: var(--theme-primary);
   flex-shrink: 0;
   animation: sagaRankSpin 0.9s linear infinite;
 }
@@ -502,12 +491,11 @@ const missionCompleteStyle = `
 @media (prefers-reduced-motion: reduce) {
   .saga-rank-spinner { animation: none; }
 }
+/* Rótulo de sección («Individual», «Equipos»): texto pequeño normal, no versalitas con letra espaciada. */
 .saga-rank-title {
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(var(--fin-raya-rgb), 0.55);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fin-texto-2);
   text-align: left;
 }
 .saga-rank-list {
@@ -525,10 +513,9 @@ const missionCompleteStyle = `
   align-items: center;
   gap: 11px;
   padding: 9px 4px;
-  border-bottom: 1px solid rgba(var(--fin-raya-rgb), 0.08);
-  transition: background 0.3s ease;
+  border-bottom: 1px solid var(--saga-pizarra-raya);
 }
-.saga-rank-row--self:not(.saga-rank-row--gana) {
+.saga-rank-row--self {
   /* Tu fila: degradado del acento que nace a la izquierda y se desvanece a la derecha. */
   background: linear-gradient(
     90deg,
@@ -537,50 +524,32 @@ const missionCompleteStyle = `
     transparent
   );
 }
-/* El primero se ve de lejos: su tiempo en oro y un degradado suave detrás. */
-.saga-rank-row--gana {
-  background: linear-gradient(90deg, rgba(var(--fin-oro-rgb), .22), rgba(var(--fin-oro-rgb), .04) 70%, transparent);
-}
-.saga-rank-row--gana .saga-rank-time { color: var(--fin-oro); }
 .saga-rank-row--fuera .saga-rank-nombre { color: var(--fin-texto-2); }
-.saga-rank-row--self .saga-rank-pos:not(.saga-rank-pos--medalla) {
-  height: 26px;
-  line-height: 26px;
-  border-radius: 999px;
+/* El puesto vive en su columna: el número y, en los tres primeros que han acabado, su metal (--saga-podio-*, mobile-themes.css). */
+.saga-rank-pos {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--fin-texto-2);
+  font-variant-numeric: tabular-nums;
+}
+.saga-rank-pos[data-metal='oro'] { background: var(--saga-podio-oro); color: var(--saga-podio-texto); }
+.saga-rank-pos[data-metal='plata'] { background: var(--saga-podio-plata); color: var(--saga-podio-texto); }
+.saga-rank-pos[data-metal='bronce'] { background: var(--saga-podio-bronce); color: var(--saga-podio-texto); }
+.saga-rank-row--self .saga-rank-pos:not([data-metal]) {
   background: var(--theme-primary);
   color: var(--theme-on-primary);
 }
 .saga-rank-row--self .saga-rank-avatar { border-color: var(--theme-primary); }
-.saga-rank-pos {
-  width: 28px;
-  flex-shrink: 0;
-  font-size: 15px;
-  font-weight: 900;
-  color: rgba(var(--fin-raya-rgb), 0.65);
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-/* 31/10: las medallas, grandes y con brillo dorado; entran una tras otra (sin animación con reducir movimiento). */
-.saga-rank-pos--medalla {
-  width: 34px;
-  font-size: 26px;
-  line-height: 1;
-  color: var(--fin-texto);
-  filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.75)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
-  animation: sagaMedallaEntra 620ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
-}
-@keyframes sagaMedallaEntra {
-  0% { opacity: 0; transform: scale(0.2) rotate(-35deg); }
-  60% { opacity: 1; transform: scale(1.25) rotate(8deg); }
-  100% { opacity: 1; transform: scale(1) rotate(0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .saga-rank-pos--medalla { animation: none; }
-}
 .saga-rank-avatar {
   width: 40px;
   height: 40px;
-  border: 2px solid rgba(var(--fin-raya-rgb), 0.28);
+  border: 2px solid var(--saga-pizarra-borde);
   border-radius: 999px;
   overflow: hidden;
   flex-shrink: 0;
@@ -598,8 +567,8 @@ const missionCompleteStyle = `
   width: 100%;
   height: 100%;
   font-size: 15px;
-  font-weight: 900;
-  color: #0b1220;
+  font-weight: 800;
+  color: var(--s-acento-texto);
 }
 .saga-rank-name {
   flex: 1;
@@ -618,26 +587,23 @@ const missionCompleteStyle = `
 }
 .saga-rank-estado {
   font-size: 12.5px;
-  font-weight: 700;
-  color: rgba(var(--theme-line), 0.85);
+  font-weight: 600;
+  color: var(--fin-texto-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .saga-rank-you {
   margin-left: 7px;
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: rgb(var(--theme-ok-soft));
-  vertical-align: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fin-texto-2);
 }
 .saga-rank-time {
   flex-shrink: 0;
   font-size: 16.5px;
-  font-weight: 900;
-  color: var(--fin-oro);
+  font-weight: 800;
+  color: var(--fin-texto);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -646,7 +612,7 @@ const missionCompleteStyle = `
   display: block;
   margin-top: 1px;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--fin-texto-2);
 }
 `

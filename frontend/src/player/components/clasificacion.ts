@@ -115,12 +115,12 @@ export function ordenarClasificacion(players: TeamProfileLiveStatus[]): TeamProf
 }
 
 /**
- * Medalla del puesto en la pantalla final, sólo para quien ha terminado (04/12): en la clasificación provisional el 2.º
+ * Metal del puesto (oro, plata o bronce: tokens --saga-podio-*) en la pantalla final, sin emoji, sólo para quien ha terminado (04/12): en la clasificación provisional el 2.º
  * y el 3.º pueden ir aún por el nodo 5, y la plata no es suya hasta que acaben.
  */
-export function medallaDe(puesto: number, terminado: boolean): string {
-  if (terminado && puesto >= 1 && puesto <= 3) return ['🥇', '🥈', '🥉'][puesto - 1]
-  return `#${puesto}`
+export function metalDe(puesto: number, terminado: boolean): 'oro' | 'plata' | 'bronce' | null {
+  if (terminado && puesto >= 1 && puesto <= 3) return (['oro', 'plata', 'bronce'] as const)[puesto - 1]
+  return null
 }
 
 /** Una fila de la tabla de la pantalla final (4/12, maquetas A y B). */

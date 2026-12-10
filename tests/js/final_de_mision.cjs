@@ -1,14 +1,15 @@
-// Final de la misión (04/12): medallas sólo para quien ha terminado y tiempo de equipo. Lo lanza tests/test_final_de_mision.py.
+// Final de la misión (04/12): metales (oro, plata, bronce) sólo para quien ha terminado y tiempo de equipo. Lo lanza tests/test_final_de_mision.py.
 'use strict'
 
 const assert = require('assert')
 const { crearCargador } = require('./cargarTs.cjs')
 
-const { medallaDe } = crearCargador()('src/player/components/clasificacion.ts')
-assert.strictEqual(medallaDe(1, true), '🥇')
-assert.strictEqual(medallaDe(3, true), '🥉')
-assert.strictEqual(medallaDe(2, false), '#2')
-assert.strictEqual(medallaDe(4, true), '#4')
+const { metalDe } = crearCargador()('src/player/components/clasificacion.ts')
+assert.strictEqual(metalDe(1, true), 'oro')
+assert.strictEqual(metalDe(2, true), 'plata')
+assert.strictEqual(metalDe(3, true), 'bronce')
+assert.strictEqual(metalDe(2, false), null)
+assert.strictEqual(metalDe(4, true), null)
 
 // Tiempo de equipo: el mismo en el móvil y en el panel, sin «1:60» al redondear.
 const { tiempoDeEquipo } = crearCargador()('src/shared/fechas.ts')
