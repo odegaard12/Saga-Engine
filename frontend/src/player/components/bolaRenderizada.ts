@@ -371,12 +371,13 @@ function texNumero(n: number, tipo: TipoDeNodo, estado: EstadoDeNodo, oro = fals
     g.arc(256, 256, 228, 0, Math.PI * 2)
     g.stroke()
     g.fillStyle = estado === 'hecho' ? '#475569' : '#0b1220' // no-tema: color horneado en la imagen del nodo
-    // 07/12: en el hecho, el número menor y hacia arriba a la izquierda: la chapa ✓ (abajo a la derecha) ya no lo pisa.
+    // 07/12: en el hecho, el número menor: la chapa ✓ (abajo a la derecha) ya no lo pisa.
+    // 10/12 (el organizador: «el número no está centrado»): y en el centro, como en los demás (antes corrido arriba a la izquierda).
     const hecho = estado === 'hecho'
-    g.font = `900 ${n >= 10 ? (hecho ? 205 : 250) : hecho ? 255 : 300}px "Segoe UI", system-ui, -apple-system, sans-serif`
+    g.font = `900 ${n >= 10 ? (hecho ? 190 : 250) : hecho ? 240 : 300}px "Segoe UI", system-ui, -apple-system, sans-serif`
     g.textAlign = 'center'
     g.textBaseline = 'middle'
-    g.fillText(String(n), hecho ? 232 : 256, hecho ? 246 : 272)
+    g.fillText(String(n), 256, 272)
   })
 }
 

@@ -5,7 +5,8 @@ export type EstadoDeFicha = 'hecho' | 'actual' | 'siguiente' | 'pendiente' | 'or
 /** Radio (px a tamaño 1) del disco de la estación según su estado. */
 export function radioDeFicha(estado: EstadoDeFicha): number {
   // 06/12 (Óscar: «tienen que poner también su número»): el hecho, del tamaño del pendiente para que su número se lea.
-  return estado === 'actual' ? 13.5 : estado === 'siguiente' ? 11 : 9
+  // 10/12 (el organizador: «los completados son puntos muy pequeños»): el hecho, del tamaño del siguiente (11).
+  return estado === 'actual' ? 13.5 : estado === 'siguiente' || estado === 'hecho' || estado === 'oro' ? 11 : 9
 }
 
 /** 06/12: la chapa verde ✓ del hecho, abajo a la derecha como en 3D: radio, borde blanco y desplazamiento en x e y (× radio). */

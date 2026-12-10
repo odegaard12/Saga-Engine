@@ -157,6 +157,33 @@ export function IconoDiana({ size = 20, style }: IconoProps) {
   )
 }
 
+/**
+ * 10/12: trazos (cuadrícula de 24) del tipo de cada nodo. Los usa `IconoTipoDeNodo` y, horneados en la imagen, la marca de tipo
+ * de las estaciones del mapa (mapa/marcaDeTipo.ts): un solo dibujo para los dos.
+ */
+export const TRAZOS_DEL_TIPO_DE_NODO = {
+  checkpoint: ['M12 21s-6.5-5.6-6.5-11A6.5 6.5 0 0 1 18.5 10c0 5.4-6.5 11-6.5 11Z', 'M9.7 10a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0Z'],
+  qr: ['M4 4h6v6H4Z', 'M14 4h6v6h-6Z', 'M4 14h6v6H4Z', 'M14 14h3v3h-3Z', 'M20 14v.5', 'M20 18v2h-3'],
+  minijuego: [
+    'M6.5 8h11a4 4 0 0 1 3.9 4.8l-.7 3.3a2.5 2.5 0 0 1-4.2 1.3L14 15.5h-4l-3.5 1.9a2.5 2.5 0 0 1-4.2-1.3l-.7-3.3A4 4 0 0 1 6.5 8Z',
+    'M7 11v3',
+    'M5.5 12.5h3',
+    'M16 11.5h.01',
+    'M18 13.5h.01',
+  ],
+  coleccionable: ['M6 4h12l3 5-9 11L3 9Z', 'M3 9h18'],
+} as const
+
+export function IconoTipoDeNodo({ tipo, size = 20, style }: IconoProps & { tipo: keyof typeof TRAZOS_DEL_TIPO_DE_NODO }) {
+  return (
+    <svg width={size} height={size} {...base} style={style} aria-hidden="true">
+      {TRAZOS_DEL_TIPO_DE_NODO[tipo].map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
+  )
+}
+
 export function IconoUbicacion({ size = 20, style }: IconoProps) {
   return (
     <svg width={size} height={size} {...base} style={style} aria-hidden="true">
