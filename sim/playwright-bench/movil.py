@@ -40,7 +40,7 @@ def cargar():
 
 
 class Movil:
-    def __init__(self, pw, jugador="ENS01", desde=0, ancho=390, alto=844, dev="iPhone 14", reduced_motion="no-preference"):
+    def __init__(self, pw, jugador="ENS01", desde=0, ancho=390, alto=844, dev="iPhone 14", reduced_motion="no-preference", init_extra=""):
         self.d = cargar()
         self.jugador = jugador
         self.etapas = self.d["etapas"]
@@ -54,6 +54,8 @@ class Movil:
         self.ctx = self.browser.new_context(**disp, geolocation=self.pos, permissions=["geolocation", "camera"],
                                             locale="es-ES", timezone_id="Europe/Madrid", reduced_motion=reduced_motion)
         self.ctx.add_init_script(INIT)
+        if init_extra:  # batería falsa, reloj desfasado…
+            self.ctx.add_init_script(init_extra)
         self.ctx.add_cookies([{"name": self.d["cookie"], "value": self.d["tokens"][jugador], "url": BASE}])
         self.peticiones = []
         self.consola = []
@@ -116,6 +118,12 @@ class Movil:
             return ""
 
     def pulsar(self, regex, excepto=None):
+        try:
+            return self._pulsar(regex, excepto)
+        except Exception:  # la página navegaba justo ahora (recarga): se reintenta en la siguiente vuelta
+            return None
+
+    def _pulsar(self, regex, excepto=None):
         r = self.page.evaluate(
             """([f, x]) => {
           const r = new RegExp(f, 'i'), no = x ? new RegExp(x, 'i') : null
