@@ -1061,8 +1061,9 @@ export function QuickProofPanel({
                   toggleTorch()
                 }}
                 aria-label={tc.linterna}
+                aria-pressed={torchOn}
               >
-                <IconoLinterna size={16} style={{ verticalAlign: '-3px', marginRight: 4 }} />{torchOn ? 'ON' : 'OFF'}
+                <IconoLinterna size={18} style={{ verticalAlign: '-3px', opacity: torchOn ? 1 : 0.5 }} />
               </button>
             ) : null}
             {zoomInfo ? (
