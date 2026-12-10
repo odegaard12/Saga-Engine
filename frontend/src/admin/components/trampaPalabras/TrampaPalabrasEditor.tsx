@@ -140,7 +140,7 @@ export function TrampaPalabrasEditor({ config, onChange }: Props) {
 
       <div className="wtp-ed-head">
         <div>
-          <h4>🧠 Trampa de palabras</h4>
+          <h4>Trampa de palabras</h4>
           <p>
             Escribe un banco de preguntas trampa: cada una con 4 opciones casi idénticas y solo una
             correcta. Cada partida usa solo {nRounds} de las {questions.length} preguntas del banco -si
@@ -151,7 +151,7 @@ export function TrampaPalabrasEditor({ config, onChange }: Props) {
       </div>
 
       <div className="wtp-ed-guide">
-        ✏️ Escribe preguntas con truco: una opción casi igual a la correcta, una negación escondida, un
+        Escribe preguntas con truco: una opción casi igual a la correcta, una negación escondida, un
         número cambiado.
       </div>
 
@@ -181,7 +181,7 @@ export function TrampaPalabrasEditor({ config, onChange }: Props) {
           />
         </label>
         <div className="wtp-ed-total">
-          ⏱️ Duración mínima aproximada: {nRounds} rondas × {timeLimitS}s = {totalSeconds}s (
+          Duración mínima aproximada: {nRounds} rondas × {timeLimitS}s = {totalSeconds}s (
           {Math.round((totalSeconds / 60) * 10) / 10} min)
         </div>
       </div>

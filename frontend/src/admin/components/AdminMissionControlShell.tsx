@@ -1691,7 +1691,7 @@ export default function AdminMissionControlShell({
           title="La misión ha cambiado en el servidor"
           actions={[
             {
-              label: '⬇️ Descargar mis cambios (JSON)',
+              label: 'Descargar mis cambios (JSON)',
               tone: 'primary',
               onClick: () => {
                 onDownloadLocalChanges()

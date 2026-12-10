@@ -81,7 +81,7 @@ export default function ExportarPartidaPanel() {
 
       {cargando ? (
         <p className="saga-exportar-estado" role="status">
-          ⏳ Contando lo que hay registrado…
+          Contando lo que hay registrado…
         </p>
       ) : errorResumen ? (
         <div className="saga-exportar-error" role="alert">

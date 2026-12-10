@@ -97,13 +97,13 @@ export default function IncidenciasDeLaApp() {
               </div>
               {j.incidencias.map((i, n) => (
                 <div key={`i${n}`} style={linea}>
-                  ⏱️ {i.texto}
+                  {i.texto}
                   {i.nodo ? ` (nodo ${i.nodo})` : ''}: <strong>{minSeg(i.ms)}</strong>
                 </div>
               ))}
               {j.sospechas.map((s, n) => (
                 <div key={`s${n}`} style={{ ...linea, color: '#fca5a5' }}>
-                  🚩 {s.texto}
+                  {s.texto}
                   {s.salto_ms ? ` (salto de ${minSeg(Math.abs(s.salto_ms))})` : ''}
                 </div>
               ))}

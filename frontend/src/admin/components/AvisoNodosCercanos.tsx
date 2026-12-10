@@ -52,7 +52,7 @@ export default function AvisoNodosCercanos({
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <strong style={{ flex: '1 1 auto' }}>
-          {hayEncima ? '⛔ Nodos uno encima de otro' : '⚠️ Nodos demasiado pegados'} ·{' '}
+          {hayEncima ? 'Nodos uno encima de otro' : 'Nodos demasiado pegados'} ·{' '}
           {pares.length === 1 ? '1 par' : `${pares.length} pares`}
         </strong>
         <button

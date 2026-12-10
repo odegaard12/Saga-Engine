@@ -10,8 +10,9 @@ import { entregarUnaVez } from '../offline/inventory'
 import { sounds, haptics } from '../utils/haptics'
 import { useTextosDePantallas } from './useTextosDePantallas'
 import { anotar } from '../registro/bitacora'
-import { IconoCheck, IconoNota } from './PlayerIcons'
+import { IconoCheck, IconoLinterna, IconoNota, IconoReloj } from './PlayerIcons'
 import { avisarPeticionDePermisoPropia } from '../utils/permissionPromptGuard'
+import { botonCerrarHoja } from '../ui/estilos'
 
 interface QuickProofPanelProps {
   user: string
@@ -1034,7 +1035,7 @@ export function QuickProofPanel({
             {/* 05/12: el reloj, en la cabecera: dentro del visor tapaba la esquina de arriba a la izquierda del marco. */}
             {scanning ? (
               <div style={relojDelEscaner}>
-                ⏱ {(scanElapsedMs / 1000).toFixed(1).replace('.', ',')} s
+                <IconoReloj size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />{(scanElapsedMs / 1000).toFixed(1).replace('.', ',')} s
               </div>
             ) : null}
 
@@ -1061,7 +1062,7 @@ export function QuickProofPanel({
                 }}
                 aria-label={tc.linterna}
               >
-                {torchOn ? '🔦 ON' : '🔦 OFF'}
+                <IconoLinterna size={16} style={{ verticalAlign: '-3px', marginRight: 4 }} />{torchOn ? 'ON' : 'OFF'}
               </button>
             ) : null}
             {zoomInfo ? (
@@ -1074,7 +1075,7 @@ export function QuickProofPanel({
                 }}
                 aria-label={tc.cambiarZoom}
               >
-                {`🔍 ${zoomInfo.actual > zoomInfo.min + 0.01 ? Math.round(zoomInfo.actual * 10) / 10 : 1}×`}
+                {`${zoomInfo.actual > zoomInfo.min + 0.01 ? Math.round(zoomInfo.actual * 10) / 10 : 1}×`}
               </button>
             ) : null}
             <canvas ref={canvasRef} style={canvasStyle} />
@@ -1442,24 +1443,7 @@ const eyebrow: CSSProperties = {
   textTransform: 'uppercase',
 }
 
-const closeButton: CSSProperties = {
-  width: 44,
-  height: 44,
-  minWidth: 44,
-  minHeight: 44,
-  padding: 0,
-  display: 'grid',
-  placeItems: 'center',
-  borderRadius: 'var(--theme-radius-pill)',
-  border: '1px solid rgba(255,255,255,.14)',
-  background: 'rgba(var(--theme-ink), .56)',
-  color: '#ffffff',
-  fontSize: 18,
-  lineHeight: 1,
-  fontWeight: 950,
-  textAlign: 'center',
-  boxShadow: '0 10px 24px rgba(var(--theme-ink-deep), .20)',
-}
+const closeButton: CSSProperties = botonCerrarHoja
 
 const torchButton: CSSProperties = {
   position: 'absolute',

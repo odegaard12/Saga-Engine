@@ -5,6 +5,7 @@ import type { PlayerProfile, PublicConfig } from '../types/player'
 import { getPlayerAvatarInitials, getPlayerAvatarUrl, getPlayerColor } from '../shared/playerIdentity'
 import { cachePublicConfig, getCachedPublicConfig } from '../shared/offlinePublicConfig'
 import { aplicarTema } from '../shared/tema'
+import { IconoAdvertencia, IconoReloj } from '../player/components/PlayerIcons'
 import { isLocale } from '../i18n'
 import { registerPlayerServiceWorker } from '../player/offline/pwaShell'
 import {
@@ -66,7 +67,7 @@ function loginText(locale: LoginLocale) {
       configError: 'Erro de configuración',
       cargaFallida: 'Non se puido cargar a misión. Comproba a cobertura e téntao de novo.',
       reintentar: 'Reintentar',
-      mapboxLimitTitle: '⚠️ Límite de Mapbox',
+      mapboxLimitTitle: 'Límite de Mapbox',
       mapboxLimitText: 'Mapa premium activo. Límite: 200.000 cargas/mes.',
       pinTitle: 'O teu PIN',
       pinPegar: 'Pegar o PIN',
@@ -97,7 +98,7 @@ function loginText(locale: LoginLocale) {
     configError: 'Error de configuración',
     cargaFallida: 'No se pudo cargar la misión. Comprueba la cobertura e inténtalo de nuevo.',
     reintentar: 'Reintentar',
-    mapboxLimitTitle: '⚠️ Límite de Mapbox',
+    mapboxLimitTitle: 'Límite de Mapbox',
     mapboxLimitText: 'Configurado mapa premium. Límite: 200.000 cargas/mes.',
     pinTitle: 'Tu PIN',
     pinPegar: 'Pegar el PIN',
@@ -525,7 +526,7 @@ export default function LoginApp() {
 
         {!isSecure ? (
           <div style={insecureLoginBanner}>
-            <span style={{ fontSize: 16 }}>⚠️</span>
+            <IconoAdvertencia size={18} />
             <div style={{ flex: 1 }}>
               <div style={{ fontWeight: 800, fontSize: 12 }}>
                 {loginText(getLoginLocale()).inseguroTitulo}
@@ -618,7 +619,7 @@ export default function LoginApp() {
 
                 <div style={identity}>
                   <div style={playerName}>
-                    {loggingInId === profile.id ? '⏳' : profile.display_name}
+                    {loggingInId === profile.id ? <IconoReloj size={22} /> : profile.display_name}
                   </div>
                   {/* La etiqueta sólo cuando dice algo: con catorce jugadores
                       en solo, catorce "SÓ" idénticos son ruido puro. En

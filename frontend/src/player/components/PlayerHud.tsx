@@ -24,6 +24,7 @@ import {
   RequirementPreviewPanel,
   precargarPanelesDeHoja,
 } from './panelesDiferidos'
+import { botonCerrarHoja } from '../ui/estilos'
 
 type BackpackTab = 'requirements' | 'inventory' | 'crafting'
 
@@ -1644,28 +1645,7 @@ const toolsQuietButton: CSSProperties = {
   fontWeight: 800,
 }
 
-const closeButton: CSSProperties = {
-  position: 'relative',
-  zIndex: 10,
-  // 44 (23/11; antes 36): es la unica salida visible de la hoja y el area de toque
-  // que piden Apple y Google. Lo canta la auditoria del banco.
-  minWidth: 44,
-  width: 44,
-  height: 44,
-  display: 'grid',
-  placeItems: 'center',
-  // Cuadrado de esquina suave, no pildora ni circulo: dentro de una tarjeta
-  // de esquina 18 un circulo con sombra propia pide mas atencion que el
-  // contenido. Maqueta aprobada.
-  borderRadius: 10,
-  // 05/12: el mismo azul noche que las demás cruces (clasificación, ficha, tienda, hoja del nodo): ésta era gris.
-  border: '1px solid var(--saga-pizarra-borde)',
-  background: 'var(--saga-pizarra-noche)',
-  color: '#ffffff',
-  fontSize: 17,
-  fontWeight: 900,
-  cursor: 'pointer',
-}
+const closeButton: CSSProperties = botonCerrarHoja
 
 const fallbackToolHead: CSSProperties = {
   display: 'grid',

@@ -62,10 +62,10 @@ const TEXTOS = {
   es: {
     antetitulo: 'AÚN NO TOCA',
     titulo: 'La misión empieza el',
-    saludo: (nombre: string) => `Hola, ${nombre} 👋`,
+    saludo: (nombre: string) => `Hola, ${nombre}`,
     explicacion:
       'Ya puedes prepararte: descarga la misión para jugar sin cobertura y concede los permisos. El mapa y los retos se abren solos en cuanto llegue la hora.',
-    prepararse: '📥 Prepararse antes de salir',
+    prepararse: 'Prepararse antes de salir',
     horaDelMovil: 'Contando con la hora de este móvil (no hay una hora reciente del servidor).',
     listo: 'Listo para el día: todo está en el móvil',
     listoExplicacion: 'Ese día ábrela aunque no haya cobertura: el mapa, los retos y tu personaje ya están guardados.',
@@ -80,10 +80,10 @@ const TEXTOS = {
   gl: {
     antetitulo: 'AÍNDA NON TOCA',
     titulo: 'A misión empeza o',
-    saludo: (nombre: string) => `Ola, ${nombre} 👋`,
+    saludo: (nombre: string) => `Ola, ${nombre}`,
     explicacion:
       'Xa podes prepararte: descarga a misión para xogar sen cobertura e concede os permisos. O mapa e os retos ábrense sós en canto chegue a hora.',
-    prepararse: '📥 Prepararse antes de saír',
+    prepararse: 'Prepararse antes de saír',
     horaDelMovil: 'Contando coa hora deste móbil (non hai unha hora recente do servidor).',
     listo: 'Listo para o día: todo está no móbil',
     listoExplicacion: 'Ese día ábrea aínda que non haxa cobertura: o mapa, os retos e o teu personaxe xa están gardados.',

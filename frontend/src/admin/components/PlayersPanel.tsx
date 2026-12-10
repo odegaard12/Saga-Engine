@@ -121,7 +121,7 @@ function PendientesDeEnvio({
   return (
     <div className="r7-pendientes" role="status" data-pendientes>
       <strong>
-        ⏳ {lista.length === 1 ? '1 cambio sin enviar' : `${lista.length} cambios sin enviar`}
+        {lista.length === 1 ? '1 cambio sin enviar' : `${lista.length} cambios sin enviar`}
       </strong>
       <span>
         No se han perdido: se enviarán solos en cuanto haya cobertura, en el mismo orden

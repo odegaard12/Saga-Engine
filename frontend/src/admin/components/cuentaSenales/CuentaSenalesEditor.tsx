@@ -136,7 +136,7 @@ export function CuentaSenalesEditor({ config, onChange }: Props) {
 
       <div className="csn-head">
         <div>
-          <h4>🔢 Cuenta las señales</h4>
+          <h4>Cuenta las señales</h4>
           <p>
             El jugador tiene que estar en el punto real para ver la pregunta (llega igual que a un
             checkpoint) y contar algo que se ve desde ahí: bancos, ventanas, farolas... Escribe entre
@@ -148,7 +148,7 @@ export function CuentaSenalesEditor({ config, onChange }: Props) {
       </div>
 
       <div className="csn-guide">
-        📏 Escríbelas recorriendo la ruta: cuenta tú primero lo que ve el jugador desde el nodo.
+        Escríbelas recorriendo la ruta: cuenta tú primero lo que ve el jugador desde el nodo.
       </div>
 
       <div className="csn-questions">
@@ -220,7 +220,6 @@ export function CuentaSenalesEditor({ config, onChange }: Props) {
                   color: photoNotice.failed ? '#b91c1c' : '#0369a1',
                 }}
               >
-                {photoNotice.failed ? '⚠️ ' : ''}
                 {photoNotice.text}
               </div>
             ) : null}
