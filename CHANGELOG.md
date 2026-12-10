@@ -19,6 +19,17 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.45
+
+**Mapa más estable, pantalla de carga sin saltos, tienda que responde al instante**
+
+- **Mapa:** tu foto queda anclada a tu posición a cualquier zoom; el aro del nodo mide su radio real en metros; los nodos entran con un fundido breve; los nodos completados son más grandes, con el número centrado y una marca del tipo de nodo.
+- **Pantalla de carga:** la barra solo sube (sin el salto de 0 a 97 %), un solo mensaje por fase y el tiempo no aparece y desaparece.
+- **Foto:** la copia ligera es más nítida (+14 % de peso). **Herramientas:** la cruz de la hoja ya se ve y el botón de la barra no cambia de texto.
+- **Tienda:** el paraguas ya no se corta por arriba; los accesorios se precargan de verdad (de hasta 2 s de espera al tocarlos a casi nada); mochilas pegadas al cuerpo con tirantes que abrazan la ropa y diseño menos básico; sueste con forma de sueste.
+
+---
+
 ## 6.12.44
 
 **Escáner, clasificación y fin de misión sin aspecto de plantilla; avance y fotos más fiables con mala cobertura**

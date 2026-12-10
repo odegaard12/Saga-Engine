@@ -27,5 +27,5 @@ export default {
     alias: { '@frontend': path.join(frontend, 'src'), react: nm('react'), 'react-dom': nm('react-dom') },
     dedupe: ['react', 'react-dom', 'three'],
   },
-  server: { fs: { allow: [raiz, 'C:/Users/oscar/saga-engine-work'] }, port: 8771, strictPort: true },
+  server: { fs: { allow: [raiz, process.env.SAGA_FRONTEND_RAIZ || raiz] }, port: 8771, strictPort: true },
 }
