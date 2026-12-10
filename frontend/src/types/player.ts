@@ -161,6 +161,8 @@ export interface DesbloqueosDelJugador {
   }
   /** 30/11: compras con estrellas que ya pasaron por el servidor (`{id: "ok" | motivo}`): confirma o devuelve las de sin red. */
   compras?: Record<string, string>
+  /** 10/12: cómo consiguió cada pieza suya (`compra`, `admin` o `regla:<id>`). */
+  fuentes?: Record<string, string>
 }
 
 export interface TeamProfileLiveStatus extends PlayerLiveStatus {

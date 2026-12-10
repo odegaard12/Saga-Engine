@@ -249,3 +249,12 @@ def test_los_packs_son_los_del_movil(js):
     assert js["complementosNoValen"] and js["packsConComplementosQueValen"], "un pack nunca trae algo que no se ve"
 
     assert js["packLluvia"] == {"claves": ["ropa:9", "estilo:11"], "precio": 5, "sinDescuento": 6}
+
+
+def test_estado_dice_como_consiguio_cada_pieza(sitio):
+    """10/12: `fuentes` = compra / admin / regla:<id>, para que la tienda diga «Comprada», «Regalo»…"""
+    _activar(sitio)
+    _regalar(sitio, 5)
+    _sync(sitio, [_compra("f-1", "estilo:2", 3)])
+    f = _estado(sitio)["fuentes"]
+    assert f["estilo:2"] == "compra"

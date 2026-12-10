@@ -1836,14 +1836,11 @@ html.saga-ahorro .saga-tienda-cambia { animation: none; }
   font-size: 11px;
   line-height: 1.5;
 }
-/* Procedencia: una marca de color a la izquierda de cada carta y la leyenda encima. */
+/* Procedencia: sólo el texto de la carta y el punto de la leyenda (10/12: fuera la barra de color a la izquierda). */
 .saga-tienda-vitrina [data-procedencia="tienda"] { --procedencia: rgb(var(--theme-info, 56, 189, 248)); }
 .saga-tienda-vitrina [data-procedencia="ruta"] { --procedencia: var(--tn-5); }
 .saga-tienda-vitrina [data-procedencia="grupo"] { --procedencia: var(--tn-6); }
 .saga-tienda-vitrina [data-procedencia="secreto"] { --procedencia: rgb(var(--theme-line, 148, 163, 184)); }
-.saga-tienda-vitrina .saga-tienda-tarjeta[data-procedencia] {
-  box-shadow: inset 4px 0 0 var(--procedencia), 0 6px 16px rgba(var(--theme-ink-deep, 2, 6, 23), 0.22);
-}
 .saga-tienda-procedencia {
   color: var(--procedencia, var(--tn-2));
   font: 800 10.5px/1.2 system-ui, sans-serif;
@@ -2040,4 +2037,29 @@ html.saga-ahorro .saga-tienda-cambia { animation: none; }
 /* «Tus estrellas» es alto: las burbujas de categoría no se montan encima (se vuelve con «Ver la tienda»). */
 .saga-tienda-viendo-estrellas .saga-tienda-pestanas {
   visibility: hidden;
+}
+
+/* 10/12: pantallas bajas (360x640): la fila «Estilo» y las píldoras ocupan menos y el muñeco crece (el lienzo acaba donde
+   empieza la hoja, ver `--tienda-escena-abajo`) hasta enseñar los zapatos. */
+@media (max-height: 700px) and (orientation: portrait) {
+  .saga-tienda-vitrina .saga-tienda-estilo {
+    width: 60px;
+    padding: 3px 3px 3px;
+    gap: 0;
+    border-radius: 12px;
+  }
+  .saga-tienda-vitrina .saga-tienda-estilo-activo {
+    border-width: 2px;
+  }
+  .saga-tienda-muestra-estilo {
+    width: 36px;
+    height: 24px;
+  }
+  .saga-tienda-estilo-nombre {
+    font-size: 10px;
+  }
+  .saga-tienda-vitrina .saga-tienda-cuerpo h2 {
+    padding: 2px 10px;
+    font-size: 12px;
+  }
 }

@@ -354,7 +354,7 @@ def estado_para_jugador(profile_id, stages=None) -> dict:
         return {
             "status": "ok", "activos": False, "revision": cfg["revision"],
             "libres": _catalogo.todas_las_claves(), "bloqueados": [], "mios": [], "nuevos": [],
-            "reglas": [], "progreso": {}, "pistas": {}, "pistas_gl": {}, "avisos": [],
+            "reglas": [], "progreso": {}, "pistas": {}, "pistas_gl": {}, "avisos": [], "fuentes": {},
             "estrellas": {"saldo": 0, "ganadas": 0, "extra": 0, "gastadas": 0, "por_nodo": 0, "precios": {}},
         }
     bloq = _reglas.bloqueadas(cfg)
@@ -376,6 +376,8 @@ def estado_para_jugador(profile_id, stages=None) -> dict:
         "libres": [c for c in _catalogo.todas_las_claves() if c not in bloq],
         "bloqueados": [c for c in _catalogo.todas_las_claves() if c in bloq],
         "mios": [f["clave"] for f in filas],
+        # 10/12: cómo consiguió cada pieza (`compra`, `admin` o `regla:<id>`): la tienda dice «Comprada», «Regalo»…
+        "fuentes": {f["clave"]: str(f.get("fuente") or "")[:40] for f in filas},
         "nuevos": [f["clave"] for f in filas if f.get("visto_ms") is None],
         "reglas": [{**r, "texto": _reglas.texto_de_regla(r, titulos)} for r in reglas],
         "progreso": _reglas.progreso(hechos_pid, reglas),
