@@ -69,6 +69,76 @@
   color: var(--theme-text);
 }
 
+/* CÓDIGO DE RESPALDO (CodigoDeRespaldo.tsx): una sola variante en toda la app. Cerrado es una línea de texto subrayada con
+   su coste («Escribir el código · +1 min»); abierto, un campo y el botón primario. Sin caja, sin amarillo, sin emoji. */
+.saga-respaldo {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.saga-respaldo-abrir {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--s-texto-2);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.saga-respaldo-abrir > span:first-of-type {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.saga-respaldo-coste {
+  font-variant-numeric: tabular-nums;
+}
+.saga-respaldo-form {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+.saga-respaldo-campo {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 12px;
+  border-radius: var(--theme-radius-card);
+  border: 1px solid var(--saga-pizarra-borde);
+  background: var(--s-campo);
+  color: var(--s-texto);
+  font-size: 16px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.saga-respaldo-campo::placeholder {
+  color: var(--s-texto-3);
+  font-weight: 700;
+  text-transform: none;
+  opacity: 1;
+}
+.saga-respaldo-campo:focus-visible {
+  outline: 2px solid var(--theme-primary);
+  outline-offset: 1px;
+}
+.saga-respaldo-enviar {
+  flex: none;
+  white-space: nowrap;
+}
+.saga-respaldo-nota {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--s-texto-2);
+  text-align: center;
+}
+
 /* Pantalla oculta (main.tsx pone el atributo): las animaciones infinitas no gastan batería con el móvil en el bolsillo. */
 html[data-saga-oculta] * { animation-play-state: paused !important; }
 

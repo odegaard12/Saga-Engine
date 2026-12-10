@@ -6,11 +6,12 @@ import { renderMarkdown } from '../utils/formatMarkdown'
 import { abrirNodo, nodoAbierto, tiempoDelNodo } from '../nodeClock'
 import { encolar } from '../offline/cola'
 import { EVENTO_SUBIR_COLA } from '../hooks/useLatidoYCola'
-import { duracionLegible, penalizacionDeRespaldo, textoDePenalizacion } from '../avance/decisiones'
+import { duracionLegible, penalizacionDeRespaldo } from '../avance/decisiones'
 import { FichaDelJuego } from '../guia/FichaDelJuego'
 import { claveDeJuego } from '../guia/guia'
 import { useI18n } from '../../i18n/useI18n'
-import { IconoLlave, IconoReloj } from './PlayerIcons'
+import { IconoReloj } from './PlayerIcons'
+import { CodigoDeRespaldo } from './CodigoDeRespaldo'
 import { registrarEvidencia } from '../avance/evidencia'
 import { PENALIZACION_POR_SALIDA_MS, useAntiTrampas } from '../hooks/useAntiTrampas'
 import { debeReportarSospecha } from '../hooks/salidasDeLaApp'
@@ -682,8 +683,7 @@ export function InteractionSheet({
     void handleNativeWin(ultima.penaltyMs, ultima.tempoDaPartidaMs, ultima.quedarse)
   }
 
-  async function handleSheetFallbackSubmit(e: React.FormEvent) {
-    e.preventDefault()
+  async function handleSheetFallbackSubmit() {
     const clean = fallbackInputCode.trim().toUpperCase()
     if (!clean || submitting || fallbackSubmitting) return
 
@@ -1065,83 +1065,16 @@ export function InteractionSheet({
             necesitarlo.
           */}
           {!isStageCollectible(currentStage) && (
-            <div className="mg-respaldo" style={{ marginTop: 14, paddingTop: 10, borderTop: '1px solid rgba(var(--a-texto-rgb, 255, 255, 255), 0.1)' }}>
-              <button
-                type="button"
-                className="mg-respaldo-boton saga-toque"
-                onClick={() => setFallbackOpen(!fallbackOpen)}
-                style={{
-                  background: fallbackOpen ? 'transparent' : 'rgba(251,191,36,0.14)',
-                  border: fallbackOpen ? 'none' : '1px solid rgba(251,191,36,0.45)',
-                  borderRadius: 'var(--theme-radius-card)',
-                  padding: fallbackOpen ? 0 : '10px 16px',
-                  color: 'var(--a-aviso, #fbbf24)',
-                  fontSize: 13,
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  margin: '0 auto',
-                }}
-              >
-                <IconoLlave size={16} />
-                {fallbackOpen
-                  ? t.hoja.respaldoOcultar
-                  : t.hoja.respaldoAbrir.replace(/\+2 \S+/, textoDePenalizacion(penalizacionDeRespaldo(currentStage)))}
-              </button>
-
-              {fallbackOpen && (
-                <form className="mg-respaldo-form" onSubmit={handleSheetFallbackSubmit} style={{ marginTop: 8, display: 'flex', gap: 8, justifyContent: 'center' }}>
-                  <input
-                    className="mg-respaldo-campo"
-                    type="text"
-                    value={fallbackInputCode}
-                    onChange={(e) => setFallbackInputCode(e.target.value)}
-                    placeholder={t.hoja.respaldoPlaceholder}
-                    // Como en el escáner: el teclado no "corrige" el código ni lo
-                    // pone en minúsculas.
-                    autoCorrect="off"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                    disabled={submitting || fallbackSubmitting}
-                    style={{
-                      background: 'rgba(var(--theme-ink), 0.85)',
-                      border: '1px solid rgba(var(--a-aviso-rgb, 251, 191, 36), 0.4)',
-                      color: 'var(--a-texto, #ffffff)',
-                      borderRadius: 'var(--theme-radius-card)',
-                      padding: '6px 12px',
-                      fontSize: 16,
-                      textTransform: 'uppercase',
-                      outline: 'none',
-                      width: '180px',
-                    }}
-                  />
-                  <button
-                    type="submit"
-                    className="mg-respaldo-validar"
-                    disabled={submitting || fallbackSubmitting || !fallbackInputCode.trim()}
-                    style={{
-                      background: 'var(--theme-primary)',
-                      color: 'var(--theme-on-primary)',
-                      border: 'none',
-                      borderRadius: 'var(--theme-radius-card)',
-                      minHeight: 44,
-                      padding: '6px 14px',
-                      fontWeight: 800,
-                      fontSize: 12,
-                      cursor: 'pointer',
-                      opacity: (submitting || fallbackSubmitting || !fallbackInputCode.trim()) ? 0.6 : 1,
-                    }}
-                  >
-                    {fallbackSubmitting
-                      ? '...'
-                      : t.hoja.respaldoValidar.replace('+2m', textoDePenalizacion(penalizacionDeRespaldo(currentStage)))}
-                  </button>
-                </form>
-              )}
-            </div>
+            <CodigoDeRespaldo
+              className="mg-respaldo"
+              abierto={fallbackOpen}
+              alAlternar={() => setFallbackOpen(!fallbackOpen)}
+              valor={fallbackInputCode}
+              alCambiar={setFallbackInputCode}
+              alEnviar={() => void handleSheetFallbackSubmit()}
+              penalizacionMs={penalizacionDeRespaldo(currentStage)}
+              ocupado={submitting || fallbackSubmitting}
+            />
           )}
         </section>
       </div>

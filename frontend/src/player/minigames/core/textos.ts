@@ -44,10 +44,6 @@ const es = {
       '¡Has encontrado un objeto coleccionable en esta ubicación! Presiona el botón de abajo para recogerlo y guardarlo en tu mochila.',
     sinJuego:
       'Este reto no está listo. Usa el código de respaldo o avisa a la organización.',
-    respaldoAbrir: '¿Atascado? Escribe el código de respaldo · +2 min',
-    respaldoOcultar: 'Ocultar código de respaldo',
-    respaldoPlaceholder: 'Escribe el código…',
-    respaldoValidar: 'Validar (+2 min)',
     envioFallido: 'No se pudo guardar tu avance. Si el móvil no tiene espacio, libera algo y pulsa Reintentar.',
     juegoRoto: 'Este reto no se pudo mostrar. Reinténtalo o usa el código de respaldo de abajo.',
     reintentarEnvio: 'Reintentar',
@@ -387,10 +383,6 @@ const gl: Textos = {
       'Atopaches un obxecto coleccionable neste lugar! Preme o botón de abaixo para recollelo e gardalo na túa mochila.',
     sinJuego:
       'Este reto non está listo. Usa o código de respaldo ou avisa á organización.',
-    respaldoAbrir: 'Atascado? Escribe o código de respaldo · +2 min',
-    respaldoOcultar: 'Agochar o código de respaldo',
-    respaldoPlaceholder: 'Escribe o código…',
-    respaldoValidar: 'Validar (+2 min)',
     envioFallido: 'Non se puido gardar o teu avance. Se o móbil non ten espazo, libera algo e preme Reintentar.',
     juegoRoto: 'Este reto non se puido amosar. Téntao de novo ou usa o código de respaldo de abaixo.',
     reintentarEnvio: 'Reintentar',

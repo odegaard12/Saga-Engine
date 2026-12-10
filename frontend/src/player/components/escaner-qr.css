@@ -1,0 +1,278 @@
+/* Escáner de pegatinas (QuickProofPanel.tsx), 10/12: el lenguaje del HUD y de la mesa de trabajo (pizarra, botones del
+   sistema, iconos de línea). Todo con tokens del tema. Animación única y sobria: las esquinas del marco respiran; se
+   apaga con «reducir movimiento», con el ahorro de batería y con la pantalla oculta (saga-lenguaje.css). */
+
+/* El HUD de abajo se oculta SIN sacarlo del flujo: con display:none el mapa se reajustaba y al cerrar volvía a
+   aparecer de golpe. Así el hueco se mantiene y la vuelta es un fundido. */
+[data-saga-player-hud='bottom'] {
+  transition: opacity 140ms ease;
+}
+body.saga-qr-scanner-open [data-saga-player-hud='bottom'] {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.saga-qr {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  justify-content: center;
+  /* Opaco y a pantalla completa: la barra de clasificación del jugador se colaba por debajo. */
+  background: var(--saga-pizarra);
+  color: var(--s-texto);
+}
+.saga-qr-panel {
+  width: 100%;
+  max-width: 520px;
+  height: 100%;
+  /* Cabecera y pie a su alto, el visor ocupa lo que sobra. minmax(0, 1fr): sin esto, una columna `auto` se
+     ensanchaba con el contenido y a 360 px se cortaban la X, el botón y el texto por la derecha. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 12px);
+  overflow: hidden;
+}
+
+/* Cabecera: título a la izquierda, el reloj y la X a la derecha. */
+.saga-qr-cab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.saga-qr-titulo {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.saga-qr-titulo small {
+  font-size: var(--saga-texto-sm, 12.5px);
+  font-weight: 700;
+  color: var(--s-texto-2);
+}
+.saga-qr-titulo strong {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.saga-qr-reloj {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: var(--theme-radius-pill);
+  background: var(--saga-pizarra-tarjeta);
+  border: 1px solid var(--saga-pizarra-raya);
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.saga-qr-cerrar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--theme-radius-card);
+  border: 1px solid var(--saga-pizarra-borde);
+  background: var(--saga-pizarra-noche);
+  color: var(--s-texto);
+  cursor: pointer;
+}
+
+/* El visor es CUADRADO a propósito: con object-fit: cover enseña exactamente el cuadrado central del fotograma, que
+   es lo que recorta el analizador. Cuadrado también cuando falta alto (teclado, 360x640): el lado es el menor de
+   los dos huecos. */
+.saga-qr-escena {
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.saga-qr-visor {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  max-height: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--theme-radius-panel);
+  border: 1px solid var(--saga-pizarra-borde);
+  background: rgb(var(--theme-ink-deep));
+}
+@supports (width: 1cqmin) {
+  .saga-qr-visor {
+    width: 100cqmin;
+    max-height: none;
+  }
+}
+.saga-qr-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* El marco: el 90 % del visor como guía de encuadre, no como recorte (el análisis prueba el cuadro entero y luego
+   versiones más cerradas). Fuera del marco, un velo suave. */
+.saga-qr-marco {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 90%;
+  max-height: 90%;
+  aspect-ratio: 1 / 1;
+  border-radius: calc(var(--theme-radius-panel) - 6px);
+  box-shadow: 0 0 0 100vmax rgba(var(--theme-ink-deep), 0.3);
+  pointer-events: none;
+}
+.saga-qr-esquina {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--theme-primary);
+  animation: sagaQrRespira 2.6s ease-in-out infinite;
+}
+.saga-qr-esquina--tl { top: 0; left: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 8px; }
+.saga-qr-esquina--tr { top: 0; right: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 8px; }
+.saga-qr-esquina--bl { bottom: 0; left: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 8px; }
+.saga-qr-esquina--br { bottom: 0; right: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 8px; }
+@keyframes sagaQrRespira {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .saga-qr-esquina { animation: none; }
+}
+html.saga-ahorro .saga-qr-esquina {
+  animation: none;
+}
+
+/* Linterna y zoom: botones redondos de 44 px sobre el visor, con icono de línea (sin emojis). */
+.saga-qr-herramientas {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+  display: grid;
+  gap: 8px;
+}
+.saga-qr-herr {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--saga-pizarra-borde);
+  background: var(--saga-pizarra-noche);
+  color: var(--s-texto);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.saga-qr-herr[aria-pressed='true'] {
+  background: var(--theme-primary);
+  border-color: transparent;
+  color: var(--theme-on-primary);
+}
+
+/* Pie: la pista, la acción principal y el respaldo escrito (discreto). */
+.saga-qr-pie {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.saga-qr-pista {
+  margin: 0;
+  min-height: 2.7em;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--s-texto-2);
+  text-align: center;
+  text-wrap: balance;
+}
+.saga-qr-foto {
+  width: 100%;
+}
+
+/* La confirmación («Pegatina validada») y el aviso de foto descartada: una tarjeta de pizarra sobre el visor. */
+.saga-qr-capa {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background: rgba(var(--theme-ink-deep), 0.78);
+  animation: sagaCarteEntra 220ms ease-out;
+}
+.saga-qr-tarjeta {
+  width: min(100%, 330px);
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px 20px 20px;
+  border-radius: var(--theme-radius-panel);
+  border: 1px solid var(--saga-pizarra-borde);
+  background: var(--saga-pizarra);
+  box-shadow: var(--saga-sombra-3);
+  text-align: center;
+}
+.saga-qr-marca {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid rgb(var(--theme-done-soft));
+  color: rgb(var(--theme-done-soft));
+  animation: sagaMarcaEntra 280ms ease-out;
+}
+.saga-qr-marca[data-tono='descartada'] {
+  border-color: var(--saga-pizarra-borde);
+  color: var(--s-texto-2);
+}
+.saga-qr-tarjeta strong {
+  font-size: 18px;
+  font-weight: 800;
+}
+.saga-qr-tarjeta p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--s-texto-2);
+}
+.saga-qr-tarjeta .saga-btn-primary {
+  width: 100%;
+  margin-top: 6px;
+}
+@keyframes sagaCarteEntra {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes sagaMarcaEntra {
+  from { opacity: 0; transform: scale(0.8); }
+  to { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .saga-qr-capa, .saga-qr-marca { animation: none; }
+}
+
+/* El aviso de arriba («Escáner», «Pegatina validada»): pizarra y raya fina, sin barra de color a un lado. */
+@keyframes sagaNoticeIn {
+  from { transform: translateX(-50%) translateY(-14px); opacity: 0; }
+  to { transform: translateX(-50%) translateY(0); opacity: 1; }
+}
