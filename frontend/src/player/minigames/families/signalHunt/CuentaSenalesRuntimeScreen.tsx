@@ -255,7 +255,7 @@ const STYLES = `
 .csn-btn:disabled {
   background: color-mix(in srgb, var(--theme-text) 10%, var(--theme-card));
   color: var(--mg-text-2);
-  border: 1px dashed color-mix(in srgb, var(--theme-text) 45%, transparent);
+  border: 1px solid color-mix(in srgb, var(--theme-text) 22%, transparent);
   cursor: default;
 }
 .csn-status {
