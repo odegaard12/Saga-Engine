@@ -43,6 +43,12 @@ export interface EscenaDeTienda {
   gesto(clip: string): void
   /** Retratos de los complementos, hechos con el personaje que se ve (uno por llamada). */
   miniaturaDe(item: Complemento): string | null
+  /**
+   * 10/12: compila de antemano los sombreadores de estos complementos (en este orden) para que el primer toque no se
+   * quede 0,5-2 s pensando. Sin dibujar nada ni tocar al personaje. `alAvanzar(hechos, total)` cuenta los ya listos
+   * (los que ya estaban de antes también); la promesa acaba cuando todos lo están (o la escena se cierra).
+   */
+  precalentar(items: readonly Complemento[], alAvanzar?: (hechos: number, total: number) => void): Promise<void>
   destruir(): void
   /** 7/11: la tienda se cierra pero el estudio se guarda: sin bucle de dibujo, sin lienzo en la página. */
   aparcar(): void
@@ -115,6 +121,9 @@ function piezasDeObjetoDeMano(id: MxId, item: string): THREE.Object3D[] {
     return c
   })
 }
+
+/** Cuánto se puede acercar la cámara (0 = cuerpo entero, 1 = busto) con el paraguas abierto en la mano. */
+export const TOPE_CERCA_CON_PARAGUAS = 0.15
 
 /** Las luces de estudio de la tienda (y de las fotos de depuración, para que se vean igual). */
 export function lucesDeEstudio(): THREE.Object3D[] {
@@ -206,14 +215,22 @@ export function crearEscenaDeTienda(
     // 25/10: con el paraguas abierto en la mano, el cuerpo entero llega hasta su tela (~2,3 m): se encuadra más alto
     // y un poco más lejos para que no la corte el borde de arriba.
     const conParaguas = aspectoActual?.items?.manoD === 'paraguas'
-    const mitad = conParaguas ? 1.22 : 1.04
-    const lejos = Math.max(mitad / t, (opc.margenLado ?? (estrecho ? 0.42 : 0.8)) / camara.aspect / t)
+    const mitad = conParaguas ? 1.3 : 1.04
+    const lado = opc.margenLado ?? (estrecho ? 0.42 : 0.8)
+    // La tela del paraguas (~±0,55 m) sale a un lado del cuerpo: más holgura lateral para que no la corte el borde.
+    const lejos = Math.max(mitad / t, (conParaguas ? Math.max(lado, 0.62) : lado) / camara.aspect / t)
     const busto = Math.max(0.4 / t, (estrecho ? 0.27 : 0.36) / camara.aspect / t)
-    const k = cerca * cerca * (3 - 2 * cerca)
+    // 10/12 (el organizador): en «Personaje» la cámara de busto cortaba la tela del paraguas por el borde de arriba del
+    // lienzo. Con el paraguas en la mano el acercamiento se queda en un séptimo: se ve entero, tela y punta.
+    const kBusto = cerca * cerca * (3 - 2 * cerca)
+    const k = conParaguas ? Math.min(kBusto, TOPE_CERCA_CON_PARAGUAS) : kBusto
     const d = lejos + (busto - lejos) * k
     const alturaBusto = av ? av.lm.topB - 0.22 : 1.45
-    const centro = conParaguas ? 1.12 : 0.95
+    const centro = conParaguas ? 1.16 : 0.95
     objetivo.set(0, centro + (alturaBusto - centro) * k, 0)
+    // La tela cuelga a la izquierda de la pantalla: el cuerpo se corre a la derecha para que quepa entera.
+    if (conParaguas) objetivo.x -= 0.22 * Math.cos(0.5)
+    if (conParaguas) objetivo.z += 0.22 * Math.sin(0.5)
     const az = 0.5 - 0.3 * k
     const el = 0.08
     camara.position.set(
@@ -448,6 +465,55 @@ export function crearEscenaDeTienda(
     return url
   }
 
+  /** Complementos cuyos sombreadores ya están compilados en ESTE renderizador (valen para todos los personajes). */
+  const calientes = new Set<string>()
+  let tandaDeCalentar = 0
+  async function precalentar(
+    items: readonly Complemento[],
+    alAvanzar?: (hechos: number, total: number) => void
+  ): Promise<void> {
+    const tanda = (tandaDeCalentar += 1)
+    const lista = [...new Set(items)]
+    alAvanzar?.(lista.filter((i) => calientes.has(i)).length, lista.length)
+    for (const item of lista) {
+      if (calientes.has(item)) continue
+      // Otra tanda (otro personaje) o escena cerrada: se para.
+      if (tanda !== tandaDeCalentar || !vivo || perdido || !av) return
+      // Entre uno y otro se cede el hilo: un fotograma, para que la tienda siga respondiendo al dedo.
+      await new Promise<void>((ok) => window.requestAnimationFrame(() => ok()))
+      if (tanda !== tandaDeCalentar || !vivo || perdido || !av) return
+      const grupo = new THREE.Group()
+      try {
+        if (OBJETOS_DE_MANO.has(item)) for (const p of piezasDeObjetoDeMano(av.id, item)) grupo.add(p)
+        else {
+          const D = (ITEMS as unknown as Record<string, { build: (lm: unknown, o: unknown) => any }>)[item]
+          const res = D.build(av.lm, {})
+          if (res.parts) res.parts.forEach((p: { g: THREE.Object3D }) => grupo.add(p.g))
+          else grupo.add(res.g)
+        }
+        // Sólo los programas: `targetScene` pone las luces y el entorno de la tienda y el grupo no se añade a ninguna
+        // escena (no se ve ni un fotograma). Los materiales NO se liberan: al soltarlos three borraría el programa.
+        await r.compileAsync(grupo, camara, escena)
+        grupo.traverse((o) => {
+          const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined
+          for (const x of Array.isArray(m) ? m : m ? [m] : []) {
+            const mapa = (x as THREE.MeshStandardMaterial).map
+            if (mapa) r.initTexture(mapa)
+          }
+        })
+        if (!OBJETOS_DE_MANO.has(item))
+          grupo.traverse((o) => {
+            const g = (o as THREE.Mesh).geometry
+            if (g) g.dispose()
+          })
+      } catch {
+        // Un complemento que no se puede preparar se compilará al usarlo, como antes.
+      }
+      calientes.add(item)
+      alAvanzar?.(lista.filter((i) => calientes.has(i)).length, lista.length)
+    }
+  }
+
   /**
    * Girar al personaje con el dedo. Un arrastre horizontal gira el cuerpo sobre su eje (`angulo`), con
    * inercia al soltar que se va apagando hasta el giro lento de siempre. El giro automático sigue
@@ -582,6 +648,7 @@ export function crearEscenaDeTienda(
       if (vigente) av?.gesture(vigente)
     },
     miniaturaDe: miniatura,
+    precalentar,
     actual: () => (av ? av.id : (aspectoActual?.mx ?? null)),
     enfocar: (nivel, frente, inmediato) => {
       despertar()

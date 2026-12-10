@@ -496,6 +496,8 @@ export function TiendaDeRopa({
   }, [ayuda, cerrarAyuda])
   const [estado, setEstado] = useState<'cargando' | 'listo' | 'error' | 'sinwebgl'>('cargando')
   const [progreso, setProgreso] = useState(0)
+  /** 10/12: la precarga real de los complementos (sombreadores compilados). `null` = nada en marcha / ya está todo. */
+  const [calentando, setCalentando] = useState<{ hechos: number; total: number } | null>(null)
   const [miniaturas, setMiniaturas] = useState<Partial<Record<Complemento, string>>>({})
   const [gestoSonando, setGestoSonando] = useState<string | null>(null)
   const relojGestoRef = useRef<number | undefined>(undefined)
@@ -618,6 +620,29 @@ export function TiendaDeRopa({
     if (huecoVisto === 'cintura') return enfocar(0.3, DE_FRENTE + 0.6)
     return enfocar(0, DE_FRENTE + 0.6)
   }, [pestana, estado, huecoVisto])
+
+  // 10/12 (el organizador: «dice que está todo cargado y al pulsar tarda»): con el personaje listo se compilan de fondo
+  // los sombreadores de todo lo elegible, primero lo puesto y lo que se está mirando. Hasta que acaba se ve
+  // «Preparando accesorios» con la cuenta; sólo desaparece cuando es verdad.
+  const huecoParaCalentar = pestana === 'obj' ? (sub as Hueco) : 'cabeza'
+  useEffect(() => {
+    const escena = escenaRef.current
+    if (estado !== 'listo' || !escena) return undefined
+    let vivo = true
+    const elegibles = (h: (typeof HUECOS)[number]) =>
+      h.items.filter((c) => !EN_REVISION.has(c) && complementoValePara(aspectoRef.current.mx, c))
+    const puestos = Object.values(aspectoRef.current.items).filter((c): c is Complemento => !!c)
+    const mirando = HUECOS.filter((h) => h.clave === huecoParaCalentar).flatMap(elegibles)
+    const resto = HUECOS.flatMap(elegibles)
+    void escena
+      .precalentar([...puestos, ...mirando, ...resto], (hechos, total) => {
+        if (vivo) setCalentando(hechos >= total ? null : { hechos, total })
+      })
+      .finally(() => vivo && setCalentando(null))
+    return () => {
+      vivo = false
+    }
+  }, [estado, aspecto.mx, huecoParaCalentar])
 
   // Retratos de los complementos: uno por fotograma, sólo al abrir la pestaña de objetos (o la de ropa: el calzado).
   useEffect(() => {
@@ -1343,6 +1368,11 @@ export function TiendaDeRopa({
               <div style={{ width: `${Math.round(progreso * 100)}%` }} />
             </div>
             <span>{t.cargando}</span>
+          </div>
+        ) : null}
+        {estado === 'listo' && calentando ? (
+          <div className="saga-tienda-precarga" role="status">
+            {t.precarga} {calentando.hechos}/{calentando.total}
           </div>
         ) : null}
         {estado === 'error' || estado === 'sinwebgl' ? <FiguraPlana aspecto={aspecto} /> : null}
