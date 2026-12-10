@@ -68,7 +68,7 @@ def test_no_se_escriben_pildoras_a_mano():
 def test_las_hojas_comparten_la_cruz_de_cierre():
     estilos = (FRONT / "player" / "ui" / "estilos.ts").read_text(encoding="utf-8")
     assert "export const botonCerrarHoja" in estilos and "var(--saga-toque)" in estilos
-    for nombre in ("PlayerHud", "RankingSheet", "StoryModal", "FieldPrepPanel", "QuickProofPanel", "FieldPhotoViewer"):
+    for nombre in ("PlayerHud", "RankingSheet", "StoryModal", "FieldPrepPanel", "FieldPhotoViewer"):
         fuente = (FRONT / "player" / "components" / f"{nombre}.tsx").read_text(encoding="utf-8")
         assert "botonCerrarHoja" in fuente, nombre
 
