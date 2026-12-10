@@ -36,8 +36,9 @@ def test_quien_esta_dentro_se_ve_dentro_y_quien_esta_fuera_fuera(d):
 
 def test_el_halo_es_el_radio_real_salvo_que_no_quepa_nadie(d):
     h = d["halo"]
-    # 30 m reales: a z19 cabe (30 m); a z17,5 y z16 la moneda y la peana no dejarían sitio y se dibuja mayor.
-    assert h["19"] == 30 and 38 < h["17.5"] < 45 and 85 < h["16"] < 105, h
+    # 10/12 (el organizador: «el halo no se ajusta a su radio»): sin mínimo, 30 m reales a cualquier zoom.
+    assert h["19"] == h["17.5"] == h["16"] == 30, h
+    assert all(v == 0 for v in d["minimoPx"].values()), d["minimoPx"]
 
 
 def test_con_mucha_gente_dentro_se_juntan_sin_salir(d):

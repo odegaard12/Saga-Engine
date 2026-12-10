@@ -43,7 +43,9 @@ def test_el_radio_de_entrada_es_el_real_en_metros(datos):
 def test_el_mapa_pinta_los_radios_solo_en_2d_y_deja_el_aro_3d():
     gl = fuente_del_mapa()
     assert "pintarRadiosDeEntrada(" in gl and "const plano = Boolean(planos)" in gl
-    assert "vivo.setLayoutProperty(CAPA_NODO_ENTRADA, 'visibility', plano ? 'none' : 'visible')" in gl
+    # 10/12: en 3D también el polígono en metros (sólo el nodo en juego); el aro de imagen ya no se enseña.
+    assert "vivo.setLayoutProperty(CAPA_NODO_ENTRADA, 'visibility', 'none')" in gl
+    assert "(plano ? repartibles : repartibles.filter((n) => n.actual))" in gl
     assert "disenoNodos" not in gl and not (SRC / "mapa" / "disenoNodos.ts").exists()
     radios = (SRC / "mapa" / "radiosDeEntrada.ts").read_text(encoding="utf-8")
     assert "circuloGeoJSON({ lat: n.lat, lon: n.lon }, n.radio)" in radios

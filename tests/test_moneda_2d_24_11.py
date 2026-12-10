@@ -98,7 +98,7 @@ def test_la_moneda_se_mide_con_la_separacion_y_cuenta_solo_en_2d():
     assert "medirMonedas(mapa.getZoom(), lat ?? mapa.getCenter().lat, fuente.monedas)" in m
     assert m.count("ponerSeparacion(") == 4
     # Peso: sólo con las monedas puestas y con el retrato a la vista (1 − mezcla del cuerpo).
-    # 24/11: también tu retrato ('al-lado'); con las alternativas, tú no cuentas.
+    # 24/11: también tu retrato ('al-lado'); con las alternativas, tú no cuentas (10/12: ahora 'translucido').
     assert "if (!monedasRef.current || (id === CLAVE_YO && TU_SOBRE_LA_MONEDA !== 'al-lado')) return 0" in m
     assert "return 1 - (capa ? capa.mezcla(id) : enTresDRef.current.has(id) ? 1 : 0)" in m
     # El fundido de vista recoloca los retratos.
@@ -106,8 +106,8 @@ def test_la_moneda_se_mide_con_la_separacion_y_cuenta_solo_en_2d():
     # Cada poste lleva su moneda (radio con canto y chapa) y la del nodo en juego el mínimo del toque.
     assert "monedaPx: radioDeMonedaPx(estadoMoneda(indice))," in m and "toquePx: indice === currentLevel ? 36 : 0," in m
     assert "monedaPx: n.monedaPx, toquePx: n.toquePx" in m
-    # Tú sobre la moneda: se elige aquí (24/11, el organizador: al lado, como los demás).
-    assert "const TU_SOBRE_LA_MONEDA: 'al-lado' | 'encima' | 'translucido' = 'al-lado'" in m
+    # Tú sobre la moneda: se elige aquí (24/11: al lado; 10/12, el organizador: tu foto siempre en tu posición, se aclara sobre la moneda).
+    assert "const TU_SOBRE_LA_MONEDA: 'al-lado' | 'encima' | 'translucido' = 'translucido'" in m
 
 
 def test_la_fuente_sigue_siendo_pura_y_sin_basura_por_pasada():

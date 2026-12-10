@@ -186,7 +186,11 @@ export default function BancoMapa() {
   const [error, setError] = useState<string | null>(null)
   const [tresD, setTresD] = useState(true)
   const [lectura, setLectura] = useState<Lectura | null>(null)
-  const [posicion, setPosicion] = useState<{ lat: number; lon: number } | null>(null)
+  const [posicion, setPosicion] = useState<{ lat: number; lon: number } | null>(() => {
+    // ?pos=lat,lon: te pone ahí desde el principio (para medir el marcador con Playwright sin pulsar botones).
+    const [lat, lon] = (new URLSearchParams(window.location.search).get('pos') || '').split(',').map(Number)
+    return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null
+  })
   const [intento, setIntento] = useState(0)
   const [api, setApi] = useState('pidiendo…')
   const [instancia] = useState(() => {
