@@ -55,8 +55,9 @@ type Tx = TextosDePantallas['clasificacion']
 // en fuego es naranja-terracota. "Este jugador esta conectado AHORA MISMO" es
 // una señal semantica -verde universal de "activo"-, no decoracion de marca.
 const VERDE_EN_LINEA = '#22c55e'
-// Las medallas de los tres primeros: el oro es el color del tema; plata y bronce, los de siempre.
-const MEDALLA = ['var(--theme-primary)', '#c0c0c0', '#cd7f32']
+// 10/12: el podio, oro, plata y bronce (tokens --saga-podio-*, mobile-themes.css): antes el «oro» era el azul del tema y el
+// primero no se distinguía del resto de tu fila. Del 4.º en adelante, número neutro.
+const MEDALLA = ['var(--saga-podio-oro)', 'var(--saga-podio-plata)', 'var(--saga-podio-bronce)']
 /** Lo que viste la última vez (en este móvil y para este jugador): para contar los puestos ganados o perdidos. */
 const CLAVE_VISTO = 'saga-clasif-visto:'
 const SUBE = 'rgb(var(--theme-ok-soft))'
@@ -574,9 +575,10 @@ const Fila = memo(function Fila(p: {
       <i className="saga-rk-flash" aria-hidden="true" />
       <span
         className="saga-rk-puesto"
+        data-metal={i < 3 && !quieto ? ['oro', 'plata', 'bronce'][i] : undefined}
         style={{
           ...puesto,
-          ...(i < 3 && !quieto ? { background: MEDALLA[i], color: i === 0 ? 'var(--theme-on-primary)' : 'rgb(var(--theme-ink))' } : null),
+          ...(i < 3 && !quieto ? { background: MEDALLA[i], color: 'var(--saga-podio-texto)' } : null),
         }}
       >
         {i + 1}

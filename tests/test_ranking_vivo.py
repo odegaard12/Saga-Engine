@@ -121,7 +121,8 @@ def test_la_pantalla_final_y_los_temas_usan_el_mismo_degradado():
     tema = _leer(RAIZ / "frontend" / "src" / "mobile-themes.css")
     for texto in (fin, tema):
         assert "color-mix(in srgb, var(--theme-primary) var(--yo-a1, 26%), transparent)" in texto
-    assert ".saga-rank-row--self:not(.saga-rank-row--gana)" in fin
+    # 10/12: ya no hay fila «gana» (el primero se distingue por su metal en la columna del puesto), así que el selector base es el simple.
+    assert ".saga-rank-row--self {" in fin
     assert "rgba(var(--theme-ok-soft), 0.22)" not in fin
     for nombre in ("dia", "solpor"):
         assert f"body.theme-{nombre} li.saga-rank-row--self:not(.saga-rank-row--gana)" in tema
