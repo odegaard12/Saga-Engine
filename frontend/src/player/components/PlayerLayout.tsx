@@ -523,19 +523,15 @@ export const floatingTrophyButton: CSSProperties = {
   position: 'fixed',
   left: 18,
   bottom: 'calc(env(safe-area-inset-bottom, 0px) + 176px)',
-  zIndex: 4600,
+  zIndex: 4000,
   width: 44,
   height: 44,
   borderRadius: 'var(--theme-radius-pill)',
-  border: '1px solid rgba(var(--theme-ok), .34)',
-  background: 'rgba(var(--theme-ok), .18)',
-  color: 'rgb(var(--theme-ok-soft))',
-  fontSize: 20,
+  border: '1px solid var(--saga-pizarra-borde)',
+  background: 'var(--saga-pizarra-b)',
+  color: 'var(--s-texto)',
   display: 'grid',
   placeItems: 'center',
-  boxShadow: '0 14px 34px rgba(var(--theme-ok), .20)',
-  backdropFilter: 'var(--theme-blur)',
-  WebkitBackdropFilter: 'var(--theme-blur)',
   cursor: 'pointer',
 }
 
@@ -587,78 +583,45 @@ export const finishOverlayStyle = `
   animation: sagaFinishTrophy 1.5s ease-in-out 3;
 }
 .saga-finish-title {
-  font-size: 24px;
-  font-weight: 950;
-  letter-spacing: -0.04em;
-  color: #f8fafc;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  color: var(--s-texto);
   margin: 0;
-  text-transform: uppercase;
 }
 .saga-finish-subtitle {
   font-size: 13px;
-  color: rgba(226, 232, 240, 0.75);
+  color: var(--s-texto-2);
   line-height: 1.45;
   margin: 0;
 }
-.saga-finish-stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 18px;
-  padding: 12px;
-  margin: 8px 0;
-}
-.saga-finish-stat-box {
-  display: grid;
-  gap: 2px;
-}
-.saga-finish-stat-val {
-  font-size: 20px;
-  font-weight: 900;
-  color: rgb(var(--theme-info-soft));
-}
-.saga-finish-stat-lbl {
-  font-size: 10px;
-  font-weight: 900;
-  text-transform: uppercase;
-  color: var(--s-texto-2, rgba(255, 255, 255, 0.75));
-  letter-spacing: 0.05em;
-}
 .saga-finish-btn-primary {
-  min-height: 46px;
-  border-radius: var(--saga-radio-tarjeta);
+  min-height: 48px;
+  border-radius: var(--theme-radius-card);
   border: none;
   background: var(--theme-primary);
   color: var(--theme-on-primary);
-  font-size: 13px;
-  font-weight: 950;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: 15px;
+  font-weight: 800;
   cursor: pointer;
-  box-shadow: var(--saga-sombra-2);
   transition: background-color var(--saga-dur) var(--saga-curva);
 }
 .saga-finish-btn-primary:hover {
   filter: brightness(1.06);
 }
 .saga-finish-btn-secondary {
-  min-height: 44px;
-  border-radius: var(--saga-radio-tarjeta);
+  min-height: 48px;
+  border-radius: var(--theme-radius-card);
   border: 1px solid var(--saga-pizarra-borde);
-  background: var(--saga-pizarra-tarjeta);
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 13px;
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  background: transparent;
+  color: var(--s-texto);
+  font-size: 15px;
+  font-weight: 800;
   cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
 }
 .saga-finish-btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  background: var(--saga-pizarra-tarjeta);
 }
 @keyframes sagaFadeIn {
   from { opacity: 0; }

@@ -101,7 +101,7 @@ def test_medallas_solo_para_quien_acabo_y_tiempo_de_equipo_igual_en_panel_y_movi
     r = subprocess.run([node, str(RAIZ / "tests" / "js" / "final_de_mision.cjs")], capture_output=True, text=True,
                        encoding="utf-8", timeout=120, cwd=str(RAIZ))
     assert r.returncode == 0 and r.stdout == "ok", r.stderr[-2000:]
-    assert "medallaDe(idx + 1, finished)" in FINAL.read_text(encoding="utf-8")
+    assert "metalDe(idx + 1, finished)" in FINAL.read_text(encoding="utf-8")
     panel = (RAIZ / "frontend" / "src" / "admin" / "components" / "EquiposPanel.tsx").read_text(encoding="utf-8")
     assert "tiempoDeEquipo(f.tiempo_ms)" in panel and "% 60000) / 1000)" not in panel
 
