@@ -27,6 +27,7 @@ AVISOS = {
     "carteles": "components/ToastNotice.tsx",
     "tiempo": "components/TiempoDelJuego.tsx",
     "personajes": "avatares3d/mixamo/AvisoPersonajes.tsx",
+    "desbloqueos": "avatares3d/mixamo/AvisoDeDesbloqueo.tsx",
 }
 
 
