@@ -137,8 +137,11 @@ export const ALTURA_SIMBOLOS_M = 3
  * Los jugadores (retrato, su aro y el tuyo) van MÁS bajos: con 3 m su aro flotaba a la vista sobre el suelo, lejos de
  * los pies de los que van en 3D (que pisan el terreno). Un metro sigue sacando el anclaje de la malla basta del
  * relieve y deja el aro pegado al suelo. Retrato y aro a la MISMA altura: la punta del retrato cae en su centro.
+ * 10/12 (el organizador: «la foto se separa de mi posición al inclinar»): con el mapa inclinado esa altura levanta el retrato en
+ * pantalla lo que mide en píxeles (medido a z20 con 65° de inclinación: 10,5 px con 1 m). Medio metro: la mitad de salto y el
+ * anclaje sigue fuera de la malla (no se esconde). Con el mapa cenital no se nota.
  */
-export const ALTURA_JUGADORES_M = 1
+export const ALTURA_JUGADORES_M = 0.5
 /**
  * Los nodos, más pegados: a tres metros, con el mapa inclinado se veían
  * por encima de su sitio (la línea del camino acababa bajo el halo) y

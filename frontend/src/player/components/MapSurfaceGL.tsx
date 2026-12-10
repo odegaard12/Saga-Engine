@@ -40,7 +40,6 @@ import { fijarTeselasDeCerca, registrarProtocoloDeCerca } from './mapa/teselasDe
 import { crearRedDeCaminos, type RedDeCaminos } from '../routing/redDeCaminos'
 import {
   ALTO_BOLA_PX,
-  COLOR_TIPO,
   ANCHO_BOLA_PX,
   CENTRO_HALO_3D_PX,
   DESPLAZAMIENTO_ANCLA_PX,
@@ -108,8 +107,10 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
  * 24/11 (el organizador: «no debo estar encima, ni translúcido: al lado de la moneda, como los demás»): 'al-lado' (el de ahora) = en 2D
  * TU RETRATO sale de la moneda lo mínimo (`FuentePosicion.retratoPropio`) y los demás esquivan ese retrato; tu cuerpo 3D, la
  * cámara y tu posición no se mueven. Las otras dos quedan como alternativa. 25/11 (el organizador): sin el punto de tu sitio real.
+ * 10/12 (el organizador: «mi foto se mueve y se separa de mi posición real al ampliar, reducir o inclinar»): 'translucido'. Tu retrato va
+ * SIEMPRE en tu posición (ni la moneda ni el halo lo apartan: lo apartado crecía en metros al alejarte) y se aclara lo que pisa una moneda.
  */
-const TU_SOBRE_LA_MONEDA: 'al-lado' | 'encima' | 'translucido' = 'al-lado'
+const TU_SOBRE_LA_MONEDA: 'al-lado' | 'encima' | 'translucido' = 'translucido'
 /** 24/11: lecturas de GPS peores que esto (m) no mueven tu muñeco (el juego las sigue viendo). */
 const PRECISION_MAX_DIBUJO_M = 50
 /** 24/11: sin lecturas crudas en este tiempo (ms), tu muñeco vuelve a ir con lo que publica FiltroGps. */
@@ -3485,28 +3486,24 @@ export function MapSurfaceGL({
       const sitiosDelReparto = lejos ? repartirNodos(repartibles, ZOOM_DEL_REPARTO, 0, 0, false) : sitios
       postesRef.current = repartibles.map((n) => ({ ...(sitiosDelReparto.get(n.clave) ?? { lat: n.lat, lon: n.lon }), monedaPx: n.monedaPx, toquePx: n.toquePx, entrada: n.entrada }))
       siluetasDeNodos.splice(0, siluetasDeNodos.length, ...repartibles.map((n) => ({ ...sitioDe(n), props: n.silueta })))
-      // 29/11 (el organizador eligió la A): en 2D, el radio de entrada real de cada nodo y el hilo de las fichas apartadas; el aro
-      // de siempre (CAPA_NODO_ENTRADA) queda para la vista 3D.
+      // 29/11 (el organizador eligió la A): en 2D, el radio de entrada real de cada nodo y el hilo de las fichas apartadas.
+      // 10/12 (el organizador: «el halo no se ajusta a su radio y a zoom máximo sale ampliado»): en 3D, el mismo polígono en metros
+      // (sólo el del nodo en juego). El aro de imagen (CAPA_NODO_ENTRADA) se estiraba como bitmap y quedaba borroso de cerca: ya no se enseña.
       if (vivo) {
         const plano = Boolean(planos)
         pintarRadiosDeEntrada(
           vivo,
-          repartibles.map((n) => ({ lat: n.lat, lon: n.lon, radio: n.radio, estado: estado(Number(n.clave)), siguiente: Number(n.clave) === currentLevel + 1, tipo: n.tipo, sitio: sitioDe(n) })),
-          plano
+          (plano ? repartibles : repartibles.filter((n) => n.actual)).map((n) => ({ lat: n.lat, lon: n.lon, radio: n.radio, estado: estado(Number(n.clave)), siguiente: Number(n.clave) === currentLevel + 1, tipo: n.tipo, sitio: sitioDe(n) })),
+          true
         )
-        if (vivo.getLayer(CAPA_NODO_ENTRADA)) vivo.setLayoutProperty(CAPA_NODO_ENTRADA, 'visibility', plano ? 'none' : 'visible')
+        if (vivo.getLayer(CAPA_NODO_ENTRADA)) vivo.setLayoutProperty(CAPA_NODO_ENTRADA, 'visibility', 'none')
       }
       const actual = repartibles.find((n) => n.actual)
       sitioDelActualRef.current = actual ? sitioDe(actual) : null
-      // 30/11: el aro de entrada del nodo en juego late en el DOM (mapa/pulsoDelNodo.ts), sólo en 3D, donde está CAPA_NODO_ENTRADA.
-      if (vivo) {
-        pulsoNodoRef.current?.poner(
-          vivo,
-          actual && !actual.mudo && !planos
-            ? { lat: actual.lat, lon: actual.lon, color: COLOR_TIPO[actual.tipo], ladoPx: (z) => (2 * radioDelHaloM(z, actual.radio, actual.lat)) / metrosPorPixel(z, actual.lat) }
-            : null
-        )
-      }
+      // 30/11: el aro de entrada del nodo en juego latía en el DOM (mapa/pulsoDelNodo.ts), en 3D.
+      // 10/12: ya no (`null`): era un disco plano de píxeles sin perspectiva, que de cerca (radio de cientos de px) salía como un halo
+      // ampliado y no coincidía con el suelo al inclinar. El aro es ahora el polígono en metros de arriba.
+      if (vivo) pulsoNodoRef.current?.poner(vivo, null)
     }
     pintarNodosRef.current()
     nodosParaHornearRef.current = nodos.map((nodo, indice) => ({

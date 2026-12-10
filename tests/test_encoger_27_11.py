@@ -32,7 +32,8 @@ def d():
 
 def test_nadie_se_pisa_y_nadie_sale_del_halo(d):
     for k, v in d["casos"].items():
-        assert v["solapes"] == 0 and v["fueraDelHalo"] == 0 and v["yoEscala"] == 1, (k, v)
+        # 10/12: el halo es el radio real (sin mínimo). A z16 (30-50 m = 13-22 px) no cabe el grupo: quien no cabe sale (ver el test del halo).
+        assert v["solapes"] == 0 and (v["fueraDelHalo"] == 0 or "_z16_" in k) and v["yoEscala"] == 1, (k, v)
 
 
 def test_todos_a_tamano_completo(d):

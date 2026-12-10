@@ -57,7 +57,7 @@ def test_sin_saltos_con_el_zoom_ni_al_cambiar_de_vista(d):
 
 def test_el_camino_en_el_mapa():
     m = leer("components/MapSurfaceGL.tsx")
-    assert "const TU_SOBRE_LA_MONEDA: 'al-lado' | 'encima' | 'translucido' = 'al-lado'" in m
+    assert "const TU_SOBRE_LA_MONEDA: 'al-lado' | 'encima' | 'translucido' = 'translucido'" in m  # 10/12
     # 25/11: sin el punto de tu sitio real (molestaba); la capa queda sin datos.
     assert "fuente.retratoPropio(CLAVE_YO, ahora)" in m and "sitioReal: 1" not in m
     e = leer("components/mapa/estilo.ts")

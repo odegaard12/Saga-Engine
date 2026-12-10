@@ -424,13 +424,11 @@ export function radioDePeanaM(zoom: number, lat: number): number {
  * (latitud fija, como el estilo); de lejos, donde ya nadie se aparta, vuelve al real (`fundidoDelGrupo`).
  */
 export function radioMinimoDelHaloPx(zoom: number): number {
-  if (!Number.isFinite(zoom)) return 0
-  const f = factorDeTamanoDeNodo(zoom)
-  const aro = (ARO_EN_ALTOS / 2) * alturaEnPantallaPx(zoom)
-  const retrato = radioDeRetratoPx(zoom)
-  const peana = RADIO_PEANA_PX * f + aro + MARGEN_MONEDA_PX
-  const moneda = Math.max(radioDeMonedaPx('actual') * f, 36) + retrato + MARGEN_MONEDA_PX
-  return (Math.max(peana, moneda) + Math.max(aro, retrato) + MARGEN_MONEDA_PX) * (1 - fundidoDelGrupo(zoom))
+  // 10/12 (el organizador: «el halo no se ajusta a su radio, al reducir queda más abierto y tapa los edificios»): ya no hay mínimo.
+  // El halo es el círculo de entrada en metros reales a cualquier zoom (polígono, ver radiosDeEntrada.ts) y quien está dentro
+  // del radio se dibuja donde está: ni el halo se infla ni se aparta a nadie para que «quepa» (eso movía tu foto al cambiar el zoom).
+  void zoom
+  return 0
 }
 
 /** 25/11: las paradas del tamaño del halo (cada nivel de zoom: entre dos, base 2, como el radio real). */
