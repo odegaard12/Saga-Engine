@@ -181,11 +181,11 @@ const STYLES = `
 }
 .wtp-option {
   display: grid;
-  grid-template-columns: 30px 1fr;
+  grid-template-columns: 16px 1fr;
   align-items: center;
   gap: 12px;
-  min-height: 56px;
-  padding: 10px 14px 10px 10px;
+  min-height: 52px;
+  padding: 10px 14px;
   border-radius: 14px;
   border: 1px solid var(--saga-pizarra-borde);
   background: var(--saga-pizarra-tarjeta);
@@ -196,35 +196,26 @@ const STYLES = `
   text-align: left;
   cursor: pointer;
   line-height: 1.3;
-  box-shadow: var(--saga-sombra-1);
   transition: background-color .18s ease, border-color .18s ease;
 }
+/* 10/12: la letra es una marca pequeña en la columna de la izquierda, no un círculo: la fila entera es el botón. */
 .wtp-letra {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
-  background: color-mix(in srgb, var(--mg-text) 12%, transparent);
+  text-align: center;
   color: var(--mg-text-2);
 }
 .wtp-option.wtp-option-picked .wtp-letra {
-  background: var(--theme-primary);
-  color: var(--mg-on-primary);
+  color: var(--theme-primary);
 }
 .wtp-option.wtp-option-correct .wtp-letra {
-  background: var(--mg-good);
-  color: var(--mg-board);
+  color: var(--mg-good);
 }
 .wtp-option.wtp-option-incorrect .wtp-letra {
-  background: var(--mg-bad);
-  color: var(--mg-board);
+  color: var(--mg-bad);
 }
 .wtp-option:disabled {
   cursor: default;
-  box-shadow: none;
 }
 .wtp-option.wtp-option-picked {
   background: rgba(var(--theme-info), .22);

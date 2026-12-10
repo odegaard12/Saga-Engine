@@ -76,7 +76,7 @@
 .mg-capa[data-hoja] .mg-juego .lg-boton:disabled {
   background: color-mix(in srgb, var(--theme-text) 10%, var(--theme-card)) !important;
   color: var(--mg-text-2) !important;
-  border: 1px dashed color-mix(in srgb, var(--theme-text) 45%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--theme-text) 22%, transparent) !important;
   opacity: 1 !important;
 }
 /* Las secundarias: tarjeta de pizarra con raya. */
@@ -111,44 +111,6 @@
   backdrop-filter: none !important;
   font-size: 22px !important;
 }
-/* Código de respaldo: discreto, ámbar, con el coste a la vista; abierto, campo y botón a juego. */
-.mg-capa[data-hoja] .mg-respaldo {
-  margin-top: 8px !important;
-  padding-top: 8px !important;
-  border-top: 1px solid var(--saga-pizarra-raya) !important;
-}
-.mg-capa[data-hoja] .mg-respaldo-boton {
-  background: transparent !important;
-  border: 1px dashed rgba(var(--a-aviso-rgb, 251, 191, 36), 0.5) !important;
-  border-radius: 999px !important;
-  padding: 7px 14px !important;
-  font-size: 12px !important;
-  line-height: 1.25 !important;
-  font-weight: 700 !important;
-  color: var(--a-aviso, #fcd34d) !important;
-}
-.mg-capa[data-hoja] .mg-respaldo-campo {
-  background: rgba(var(--theme-ink-deep, 10, 14, 26), 0.45) !important;
-  border: 1px solid var(--saga-pizarra-borde) !important;
-  border-radius: 12px !important;
-  padding: 9px 12px !important;
-}
-/* Día: el campo era gris (tinta oscura al 45 % sobre crema) y el placeholder gris sobre gris. */
-body.theme-dia .mg-capa[data-hoja] .mg-respaldo-campo {
-  background: var(--theme-card-inset) !important;
-  border-color: color-mix(in srgb, var(--theme-text) 55%, transparent) !important;
-}
-.mg-capa[data-hoja] .mg-respaldo-campo::placeholder {
-  color: var(--mg-text-2);
-  opacity: 1;
-}
-.mg-capa[data-hoja] .mg-respaldo-validar {
-  background: #d97706 !important;
-  border-radius: 12px !important;
-  padding: 9px 14px !important;
-  font-size: 13px !important;
-}
-
 /* ------------------------------------------------------------------ C · hoja inferior, como la ficha y la clasificación
    Anclada abajo con su asa; el mapa sigue a la vista por encima. El margen de abajo cuenta la zona segura (el 24/10
    se centraron los juegos porque anclados al borde el pad y el código quedaban fuera). */
@@ -183,19 +145,6 @@ body.theme-dia .mg-capa[data-hoja] .mg-respaldo-campo {
   background: rgba(var(--a-texto-rgb, 255, 255, 255), 0.3);
 }
 .mg-capa[data-hoja] .mg-barra { padding: 0 0 10px !important; }
-.mg-capa[data-hoja] .mg-respaldo {
-  margin-top: 10px !important;
-  background: rgba(var(--a-aviso-rgb, 251, 191, 36), 0.07) !important;
-  border: 1px solid rgba(var(--a-aviso-rgb, 251, 191, 36), 0.28) !important;
-  border-radius: 14px !important;
-  padding: 8px 10px !important;
-}
-.mg-capa[data-hoja] .mg-respaldo-boton {
-  border: 0 !important;
-  padding: 2px 4px !important;
-  width: 100%;
-}
-
 /* ------------------------------------------------------------------ 30/10: los 13 juegos antiguos, acordes a D1
    Un solo tamaño de título, tableros sin fondos casi negros, el «Iniciar» de Agita y Rumbo doble en el azul de
    acción, etiquetas en el azul del tema y la hoja sin comprimir en pantallas bajas (360x740). */
@@ -269,30 +218,18 @@ body.theme-solpor .mg-capa[data-hoja] .mg-juego .circuit-cell:not(.preview):not(
   }
 }
 
-/* 31/10: el código de respaldo SIEMPRE a la vista. La hoja es la que se desplaza; el bloque queda pegado a su
-   borde de abajo (sticky) con fondo opaco de pizarra, así que en 360x740 ya no hay que bajar para ver «Validar»
-   (Mosaico, Cuenta las señales…). Un solo sitio: vale para todos los juegos. */
+/* 31/10: el código de respaldo SIEMPRE a la vista. La hoja es la que se desplaza; el bloque queda pegado a su borde de
+   abajo (sticky) con fondo opaco de pizarra, así que en 360x740 ya no hay que bajar para ver «Validar». Un solo sitio:
+   vale para todos los juegos. 10/12: es el patrón único de CodigoDeRespaldo (saga-lenguaje.css), una línea discreta
+   sin caja de alerta, ni amarillo, ni sombra sobre el botón principal: sólo la raya fina de arriba. */
 .mg-capa[data-hoja] .mg-hoja > .mg-respaldo {
   position: sticky;
   /* Hasta el borde real de la hoja (su relleno de abajo incluido): lo que queda por debajo no asoma a medias. */
   bottom: calc(-14px - env(safe-area-inset-bottom));
+  margin-top: 8px !important;
   margin-bottom: calc(-14px - env(safe-area-inset-bottom)) !important;
-  border-radius: 14px 14px 0 0 !important;
+  padding: 0 0 calc(6px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--saga-pizarra-raya);
   z-index: 3;
-  /* 2/11: sin el tinte amarillo (era un cartel en grande antes de empezar): ahora una línea discreta; ámbar sólo abierto. */
-  background: var(--saga-pizarra) !important;
-  box-shadow: 0 -8px 16px rgba(var(--theme-ink-deep, 10, 14, 26), 0.35);
-}
-.mg-capa[data-hoja] .mg-respaldo-form { flex-wrap: nowrap !important; }
-.mg-capa[data-hoja] .mg-respaldo-campo { min-width: 0; flex: 1 1 auto; }
-.mg-capa[data-hoja] .mg-respaldo-validar { flex: none; white-space: nowrap; }
-
-/* 2/11: el respaldo cerrado, discreto (letra pequeña y apagada); al abrirlo, el formulario con su ámbar de siempre. */
-.mg-capa[data-hoja] .mg-hoja > .mg-respaldo .mg-respaldo-boton {
-  font-size: 11.5px !important;
-  font-weight: 600 !important;
-  color: rgba(var(--s-aviso-rgb, 252, 211, 77), 0.72) !important;
-}
-.mg-capa[data-hoja] .mg-hoja > .mg-respaldo:has(.mg-respaldo-form) {
-  background: linear-gradient(rgba(var(--a-aviso-rgb, 251, 191, 36), 0.07), rgba(var(--a-aviso-rgb, 251, 191, 36), 0.07)), var(--saga-pizarra) !important;
+  background: var(--saga-pizarra-b);
 }
