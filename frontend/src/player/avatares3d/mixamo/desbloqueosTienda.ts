@@ -405,12 +405,30 @@ export type ResultadoDeCompra = { ok: boolean; detalle: string; estado: Desbloqu
  * compras dobles) y `pedirDesbloqueos` la confirma o devuelve las estrellas. Nunca deja gastar más de lo disponible.
  * `detalle`: `pendiente` (apuntada), `ya_la_tienes`, `faltan_estrellas`, `no_se_compra` o `transitorio`.
  */
+/**
+ * Compras en vuelo (10/12): entre mirar «¿ya está apuntada?» y apuntarla hay un `await` (los avances sin subir). Dos
+ * toques casi a la vez pasaban los dos la comprobación y se apuntaban DOS compras de la misma pieza: el saldo se veía
+ * restado dos veces hasta que el servidor rechazaba la segunda («ya la tienes») y devolvía las estrellas.
+ */
+const comprasEnVuelo = new Set<string>()
+
 export async function comprarSinRed(
   usuario: string,
   clave: string,
   /** 30/11: un pack (conjunto con descuento): todas sus piezas que faltan por un solo precio. */
   conjunto?: Conjunto
 ): Promise<ResultadoDeCompra> {
+  // Por jugador y no por pieza: dos piezas distintas a la vez también podían gastar más estrellas de las que hay.
+  if (comprasEnVuelo.has(usuario)) return { ok: false, detalle: 'transitorio', estado: ultima ?? leerCopia(usuario) }
+  comprasEnVuelo.add(usuario)
+  try {
+    return await comprarSinRedUna(usuario, clave, conjunto)
+  } finally {
+    comprasEnVuelo.delete(usuario)
+  }
+}
+
+async function comprarSinRedUna(usuario: string, clave: string, conjunto?: Conjunto): Promise<ResultadoDeCompra> {
   const d = ultima ?? leerCopia(usuario)
   const pack = conjunto ? packDe(d, conjunto) : null
   const precio = conjunto ? (pack?.precio ?? 0) : precioDe(d, clave)

@@ -710,7 +710,8 @@ export function TiendaDeRopa({
                     <img src={miniaturas[c]} alt="" draggable={false} />
                   ) : (
                     <span className="saga-tienda-sin-foto" aria-hidden="true">
-                      {oculto ? '?' : null}
+                      {/* 10/12: sin 3D (o mientras llega el retrato) la inicial, y no un cuadro vacío que parece roto. */}
+                      {oculto ? '?' : (idioma === 'gl' ? COMPLEMENTOS[c].gl : COMPLEMENTOS[c].es).charAt(0)}
                     </span>
                   )}
                   <span className="saga-tienda-tarjeta-nombre">
