@@ -8,6 +8,7 @@ Playwright de Python (el de Node no está instalado en este banco).
 import json
 import os
 import re
+import tempfile
 import time
 from pathlib import Path
 
@@ -16,7 +17,7 @@ from playwright.sync_api import sync_playwright
 AQUI = Path(__file__).resolve().parent
 OUT = AQUI / "out"
 BASE = os.environ.get("SAGA_BASE_URL", "http://127.0.0.1:8790")
-DATOS = Path(os.environ.get("SAGA_ENSAYO", r"C:/Users/oscar/AppData/Local/Temp/ens2")) / "ensayo.json"
+DATOS = Path(os.environ.get("SAGA_ENSAYO", str(Path(tempfile.gettempdir()) / "ens2"))) / "ensayo.json"
 
 # Lo que instala en la página ANTES de que cargue nada: cualquier error que se escape (onerror, promesa rechazada) y
 # cualquier console.error acaba en window.__fallos, para que ninguno pase en silencio.
