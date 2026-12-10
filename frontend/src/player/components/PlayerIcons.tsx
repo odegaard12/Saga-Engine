@@ -221,3 +221,49 @@ export function IconoNota({ size = 20, style }: IconoProps) {
     </svg>
   )
 }
+
+export function IconoPersona({ size = 20, style }: IconoProps) {
+  return (
+    <svg width={size} height={size} {...base} style={style} aria-hidden="true">
+      <circle cx="12" cy="8" r="3.6" />
+      <path d="M4.5 20.5c.8-4 3.8-6.3 7.5-6.3s6.7 2.3 7.5 6.3" />
+    </svg>
+  )
+}
+
+export function IconoPercha({ size = 20, style }: IconoProps) {
+  return (
+    <svg width={size} height={size} {...base} style={style} aria-hidden="true">
+      <path d="M12 9.5V8.2a2.1 2.1 0 1 0-2.1-2.1" />
+      <path d="M12 9.5 3.6 15.8a1.3 1.3 0 0 0 .8 2.4h15.2a1.3 1.3 0 0 0 .8-2.4L12 9.5Z" />
+    </svg>
+  )
+}
+
+export function IconoMano({ size = 20, style }: IconoProps) {
+  return (
+    <svg width={size} height={size} {...base} style={style} aria-hidden="true">
+      <path d="M8 11.5V6a1.5 1.5 0 0 1 3 0v4.5" />
+      <path d="M11 10.5V4.5a1.5 1.5 0 0 1 3 0v6" />
+      <path d="M14 10.5V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-.6a5 5 0 0 1-4.1-2.1L3.6 14a1.5 1.5 0 0 1 2.4-1.8L8 14.5" />
+    </svg>
+  )
+}
+
+export function IconoCandado({ size = 20, style }: IconoProps) {
+  return (
+    <svg width={size} height={size} {...base} style={style} aria-hidden="true">
+      <rect x="5" y="10.5" width="14" height="9.5" rx="2" />
+      <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+    </svg>
+  )
+}
+
+export function IconoCandadoAbierto({ size = 20, style }: IconoProps) {
+  return (
+    <svg width={size} height={size} {...base} style={style} aria-hidden="true">
+      <rect x="5" y="10.5" width="14" height="9.5" rx="2" />
+      <path d="M8 10.5V8a4 4 0 0 1 7.5-1.9" />
+    </svg>
+  )
+}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { getLocale } from '../../../i18n'
 import { mapaCubierto } from '../../hooks/useCubreElMapa'
+import { IconoCandadoAbierto } from '../../components/PlayerIcons'
 import { sinCoberturaAhora } from '../../offline/redEstado'
 import {
   EVENTO_DESBLOQUEOS,
@@ -193,7 +194,7 @@ export function AvisoDeDesbloqueo({
           <>
             <div className="saga-aviso-desbloqueo-rayos" aria-hidden="true" />
             <div className="saga-aviso-desbloqueo-icono" aria-hidden="true">
-              🔓
+              <IconoCandadoAbierto size={34} />
             </div>
             <b className="saga-aviso-desbloqueo-titulo">{t.titulo}</b>
             <ul>

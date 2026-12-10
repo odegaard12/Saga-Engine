@@ -53,11 +53,12 @@ def test_giro_corto_de_ida_y_vuelta_no_en_el_busto():
     assert "0.52 * Math.sin(Math.PI * fase)" in ESC  # ~30° y vuelve a su rotación
 
 
-def test_rafaga_de_estrellas_una_vez_y_se_limpia():
-    f = bloque(TSX, "function rafagaDeEstrellas", "function Muestra")
+def test_celebracion_de_compra_una_vez_y_se_limpia():
+    # 10/12: la ráfaga de 10 estrellas (confeti genérico) se cambió por «−N ★» desde el saldo.
+    f = bloque(TSX, "function celebrarCompra", "function Muestra")
     assert "sinMovimiento()" in f and "a.onfinish = () => s.remove()" in f and "a.oncancel" in f
-    assert "const N = 10" in f and "duration: 700" in f
-    assert "rafagaDeEstrellas(origen ?? null, raizRef.current)" in TSX
+    assert "duration: 900" in f and "coste <= 0" in f
+    assert "celebrarCompra(raizRef.current, coste)" in TSX and "rafagaDeEstrellas" not in TSX
     s = bloque(TSX, "const sinMovimiento", "/** Rebote")
     assert "prefers-reduced-motion: reduce" in s and "saga-ahorro" in s
 

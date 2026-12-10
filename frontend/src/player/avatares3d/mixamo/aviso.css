@@ -128,3 +128,8 @@
     animation: none;
   }
 }
+
+/* 10/12: el candado abierto es un icono de línea: toma el color de letra del botón principal. */
+.saga-aviso-desbloqueo-icono {
+  color: var(--theme-on-primary, inherit);
+}

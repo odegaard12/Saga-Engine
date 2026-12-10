@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { getLocale } from '../../../i18n'
 import { EVENTO_HOJA_DE_GESTOS } from '../../avatares/GestorDePersonaje'
+import { IconoCandado } from '../../components/PlayerIcons'
 import { useAreaVisible } from './areaVisible'
 import { GESTOS } from './catalogo'
 import { claveGesto, estaBloqueada, pistaDe, ultimaConocida } from './desbloqueosTienda'
@@ -109,7 +110,7 @@ export function MenuDeGestos({
                 onClick={() => hacer(g.clip)}
               >
                 <span className="saga-gestos-icono" aria-hidden="true">
-                  {bloqueado ? '🔒' : (PRESENTACION_DE_GESTOS[g.clip]?.icono ?? '✨')}
+                  {bloqueado ? <IconoCandado size={26} /> : (PRESENTACION_DE_GESTOS[g.clip]?.icono ?? '✨')}
                 </span>
                 <span className="saga-gestos-nombre">{idioma === 'gl' ? g.gl : g.es}</span>
                 {pista ? <span className="saga-gestos-pista">{pista}</span> : null}

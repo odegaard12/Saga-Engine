@@ -1,6 +1,6 @@
 import { ahorroActivo } from '../../components/conmutadoresMapa'
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { getLocale } from '../../../i18n'
 import { claveDeAvatar } from '../../avatares/avatarConfig'
@@ -40,6 +40,17 @@ import { useAtrasCierra } from '../../hooks/useAtrasCierra'
 import { useAreaVisible } from './areaVisible'
 import { MARCA_MS, PRESENTACION_DE_GESTOS } from './MenuDeGestos'
 import { urlDeCara } from './rutas'
+import {
+  IconoCamiseta,
+  IconoCandado,
+  IconoCandadoAbierto,
+  IconoCheck,
+  IconoMano,
+  IconoMochila,
+  IconoPercha,
+  IconoPersona,
+  IconoReloj,
+} from '../../components/PlayerIcons'
 import {
   bloqueadasDeAspecto,
   claveGesto,
@@ -83,13 +94,30 @@ import type { EscenaDeTienda } from './escenaTienda'
  */
 
 type Pestana = 'pj' | 'ropa' | 'con' | 'obj' | 'ges'
-const PESTANAS: { id: Pestana; icono: string }[] = [
-  { id: 'pj', icono: '🙂' },
-  { id: 'ropa', icono: '👕' },
-  { id: 'obj', icono: '🎒' },
-  { id: 'con', icono: '✨' },
-  { id: 'ges', icono: '👋' },
+const PESTANAS: { id: Pestana; Icono: (p: { size?: number }) => ReactNode }[] = [
+  { id: 'pj', Icono: IconoPersona },
+  { id: 'ropa', Icono: IconoCamiseta },
+  { id: 'obj', Icono: IconoMochila },
+  { id: 'con', Icono: IconoPercha },
+  { id: 'ges', Icono: IconoMano },
 ]
+
+/** 10/12: la ayuda de la primera vez (una sola, descartable, sin ventana): qué hacen los iconos de la izquierda. */
+const CLAVE_AYUDA = 'saga_tienda_ayuda_1'
+const ayudaVista = (): boolean => {
+  try {
+    return window.localStorage.getItem(CLAVE_AYUDA) === '1'
+  } catch {
+    return true // sin almacenamiento no se puede recordar: mejor no repetirla en cada apertura
+  }
+}
+const marcarAyudaVista = () => {
+  try {
+    window.localStorage.setItem(CLAVE_AYUDA, '1')
+  } catch {
+    // sin almacenamiento
+  }
+}
 
 /** Sin animaciones de adorno: «reducir movimiento» del sistema o modo ahorro (clase `saga-ahorro` en html). */
 const sinMovimiento = (): boolean =>
@@ -106,43 +134,38 @@ function rebotar(el: HTMLElement | null) {
   window.setTimeout(() => el.removeAttribute('data-rebota'), 260)
 }
 
-/** Compra: ráfaga de ~10 estrellas desde el botón (0,7 s, un solo uso). Cada ★ se quita del DOM al acabar. */
-function rafagaDeEstrellas(origen: HTMLElement | null, raiz: HTMLElement | null) {
-  if (!origen || !raiz || sinMovimiento() || typeof origen.animate !== 'function') return
-  const o = origen.getBoundingClientRect()
+/**
+ * Compra (10/12): «−N ★» sube un poco desde el saldo y se funde (0,9 s, un solo uso, sin bloquear toques). Sustituye
+ * a la ráfaga de estrellas: una cifra que explica qué pasó con el saldo en vez de adorno.
+ */
+function celebrarCompra(raiz: HTMLElement | null, coste: number) {
+  const pastilla = raiz?.querySelector<HTMLElement>('.saga-tienda-estrellas')
+  if (!raiz || !pastilla || coste <= 0 || sinMovimiento() || typeof pastilla.animate !== 'function') return
+  const o = pastilla.getBoundingClientRect()
   const b = raiz.getBoundingClientRect()
-  const x0 = o.left + o.width / 2 - b.left
-  const y0 = o.top + o.height / 2 - b.top
-  const N = 10
-  for (let i = 0; i < N; i++) {
-    const ang = (-Math.PI * (0.1 + (0.8 * i) / (N - 1))) // abanico hacia arriba
-    const d = 70 + (i % 3) * 22
-    const dx = Math.cos(ang) * d
-    const dy = Math.sin(ang) * d
-    const s = document.createElement('span')
-    s.className = 'saga-tienda-chispa'
-    s.setAttribute('aria-hidden', 'true')
-    s.textContent = '★'
-    s.style.left = `${x0}px`
-    s.style.top = `${y0}px`
-    raiz.appendChild(s)
-    const a = s.animate(
-      [
-        { transform: 'translate(-50%, -50%) scale(0.4)', opacity: 1 },
-        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.15)`, opacity: 1, offset: 0.6 },
-        { transform: `translate(calc(-50% + ${dx * 1.15}px), calc(-50% + ${dy * 1.15 + 14}px)) scale(0.7)`, opacity: 0 },
-      ],
-      { duration: 700, easing: 'cubic-bezier(.15,.8,.3,1)', fill: 'both' }
-    )
-    a.onfinish = () => s.remove()
-    a.oncancel = () => s.remove()
-  }
+  const s = document.createElement('span')
+  s.className = 'saga-tienda-chispa'
+  s.setAttribute('aria-hidden', 'true')
+  s.textContent = `\u2212${coste} \u2605`
+  s.style.left = `${o.left + o.width / 2 - b.left}px`
+  s.style.top = `${o.top + o.height - b.top}px`
+  raiz.appendChild(s)
+  const a = s.animate(
+    [
+      { transform: 'translate(-50%, 0)', opacity: 0 },
+      { transform: 'translate(-50%, 8px)', opacity: 1, offset: 0.2 },
+      { transform: 'translate(-50%, 30px)', opacity: 0 },
+    ],
+    { duration: 900, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' }
+  )
+  a.onfinish = () => s.remove()
+  a.oncancel = () => s.remove()
 }
 
 /**
  * 30/11: la muestra de un estilo de camiseta con el color puesto (lo mismo que dibuja el sombreador, en CSS).
  */
-function MuestraEstilo({ estilo, color }: { estilo: EstiloDeRopa; color: string }) {
+function fondoDeEstilo(estilo: EstiloDeRopa, color: string): string {
   const c2 = estilo.color2
   const medio = `color-mix(in srgb, ${c2} 55%, transparent)`
   const cuadros = (px: number) =>
@@ -169,6 +192,11 @@ function MuestraEstilo({ estilo, color }: { estilo: EstiloDeRopa; color: string 
                       : estilo.patron === 'escudo'
                         ? `radial-gradient(circle at 50% 55%, #b3322a 24%, ${c2} 25% 32%, transparent 33%), ${color}`  // no-tema: dibujo de la muestra
                         : color
+  return fondo
+}
+
+function MuestraEstilo({ estilo, color }: { estilo: EstiloDeRopa; color: string }) {
+  const fondo = fondoDeEstilo(estilo, color)
   return (
     <span className="saga-tienda-muestra-estilo" style={{ background: fondo }} aria-hidden="true">
       {estilo.patron === 'numero' ? '7' : null}
@@ -185,6 +213,50 @@ function Muestra({ color }: { color: ColorDeRopa }) {
     : color.tint
   return (
     <span className="saga-tienda-muestra-color" style={{ background: fondo }} aria-hidden="true" />
+  )
+}
+
+/**
+ * 10/12 (variante A del 2D sin GPU): un muñeco plano con el pelo, la camiseta (con su estilo), el pantalón y los zapatos
+ * en sus colores reales. Sale cuando no hay WebGL o el modelo no baja, en vez de sólo la cara y un mensaje, y se actualiza
+ * al instante con cada pieza que se prueba. Sin dependencias: cajas con CSS (ver `.saga-fp-*` en tienda.css).
+ */
+function FiguraPlana({ aspecto }: { aspecto: Aspecto }) {
+  const ref = useRef<HTMLDivElement | null>(null)
+  const firma = [aspecto.mx, aspecto.top, aspecto.pants, aspecto.hair, aspecto.shoes, aspecto.est ?? 0, aspecto.sole ?? 0].join('.')
+  const anterior = useRef(firma)
+  useEffect(() => {
+    if (anterior.current === firma) return
+    anterior.current = firma
+    rebotar(ref.current)
+  }, [firma])
+  const camiseta = COLORES_DE_ROPA[aspecto.top].tint
+  const estilo = ESTILOS_DE_ROPA[aspecto.est ?? 0]
+  const dibujo = estilo.patron === 'lisa' ? undefined : { background: fondoDeEstilo(estilo, camiseta) }
+  const vars = {
+    '--fp-pelo': COLORES_DE_PELO[aspecto.hair].tint,
+    '--fp-top': camiseta,
+    '--fp-pan': COLORES_DE_ROPA[aspecto.pants].tint,
+    '--fp-zapato': aspecto.shoes > 0 ? COLORES_DE_CALZADO[aspecto.shoes].tint : undefined,
+    '--fp-suela': (aspecto.sole ?? 0) > 0 ? COLORES_DE_CALZADO[aspecto.sole ?? 0].tint : undefined,
+  } as CSSProperties
+  return (
+    <div className="saga-fp" aria-hidden="true">
+      <div className="saga-fp-ficha" ref={ref} data-mx={aspecto.mx} style={vars}>
+        <div className="saga-fp-cuerpo">
+          <i className="saga-fp-bra saga-fp-bra-i" style={dibujo} />
+          <i className="saga-fp-bra saga-fp-bra-d" style={dibujo} />
+          <i className="saga-fp-pan saga-fp-pan-i" />
+          <i className="saga-fp-pan saga-fp-pan-d" />
+          <i className="saga-fp-zap saga-fp-zap-i" />
+          <i className="saga-fp-zap saga-fp-zap-d" />
+          <i className="saga-fp-cue" />
+          <i className="saga-fp-cam" style={dibujo} />
+          <i className="saga-fp-cab" />
+          <i className="saga-fp-pel" />
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -225,7 +297,7 @@ function Marca({
           title={pistaDe(d, clave, t.idioma) || t.bloqueado}
           aria-label={precio > 0 ? `${t.bloqueado} · ★ ${precio}` : t.bloqueado}
         >
-          🔒
+          <IconoCandado size={14} />
         </span>
         {precio > 0 ? (
           <span className="saga-tienda-precio-muestra" aria-hidden="true">
@@ -238,13 +310,13 @@ function Marca({
   if (abriendo)
     return (
       <span className="saga-tienda-candado saga-tienda-candado-abre" aria-hidden="true">
-        🔓
+        <IconoCandadoAbierto size={14} />
       </span>
     )
   if (sinConfirmar)
     return (
       <span className="saga-tienda-sin-confirmar" title={t.marcaSinConfirmar} aria-label={t.marcaSinConfirmar}>
-        ⏳
+        <IconoReloj size={13} />
       </span>
     )
   if (d?.activos && d.nuevos.includes(clave))
@@ -267,15 +339,20 @@ function InfoBloqueo({
   if (!estaBloqueada(d, clave)) return null
   let pista = pistaDe(d, clave, t.idioma)
   // En la tarjeta el precio ya sale como «★ N»: la pista no lo repite («Cuesta 3 estrellas» / «… · o 3 estrellas»).
-  if (compacta && precioDe(d, clave) > 0) {
-    pista = /^(Cuesta|Custa) /i.test(pista) ? '' : pista.replace(/ · (o|ou) \d+ estrell[ao]s?$/i, '')
+  // 10/12: el precio ya lo dicen el botón y la muestra: «Cuesta N estrellas» no se repite en ningún sitio.
+  if (precioDe(d, clave) > 0) {
+    pista = /^(Cuesta|Custa) /i.test(pista) ? '' : compacta ? pista.replace(/ · (o|ou) \d+ estrell[ao]s?$/i, '') : pista
   }
   const p = progresoDe(d, clave)
   return (
     <span
       className={`saga-tienda-info-bloqueo${compacta ? ' saga-tienda-info-bloqueo-compacta' : ''}`}
     >
-      {compacta ? null : <b>🔒 {t.pruebaBloqueado}</b>}
+      {compacta ? null : (
+        <b>
+          <IconoCandado size={13} /> {t.pruebaBloqueado}
+        </b>
+      )}
       {pista ? <span>{pista}</span> : null}
       {p ? (
         <span
@@ -405,6 +482,18 @@ export function TiendaDeRopa({
   const t = TEXTOS_TIENDA[idioma]
   const [aspecto, setAspecto] = useState<Aspecto>(aspectoInicial)
   const [pestana, setPestana] = useState<Pestana>('pj')
+  // 10/12: la ayuda de la primera vez: los iconos de la izquierda con su nombre a la vista hasta que se toca, se cambia de
+  // sección o pasan 12 s. Una sola vez por móvil.
+  const [ayuda, setAyuda] = useState(() => !pleno && !ayudaVista())
+  const cerrarAyuda = useCallback(() => {
+    setAyuda(false)
+    marcarAyudaVista()
+  }, [])
+  useEffect(() => {
+    if (!ayuda) return undefined
+    const id = window.setTimeout(cerrarAyuda, 12000)
+    return () => window.clearTimeout(id)
+  }, [ayuda, cerrarAyuda])
   const [estado, setEstado] = useState<'cargando' | 'listo' | 'error' | 'sinwebgl'>('cargando')
   const [progreso, setProgreso] = useState(0)
   const [miniaturas, setMiniaturas] = useState<Partial<Record<Complemento, string>>>({})
@@ -581,6 +670,7 @@ export function TiendaDeRopa({
   }, [aspecto.mx])
 
   const tomado = ocupadas.has(claveDeAvatar(configDeAspecto(aspecto)))
+  const cambios = !mismoAspecto(aspecto, aspectoInicial)
   // Lo que lleva puesto y aún no ha ganado: se puede probar, pero «Listo» dice qué quitar.
   const sinGanar = bloqueadasDeAspecto(aspecto, desbloqueos)
   // Estrellas (20/10): lo que se lleva puesto, aún no es suyo y tiene precio se puede comprar ahí mismo.
@@ -591,9 +681,19 @@ export function TiendaDeRopa({
   const sinConfirmarClaves = new Set((estrellas?.vivas ?? []).flatMap((c) => c.claves ?? [c.clave]))
   // Cuando el servidor confirma (o devuelve) lo comprado sin red, el aviso «sin confirmar» ya no es verdad: se quita.
   const vivasAntes = useRef(sinConfirmarClaves.size)
+  // 10/12: el aviso de la compra sin red no se borra al confirmarse (el jugador no llegaba a leer «Ya es tuya»): pasa a
+  // la confirmación; si el servidor devolvió las estrellas, lo cuenta el otro aviso.
+  const pendienteRef = useRef<{ texto: string; nombre: string } | null>(null)
   useEffect(() => {
-    if (sinConfirmarClaves.size < vivasAntes.current) setAvisoCompra(null)
+    if (sinConfirmarClaves.size < vivasAntes.current) {
+      const p = pendienteRef.current
+      pendienteRef.current = null
+      const devuelto = (estrellas?.devueltas?.length ?? 0) > 0
+      // Solo se toca el aviso si era el de «sin confirmar»; cualquier otro (p. ej. «Ya es tuya») se queda.
+      setAvisoCompra((m) => (!p || m !== p.texto ? m : devuelto ? null : t.comprada(p.nombre)))
+    }
     vivasAntes.current = sinConfirmarClaves.size
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sinConfirmarClaves.size])
   const [verEstrellas, setVerEstrellas] = useState(false)
   // Lo que el servidor devolvió se enseña una vez: al cerrar la tienda deja de ser nuevo.
@@ -608,6 +708,7 @@ export function TiendaDeRopa({
   const comprables = alComprar && (pestana === 'pj' || pestana === 'ropa' || pestana === 'obj') ? sinGanar.filter((k) => precioDe(desbloqueos, k) > 0) : []
   const [comprando, setComprando] = useState<string | null>(null)
   const [avisoCompra, setAvisoCompra] = useState<string | null>(null)
+  const [compraOk, setCompraOk] = useState(false)
   // 27/11: el aviso de la compra («Ya es tuya…», «Para comprar necesitas cobertura») es de esa pieza: no se arrastra a
   // las otras pestañas ocupando su renglón.
   useEffect(() => setAvisoCompra(null), [pestana])
@@ -632,20 +733,31 @@ export function TiendaDeRopa({
     window.setTimeout(acabarSalida, 700)
   }
   useAtrasCierra(!pleno && Boolean(alCancelar), () => salir(() => alCancelar?.()))
-  const comprar = async (clave: string, origen?: HTMLElement | null, conjunto?: Conjunto) => {
+  const comprar = async (clave: string, _origen?: HTMLElement | null, conjunto?: Conjunto) => {
     if (!alComprar || comprando) return
     setComprando(clave)
     setAvisoCompra(null)
+    setCompraOk(false)
+    const coste = conjunto ? (packDe(desbloqueos, conjunto)?.precio ?? 0) : precioDe(desbloqueos, clave)
     const r = await alComprar(clave, conjunto)
     setComprando(null)
-    if (r.ok && r.detalle === 'pendiente') {
-      setAvisoCompra(t.compradaSinConfirmar(conjunto ? (idioma === 'gl' ? conjunto.gl : conjunto.es) : nombreDeClave(clave, idioma)))
-      rafagaDeEstrellas(origen ?? null, raizRef.current)
+    if (r.ok) {
+      const nombre = conjunto ? (idioma === 'gl' ? conjunto.gl : conjunto.es) : nombreDeClave(clave, idioma)
+      const enLinea = typeof navigator === 'undefined' || navigator.onLine !== false
+      if (r.detalle === 'pendiente' && !enLinea) {
+        // Sin red de verdad: «sin confirmar» (con red, el servidor la confirma en un instante y no hace falta asustar).
+        const texto = t.compradaSinConfirmar(nombre)
+        pendienteRef.current = { texto, nombre }
+        setAvisoCompra(texto)
+      } else {
+        setAvisoCompra(t.comprada(nombre, Math.max(0, saldo - coste)))
+      }
+      setCompraOk(true)
+      // 10/12: la compra se nota sin bloquear nada: «−N ★» desde el saldo, rebote del saldo y el muñeco hace un gesto
+      // corto (uno más del motor: no reinicia la pose ni el aspecto que se está viendo). Todo apagado con reducir movimiento.
+      celebrarCompra(raizRef.current, coste)
       rebotar(raizRef.current?.querySelector<HTMLElement>('.saga-tienda-estrellas') ?? null)
-    } else if (r.ok) {
-      setAvisoCompra(t.comprada(nombreDeClave(clave, idioma), r.estado?.estrellas?.saldo))
-      rafagaDeEstrellas(origen ?? null, raizRef.current)
-      rebotar(raizRef.current?.querySelector<HTMLElement>('.saga-tienda-estrellas') ?? null)
+      if (!sinMovimiento()) escenaRef.current?.gesto('ge__happy_hand_gesture')
     } else if (r.detalle === 'sin_red') {
       setAvisoCompra(t.compraSinRed)
     } else if (r.detalle === 'transitorio') {
@@ -866,7 +978,7 @@ export function TiendaDeRopa({
                             : precio > 0
                               ? `★ ${precio}`
                               : bloqueada
-                                ? '🔒'
+                                ? <IconoCandado size={13} />
                                 : '\u00a0'}
                       </small>
                       {i > 0 && !bloqueada ? <Marca d={desbloqueos} clave={clave} t={t} /> : null}
@@ -1160,6 +1272,33 @@ export function TiendaDeRopa({
           <b>+</b>
         </li>
       </ul>
+      <h3>{t.marcasTitulo}</h3>
+      <ul className="saga-tienda-marcas">
+        <li>
+          <span className="saga-tienda-marcas-signo">
+            <IconoCandado size={15} />
+          </span>
+          <span>{t.marcaBloqueada}</span>
+        </li>
+        <li>
+          <span className="saga-tienda-marcas-signo">★ 3</span>
+          <span>{t.marcaPrecio}</span>
+        </li>
+        <li>
+          <span className="saga-tienda-marcas-signo">
+            <IconoReloj size={15} />
+          </span>
+          <span>{t.marcaPendiente}</span>
+        </li>
+        <li>
+          <span className="saga-tienda-marcas-signo">{t.equipado}</span>
+          <span>{t.marcaPuesto}</span>
+        </li>
+        <li>
+          <span className="saga-tienda-marcas-signo">{t.nuevo}</span>
+          <span>{t.marcaNuevo}</span>
+        </li>
+      </ul>
       <p className="saga-tienda-aviso-sin-red">{t.avisoSinRed}</p>
     </div>
   )
@@ -1206,8 +1345,9 @@ export function TiendaDeRopa({
             <span>{t.cargando}</span>
           </div>
         ) : null}
+        {estado === 'error' || estado === 'sinwebgl' ? <FiguraPlana aspecto={aspecto} /> : null}
         {estado === 'error' ? (
-          <div className="saga-tienda-velo" role="alert">
+          <div className="saga-tienda-velo saga-tienda-velo-plano" role="alert">
             <span>{t.sinModelo}</span>
             <button
               type="button"
@@ -1219,8 +1359,7 @@ export function TiendaDeRopa({
           </div>
         ) : null}
         {estado === 'sinwebgl' ? (
-          <div className="saga-tienda-velo" role="status">
-            <Cara id={aspecto.mx} activo />
+          <div className="saga-tienda-velo saga-tienda-velo-plano" role="status">
             <span>{t.sinTresD}</span>
           </div>
         ) : null}
@@ -1243,16 +1382,37 @@ export function TiendaDeRopa({
               onClick={() => setVerEstrellas((v) => !v)}
             >
               <i aria-hidden="true">★</i> {t.estrellas(saldo)}
+              <span className="saga-tienda-estrellas-mas" aria-hidden="true">
+                ›
+              </span>
             </button>
             {/* 2/11: cómo van las estrellas, a la vista y fijo (antes sólo en un `title` que el dedo no ve). */}
-            <span className="saga-tienda-estrellas-ayuda">
-              {pendientesDeConfirmar !== 0
-                ? `${t.confirmadas(confirmadas)} · ${t.sinConfirmar(pendientesDeConfirmar)}`
-                : saldo === 0
-                  ? t.sinEstrellas
-                  : t.estrellasFija}
-            </span>
+            {ayuda ? (
+              <button
+                type="button"
+                className="saga-tienda-estrellas-ayuda saga-tienda-ayuda-primera"
+                onClick={cerrarAyuda}
+              >
+                {t.ayudaPestanas}
+              </button>
+            ) : (
+              <span className="saga-tienda-estrellas-ayuda">
+                {pendientesDeConfirmar !== 0
+                  ? `${t.confirmadas(confirmadas)} · ${t.sinConfirmar(pendientesDeConfirmar)}`
+                  : saldo === 0
+                    ? t.sinEstrellas
+                    : t.estrellasFija}
+              </span>
+            )}
           </>
+        ) : ayuda ? (
+          <button
+                type="button"
+                className="saga-tienda-estrellas-ayuda saga-tienda-ayuda-primera"
+                onClick={cerrarAyuda}
+              >
+                {t.ayudaPestanas}
+              </button>
         ) : null}
       </div>
       {!pleno && alCancelar ? (
@@ -1261,7 +1421,7 @@ export function TiendaDeRopa({
         </button>
       ) : null}
       {/* Las categorías, en burbujas a la izquierda; la activa lleva su nombre al lado. */}
-      <nav className="saga-tienda-pestanas" aria-label={t.titulo}>
+      <nav className={`saga-tienda-pestanas${ayuda ? ' saga-tienda-pestanas-ayuda' : ''}`} aria-label={t.titulo}>
         {PESTANAS.map((p) => {
           const activa = p.id === pestana
           return (
@@ -1271,10 +1431,15 @@ export function TiendaDeRopa({
               className={`saga-tienda-pestana${activa ? ' saga-tienda-pestana-activa' : ''}`}
               aria-pressed={activa}
               aria-label={t.pestanas[p.id]}
-              onClick={() => setPestana(p.id)}
+              onClick={() => {
+                setPestana(p.id)
+                if (ayuda) cerrarAyuda()
+              }}
             >
-              <span aria-hidden="true">{p.icono}</span>
-              {activa ? <em aria-hidden="true">{t.pestanas[p.id]}</em> : null}
+              <span aria-hidden="true">
+                <p.Icono size={24} />
+              </span>
+              {activa || ayuda ? <em aria-hidden="true">{t.pestanas[p.id]}</em> : null}
             </button>
           )
         })}
@@ -1297,13 +1462,7 @@ export function TiendaDeRopa({
           </div>
         ) : null}
         {verEstrellas ? panelDeEstrellas : null}
-        {verEstrellas ? null : unaCompra ? (
-          precioDeUna <= saldo ? (
-            <p className="saga-tienda-compra-una">
-              {t.teQuedarian(nombreDeUna(unaCompra), precioDeUna, saldo - precioDeUna)}
-            </p>
-          ) : null
-        ) : comprables.length ? (
+        {verEstrellas ? null : unaCompra ? null : comprables.length ? (
           <div className="saga-tienda-compra">
             <b>{t.llevasConPrecio}</b>
             {comprables.map((k) => {
@@ -1328,8 +1487,12 @@ export function TiendaDeRopa({
           </div>
         ) : null}
         {avisoCompra ? (
-          <div className="saga-tienda-aviso saga-tienda-aviso-suave" role="status">
-            {avisoCompra}
+          <div
+            className={`saga-tienda-aviso saga-tienda-aviso-suave${compraOk ? ' saga-tienda-aviso-ok' : ''}`}
+            role="status"
+          >
+            {compraOk ? <IconoCheck size={15} /> : null}
+            <span>{avisoCompra}</span>
           </div>
         ) : null}
         {verEstrellas ? null : sinGanar.length && !unaCompra ? (
@@ -1380,7 +1543,16 @@ export function TiendaDeRopa({
               void comprar(unaCompra, ev.currentTarget, unaCompra.startsWith('pack:') ? conjuntoPuesto : undefined)
             }
           >
-            {comprando ? t.comprando : precioDeUna > saldo ? t.faltan(precioDeUna - saldo) : t.comprarPor(precioDeUna)}
+            {comprando ? (
+              t.comprando
+            ) : precioDeUna > saldo ? (
+              t.faltan(precioDeUna - saldo)
+            ) : (
+              <>
+                <span>{t.comprarPor(precioDeUna)}</span>
+                <small>{t.quedaran(nombreDeUna(unaCompra), saldo - precioDeUna)}</small>
+              </>
+            )}
           </button>
         ) : (
           <button
@@ -1389,7 +1561,7 @@ export function TiendaDeRopa({
             disabled={guardando || tomado || sinGanar.length > 0}
             onClick={() => alConfirmar(aspecto)}
           >
-            {guardando ? t.guardando : `✓ ${t.listo}`}
+            {guardando ? t.guardando : `✓ ${!pleno && cambios ? t.guardar : t.listo}`}
           </button>
         )}
       </div>
