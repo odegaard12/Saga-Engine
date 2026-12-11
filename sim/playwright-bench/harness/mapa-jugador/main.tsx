@@ -36,6 +36,8 @@ const mkFoto = (id: string, lat: number, lon: number) =>
 
 // Escenarios de jugadores (m este, m norte desde TU posicion): `esc=5|6|10` = tu + 4/5/9 compañeros; unos juntos y otros dispersos.
 const ESCENARIOS: Record<string, [number, number][]> = {
+  '1': [[3, 2]],
+  '7': [[3, 2], [-2, 4], [6, -3], [-5, -5], [8, 6]],
   '5': [[3, 2], [-2, 4], [70, 35], [-90, -45]],
   '6': [[2, 3], [-3, 1], [4, -2], [55, -65], [-75, 55]],
   '10': [[2, 3], [-3, 1], [4, -2], [-4, -5], [9, 8], [60, -70], [-80, 60], [140, 20], [-30, -130]],

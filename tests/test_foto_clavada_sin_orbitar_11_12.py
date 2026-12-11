@@ -42,6 +42,14 @@ def test_la_foto_no_se_mueve_con_el_zoom_el_giro_ni_la_inclinacion():
     assert d["cinco_lejos"]["mueve"] <= 12, d["cinco_lejos"]
 
 
+def test_dentro_del_halo_tambien_clavados_en_metros_de_suelo():
+    d = medir()
+    # Quien está dentro del radio del nodo en juego se reparte con las medidas del zoom de referencia (17,5): mismo sitio a cualquier
+    # zoom, giro e inclinación (antes hasta 44-112 m de deriva), y sin que nadie vaya a la burbuja «+N» por mirar de lejos.
+    for k in ("uno_en_el_halo", "dos_en_el_halo", "cinco_en_el_halo", "esc5", "esc10"):
+        assert d[k]["deriva"] == 0 and d[k]["burbujas"] == 0, (k, d[k])
+
+
 def test_el_mapa_da_a_la_fuente_metros_fijos_y_ninguna_camara():
     m = leer(SRC / "components" / "MapSurfaceGL.tsx")
     assert "fuente.separacionM = SEPARACION_FIJA_M" in m
@@ -49,3 +57,4 @@ def test_el_mapa_da_a_la_fuente_metros_fijos_y_ninguna_camara():
     f = leer(SRC / "posicion" / "fuentePosicion.ts")
     assert "export const SEPARACION_FIJA_M = 6" in f
     assert ".map((p) => ({ ...enM(p), r: R_DISCO_M }))" in f           # ni peana ni moneda en la separación
+    assert "ZOOM_DE_REFERENCIA = 17.5" in m and "fuente.fijo = {" in m

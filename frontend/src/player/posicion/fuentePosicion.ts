@@ -877,6 +877,7 @@ export function desplazar(p: Punto, m: Metros): Punto {
  * El estado de la fuente: una cadena por id. El mapa llama a `fijar` cuando llega un fix, a `calcular` una vez por
  * dibujo y lee `dibujo`/`real`/`rumbo`. Las pruebas usan `posicionesDelMundo`.
  */
+type HaloMedido = { radioM: (radioReal: number) => number; huellaTresM: number; huellaDosM: number; aroM?: number; retratoM?: number; podioM?: number; piesM?: number }
 export class FuentePosicion {
   private readonly cadenas = new Map<string, Cadena>()
   private readonly anclas = new Anclas()
@@ -894,7 +895,13 @@ export class FuentePosicion {
    * 25/11: el halo del nodo en juego a este zoom (lo pone el mapa con la separación): el radio con que se dibuja y la huella de
    * un cuerpo 3D y de un retrato 2D (m). Sin él, como antes.
    */
-  halo: { radioM: (radioReal: number) => number; huellaTresM: number; huellaDosM: number; aroM?: number; retratoM?: number; podioM?: number; piesM?: number } | null = null
+  halo: HaloMedido | null = null
+  /**
+   * 11/12 (Óscar: «la foto, clavada a su coordenada»): las medidas (peana, monedas, halo) a un zoom de REFERENCIA con que se reparte a
+   * los DEMÁS dentro y alrededor del halo: metros del suelo fijos, sin zoom, giro ni inclinación. Tu cuerpo sigue con las del zoom
+   * de ahora (`halo`, `peanaM`, `monedas`). Sin ellas, las del zoom de ahora como antes.
+   */
+  fijo: { peanaM: number; monedas: MedidaDeMonedas; halo: HaloMedido } | null = null
   /** 27/11: el tamaño de los demás dentro del halo (0,7-1), animado; y con movimiento reducido, sin animar. */
   escalaGente = 1
   reducido = false
@@ -1076,19 +1083,23 @@ export class FuentePosicion {
     }
     for (const id of [...this.escalas.keys()]) if (!this.cadenas.has(id)) this.escalas.delete(id)
     const menos = 1 - this.escalaGente
-    const aroM = (halo?.aroM ?? 0) * menos
-    const retratoM = (halo?.retratoM ?? 0) * menos
-    const peanaGente = this.peanaM - aroM
-    const monedasGente: MedidaDeMonedas = menos > 0 && monedas.mpp > 0 ? { ...monedas, retratoPx: monedas.retratoPx - retratoM / monedas.mpp } : monedas
+    // Los demás se reparten con las medidas de referencia (`fijo`) si las hay.
+    const hF = this.fijo ? this.fijo.halo : halo
+    const pF = this.fijo ? this.fijo.peanaM : this.peanaM
+    const mF = this.fijo ? this.fijo.monedas : monedas
+    const aroM = (hF?.aroM ?? 0) * menos
+    const retratoM = (hF?.retratoM ?? 0) * menos
+    const peanaGente = pF - aroM
+    const monedasGente: MedidaDeMonedas = menos > 0 && mF.mpp > 0 ? { ...mF, retratoPx: mF.retratoPx - retratoM / mF.mpp } : mF
     // 27/11: en 3D, del borde de la peana al borde del rosa (sólo los pies cuentan para no salirse del rosa). 27/11 (noche,
     // hoja 10: cuerpos pegados a las peanas de los nodos 3, 4 y 5): de la peana, un aro entero (el cuerpo fuera de ella).
-    const piesM = halo?.piesM
-    const podioAro = halo?.podioM !== undefined && halo.aroM !== undefined ? halo.podioM + halo.aroM : peanaGente
-    const haloTresGente: HaloDelNodo | undefined = halo
-      ? { radioM: halo.radioM, dentroM: () => podioAro, huellaM: halo.huellaTresM - aroM, huellaYoM: halo.huellaTresM, bordeM: piesM }
+    const piesM = hF?.piesM
+    const podioAro = hF?.podioM !== undefined && hF.aroM !== undefined ? hF.podioM + hF.aroM : peanaGente
+    const haloTresGente: HaloDelNodo | undefined = hF
+      ? { radioM: hF.radioM, dentroM: () => podioAro, huellaM: hF.huellaTresM - aroM, huellaYoM: hF.huellaTresM, bordeM: piesM }
       : undefined
-    const haloDosGente: HaloDelNodo | undefined = halo
-      ? { radioM: halo.radioM, dentroM: (p) => Math.max(peanaGente, radioDeMonedaM(p, monedasGente)), huellaM: halo.huellaDosM - retratoM, huellaYoM: halo.huellaDosM }
+    const haloDosGente: HaloDelNodo | undefined = hF
+      ? { radioM: hF.radioM, dentroM: (p) => Math.max(peanaGente, radioDeMonedaM(p, monedasGente)), huellaM: hF.huellaDosM - retratoM, huellaYoM: hF.huellaDosM }
       : undefined
     if (yo && idYo !== null && wYo > 0 && this.monedas.mpp > 0) {
       const t = (haloDos && zonaDelHalo(yo, idYo, this.postes, haloDos, this.rumbo(idYo, ahora))) || apartadoPropioDeMonedas(yo, this.postes, this.monedas, this.rumbo(idYo, ahora))
@@ -1102,7 +1113,8 @@ export class FuentePosicion {
       tuyoTres = { este: t.este * wCuerpo, norte: t.norte * wCuerpo }
       tuyo = { este: tuyo.este + tuyoTres.este, norte: tuyo.norte + tuyoTres.norte }
     }
-    const yoTres = yo ? desplazar(yo, tuyoTres) : null
+    // Con medidas de referencia, los demás cuentan contigo donde estás de verdad (tu cuerpo se aparta según el zoom; ellos, no).
+    const yoTres = yo ? (this.fijo ? yo : desplazar(yo, tuyoTres)) : null
     // 27/11: con mucha gente en el halo el reparto cuesta: si nada cambió desde el último dibujo (nadie se movió, ni el zoom),
     // el mismo resultado.
     // 11/12: la separación en pantalla sólo cuenta con la cámara inclinada (cenital = metros, igual que siempre).
@@ -1118,8 +1130,9 @@ export class FuentePosicion {
           ? this.memoTres.mundo
           : (this.memoTres = { firma: fTres, mundo: apartadosDelMundo({ yo: yoTres, otros, postes: this.postes, separacionM: this.separacionM, peanaM: pTres, halo: haloTresGente, vista }) }).mundo
         : null
-    const conMonedas = objetivos && this.monedas.mpp > 0 && otros.some((o) => pesoDe(o.id) > 0)
-    const yoDos = yo ? desplazar(yo, tuyo) : null
+    // Con medidas de referencia el reparto es UNO (el de 3D): el de las monedas de 2D cambiaría el sitio de cada foto según la vista.
+    const conMonedas = !this.fijo && objetivos && this.monedas.mpp > 0 && otros.some((o) => pesoDe(o.id) > 0)
+    const yoDos = yo ? (this.fijo ? yo : desplazar(yo, tuyo)) : null
     const fDos = conMonedas ? firma(yoDos, `${peanaGente.toFixed(3)}|${monedasGente.mpp.toFixed(5)},${monedasGente.escala.toFixed(4)},${monedasGente.retratoPx.toFixed(3)}|${haloFirma(haloDosGente)}`) : ''
     const dos = conMonedas
       ? fDos === this.memoDos.firma && this.memoDos.mundo

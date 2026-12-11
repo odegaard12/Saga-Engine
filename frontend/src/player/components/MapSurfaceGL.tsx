@@ -99,7 +99,20 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
   halo.retratoM = huellas.retrato
   halo.podioM = huellas.podio
   halo.piesM = huellas.pies
+  // 11/12: los DEMÁS se reparten con las medidas de un zoom de referencia (el de juego): su sitio es el mismo a cualquier zoom, giro e inclinación.
+  if (!fuente.fijo) {
+    const h = huellasDelHaloM(ZOOM_DE_REFERENCIA, latitud)
+    const monedas = { mpp: 0, escala: 0, retratoPx: 0 }
+    medirMonedas(ZOOM_DE_REFERENCIA, latitud, monedas)
+    fuente.fijo = {
+      peanaM: radioDePeanaM(ZOOM_DE_REFERENCIA, latitud),
+      monedas,
+      halo: { radioM: (r) => radioDelHaloM(ZOOM_DE_REFERENCIA, r, latitud), huellaTresM: h.tres, huellaDosM: h.dos, aroM: h.aro, retratoM: h.retrato, podioM: h.podio, piesM: h.pies },
+    }
+  }
 }
+/** 11/12: el zoom (de juego, ~z17-18) con cuyas medidas se reparte a los demás alrededor del nodo en juego. */
+const ZOOM_DE_REFERENCIA = 17.5
 
 /**
  * 24/11 (el organizador: «que esquiven la moneda»): los DEMÁS nunca la tapan en 2D (fuentePosicion). Con TU retrato encima (juegas
