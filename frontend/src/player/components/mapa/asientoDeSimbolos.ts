@@ -36,6 +36,8 @@ export function crearAsientoDeSimbolos(mapa: maplibregl.Map): { poner: () => voi
       if (l.layout?.['icon-pitch-alignment'] === 'map') continue
       capas.push({ id: l.id, h })
       mapa.setPaintProperty(l.id, 'icon-translate-transition', { duration: 0, delay: 0 })
+      // Por defecto el desplazamiento es «del mapa» (gira con el rumbo y se achata con la inclinación): ha de ser de la pantalla.
+      mapa.setPaintProperty(l.id, 'icon-translate-anchor', 'viewport')
     }
   }
   return {
