@@ -53,8 +53,6 @@ def test_ninguna_pantalla_de_entrada_pinta_la_cara_del_personaje():
     app = leer("player/PlayerApp.tsx")
     assert "cara: fotoDePerfil(fichaBienvenida?.profile)" in app
     # 23/11 (arranque y mi foto): su copia en el móvil primero (ver test_arranque_y_mi_foto_23_11.py).
-    assert "foto={fotoActual}" in leer("player/components/Bienvenida.tsx")
-    assert "fotoDelJugador(d.cara)" in leer("player/components/Bienvenida.tsx")
     assert "fotoDelJugador(datosDeBienvenida().cara)" in leer("player/components/PantallaDeCarga.tsx")
 
 

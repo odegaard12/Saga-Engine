@@ -4,6 +4,7 @@ import { useI18n } from '../../i18n/useI18n'
 import {
   PARTES,
   algunaFallo,
+  avanceDeComprobar,
   avanceDelMapa,
   mapaEnPreparacion,
   pasoSuave,
@@ -24,6 +25,7 @@ import { conDatosMoviles } from '../offline/redEstado'
 import { useResumenDeDescarga } from './ResumenDeDescarga'
 import { ANIMACION_DE_ENTRADA_DE_PANTALLA, consumirEntradaSuave } from '../ui/entradaDePantalla'
 import { getPlayerNameFromLocation } from '../../shared/playerRoute'
+import { OpcionesDeEntrada } from './OpcionesDeEntrada'
 import {
   CabeceraDeBienvenida,
   COLUMNA_DE_BIENVENIDA,
@@ -31,7 +33,6 @@ import {
   SOBRE_LA_FOTO,
   datosDeBienvenida,
   fotoDelJugador,
-  publicarBienvenida,
 } from './Bienvenida'
 
 /**
@@ -74,7 +75,8 @@ const TEXTOS = {
       app: 'Preparando la app y los personajes…',
       mision: 'Guardando los retos de la misión…',
       mapa: 'Bajando el mapa de la ruta…',
-      casi: 'Casi listo…',
+      // 11/12: lo mismo que «Preparando el mapa…» (la fase final): un solo mensaje del 90 % al 100 %, sin «Casi listo» en medio.
+      casi: 'Preparando el mapa…',
       listo: 'Todo preparado',
     } as Record<FaseDeCarga, string>,
     quedan: (min: number) =>
@@ -118,7 +120,7 @@ const TEXTOS = {
       app: 'Preparando a app e os personaxes…',
       mision: 'Gardando os retos da misión…',
       mapa: 'Baixando o mapa da ruta…',
-      casi: 'Case listo…',
+      casi: 'Preparando o mapa…',
       listo: 'Todo preparado',
     } as Record<FaseDeCarga, string>,
     quedan: (min: number) =>
@@ -285,13 +287,8 @@ export function PantallaDeCarga({
 
   // La barra nunca retrocede: el mapa cambia de fase (teselas, caminos, casas) y
   // una fase sin número no puede hacer que lo ya bajado parezca perdido.
-  // 07/12: y nunca por debajo de lo que enseñó la bienvenida (98 → 95 al pulsar «Seguir jugando»: dos cuentas distintas).
   const [maximo, setMaximo] = useState(() =>
-    continuar
-      ? ultimoPctMostrado
-      : modo === 'entrada'
-        ? Math.max(sueloGuardado(), Math.min(99, datosDeBienvenida().pct ?? 0))
-        : 0
+    continuar ? ultimoPctMostrado : modo === 'entrada' ? sueloGuardado() : 0
   )
   // 23/11: una sola barra también para preparar el mapa tras la descarga (ver `porcentajeDeLaBarra`).
   const calculado = porcentajeDeLaBarra(partes, {
@@ -299,7 +296,18 @@ export function PantallaDeCarga({
     mapaHecho: continuar && (mapaListo ?? !preparandoMapa),
   })
   if (calculado !== null && calculado > maximo) setMaximo(calculado)
-  const realBase = porcentajeVisible(calculado, maximo)
+  // 11/12: comprobar lo guardado ya no es una raya sin cifra: la barra sale en 0 y sube despacio hasta que llega lo real.
+  const comprobando = modo === 'entrada' && !continuar && calculado === null
+  const [inicioComprobar] = useState(() => Date.now())
+  const [ahoraComprobar, setAhoraComprobar] = useState(inicioComprobar)
+  useEffect(() => {
+    if (!comprobando) return undefined
+    const id = window.setInterval(() => setAhoraComprobar(Date.now()), 500)
+    return () => window.clearInterval(id)
+  }, [comprobando])
+  const realBase = comprobando
+    ? Math.max(maximo, avanceDeComprobar(ahoraComprobar - inicioComprobar))
+    : porcentajeVisible(calculado, maximo)
   const mapaEnCurso = mapaEnPreparacion({ continuar, preparandoMapa, fallo })
   // 07/12: preparando el mapa la barra avanza hacia 99 en el tiempo que puede tardar (ver `avanceDelMapa`), sin parar en 95.
   const [tramoMapa, setTramoMapa] = useState<{ inicio: number; base: number } | null>(null)
@@ -364,10 +372,6 @@ export function PantallaDeCarga({
     ultimoPctMostrado = pct ?? real
     if (modo === 'entrada') guardarSuelo(real)
   }, [real, pct, modo])
-  // 10/12: la bienvenida (si sigue encima) enseña la MISMA cifra que la barra de debajo: antes saltaba de golpe al 97.
-  useEffect(() => {
-    if (continuar && pct !== null) publicarBienvenida({ pct })
-  }, [continuar, pct])
   // La cifra que lleva PARADA_MS sin cambiar (bajando por tandas con poca cobertura): la barra late hasta que cambie.
   const [paradaEn, setParadaEn] = useState<number | null>(null)
   useEffect(() => {
@@ -490,6 +494,15 @@ export function PantallaDeCarga({
         <div style={centro} data-saga-carga-centro>
           {/* Al cambiar, el anterior se apaga mientras el nuevo entra: ni sustitución en seco ni hueco vacío. */}
           <CabeceraDeBienvenida nombre={nombre} foto={foto} linea={<Relevo texto={cabecera} />} />
+          {modo === 'entrada' ? (
+            <OpcionesDeEntrada
+              usuario={getPlayerNameFromLocation() || ''}
+              locale={locale}
+              hayFoto={!!foto}
+              cara={datosDeBienvenida().cara}
+              alCambiarFoto={() => setFoto(fotoDelJugador(datosDeBienvenida().cara))}
+            />
+          ) : null}
 
           {sinCobertura ? (
             <div style={avisoSinRed} role="alert">
@@ -797,6 +810,8 @@ const bloqueEntrar: CSSProperties = {
   justifyItems: 'center',
   maxWidth: 300,
 }
+
+/** Un enlace discreto bajo «Hola, …»: lo que se toca mide 44 px (`saga-toque`), pero se lee como texto, no como botón. */
 
 const botonSecundario: CSSProperties = {
   minHeight: 44,

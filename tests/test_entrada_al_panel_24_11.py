@@ -21,7 +21,7 @@ def test_herramientas_tiene_el_panel_admin_siempre_visible():
 
 
 def test_login_y_bienvenida_llevan_al_panel_nuevo_y_no_a_admin():
-    for ruta in ("login/LoginApp.tsx", "player/components/Bienvenida.tsx"):
+    for ruta in ("login/LoginApp.tsx", "player/components/OpcionesDeEntrada.tsx"):
         fuente = _leer(ruta)
         assert 'href="/admin-react"' in fuente and "data-saga-panel-admin" in fuente, ruta
         assert 'href="/admin"' not in fuente, ruta

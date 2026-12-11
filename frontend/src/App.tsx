@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { Suspense, lazy, useEffect, useState } from 'react'
-import { BienvenidaSiToca } from './player/components/Bienvenida'
 import { getPlayerNameFromLocation } from './shared/playerRoute'
 import { BuildInfoBadge } from './shared/BuildInfoBadge'
 import PuertaDeMision, { PortadaDeArranque } from './shared/PuertaDeMision'
@@ -141,7 +140,6 @@ export default function App() {
           <Suspense fallback={<PortadaDeArranque />}>
             <PlayerApp />
           </Suspense>
-          <BienvenidaSiToca usuario={user} />
         </PuertaDeMision>
       )
       showFloatingBuildInfo = false

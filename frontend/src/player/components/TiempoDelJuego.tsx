@@ -239,8 +239,11 @@ function leerGuardado(): Tiempo | null {
   }
 }
 
+/** 11/12: lo último que llegó, en memoria: una tarjeta que se monta de nuevo (la carga, el velo) sale ya con el tiempo puesto. */
+let ultimoTiempo: Tiempo | null = null
+
 function useTiempo(): Tiempo | null {
-  const [tiempo, setTiempo] = useState<Tiempo | null>(leerGuardado)
+  const [tiempo, setTiempo] = useState<Tiempo | null>(() => ultimoTiempo ?? leerGuardado())
 
   useEffect(() => {
     let vivo = true
@@ -259,6 +262,7 @@ function useTiempo(): Tiempo | null {
         const datos = await respuesta.json()
         if (!vivo) return
         if (datos?.disponible === true) {
+          ultimoTiempo = datos as Tiempo
           setTiempo(datos as Tiempo)
           try {
             localStorage.setItem(CLAVE, JSON.stringify(datos))
@@ -267,6 +271,7 @@ function useTiempo(): Tiempo | null {
           }
         } else {
           // El servidor dice que no hay tiempo (apagado o sin zona): no se enseña lo viejo.
+          ultimoTiempo = null
           setTiempo(null)
           try {
             localStorage.removeItem(CLAVE)

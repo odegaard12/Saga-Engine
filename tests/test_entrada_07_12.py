@@ -32,13 +32,14 @@ def test_la_barra_nunca_retrocede_en_toda_la_entrada(r):
     assert r["recorridoEntrarYa"][-1] < 100
 
 
-def test_bienvenida_y_carga_cuentan_igual(r):
-    # La bienvenida enseñaba 98 (porcentajeGeneral) y la carga 95: ahora PlayerApp publica la cuenta de la barra.
+def test_la_entrada_tiene_una_sola_cuenta(r):
+    # 11/12: la «bienvenida» con su propia barra desapareció: la carga es la única que cuenta (y no publica cifra a nadie).
     assert r["generalCasi"] == 98 and r["casi"] == 95
     app = (SRC / "player" / "PlayerApp.tsx").read_text(encoding="utf-8")
-    assert "porcentajeDeLaBarra(state.carga, { entrada: true, mapaHecho: false })" in app
+    assert "porcentajeDeLaBarra(state.carga, { entrada: true, mapaHecho: false })" not in app
+    assert "publicarBienvenida({ pct" not in app
     carga = (SRC / "player" / "components" / "PantallaDeCarga.tsx").read_text(encoding="utf-8")
-    assert "datosDeBienvenida().pct" in carga
+    assert "datosDeBienvenida().pct" not in carga and "publicarBienvenida" not in carga
 
 
 def test_preparando_el_mapa_la_barra_avanza_y_llega_a_99_sin_100(r):

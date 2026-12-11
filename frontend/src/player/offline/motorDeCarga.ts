@@ -508,6 +508,18 @@ export function porcentajeDeLaBarra(
   return Math.min(tope, Math.round((general * tope) / 100))
 }
 
+/** 11/12: hasta aquí sube sola la barra mientras se COMPRUEBA lo guardado (aún no se sabe qué hay que bajar). */
+export const TOPE_DE_COMPROBAR = 10
+
+/**
+ * 11/12 («barra al 0, luego salta al 94»): comprobar lo guardado no tiene cifra propia y la barra iba sin número (la raya que
+ * se desliza) hasta saltar de golpe al 92 al saberse que casi todo ya estaba. Ahora sale ya en 0 y sube despacio hacia
+ * `TOPE_DE_COMPROBAR` (nunca lo alcanza: es un tiempo, no una medida); lo real, cuando llega, sigue desde ahí.
+ */
+export function avanceDeComprobar(transcurridoMs: number): number {
+  return Math.round(TOPE_DE_COMPROBAR * (1 - Math.exp(-Math.max(0, transcurridoMs) / 4000)))
+}
+
 /** 07/12: lo que tarda, como mucho, en pintarse el mapa tras bajarlo (el tope de PlayerApp). La barra llega a 99 en ese tiempo. */
 export const TOPE_DEL_MAPA_MS = 16000
 
