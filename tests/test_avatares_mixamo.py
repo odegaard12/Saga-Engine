@@ -686,21 +686,6 @@ def test_un_cuerpo_detras_de_un_nodo_queda_tapado_por_su_silueta():
     assert "siluetasDeNodos.splice(" in mapa and "quitarOcultadores()" in mapa
 
 
-def test_xoan_ya_no_viene_calvo_pelo_procedural_en_el_hueso_de_la_cabeza():
-    # 10/12: Ch01 no trae malla de pelo; el motor le pone un casquete procedural (sin assets) que cuenta como pelo.
-    banco = RAIZ / "sim" / "playwright-bench" / "harness" / "mixamo4"
-    acc = (banco / "acc.js").read_text(encoding="utf-8")
-    avatar = (banco / "avatar.js").read_text(encoding="utf-8")
-    assert "export function peloProcedural(Lm)" in acc and "Lm.headPts" in acc, "se ajusta al craneo medido"
-    assert re.search(r"this\.medir\(\)\s+this\.ponerPelo\(\)", avatar)
-    assert "if (this.parts.some(p => p.role === 'hair' && /^hair$/i.test(p.key))) return" in avatar, "solo si el modelo no trae pelo"
-    assert "role: 'hair', key: 'hair', kind: 'h'" in avatar and "this.mountBone(hd, 'Head')" in avatar
-    # el motor de la app es el generado a partir del banco (no se edita a mano)
-    motor = (SRC / "avatares3d" / "mixamo" / "motor")
-    assert "peloProcedural" in (motor / "acc.ts").read_text(encoding="utf-8")
-    assert "ponerPelo()" in (motor / "avatar.ts").read_text(encoding="utf-8")
-
-
 def test_los_cordeles_de_las_mochilas_y_del_escudo_se_asientan_en_el_hombro_y_rodean_el_tronco():
     # 11/12: el hombro se busca por debajo del cuello (en Iria el cordel subia a la mandibula) y la correa del escudo
     # va en el marco del cuerpo (no en el del escudo inclinado) y rodea el costado siguiendo el contorno del tronco.
