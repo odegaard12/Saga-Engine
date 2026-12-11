@@ -6,7 +6,9 @@ export type EstadoDeFicha = 'hecho' | 'actual' | 'siguiente' | 'pendiente' | 'or
 export function radioDeFicha(estado: EstadoDeFicha): number {
   // 06/12 (Óscar: «tienen que poner también su número»): el hecho, del tamaño del pendiente para que su número se lea.
   // 10/12 (el organizador: «los completados son puntos muy pequeños»): el hecho, del tamaño del siguiente (11).
-  return estado === 'actual' ? 13.5 : estado === 'siguiente' || estado === 'hecho' || estado === 'oro' ? 11 : 9
+  // 11/12 (el organizador: «los completados en 2D, igual que el siguiente nodo»): el siguiente al que vas es el nodo en juego (13,5): el
+  // hecho y el dorado de la celebración, de su mismo disco.
+  return estado === 'actual' || estado === 'hecho' || estado === 'oro' ? 13.5 : estado === 'siguiente' ? 11 : 9
 }
 
 /** 06/12: la chapa verde ✓ del hecho, abajo a la derecha como en 3D: radio, borde blanco y desplazamiento en x e y (× radio). */
