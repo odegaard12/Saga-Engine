@@ -1248,7 +1248,11 @@ export default function PlayerApp() {
 
   if (eleccion === 'comprobando') {
     // 20/11: la misma pantalla de carga desde el primer instante (ver abajo).
-    return <PantallaDeCarga partes={cargaInicial()} modo="entrada" />
+    return (
+      <PantallaDeCarga partes={cargaInicial()} modo="entrada">
+        {(previsionEnLaCargaRef.current = true) && <PrevisionDePartida />}
+      </PantallaDeCarga>
+    )
   }
   if (eleccion === 'primera') {
     return (
@@ -1367,10 +1371,13 @@ export default function PlayerApp() {
         >
           {/* 20/11: los permisos se piden desde el PRINCIPIO de la descarga (antes, al 100 %: se esperaba ~45 s para
               que saliera «Faltan 2 permisos»). Resueltos, la previsión ocupa su sitio. */}
-          {/* Hasta saber si faltan permisos, el hueco va vacío: si no, la previsión asomaba y la tapaba la tarjeta. */}
+          {/* 11/12 (una sola regla para el tiempo): está a la vista desde el primer fotograma de la carga, no a los segundos. Si luego
+              faltan permisos, la tarjeta la releva UNA vez (se apaga en su sitio) y no vuelve; sin permisos, no se mueve nunca. */}
           {/* Una vez salió la tarjeta, se queda montada: al dar el último permiso se apaga ella sola en su sitio
               (antes la sustituía la previsión de golpe). */}
-          {!huecoListo ? null : permisosPendientes || permisosEnLaCargaRef.current ? (
+          {!huecoListo ? (
+            (previsionEnLaCargaRef.current = true) && <PrevisionDePartida />
+          ) : permisosPendientes || permisosEnLaCargaRef.current ? (
             (permisosEnLaCargaRef.current = true) && (
               <div style={{ display: 'grid', width: '100%', justifyItems: 'center' }}>
                 {previsionEnLaCargaRef.current ? (
@@ -1396,7 +1403,11 @@ export default function PlayerApp() {
     }
 
     if (state.status === 'loading' && state.carga) {
-      return <PantallaDeCarga partes={state.carga} modo="entrada" />
+      return (
+        <PantallaDeCarga partes={state.carga} modo="entrada">
+          {(previsionEnLaCargaRef.current = true) && <PrevisionDePartida />}
+        </PantallaDeCarga>
+      )
     }
 
     const mapProgress = state.status === 'loading' ? state.mapProgress : undefined
@@ -1418,7 +1429,13 @@ export default function PlayerApp() {
 
     // 20/11: comprobar lo guardado se ve ya como LA pantalla de carga (logo, título y barra en su sitio): antes era otra
     // pantalla (logo en medio y lista «Misión / Mapa») que a los pocos segundos cambiaba de golpe a la de la barra.
-    if (!descargando) return <PantallaDeCarga partes={cargaInicial()} modo="entrada" />
+    if (!descargando) {
+      return (
+        <PantallaDeCarga partes={cargaInicial()} modo="entrada">
+          {(previsionEnLaCargaRef.current = true) && <PrevisionDePartida />}
+        </PantallaDeCarga>
+      )
+    }
 
     // 20/11 (QA): bajar el mapa sin la carga por partes, también en LA pantalla de carga (antes, otro diseño: el
     // SplashScreen). Sólo baja el mapa; lo demás ya estaba.
@@ -1430,7 +1447,9 @@ export default function PlayerApp() {
           mision: { ...parteVacia('mision'), estado: 'al_dia' },
           mapa: { ...parteVacia('mapa'), estado: 'descargando', hecho: ratio ?? 0, total: 100 },
         }}
-      />
+      >
+        {(previsionEnLaCargaRef.current = true) && <PrevisionDePartida />}
+      </PantallaDeCarga>
     )
   }
 

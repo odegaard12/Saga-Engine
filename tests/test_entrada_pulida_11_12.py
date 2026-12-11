@@ -35,3 +35,18 @@ def test_reabrir_sin_red_entra_con_la_cache_sin_pasar_por_la_lista():
     login = leer("login/LoginApp.tsx")
     assert "estado === 'sin-red' ? await tieneDatosSinRed(recordado) : false" in login
     assert "decidirEntrada(estado, datos) === 'entrar'" in login
+
+
+def test_el_tiempo_esta_desde_el_primer_fotograma_de_la_carga_y_no_se_quita_al_saltar_de_fase():
+    app = leer("player/PlayerApp.tsx")
+    assert "{!huecoListo ? (\n            (previsionEnLaCargaRef.current = true) && <PrevisionDePartida />\n          ) : permisosPendientes" in app
+    assert "{!huecoListo ? null :" not in app
+
+
+def test_la_bienvenida_vieja_no_existe_en_el_codigo_y_la_copia_guardada_explica_verla():
+    # «Seguir xogando» con su barra propia salia de un JS anterior a 6.12.46 que el movil servia desde su copia (el HTML nuevo
+    # solo se guarda cuando sus paquetes ya estan en la cache): el flujo nuevo no la tiene.
+    todo = "".join(p.read_text(encoding="utf-8") for p in SRC.rglob("*.ts*"))
+    assert "Seguir xog" not in todo and "Seguir jugando\x27" not in todo
+    sw = (SRC.parent / "public" / "sw.js").read_text(encoding="utf-8")
+    assert "if (faltan > 0) {" in sw and "const guardada = await copiaQueArranca(request)" in sw
