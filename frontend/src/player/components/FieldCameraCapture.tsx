@@ -126,6 +126,10 @@ export function FieldCameraCapture({
   /** 7/12: la cámara nativa del móvil está abierta (foto a resolución completa): la cámara en vivo se suelta mientras tanto. */
   const [nativa, setNativa] = useState(false)
   const inputNativoRef = useRef<HTMLInputElement | null>(null)
+  /** La foto de la cámara nativa ya llegó y se está preparando: el aviso de «cancelada» no debe devolver el visor en vivo. */
+  const nativaConFotoRef = useRef(false)
+  /** Fotograma del vídeo congelado al disparar: se ve ya, sin pasar por el visor en vivo, hasta que sale la foto. */
+  const [congelado, setCongelado] = useState('')
   /** Chrome en Android hace fotos de verdad con `takePhoto`; iPhone y los demás sólo dan un fotograma del vídeo (1-8 Mpx). */
   const hayTakePhoto = typeof window !== 'undefined' && 'ImageCapture' in window
   /** Toque para enfocar: dónde se tocó (en el visor) para dibujar el aro; se quita solo. */
@@ -207,6 +211,9 @@ export function FieldCameraCapture({
     const input = inputNativoRef.current
     let reloj = 0
     const cancelar = () => {
+      // 11/12: la foto ya llegó y se está preparando (12 Mpx tardan): no es una cancelación. Antes volvía el visor en vivo
+      // un instante y sólo después salía la foto.
+      if (nativaConFotoRef.current) return
       terminarCapturaNativa()
       setNativa(false)
     }
@@ -459,7 +466,13 @@ export function FieldCameraCapture({
       setNativa(false)
       return
     }
-    const foto = await fotoDeArchivo(archivo)
+    nativaConFotoRef.current = true
+    let foto: string | null = null
+    try {
+      foto = await fotoDeArchivo(archivo)
+    } finally {
+      nativaConFotoRef.current = false
+    }
     setNativa(false)
     if (foto) setPreview(foto)
     else setAviso(T.noSePrepara)
@@ -493,21 +506,43 @@ export function FieldCameraCapture({
     }
   }
 
+  /** Copia ligera del fotograma que se ve ahora (1280 px, JPEG 0,7): sale al instante y no es la foto que se guarda. */
+  function fotogramaRapido(video: HTMLVideoElement): string {
+    try {
+      const k = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight))
+      const lienzo = document.createElement('canvas')
+      lienzo.width = Math.max(1, Math.round(video.videoWidth * k))
+      lienzo.height = Math.max(1, Math.round(video.videoHeight * k))
+      lienzo.getContext('2d')?.drawImage(video, 0, 0, lienzo.width, lienzo.height)
+      const url = lienzo.toDataURL('image/jpeg', 0.7)
+      lienzo.width = 0
+      lienzo.height = 0
+      return url
+    } catch {
+      return ''
+    }
+  }
+
   async function captureFrame() {
     if (capturandoRef.current || busy) return
     capturandoRef.current = true
     setCapturando(true)
     setAviso('')
+    let hayFoto = false
     try {
       const video = videoRef.current
       if (!video || video.videoWidth <= 0 || video.videoHeight <= 0) {
         setAviso(T.noLista)
         return
       }
+      // 11/12: se congela el fotograma EN EL DISPARO. La foto buena tarda (takePhoto + canvas de 12 Mpx) y, al ponerla, la
+      // cámara en vivo se apaga: sin esto se veía el visor (a veces negro) y sólo después la foto.
+      setCongelado(fotogramaRapido(video))
 
       // Primero la foto completa (ImageCapture); si no hay, el fotograma del vídeo.
       const completa = await tomarFotoCompleta()
       if (completa) {
+        hayFoto = true
         setPreview(completa)
         return
       }
@@ -516,10 +551,13 @@ export function FieldCameraCapture({
         setAviso(T.noSePrepara)
         return
       }
+      hayFoto = true
       setPreview(fotograma)
     } finally {
       capturandoRef.current = false
       setCapturando(false)
+      // Sin foto (fallo): vuelve el visor. Con foto, el fotograma congelado se quita cuando ya se ve la foto (onLoad).
+      if (!hayFoto) setCongelado('')
     }
   }
 
@@ -774,7 +812,10 @@ export function FieldCameraCapture({
               void alHacerFotoNativa(archivo)
             }}
           />
-          {preview ? <img src={preview} alt={T.vistaPrevia} style={previewImage} /> : null}
+          {congelado ? <img src={congelado} alt="" aria-hidden="true" style={congeladoImage} /> : null}
+          {preview ? (
+            <img src={preview} alt={T.vistaPrevia} style={previewImage} onLoad={() => setCongelado('')} onError={() => setCongelado('')} />
+          ) : null}
 
           {fallo === 'sinPermiso' ? (
             <PantallaDeCamara
@@ -943,6 +984,13 @@ const video: CSSProperties = {
   height: '100%',
   objectFit: 'cover',
   display: 'block',
+}
+
+const congeladoImage: CSSProperties = {
+  ...video,
+  position: 'absolute',
+  inset: 0,
+  pointerEvents: 'none',
 }
 
 const previewImage: CSSProperties = {
