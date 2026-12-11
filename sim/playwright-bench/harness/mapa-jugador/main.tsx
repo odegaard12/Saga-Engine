@@ -34,17 +34,40 @@ const FOTO =
 const mkFoto = (id: string, lat: number, lon: number) =>
   ({ id, user: 'u', display_name: 'U', stage_id: '1', lat, lon, image_url: FOTO, thumbnail_url: FOTO, created_at: Date.now(), visibility: 'team', status: 'ok' }) as any
 
+// Escenarios de jugadores (m este, m norte desde TU posicion): `esc=5|6|10` = tu + 4/5/9 compañeros; unos juntos y otros dispersos.
+const ESCENARIOS: Record<string, [number, number][]> = {
+  '5': [[3, 2], [-2, 4], [70, 35], [-90, -45]],
+  '6': [[2, 3], [-3, 1], [4, -2], [55, -65], [-75, 55]],
+  '10': [[2, 3], [-3, 1], [4, -2], [-4, -5], [9, 8], [60, -70], [-80, 60], [140, 20], [-30, -130]],
+}
+const mkOtro = (i: number, lat: number, lon: number) =>
+  ({
+    user: `otro${i}`,
+    display_name: `Otro ${i}`,
+    lat,
+    lon,
+    presence: 'online',
+    status: 'online',
+    last_seen: Date.now() / 1000,
+    gps_status: 'ok',
+    avatar_url: `/api/player-avatar/otro${i}.svg`,
+    character: 'Ch0' + ((i % 4) + 1),
+  }) as any
+
 function App() {
   const [tresD, setTresD] = useState(q.get('tresd') !== '0')
   const [nivel, setNivel] = useState(Number(q.get('nivel') || 4))
   const [yo, setYo] = useState({ lat: etapas[4].lat + 0.00008, lon: etapas[4].lon - 0.00008 })
+  const esc = ESCENARIOS[q.get('esc') || '']
+  const kLon = 111320 * Math.cos((LAT * Math.PI) / 180)
+  const otros = (esc || []).map(([e, n], i) => mkOtro(i + 1, yo.lat + n / 111320, yo.lon + e / kLon))
   const fotos =
     q.get('fotos') === '1'
       ? [mkFoto('f1', yo.lat + 0.00002, yo.lon + 0.00001), mkFoto('f2', yo.lat, yo.lon), mkFoto('f3', etapas[2].lat, etapas[2].lon)]
       : []
   useEffect(() => {
-    window.__h = { setTresD, setNivel, setYo, estado: () => ({ tresD, nivel }) }
-  }, [tresD, nivel])
+    window.__h = { setTresD, setNivel, setYo, estado: () => ({ tresD, nivel }), yo: () => yo, otros: () => otros.map((o) => ({ user: o.user, lat: o.lat, lon: o.lon })) }
+  }, [tresD, nivel, yo, otros.length])
   return (
     <div style={{ position: 'fixed', inset: 0 }}>
       <MapSurfaceGL
@@ -56,9 +79,9 @@ function App() {
         tresD={tresD}
         onTresD={setTresD}
         fieldProofs={fotos}
-        selfProfile={{ user: 'yo', display_name: 'Yo' }}
+        selfProfile={q.get('yofoto') === '0' ? { user: 'yo', display_name: 'Yo' } : ({ user: 'yo', display_name: 'Yo', avatar_url: '/api/player-avatar/yo.svg' } as any)}
         gpsAccuracy={8}
-        otherPlayers={[]}
+        otherPlayers={otros}
       />
     </div>
   )

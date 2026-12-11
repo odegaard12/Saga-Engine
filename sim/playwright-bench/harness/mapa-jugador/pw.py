@@ -19,9 +19,14 @@ URL = os.environ.get("ARNES", "http://127.0.0.1:18795/index.html?v=1&depurar-map
 def abrir(url, cpu=4):
     t0 = time.time()
     with sync_playwright() as p:
-        nav = p.chromium.launch(headless=True, args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
+        # GPU=1: la tarjeta de verdad (D3D11), unas 20 veces más rápida que SwiftShader; sólo se lee el lienzo (nada de page.screenshot).
+        gpu = ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"] if os.environ.get("GPU") == "1" else ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
+        nav = p.chromium.launch(headless=True, args=gpu)
         try:
-            ctx = nav.new_context(**p.devices["iPhone 14"], service_workers="block")
+            movil = dict(p.devices["iPhone 14"])
+            if os.environ.get("DPR"):  # DPR=1: un lienzo de 390x844 en vez de 1170x2532 (mucho más rápido; las medidas salen en px CSS)
+                movil["device_scale_factor"] = float(os.environ["DPR"])
+            ctx = nav.new_context(**movil, service_workers="block")
             pag = ctx.new_page()
             if cpu > 1:
                 ctx.new_cdp_session(pag).send("Emulation.setCPUThrottlingRate", {"rate": cpu})

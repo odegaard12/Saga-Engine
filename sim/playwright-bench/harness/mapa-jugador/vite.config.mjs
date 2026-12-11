@@ -1,6 +1,7 @@
 // Arnés del MAPA DEL JUGADOR (MapSurfaceGL real) con teselas y relieve inventados y con retardo, para ver cómo se
 // pinta el terreno al ampliar. Entorno: RETARDO_TESELAS (ms por tesela). Nada sale a internet.
 import { createRequire } from 'node:module'
+import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -67,10 +68,36 @@ function relieve(z, x, y) {
   return png(lado, (px, py) => {
     const wx = (x + px / lado) / 2 ** z
     const wy = (y + py / lado) / 2 ** z
-    const h = 300 + 120 * Math.sin(wx * 9000) * Math.cos(wy * 7000) + 60 * Math.sin(wx * 25000 + wy * 18000)
+    const h =
+      process.env.RELIEVE === 'local'
+        ? 300 + 30 * Math.sin(wx * 310000) * Math.cos(wy * 250000) + 12 * Math.sin(wx * 520000 + wy * 400000)
+        : 300 + 120 * Math.sin(wx * 9000) * Math.cos(wy * 7000) + 60 * Math.sin(wx * 25000 + wy * 18000)
     const t = h + 32768
     return [Math.floor(t / 256), Math.floor(t % 256), Math.floor((t * 256) % 256)]
   })
+}
+
+// Foto de perfil inventada de cada jugador (`/api/player-avatar/<nombre>.svg`): un disco de color con una cruz, para ver el centro.
+function fotosDePerfil(peticion, respuesta, siguiente) {
+  const m = /^\/api\/player-avatar\/([\w-]+)\.svg/.exec(peticion.url || '')
+  if (!m) return siguiente()
+  let h = 0
+  for (const c of m[1]) h = (h * 31 + c.charCodeAt(0)) >>> 0
+  const color = `hsl(${h % 360} 70% 50%)`
+  respuesta.setHeader('Content-Type', 'image/svg+xml')
+  respuesta.setHeader('Cache-Control', 'no-store')
+  respuesta.end(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="${color}"/><circle cx="64" cy="50" r="22" fill="#fff"/><rect x="24" y="80" width="80" height="48" rx="20" fill="#fff"/></svg>`)
+}
+// Los modelos 3D (no estan en git): SAGA_AVATAR_DIR o assets_privados/avatares de la raiz del repo principal.
+const avatares = process.env.SAGA_AVATAR_DIR || 'C:/Users/oscar/saga-engine-work/assets_privados/avatares'
+const TIPOS = { '.glb': 'model/gltf-binary', '.webp': 'image/webp' }
+function servirAvatares(peticion, respuesta, siguiente) {
+  const nombre = decodeURIComponent((peticion.url || '').split('?')[0]).replace(/^\/+/, '')
+  const fichero = path.join(avatares, path.basename(nombre))
+  if (!nombre || !fs.existsSync(fichero)) return siguiente()
+  respuesta.setHeader('Content-Type', TIPOS[path.extname(fichero)] || 'application/octet-stream')
+  respuesta.setHeader('Cache-Control', 'no-store')
+  fs.createReadStream(fichero).pipe(respuesta)
 }
 
 const retardo = Number(process.env.RETARDO_TESELAS || 0)
@@ -91,7 +118,11 @@ export default {
   base: './',
   plugins: [
     (react.default || react)(),
-    { name: 'teselas-falsas', configureServer: (s) => void s.middlewares.use(teselas), configurePreviewServer: (s) => void s.middlewares.use(teselas) },
+    {
+      name: 'teselas-falsas',
+      configureServer: (s) => void (s.middlewares.use(teselas), s.middlewares.use(fotosDePerfil), s.middlewares.use('/assets/avatares', servirAvatares)),
+      configurePreviewServer: (s) => void (s.middlewares.use(teselas), s.middlewares.use(fotosDePerfil), s.middlewares.use('/assets/avatares', servirAvatares)),
+    },
   ],
   resolve: {
     alias: {
