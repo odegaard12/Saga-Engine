@@ -615,7 +615,8 @@ export function estiloBase(): maplibregl.StyleSpecification {
           'symbol-height-offset': ALTURA_SIMBOLOS_M,
           'symbol-height-anchor': 'ground' as const,
           'icon-image': ['get', 'icono'],
-          'icon-anchor': 'bottom',
+          // 11/12: por ARRIBA y sin desplazamiento para la primera: la esquina de la tarjeta ES la coordenada del disparo (ver BAJO_LOS_PIES_FOTO).
+          'icon-anchor': 'top',
           'icon-allow-overlap': true,
           'icon-ignore-placement': true,
           'icon-pitch-alignment': 'viewport',

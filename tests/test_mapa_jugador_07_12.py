@@ -78,9 +78,10 @@ def test_tu_retrato_se_aclara_sobre_la_moneda_que_no_puede_esquivar():
 
 
 def test_las_fotos_cuelgan_bajo_los_pies(js):
+    # 11/12: la chincheta es la coordenada (ancla `top`, subida su margen de 4 px): la tarjeta cuelga hacia abajo de la pantalla, no sobre el retrato.
     f = js["fotos"]
-    assert f["bajo"] == 108
-    assert f["sola"][1] == 108 and all(h[1] >= 60 for h in f["grupoFuera"]) and f["enNodo"][1] == 72
+    assert f["bajo"] == -4
+    assert f["sola"] == [0, -4] and f["grupoFuera"][0] == [0, -4] and all(h[0] > 0 or h[1] > 0 for h in f["grupoFuera"][1:]) and f["enNodo"][1] == 72
     estilo = _leer("mapa/estilo.ts")
     assert "BAJO_LOS_PIES_FOTO" in estilo and "'icon-anchor': 'top'" in estilo
 

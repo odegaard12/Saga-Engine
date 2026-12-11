@@ -252,12 +252,15 @@ export const ZOOM_FOTOS_REPARTIDAS = 18
 /** Cuántas fotos de un mismo sitio se enseñan repartidas; el visor las tiene todas. */
 export const MAX_FOTOS_GRUPO = 8
 /**
- * 07/12 (Óscar: «la foto queda solapada encima de mi jugador: no puede solaparse»): una foto hecha donde estás salía con su base
- * en tu punto, o sea encima de tu retrato (que sube desde ahí). Ahora cuelga por DEBAJO de los pies (px a tamaño 1: alto de
- * la foto más el radio del retrato: el icono mide 64 y la foto empieza a 4 de su borde alto, así que con 60 la foto arrancaba en
- * el propio punto y seguía tapando el retrato), de lejos y de cerca; ya no hay foto con desplazamiento 0.
+ * 07/12 (Óscar: «la foto queda solapada encima de mi jugador: no puede solaparse»): la foto cuelga por DEBAJO de los pies, no
+ * encima del retrato (que sube desde el punto).
+ * 11/12 (noche, Óscar: «la foto sigue moviéndose alrededor de los personajes, cambia de zona»): eso se hacía con 108 px de
+ * desplazamiento con el icono anclado por abajo: la tarjeta quedaba a 108·tamaño px POR DEBAJO en pantalla, o sea a distinto sitio del
+ * suelo según el zoom (el tamaño no crece como el suelo), el giro (el desplazamiento no gira con el mapa) y la inclinación.
+ * Ahora la foto va anclada por ARRIBA (`icon-anchor: top`) y SUBIDA los 4 px de margen transparente de su icono (`dibujarFoto`): el borde alto de la tarjeta es la coordenada del disparo y la
+ * tarjeta cuelga de ella hacia abajo de la pantalla sin separarse (queda el nombre porque lo leen los bancos).
  */
-export const BAJO_LOS_PIES_FOTO = 108
+export const BAJO_LOS_PIES_FOTO = -4
 /**
  * Dónde va cada foto de un grupo, en píxeles a tamaño 1: en filas de
  * cuatro, en leve sonrisa. Junto a un nodo, por DEBAJO de su peana, para
@@ -267,9 +270,12 @@ export const BAJO_LOS_PIES_FOTO = 108
  */
 export function huecoDeFoto(enNodo: boolean, n: number, i: number): [number, number] {
   const fila = Math.floor(i / 4)
+  // 11/12: en campo abierto la PRIMERA es la chincheta (desplazamiento 0, anclada por arriba) y las demás cuelgan a su derecha y
+  // debajo: la del disparo no se mueve de su coordenada porque haya más fotos en el sitio.
+  if (!enNodo) return [(i % 4) * 68, BAJO_LOS_PIES_FOTO + fila * 72]
   const enFila = Math.min(4, n - fila * 4)
   const x = ((i % 4) - (enFila - 1) / 2) * 64
-  const y = (enNodo ? 72 : BAJO_LOS_PIES_FOTO) + fila * 70 + Math.abs(x) * 0.2
+  const y = 72 + fila * 70 + Math.abs(x) * 0.2
   return [Math.round(x), Math.round(y)]
 }
 export const DESPLAZAMIENTO_FOTOS = ((): maplibregl.ExpressionSpecification => {
