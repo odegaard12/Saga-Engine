@@ -1040,7 +1040,7 @@ export function estiloBase(): maplibregl.StyleSpecification {
        */
       terrain: { source: FUENTE_RELIEVE, exaggeration: 1.5 },
       // 10/12: fundido de entrada de los nodos (mapa/entradaDeNodos.ts); 1 = sin fundido.
-      state: { entradaNodos: { default: 1 } },
+      state: { entradaNodos: { default: 1 }, salidaNodos: { default: 0 } },
       /**
        * Cielo y niebla del horizonte. Con la cámara inclinada el borde del
        * mapa era un corte seco contra el fondo; con esto el terreno lejano se
