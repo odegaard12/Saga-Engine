@@ -66,7 +66,16 @@ function App() {
       ? [mkFoto('f1', yo.lat + 0.00002, yo.lon + 0.00001), mkFoto('f2', yo.lat, yo.lon), mkFoto('f3', etapas[2].lat, etapas[2].lon)]
       : []
   useEffect(() => {
-    window.__h = { setTresD, setNivel, setYo, estado: () => ({ tresD, nivel }), yo: () => yo, otros: () => otros.map((o) => ({ user: o.user, lat: o.lat, lon: o.lon })) }
+    window.__h = {
+      setTresD,
+      setNivel,
+      setYo,
+      estado: () => ({ tresD, nivel }),
+      yo: () => yo,
+      otros: () => otros.map((o) => ({ user: o.user, lat: o.lat, lon: o.lon })),
+      nodos: () => etapas.map((e) => ({ lat: e.lat, lon: e.lon })),
+      fotos: () => fotos.map((f) => ({ lat: f.lat, lon: f.lon })),
+    }
   }, [tresD, nivel, yo, otros.length])
   return (
     <div style={{ position: 'fixed', inset: 0 }}>

@@ -1684,6 +1684,8 @@ export function MapSurfaceGL({
     mapa.on('zoom', alAsentar)
     mapa.on('pitch', alAsentar)
     mapa.on('move', alAsentar)
+    // En reposo (llegan jugadores o fotos sin mover el mapa): la corrección es la del punto medio de lo que hay a la vista ahora.
+    mapa.on('idle', alAsentar)
     mapa.on('styledata', alCambiarEstilo)
     alAsentar()
     // 20/11: el plan ya NO se rehace a cada cuarto de zoom (cada rehecho movía a los jugadores durante y después del gesto):
@@ -2113,6 +2115,7 @@ export function MapSurfaceGL({
       mapa.off('zoom', alAsentar)
       mapa.off('pitch', alAsentar)
       mapa.off('move', alAsentar)
+      mapa.off('idle', alAsentar)
       mapa.off('styledata', alCambiarEstilo)
       mapa.off('rotateend', alGirarLaVista)
       mapa.off('pitchend', alGirarLaVista)

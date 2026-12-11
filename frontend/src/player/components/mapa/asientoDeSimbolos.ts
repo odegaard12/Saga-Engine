@@ -1,57 +1,128 @@
 /**
  * 11/12 (Óscar: «la foto y la tarjeta del nodo no se quedan clavadas a su sitio al ampliar, girar o inclinar»): los símbolos del
  * mapa (retratos, tarjetas y monedas de los nodos, fotos) se levantan del suelo (`symbol-height-offset`, ALTURA_*_M) para que
- * su anclaje no se esconda en la malla del relieve. Con el mapa inclinado esa altura los sube en pantalla
- * `altura · sen(inclinación) · píxeles por metro` (medido: 5-6 px a z19,5 y 65° con 0,5 m; 25 px con los 2 m de los nodos), y el
- * símbolo quedaba por encima de `map.project(coordenada)`. Aquí se les resta con un `icon-translate` en píxeles (sin
- * transición), recalculado con el zoom, la inclinación y la latitud. Cenital, el desplazamiento es 0 y todo queda como antes.
+ * su anclaje no se esconda en la malla del relieve. Con la cámara en perspectiva ese levantamiento los mueve en pantalla, y no
+ * lo mismo en todas partes: más cuanto más cerca de la cámara (abajo) y hacia fuera si están a un lado, aun cenital.
+ *
+ * Aquí se compensa con un `icon-translate` en el plano del mapa (`anchor: 'map'`, px del mundo a este zoom: lo que dibuja
+ * MapLibre es `a_pos + u_translation` en el suelo y SOLO después sube `ele`). El símbolo levantado `H` y desplazado por `g` cae
+ * donde cae el punto del suelo si `g` es el punto donde el rayo cámara-suelo corta el plano elevado menos el punto:
+ *     g = H · (cámara - punto)_xy / (altura de la cámara sobre el suelo del punto)
+ * (lo que antes se restaba, `H · sen(inclinación)` en «píxeles de pantalla», no era una distancia en el suelo y se quedaba corto).
+ * El desplazamiento es uno por capa, calculado en el punto medio de los símbolos de la capa que caen en pantalla (los de su fuente); sin transición.
  *
  * No toca: lo tumbado en el suelo (`icon-pitch-alignment: map`, donde está el halo de entrada: polígonos) ni la moneda 3D flotante
  * (`CAPA_NODOS_MONEDA`, que sube y baja a propósito).
  */
 import type * as maplibregl from 'maplibre-gl'
-import { CAPA_NODOS_MONEDA, METROS_POR_PX_Z0 } from './capas'
+import { CAPA_NODOS_MONEDA } from './capas'
 
-type Capa = { id: string; h: number }
+type Capa = { id: string; h: number; fuente: string }
+const METROS_ECUADOR = 40075016.686
+const aMercator = (lon: number, lat: number) => ({
+  x: (lon + 180) / 360,
+  y: (1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) / 2,
+})
 
-/** Píxeles que sube en pantalla algo levantado `h` metros (a la altura del centro de la pantalla). */
-export function subidaEnPantallaPx(h: number, zoom: number, inclinacionGrados: number, lat: number): number {
-  const pxPorM = 2 ** zoom / (METROS_POR_PX_Z0 * Math.max(0.05, Math.cos((lat * Math.PI) / 180)))
-  return h * Math.sin((inclinacionGrados * Math.PI) / 180) * pxPorM
+export type VistaDeAsiento = {
+  zoom: number
+  inclinacion: number // grados
+  rumbo: number // grados
+  alto: number // alto del lienzo, px CSS
+  fov: number // campo de visión vertical, radianes
+  centro: { lon: number; lat: number; cotaM: number }
+}
+
+/** Desplazamiento (px del mundo, x al este e y al sur) que, aplicado en el suelo, deja un símbolo de `h` metros sobre `punto` en la pantalla de `punto`. */
+export function compensacionDeAltura(h: number, v: VistaDeAsiento, punto: { lon: number; lat: number; cotaM: number }): [number, number] {
+  const mundo = 512 * 2 ** v.zoom
+  const pxPorM = mundo / (METROS_ECUADOR * Math.max(0.05, Math.cos((punto.lat * Math.PI) / 180)))
+  const dist = (0.5 / Math.tan(v.fov / 2)) * v.alto // cámara-centro, px
+  const th = (v.inclinacion * Math.PI) / 180
+  const rb = (v.rumbo * Math.PI) / 180
+  const c = aMercator(v.centro.lon, v.centro.lat)
+  const p = aMercator(punto.lon, punto.lat)
+  // La cámara, detrás del centro respecto a donde mira (Mercator: x al este, y al sur).
+  const camX = c.x * mundo - dist * Math.sin(th) * Math.sin(rb)
+  const camY = c.y * mundo + dist * Math.sin(th) * Math.cos(rb)
+  const sobreElSuelo = Math.max(1, dist * Math.cos(th) + (v.centro.cotaM - punto.cotaM) * pxPorM)
+  const k = (h * pxPorM) / sobreElSuelo
+  return [k * (camX - p.x * mundo), k * (camY - p.y * mundo)]
 }
 
 export function crearAsientoDeSimbolos(mapa: maplibregl.Map): { poner: () => void; olvidar: () => void } {
   let capas: Capa[] = []
   let cuantas = -1
-  const ultimo = new Map<string, number>()
+  const ultimo = new Map<string, string>()
   const refrescar = () => {
     const todas = mapa.getStyle()?.layers ?? []
     if (todas.length === cuantas) return
     cuantas = todas.length
     ultimo.clear()
     capas = []
-    for (const l of todas as unknown as { id: string; type: string; layout?: Record<string, unknown> }[]) {
+    for (const l of todas as unknown as { id: string; type: string; layout?: Record<string, unknown>; source?: string }[]) {
       const h = l.layout?.['symbol-height-offset']
       if (l.type !== 'symbol' || typeof h !== 'number' || h <= 0 || l.id === CAPA_NODOS_MONEDA) continue
       if (l.layout?.['icon-pitch-alignment'] === 'map') continue
-      capas.push({ id: l.id, h })
+      capas.push({ id: l.id, h, fuente: (l as unknown as { source?: string }).source ?? '' })
       mapa.setPaintProperty(l.id, 'icon-translate-transition', { duration: 0, delay: 0 })
-      // Por defecto el desplazamiento es «del mapa» (gira con el rumbo y se achata con la inclinación): ha de ser de la pantalla.
-      mapa.setPaintProperty(l.id, 'icon-translate-anchor', 'viewport')
+      // En el plano del mapa y sin girar con el rumbo: el desplazamiento ya viene calculado en ejes del mundo.
+      mapa.setPaintProperty(l.id, 'icon-translate-anchor', 'map')
     }
+  }
+  const cota = (lon: number, lat: number) => mapa.queryTerrainElevation({ lng: lon, lat }) ?? 0
+  // Los puntos de cada fuente (por proyección: la consulta de lo dibujado no vale en algunos móviles con relieve), guardados por su dato.
+  const puntos = new WeakMap<object, [number, number][]>()
+  const puntosDe = (fuente: string): [number, number][] => {
+    const dato = (mapa.getSource(fuente) as unknown as { serialize?: () => { data?: unknown } } | undefined)?.serialize?.().data
+    if (!dato || typeof dato !== 'object') return []
+    let lista = puntos.get(dato)
+    if (!lista) {
+      const fs = (dato as { features?: { geometry?: { type?: string; coordinates?: [number, number] } }[] }).features ?? []
+      lista = fs.flatMap((f) => (f.geometry?.type === 'Point' && f.geometry.coordinates ? [f.geometry.coordinates] : []))
+      puntos.set(dato, lista)
+    }
+    return lista
   }
   return {
     poner() {
       try {
         refrescar()
-        const zoom = mapa.getZoom()
-        const pitch = mapa.getPitch()
-        const lat = mapa.getCenter().lat
+        const centro = mapa.getCenter()
+        const vista: VistaDeAsiento = {
+          zoom: mapa.getZoom(),
+          inclinacion: mapa.getPitch(),
+          rumbo: mapa.getBearing(),
+          alto: mapa.getCanvas().clientHeight,
+          fov: mapa.getVerticalFieldOfView() * (Math.PI / 180),
+          centro: { lon: centro.lng, lat: centro.lat, cotaM: cota(centro.lng, centro.lat) },
+        }
+        const ancho = mapa.getCanvas().clientWidth
+        const alto = vista.alto
         for (const c of capas) {
-          const y = Math.round(subidaEnPantallaPx(c.h, zoom, pitch, lat) * 10) / 10
-          if (ultimo.get(c.id) === y) continue
-          ultimo.set(c.id, y)
-          mapa.setPaintProperty(c.id, 'icon-translate', [0, y])
+          // El punto medio de los símbolos de la capa que caen en pantalla; sin ninguno, el centro.
+          let lon = 0
+          let lat = 0
+          let n = 0
+          for (const [x, y] of puntosDe(c.fuente)) {
+            const p = mapa.project([x, y])
+            if (p.x < 0 || p.y < 0 || p.x > ancho || p.y > alto) continue
+            lon += x
+            lat += y
+            n += 1
+          }
+          if (!n) {
+            lon = centro.lng
+            lat = centro.lat
+          } else {
+            lon /= n
+            lat /= n
+          }
+          const [x, y] = compensacionDeAltura(c.h, vista, { lon, lat, cotaM: cota(lon, lat) })
+          const valor = `${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`
+          if (ultimo.get(c.id) === valor) continue
+          ultimo.set(c.id, valor)
+          mapa.setPaintProperty(c.id, 'icon-translate', [Math.round(x * 10) / 10, Math.round(y * 10) / 10])
         }
       } catch {
         // Estilo a medias: se aplica en el siguiente evento.
