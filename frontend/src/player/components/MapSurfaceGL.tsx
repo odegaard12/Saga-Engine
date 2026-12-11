@@ -77,11 +77,17 @@ import { FuentePosicion, radioDeMonedaM, type Poste } from '../posicion/fuentePo
 
 /**
  * 24/11: la separación entre personas (m) que se VE a este zoom, antes de cada cálculo de la fuente. Sólo el zoom y tu
- * latitud (no el centro del mapa, que cambia al arrastrar): girar, inclinar o mover la cámara no la tocan.
+ * latitud (no el centro del mapa, que cambia al arrastrar): mover la cámara no la toca.
+ * 11/12 (Óscar: «con 65° de inclinación se pisan las fotos»): inclinado, esa distancia se mide EN PANTALLA (`VistaDeCamara`): la
+ * inclinación (a pasos de 5°) y el rumbo (a pasos de 15°) llegan a la fuente. Cenital (< 5°), todo en metros como siempre; se
+ * rehace al soltar el gesto (`giroDeLaVista`), así que nadie baila mientras se gira.
  */
 function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, lat: number | undefined): void {
   if (!mapa) return
   fuente.separacionM = separacionEntreJugadoresM(mapa.getZoom(), lat ?? mapa.getCenter().lat)
+  const inclinacion = Math.round(mapa.getPitch() / 5) * 5
+  fuente.vistaInclinacion = (inclinacion * Math.PI) / 180
+  fuente.vistaRumbo = (((Math.round(mapa.getBearing() / 15) * 15) % 360) * Math.PI) / 180
   // 24/11: y las monedas de la vista 2D, con el mismo zoom y latitud (sin crear nada: se llama en cada dibujo).
   medirMonedas(mapa.getZoom(), lat ?? mapa.getCenter().lat, fuente.monedas)
   // 25/11: y la peana del nodo 3D (los demás no se suben a ella; tú no te mueves).
@@ -307,6 +313,7 @@ import {
   dibujarPilaDeMonedas,
 } from './mapa/iconos'
 import { estiloBase } from './mapa/estilo'
+import { crearAsientoDeSimbolos } from './mapa/asientoDeSimbolos'
 import { aligerarMientrasSeMueve, type LigeroDelMapa } from './mapa/movimientoLigero'
 
 /**
@@ -1667,6 +1674,18 @@ export function MapSurfaceGL({
       }
     }
     mapa.on('zoom', alZoomFotograma)
+    // 11/12: los símbolos levantados del suelo se clavan a su coordenada con cualquier zoom e inclinación (asientoDeSimbolos.ts).
+    const asiento = crearAsientoDeSimbolos(mapa)
+    const alAsentar = () => asiento.poner()
+    const alCambiarEstilo = () => {
+      asiento.olvidar()
+      asiento.poner()
+    }
+    mapa.on('zoom', alAsentar)
+    mapa.on('pitch', alAsentar)
+    mapa.on('move', alAsentar)
+    mapa.on('styledata', alCambiarEstilo)
+    alAsentar()
     // 20/11: el plan ya NO se rehace a cada cuarto de zoom (cada rehecho movía a los jugadores durante y después del gesto):
     // se repasa al soltar (`moveend`), conservándolo si nadie cambió.
     alZoom()
@@ -2091,6 +2110,10 @@ export function MapSurfaceGL({
       window.clearTimeout(esperarPintado)
       mapa.off('idle', alPintarse)
       mapa.off('rotate', alGirar)
+      mapa.off('zoom', alAsentar)
+      mapa.off('pitch', alAsentar)
+      mapa.off('move', alAsentar)
+      mapa.off('styledata', alCambiarEstilo)
       mapa.off('rotateend', alGirarLaVista)
       mapa.off('pitchend', alGirarLaVista)
       mapa.off('moveend', alGirarLaVista)

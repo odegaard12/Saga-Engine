@@ -37,7 +37,7 @@ def abrir(url, cpu=4):
             pag.evaluate("window.__errores = []; window.__sagaMapa.on('error', e => window.__errores.push(String(e.error && e.error.message || e.error).slice(0, 160)))")
             ocultar = pag.get_by_text("Ocultar", exact=True)
             if ocultar.count():  # el panel de depuración (?depurar-mapa) tapa medio mapa
-                ocultar.first.click()
+                ocultar.first.evaluate("e => e.click()")
             yield pag
         finally:
             nav.close()

@@ -71,6 +71,25 @@ function asentar(Lm, w, h, yC, holgura = .004) {
 }
 // La caja se construye con su cara trasera en z0 y se gira alrededor de ese punto hasta la inclinacion de la espalda.
 function inclinar(g, A) { const P = new THREE.Group(); P.position.set(0, A.yC, A.z0); P.rotation.x = A.tilt; g.position.set(0, -A.yC, -A.z0); P.add(g); return P }
+// 11/12/2026: el plano sigue apoyandose en el punto mas sobresaliente (omoplatos / zona lumbar) y arriba y abajo quedaban a
+// 2-3 cm de la espalda. `pegar` curva la mochila ya montada: mide la espalda cada ~4 cm de altura y desplaza cada vertice en z
+// hasta quedar a `holgura` de ella (como un panel de espalda acolchado que se amolda), sin hundirse en el cuerpo.
+// Devuelve la z de la cara de atras a cada altura (los tirantes terminan ahi).
+function pegar(Lm, G, A, w, h, yC, holgura = .004) {
+  const N = 10, y0 = yC - h / 2, tn = Math.tan(A.tilt), plano = y => A.z0 + tn * (y - A.yC), dz = []
+  for (let i = 0; i <= N; i++) { const y = y0 + h * i / N, b = Lm.backZ(-w / 2, w / 2, y - .03, y + .03) - holgura
+    dz.push(Math.max(-.004, Math.min(.06, b - plano(y)))) }
+  const at = y => { const t = Math.max(0, Math.min(N, (y - y0) / h * N)), i = Math.min(N - 1, Math.floor(t)); return dz[i] + (dz[i + 1] - dz[i]) * (t - i) }
+  G.updateMatrixWorld(true)
+  const ms = []; G.traverse(o => { if (o.isMesh) ms.push(o) })
+  const v = new V3()
+  for (const m of ms) { const geo = m.geometry.clone(); geo.applyMatrix4(m.matrixWorld); const p = geo.attributes.position
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); p.setZ(i, v.z + at(v.y)) }
+    p.needsUpdate = true; geo.computeBoundingSphere(); geo.computeBoundingBox()
+    m.geometry = geo; m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.set(1, 1, 1); m.removeFromParent(); G.add(m) }
+  for (const c of [...G.children]) if (!c.isMesh) G.remove(c)
+  return y => plano(y) + at(y)
+}
 // Tirantes: por la espalda, sobre el hombro, por el pecho y de vuelta bajo el sobaco a la esquina de abajo de la mochila,
 // siempre a pocos mm de la ropa (antes se abrian 5 cm hacia fuera bajo el brazo y colgaban separados del cuerpo).
 function tirantes(Lm, G, mt, hebilla, o) {
@@ -105,8 +124,8 @@ function mochilaBuild(Lm, o = {}) { const G = new THREE.Group(), g = new THREE.G
   for (const s of [-1, 1]) { g.add(M(new THREE.CylinderGeometry(.0635 * k, .0635 * k, .03, 24), cd, [s * w * .38, yC + h / 2 + .052 * k, zc], [0, 0, Math.PI / 2])) }
   if (o.mat) g.add(M(new THREE.CylinderGeometry(.052 * k, .052 * k, w * .98, 20), mat(0xd9c694, { roughness: .8 }), [0, yC - h / 2 - .045 * k, zc], [0, 0, Math.PI / 2]))
   if (o.vieira) { const sc = scallop(.05); sc.position.set(0, yC - h * .26, zc - d / 2 - .085); sc.rotation.set(0, 0, 0); g.add(sc); g.add(M(tubeG([[0, yC - h * .26 + .002, zc - d / 2 - .078], [0, yC - h * .26 + .09, zc - d / 2 - .06], [0, yC - h * .13 + .06, zc - d / 2 - .04]], .0028, 10, 5), mat(0x8a2a22))) }
-  G.add(inclinar(g, A))
-  if (!o.thumb) { const yF = yC - h * .42; tirantes(Lm, G, cd, hebilla(), { yTop: yC + h / 2 - .04, xFin: w * .44, yFin: yF, zFin: z0 + Math.tan(A.tilt) * (yF - yC) + .004 }) }
+  G.add(inclinar(g, A)); const zP = pegar(Lm, G, A, w, h, yC)
+  if (!o.thumb) { const yF = yC - h * .42; tirantes(Lm, G, cd, hebilla(), { yTop: yC + h / 2 - .04, xFin: w * .44, yFin: yF, zFin: zP(yF) + .004 }) }
   return { g: G } }
 def('mochila', { label: 'Mochila', slot: 'espalda', occ: [], mount: 'bone', bone: 'Spine2', note: 'espalda', cam: Lm => ({ t: new V3(0, Lm.c.y - .02, -.2), d: 1.5, az: Math.PI - .5, el: .1, fov: 28 }), build: (Lm, o = {}) => mochilaBuild(Lm, Object.assign({ mat: false }, o)) })
 def('mochilaP', { label: 'Mochila de peregrino', slot: 'espalda', occ: [], mount: 'bone', bone: 'Spine2', note: 'espalda', cam: Lm => ({ t: new V3(0, Lm.c.y - .02, -.2), d: 1.5, az: Math.PI + .5, el: .1, fov: 28 }),
@@ -534,8 +553,8 @@ function mochilaDiaBuild(Lm, o = {}) { const G = new THREE.Group(), g = new THRE
   for (const x of [-w * .3, w * .3]) g.add(M(new RoundedBoxGeometry(.012, .028, .006, 2, .002), vivo, [x, yC + h * .2 + .01, zc - d / 2 - .002]))
   // franja reflectante abajo
   g.add(M(new RoundedBoxGeometry(w * .5, .012, .004, 2, .002), mat(0xe8eef2, { roughness: .25, metalness: .3 }), [0, yC - h * .38, zc - d / 2 - .001]))
-  G.add(inclinar(g, A))
-  if (!o.thumb) { const yF = yC - h * .4; tirantes(Lm, G, oscuro, null, { yTop: yC + h / 2 - .05, xFin: w * .44, yFin: yF, zFin: z0 + Math.tan(A.tilt) * (yF - yC) + .004, ancho: .04, grueso: .012 }) }
+  G.add(inclinar(g, A)); const zP = pegar(Lm, G, A, w, h, yC)
+  if (!o.thumb) { const yF = yC - h * .4; tirantes(Lm, G, oscuro, null, { yTop: yC + h / 2 - .05, xFin: w * .44, yFin: yF, zFin: zP(yF) + .004, ancho: .04, grueso: .012 }) }
   return { g: G } }
 def('mochila_dia', { label: 'Mochila de dia', slot: 'espalda', occ: [], mount: 'bone', bone: 'Spine2', note: 'espalda', cam: Lm => ({ t: new V3(0, Lm.c.y - .02, -.2), d: 1.5, az: Math.PI - .5, el: .1, fov: 28 }), build: (Lm, o = {}) => mochilaDiaBuild(Lm, o) })
 
