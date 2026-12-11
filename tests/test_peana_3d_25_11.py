@@ -46,5 +46,5 @@ def test_el_camino_en_el_mapa():
     f = (SRC / "posicion" / "fuentePosicion.ts").read_text(encoding="utf-8-sig")
     # 27/11: con mucha gente dentro del halo, la peana de los demás encoge con ellos (`peanaGente`).
     # 27/11: con halo, la peana del 3D es la peana sola más los pies (todos repartidos por el rosa).
-    assert "separacionM: this.separacionM, peanaM: pTres, halo: haloTresGente })" in f
+    assert "separacionM: this.separacionM, peanaM: pTres, halo: haloTresGente, vista })" in f
     assert "r: Math.max(R_DISCO_M, peanaM, monedas ? radioDeMonedaM(p, monedas) : 0)" in f
