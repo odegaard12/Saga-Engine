@@ -1,10 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref } from 'react'
 import { flushSync } from 'react-dom'
 import { IconoCamara, IconoCerrar, IconoCheck, IconoGirarCamara, IconoLinterna, IconoNota, IconoRepetir } from './PlayerIcons'
 import { useTextosDePantallas } from './useTextosDePantallas'
 import { useCubreElMapa } from '../hooks/useCubreElMapa'
 import { borrarBorrador, guardarFotoBorrador, guardarNotaBorrador, leerBorrador } from '../offline/borradorDeFoto'
-import { codificarConTope, restriccionesDeCamara } from '../utils/calidadDeFoto'
+import { ajustesDeFotoCompleta, codificarConTope, puntoDeEnfoque, restriccionesDeCamara } from '../utils/calidadDeFoto'
 import { CORTES_SEGUIDOS_MAXIMOS, cortesTrasCorte, falloDeCamara, plataformaDe, type FalloDeCamara } from '../utils/fallosDeCamara'
 import { reponerTrasTeclado } from '../utils/vistaTrasTeclado'
 import { avisarCapturaNativa, avisarPeticionDePermisoPropia, terminarCapturaNativa } from '../utils/permissionPromptGuard'
@@ -128,6 +128,10 @@ export function FieldCameraCapture({
   const inputNativoRef = useRef<HTMLInputElement | null>(null)
   /** Chrome en Android hace fotos de verdad con `takePhoto`; iPhone y los demás sólo dan un fotograma del vídeo (1-8 Mpx). */
   const hayTakePhoto = typeof window !== 'undefined' && 'ImageCapture' in window
+  /** Toque para enfocar: dónde se tocó (en el visor) para dibujar el aro; se quita solo. */
+  const [aroDeEnfoque, setAroDeEnfoque] = useState<{ x: number; y: number; n: number } | null>(null)
+  const relojDelAro = useRef(0)
+  const relojDelEnfoque = useRef(0)
   const notaRef = useRef<HTMLTextAreaElement | null>(null)
   /** Un solo disparo y un solo envío aunque el jugador toque dos veces (el estado tarda un fotograma en llegar). */
   const capturandoRef = useRef(false)
@@ -464,11 +468,20 @@ export function FieldCameraCapture({
   /** Foto de verdad a resolución completa del sensor, si el navegador la ofrece. */
   async function tomarFotoCompleta(): Promise<string | null> {
     const track = streamRef.current?.getVideoTracks()[0]
-    const Captura = (window as unknown as { ImageCapture?: new (t: MediaStreamTrack) => { takePhoto: () => Promise<Blob> } })
-      .ImageCapture
+    const Captura = (
+      window as unknown as {
+        ImageCapture?: new (t: MediaStreamTrack) => {
+          takePhoto: (ajustes?: { imageWidth: number; imageHeight: number }) => Promise<Blob>
+          getPhotoCapabilities?: () => Promise<{ imageWidth?: { max?: number }; imageHeight?: { max?: number } }>
+        }
+      }
+    ).ImageCapture
     if (!track || !Captura || track.readyState !== 'live') return null
     try {
-      const blob = await new Captura(track).takePhoto()
+      const captura = new Captura(track)
+      // 10/12: a la mayor resolución del sensor (sin pedirla, Chrome da bastante menos). Si no la acepta: takePhoto() a secas.
+      const ajustes = ajustesDeFotoCompleta(await captura.getPhotoCapabilities?.().catch(() => null))
+      const blob = await (ajustes ? captura.takePhoto(ajustes).catch(() => captura.takePhoto()) : captura.takePhoto())
       const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' })
       try {
         return codificarFoto(bitmap, bitmap.width, bitmap.height)
@@ -551,6 +564,37 @@ export function FieldCameraCapture({
   function reintentar() {
     cortesRef.current = 0
     setIntento((n) => n + 1)
+  }
+
+  /**
+   * Toque en el visor = enfocar ahí (Chrome en Android: enfoque de un disparo en ese punto y, pasados 3 s, vuelve al
+   * continuo). El iPhone enfoca solo y no deja pedirlo: allí el toque sólo dibuja el aro y no cambia nada.
+   */
+  async function enfocarEn(evento: ReactPointerEvent<HTMLVideoElement>) {
+    const v = videoRef.current
+    const track = streamRef.current?.getVideoTracks()[0]
+    if (!v || !track || preview || v.videoWidth <= 0) return
+    const caja = v.getBoundingClientRect()
+    const x = evento.clientX - caja.left
+    const y = evento.clientY - caja.top
+    setAroDeEnfoque({ x, y, n: Date.now() })
+    window.clearTimeout(relojDelAro.current)
+    relojDelAro.current = window.setTimeout(() => setAroDeEnfoque(null), 900)
+    try {
+      const caps = track.getCapabilities() as MediaTrackCapabilities & { focusMode?: string[]; pointsOfInterest?: unknown }
+      if (!caps.focusMode?.includes('single-shot') || !('pointsOfInterest' in caps)) return
+      const punto = puntoDeEnfoque(x, y, caja.width, caja.height, v.videoWidth, v.videoHeight)
+      await track.applyConstraints({
+        advanced: [{ pointsOfInterest: [punto], focusMode: 'single-shot' } as MediaTrackConstraintSet],
+      })
+      window.clearTimeout(relojDelEnfoque.current)
+      relojDelEnfoque.current = window.setTimeout(() => {
+        if (!caps.focusMode?.includes('continuous') || track.readyState !== 'live') return
+        void track.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(() => undefined)
+      }, 3000)
+    } catch {
+      // Sin enfoque a pedido: la cámara sigue con el suyo.
+    }
   }
 
   async function toggleTorch() {
@@ -714,7 +758,10 @@ export function FieldCameraCapture({
         {/* El visor: el vídeo, la foto hecha encima y, si hace falta, la pantalla pizarra de fallo */}
         <div className="saga-cam__visor">
           {/* El vídeo no se desmonta con la vista previa encima: al «Repetir» se quedaba negro (un <video> nuevo sin stream). */}
-          <video ref={videoRef} style={video} autoPlay muted playsInline />
+          <video ref={videoRef} style={video} autoPlay muted playsInline onPointerUp={(evento) => void enfocarEn(evento)} />
+          {aroDeEnfoque && !preview ? (
+            <span key={aroDeEnfoque.n} className="saga-cam__enfoque" style={{ left: aroDeEnfoque.x, top: aroDeEnfoque.y }} aria-hidden="true" />
+          ) : null}
           <input
             ref={inputNativoRef}
             type="file"
