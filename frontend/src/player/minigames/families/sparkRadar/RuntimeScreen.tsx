@@ -619,7 +619,7 @@ const hudTotal: CSSProperties = {
 
 const progressTrack: CSSProperties = {
   height: 6,
-  borderRadius: 'var(--theme-radius-pill, 999px)',
+  borderRadius: 'var(--theme-radius-pill)',
   background: 'rgba(var(--theme-line), .18)',
   overflow: 'hidden',
 }

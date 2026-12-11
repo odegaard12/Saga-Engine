@@ -452,7 +452,7 @@ const es = {
   pack: {
     titulo: 'Jugar sin cobertura',
     preparado: 'PREPARADO',
-    listoSinRed: 'LISTO PARA JUGAR SIN COBERTURA',
+    listoSinRed: 'LISTO',
     porPreparar: 'POR PREPARAR',
     sinConexion: 'SIN COBERTURA',
     actualizar: 'Actualizar para jugar sin cobertura',
@@ -953,7 +953,7 @@ const gl: TextosDePantallas = {
   pack: {
     titulo: 'Xogar sen cobertura',
     preparado: 'PREPARADO',
-    listoSinRed: 'LISTO PARA XOGAR SEN COBERTURA',
+    listoSinRed: 'LISTO',
     porPreparar: 'POR PREPARAR',
     sinConexion: 'SEN COBERTURA',
     actualizar: 'Actualizar para xogar sen cobertura',

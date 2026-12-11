@@ -164,7 +164,7 @@
 .eco-marca {
   display: block;
   height: 14px;
-  border-radius: 999px;
+  border-radius: var(--theme-radius-pill);
   background: var(--mg-text);
 }
 .eco-marca.punto {

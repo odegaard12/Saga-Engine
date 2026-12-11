@@ -280,7 +280,7 @@ const STYLES = `
   width: 76px;
   height: 76px;
   margin: 0 auto;
-  border-radius: var(--theme-radius-pill, 999px);
+  border-radius: var(--theme-radius-pill);
   display: grid;
   place-items: center;
   border: 1px solid rgba(var(--a-texto-rgb, 255, 255, 255), .18);

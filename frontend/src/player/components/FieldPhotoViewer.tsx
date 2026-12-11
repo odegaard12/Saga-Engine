@@ -7,6 +7,7 @@ import { useTextosDePantallas } from './useTextosDePantallas'
 import { usePresencia, useValorCongelado } from '../ui/movimiento'
 import { ESPERA_DE_LA_GRANDE_MS } from './fotoDelVisor'
 import { botonCerrarHoja } from '../ui/estilos'
+import { IconoDescarga } from './PlayerIcons'
 
 type FieldPhotoViewerProps = {
   proofs: FieldProof[]
@@ -164,7 +165,7 @@ export function FieldPhotoViewer({
               title={T.descargar}
               aria-label={T.descargar}
             >
-              📥
+              <IconoDescarga size={18} />
             </button>
             <button type="button" style={closeButton} onClick={close} aria-label={T.cerrar}>
               ×

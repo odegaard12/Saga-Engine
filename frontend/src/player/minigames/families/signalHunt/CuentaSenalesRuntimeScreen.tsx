@@ -136,7 +136,7 @@ const STYLES = `
   line-height: 1.1;
 }
 .csn-chip {
-  border-radius: 999px;
+  border-radius: var(--theme-radius-pill);
   padding: 4px 10px;
   font-size: 12px;
   font-weight: 800;
