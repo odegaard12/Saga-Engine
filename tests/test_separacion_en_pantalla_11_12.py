@@ -81,12 +81,14 @@ def test_la_mochila_se_amolda_a_la_espalda_en_el_motor_y_en_el_banco():
 
 # ---------------------------------------------------------------- 3. fotos clavadas a su coordenada
 
-def test_los_simbolos_levantados_se_clavan_con_un_translate_en_pixeles():
+def test_los_simbolos_levantados_se_clavan_con_un_translate_en_el_suelo():
     a = leer(SRC / "components" / "mapa" / "asientoDeSimbolos.ts")
-    assert "h * Math.sin((inclinacionGrados * Math.PI) / 180) * pxPorM" in a
+    # 11/12 (tarde): el desplazamiento ya no es «h · sen(inclinación)» en píxeles de pantalla (medido: se quedaba corto):
+    # es el punto del suelo donde el rayo cámara-suelo corta el plano elevado (compensacionDeAltura, tests/js/asiento_de_simbolos_11_12.cjs).
+    assert "export function compensacionDeAltura(" in a
     assert "l.id === CAPA_NODOS_MONEDA" in a and "=== 'map'" in a          # ni la moneda flotante ni lo tumbado (halo)
     assert "'icon-translate-transition', { duration: 0, delay: 0 }" in a
-    assert "'icon-translate-anchor', 'viewport'" in a   # sin esto el desplazamiento gira con el rumbo (medido: 5 px a z19,5)
+    assert "'icon-translate-anchor', 'map'" in a   # el desplazamiento ya viene en ejes del mundo: que no gire con el rumbo
     f = leer(SRC / "components" / "MapSurfaceGL.tsx")
     assert "crearAsientoDeSimbolos(mapa)" in f
     for ev in ("zoom", "pitch", "move"):

@@ -257,7 +257,8 @@ export function apartadosDelMundo(entrada: {
     const reales = new Map(otros.map((o) => [o.id, o.real]))
     const mon = entrada.monedas && entrada.monedas.mpp > 0 ? entrada.monedas : null
     const obstaculos: Disco[] = postes.map((p) => ({ ...enC(p), r: Math.max(R_DISCO_M, entrada.peanaM ?? 0, mon ? radioDeMonedaM(p, mon) : 0) }))
-    if (yo) obstaculos.push({ ...enC(yo), r: z0.huella + z0.huellaYo + HOLGURA_M })
+    // 11/12: tú, un disco EN PANTALLA (con la cámara inclinada, uno que va hacia delante se ve más cerca de lo que está).
+    if (yo) obstaculos.push({ ...enC(yo), r: (z0.huella + z0.huellaYo + HOLGURA_M) * (entrada.vista ? FACTOR_PAR_EN_PANTALLA : 1), pantalla: !!entrada.vista })
     const gente = dentro.map(([k]) => {
       const q = enC(reales.get(k) as Punto)
       const s = salida.get(k) as ApartadoDe
@@ -280,7 +281,8 @@ export function apartadosDelMundo(entrada: {
           zonas.delete(k)
         }
         fijos.push({ e, n, r: z0.huella + z0.huellaYo, centro: c })
-      }
+      },
+      entrada.vista
     )
   }
   for (const [i, lista] of porPoste) {
@@ -340,6 +342,13 @@ export function apartadosDelMundo(entrada: {
  * se pone en el sitio libre más cercano a él y se lleva también al más cercano (una burbuja de uno no ahorra sitio).
  */
 export const GENTE_PARA_LLENAR = 5
+/**
+ * 11/12: con la cámara inclinada, dos fotos del halo piden esta fracción de la separación del anillo EN PANTALLA (no en metros):
+ * dos huellas del suelo son un óvalo en pantalla y, a 65°, las que iban una tras otra hacia la cámara se pisaban (medido en el
+ * arnés a z17 con 9 compañeros: 5 parejas con menos de 0,85 de foto entre sí; ahora 0). El anillo es estrecho, así que quien no
+ * cabe así va a la burbuja «+N» (lo de siempre cuando no hay sitio). 0,85 = el umbral con que el banco cuenta una foto pisada.
+ */
+const FACTOR_PAR_EN_PANTALLA = 0.85
 /** Pasadas del reparto: suave (separación de la malla), dura (dos huellas) y tras mandar a alguien a la burbuja. */
 const PASADAS_HALO = { suave: 30, dura: 50, tras: 20 }
 function repartirPorElHalo(
@@ -347,11 +356,20 @@ function repartirPorElHalo(
   z: { min: number; max: number; huella: number; huellaYo: number },
   obstaculos: readonly Disco[],
   poner: (id: string, e: number, n: number) => void,
-  aBurbuja: (ids: readonly string[], e: number, n: number) => void
+  aBurbuja: (ids: readonly string[], e: number, n: number) => void,
+  vista?: VistaDeCamara
 ): void {
+  // 11/12 (fotos solapadas dentro del halo con 65° de inclinación): la distancia entre dos se mide EN PANTALLA (el rumbo gira el
+  // suelo y la inclinación acorta lo que va hacia delante en cos); el anillo y las peanas siguen en metros del suelo, que es como se
+  // dibuja el halo. Sin vista, todo en metros como antes.
+  const cI = vista ? Math.max(COS_INCLINACION_MIN, Math.cos(vista.inclinacion)) : 1
+  const sR = vista ? Math.sin(vista.rumbo) : 0
+  const cR = vista ? Math.cos(vista.rumbo) : 1
+  const enPantalla = (e: number, n: number) => (vista ? Math.hypot(e * cR - n * sR, (e * sR + n * cR) * cI) : Math.hypot(e, n))
+  const deDisco = (e: number, n: number, o: Disco) => (o.pantalla ? enPantalla(e - o.e, n - o.n) : Math.hypot(e - o.e, n - o.n))
   const lo = z.min
   const hi = Math.max(z.min, z.max)
-  const par = 2 * z.huella + 2 * HOLGURA_M
+  const par = (2 * z.huella + 2 * HOLGURA_M) * (vista ? FACTOR_PAR_EN_PANTALLA : 1)
   const estrecho = hi - lo < par
   const anguloHash = (clave: string) => (hashDeId(clave) % 3600) * (Math.PI / 1800)
   type Sitio = { id: string; e: number; n: number }
@@ -362,7 +380,7 @@ function repartirPorElHalo(
     for (let j = 0; j < 36; j += 1) muestras.push({ e: Math.cos(((j + (i % 2) / 2) * Math.PI) / 18) * r, n: Math.sin(((j + (i % 2) / 2) * Math.PI) / 18) * r })
   }
   const libreDe = (p: { e: number; n: number }, lista: readonly Disco[]) => {
-    for (const o of lista) if ((p.e - o.e) ** 2 + (p.n - o.n) ** 2 < (o.r - HOLGURA_M) ** 2) return false
+    for (const o of lista) if (deDisco(p.e, p.n, o) < o.r - HOLGURA_M) return false
     return true
   }
   // Relajación por pares (en orden de id) a `dist` (con `k` < 1, suave), obstáculos duros y el anillo que proyecta.
@@ -376,17 +394,19 @@ function repartirPorElHalo(
           const b = p[j]
           let ue = b.e - a.e
           let un = b.n - a.n
-          if (ue >= dist || ue <= -dist || un >= dist || un <= -dist) continue
-          const d = Math.sqrt(ue * ue + un * un)
+          const tope = vista ? dist / cI : dist
+          if (ue >= tope || ue <= -tope || un >= tope || un <= -tope) continue
+          const dg = Math.sqrt(ue * ue + un * un)
+          const d = vista ? enPantalla(ue, un) : dg
           if (d >= dist - HOLGURA_M) continue
           algo = true
-          if (d < 1e-6) {
+          if (dg < 1e-6) {
             const ang = anguloHash(`${a.id}|${b.id}`)
             ue = Math.cos(ang)
             un = Math.sin(ang)
           } else {
-            ue /= d
-            un /= d
+            ue /= dg
+            un /= dg
           }
           // En un anillo más estrecho que dos huellas no hay sitio hacia dentro o fuera: se apartan a lo largo de él (si no,
           // el anillo los devolvía y se quedaban pisándose).
@@ -401,7 +421,8 @@ function repartirPorElHalo(
               un = (re / rr) * signo
             }
           }
-          const m = ((dist - d) / 2) * k
+          // En pantalla, lo que falta se recorre en el suelo en la dirección elegida: `enPantalla(u)` píxeles por metro en ella.
+          const m = (((dist - d) / 2) * k) / (vista ? enPantalla(ue, un) : 1)
           a.e -= ue * m
           a.n -= un * m
           b.e += ue * m
@@ -410,8 +431,18 @@ function repartirPorElHalo(
         for (const o of obst) {
           const de = a.e - o.e
           const dn = a.n - o.n
-          if (de >= o.r || de <= -o.r || dn >= o.r || dn <= -o.r) continue
+          const alcance = o.pantalla && vista ? o.r / cI : o.r
+          if (de >= alcance || de <= -alcance || dn >= alcance || dn <= -alcance) continue
           const d = Math.sqrt(de * de + dn * dn)
+          if (o.pantalla && vista) {
+            if (enPantalla(de, dn) >= o.r - HOLGURA_M) continue
+            algo = true
+            const ang = d < 1e-6 ? anguloHash(a.id) : Math.atan2(dn, de)
+            const k = o.r / enPantalla(Math.cos(ang), Math.sin(ang))
+            a.e = o.e + Math.cos(ang) * k
+            a.n = o.n + Math.sin(ang) * k
+            continue
+          }
           if (d >= o.r - HOLGURA_M) continue
           algo = true
           // En el anillo estrecho, a lo largo de él: el ángulo justo para quedar a `o.r` del obstáculo en su mismo radio.
@@ -447,8 +478,8 @@ function repartirPorElHalo(
     const a = p[i]
     const r = Math.sqrt(a.e * a.e + a.n * a.n)
     let v = Math.max(lo - r, r - hi)
-    for (let j = 0; j < p.length; j += 1) if (j !== i) v = Math.max(v, par - Math.sqrt((a.e - p[j].e) ** 2 + (a.n - p[j].n) ** 2))
-    for (const o of obst) v = Math.max(v, o.r - Math.sqrt((a.e - o.e) ** 2 + (a.n - o.n) ** 2))
+    for (let j = 0; j < p.length; j += 1) if (j !== i) v = Math.max(v, par - enPantalla(a.e - p[j].e, a.n - p[j].n))
+    for (const o of obst) v = Math.max(v, o.r - deDisco(a.e, a.n, o))
     return v
   }
   // Quienes pisan algo, de quien más a quien menos (a igual, el de id mayor primero).
@@ -757,7 +788,7 @@ function separarPersonas(
   }
 }
 
-type Disco = { e: number; n: number; r: number }
+type Disco = { e: number; n: number; r: number; pantalla?: boolean }
 const fueraDeDiscos = (lista: readonly Disco[], e: number, n: number) => lista.every((p) => Math.hypot(e - p.e, n - p.n) >= p.r - HOLGURA_M)
 
 /**
