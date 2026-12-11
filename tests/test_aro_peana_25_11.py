@@ -47,6 +47,7 @@ def test_el_aro_solo_bajo_tu_cuerpo():
 
 def test_el_camino_en_el_mapa():
     m = (SRC / "components" / "MapSurfaceGL.tsx").read_text(encoding="utf-8-sig")
-    assert "const cuerpo = fuente.retratoPropio(CLAVE_YO, ahora) ?? gps" in m
+    # 11/12: sólo con TU_SOBRE_LA_MONEDA = 'al-lado' (ver test_mapa_cuerpo_anclado_11_12.py)
+    assert "fuente.retratoPropio(CLAVE_YO, ahora) : null) ?? gps" in m
     assert "lat: cuerpo.lat, lon: cuerpo.lon" in m and "real: gps" in m
     assert "fuenteRef.current.pesoCuerpo ??= (id) =>" in m
