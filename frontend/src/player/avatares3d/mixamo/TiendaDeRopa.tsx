@@ -1420,7 +1420,7 @@ export function TiendaDeRopa({
             {ayuda ? (
               <button
                 type="button"
-                className="saga-tienda-estrellas-ayuda saga-tienda-ayuda-primera"
+                className="saga-tienda-estrellas-ayuda saga-tienda-ayuda-primera saga-toque"
                 onClick={cerrarAyuda}
               >
                 {t.ayudaPestanas}
@@ -1438,7 +1438,7 @@ export function TiendaDeRopa({
         ) : ayuda ? (
           <button
                 type="button"
-                className="saga-tienda-estrellas-ayuda saga-tienda-ayuda-primera"
+                className="saga-tienda-estrellas-ayuda saga-tienda-ayuda-primera saga-toque"
                 onClick={cerrarAyuda}
               >
                 {t.ayudaPestanas}
