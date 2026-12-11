@@ -58,7 +58,6 @@ import {
   zoomDeReparto,
   ZOOM_DEL_REPARTO,
   planDeJugadores,
-  separacionEntreJugadoresM,
   medirMonedas,
   radioDePeanaM,
   radioDelHaloM,
@@ -73,21 +72,17 @@ import {
 import { crearCapaNodosTresD, type CapaNodosTresD, type TipoDeNodo } from './nodosTresD'
 import { alCambiarCoberturaDelMapa, mapaCubierto } from '../hooks/useCubreElMapa'
 import { intervaloDeDibujoMs } from '../avatares/movimientoSuave'
-import { FuentePosicion, radioDeMonedaM, type Poste } from '../posicion/fuentePosicion'
+import { FuentePosicion, radioDeMonedaM, SEPARACION_FIJA_M, type Poste } from '../posicion/fuentePosicion'
 
 /**
  * 24/11: la separación entre personas (m) que se VE a este zoom, antes de cada cálculo de la fuente. Sólo el zoom y tu
  * latitud (no el centro del mapa, que cambia al arrastrar): mover la cámara no la toca.
- * 11/12 (Óscar: «con 65° de inclinación se pisan las fotos»): inclinado, esa distancia se mide EN PANTALLA (`VistaDeCamara`): la
- * inclinación (a pasos de 5°) y el rumbo (a pasos de 15°) llegan a la fuente. Cenital (< 5°), todo en metros como siempre; se
- * rehace al soltar el gesto (`giroDeLaVista`), así que nadie baila mientras se gira.
+ * 11/12 (tarde, Óscar: «las fotos se mueven al ampliar, girar o inclinar»): la separación es `SEPARACION_FIJA_M` (metros del suelo,
+ * ni zoom ni rumbo ni inclinación) y las peanas y monedas ya no apartan la foto de nadie: cada foto, clavada a su coordenada.
  */
 function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, lat: number | undefined): void {
   if (!mapa) return
-  fuente.separacionM = separacionEntreJugadoresM(mapa.getZoom(), lat ?? mapa.getCenter().lat)
-  const inclinacion = Math.round(mapa.getPitch() / 5) * 5
-  fuente.vistaInclinacion = (inclinacion * Math.PI) / 180
-  fuente.vistaRumbo = (((Math.round(mapa.getBearing() / 15) * 15) % 360) * Math.PI) / 180
+  fuente.separacionM = SEPARACION_FIJA_M
   // 24/11: y las monedas de la vista 2D, con el mismo zoom y latitud (sin crear nada: se llama en cada dibujo).
   medirMonedas(mapa.getZoom(), lat ?? mapa.getCenter().lat, fuente.monedas)
   // 25/11: y la peana del nodo 3D (los demás no se suben a ella; tú no te mueves).

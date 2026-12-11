@@ -35,35 +35,12 @@ def leer(rel):
 
 # ---------------------------------------------------------------- 1. lógica
 
-def test_nadie_tapa_una_moneda_y_se_aparta_lo_justo(d):
-    u = d["uno"]
-    # 4 estados × 8 zooms (z16-z19,5) × 8 distancias × 3 rumbos: el hueco con el canto de la moneda es el margen (6 px).
-    assert u["casos"] == 768 and u["margen"] == 6, u
-    assert u["peorHuecoPx"] >= u["margen"] - 0.05, u
-    assert all(v >= 5.95 for v in u["porZoom"].values()), u["porZoom"]
-    # Quien no la pisa, quieto; quien la pisa, sólo hasta su borde (hacia fuera); tú nunca.
-    assert u["quietosMovidos"] == 0 and u["peorExcesoM"] <= 0.01 and u["yoMovido"] == 0, u
-
-
-def test_con_mucha_gente_y_monedas_cerca_ni_monedas_ni_retratos_se_tapan(d):
-    m = d["muchos"]
-    assert m["casos"] == 32 and m["yoMovido"] == 0, m
-    assert m["peorHuecoMonedaPx"] >= 5.5, m
-    assert m["peorHuecoRetratosPx"] >= 0, m
-
-
-def test_monedas_que_se_pisan_entre_si_no_atrapan_a_nadie(d):
-    # De lejos (z16-z17,5) las monedas cercanas se pisan en pantalla: la gente sale de la unión, no rebota dentro.
-    p = d["pegadas"]
-    assert p["casos"] == 14 and p["peorHuecoMonedaPx"] >= 5.95, p
-    # Y sin pisarse entre ellos (con tú lejos y tú encima del nodo en juego): la salida busca hueco también entre la gente.
-    assert p["peorHuecoRetratosPx"] >= 0, p
-
-
-def test_tu_encima_de_la_moneda_no_te_mueves(d):
-    t = d["tuEncima"]
-    assert t["casos"] == 24 and t["yoMovido"] == 0, t
-    assert t["peorHuecoMonedaPx"] >= 5.95 and t["peorHuecoRetratosPx"] >= 0, t
+def test_la_moneda_ya_no_aparta_la_foto_de_nadie_y_tu_no_te_mueves(d):
+    # 11/12 (Óscar: «la foto, clavada a su coordenada»): la moneda mide lo que el zoom quiera en metros; apartar de ella a la gente
+    # movía las fotos al ampliar. Ya no cuenta en la separación (sí en el halo, que no se toca). Tú nunca te mueves.
+    assert d["muchos"]["yoMovido"] == 0 and d["tuEncima"]["yoMovido"] == 0 and d["uno"]["yoMovido"] == 0, d
+    s = leer("posicion/fuentePosicion.ts")
+    assert ".map((p) => ({ ...enM(p), r: R_DISCO_M }))" in s
 
 
 def test_no_depende_del_orden_ni_cambia_el_3d(d):
@@ -118,8 +95,6 @@ def test_la_fuente_sigue_siendo_pura_y_sin_basura_por_pasada():
     bucle = cuerpo.split("for (let pasada = 0;")[1].split("if (!algo) break")[0]
     assert "{ e:" not in bucle and "=> ({" not in bucle, "la relajación no crea objetos en cada pasada"
     assert "const HOLGURA_M = 0.001" in s
-    # Quien sigue encima de una moneda sale al punto libre más cercano de la unión (hacia fuera de una o donde se cortan dos).
-    assert "const salidaMasCercana = (g: " in s and "if (!s.sitio || s.d > tope) s = salidaMasCercana(g, duros)" in s and "if (tuyo && sep > 0) duros.push({ ...tuyo, r: sep })" in s
     assert "export function radioDeMonedaM(" in s and "pesoMoneda: ((id: string) => number) | null = null" in s
 
 
