@@ -77,7 +77,7 @@ MEDIR = r"""async ([excluir, solo, real]) => {
     for (const { v, c } of lista) {
       aislar(c); await espera(500)
       const q = blob(await A.piezas(base, await A.cap(), 20), m.project([v.lon, v.lat]))
-      filas.push(q ? { lon: v.lon, lat: v.lat, dx: q.cx - m.project([v.lon, v.lat]).x, dy: q.cy - m.project([v.lon, v.lat]).y, w: q.x1 - q.x0, h: q.y1 - q.y0, ax: q.cx, ay: q.cy } : null)
+      filas.push(q ? { lon: v.lon, lat: v.lat, dx: q.cx - m.project([v.lon, v.lat]).x, dy: q.cy - m.project([v.lon, v.lat]).y, w: q.x1 - q.x0, h: q.y1 - q.y0, ax: q.cx, ay: q.cy, top: q.y0 - m.project([v.lon, v.lat]).y, gm: (() => { const u = m.unproject([(q.x0 + q.x1) / 2, q.y0]); return Math.hypot((u.lng - v.lon) * kLon, (u.lat - v.lat) * 111320) })() } : null)
     }
     // B: el mismo símbolo pegado al suelo (sin levantar ni corregir): su propia ancla, con el mismo tamaño y desplazamiento de icono
     const h0 = m.getLayoutProperty(id, 'symbol-height-offset')
@@ -98,7 +98,7 @@ MEDIR = r"""async ([excluir, solo, real]) => {
 
 
 def main():
-    url = f"{URL}&nivel={os.environ.get('NIVEL', '4')}&tresd={TRESD}&esc={ESC}" + ("&fotos=1" if os.environ.get("FOTOS") == "1" else "")
+    url = f"{URL}&nivel={os.environ.get('NIVEL', '4')}&tresd={TRESD}&esc={ESC}" + (f"&fotos={os.environ['FOTOS']}" if os.environ.get("FOTOS") else "") + ("&campo=1" if os.environ.get("CAMPO") == "1" else "")
     todo = []
     sesgo = {}  # (capa, zoom) -> (dx, dy) medio con el mapa cenital: lo que el ancla y el desplazamiento del icono ya traen de fábrica
     with abrir(url, cpu=2) as pag:
@@ -127,7 +127,7 @@ def main():
                         media = lambda v, k: round(sum(abs(a[k]) for a in v) / len(v), 1) if v else None
                         peor = lambda v: max(v, key=lambda a: abs(a[0]) + abs(a[1])) if v else (0, 0)
                         fila = {"pitch": pitch, "rumbo": rumbo, "zoom": z, "capa": capa, "n": len(lev), "lev_dx": media(lev, 0), "lev_dy": media(lev, 1), "lev_peor": [round(peor(lev)[0], 1), round(peor(lev)[1], 1)],
-                                "proy_dx": media(proy, 0), "proy_dy": media(proy, 1), "proy_peor": [round(peor(proy)[0], 1), round(peor(proy)[1], 1)]}
+                                "top_dy": round(sum(f["top"] for f in f0) / len(f0), 1) if f0 else None, "top_dx": round(sum(f["dx"] for f in f0) / len(f0), 1) if f0 else None, "ancla_m": round(max(f["gm"] for f in f0), 1) if f0 else None, "proy_dx": media(proy, 0), "proy_dy": media(proy, 1), "proy_peor": [round(peor(proy)[0], 1), round(peor(proy)[1], 1)]}
                         todo.append(fila)
                         print(fila, flush=True)
     Path(os.environ.get("SALIDA", "out")).mkdir(parents=True, exist_ok=True)

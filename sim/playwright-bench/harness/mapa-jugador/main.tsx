@@ -1,7 +1,7 @@
 /**
  * Arnés del mapa del jugador: el MapSurfaceGL REAL con nodos, compañeros y fotos inventados (ruta de 12 nodos, los de
  * antes del `nivel` hechos), sobre teselas inventadas (vite.config.mjs). Se maneja desde `window.__h`; el mapa, con
- * `?depurar-mapa=1`, en `window.__sagaMapa`. Parámetros: `tresd` (0/1), `nivel` (nodo en juego), `fotos` (0/1).
+ * `?depurar-mapa=1`, en `window.__sagaMapa`. Parámetros: `tresd` (0/1), `nivel` (nodo en juego), `fotos` (0/1; 2 = UNA foto de campo en tu sitio) y `campo` (1 = en campo abierto).
  */
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -59,12 +59,15 @@ const mkOtro = (i: number, lat: number, lon: number) =>
 function App() {
   const [tresD, setTresD] = useState(q.get('tresd') !== '0')
   const [nivel, setNivel] = useState(Number(q.get('nivel') || 4))
-  const [yo, setYo] = useState({ lat: etapas[4].lat + 0.00008, lon: etapas[4].lon - 0.00008 })
+  // `campo=1`: en campo abierto, a >100 m de todo nodo (las fotos de campo van sueltas, no en la pila de un nodo).
+  const [yo, setYo] = useState(q.get('campo') === '1' ? { lat: LAT - 0.003, lon: LON - 0.003 } : { lat: etapas[4].lat + 0.00008, lon: etapas[4].lon - 0.00008 })
   const esc = ESCENARIOS[q.get('esc') || '']
   const kLon = 111320 * Math.cos((LAT * Math.PI) / 180)
   const otros = (esc || []).map(([e, n], i) => mkOtro(i + 1, yo.lat + n / 111320, yo.lon + e / kLon))
   const fotos =
-    q.get('fotos') === '1'
+    q.get('fotos') === '2'
+      ? [mkFoto('f1', yo.lat, yo.lon)]
+      : q.get('fotos') === '1'
       ? [mkFoto('f1', yo.lat + 0.00002, yo.lon + 0.00001), mkFoto('f2', yo.lat, yo.lon), mkFoto('f3', etapas[2].lat, etapas[2].lon)]
       : []
   useEffect(() => {
