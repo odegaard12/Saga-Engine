@@ -19,6 +19,15 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.50
+
+**Foto de campo clavada en el mapa y arranque que no se queda colgado sin red**
+
+- **Mapa:** la foto hecha con la cámara queda clavada a la coordenada del disparo a cualquier zoom, giro e inclinación, en 2D y en 3D (antes caía en otro punto del suelo según la vista).
+- **Sin cobertura:** si el móvil se recargaba sin red tras «Entrar igualmente», podía quedarse en «No se ha podido descargar todo». Ahora los ficheros de arranque se bajan los primeros y «Entrar igualmente» ya no los corta.
+
+---
+
 ## 6.12.49
 
 **Fotos clavadas en el mapa, ficha de jugador ordenada y botones sin resaltado**
