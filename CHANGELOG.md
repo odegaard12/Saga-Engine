@@ -19,6 +19,16 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.48
+
+**Barra de carga continua, fotos clavadas por geometría de cámara y pulido de la app**
+
+- **Carga:** el relleno de la barra se mueve en el compositor (no se para cuando el mapa bloquea el hilo) y el mapa se monta unos fotogramas después de empezar la transición.
+- **Mapa:** las fotos de jugadores y las tarjetas de nodo se clavan a su coordenada compensando la perspectiva real de la cámara; con el mapa inclinado las fotos del halo se separan en pantalla y dejan de solaparse.
+- **Pulido:** Ferramentas sin cobertura en una sola línea; 8 emojis menos y radios de píldora con variable de tema en 19 sitios.
+
+---
+
 ## 6.12.47
 
 **Entrada sin pantalla vieja, mochila pegada a la espalda y fotos clavadas en el mapa**
