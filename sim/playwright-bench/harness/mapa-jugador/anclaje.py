@@ -6,7 +6,7 @@ alrededor de su coordenada (captura con y sin él), así que dos pegados no se f
 de su capa con el mapa cenital (el ancla y el desplazamiento del icono ya traen uno de diseño). La referencia es donde la fuente
 dibuja al jugador (`__sagaPos().dibujo`, ya separado de los demás), no su posición real.
 
-  ESC=0|5|6|10  FOTOS=1  ZOOMS=13,17,19.5  PITCHS=45,65  RUMBOS=0,90,180,270,37  TRESD=0|1  (el cenital se mide siempre; con él sólo rumbo 0)
+  ESC=0|5|6|10  NIVEL=4 (nodo en juego; 9 = sin halo junto a ti)  REAL=1 (contra `project(real)`)  SOLO=jugador,otros  FOTOS=1  ZOOMS=13,17,19.5  PITCHS=45,65  RUMBOS=0,90,180,270,37  TRESD=0|1  (el cenital se mide siempre; con él sólo rumbo 0)
 Imprime una fila por caso y capa: n y, para `lev` (símbolo dibujado menos el mismo pegado al suelo: lo que corrige el asiento) y `proy`
 (neta a `project()`), la media de |dx|, |dy| y el peor (dx, dy).
 """
@@ -26,7 +26,7 @@ ANCLA = Path(__file__).with_name("ancla.py").read_text(encoding="utf-8")
 JS = re.search(r'JS = r"""(.*?)"""', ANCLA, re.S).group(1)
 EXCLUIR = ["saga-nodos-moneda-capa"]  # la moneda 3D flotante sube y baja a propósito
 
-MEDIR = r"""async ([excluir, solo]) => {
+MEDIR = r"""async ([excluir, solo, real]) => {
   const m = window.__sagaMapa, A = window.__ancla, W = m.getCanvas().clientWidth, H = m.getCanvas().clientHeight
   const espera = (ms) => new Promise((r) => setTimeout(r, ms))
   // Mientras se mide, nadie (asientoDeSimbolos) toca el `icon-translate`: cada capa lleva el que tenía en reposo.
@@ -36,9 +36,12 @@ MEDIR = r"""async ([excluir, solo]) => {
   // Coordenadas VERDADERAS (la de un símbolo que sale de una tesela vectorial viene redondeada hasta ~0,5 m con el mapa inclinado)
   const pos = window.__sagaPos ? window.__sagaPos() : {}
   const dib = (id, p) => (pos[id] && pos[id].dibujo) || p  // dónde dibuja la fuente a cada jugador (separado de los demás en pantalla)
-  const verdad = [...h.nodos(), ...h.fotos(), { ...h.yo() }, ...h.otros().map((o) => dib(o.user, o)), dib('yo', h.yo())].map((p, i) => ({ i, lon: p.lon, lat: p.lat }))
-  const cerca = (c) => { let b = null; for (const v of verdad) { const d = Math.hypot((v.lon - c[0]) * kLon, (v.lat - c[1]) * 111320); if (d < 2.5 && (!b || d < b.d)) b = { d, v } } return b && b.v }
-  const capas = m.getStyle().layers.filter((l) => l.type === 'symbol' && l.layout && l.layout['symbol-height-offset'] > 0 && l.layout['icon-pitch-alignment'] !== 'map' && !excluir.includes(l.id) && (!solo || l.id.includes(solo))).map((l) => l.id)
+  // REAL=1: la referencia es la coordenada REAL del jugador (la de su cuerpo 3D), no donde la fuente dibuja su foto (`dibujo`):
+  // el símbolo se reconoce por donde está dibujado y se mide contra `project(real)`. Así se ve cuánto se aparta la foto de su sitio.
+  const jug = (id, p) => ({ llave: dib(id, p), lon: p.lon, lat: p.lat })
+  const verdad = [...h.nodos(), ...h.fotos()].map((p, i) => ({ i, llave: p, lon: p.lon, lat: p.lat })).concat([...h.otros().map((o) => jug(o.user, o)), jug('yo', h.yo())].map((p, i) => ({ i: 1000 + i, llave: p.llave, lon: real ? p.lon : p.llave.lon, lat: real ? p.lat : p.llave.lat })))
+  const cerca = (c) => { let b = null; for (const v of verdad) { const d = Math.hypot((v.llave.lon - c[0]) * kLon, (v.llave.lat - c[1]) * 111320); if (d < 2.5 && (!b || d < b.d)) b = { d, v } } return b && b.v }
+  const capas = m.getStyle().layers.filter((l) => l.type === 'symbol' && l.layout && l.layout['symbol-height-offset'] > 0 && l.layout['icon-pitch-alignment'] !== 'map' && !excluir.includes(l.id) && (!solo || solo.split(',').some((t) => l.id.includes(t)))).map((l) => l.id)
   const tr0 = {}
   for (const id of capas) tr0[id] = m.getPaintProperty(id, 'icon-translate')
   const salida = []
@@ -95,7 +98,7 @@ MEDIR = r"""async ([excluir, solo]) => {
 
 
 def main():
-    url = f"{URL}&nivel=4&tresd={TRESD}&esc={ESC}" + ("&fotos=1" if os.environ.get("FOTOS") == "1" else "")
+    url = f"{URL}&nivel={os.environ.get('NIVEL', '4')}&tresd={TRESD}&esc={ESC}" + ("&fotos=1" if os.environ.get("FOTOS") == "1" else "")
     todo = []
     sesgo = {}  # (capa, zoom) -> (dx, dy) medio con el mapa cenital: lo que el ancla y el desplazamiento del icono ya traen de fábrica
     with abrir(url, cpu=2) as pag:
@@ -107,7 +110,7 @@ def main():
                     pag.evaluate("([z, p, b]) => { const h = window.__h.yo(); window.__sagaMapa.jumpTo({ center: [h.lon, h.lat], zoom: z, pitch: p, bearing: b }); return 0 }", [z, pitch, rumbo])
                     pag.evaluate("async () => { await window.__ancla.esperarReposo(); return 0 }")
                     esperar(1500)
-                    for r in pag.evaluate(MEDIR, [EXCLUIR, os.environ.get("SOLO", "")]):
+                    for r in pag.evaluate(MEDIR, [EXCLUIR, os.environ.get("SOLO", ""), os.environ.get("REAL") == "1"]):
                         capa = r["id"].replace("saga-", "").replace("-capa", "")
                         f0 = r["filas"]
                         if pitch == 0 and f0:

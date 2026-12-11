@@ -29,9 +29,8 @@ def d():
 
 
 def test_nadie_mas_se_sube_a_la_peana_y_tu_no_te_mueves(d):
-    assert d["casos"] == 27 and d["peorDentroM"] >= -0.01 and d["yoMovido"] == 0 and d["peorTopeM"] <= 0.01, d
-    # Antes (disco de 5 m) se quedaban encima de la peana.
-    assert d["antesDentro"] > 20, d
+    # 11/12: los demás ya no se apartan de la peana en la separación (medía lo que el zoom quisiera y movía las fotos); tú, quieto.
+    assert d["casos"] == 27 and d["yoMovido"] == 0, d
 
 
 def test_el_radio_va_con_el_zoom_como_la_separacion(d):
@@ -47,4 +46,4 @@ def test_el_camino_en_el_mapa():
     # 27/11: con mucha gente dentro del halo, la peana de los demás encoge con ellos (`peanaGente`).
     # 27/11: con halo, la peana del 3D es la peana sola más los pies (todos repartidos por el rosa).
     assert "separacionM: this.separacionM, peanaM: pTres, halo: haloTresGente, vista })" in f
-    assert "r: Math.max(R_DISCO_M, peanaM, monedas ? radioDeMonedaM(p, monedas) : 0)" in f
+    assert "r: Math.max(R_DISCO_M, entrada.peanaM ?? 0, mon ? radioDeMonedaM(p, mon) : 0)" in f   # el halo sí cuenta la peana

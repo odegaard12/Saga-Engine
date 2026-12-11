@@ -51,11 +51,10 @@ def test_cenital_y_de_lado_siguen_en_metros_y_de_fondo_pide_mas(d):
     assert d["fondo"] > d["sep"] * 2, d  # uno detrás de otro, a 65°: 1/cos(65°) = 2,37 veces
 
 
-def test_el_mapa_pasa_la_camara_cuantizada_a_la_fuente():
+def test_el_mapa_ya_no_pasa_la_camara_a_la_fuente():
+    # 11/12 (tarde): ni zoom, ni rumbo ni inclinación mueven una foto; la cámara con que mide el halo ya no llega de fuera.
     f = leer(SRC / "components" / "MapSurfaceGL.tsx")
-    assert "const inclinacion = Math.round(mapa.getPitch() / 5) * 5" in f
-    assert "fuente.vistaInclinacion = (inclinacion * Math.PI) / 180" in f
-    assert "Math.round(mapa.getBearing() / 15) * 15" in f
+    assert "fuente.vistaInclinacion" not in f and "fuente.vistaRumbo" not in f and "mapa.getBearing() / 15" not in f
     p = leer(SRC / "posicion" / "fuentePosicion.ts")
     assert "export type VistaDeCamara = { inclinacion: number; rumbo: number }" in p
     assert "const salirEnPantalla = " in p

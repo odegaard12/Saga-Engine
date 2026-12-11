@@ -120,6 +120,12 @@ export const SEPARACION_M = 1.6
  */
 export const TOPE_GENTE_POR_SEPARACION = 2
 /**
+ * 11/12 (Óscar en el iPhone: «las fotos giran alrededor del personaje; si amplío o desamplío, se mueven»): la separación entre dos
+ * personas que se pisan es de METROS DEL SUELO fijos, la misma a cualquier zoom, giro e inclinación (medida en píxeles, a z13 pedía
+ * ~70 m y las fotos se desplazaban al ampliar). Con zoom lejano las fotos grandes se pisan: se prefiere eso a que se muevan.
+ */
+export const SEPARACION_FIJA_M = 6
+/**
  * 27/11 (el organizador: «con mucha gente en el nodo, que se encojan y quepan todos, con animación»): a partir de este número de
  * jugadores dentro del halo (sin contarte), los demás se dibujan más pequeños, poco a poco hasta `ESCALA_MINIMA_GENTE` con
  * `GENTE_PARA_LA_MINIMA` o más. Tú siempre a tamaño completo.
@@ -326,9 +332,7 @@ export function apartadosDelMundo(entrada: {
     }
   }
   const sep = entrada.separacionM ?? 0
-  const monedas = entrada.monedas && entrada.monedas.mpp > 0 ? entrada.monedas : null
-  const peana = entrada.peanaM ?? 0
-  if ((sep > 0 || monedas || peana > R_DISCO_M || zonas.size) && otros.length) separarPersonas(yo, otros, postes, sep, salida, monedas, peana, zonas, fijos, colocados, entrada.vista)
+  if ((sep > 0 || zonas.size) && otros.length) separarPersonas(yo, otros, postes, sep, salida, zonas, fijos, colocados, entrada.vista)
   if (dentro.length) llevarALaBurbuja(otros, salida, zonas, fijos, yo)
   return salida
 }
@@ -625,8 +629,6 @@ function separarPersonas(
   postes: readonly Poste[],
   sep: number,
   salida: Map<string, ApartadoDe>,
-  monedas: MedidaDeMonedas | null = null,
-  peanaM = 0,
   zonas: ReadonlyMap<string, ZonaDelHalo> = new Map(),
   fijos: readonly { e: number; n: number; r: number; centro: Punto }[] = [],
   colocados: ReadonlySet<string> = new Set(),
@@ -647,10 +649,10 @@ function separarPersonas(
     })
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
   const tuyo = yo ? enM(yo) : null
-  // El disco de cada poste; en 2D, el de su moneda si es mayor (siempre lo es de cerca: ~26 m a z17,5).
-  // Ordenados por sitio (no por cómo llegaron): con dos monedas cerca, el orden de la relajación cambiaría los decimales.
+  // El disco de cada poste: `R_DISCO_M` metros del suelo, siempre (11/12: ni la moneda ni la peana, que miden lo que el zoom
+  // quiera, apartan ya la foto: se movía al ampliar). Ordenados por sitio (no por cómo llegaron).
   const discos = postes
-    .map((p) => ({ ...enM(p), r: Math.max(R_DISCO_M, peanaM, monedas ? radioDeMonedaM(p, monedas) : 0) }))
+    .map((p) => ({ ...enM(p), r: R_DISCO_M }))
     .sort((a, b) => a.n - b.n || a.e - b.e || a.r - b.r)
   const anguloHash = (clave: string) => (hashDeId(clave) % 3600) * (Math.PI / 1800)
   // 11/12: lo que mide en PANTALLA un desplazamiento (e, n) del suelo: el rumbo lo gira (arriba = hacia el rumbo) y la
@@ -751,8 +753,7 @@ function separarPersonas(
     }
     if (!algo) break
   }
-  // En 2D el tope deja salir de la moneda mayor (si no, con mucha gente en un nodo, el tope devolvía a alguien encima).
-  const tope = (vista ? sep / cI : sep) * TOPE_GENTE_POR_SEPARACION + (monedas || peanaM > R_DISCO_M ? discos.reduce((t, p) => Math.max(t, p.r), 0) : 0)
+  const tope = (vista ? sep / cI : sep) * TOPE_GENTE_POR_SEPARACION
   for (const g of gente) {
     const de = g.e - g.e0
     const dn = g.n - g.n0
@@ -760,26 +761,6 @@ function separarPersonas(
     const k = d > tope ? tope / d : 1
     g.e = g.e0 + de * k
     g.n = g.n0 + dn * k
-  }
-  // La moneda manda: quien sigue encima de alguna (el tope, o monedas pegadas que se lo pasan de una a otra), al punto
-  // libre más cercano fuera de TODAS (y de ti, y si cabe de los demás): o hacia fuera de un disco, o donde se cortan dos.
-  // Sólo los que quedan encima, en orden de id; si junto a los demás no hay hueco, al menos fuera de las monedas.
-  if (monedas || peanaM > R_DISCO_M) {
-    const duros = discos.filter((p) => p.r > R_DISCO_M)
-    if (tuyo && sep > 0) duros.push({ ...tuyo, r: sep })
-    const fuera = fueraDeDiscos
-    const salidaMasCercana = (g: { id: string; e: number; n: number }, lista: readonly Disco[]) => salidaDeDiscos(g, lista, 1e-6, anguloHash(g.id))
-    for (const g of gente) {
-      // 27/11: quien está en el halo ya lo coloca su anillo (`limitar`), fuera de la moneda y de la peana.
-      if (g.zona || fuera(duros, g.e, g.n)) continue
-      const conGente = sep > 0 ? [...duros, ...gente.filter((o) => o !== g).map((o) => ({ e: o.e, n: o.n, r: sep }))] : duros
-      let s = salidaMasCercana(g, conGente)
-      if (!s.sitio || s.d > tope) s = salidaMasCercana(g, duros)
-      if (s.sitio) {
-        g.e = s.sitio.e
-        g.n = s.sitio.n
-      }
-    }
   }
   for (const g of gente) {
     limitar(g)
