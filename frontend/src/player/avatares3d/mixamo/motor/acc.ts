@@ -79,11 +79,11 @@ function inclinar(g, A) { const P = new THREE.Group(); P.position.set(0, A.yC, A
 // siempre a pocos mm de la ropa (antes se abrian 5 cm hacia fuera bajo el brazo y colgaban separados del cuerpo).
 function tirantes(Lm, G, mt, hebilla, o) {
   for (const s of [-1, 1]) { const sx = s * Math.min(.105, Lm.shW * .55), pts = [], nrm = []
-    const yS = Lm.topY(sx - .025, sx + .025, -.04, .04, Lm.c.y) + .012
+    const yS = Lm.topY(sx - .025, sx + .025, -.04, .04, Lm.c.y, Lm.neck.y + .01) + .012
     for (let y = o.yTop; y < yS; y += .03) { pts.push(new V3(sx, y, Lm.backZ(sx - .03, sx + .03, y - .02, y + .02) - .006)); nrm.push(new V3(0, 0, -1)) }
     if (!pts.length) continue
     const zb = pts[pts.length - 1].z, zf = Lm.frontZ(sx - .03, sx + .03, yS - .08, yS - .02)
-    for (let z = zb + .02; z < zf; z += .025) { pts.push(new V3(sx, Lm.topY(sx - .025, sx + .025, z - .02, z + .02, Lm.c.y) + .008, z)); nrm.push(new V3(0, 1, 0)) }
+    for (let z = zb + .02; z < zf; z += .025) { pts.push(new V3(sx, Lm.topY(sx - .025, sx + .025, z - .02, z + .02, Lm.c.y, Lm.neck.y + .01) + .008, z)); nrm.push(new V3(0, 1, 0)) }
     const yb = pts[pts.length - 1].y; for (let y = yb - .03; y > Lm.c.y - .13; y -= .03) { pts.push(new V3(sx, y, Lm.frontZ(sx - .03, sx + .03, y - .02, y + .02) + .006)); nrm.push(new V3(0, 0, 1)) }
     const ye = pts[pts.length - 1], yL = ye.y - .09, zL = (ye.z + Lm.backZ(Lm.shW * .5, Lm.shW * .85, yL - .03, yL + .03)) / 2
     pts.push(new V3(s * (Math.abs(sx) + .02), ye.y - .045, ye.z - .018)); nrm.push(new V3(s * .7, 0, .7))
@@ -133,16 +133,20 @@ function escudoBuild(Lm, o = {}) { const G = new THREE.Group(), g = new THREE.Gr
   // 19/10: la correa de cuero por el hombro derecho (como las de la mochila): sin ella, de lado parecia flotar.
   // 10/12: antes acababa en el aire a media altura del pecho; ahora cruza el pecho en diagonal, pasa bajo el brazo
   // contrario y vuelve al canto de abajo del escudo, pegada a la ropa.
-  if (!o.thumb) { const sx = Math.min(.1, Lm.shW * .52), pts = [], nrm = [], yTop = yC + R * .55, yS = Lm.topY(sx - .025, sx + .025, -.04, .04, Lm.c.y) + .012
+  if (!o.thumb) { const sx = Math.min(.1, Lm.shW * .52), pts = [], nrm = [], yTop = yC + R * .55, yS = Lm.topY(sx - .025, sx + .025, -.04, .04, Lm.c.y, Lm.neck.y + .01) + .012
     for (let y = yTop; y < yS; y += .03) { pts.push(new V3(sx, y, Lm.backZ(sx - .03, sx + .03, y - .02, y + .02) - .006)); nrm.push(new V3(0, 0, -1)) }
     if (pts.length) { const zb = pts[pts.length - 1].z, zf = Lm.frontZ(sx - .03, sx + .03, yS - .08, yS - .02)
-      for (let z = zb + .02; z < zf; z += .025) { pts.push(new V3(sx, Lm.topY(sx - .025, sx + .025, z - .02, z + .02, Lm.c.y) + .008, z)); nrm.push(new V3(0, 1, 0)) }
+      for (let z = zb + .02; z < zf; z += .025) { pts.push(new V3(sx, Lm.topY(sx - .025, sx + .025, z - .02, z + .02, Lm.c.y, Lm.neck.y + .01) + .008, z)); nrm.push(new V3(0, 1, 0)) }
       const yb = pts[pts.length - 1].y; let xl = sx, yl = yb
       for (let y = yb - .03; y > Lm.c.y - .12; y -= .03) { const x = sx - (yb - y) * 1.1; xl = x; yl = y; pts.push(new V3(x, y, Lm.frontZ(x - .03, x + .03, y - .02, y + .02) + .006)); nrm.push(new V3(0, 0, 1)) }
-      const zL = (Lm.frontZ(-.05, .05, yl - .09, yl - .03) + Lm.backZ(-.05, .05, yl - .09, yl - .03)) / 2
-      pts.push(new V3(-Math.sign(sx) * Lm.shW * .62, yl - .08, zL * .6)); nrm.push(new V3(-1, 0, 0))
-      pts.push(new V3(-Math.sign(sx) * R * .8, yC - R * .1, z0 + .006)); nrm.push(new V3(-1, 0, -.3))
-      const [rp, rn] = resample(pts, nrm, 70); g.add(M(ribbon(rp, rn, .034, .008, 8), canto)) } }
+      // 11/12: del pecho el cordel RODEA el costado contrario siguiendo el contorno del tronco (a esa altura) hasta la espalda y
+      // sube al canto del escudo. Antes cortaba por dentro del cuerpo y hacia un pico. La correa va en G (sin la inclinacion
+      // del escudo: sus puntos ya estan en el marco del cuerpo); el ultimo punto, en el canto, si se lleva a ese marco.
+      const E = Lm.contorno(yl - .04, yl + .02), s = -Math.sign(sx), t0 = Math.atan2(xl - E.cx, pts[pts.length - 1].z - E.cz), tFin = s * Math.PI * .96
+      for (let k = 1; k <= 9; k++) { const tt = t0 + (tFin - t0) * k / 9, r = E.r(tt) + .008; pts.push(new V3(E.cx + r * Math.sin(tt), yl - .045 * k / 9, E.cz + r * Math.cos(tt))); nrm.push(new V3(Math.sin(tt), 0, Math.cos(tt))) }
+      const piv = new V3(0, yC, z0), fin = new V3(s * R * .8, yC - R * .1, z0 + .006).sub(piv).applyAxisAngle(new V3(1, 0, 0), A.tilt).add(piv)
+      pts.push(fin); nrm.push(new V3(s, 0, -.3))
+      const [rp, rn] = resample(pts, nrm, 70); G.add(M(ribbon(rp, rn, .034, .008, 8), canto)) } }
   G.add(inclinar(g, A))
   return { g: G } }
 def('mochila_vikinga', { label: 'Escudo vikingo', slot: 'espalda', occ: [], mount: 'bone', bone: 'Spine2', note: 'espalda', cam: Lm => ({ t: new V3(0, Lm.c.y - .06, -.2), d: 1.5, az: Math.PI - .5, el: .1, fov: 28 }),
@@ -781,3 +785,40 @@ export const MANO_PROCEDURAL = { sacho: { agarre: 'bordon', crear: sacho }, hach
 const _hechos = {}
 /** El objeto listo para colgar (comparte geometria y materiales entre avatares: no se libera). */
 export function objetoDeMano(n) { return (_hechos[n] = _hechos[n] || MANO_PROCEDURAL[n].crear()).clone(true) }
+
+// ---- pelo procedural (10/12/2026: Xoan/Ch01 venia calvo de fabrica, sin malla de pelo en el modelo) ----
+// Casquete corto que se ajusta al craneo MEDIDO (la piel de la cabeza, `Lm.headPts`), no a una elipse: por cada direccion
+// (acimut x angulo desde la coronilla) toma el radio de la piel y suma el grosor del pelo, mas en la coronilla y casi nada
+// en el borde. La linea del pelo queda alta en la frente, sobre la oreja en las sienes y baja en la nuca. Una sola
+// geometria por personaje (se comparte); el color lo pone look() como al pelo de los demas (papel `hair`).
+const _TEX_PELO = {}
+function texPelo() {
+  return _TEX_PELO.t = _TEX_PELO.t || tex(128, 128, (g, w, h) => { g.fillStyle = '#3c3c3c'; g.fillRect(0, 0, w, h); const R = rng(212)
+    for (let i = 0; i < 520; i++) { const x = R() * w, v = 35 + R() * 70; g.fillStyle = `rgba(${v},${v},${v},.55)`; g.fillRect(x, 0, 1 + R() * 2, h) }
+    for (let i = 0; i < 160; i++) { const x = R() * w; g.fillStyle = 'rgba(20,20,20,.35)'; g.fillRect(x, R() * h, 1, 6 + R() * 22) } })
+}
+export function peloMaterial() { return new THREE.MeshStandardMaterial({ map: texPelo(), color: 0xffffff, roughness: .72, metalness: 0, side: THREE.DoubleSide }) }
+export function peloProcedural(Lm) {
+  const NA = 56, NT = 16, P = Lm.headPts || new Float32Array(0), cy = Lm.topB - .095, cz = Lm.headZ, TAU = Math.PI * 2
+  const limite = a => { const c = Math.cos(a); return (c > 0 ? 100 - 16 * c : 100 + 28 * -c + 3 * Math.sin(a * 9)) * Math.PI / 180 }   // frente 84, sien 100, nuca 128 grados
+  // radio de la piel por casilla (acimut x angulo), sin las orejas (a los lados por debajo de 76 grados)
+  const BA = 32, BT = 14, TM = 135 * Math.PI / 180, bin = new Float32Array(BA * BT)
+  for (let i = 0; i < P.length; i += 3) { const dx = P[i], dy = P[i + 1] - cy, dz = P[i + 2] - cz, r = Math.hypot(dx, dy, dz); if (r < .02) continue
+    const t = Math.acos(Math.max(-1, Math.min(1, dy / r))), a = (Math.atan2(dx, dz) + TAU) % TAU
+    if (t > TM || (t > 1.33 && Math.abs(Math.sin(a)) > .6)) continue
+    const k = Math.floor(a / TAU * BA) % BA * BT + Math.min(BT - 1, Math.floor(t / TM * BT)); if (r > bin[k]) bin[k] = r }
+  const med = BA * BT; let media = 0, n = 0; for (let k = 0; k < med; k++) if (bin[k]) { media += bin[k]; n++ }; media = n ? media / n : .1
+  for (let k = 0; k < med; k++) if (!bin[k]) bin[k] = media
+  for (let pasada = 0; pasada < 2; pasada++) { const c = bin.slice(); for (let ia = 0; ia < BA; ia++) for (let it = 0; it < BT; it++) { let s = c[ia * BT + it] * 2, w = 2
+    for (const [da, dt] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const jt = it + dt; if (jt < 0 || jt >= BT) continue; s += c[((ia + da + BA) % BA) * BT + jt]; w++ }; bin[ia * BT + it] = Math.max(c[ia * BT + it] * .96, s / w) } }
+  const radio = (a, t) => { const fa = a / TAU * BA - .5, ft = Math.min(BT - 1.001, Math.max(0, t / TM * BT - .5)), a0 = Math.floor(fa), t0 = Math.floor(ft), ua = fa - a0, ut = ft - t0
+    const g = (i, j) => bin[((i % BA + BA) % BA) * BT + j]; return (g(a0, t0) * (1 - ua) + g(a0 + 1, t0) * ua) * (1 - ut) + (g(a0, t0 + 1) * (1 - ua) + g(a0 + 1, t0 + 1) * ua) * ut }
+  const pos = [], uv = [], idx = []
+  for (let i = 0; i <= NA; i++) { const a = i / NA * TAU, tM = limite(a)
+    for (let j = 0; j <= NT; j++) { const f = j / NT, t = f * tM, borde = f * f * f, grosor = .009 + .009 * Math.cos(t) - .006 * borde + .003 * Math.sin(a * 5 + t * 6) * (1 - borde)
+      const r = radio(a, t) + Math.max(.004, grosor), s = Math.sin(t)
+      pos.push(s * Math.sin(a) * r, cy + Math.cos(t) * r, cz + s * Math.cos(a) * r); uv.push(i / NA * 3, f) } }
+  for (let i = 0; i < NA; i++) for (let j = 0; j < NT; j++) { const a = i * (NT + 1) + j, b = a + NT + 1; idx.push(a, a + 1, b, b, a + 1, b + 1) }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals()
+  return g
+}
