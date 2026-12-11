@@ -9,6 +9,7 @@ import {
   mapaEnPreparacion,
   pasoSuave,
   VELOCIDAD_AL_CERRAR,
+  TOPE_DEL_MAPA_MS,
   faseDeCarga,
   minutosQueQuedan,
   parteEnCurso,
@@ -380,6 +381,27 @@ export function PantallaDeCarga({
     return () => window.clearTimeout(id)
   }, [pct, listo, fallo])
   const parada = pct !== null && paradaEn === pct && !listo && !fallo
+  // 11/12 («la barra se queda quieta y luego salta»): el relleno se mueve con `transform` (lo anima el compositor, sigue aunque
+  // el hilo principal esté ocupado montando el mapa). Mientras se comprueba o se prepara el mapa lleva UNA transición larga y
+  // lineal hacia su tope, sin depender de los avisos de 500 ms; la cifra y el relleno van a la par (el relleno nunca por delante).
+  const destinoDeBarra =
+    pct === null
+      ? null
+      : desde !== null
+        ? pct
+        : mapaEnCurso
+          ? 99
+          : comprobando
+            ? TOPE_DE_BARRA_COMPROBANDO
+            : pct
+  const transicionDeBarra =
+    desde !== null
+      ? 'none'
+      : mapaEnCurso
+        ? `transform ${TOPE_DEL_MAPA_MS}ms linear, background-color .4s ease`
+        : comprobando
+          ? `transform ${DURACION_DE_BARRA_COMPROBANDO_MS}ms linear, background-color .4s ease`
+          : relleno.transition
 
   // «Actualizando» cuando ya se tenía algo y ha cambiado; «Preparando» la primera vez.
   const soloCambios =
@@ -524,7 +546,8 @@ export function PantallaDeCarga({
                   style={{
                     ...relleno,
                     // Preparando el mapa, la barra NO vuelve a empezar: sigue donde iba (el último tramo) y late.
-                    width: pct === null ? '38%' : `${pct}%`,
+                    width: pct === null ? '38%' : '100%',
+                    transform: destinoDeBarra === null ? undefined : `translateX(${destinoDeBarra - 100}%)`,
                     animation: mapaEnCurso || parada || entrando
                       ? LATIDO_DE_LA_BARRA
                       : pct === null
@@ -533,7 +556,7 @@ export function PantallaDeCarga({
                     // Lleno y en verde cuando está todo comprobado en el móvil; ámbar si falló.
                     background: fallo ? 'var(--s-aviso)' : completo ? 'var(--s-ok)' : 'var(--s-acento)',
                     // Recién montada tras la carga: el primer fotograma, sin transición.
-                    transition: desde !== null ? 'none' : relleno.transition,
+                    transition: transicionDeBarra,
                   }}
                 />
               </div>
@@ -738,10 +761,14 @@ const pista: CSSProperties = {
   overflow: 'hidden',
 }
 
+/** 11/12: la barra, mientras se comprueba, sube hacia 8 en 16 s (por debajo de `avanceDeComprobar`, que llega a ~10: nunca la adelanta). */
+const TOPE_DE_BARRA_COMPROBANDO = 8
+const DURACION_DE_BARRA_COMPROBANDO_MS = 16000
+
 const relleno: CSSProperties = {
   height: '100%',
   borderRadius: 'var(--theme-radius-pill)',
-  transition: 'width .5s cubic-bezier(.22,1,.36,1), background-color .4s ease',
+  transition: 'transform .4s linear, background-color .4s ease',
   boxShadow: '0 0 12px color-mix(in srgb, var(--s-acento) 55%, transparent)',
 }
 

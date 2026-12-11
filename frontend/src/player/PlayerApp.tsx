@@ -1094,6 +1094,27 @@ export default function PlayerApp() {
    */
   const [mapaListo, setMapaListo] = useState(false)
   /**
+   * 11/12 («la barra se queda quieta y luego salta»): el mapa (WebGL, shaders, relieve) bloquea el hilo al montarse. Se monta
+   * DOS fotogramas después de estar la partida lista (o 300 ms si la pestaña no pinta): así la pantalla de carga ya ha puesto
+   * en marcha la transición de su barra, que corre en el compositor y sigue moviéndose mientras el mapa trabaja.
+   */
+  const [mapaMontable, setMapaMontable] = useState(false)
+  const partidaLista = state.status === 'ready'
+  useEffect(() => {
+    if (!partidaLista || mapaMontable) return undefined
+    let segundo = 0
+    const montar = () => setMapaMontable(true)
+    const primero = window.requestAnimationFrame(() => {
+      segundo = window.requestAnimationFrame(montar)
+    })
+    const resguardo = window.setTimeout(montar, 300)
+    return () => {
+      window.cancelAnimationFrame(primero)
+      window.cancelAnimationFrame(segundo)
+      window.clearTimeout(resguardo)
+    }
+  }, [partidaLista, mapaMontable])
+  /**
    * 07/12: la cámara ya está en su encuadre final. El mapa se crea donde se sabe (el nodo) y, al llegar el primer fix del
    * GPS, se desliza hasta ti: con el velo ya fuera era «el mapa raro de la vista inicial». Ver el efecto de `gpsAlDia`.
    */
@@ -2893,6 +2914,7 @@ export default function PlayerApp() {
         )}
       >
         <Suspense fallback={null}>
+          {mapaMontable ? (
           <MapSurfaceGL
             currentStage={currentStage}
             missionStages={payload.stages || SIN_NODOS}
@@ -2927,6 +2949,7 @@ export default function PlayerApp() {
             onNodeTap={alTocarNodoDelMapa}
             otherPlayers={teamMapMarkers}
           />
+          ) : null}
         </Suspense>
       </FronteraLocal>
 
