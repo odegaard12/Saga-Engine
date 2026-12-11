@@ -70,14 +70,14 @@ def test_la_bienvenida_elige_su_foto_aunque_la_configuracion_no_la_traiga(foto):
 
 
 def test_la_bienvenida_ofrece_poner_mi_foto_si_no_hay():
-    b = leer("src/player/components/Bienvenida.tsx")
+    # 11/12: la bienvenida aparte desapareció; «Poner mi foto» vive en las opciones de la pantalla de carga.
+    b = leer("src/player/components/OpcionesDeEntrada.tsx")
     assert "ponerFoto: 'Poner mi foto'" in b and "ponerFoto: 'Poñer a miña foto'" in b
     assert 'capture="user"' in b and "fotoDeArchivo(archivo)" in b
     # Pregunta al servidor si no hay foto (config guardada vieja) y sólo ofrece con la ficha encontrada y sin foto.
     assert "fetchPublicConfig()" in b and "if (!vivo || !perfil) return" in b
-    assert "foto={fotoActual}" in b and "fotoDelJugador(d.cara)" in b
-    assert "recordarMiFoto(getPlayerNameFromLocation() || '', foto)" in b
-    assert "void recordarMiFoto(usuario, d.cara).then((hecho) => hecho && setVersion((v) => v + 1))" in b, "foto cambiada en el panel: se refresca"
+    assert "void recordarMiFoto(usuario, cara).then((hecho) => hecho && alCambiarFoto())" in b, "foto cambiada en el panel: se refresca"
+    assert "recordarMiFoto(getPlayerNameFromLocation() || '', foto)" in leer("src/player/components/Bienvenida.tsx")
     assert "fotoDelJugador(datosDeBienvenida().cara)" in leer("src/player/components/PantallaDeCarga.tsx")
 
 

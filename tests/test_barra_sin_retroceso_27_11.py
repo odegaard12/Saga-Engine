@@ -49,8 +49,10 @@ def _sin_comentarios(t: str) -> str:
 
 def test_la_pantalla_recuerda_lo_ensenado_y_late_si_se_para():
     t = _sin_comentarios(PANTALLA.read_text(encoding="utf-8"))
-    assert "const realBase = porcentajeVisible(calculado, maximo)" in t
-    assert "Math.max(sueloGuardado(), Math.min(99, datosDeBienvenida().pct ?? 0))" in t
+    assert "porcentajeVisible(calculado, maximo)" in t
+    # 11/12: ya no hay bienvenida con su cifra; el suelo es sólo el guardado de esta sesión.
+    assert "continuar ? ultimoPctMostrado : modo === 'entrada' ? sueloGuardado() : 0" in t
+    assert "datosDeBienvenida().pct" not in t
     assert "if (modo === 'entrada') guardarSuelo(real)" in t
     assert "if (pct >= 100) window.sessionStorage.removeItem(CLAVE_SUELO)" in t
     assert "animation: mapaEnCurso || parada" in t

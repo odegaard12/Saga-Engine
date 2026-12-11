@@ -154,9 +154,6 @@ import {
   listaFinalDePreparacion,
   rutaUsaMicrofono,
   parteVacia,
-  porcentajeDeLaBarra,
-  sinDescarga,
-  TOPE_ANTES_DEL_MAPA,
   todoListo,
   type EstadoDeCarga,
   type ProgresoDeParte,
@@ -650,29 +647,14 @@ export default function PlayerApp() {
     const id = window.setTimeout(() => setCargaAsentada(true), 700)
     return () => window.clearTimeout(id)
   }, [enCarga, cargaAsentada])
-  // 20/11: la bienvenida (encima, ver Bienvenida.tsx) enseña el avance real, tu nombre y tu cara.
-  // 07/12: la MISMA cuenta que la pantalla de carga (antes 98 aquí y 95 allí al pulsar «Seguir jugando»): con la partida lista
-  // sólo llega al tope antes del mapa; el 100, con el mapa pintado (ver el efecto de `mapaListo`).
-  // 10/12: el 97 «ya bajado» sólo si se bajó algo; si todo estaba ya guardado la barra empieza en 0 y la sube la pantalla de
-  // carga (publica su cifra): antes saltaba de golpe al 97 sin que se hubiera bajado nada.
-  const huboDescargaRef = useRef(false)
-  if (state.status === 'loading' && state.carga && !sinDescarga(state.carga)) huboDescargaRef.current = true
-  const pctBienvenida =
-    state.status === 'ready'
-      ? huboDescargaRef.current
-        ? TOPE_ANTES_DEL_MAPA
-        : null
-      : state.status === 'loading' && state.carga
-        ? porcentajeDeLaBarra(state.carga, { entrada: true, mapaHecho: false })
-        : null
+  // 11/12: la pantalla de carga enseña tu nombre y tu foto del login (cabecera de Bienvenida.tsx), en cuanto llega la partida.
   const fichaBienvenida = state.status === 'ready' ? state.payload : null
   useEffect(() => {
     publicarBienvenida({
-      pct: pctBienvenida,
       nombre: fichaBienvenida ? String(fichaBienvenida.display_name || fichaBienvenida.user || '') || null : null,
       cara: fotoDePerfil(fichaBienvenida?.profile), // 21/11: su foto del login, no la cara del personaje 3D
     })
-  }, [pctBienvenida, fichaBienvenida])
+  }, [fichaBienvenida])
   const setPrepCerrada = permisos.setPrepCerrada
   const pedirCamara = permisos.pedirCamara
   const pedirMovimiento = permisos.pedirMovimiento
@@ -1137,6 +1119,8 @@ export default function PlayerApp() {
   const ultimaCargaRef = useRef<EstadoDeCarga | null>(null)
   /** La tarjeta de permisos ya se enseñó en la pantalla de carga (al 100 %). */
   const permisosEnLaCargaRef = useRef(false)
+  /** 11/12: la previsión ya estuvo a la vista en la carga (si no, al salir la tarjeta de permisos no hay nada que apagar). */
+  const previsionEnLaCargaRef = useRef(false)
   /** 19/11: la tarjeta de permisos salió en algún momento de esta carga: la previsión ya no vuelve a asomar. */
   const permisosSalieronRef = useRef(false)
   /** 08/12: el jugador pulsó algo de la tarjeta en la carga o en el velo: lo que falte NO se le vuelve a ofrecer dentro del juego. */
@@ -1261,10 +1245,6 @@ export default function PlayerApp() {
     setRouteOverviewActive(false)
   }, [setFollowPlayer])
   const alPintarseElMapa = useCallback(() => setMapaListo(true), [])
-  // 07/12: con el mapa pintado la bienvenida (si sigue encima) llega al 100 (hasta entonces, el tope de antes del mapa).
-  useEffect(() => {
-    if (state.status === 'ready' && mapaListo) publicarBienvenida({ pct: 100 })
-  }, [state.status, mapaListo])
 
   if (eleccion === 'comprobando') {
     // 20/11: la misma pantalla de carga desde el primer instante (ver abajo).
@@ -1393,9 +1373,11 @@ export default function PlayerApp() {
           {!huecoListo ? null : permisosPendientes || permisosEnLaCargaRef.current ? (
             (permisosEnLaCargaRef.current = true) && (
               <div style={{ display: 'grid', width: '100%', justifyItems: 'center' }}>
-                <div style={{ ...celdaDelRelevoDeCarga, animation: SALIDA_EN_SU_SITIO }}>
-                  <PrevisionDePartida />
-                </div>
+                {previsionEnLaCargaRef.current ? (
+                  <div style={{ ...celdaDelRelevoDeCarga, animation: SALIDA_EN_SU_SITIO }}>
+                    <PrevisionDePartida />
+                  </div>
+                ) : null}
                 <div style={celdaDelRelevoDeCarga}>
                   {tarjetaDePermisosCon(
                     // 20/11: la ubicación cuenta como dada si ya hubo posición (la «fresca» caducaba a mitad de carga
@@ -1407,7 +1389,7 @@ export default function PlayerApp() {
               </div>
             )
           ) : (
-            <PrevisionDePartida />
+            (previsionEnLaCargaRef.current = true) && <PrevisionDePartida />
           )}
         </PantallaDeCarga>
       )
@@ -2706,9 +2688,7 @@ export default function PlayerApp() {
       {velo
         ? createPortal(
             <div
-              // Deja de ser decorado cuando lleva los permisos dentro: ahi hay
-              // botones que hay que poder pulsar y leer con un lector de pantalla.
-              aria-hidden={tarjetaEnElVelo ? undefined : true}
+              // 11/12: lleva «Cambiar de jugador» (y los permisos si los hay): botones que hay que poder pulsar y leer.
               data-saga-anim="velo"
               style={{
                 position: 'fixed',
@@ -2752,9 +2732,9 @@ export default function PlayerApp() {
                   transition: veloSaliendo
                     ? 'opacity 200ms ease-in 490ms'
                     : 'opacity 260ms ease-in',
-                  // Con los permisos dentro se puede tocar (y desplazar en móviles bajos).
-                  pointerEvents:
-                    tarjetaEnElVelo && !veloSaliendo ? 'auto' : 'none',
+                  // Se puede tocar mientras está (el botón de cambiar de jugador, los permisos, el desplazamiento en móviles
+                  // bajos) y deja pasar los toques al irse.
+                  pointerEvents: veloSaliendo ? 'none' : 'auto',
                 }}
               >
                 {/**

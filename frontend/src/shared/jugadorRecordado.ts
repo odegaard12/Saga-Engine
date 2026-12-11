@@ -110,6 +110,14 @@ async function leerPaqueteGuardado(id: string): Promise<unknown> {
 }
 
 /**
+ * 11/12: lo que se espera, como mucho, a que IndexedDB devuelva el paquete guardado. Eran 2 s: en un móvil flojo, justo al abrir
+ * (con el código aún descargándose y analizándose) la lectura tardaba más, se daba por «sin datos» y SIN RED salía la lista de
+ * jugadores en vez de la partida («reabrir sin red se queda atascado»). Leer una base local no se cuelga: esperar de más sólo
+ * cuesta en el caso raro de sin red y sin paquete, que no podría jugar de todos modos.
+ */
+export const ESPERA_DEL_PAQUETE_MS = 8000
+
+/**
  * ¿Este móvil tiene la partida de `id` guardada para jugar sin red? Mira de verdad el paquete de misión en IndexedDB
  * (14/11: antes miraba un «vault» de localStorage que nadie rellenaba y siempre decía que no: la app instalada, sin red,
  * enseñaba la lista de todos los jugadores). Con tope de tiempo y sin lanzar: ante la duda, no.
@@ -117,7 +125,7 @@ async function leerPaqueteGuardado(id: string): Promise<unknown> {
 export async function tieneDatosSinRed(
   id: string,
   leer: (id: string) => Promise<unknown> = leerPaqueteGuardado,
-  esperaMs = 2000
+  esperaMs = ESPERA_DEL_PAQUETE_MS
 ): Promise<boolean> {
   let reloj: ReturnType<typeof setTimeout> | undefined
   try {

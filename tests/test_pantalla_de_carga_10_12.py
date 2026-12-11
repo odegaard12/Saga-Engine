@@ -51,14 +51,14 @@ def test_al_cerrar_con_el_mapa_pintado_la_barra_termina_deprisa(r):
     assert s["lento"] == pytest.approx(52) and s["alCerrar"] == 100 and s["nuncaPasa"] == 100
 
 
-def test_veil_y_bienvenida_arrancan_de_la_misma_cifra_sin_saltos():
+def test_el_velo_arranca_donde_la_barra_estaba_sin_saltos():
     app = leer("player/PlayerApp.tsx")
     # Sin carga a la vista el velo parte de «todo al día» (0 %), no de «todo bajado» (97 %).
     assert "ultimaCargaRef.current\n                          ? darPorTerminada(ultimaCargaRef.current)\n                          : cargaAlDia()" in app.replace("\r\n", "\n")
-    # La bienvenida sólo muestra el 97 si se bajó algo; si no, la barra del velo le va dando la cifra.
-    assert "if (state.status === 'loading' && state.carga && !sinDescarga(state.carga)) huboDescargaRef.current = true" in app
+    # 11/12: ya no hay bienvenida apilada que publique una cifra.
+    assert "huboDescargaRef" not in app and "publicarBienvenida({ pct" not in app
     carga = leer("player/components/PantallaDeCarga.tsx")
-    assert "if (continuar && pct !== null) publicarBienvenida({ pct })" in carga
+    assert "publicarBienvenida" not in carga
     # El velo arranca donde la barra estaba de verdad (la cifra vista, no la real).
     assert "ultimoPctMostrado = pct ?? real" in carga
 
