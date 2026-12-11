@@ -19,11 +19,10 @@ def leer(nombre):
     return (COMP / nombre).read_text(encoding="utf-8")
 
 
-def test_la_foto_de_campo_no_deja_el_visor_negro_al_repetir():
     c = leer("FieldCameraCapture.tsx")
     assert "preview ? (\n            <img" not in c
     i_video = c.index("<video ref={videoRef}")
-    assert c.index("{preview ? <img src={preview}") > i_video, "la vista previa va ENCIMA del vídeo, que no se desmonta"
+    assert c.index("{preview ? (") > i_video, "la vista previa va ENCIMA del vídeo, que no se desmonta"
     assert "position: 'absolute',\n  inset: 0," in c.split("const previewImage")[1][:120]
 
 

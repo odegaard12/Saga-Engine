@@ -16,7 +16,7 @@ def leer(ruta):
 
 def test_el_hecho_2d_mide_como_el_siguiente_y_el_alcance_sigue_cabiendo():
     f = leer("mapa/fichaDeNodo.ts")
-    assert "estado === 'siguiente' || estado === 'hecho' || estado === 'oro' ? 11 : 9" in f
+    assert "estado === 'actual' || estado === 'hecho' || estado === 'oro' ? 13.5 : estado === 'siguiente' ? 11 : 9" in f
 
 
 def test_el_numero_va_centrado_en_2d_y_3d():
