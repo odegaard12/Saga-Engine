@@ -19,6 +19,16 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.47
+
+**Entrada sin pantalla vieja, mochila pegada a la espalda y fotos clavadas en el mapa**
+
+- **Entrada:** la portada ya no parpadea dos veces; el tiempo de partida está visible desde el primer fotograma de la carga y solo lo releva la tarjeta de permisos.
+- **Mapa:** las fotos (la tuya y las de los demás) y las tarjetas de nodo se clavan a su coordenada con el mapa inclinado y al girar; las fotos se separan en pantalla y no en metros.
+- **Personajes:** la mochila de día y la de peregrino quedan pegadas a la espalda en los 10 personajes.
+
+---
+
 ## 6.12.46
 
 **Entrada en una sola pantalla, tu personaje anclado en el mapa, cordeles asentados y cámara más fluida**
