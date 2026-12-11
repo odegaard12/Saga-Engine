@@ -89,7 +89,7 @@ function fotosDePerfil(peticion, respuesta, siguiente) {
   respuesta.end(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="${color}"/><circle cx="64" cy="50" r="22" fill="#fff"/><rect x="24" y="80" width="80" height="48" rx="20" fill="#fff"/></svg>`)
 }
 // Los modelos 3D (no estan en git): SAGA_AVATAR_DIR o assets_privados/avatares de la raiz del repo principal.
-const avatares = process.env.SAGA_AVATAR_DIR || 'C:/Users/oscar/saga-engine-work/assets_privados/avatares'
+const avatares = process.env.SAGA_AVATAR_DIR || path.resolve(aqui, '../../../../assets_privados/avatares')
 const TIPOS = { '.glb': 'model/gltf-binary', '.webp': 'image/webp' }
 function servirAvatares(peticion, respuesta, siguiente) {
   const nombre = decodeURIComponent((peticion.url || '').split('?')[0]).replace(/^\/+/, '')

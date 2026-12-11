@@ -489,7 +489,7 @@ def test_os_nodos_son_modelos_3d_dentro_do_mapa(fonte: str) -> None:
     assert "vivo.addLayer(capaNodosRef.current.capa)" not in fonte
     assert "renderizarBola(Number(bola3d[1]), estado3d === 'oro' ? 'hecho' : estado3d, tipo3d, 'base', false, Boolean(bola3d[4]))" in fonte
     assert "ponerDiseno(vivo, CAPA_NODOS_ICONOS, 'icon-image', ['get', 'icono3d'])" in fonte
-    assert "[CAPA_NODOS_MONEDAS_2D, enTresD ? 0 : visto]," in fonte
+    assert "[CAPA_NODOS_MONEDAS_2D, visto, false]," in fonte
     bola = (COMPONENTE.parent / "bolaRenderizada.ts").read_text(encoding="utf-8")
     assert "antialias: true" in bola and "new THREE.OrthographicCamera(" in bola
     # Un objeto por tipo: bandera, panel QR, gema con destello, dado. "Todos

@@ -19,6 +19,17 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.46
+
+**Entrada en una sola pantalla, tu personaje anclado en el mapa, cordeles asentados y cámara más fluida**
+
+- **Entrada:** una única pantalla de carga (sin bienvenida encima), barra que solo sube, tiempo de partida estable y «Cambiar de jugador» dentro de la carga. Reabrir sin red espera más al paquete guardado.
+- **Mapa:** tu cuerpo 3D va siempre en tu posición (ya no se aleja al alejar el zoom); los nodos aparecen y desaparecen en 600 ms con cruce continuo entre 2D y 3D; los nodos completados en 2D miden como el nodo en juego.
+- **Personajes:** correa del escudo y cordeles de las mochilas asentados sobre la ropa en los 10 personajes.
+- **Cámara:** foto a la mayor resolución del sensor, toque para enfocar, y al disparar se congela el fotograma sin volver al visor en vivo.
+
+---
+
 ## 6.12.45
 
 **Mapa más estable, pantalla de carga sin saltos, tienda que responde al instante**
