@@ -57,7 +57,7 @@ MUESTREO = r"""
       const fase = txt(q('[data-saga-carga-fase]', c));
       const hola = txt(q('[data-saga-logo]', c) && q('[data-saga-logo]', c).parentElement && q('[data-saga-logo]', c).parentElement.lastElementChild);
       const barra = q('[data-saga-carga-barra]', c);
-      const ancho = barra ? Math.round(parseFloat(barra.firstElementChild.style.width) || 0) : '-';
+      const ancho = barra ? (() => { const r = barra.firstElementChild, w = r.getBoundingClientRect().width, p = barra.getBoundingClientRect().width; return p ? Math.round((w + Math.min(0, r.getBoundingClientRect().left - barra.getBoundingClientRect().left)) / p * 100) : 0; })() : '-';
       m.push('CARGA(' + c.getAttribute('data-modo') + (c.hasAttribute('data-continuar') ? '+continuar' : '') + ')[' + hola + ' | ' + fase + ' | ' + (pct || '-') + ' | barra ' + ancho + ']');
     });
     if (q('[data-saga-anim="velo"]')) m.push('VELO' + (q('[data-saga-anim="velo-negro"]') ? '+negro' : ''));
