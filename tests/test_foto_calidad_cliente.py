@@ -110,3 +110,13 @@ console.log(JSON.stringify({
     # visor 400x800 con un vídeo 16:9 a `cover`: el centro es el centro, y la esquina del visor no es la del fotograma
     assert r["centro"] == {"x": 0.5, "y": 0.5}
     assert r["esquina"]["x"] > 0.3 and r["esquina"]["y"] == 0
+
+
+def test_al_disparar_se_congela_el_fotograma_y_la_nativa_no_devuelve_el_visor_en_vivo():
+    # 11/12: tras disparar se veia otra vez el visor y solo despues la foto (la buena tarda y apaga la camara en vivo; en
+    # iPhone el aviso de «cancelada» de la camara nativa saltaba mientras se preparaba la foto de 12 Mpx).
+    cam = _leer("player", "components", "FieldCameraCapture.tsx")
+    assert "setCongelado(fotogramaRapido(video))" in cam and "onLoad={() => setCongelado('')}" in cam
+    assert cam.index("setCongelado(fotogramaRapido(video))") < cam.index("await tomarFotoCompleta()")
+    assert "if (!hayFoto) setCongelado('')" in cam
+    assert "if (nativaConFotoRef.current) return" in cam and "nativaConFotoRef.current = true" in cam
