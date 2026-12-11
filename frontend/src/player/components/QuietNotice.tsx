@@ -51,7 +51,7 @@ const quietLine: CSSProperties = {
   maxWidth: 'min(92vw, 420px)',
   padding: '6px 12px',
   // Del tema, con el valor de siempre como respaldo: cristal no cambia.
-  borderRadius: 'var(--theme-radius-pill, 999px)',
+  borderRadius: 'var(--theme-radius-pill)',
   // 24/10: pizarra, como el resto de avisos y el HUD.
   border: '1px solid var(--saga-pizarra-borde)',
   background: 'var(--saga-pizarra-a)',

@@ -715,7 +715,7 @@ export function PlayerHud({
             ) : null}
             {pendingFieldPhotoCount > 0 ? (
               <div style={pendingPhotosBadge}>
-                ⏳ {pendingFieldPhotoCount} {t('player.tools.photosPending', locale)}
+                {pendingFieldPhotoCount} {t('player.tools.photosPending', locale)}
               </div>
             ) : null}
           </div>
@@ -752,7 +752,7 @@ export function PlayerHud({
                   <div
                     style={{
                       padding: '0.1rem 0.5rem',
-                      borderRadius: '999px',
+                      borderRadius: 'var(--theme-radius-pill)',
                       fontSize: '0.65rem',
                       fontWeight: '700',
                       letterSpacing: '0.05em',

@@ -225,7 +225,7 @@ const STYLES = `
 .mosaic-progress-track {
   height: 8px;
   overflow: hidden;
-  border-radius: var(--theme-radius-pill, 999px);
+  border-radius: var(--theme-radius-pill);
   background: rgba(var(--a-texto-rgb, 255, 255, 255), .08);
 }
 
@@ -326,7 +326,7 @@ const STYLES = `
   height: 28px;
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--mg-good) 34%, transparent);
-  border-radius: var(--theme-radius-pill, 999px);
+  border-radius: var(--theme-radius-pill);
   background: color-mix(in srgb, var(--mg-good) 11%, transparent);
   color: var(--mg-good);
   font-size: 12px;
@@ -336,7 +336,7 @@ const STYLES = `
 .mosaic-preview-progress {
   height: 4px;
   overflow: hidden;
-  border-radius: var(--theme-radius-pill, 999px);
+  border-radius: var(--theme-radius-pill);
   background: rgba(var(--a-texto-rgb, 255, 255, 255), .12);
 }
 
@@ -381,7 +381,7 @@ const STYLES = `
   gap: 9px;
   padding: 9px 12px;
   border: 1px solid color-mix(in srgb, var(--mg-good) 35%, transparent);
-  border-radius: var(--theme-radius-pill, 999px);
+  border-radius: var(--theme-radius-pill);
   background: var(--mg-good-fondo);
   color: var(--mg-good);
   font-size: 11px;
@@ -395,7 +395,7 @@ const STYLES = `
   width: 24px;
   height: 24px;
   place-items: center;
-  border-radius: var(--theme-radius-pill, 999px);
+  border-radius: var(--theme-radius-pill);
   background: var(--theme-primary);
   color: var(--mg-on-primary);
   font-style: normal;
@@ -464,7 +464,7 @@ const STYLES = `
   width: 27px;
   height: 27px;
   place-items: center;
-  border-radius: var(--theme-radius-pill, 999px);
+  border-radius: var(--theme-radius-pill);
   background: rgba(var(--a-texto-rgb, 255, 255, 255), .07);
   color: rgba(var(--a-texto-rgb, 244, 244, 245), .78);
   font-size: 10px;
@@ -513,7 +513,7 @@ const STYLES = `
   height: 66px;
   display: grid;
   place-items: center;
-  border-radius: var(--theme-radius-pill, 999px);
+  border-radius: var(--theme-radius-pill);
   background: color-mix(in srgb, var(--mg-good) 15%, transparent);
   color: var(--mg-good);
   font-size: 31px;

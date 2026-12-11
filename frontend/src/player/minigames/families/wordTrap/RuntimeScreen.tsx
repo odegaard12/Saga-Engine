@@ -107,7 +107,7 @@ const STYLES = `
   gap: 5px;
   min-width: 64px;
   padding: 5px 11px;
-  border-radius: 999px;
+  border-radius: var(--theme-radius-pill);
   font-size: 14px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -129,14 +129,14 @@ const STYLES = `
 }
 .wtp-timerbar {
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--theme-radius-pill);
   background: color-mix(in srgb, var(--mg-text) 12%, transparent);
   overflow: hidden;
 }
 /* 22/11: transform, no width: se repinta cada 100 ms y así no recalcula la maquetación. */
 .wtp-timerbar-fill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--theme-radius-pill);
   background: linear-gradient(90deg, rgb(var(--theme-ok)), rgb(var(--theme-ok-deep)));
   transform-origin: left;
   transition: transform 120ms linear, background-color 200ms ease;

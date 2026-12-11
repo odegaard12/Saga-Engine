@@ -252,7 +252,7 @@ const badge: CSSProperties = {
   border: 0,
   fontSize: 11.5,
   fontWeight: 900,
-  // 22/11: «LISTO PARA JUGAR SIN COBERTURA» no cabe en una línea junto al título: parte en dos.
+  // 11/12: el título ya dice «sin cobertura»; el rótulo sólo dice «LISTO» y cabe en una línea a 360 px.
   maxWidth: '55%',
   textAlign: 'center',
   lineHeight: 1.2,

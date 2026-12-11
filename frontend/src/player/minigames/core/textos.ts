@@ -132,7 +132,7 @@ const es = {
     acercate: 'Acércate al punto marcado en el mapa.',
     registrando: 'Registrando…',
     heLlegado: 'He llegado · Continuar',
-    acercateBoton: '🚶 Acércate para continuar',
+    acercateBoton: 'Acércate para continuar',
     gpsFalla: 'Si el GPS falla, pide el código de respaldo a la organización.',
   },
 
@@ -324,7 +324,7 @@ const es = {
 
   spark: {
     hudSenales: 'SEÑALES',
-    hudTiempo: '⏳ QUEDAN',
+    hudTiempo: 'QUEDAN',
     hudEcos: 'FALLOS',
     ariaSenal: 'Señal',
     ariaSenalFalsa: 'Señal falsa',
@@ -470,7 +470,7 @@ const gl: Textos = {
     acercate: 'Achégate ao punto marcado no mapa.',
     registrando: 'Rexistrando…',
     heLlegado: 'Cheguei · Continuar',
-    acercateBoton: '🚶 Achégate para continuar',
+    acercateBoton: 'Achégate para continuar',
     gpsFalla: 'Se o GPS falla, pide o código de respaldo á organización.',
   },
 
@@ -659,7 +659,7 @@ const gl: Textos = {
 
   spark: {
     hudSenales: 'SINAIS',
-    hudTiempo: '⏳ QUEDAN',
+    hudTiempo: 'QUEDAN',
     hudEcos: 'FALLOS',
     ariaSenal: 'Sinal',
     ariaSenalFalsa: 'Sinal falsa',

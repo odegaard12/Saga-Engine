@@ -513,7 +513,7 @@ export function DinamoRuntimeScreen({ resolved, stage, onWin, submitting, onCome
               {fase === 'reglas' || fase === 'calibrando' ? ritmoAhora : ritmo}
             </b>
           </div>
-          {tactil ? <span className="dn-modo">👆 {tx.modoBoton}</span> : null}
+          {tactil ? <span className="dn-modo">{tx.modoBoton}</span> : null}
         </div>
 
         {fase === 'reglas' ? (
@@ -597,7 +597,6 @@ export function DinamoRuntimeScreen({ resolved, stage, onWin, submitting, onCome
                 className="dn-boton secundario dn-tactil"
                 onPointerDown={pulsar}
               >
-                <span aria-hidden="true">👆 </span>
                 {tx.pulsa}
               </button>
             ) : null}
