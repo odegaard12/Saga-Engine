@@ -5,6 +5,7 @@ import type { PlayerProfile, PublicConfig } from '../types/player'
 import { getPlayerAvatarInitials, getPlayerAvatarUrl, getPlayerColor } from '../shared/playerIdentity'
 import { cachePublicConfig, getCachedPublicConfig } from '../shared/offlinePublicConfig'
 import { aplicarTema } from '../shared/tema'
+import { PortadaDeArranque } from '../shared/PuertaDeMision'
 import { IconoAdvertencia, IconoReloj } from '../player/components/PlayerIcons'
 import { isLocale } from '../i18n'
 import { registerPlayerServiceWorker } from '../player/offline/pwaShell'
@@ -71,7 +72,6 @@ function loginText(locale: LoginLocale) {
       mapboxLimitText: 'Mapa premium activo. Límite: 200.000 cargas/mes.',
       pinTitle: 'O teu PIN',
       pinPegar: 'Pegar o PIN',
-      entrandoComo: (nombre: string) => `Entrando como ${nombre}…`,
       noSoyYo: 'Non son eu',
       pinWrong: 'PIN incorrecto.',
       pinLocked: 'Demasiados intentos. Agarda uns minutos.',
@@ -102,7 +102,6 @@ function loginText(locale: LoginLocale) {
     mapboxLimitText: 'Configurado mapa premium. Límite: 200.000 cargas/mes.',
     pinTitle: 'Tu PIN',
     pinPegar: 'Pegar el PIN',
-    entrandoComo: (nombre: string) => `Entrando como ${nombre}…`,
     noSoyYo: 'No soy yo',
     pinWrong: 'PIN incorrecto.',
     pinLocked: 'Demasiados intentos. Espera unos minutos.',
@@ -225,6 +224,18 @@ function navegarFundido(cambio: () => void): void {
   else cambio()
 }
 
+// Encima de la portada (1000010), abajo y a los 1,6 s (la comprobación se corta a 1,5 s): la comprobación suele acabar antes y no se llega a ver.
+const noSoyYoSitio: CSSProperties = {
+  position: 'fixed',
+  left: 0,
+  right: 0,
+  bottom: 'max(32px, env(safe-area-inset-bottom))',
+  zIndex: 1000011,
+  display: 'grid',
+  justifyItems: 'center',
+  animation: 'sagaNoSoyYo 300ms ease-out 1600ms both',
+}
+
 export default function LoginApp() {
   const [state, setState] = useState<LoadState>({ status: 'loading' })
   const [playerInput, setPlayerInput] = useState('')
@@ -344,39 +355,28 @@ export default function LoginApp() {
   const mobile = typeof window !== 'undefined' ? window.innerWidth <= 560 : false
 
   if (entrandoDirecto || state.status === 'idle' || state.status === 'loading') {
+    // 11/12: la MISMA portada de arranque (la de index.html y la del Suspense de App): antes salía aquí otra «SAGA» con
+    // «Entrando como…», y entre la portada y la carga se veían dos veces. «No soy yo» sólo asoma si la comprobación se alarga.
     return (
-      <main style={pageWrap}>
-        <style>{loginAnimations}</style>
-        <div style={backGlowTop} />
-        <div style={backGlowBottom} />
-        <div style={backVignette} />
-
-        <div style={shellWrap}>
-          <section style={heroCard}>
-            <div style={heroTopSpacer} />
-            <div style={heroCenter}>
-              <div style={sagaWordmark}>SAGA</div>
-              <div style={sagaWordmarkSub}>{loginText(getLoginLocale()).brandKicker}</div>
-              {entrandoDirecto && recordado ? (
-                <>
-                  <p style={heroBody}>{loginText(getLoginLocale()).entrandoComo(recordado)}</p>
-                  <button
-                    type="button"
-                    className="saga-toque"
-                    style={enterButton}
-                    onClick={() => {
-                      olvidarJugadorRecordado()
-                      setEntrandoDirecto(false)
-                    }}
-                  >
-                    {loginText(getLoginLocale()).noSoyYo}
-                  </button>
-                </>
-              ) : null}
-            </div>
-          </section>
-        </div>
-      </main>
+      <>
+        <PortadaDeArranque />
+        {entrandoDirecto && recordado ? (
+          <div data-saga-no-soy-yo style={noSoyYoSitio}>
+            <style>{'@keyframes sagaNoSoyYo{from{opacity:0}to{opacity:1}}'}</style>
+            <button
+              type="button"
+              className="saga-toque"
+              style={enterButton}
+              onClick={() => {
+                olvidarJugadorRecordado()
+                setEntrandoDirecto(false)
+              }}
+            >
+              {loginText(getLoginLocale()).noSoyYo}
+            </button>
+          </div>
+        ) : null}
+      </>
     )
   }
 

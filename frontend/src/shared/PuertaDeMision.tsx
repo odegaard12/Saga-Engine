@@ -282,6 +282,7 @@ export function PortadaDeArranque({
   alSalir?: () => void
 }) {
   const [fundiendo, setFundiendo] = useState(false)
+  const [fase] = useState(() => Math.round(performance.now() % 1400)) // una vez: si cambiara, la barrita reiniciaría
   useEffect(() => (saliendo ? alPintarDeSeguido(() => setFundiendo(true)) : undefined), [saliendo])
   return (
     <div
@@ -296,7 +297,7 @@ export function PortadaDeArranque({
       <div style={{ textAlign: 'center' }}>
         <div style={portadaMarca}>SAGA</div>
         <div style={portadaPista}>
-          <div style={portadaRelleno} />
+          <div style={{ ...portadaRelleno, animation: `sagaArranque 1.4s ease-in-out -${fase}ms infinite` }} />
         </div>
       </div>
       <style>
@@ -337,7 +338,7 @@ const portadaRelleno: CSSProperties = {
   height: '100%',
   borderRadius: 3,
   background: '#38bdf8', // no-tema: copia de la portada de index.html
-  animation: 'sagaArranque 1.4s ease-in-out infinite',
+  // La animación (con su fase) la pone `PortadaDeArranque`: al volver a montarse la portada la barrita sigue por donde iba.
 }
 
 /**
