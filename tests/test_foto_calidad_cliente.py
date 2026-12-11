@@ -79,3 +79,34 @@ def test_la_foto_de_perfil_se_guarda_a_384_px_y_se_dibuja_con_calidad_alta():
 def test_el_visor_pone_la_miniatura_de_fondo_para_no_saltar():
     visor = _leer("player", "components", "FieldPhotoViewer.tsx")
     assert "center / contain no-repeat url(" in visor
+
+
+def test_la_foto_completa_pide_la_mayor_resolucion_del_sensor_y_el_toque_enfoca():
+    # 10/12: takePhoto sin ajustes daba una foto bastante menor que la del sensor; y el visor no enfocaba al tocar.
+    cam = _leer("player", "components", "FieldCameraCapture.tsx")
+    assert "getPhotoCapabilities" in cam and "ajustesDeFotoCompleta(" in cam and "captura.takePhoto()" in cam
+    assert "pointsOfInterest" in cam and "'single-shot'" in cam and "puntoDeEnfoque(" in cam
+    assert "saga-cam__enfoque" in _leer("player", "components", "FieldCameraCapture.css")
+    if not NODE:
+        pytest.skip("sin node")
+    codigo = r"""
+const { crearCargador } = require('./tests/js/cargarTs.cjs')
+const c = crearCargador({ Math }) ('src/player/utils/calidadDeFoto.ts')
+console.log(JSON.stringify({
+  grande: c.ajustesDeFotoCompleta({ imageWidth: { max: 8000 }, imageHeight: { max: 6000 } }),
+  normal: c.ajustesDeFotoCompleta({ imageWidth: { max: 4032 }, imageHeight: { max: 3024 } }),
+  sin: c.ajustesDeFotoCompleta({}),
+  nulo: c.ajustesDeFotoCompleta(null),
+  centro: c.puntoDeEnfoque(200, 400, 400, 800, 1920, 1080),
+  esquina: c.puntoDeEnfoque(0, 0, 400, 800, 1920, 1080),
+}))
+"""
+    p = subprocess.run([NODE, "-e", codigo], capture_output=True, text=True, encoding="utf-8", cwd=str(RAIZ), timeout=60)
+    assert p.returncode == 0, p.stderr[-1500:]
+    r = json.loads(p.stdout)
+    assert r["grande"]["imageWidth"] * r["grande"]["imageHeight"] <= 15_500_000 and r["grande"]["imageWidth"] <= 4608
+    assert r["normal"] == {"imageWidth": 4032, "imageHeight": 3024}  # una foto de 12 Mpx pasa entera
+    assert r["sin"] is None and r["nulo"] is None
+    # visor 400x800 con un vídeo 16:9 a `cover`: el centro es el centro, y la esquina del visor no es la del fotograma
+    assert r["centro"] == {"x": 0.5, "y": 0.5}
+    assert r["esquina"]["x"] > 0.3 and r["esquina"]["y"] == 0

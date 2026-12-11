@@ -65,6 +65,40 @@ export function dimensionesDeFoto(
   }
 }
 
+/**
+ * 10/12: resolución que se pide a `takePhoto` (ImageCapture): la MAYOR que anuncia el sensor (`getPhotoCapabilities`),
+ * recortada a los topes de la original (lado y megapíxeles). Sin pedirla, Chrome en Android suele dar una foto bastante
+ * menor que la del sensor. Sin capacidades (o sin datos) devuelve null y se usa el disparo normal.
+ */
+export function ajustesDeFotoCompleta(
+  caps: { imageWidth?: { max?: number }; imageHeight?: { max?: number } } | null | undefined
+): { imageWidth: number; imageHeight: number } | null {
+  const ancho = caps?.imageWidth?.max
+  const alto = caps?.imageHeight?.max
+  if (!ancho || !alto || !(ancho > 0) || !(alto > 0)) return null
+  const d = dimensionesDeFoto(ancho, alto)
+  return { imageWidth: d.ancho, imageHeight: d.alto }
+}
+
+/**
+ * 10/12: el punto (0-1) del fotograma donde se tocó el visor, para enfocar ahí. El visor muestra el vídeo con
+ * `object-fit: cover` (recorta lo que sobra), así que el toque se lleva del cuadro visible al fotograma entero.
+ */
+export function puntoDeEnfoque(
+  x: number,
+  y: number,
+  cajaAncho: number,
+  cajaAlto: number,
+  videoAncho: number,
+  videoAlto: number
+): { x: number; y: number } {
+  const escala = Math.max(cajaAncho / videoAncho, cajaAlto / videoAlto)
+  const ancho = videoAncho * escala
+  const alto = videoAlto * escala
+  const limite = (v: number) => Math.min(1, Math.max(0, v))
+  return { x: limite((x - (cajaAncho - ancho) / 2) / ancho), y: limite((y - (cajaAlto - alto) / 2) / alto) }
+}
+
 /** Bytes que pesa un `data:` URL en base64. */
 export function bytesDeDataUrl(dataUrl: string): number {
   const coma = dataUrl.indexOf(',')

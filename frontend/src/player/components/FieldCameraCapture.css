@@ -34,6 +34,39 @@
   inset: 0;
 }
 
+/* --- Aro de «toque para enfocar» ------------------------------------------- */
+.saga-cam__enfoque {
+  position: absolute;
+  z-index: 2;
+  width: 64px;
+  height: 64px;
+  box-sizing: border-box;
+  border: 2px solid var(--theme-text);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: sagaCamEnfoque 0.9s var(--saga-motion-curva) both;
+}
+@keyframes sagaCamEnfoque {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.6);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .saga-cam__enfoque {
+    animation: none;
+  }
+}
+
 /* --- Fila de arriba: cerrar, título y extras ------------------------------ */
 .saga-cam__arriba {
   position: absolute;
