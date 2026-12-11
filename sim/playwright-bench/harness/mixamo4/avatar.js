@@ -8,7 +8,7 @@
 import { THREE, V3 } from './stage.js'
 import { Motor, HOLD_COVER } from './motor.js'
 import { look, lookDoble, recortar, suavizar } from './look.js'
-import { ITEMS } from './acc.js'
+import { ITEMS, peloProcedural, peloMaterial } from './acc.js'
 import { fusionar } from './fusion.js'
 
 const CAMPOS_U = ['hue', 'sat', 'val', 'amt']
@@ -56,6 +56,7 @@ export class Avatar extends Motor {
     this.post = (dt) => { this.actualizarRecorte(); if (this.cruzando) this.pasoCruce(dt) }
     this.update(1 / 60)      // pose de reposo (idle) antes de medir
     this.medir()
+    this.ponerPelo()
     const s = sombra()
     if (s) { this.blob = new THREE.Mesh(s.geo, s.mat); this.blob.rotation.x = -Math.PI / 2; this.blob.position.y = 0.01; this.blob.scale.setScalar(1.1); this.blob.renderOrder = -1; this.root.add(this.blob) }
   }
@@ -73,6 +74,19 @@ export class Avatar extends Motor {
       }
       this.piezas.push({ mesh: n, kind, key })
     }
+  }
+
+  /**
+   * Pelo procedural para el personaje al que el modelo no trae malla de pelo (Ch01, Xoan: venia calvo). Va en el hueso
+   * de la cabeza, cuenta como pelo (tinte `hair`, recorte bajo los tocados, se esconde con ellos) y su geometria
+   * se hace una vez por personaje y se comparte.
+   */
+  ponerPelo() {
+    if (this.parts.some(p => p.role === 'hair' && /^hair$/i.test(p.key))) return
+    const c = CUERPOS[this.id]; if (!c.pelo) c.pelo = peloProcedural(this.lm)
+    const mat = peloMaterial(), mesh = new THREE.Mesh(c.pelo, mat), hd = new THREE.Group()
+    mesh.castShadow = true; hd.add(mesh); this.mountBone(hd, 'Head')
+    this.parts.push({ mesh, mat, role: 'hair', key: 'hair', kind: 'h' }); this.piezas.push({ mesh, kind: 'h', key: 'hair' })
   }
 
   // ---------- medidas del cuerpo (una vez por personaje) ----------
@@ -114,7 +128,7 @@ export class Avatar extends Motor {
     Lm.k = Math.min(1.25, Math.max(.85, Lm.shW / .19))
     Lm.backZ = (x0, x1, y0, y1) => { const o = box(x0, x1, -9, 9, -9, 9, 'kc'); const q = box(x0, x1, y0, y1, -9, 9, 'kc'); return q.n ? q.minz : o.minz }
     Lm.frontZ = (x0, x1, y0, y1) => { const q = box(x0, x1, y0, y1, -9, 9, 'kc'); return q.n ? q.maxz : .1 }
-    Lm.topY = (x0, x1, z0, z1, ymin = 0) => { const q = box(Math.min(x0, x1), Math.max(x0, x1), ymin, ymin + .2, z0, z1, 'kc'); return q.n ? q.maxy : c0.y + .12 }
+    Lm.topY = (x0, x1, z0, z1, ymin = 0, ymax = ymin + .2) => { const q = box(Math.min(x0, x1), Math.max(x0, x1), ymin, ymax, z0, z1, 'kc'); return q.n ? q.maxy : c0.y + .12 }
     Lm.topShL = Lm.topY(.1, .2, -.05, .05, c0.y - .02); Lm.topShR = Lm.topY(-.2, -.1, -.05, .05, c0.y - .02)
     const hb = box(-.07, .07, neck.y + .05, 9, -.3, .3, 'k'), hh = box(-.07, .07, neck.y + .05, 9, -.3, .3, 'kch')
     Lm.topB = hb.maxy; Lm.topH = hh.maxy; Lm.top = Lm.topH
