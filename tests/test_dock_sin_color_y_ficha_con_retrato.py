@@ -19,7 +19,7 @@ def test_el_dock_no_cambia_de_color_al_abrir_su_hoja():
     assert "dockButtonActive" not in hud
     assert "detailsOpen ? dock" not in hud and "toolsOpen ? dock" not in hud
     css = _leer("mobile-themes.css")
-    bloque = css[css.index(".saga-hud-dock button {") : css.index(".saga-hud-dock button:active")]
+    bloque = css[css.index("body[class*='theme-'] .saga-hud-dock button {") : css.index("body[class*='theme-'] .saga-hud-dock button:active")]
     assert "color" not in bloque.replace("-webkit-tap-highlight-color", "")
     assert "user-select: none" in bloque
 

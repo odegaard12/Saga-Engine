@@ -19,6 +19,17 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.49
+
+**Fotos clavadas en el mapa, ficha de jugador ordenada y botones sin resaltado**
+
+- **Mapa:** las fotos de los demás ya no se mueven al ampliar, alejar o girar: la separación entre jugadores que se pisan es fija (6 m de suelo) y, dentro del halo del nodo, el reparto usa las medidas del zoom normal de juego y no cambia con la vista.
+- **Ficha del jugador:** el sitio del personaje se reserva desde el primer fotograma, con su foto en un aro que se funde cuando carga el 3D.
+- **Botones:** Mochila y Ferramentas ya no se ponen azules al tocarlos.
+- **Tienda y Dinamo:** el aviso «Toca los iconos» tiene toque de 44 px; Dinamo sin emojis (iconos de línea).
+
+---
+
 ## 6.12.48
 
 **Barra de carga continua, fotos clavadas por geometría de cámara y pulido de la app**
