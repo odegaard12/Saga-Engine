@@ -1035,6 +1035,18 @@ body {
   }
 }
 
+/* 12/12: Mochila y Ferramentas (la barra de abajo): al tocarlos no cambia ningun color ni se marca el texto (iOS lo
+   subraya en azul al mantener); el toque se nota solo con una pulsacion y un velo de opacidad. */
+.saga-hud-dock button {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity var(--saga-dur-rapida, 180ms) var(--saga-curva-entra, ease-out), scale var(--saga-dur-rapida, 180ms) var(--saga-curva-entra, ease-out);
+}
+.saga-hud-dock button:active {
+  opacity: 0.6;
+}
 /* 30/10: sin «tirar para recargar» ni rebote de la página al arrastrar el mapa o una hoja (Chrome de Android en el
    navegador; instalada ya no lo hace). Recargar a mitad de un reto no pierde nada, pero asusta y gasta. */
 html,

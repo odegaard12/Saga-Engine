@@ -561,7 +561,8 @@ export function PlayerHud({
         <div className="saga-hud-dock" style={dock}>
           <button
             type="button"
-            style={detailsOpen ? dockButtonActive : dockButton}
+            style={dockButton}
+            aria-expanded={detailsOpen}
             onClick={abrirMochila}
           >
             {t('player.backpack.button', locale)}
@@ -571,7 +572,8 @@ export function PlayerHud({
 
           <button
             type="button"
-            style={toolsOpen ? dockButtonActive : dockButton}
+            style={dockButton}
+            aria-expanded={toolsOpen}
             onClick={onOpenTools}
           >
             {t('player.tools.button', locale)}
@@ -1355,12 +1357,8 @@ const dockButton: CSSProperties = {
   marginBottom: -8,
 }
 
-// Encendido con el color del tema, no un azul fijo: en fuego desentonaba
-// -misma correccion que ya se hizo en el boton del panel "antes de salir".
-const dockButtonActive: CSSProperties = {
-  ...dockButton,
-  color: 'var(--theme-primary)',
-}
+// 12/12: Mochila y Ferramentas NO cambian de color al tocarlos ni con su hoja abierta (se ponian azules en el iPhone):
+// la hoja abierta ya lo dice sola y el toque se nota con `.saga-hud-dock button:active` (mobile-themes.css), sin color.
 
 function getSheetStyle(compact: boolean): CSSProperties {
   return {

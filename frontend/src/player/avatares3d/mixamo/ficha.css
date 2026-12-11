@@ -101,6 +101,12 @@
   text-align: center;
   font: 700 13px/1.35 system-ui, sans-serif;
   opacity: 0.8;
+  /* El retrato ocupa el sitio del muñeco hasta que éste se dibuja; entonces se funde (sin tocar el diseño de la hoja). */
+  transition: opacity var(--saga-dur-media, 240ms) var(--saga-curva-sale, ease-in);
+  pointer-events: none;
+}
+.saga-ficha-sin-modelo[data-listo] {
+  opacity: 0;
 }
 .saga-ficha-cabecera {
   display: flex;
