@@ -494,8 +494,16 @@ export function modoDeCache(ruta: string, ronda: number): RequestCache {
 const MOTOR_DEL_MAPA = /^\/assets\/(vendor-maplibre|maplibre-gl-worker|vendor-three|cargador|MapSurfaceGL)[.-]/
 const ICONOS_DE_INSTALACION = new Set(['/saga-app-icon-512.png', '/apple-touch-icon-precomposed.png'])
 
-export function prioridadDeDescarga(ruta: string, primeros: ReadonlySet<string>): number {
+export function prioridadDeDescarga(
+  ruta: string,
+  primeros: ReadonlySet<string>,
+  arranque: ReadonlySet<string> = new Set()
+): number {
   const limpia = ruta.split('?')[0]
+  // 11/12 (ensayo de resistencia): con «falta ≤ 10 %» la app entra y la descarga se corta; en orden alfabético ese 10 %
+  // eran justo `index-*`, `rolldown-runtime` y `vendor-react`: el móvil que se recargaba después sin red se quedaba en
+  // «No se ha podido descargar todo» para siempre. Lo que la página ya necesitó para arrancar va el PRIMERO.
+  if (arranque.has(limpia)) return -1
   if (MOTOR_DEL_MAPA.test(limpia)) return 0
   if (primeros.has(limpia)) return 1
   if (ICONOS_DE_INSTALACION.has(limpia)) return 4
@@ -504,12 +512,32 @@ export function prioridadDeDescarga(ruta: string, primeros: ReadonlySet<string>)
 }
 
 /** Las mismas rutas, en el orden en que conviene bajarlas (ver `prioridadDeDescarga`). */
-export function ordenarPendientes(rutas: readonly string[], primeros: readonly string[] = []): string[] {
+export function ordenarPendientes(
+  rutas: readonly string[],
+  primeros: readonly string[] = [],
+  arranque: readonly string[] = []
+): string[] {
   const enPrimeros = new Set(primeros.map((r) => r.split('?')[0]))
+  const enArranque = new Set(arranque.map((r) => r.split('?')[0]))
   return rutas
-    .map((ruta, i) => ({ ruta, i, p: prioridadDeDescarga(ruta, enPrimeros) }))
+    .map((ruta, i) => ({ ruta, i, p: prioridadDeDescarga(ruta, enPrimeros, enArranque) }))
     .sort((a, b) => a.p - b.p || a.i - b.i)
     .map((x) => x.ruta)
+}
+
+/** Los paquetes (JS y CSS de /assets/) que esta página ya ha pedido para arrancar: el HTML y lo que cargó después. */
+export function paquetesDeArranque(): string[] {
+  if (typeof performance === 'undefined' || typeof performance.getEntriesByType !== 'function') return []
+  const rutas = new Set<string>()
+  for (const e of performance.getEntriesByType('resource')) {
+    try {
+      const ruta = new URL(e.name, 'http://x').pathname
+      if (/^\/assets\/[^/]+\.(js|css)$/.test(ruta)) rutas.add(ruta)
+    } catch {
+      // una URL rara no es un paquete
+    }
+  }
+  return [...rutas]
 }
 
 export interface ProgresoDeApp {
@@ -602,6 +630,8 @@ export async function descargarPaquetesDelJugador(
   const lista = leida?.rutas ?? null
   const esperados = lista ? rutasEsperadas(playerUrl, lista) : collectShellUrls(playerUrl)
   const cache = await caches.open(PLAYER_SHELL_CACHE)
+  const arranque = paquetesDeArranque()
+  const enArranque = new Set(arranque)
 
   const quedanPorGuardar = async (): Promise<string[]> => {
     // 01/11: en paralelo (ver verificarPaquetesDelJugador).
@@ -661,12 +691,15 @@ export async function descargarPaquetesDelJugador(
 
     const pendientes = ordenarPendientes(
       pendientesDe(faltan).filter((r) => !paginas.has(r) || !faltaAlgoNoPagina()),
-      opciones.primeros
+      opciones.primeros,
+      arranque
     )
     let restantes = faltan.length
     const trabajador = async () => {
       for (let ruta = pendientes.shift(); ruta !== undefined; ruta = pendientes.shift()) {
-        if (sinEspacio || cancelado()) return
+        // «Entrar igualmente» corta la descarga, pero NO lo de arranque (van los primeros y suelen estar ya en la caché HTTP):
+        // sin ellos, recargar sin red deja la app muerta.
+        if (sinEspacio || (cancelado() && !enArranque.has(ruta.split('?')[0]))) return
         try {
           const respuesta = await fetchConLimite(
             ruta,

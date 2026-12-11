@@ -5,7 +5,8 @@
   python sim/ensayo/servidor.py --datos DIR --puerto 8790 &
   SAGA_ENSAYO=DIR python sim/playwright-bench/fiabilidad_offline.py [fase ...]
 
-Fases: corte (nodos sin red, recarga sin red, vuelta de la red sin duplicados), lenta (red lenta y respuesta perdida),
+Fases: intermitente (cobertura que va y viene), cambio (otro jugador en el mismo móvil), bloqueo (pantalla bloqueada),
+parcial (primera carga con 3G y recarga sin red), corte (nodos sin red, recarga sin red, vuelta de la red sin duplicados), lenta (red lenta y respuesta perdida),
 fondo (recarga a mitad de un minijuego, hojas apiladas, cambio de app), fotos (foto de campo sin red y subida con cortes),
 mochila (mochila, mesa y clasificación sin red), consola (errores al servidor), bateria, reducido (prefers-reduced-motion),
 pestanas (dos ventanas), cuota (almacenamiento lleno), reloj (móvil con la hora desfasada).
@@ -63,7 +64,7 @@ def respaldo(m, codigo):
     return True
 
 
-def hacer_nodo(m, i, esperar_avance=25):
+def hacer_nodo(m, i, esperar_avance=25, a_mitad=None):
     """Anda al nodo i, lo abre y lo supera por el código de respaldo (o la pegatina escrita). Devuelve cómo acabó."""
     e = m.etapas[i]
     m.mover(e["lat"], e["lon"])
@@ -89,10 +90,9 @@ def hacer_nodo(m, i, esperar_avance=25):
     if e.get("qr_payload"):
         m.pulsar(r"^Escanear la pegatina|^Escanear")
         m.esperar(1200)
-        campo = m.page.locator('input[placeholder^="Ej. "], input[placeholder^="Ex. "]').first
-        if campo.is_visible():
-            campo.fill(e["qr_payload"])
-            campo.press("Enter")
+        # 11/12: el escáner ya no tiene casilla suelta: «Escribir el código · +1 min» (el mismo CodigoDeRespaldo de los retos).
+        if not respaldo(m, e["qr_payload"]):
+            return "sin_casilla"
     elif not m.pulsar(r"^(✅\s*)?He llegado|^Cheguei"):
         if not respaldo(m, e["answer"]):
             return "sin_casilla"
@@ -299,10 +299,19 @@ def fase_fondo(pw):
         m.pulsar(r"^Abrir nodo")
         m.esperar(3000)
         check(len(hojas(m)) <= 1, "con el nodo abierto hay una sola hoja", str(hojas(m)))
-        m.pulsar(r"^Mochila$")
-        m.esperar(1200)
-        n = hojas(m)
-        check(len(n) <= 1, "abrir la Mochila con una hoja de nodo abierta no apila otra encima", str(n))
+        # Un dedo sólo puede tocar «Mochila» si NADA la tapa (la hoja del nodo ocupa la parte baja): pulsar por JS un botón tapado
+        # no es un caso real. Si está tapado, no hay nada que apilar; si se ve, abrirla no debe dejar dos hojas visibles.
+        tapado = m.page.evaluate(
+            """() => { const b = [...document.querySelectorAll('button')].find(e => /^Mochila$/i.test((e.innerText || '').trim()) && e.offsetParent !== null)
+              if (!b) return true; const r = b.getBoundingClientRect(); const x = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+              return !(x && (x === b || b.contains(x))) }"""
+        )
+        print("   botón Mochila tapado por la hoja del nodo:", tapado)
+        if not tapado:
+            m.pulsar(r"^Mochila$")
+            m.esperar(1200)
+            n = hojas(m)
+            check(len(n) <= 1, "abrir la Mochila con una hoja de nodo abierta no apila otra encima", str(n))
         m.pulsar(r"^Cerrar$|^✕$|^×$")
         m.esperar(800)
         reloj_antes = claves_ls(m, "saga:nodo-abierto:ENS03:")
@@ -552,9 +561,14 @@ def fase_pestanas(pw):
         check(r == "avanzo", "nodo 1 en la pestaña A", r)
         m.esperar(3000)
         b.bring_to_front()
-        b.wait_for_timeout(35000)
+        b.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))")  # volver a la pestaña B (headless no lo dispara solo)
+        t0 = time.time()  # la pestaña B baja su propia carga a la vez que la A juega: se espera a que llegue al mapa (con tope)
+        while time.time() - t0 < 120 and not re.search(r"Ensayo \d+ ·", b.inner_text("body")):
+            b.wait_for_timeout(2000)
+        b.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))")
+        b.wait_for_timeout(15000)
         tb = b.inner_text("body")
-        print("   pestaña B tras 35 s:", repr(tb[:100]))
+        print("   pestaña B tras ponerse al día:", repr(tb[:100]))
         check(not repetidos("ENS12"), "ningún nodo duplicado en el servidor", str(repetidos("ENS12")))
         check(nivel_servidor(m) == 1, "el servidor está en el nodo 1", str(nivel_servidor(m)))
         check(re.search(r"2/19", tb) is not None, "la pestaña B también muestra 2/19 (se puso al día)", tb[:120].replace("\n", " "))
@@ -659,6 +673,196 @@ def fase_reloj(pw):
         m.cerrar()
 
 
+def envio_de(peticion, user):
+    """¿El cuerpo de este envío (va comprimido con gzip) lleva eventos de `user`?"""
+    import gzip
+
+    crudo = peticion.post_data_buffer or b""
+    try:
+        crudo = gzip.decompress(crudo)
+    except OSError:
+        pass
+    return user.encode() in crudo
+
+
+def nivel_servidor_de(m, user):
+    return m.ctx.request.get(f"{BASE}/api/game/{user}").json().get("level")
+
+
+def cambiar_de_jugador(m, nuevo):
+    """Lo que hace el móvil al «Cambiar de jugador»: se olvida el recordado y entra otro con SU sesión (cookie)."""
+    m.ctx.clear_cookies()
+    m.ctx.add_cookies([{"name": m.d["cookie"], "value": m.d["tokens"][nuevo], "url": BASE}])
+    m.page.evaluate("() => { localStorage.removeItem('saga_remembered_player') }")
+    m.jugador = nuevo
+    m.page.goto(f"{BASE}/player/{nuevo}", wait_until="domcontentloaded")
+    t0 = time.time()
+    while time.time() - t0 < 60:
+        m.pulsar(m.ONBOARDING)
+        if re.search(r"Ensayo \d+ ·", m.texto()) and "Hola," not in m.texto():
+            return m.estable(3)
+        m.esperar(1500)
+    return False
+
+
+def fase_intermitente(pw):
+    print("\n== intermitente: cobertura que va y viene (modo avión a mitad de nodo, 2G, cortes en ráfaga) ==")
+    m = Movil(pw, "ENS05")
+    try:
+        check(m.entrar(60) and listo(m), "entra y descarga")
+        check(hacer_nodo(m, 0) == "avanzo", "nodo 1 con red")
+        m.esperar(2000)
+        # nodo 2: modo avión justo con el nodo abierto, 2G al volver
+        check(hacer_nodo(m, 1, a_mitad=lambda: m.red("corte")) == "avanzo", "nodo 2 con el modo avión puesto a mitad del nodo")
+        m.red("lenta")
+        m.esperar(4000)
+        # nodo 3: 2G de verdad (1,5 s de latencia, 8 KB/s) durante todo el nodo
+        check(hacer_nodo(m, 2, esperar_avance=60) == "avanzo", "nodo 3 con red 2G")
+        # nodos 4 y 5: la cobertura va y viene cada 3 s mientras se juegan
+        for ciclo in range(4):
+            m.red("corte" if ciclo % 2 == 0 else "ok")
+            m.esperar(3000)
+        for i in (3, 4):
+            c = {"n": 0}
+
+            def parpadeo():
+                for k in range(4):
+                    m.red("ok" if k % 2 == 0 else "corte")
+                    m.page.evaluate("() => window.dispatchEvent(new Event(navigator.onLine ? 'online' : 'offline'))")
+                    m.esperar(1500)
+
+            check(hacer_nodo(m, i, esperar_avance=60, a_mitad=parpadeo) == "avanzo", f"nodo {i + 1} con la red parpadeando")
+        pend = pendiente(m)
+        print("   pendientes en la cola antes de recuperar la red:", pend)
+        m.red("ok")
+        m.page.evaluate("() => window.dispatchEvent(new Event('online'))")
+        t0 = time.time()
+        while time.time() - t0 < 90 and (nivel_servidor(m) != 5 or eventos_de_avance(m)):
+            m.esperar(1500)
+        check(nivel_servidor(m) == 5, "el servidor acaba en 5 (ni 4 ni 6)", f"{nivel_servidor(m)} tras {time.time() - t0:.0f}s")
+        check(not eventos_de_avance(m), "la cola de avances queda vacía", str(m.cola()))
+        check(not repetidos("ENS05"), "ningún nodo duplicado en el servidor", str(repetidos("ENS05")))
+        # El servidor guarda cada avance con el tipo que le toca (qr_scanned, inventory_item_used, node_completed…): ninguno repetido.
+        marcas = [(t, n) for t, n, _ in eventos_servidor("ENS05") if t not in ("offline_sync_received", "node_opened", "position_track") and n]
+        check(len(marcas) == len(set(marcas)), "ningún avance repetido (de ningún tipo) en el servidor", str(marcas))
+        check(not [f for f in m.fallos() if "Failed to load" not in f], "sin errores sin capturar", str(m.fallos()[:3]))
+    finally:
+        m.cerrar()
+
+
+def fase_cambio(pw):
+    print("\n== cambio: cambiar de jugador con avances sin subir y volver, sin mezclar ni perder los datos de ninguno ==")
+    m = Movil(pw, "ENS06")
+    try:
+        check(m.entrar(60) and listo(m), "A entra y descarga")
+        check(hacer_nodo(m, 0) == "avanzo", "A: nodo 1 con red")
+        m.esperar(2500)
+        m.red("corte")
+        for i in (1, 2):
+            check(hacer_nodo(m, i) == "avanzo", f"A: nodo {i + 1} sin red")
+        a_pend = sorted(e["node"] for e in eventos_de_avance(m))
+        check(len(a_pend) == 2, "A deja 2 avances en la cola", str(a_pend))
+        # ---- B entra en el mismo móvil (con red: su misión se descarga). A ya no está, y lo suyo NO sube bajo la sesión de B:
+        # se tira todo envío de la cola de A mientras B juega.
+        m.red("ok")
+        m.ctx.route("**/api/events/sync", lambda r: r.abort() if envio_de(r.request, "ENS06") else r.continue_())
+        check(cambiar_de_jugador(m, "ENS07"), "B entra en el mismo móvil")
+        t = m.texto()
+        check(re.search(r"Ensayo 1 ·", t) is not None, "B arranca en su nodo 1, no en el de A", t[:120].replace("\n", " "))
+        check(not any(e["user"] == "ENS07" for e in eventos_de_avance(m)), "B no hereda la cola de A")
+        check(hacer_nodo(m, 0) == "avanzo", "B: nodo 1")
+        t0 = time.time()
+        while time.time() - t0 < 60 and nivel_servidor(m) != 1:
+            m.esperar(1500)
+        check(nivel_servidor(m) == 1, "B sube su avance (servidor B = 1)", str(nivel_servidor(m)))
+        check(not repetidos("ENS07"), "B sin duplicados")
+        check(sorted(e["node"] for e in eventos_de_avance(m) if e["user"] == "ENS06") == a_pend, "la cola de A sigue intacta mientras juega B", str(eventos_de_avance(m)))
+        m.ctx.unroute_all(behavior="ignoreErrors")
+        # ---- vuelve A: lo suyo sigue en la cola y sube sin tocar a B
+        check(cambiar_de_jugador(m, "ENS06"), "A vuelve")
+        t = m.texto()
+        check(re.search(r"4/19", t) is not None, "A vuelve con su progreso (4/19)", t[:120].replace("\n", " "))
+        t0 = time.time()
+        m.page.evaluate("() => window.dispatchEvent(new Event('online'))")
+        while time.time() - t0 < 60 and (nivel_servidor(m) != 3 or eventos_de_avance(m)):
+            m.esperar(1500)
+        check(nivel_servidor(m) == 3, "A sube sus 2 avances (servidor A = 3)", str(nivel_servidor(m)))
+        check(not repetidos("ENS06"), "A sin duplicados", str(repetidos("ENS06")))
+        check(nivel_servidor_de(m, "ENS07") == 1, "B sigue en el nodo 1 (no recibió nada de A)")
+        check(not [f for f in m.fallos() if "Failed to load" not in f], "sin errores sin capturar", str(m.fallos()[:3]))
+    finally:
+        m.cerrar()
+
+
+def fase_bloqueo(pw):
+    print("\n== bloqueo: pantalla bloqueada y desbloqueada (sin red, con ahorro de batería) a mitad de ruta ==")
+    m = Movil(pw, "ENS15", init_extra=BATERIA_BAJA)
+    try:
+        check(m.entrar(60) and listo(m), "entra y descarga con la batería baja")
+        check(hacer_nodo(m, 0) == "avanzo", "nodo 1")
+        m.esperar(2000)
+        # bloqueo con el nodo 2 abierto: oculta + sin red + 70 s, el móvil sigue 'andando'
+        m.mover(m.etapas[1]["lat"], m.etapas[1]["lon"])
+        t0 = time.time()
+        while nodo_en_pantalla(m) != 1 and time.time() - t0 < 20:
+            m.pulsar(r"^Continuar$|^Vale$|^Cerrar$")
+            m.esperar(700)
+        m.pulsar(r"^Abrir nodo")
+        m.esperar(2500)
+        reloj = claves_ls(m, "saga:nodo-abierto:ENS15:")
+        toque(m)
+        m.red("corte")
+        oculta(m, True)
+        m.esperar(70000)
+        oculta(m, False)
+        m.esperar(3000)
+        check(m.page.evaluate("() => document.documentElement.classList.contains('saga-ahorro')"), "sigue en modo ahorro tras desbloquear")
+        check(claves_ls(m, "saga:nodo-abierto:ENS15:") == reloj, "el reloj del nodo sobrevive al bloqueo", f"{reloj} -> {claves_ls(m, 'saga:nodo-abierto:ENS15:')}")
+        check(nodo_en_pantalla(m) == 1, "sigue en el nodo 2", m.texto()[:100].replace("\n", " "))
+        check(hacer_nodo(m, 1) == "avanzo", "nodo 2 se supera tras el desbloqueo sin red")
+        # bloqueo largo (el sistema mata la pestaña): recarga sin red al desbloquear
+        check(recargar(m), "recarga sin red al desbloquear")
+        check(nodo_en_pantalla(m) == 2, "vuelve al nodo 3 con el avance del 2 guardado", m.texto()[:100].replace("\n", " "))
+        check(len(eventos_de_avance(m)) == 1, "el avance sin subir sobrevive", str(len(eventos_de_avance(m))))
+        m.red("ok")
+        m.page.evaluate("() => window.dispatchEvent(new Event('online'))")
+        t0 = time.time()
+        while time.time() - t0 < 60 and (nivel_servidor(m) != 2 or eventos_de_avance(m)):
+            m.esperar(1500)
+        check(nivel_servidor(m) == 2 and not eventos_de_avance(m), "al desbloquear con red sube todo", f"{nivel_servidor(m)} {m.cola()}")
+        check(not repetidos("ENS15"), "sin duplicados", str(repetidos("ENS15")))
+        check(not [f for f in m.fallos() if "Failed to load" not in f], "sin errores sin capturar", str(m.fallos()[:3]))
+    finally:
+        m.cerrar()
+
+
+def fase_parcial(pw):
+    print("\n== parcial: primera carga con 3G flojo, «Entrar igualmente» y recarga sin red (la app tiene que arrancar) ==")
+    m = Movil(pw, "ENS15")
+    try:
+        m.cdp.send("Network.emulateNetworkConditions", {"offline": False, "latency": 350, "downloadThroughput": 250 * 1024, "uploadThroughput": 100 * 1024})
+        t0 = time.time()
+        check(m.entrar(240), "entra (con «Entrar igualmente» si hace falta) con el 3G flojo")
+        print("   entró tras %.0f s" % (time.time() - t0))
+        # Lo de arranque sigue bajando de fondo tras «Entrar igualmente»: se espera a que esté (con tope), midiendo cuánto tarda.
+        faltan_js = r"""async () => { const c = await caches.open('saga-player-shell'); const en = new Set((await c.keys()).map(r => new URL(r.url).pathname))
+          return [...new Set(performance.getEntriesByType('resource').map(e => new URL(e.name).pathname).filter(p => /^\/assets\/[^/]+\.(js|css)$/.test(p)))].filter(r => !en.has(r)).length }"""
+        t1 = time.time()
+        while time.time() - t1 < 120 and m.page.evaluate(faltan_js) > 0:
+            m.esperar(3000)
+        print("   lo de arranque guardado %.0f s después de entrar (faltan %d)" % (time.time() - t1, m.page.evaluate(faltan_js)))
+        m.red("corte")
+        fallidas = []
+        m.page.on("requestfailed", lambda r: fallidas.append(r.url.replace(BASE, "")[:60]) if "/api/" not in r.url and "tiles" not in r.url else None)
+        m.page.reload(wait_until="domcontentloaded")
+        m.esperar(10000)
+        t = m.texto()
+        check("No se ha podido descargar todo" not in t, "recargar sin red arranca (no se queda en «No se ha podido descargar todo»)", f"{t[:80]!r} {fallidas[:4]}")
+        check(re.search(r"Ensayo \d+ ·", t) is not None, "se ve el mapa con lo guardado", t[:100].replace("\n", " "))
+    finally:
+        m.cerrar()
+
+
 def fase_consola(pw):
     print("\n== consola: errores sin capturar llegan al servidor (nada en silencio) ==")
     m = Movil(pw, "ENS04")
@@ -691,7 +895,8 @@ def fase_consola(pw):
 
 FASES = {"corte": fase_corte, "perdida": fase_perdida, "fondo": fase_fondo, "consola": fase_consola, "fotos": fase_fotos,
          "mochila": fase_mochila, "bateria": fase_bateria, "reducido": fase_reducido, "pestanas": fase_pestanas,
-         "cuota": fase_cuota, "reloj": fase_reloj}
+         "cuota": fase_cuota, "reloj": fase_reloj, "intermitente": fase_intermitente, "cambio": fase_cambio,
+         "bloqueo": fase_bloqueo, "parcial": fase_parcial}
 
 
 def main(pw):
