@@ -55,6 +55,8 @@ export function FichaDeJugador({
   const t = TEXTOS_FICHA[idioma]
   const [saliendo, setSaliendo] = useState(false)
   const [sinModelo, setSinModelo] = useState(false)
+  // El muñeco ya está dibujado: el retrato que ocupa su sitio mientras llega se funde y se va.
+  const [modeloListo, setModeloListo] = useState(false)
   const [fotoRota, setFotoRota] = useState(false)
   const escenarioRef = useRef<HTMLDivElement | null>(null)
   const retratoRef = useRef<HTMLDivElement | null>(null)
@@ -107,9 +109,14 @@ export function FichaDeJugador({
           alPerderContexto: () => setSinModelo(true),
         })
         escenaRef.current = escena
-        escena.mostrar(aspecto).catch(() => {
-          if (vivo) setSinModelo(true)
-        })
+        escena
+          .mostrar(aspecto)
+          .then(() => {
+            if (vivo) setModeloListo(true)
+          })
+          .catch(() => {
+            if (vivo) setSinModelo(true)
+          })
       } catch {
         setSinModelo(true)
       }
@@ -124,13 +131,12 @@ export function FichaDeJugador({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [claveAspecto])
 
-  // Sin su muñeco en el móvil: su retrato grande en el escenario (y el aviso debajo).
+  // Su retrato grande en el escenario desde el primer fotograma: es el sitio del muñeco mientras se crea (12/12: la
+  // hoja salía con el escenario vacío y el 3D llegaba después) y se queda si el móvil no lo tiene (y el aviso debajo).
   const retratoGrandeRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
-    const caja = retratoGrandeRef.current
-    if (!caja || !sinModelo) return
-    caja.replaceChildren(elementoDeRetrato(aspecto.mx, color, 132, foto || undefined))
-  }, [sinModelo, aspecto.mx, color, foto])
+    retratoGrandeRef.current?.replaceChildren(elementoDeRetrato(aspecto.mx, color, 132, foto || undefined))
+  }, [aspecto.mx, color, foto])
 
   // Sin foto (o si no llega): el retrato de su personaje con el aro de su color.
   useEffect(() => {
@@ -156,12 +162,10 @@ export function FichaDeJugador({
         {/* 5.59: el muñeco y la persona lado a lado (antes el muñeco a todo lo ancho y la foto un circulito). */}
         <div className="saga-ficha-arriba">
         <div className="saga-ficha-escenario" ref={escenarioRef}>
-          {sinModelo ? (
-            <div className="saga-ficha-sin-modelo">
-              <div ref={retratoGrandeRef} className="saga-ficha-retrato-grande" />
-              {t.sinModelo}
-            </div>
-          ) : null}
+          <div className="saga-ficha-sin-modelo" data-listo={modeloListo && !sinModelo ? '1' : undefined}>
+            <div ref={retratoGrandeRef} className="saga-ficha-retrato-grande" />
+            {sinModelo ? t.sinModelo : null}
+          </div>
         </div>
         <div className="saga-ficha-cabecera">
           <div
