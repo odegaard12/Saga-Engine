@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { cabeceraRepetida } from '../../core/cabecera'
 import type { PlayerStage } from '../../../../types/player'
 import type { ResolvedMotionChallengeMinigame } from '../../core/resolver'
@@ -15,6 +15,7 @@ import {
 } from '../../core/modoAlternativo'
 import { useSinRetoEnPantalla } from '../../../hooks/useSinRetoEnPantalla'
 import { usePrefiereMenosMovimiento } from '../../../ui/movimiento'
+import { IconoMano, IconoReloj, IconoTipoDeNodo } from '../../../components/PlayerIcons'
 import {
   baseCalibrada,
   enZona,
@@ -203,6 +204,15 @@ const ESTILOS = `
 .dinamo.dinamo.dinamo.dinamo.dinamo .dn-boton:not(.secundario) { color:var(--mg-on-primary) !important; }
 @media (prefers-reduced-motion: reduce) { .dn-banda.salta { animation:none; } .dn-banda { transition:none; } .dn-tactil:active { transform:none; } }
 `
+
+/** Más suave (abajo) / más fuerte (arriba): flecha de línea, en lugar del emoji de la tortuga y la liebre. */
+function Flecha({ abajo = false }: { abajo?: boolean }) {
+  return (
+    <svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={abajo ? 'M12 5v14M6 13l6 6 6-6' : 'M12 19V5M6 11l6-6 6 6'} />
+    </svg>
+  )
+}
 
 export function DinamoRuntimeScreen({ resolved, stage, onWin, submitting, onComezar }: Props) {
   const { locale } = useI18n()
@@ -473,18 +483,18 @@ export function DinamoRuntimeScreen({ resolved, stage, onWin, submitting, onCome
   // 5/11: cada tramo dice su ritmo (cuesta lento / bajada rápido), que es lo que cambia de uno a otro.
   const ritmoAhora = actual.centro < 1 ? tx.ritmoLento : tx.ritmoRapido
 
-  const banda: { texto: string; icono: string; clase: string } =
+  const banda: { texto: string; icono: ReactNode; clase: string } =
     fase === 'calibrando'
-      ? { texto: tx.calibrando, icono: '🚲', clase: '' }
+      ? { texto: tx.calibrando, icono: <IconoReloj size={26} />, clase: '' }
       : hecho
-        ? { texto: tx.hecho, icono: '🏡', clase: 'bien salta' }
+        ? { texto: tx.hecho, icono: <IconoTipoDeNodo tipo="checkpoint" size={26} />, clase: 'bien salta' }
         : celebrando
-          ? { texto: tx.tramoHecho, icono: '🏡', clase: 'bien salta' }
+          ? { texto: tx.tramoHecho, icono: <IconoTipoDeNodo tipo="checkpoint" size={26} />, clase: 'bien salta' }
           : dentro
             ? { texto: tx.dentro, icono: '✓', clase: 'bien' }
             : actual.centro < vista.rel
-              ? { texto: tx.masSuave, icono: '🐢', clase: 'aviso' }
-              : { texto: tx.masFuerte, icono: '🐇', clase: 'aviso' }
+              ? { texto: tx.masSuave, icono: <Flecha abajo />, clase: 'aviso' }
+              : { texto: tx.masFuerte, icono: <Flecha />, clase: 'aviso' }
 
   return (
     <div className="dinamo">
@@ -513,7 +523,9 @@ export function DinamoRuntimeScreen({ resolved, stage, onWin, submitting, onCome
               {fase === 'reglas' || fase === 'calibrando' ? ritmoAhora : ritmo}
             </b>
           </div>
-          {tactil ? <span className="dn-modo">{tx.modoBoton}</span> : null}
+          {tactil ? <span className="dn-modo">
+            <IconoMano size={13} style={{ verticalAlign: '-2px' }} /> {tx.modoBoton}
+          </span> : null}
         </div>
 
         {fase === 'reglas' ? (
@@ -597,6 +609,7 @@ export function DinamoRuntimeScreen({ resolved, stage, onWin, submitting, onCome
                 className="dn-boton secundario dn-tactil"
                 onPointerDown={pulsar}
               >
+                <IconoMano size={18} style={{ verticalAlign: '-4px', marginRight: 6 }} />
                 {tx.pulsa}
               </button>
             ) : null}
