@@ -24,9 +24,9 @@ def d():
     return json.loads(p.stdout)
 
 
-def test_el_fundido_va_de_0_a_1_sin_retroceder_en_unos_260_ms(d):
+def test_el_fundido_va_de_0_a_1_sin_retroceder_en_unos_600_ms(d):
     assert d["empieza"] == 0 and d["acaba"] == 1 and d["monotono"], d
-    assert 250 <= d["duracion"] <= 290, d
+    assert 550 <= d["duracion"] <= 650, d  # 11/12: antes 260 ms (ver test_nodos_cruce_11_12.py)
 
 
 def test_sin_fundido_con_menos_movimiento_o_modo_ahorro(d):
@@ -40,9 +40,9 @@ def test_apagada_se_reconoce_con_y_sin_el_fundido(d):
 def test_el_mapa_lo_dispara_en_los_cambios_de_forma_y_las_capas_lo_llevan():
     m = (SRC / "MapSurfaceGL.tsx").read_text(encoding="utf-8-sig")
     # grupo -> postes (z13), moneda <-> poste por inclinación y por el botón 2D/3D
-    assert m.count("entradaNodosRef.current?.arrancar()") == 3
-    assert "const nueva = conEntradaDeNodos(valor)" in m
+    assert m.count("entradaNodosRef.current?.arrancar(") == 3  # 11/12: dos con cruce (ver test_nodos_cruce_11_12.py)
+    assert "conEntradaDeNodos(valor)" in m
     assert "opacidadApagada(mapa.getPaintProperty(capa, 'icon-opacity'))" in m
     assert "document.documentElement.classList.contains('saga-ahorro')" in m
     e = (SRC / "mapa" / "estilo.ts").read_text(encoding="utf-8-sig")
-    assert "state: { entradaNodos: { default: 1 } }," in e
+    assert "state: { entradaNodos: { default: 1 }, salidaNodos: { default: 0 } }," in e
