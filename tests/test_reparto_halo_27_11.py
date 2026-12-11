@@ -64,4 +64,4 @@ def test_el_camino_en_el_codigo():
     assert "function repartirPorElHalo(" in f and "export const GENTE_PARA_LLENAR = 5" in f
     assert "if (a.fijo && b.fijo) continue" in f
     # 3D: de la peana, un aro entero (el cuerpo fuera de ella), también la tuya.
-    assert "halo.podioM + halo.aroM : this.peanaM" in f and "halo.podioM + halo.aroM : peanaGente" in f
+    assert "halo.podioM + halo.aroM : this.peanaM" in f and "hF.podioM + hF.aroM : peanaGente" in f

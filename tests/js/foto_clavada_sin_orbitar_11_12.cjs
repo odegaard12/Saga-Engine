@@ -27,6 +27,8 @@ const LEJOS = { lat: LAT - 0.004, lon: LON + 0.004 }
 const ESCENAS = {
   solo_lejos: { desde: LEJOS, otros: [[0, 0]], yo: false },
   uno_en_el_halo: { desde: yoP, otros: [[3, 2]] },
+  dos_en_el_halo: { desde: yoP, otros: [[3, 2], [-2, 4]] },
+  cinco_en_el_halo: { desde: yoP, otros: [[3, 2], [-2, 4], [6, -3], [-5, -5], [8, 6]] },
   dos_juntos_lejos: { desde: LEJOS, otros: [[0, 0], [3, 2]], yo: false },
   cinco_lejos: { desde: LEJOS, otros: [[0, 0], [2, 3], [-3, 1], [4, -2], [55, -65]], yo: false },
   esc5: { desde: yoP, otros: [[3, 2], [-2, 4], [70, 35], [-90, -45]] },
@@ -44,7 +46,13 @@ function colocar(z, escena) {
   J.medirMonedas(z, LAT, fu.monedas)
   const h = J.huellasDelHaloM(z, LAT)
   fu.halo = { radioM: (r) => J.radioDelHaloM(z, r, LAT), huellaTresM: h.tres, huellaDosM: h.dos, aroM: h.aro, retratoM: h.retrato, podioM: h.podio, piesM: h.pies }
-  fu.pesoMoneda = () => 0
+  // Los demás, con las medidas del zoom de referencia (lo que hace `ponerSeparacion` del mapa).
+  const ZREF = 17.5
+  const hr = J.huellasDelHaloM(ZREF, LAT)
+  const monedasRef = { mpp: 0, escala: 0, retratoPx: 0 }
+  J.medirMonedas(ZREF, LAT, monedasRef)
+  fu.fijo = { peanaM: J.radioDePeanaM(ZREF, LAT), monedas: monedasRef, halo: { radioM: (r) => J.radioDelHaloM(ZREF, r, LAT), huellaTresM: hr.tres, huellaDosM: hr.dos, aroM: hr.aro, retratoM: hr.retrato, podioM: hr.podio, piesM: hr.pies } }
+  fu.pesoMoneda = () => 1 // la vista 2D de las monedas: con `fijo` no cambia el reparto
   fu.pesoCuerpo = () => 1
   fu.reducido = true
   // El mapa ya no le da la cámara (inclinación ni rumbo): `inclinacion` y `rumbo` sólo se barren para comprobar que no importan.

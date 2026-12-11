@@ -6,7 +6,7 @@ alrededor de su coordenada (captura con y sin él), así que dos pegados no se f
 de su capa con el mapa cenital (el ancla y el desplazamiento del icono ya traen uno de diseño). La referencia es donde la fuente
 dibuja al jugador (`__sagaPos().dibujo`, ya separado de los demás), no su posición real.
 
-  ESC=0|5|6|10  NIVEL=4 (nodo en juego; 9 = sin halo junto a ti)  REAL=1 (contra `project(real)`)  SOLO=jugador,otros  FOTOS=1  ZOOMS=13,17,19.5  PITCHS=45,65  RUMBOS=0,90,180,270,37  TRESD=0|1  (el cenital se mide siempre; con él sólo rumbo 0)
+  ESC=0|1|5|6|7|10  NIVEL=4 (nodo en juego; 9 = sin halo junto a ti)  REAL=1 (contra `project(real)`)  SOLO=jugador,otros  FOTOS=1  ZOOMS=13,17,19.5  PITCHS=45,65  RUMBOS=0,90,180,270,37  TRESD=0|1  (el cenital se mide siempre; con él sólo rumbo 0)
 Imprime una fila por caso y capa: n y, para `lev` (símbolo dibujado menos el mismo pegado al suelo: lo que corrige el asiento) y `proy`
 (neta a `project()`), la media de |dx|, |dy| y el peor (dx, dy).
 """
