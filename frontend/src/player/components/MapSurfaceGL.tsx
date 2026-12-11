@@ -155,7 +155,7 @@ import { agruparNodosA, agruparNodosLejos, repartirNodos } from './repartoDeNodo
 import { pintarRadiosDeEntrada } from './mapa/radiosDeEntrada'
 import { recortarTransparente } from './mapa/recorteDeImagenes'
 import { crearPulsoDelNodo, type PulsoDelNodo } from './mapa/pulsoDelNodo'
-import { conEntradaDeNodos, crearEntradaDeNodos, ESTADO_ENTRADA_NODOS, opacidadApagada } from './mapa/entradaDeNodos'
+import { conEntradaDeNodos, conSalidaDeNodos, crearEntradaDeNodos, ESTADO_ENTRADA_NODOS, ESTADO_SALIDA_NODOS, opacidadApagada, opacidadSaliendo } from './mapa/entradaDeNodos'
 import { AvisoPersonajes } from '../avatares3d/mixamo/AvisoPersonajes'
 import { bajarModelosQueFaltan, debeMostrarseElPanel, hayDepuracionDeMapa, instalarPanelDeDepuracion } from '../avatares3d/mixamo/panelDepuracion'
 import { motivoDeRetrato, type FilaDeDiagnostico } from '../avatares3d/mixamo/diagnosticoMapa'
@@ -461,14 +461,26 @@ export function MapSurfaceGL({
   }
   /** 10/12: fundido breve cuando los nodos cambian de forma (grupo ↔ postes, moneda ↔ poste): ver mapa/entradaDeNodos.ts. */
   const entradaNodosRef = useRef<ReturnType<typeof crearEntradaDeNodos> | null>(null)
+  /** 11/12: ¿hay un cruce 2D <-> 3D en marcha? Las capas que se apagan bajan con `salidaNodos` en vez de caer a 0 de golpe. */
+  const cruceNodosRef = useRef(false)
+  const salidaNodosRef = useRef(0)
   if (!entradaNodosRef.current) {
     entradaNodosRef.current = crearEntradaDeNodos({
-      poner: (k) => {
+      poner: (k, salida) => {
         try {
           mapaRef.current?.setGlobalStateProperty(ESTADO_ENTRADA_NODOS, k)
+          if (salida !== salidaNodosRef.current) {
+            salidaNodosRef.current = salida
+            mapaRef.current?.setGlobalStateProperty(ESTADO_SALIDA_NODOS, salida)
+          }
         } catch {
           // Estilo a medio montar: el fundido se pierde, los nodos salen directos.
         }
+      },
+      alAcabar: () => {
+        // Lo que se iba pasa a estar apagado de verdad (opacidad 0, que es lo que MapLibre no dibuja ni lee `ocultarTrasNodos`).
+        cruceNodosRef.current = false
+        aplicarModoRef.current?.()
       },
       ahora: () => performance.now(),
       pedirFotograma: (f) => requestAnimationFrame(f),
@@ -601,6 +613,9 @@ export function MapSurfaceGL({
   // 27/11: con movimiento reducido, los demás encogen y crecen sin animación.
   fuenteRef.current.reducido = prefiereMenosMovimiento(typeof window !== 'undefined' ? window.matchMedia?.bind(window) : undefined)
   fuenteRef.current.pesoCuerpo ??= (id) => {
+    // 11/12 (el organizador: «si desamplío en 3D mi jugador se aleja»): tu cuerpo, como tu retrato, SIEMPRE en tu posición. Con peso, la
+    // fuente lo sacaba de la peana del nodo (hasta TOPE_APARTADO_M, y esa peana crece en metros al alejarte).
+    if (id === CLAVE_YO && TU_SOBRE_LA_MONEDA !== 'al-lado') return 0
     const capa = avataresRef.current
     return capa ? capa.mezcla(id) : enTresDRef.current.has(id) ? 1 : 0
   }
@@ -1283,13 +1298,19 @@ export function MapSurfaceGL({
         // 25/11 (el organizador: «el halo es del siguiente nodo y no se distingue cuál es»): los otros nodos que caen dentro del halo
         // del nodo en juego se ven atenuados (`cerca`), así el halo y su nodo se leen juntos.
         const visto: maplibregl.ExpressionSpecification = ['case', ['to-boolean', ['get', 'cerca']], OPACIDAD_NODO_CERCANO, 1]
-        const opacidades: [string, number | maplibregl.ExpressionSpecification][] = [
-          [CAPA_NODOS_ICONOS, enTresD ? visto : 0],
-          [CAPA_NODOS_MONEDA, enTresD ? visto : 0],
-          [CAPA_NODOS_SUELO, enTresD ? visto : 0],
-          [CAPA_NODOS_HALO, enTresD ? OPACIDAD_DEL_HALO : 0],
-          [CAPA_NODOS_MONEDAS_2D, enTresD ? 0 : visto],
+        // 11/12: [capa, opacidad con la que se ve, ¿se ve en 3D?]. La que no toca en este modo está apagada (0) y, mientras dura el
+        // cruce 2D <-> 3D, baja de lo que tenía a 0 (`salidaNodos`) a la vez que la otra sube: nunca hay un instante sin nodos.
+        const modos: [string, number | maplibregl.ExpressionSpecification, boolean][] = [
+          [CAPA_NODOS_ICONOS, visto, true],
+          [CAPA_NODOS_MONEDA, visto, true],
+          [CAPA_NODOS_SUELO, visto, true],
+          [CAPA_NODOS_HALO, OPACIDAD_DEL_HALO, true],
+          [CAPA_NODOS_MONEDAS_2D, visto, false],
         ]
+        const opacidades: [string, number | maplibregl.ExpressionSpecification][] = modos.map(([capa, visible, en3d]) => [
+          capa,
+          enTresD === en3d ? visible : cruceNodosRef.current ? conSalidaDeNodos(visible) : 0,
+        ])
         for (const [capa, valor] of opacidades) {
           if (!vivo.getLayer(capa)) continue
           const actual = vivo.getPaintProperty(capa, 'icon-opacity')
@@ -1299,8 +1320,10 @@ export function MapSurfaceGL({
            * `setPaintProperty` vuelve a disparar `styledata`, y el mapa quieto repintaba a ~6 fps sin fin.
            */
           // 10/12: la opacidad lleva el fundido de entrada (`entradaNodos`); «apagado» es esa misma expresión por 0.
-          const nueva = conEntradaDeNodos(valor)
-          if (capa === CAPA_NODOS_HALO && enTresD && JSON.stringify(actual) !== JSON.stringify(conEntradaDeNodos(0))) continue
+          // 11/12: la que se apaga en un cruce lleva en su lugar `salidaNodos` (ya viene como expresión en `valor`).
+          const nueva = JSON.stringify(valor).includes(ESTADO_SALIDA_NODOS) ? (valor as maplibregl.ExpressionSpecification) : conEntradaDeNodos(valor)
+          // (22/11) El halo de 3D late solo (`latir`): el modo sólo lo enciende si venía apagado de 2D, o yéndose en un cruce.
+          if (capa === CAPA_NODOS_HALO && enTresD && JSON.stringify(actual) !== JSON.stringify(conEntradaDeNodos(0)) && !opacidadSaliendo(actual)) continue
           if (JSON.stringify(actual) !== JSON.stringify(nueva)) vivo.setPaintProperty(capa, 'icon-opacity', nueva)
         }
       } catch {
@@ -1659,7 +1682,7 @@ export function MapSurfaceGL({
       const ahora = monedasSegunInclinacion(mapa.getPitch(), tresDRef.current, antes, PITCH_3D)
       if (ahora === antes) return
       monedasRef.current = ahora
-      entradaNodosRef.current?.arrancar()
+      cruceNodosRef.current = entradaNodosRef.current?.arrancar(true) ?? false
       aplicarModoRef.current?.()
       // Imagen y sitio en el mismo fotograma: el reparto de la moneda no vale para el poste (y al revés).
       pintarNodosRef.current()
@@ -2433,7 +2456,7 @@ export function MapSurfaceGL({
             // peso de cuerpo); tu real (la cámara, la cercanía) no cambia.
             const gps = fuente.real(CLAVE_YO, ahora)
             if (gps) {
-              const cuerpo = fuente.retratoPropio(CLAVE_YO, ahora) ?? gps
+              const cuerpo = (TU_SOBRE_LA_MONEDA === 'al-lado' ? fuente.retratoPropio(CLAVE_YO, ahora) : null) ?? gps
               lista.push({ clave: CLAVE_YO, lat: cuerpo.lat, lon: cuerpo.lon, rumbo: yoRef.current.rumbo(ahora), real: gps, aspecto: miAspectoRef.current, esYo: true, color: miColorRef.current, velocidad: fuente.velocidadReal(CLAVE_YO, ahora) })
             }
             for (const base of basesOtrosRef.current) {
@@ -3606,7 +3629,7 @@ export function MapSurfaceGL({
     const ahora = monedasSegunInclinacion(mapaRef.current?.getPitch() ?? 0, tresD, monedasRef.current, PITCH_3D)
     if (ahora === monedasRef.current) return
     monedasRef.current = ahora
-    entradaNodosRef.current?.arrancar()
+    cruceNodosRef.current = entradaNodosRef.current?.arrancar(true) ?? false
     aplicarModoRef.current?.()
     pintarNodosRef.current()
     setMonedas(ahora)
