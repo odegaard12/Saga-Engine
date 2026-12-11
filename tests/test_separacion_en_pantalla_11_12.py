@@ -86,6 +86,7 @@ def test_los_simbolos_levantados_se_clavan_con_un_translate_en_pixeles():
     assert "h * Math.sin((inclinacionGrados * Math.PI) / 180) * pxPorM" in a
     assert "l.id === CAPA_NODOS_MONEDA" in a and "=== 'map'" in a          # ni la moneda flotante ni lo tumbado (halo)
     assert "'icon-translate-transition', { duration: 0, delay: 0 }" in a
+    assert "'icon-translate-anchor', 'viewport'" in a   # sin esto el desplazamiento gira con el rumbo (medido: 5 px a z19,5)
     f = leer(SRC / "components" / "MapSurfaceGL.tsx")
     assert "crearAsientoDeSimbolos(mapa)" in f
     for ev in ("zoom", "pitch", "move"):
