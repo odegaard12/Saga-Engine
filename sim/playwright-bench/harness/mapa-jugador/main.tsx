@@ -1,7 +1,7 @@
 /**
  * Arnés del mapa del jugador: el MapSurfaceGL REAL con nodos, compañeros y fotos inventados (ruta de 12 nodos, los de
  * antes del `nivel` hechos), sobre teselas inventadas (vite.config.mjs). Se maneja desde `window.__h`; el mapa, con
- * `?depurar-mapa=1`, en `window.__sagaMapa`. Parámetros: `tresd` (0/1), `nivel` (nodo en juego), `fotos` (0/1; 2 = UNA foto de campo en tu sitio) y `campo` (1 = en campo abierto).
+ * `?depurar-mapa=1`, en `window.__sagaMapa`. Parámetros: `tresd` (0/1), `nivel` (nodo en juego), `fotos` (0/1; 2 = UNA foto de campo en tu sitio; 3 = `nf` fotos en el mismo punto; 4 = 3 fotos en el nodo) y `campo` (1 = en campo abierto).
  */
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -67,6 +67,12 @@ function App() {
   const fotos =
     q.get('fotos') === '2'
       ? [mkFoto('f1', yo.lat, yo.lon)]
+      : q.get('fotos') === '3'
+      ? // `fotos=3&nf=N`: N fotos de campo en el MISMO punto (tu sitio): el abanico de `huecoDeFoto`.
+        Array.from({ length: Number(q.get('nf') || 6) }, (_, i) => mkFoto(`f${i + 1}`, yo.lat, yo.lon))
+      : q.get('fotos') === '4'
+      ? // `fotos=4`: 3 fotos en el nodo en juego: la pila de ese nodo (CAPA_FOTOS_PILA).
+        [1, 2, 3].map((i) => mkFoto(`f${i}`, etapas[nivel].lat, etapas[nivel].lon))
       : q.get('fotos') === '1'
       ? [mkFoto('f1', yo.lat + 0.00002, yo.lon + 0.00001), mkFoto('f2', yo.lat, yo.lon), mkFoto('f3', etapas[2].lat, etapas[2].lon)]
       : []
