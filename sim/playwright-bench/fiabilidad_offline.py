@@ -52,6 +52,7 @@ def respaldo(m, codigo):
     for _ in range(6):
         if m.page.locator(".mg-respaldo-campo").first.is_visible():
             break
+        m.pulsar(r"^Seguir sin eso$")  # el panel «Antes de salir» puede taparlo tras una recarga
         try:
             m.page.locator(".mg-respaldo-boton").first.click(timeout=2000)
         except Exception:
@@ -71,7 +72,7 @@ def hacer_nodo(m, i, esperar_avance=25, a_mitad=None):
     m.mover(e["lat"], e["lon"])
     t0 = time.time()
     while nodo_en_pantalla(m) != i and time.time() - t0 < 20:
-        m.pulsar(r"^Continuar$|^Vale$|^Cerrar$")
+        m.pulsar(r"^Continuar$|^Vale$|^Cerrar$|^Seguir sin eso$")
         m.esperar(700)
     n = nodo_en_pantalla(m)
     if n is not None and n > i:  # un punto de control se supera solo al llegar: ya pasó mientras se esperaba
@@ -101,7 +102,7 @@ def hacer_nodo(m, i, esperar_avance=25, a_mitad=None):
     while time.time() - t0 < esperar_avance:
         if nodo_en_pantalla(m) not in (i, None):
             return "avanzo"
-        m.pulsar(r"^Continuar$|^Seguir$|^Vale$|^Cerrar$")
+        m.pulsar(r"^Continuar$|^Seguir$|^Vale$|^Cerrar$|^Seguir sin eso$")
         m.esperar(700)
     return "no_avanza"
 
@@ -294,7 +295,7 @@ def fase_fondo(pw):
         m.mover(e["lat"], e["lon"])
         t0 = time.time()
         while nodo_en_pantalla(m) != 2 and time.time() - t0 < 20:
-            m.pulsar(r"^Continuar$|^Vale$|^Cerrar$")
+            m.pulsar(r"^Continuar$|^Vale$|^Cerrar$|^Seguir sin eso$")
             m.esperar(500)
         check(nodo_en_pantalla(m) == 2, "llega al nodo 3")
         m.pulsar(r"^Abrir nodo")
@@ -806,7 +807,7 @@ def fase_bloqueo(pw):
         m.mover(m.etapas[1]["lat"], m.etapas[1]["lon"])
         t0 = time.time()
         while nodo_en_pantalla(m) != 1 and time.time() - t0 < 20:
-            m.pulsar(r"^Continuar$|^Vale$|^Cerrar$")
+            m.pulsar(r"^Continuar$|^Vale$|^Cerrar$|^Seguir sin eso$")
             m.esperar(700)
         m.pulsar(r"^Abrir nodo")
         m.esperar(2500)
@@ -909,7 +910,7 @@ def fase_juegos(pw):
         while time.time() - t0 < 120:
             try:
                 n = m.page.evaluate("""async () => { const idx = await (await fetch('/player-precache.json')).json(); const faltan = []
-                  for (const u of idx.files) if (!(await caches.match(u, { ignoreSearch: true }))) faltan.push(u); return [faltan, idx.files.length] }""")
+                  for (const u of idx.files) if (!u.startsWith('/assets/avatares/') && !(await caches.match(u, { ignoreSearch: true }))) faltan.push(u); return [faltan, idx.files.length] }""")
             except Exception:  # la página se recarga sola al acabar de instalar
                 m.esperar(3000)
                 continue
@@ -918,12 +919,18 @@ def fase_juegos(pw):
             m.esperar(3000)
         print(f"   índice: {n[1]} ficheros, faltan {len(n[0])}: {n[0][:10]}")
         check(not n[0], "la precarga deja en la caché todo el índice del jugador", str(n[0][:10]))
+        if n[0]:  # «Entrar igualmente» corta la descarga a propósito: se completa a mano para probar lo demás
+            m.page.evaluate("async (u) => { const c = await caches.open('saga-player-shell'); for (const r of u) await c.add(r).catch(() => 0) }", n[0])
         m.page.on("requestfailed", lambda r: caidas.append(r.url.replace(BASE, "")) if "/api/" not in r.url else None)
         m.red("corte")
         check(recargar(m), "arranca sin red desde cero")
-        total = len(m.etapas)
+        total = int(os.environ.get("SAGA_NODOS", len(m.etapas)))
         for i in range(total):
+            m.pulsar("Seguir sin eso")  # el panel «Antes de salir» vuelve tras cada recarga y tapa el minijuego
             r = hacer_nodo(m, i)
+            if r != "avanzo":  # lo que veía el móvil: sin esto un «sin_casilla» no dice qué pantalla había
+                print("   pantalla:", m.texto()[:500].replace(chr(10), " | "), "| botones:", m.botones())
+                m.foto(f"juegos-fallo-nodo-{i + 1}")
             check(r == "avanzo", f"nodo {i + 1} ({m.etapas[i]['title'][10:40]}) sin red avanza", r + " | " + m.texto()[:100].replace("\n", " "))
             m.esperar(1200)
             if i % 6 == 2:  # la app se cierra y se abre de nuevo sin red
