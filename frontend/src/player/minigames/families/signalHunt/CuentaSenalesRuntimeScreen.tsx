@@ -14,7 +14,7 @@ interface Props {
   stage: PlayerStage
   helperText: string
   submitting: boolean
-  onWin: (penaltyMs?: number) => Promise<void>
+  onWin: (penaltyMs?: number) => Promise<void | boolean>
   /** Posición que ya conoce la app (GPS real o modo debug). */
   appPosition?: { lat: number; lon: number } | null
   /** Precisión (m) de `appPosition`. */
@@ -486,7 +486,19 @@ export function CuentaSenalesRuntimeScreen({
         })
         haptics.signalLock()
         sounds.signalLock()
-        await onWin(penaltyAccumMs)
+        // El nodo no se aceptó (o falló el aviso): el teclado tiene que volver a servir, como en el punto de control.
+        let aceptado: void | boolean = false
+        try {
+          aceptado = await onWin(penaltyAccumMs)
+        } finally {
+          if (aceptado === false) {
+            wonRef.current = false
+            setGanado(false)
+            // La respuesta buena se reintenta: que no cuente dos veces como fallo en la evidencia.
+            respuestasRef.current.pop()
+            porPreguntaRef.current[preguntaIdx]?.pop()
+          }
+        }
         return
       }
 
