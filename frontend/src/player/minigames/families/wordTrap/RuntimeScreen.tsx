@@ -17,7 +17,7 @@ interface Props {
   stage: PlayerStage
   helperText: string
   submitting: boolean
-  onWin: (penaltyMs?: number) => Promise<void>
+  onWin: (penaltyMs?: number) => Promise<void | boolean>
   /** Lo llama al pulsar «Empezar»: ahí arranca el reloj del nodo (ver XOGOS_QUE_AVISAN en InteractionSheet). */
   onComezar?: () => void
 }
@@ -462,19 +462,31 @@ export function WordTrapRuntimeScreen({ resolved, stage, submitting, onWin, onCo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roundIndex])
 
+  /**
+   * 13/12: la partida terminada se borra SÓLO cuando el servidor acepta el nodo. Antes se borraba al enviar: con un
+   * «no aceptado» (o un fallo del aviso), cerrar la hoja tiraba la victoria y obligaba a repetir todas las rondas.
+   * Guardada con `terminado`, reabrir la manda otra vez (efecto de abajo).
+   */
+  const enviarVictoria = (penaltyMs: number) =>
+    void Promise.resolve(onWin(penaltyMs)).then(
+      (ok) => {
+        if (ok !== false) partidas.delete(claveNodo)
+      },
+      () => undefined
+    )
+
   // 14/11: reabrir con la última ronda ya contestada = darla por superada (antes se volvía a contestar y el registro
   // duplicaba entradas). Mismo cierre que `advanceOrFinish`, con lo guardado.
   useEffect(() => {
     if (!guardada?.terminado || finishingRef.current) return
     finishingRef.current = true
-    partidas.delete(claveNodo)
     registrarEvidencia(stage.id ?? '', {
       game: 'trampa_palabras',
       rondas: guardada.registro,
       fallos: guardada.fallos,
       penalty_ms: guardada.penalty,
     })
-    void onWin(guardada.penalty)
+    enviarVictoria(guardada.penalty)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -523,7 +535,6 @@ export function WordTrapRuntimeScreen({ resolved, stage, submitting, onWin, onCo
       if (roundIndex + 1 >= baseRounds.length + extrasRef.current) {
         if (finishingRef.current) return
         finishingRef.current = true
-        partidas.delete(claveNodo)
         const registro = registroRef.current
         registrarEvidencia(stage.id ?? '', {
           game: 'trampa_palabras',
@@ -531,7 +542,7 @@ export function WordTrapRuntimeScreen({ resolved, stage, submitting, onWin, onCo
           fallos: fallosRef.current,
           penalty_ms: nextPenaltyAccumMs,
         })
-        void onWin(nextPenaltyAccumMs)
+        enviarVictoria(nextPenaltyAccumMs)
         return
       }
       setRoundIndex((prev) => prev + 1)
