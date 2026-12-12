@@ -54,6 +54,9 @@ class Movil:
         self.ctx = self.browser.new_context(**disp, geolocation=self.pos, permissions=["geolocation", "camera"],
                                             locale="es-ES", timezone_id="Europe/Madrid", reduced_motion=reduced_motion)
         self.ctx.add_init_script(INIT)
+        if os.environ.get("SAGA_SIN_WEBGL"):
+            # Aligera el banco: el mapa en software tarda minutos por nodo. Sin WebGL la app cae a la brújula sin mapa.
+            self.ctx.add_init_script("(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/i.test(t) ? null : g.call(this, t, ...a) } })()")
         if init_extra:  # batería falsa, reloj desfasado…
             self.ctx.add_init_script(init_extra)
         self.ctx.add_cookies([{"name": self.d["cookie"], "value": self.d["tokens"][jugador], "url": BASE}])

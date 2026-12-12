@@ -5,7 +5,7 @@
   python sim/ensayo/servidor.py --datos DIR --puerto 8790 &
   SAGA_ENSAYO=DIR python sim/playwright-bench/fiabilidad_offline.py [fase ...]
 
-Fases: intermitente (cobertura que va y viene), cambio (otro jugador en el mismo móvil), bloqueo (pantalla bloqueada),
+Fases: juegos (la ruta entera sin red; SAGA_DESDE/SAGA_NODOS para tramos, SAGA_SIN_WEBGL=1 aligera el mapa), ruta (reaperturas y utilidades a mitad de ruta), intermitente (cobertura que va y viene), cambio (otro jugador en el mismo móvil), bloqueo (pantalla bloqueada),
 parcial (primera carga con 3G y recarga sin red), corte (nodos sin red, recarga sin red, vuelta de la red sin duplicados), lenta (red lenta y respuesta perdida),
 fondo (recarga a mitad de un minijuego, hojas apiladas, cambio de app), fotos (foto de campo sin red y subida con cortes),
 mochila (mochila, mesa y clasificación sin red), consola (errores al servidor), bateria, reducido (prefers-reduced-motion),
@@ -18,6 +18,8 @@ import sys
 import time
 
 from movil import BASE, Movil, jugar
+
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # los botones llevan ✕ y otros: con cp1252 el volcado de un fallo reventaba el banco
 
 FALLOS = []
 
@@ -46,6 +48,10 @@ def listo(m, limite=120):
 def nodo_en_pantalla(m):
     mt = re.search(r"Ensayo (\d+) ·", m.texto())
     return int(mt.group(1)) - 1 if mt else None
+
+
+def mision_acabada(m):
+    return "Misión completada" in m.texto() or "¡Llegaste!" in m.texto()  # tras el último nodo ya no hay «Ensayo N ·» en pantalla
 
 
 def respaldo(m, codigo):
@@ -85,7 +91,7 @@ def hacer_nodo(m, i, esperar_avance=25, a_mitad=None):
         m.esperar(700)
     for _ in range(25):  # un punto de control se supera con «Abrir nodo» y nada más (con red tarda lo del servidor)
         m.esperar(800)
-        if nodo_en_pantalla(m) not in (i, None):
+        if nodo_en_pantalla(m) not in (i, None) or mision_acabada(m):
             return "avanzo"
         if "Registrando" not in m.texto() and _ >= 6:
             break
@@ -100,7 +106,7 @@ def hacer_nodo(m, i, esperar_avance=25, a_mitad=None):
             return "sin_casilla"
     t0 = time.time()
     while time.time() - t0 < esperar_avance:
-        if nodo_en_pantalla(m) not in (i, None):
+        if nodo_en_pantalla(m) not in (i, None) or mision_acabada(m):
             return "avanzo"
         m.pulsar(r"^Continuar$|^Seguir$|^Vale$|^Cerrar$|^Seguir sin eso$")
         m.esperar(700)
@@ -275,6 +281,23 @@ def recargar(m, limite=60):
     return False
 
 
+def recargar_viendo(m, limite=40):
+    """Recarga y mira SIN pulsar nada (recargar() cierra «Seguir sin eso» y taparía lo que se quiere ver): True si en los
+    segundos siguientes a que el mapa se pinte sale la tarjeta «Antes de salir»."""
+    m.page.reload(wait_until="domcontentloaded")
+    t0 = time.time()
+    visto = None
+    while time.time() - t0 < limite:
+        if panel_antes_de_salir(m):
+            return True
+        if visto is None and re.search(r"Ensayo \d+ ·", m.texto()):
+            visto = time.time()
+        if visto and time.time() - visto > 6:
+            break
+        m.esperar(300)
+    return False
+
+
 def toque(m):
     """Un toque real en la pantalla (el antitrampas sólo cobra una salida si el jugador estaba tocando)."""
     m.page.mouse.click(195, 420)
@@ -404,7 +427,8 @@ def _fotos_en_cola(m):
 def fotos_servidor(m):
     try:
         r = m.ctx.request.get(f"{BASE}/api/field-proofs?user={m.jugador}", timeout=8000)
-        return len(r.json().get("proofs", []))
+        # Las fotos del equipo (otros jugadores del ensayo) también salen: sólo cuentan las de este jugador.
+        return len([p for p in r.json().get("proofs", []) if p.get("user", m.jugador) == m.jugador])
     except Exception:
         return -1
 
@@ -895,37 +919,116 @@ def fase_consola(pw):
         m.cerrar()
 
 
+def precargar(m):
+    """Espera a que la precarga deje en la caché todo el índice del jugador (y completa a mano lo que corta «Entrar igualmente»)."""
+    # La precarga acaba cuando la caché de la app tiene tantas entradas como el índice del jugador.
+    t0 = time.time()
+    while time.time() - t0 < 120:
+        try:
+            n = m.page.evaluate("""async () => { const idx = await (await fetch('/player-precache.json')).json(); const faltan = []
+              for (const u of idx.files) if (!u.startsWith('/assets/avatares/') && !(await caches.match(u, { ignoreSearch: true }))) faltan.push(u); return [faltan, idx.files.length] }""")
+        except Exception:  # la página se recarga sola al acabar de instalar
+            m.esperar(3000)
+            continue
+        if not n[0]:
+            break
+        m.esperar(3000)
+    print(f"   índice: {n[1]} ficheros, faltan {len(n[0])}: {n[0][:10]}")
+    check(not n[0], "la precarga deja en la caché todo el índice del jugador", str(n[0][:10]))
+    if n[0]:  # «Entrar igualmente» corta la descarga a propósito: se completa a mano para probar lo demás
+        m.page.evaluate("async (u) => { const c = await caches.open('saga-player-shell'); for (const r of u) await c.add(r).catch(() => 0) }", n[0])
+
+
+def panel_antes_de_salir(m):
+    return re.search(r"antes de salir", m.texto(), re.I) is not None
+
+
+def fase_ruta(pw):
+    """Mitad de la ruta sin red: reaperturas con un reto abierto (la tarjeta «Antes de salir» no lo tapa), y mochila, tienda,
+    ficha y foto de campo sin red entre nodos; al volver la red, nivel justo, cola vacía, sin duplicados y en orden.
+    SAGA_DESDE = nodo en el que está el jugador (nivel puesto a mano en el servidor), SAGA_TRAMO = cuántos nodos."""
+    print("\n== ruta: reaperturas con un reto abierto y utilidades sin red dentro de la ruta ==")
+    desde = int(os.environ.get("SAGA_DESDE", 6))
+    tramo = int(os.environ.get("SAGA_TRAMO", 3))
+    m = Movil(pw, os.environ.get("SAGA_JUGADOR", "ENS05"), desde=desde)
+    try:
+        check(m.entrar(60) and listo(m), "entra y descarga")
+        m.pulsar("Seguir sin eso")
+        precargar(m)
+        m.red("corte")
+        check(recargar(m), "arranca sin red desde cero")
+        for i in range(desde, desde + tramo):
+            e = m.etapas[i]
+            m.mover(e["lat"], e["lon"])
+            t0 = time.time()
+            while nodo_en_pantalla(m) != i and time.time() - t0 < 20:
+                m.pulsar(r"^Continuar$|^Vale$|^Cerrar$|^Seguir sin eso$")
+                m.esperar(700)
+            m.pulsar("Seguir sin eso")
+            for _ in range(10):
+                if m.pulsar(r"^Abrir nodo"):
+                    break
+                m.esperar(700)
+            m.esperar(2500)
+            for k in range(2):  # el móvil se cierra y se abre con el reto a medias (tras recargar se vuelve al «Abrir nodo»)
+                tarjeta = recargar_viendo(m) if k == 0 else None  # la segunda reapertura es la de siempre (recargar cierra la tarjeta)
+                # Es lo previsto (08/12, 12/12): el iPhone olvida el permiso de movimiento en cada apertura y la tarjeta sale UNA vez
+                # por apertura con «Seguir sin eso». Lo que no debe pasar es verla encima de un reto: eso lo cubre
+                # tests/test_permisos_entrada_08_12.py (retoAbierto). Aquí se informa y se cierra.
+                print(f"   nodo {i + 1} reapertura {k + 1}: tarjeta «Antes de salir» = {tarjeta} | {m.texto()[:100]!r}")
+                m.foto(f"ruta-nodo-{i + 1}-recarga-{k + 1}")
+                m.pulsar("Seguir sin eso")
+                check(recargar(m), f"nodo {i + 1}: reabre sin red ({k + 1})")
+            r = hacer_nodo(m, i)
+            check(r == "avanzo", f"nodo {i + 1} se supera tras las reaperturas", r)
+            m.esperar(1200)
+        malo = r"Error|No se pudo|no se ha podido|Reintentar|undefined|NaN"
+        for nombre, boton in (("mochila", r"^Mochila$"), ("tienda", r"^Tienda de ropa$"), ("clasificación", r"^Trofeo$")):  # la ficha se abre tocando al personaje en el mapa 3D: fuera del banco sin WebGL
+            ok = m.pulsar(boton)
+            m.esperar(2000)
+            t = m.texto()
+            print(f"   {nombre}: pulsado={ok} botones={m.botones()[:12]} | {t[:140]!r}")
+            m.foto(f"ruta-{nombre}")
+            check(bool(ok) and not re.search(malo, t) and (nombre == "tienda" or len(hojas(m)) <= 1), f"{nombre} sin red dentro de la ruta: se abre sin error ni hoja doble", str(ok) + " | " + t[:160].replace("\n", " "))
+            m.pulsar(r"^Listo$|^Cerrar$|^×$|^✕$|^Volver$")
+            m.esperar(1800 if nombre == "tienda" else 800)
+        check(hacer_foto(m), "foto de campo sin red dentro de la ruta")
+        check(fotos_en_cola(m) == 1, "la foto espera en el móvil", str(fotos_en_cola(m)))
+        total = desde + tramo
+        check(len(eventos_de_avance(m)) == tramo, f"{tramo} avances en la cola", str(len(eventos_de_avance(m))))
+        m.red("ok")
+        m.page.evaluate("() => window.dispatchEvent(new Event('online'))")
+        t0 = time.time()
+        while time.time() - t0 < 120 and (nivel_servidor(m) != total or eventos_de_avance(m) or fotos_en_cola(m) > 0):
+            m.esperar(2000)
+        check(nivel_servidor(m) == total, f"el servidor acaba en {total}", str(nivel_servidor(m)))
+        check(not eventos_de_avance(m), "la cola de avances queda vacía", str(m.cola()))
+        check(fotos_servidor(m) == 1 and fotos_en_cola(m) == 0, "la foto sube una sola vez", f"{fotos_servidor(m)} / {fotos_en_cola(m)}")
+        check(not repetidos(m.jugador), "ningún nodo duplicado", str(repetidos(m.jugador)))
+        ids = [str(e["id"]) for e in m.etapas[desde:total]]
+        orden = [n for _, n, _ in eventos_servidor(m.jugador, "node_completed")]
+        check(orden == ids, "los avances llegaron en el orden de la ruta", f"{orden} != {ids}")
+    finally:
+        m.cerrar()
+
+
 def fase_juegos(pw):
     """TODA la ruta (19 clases de nodo) sin red tras la precarga: cada pantalla debe salir de lo guardado, sin una sola
     petición que falle que no sea del servidor de partida (/api/), con cierres y reaperturas, y al volver la red el
     servidor acaba en el nivel justo, sin duplicados y con la cola vacía."""
     print("\n== juegos: toda la ruta sin red (peticiones fallidas, cierres a mitad, vuelta de la red) ==")
-    m = Movil(pw, os.environ.get("SAGA_JUGADOR", "ENS02"))
+    desde = int(os.environ.get("SAGA_DESDE", 0))  # tramo: el servidor ya tiene al jugador en el nodo `desde` (nivel puesto a mano)
+    m = Movil(pw, os.environ.get("SAGA_JUGADOR", "ENS02"), desde=desde)
     caidas = []
     try:
         check(m.entrar(60) and listo(m), "entra y descarga")
         m.pulsar("Seguir sin eso")
-        # La precarga acaba cuando la caché de la app tiene tantas entradas como el índice del jugador.
-        t0 = time.time()
-        while time.time() - t0 < 120:
-            try:
-                n = m.page.evaluate("""async () => { const idx = await (await fetch('/player-precache.json')).json(); const faltan = []
-                  for (const u of idx.files) if (!u.startsWith('/assets/avatares/') && !(await caches.match(u, { ignoreSearch: true }))) faltan.push(u); return [faltan, idx.files.length] }""")
-            except Exception:  # la página se recarga sola al acabar de instalar
-                m.esperar(3000)
-                continue
-            if not n[0]:
-                break
-            m.esperar(3000)
-        print(f"   índice: {n[1]} ficheros, faltan {len(n[0])}: {n[0][:10]}")
-        check(not n[0], "la precarga deja en la caché todo el índice del jugador", str(n[0][:10]))
-        if n[0]:  # «Entrar igualmente» corta la descarga a propósito: se completa a mano para probar lo demás
-            m.page.evaluate("async (u) => { const c = await caches.open('saga-player-shell'); for (const r of u) await c.add(r).catch(() => 0) }", n[0])
+        precargar(m)
         m.page.on("requestfailed", lambda r: caidas.append(r.url.replace(BASE, "")) if "/api/" not in r.url else None)
         m.red("corte")
         check(recargar(m), "arranca sin red desde cero")
         total = int(os.environ.get("SAGA_NODOS", len(m.etapas)))
-        for i in range(total):
+        for i in range(desde, total):
             m.pulsar("Seguir sin eso")  # el panel «Antes de salir» vuelve tras cada recarga y tapa el minijuego
             r = hacer_nodo(m, i)
             if r != "avanzo":  # lo que veía el móvil: sin esto un «sin_casilla» no dice qué pantalla había
@@ -936,7 +1039,7 @@ def fase_juegos(pw):
             if i % 6 == 2:  # la app se cierra y se abre de nuevo sin red
                 check(recargar(m), f"tras el nodo {i + 1}: reabre sin red")
                 check(nodo_en_pantalla(m) == i + 1, f"tras el nodo {i + 1}: sigue en el siguiente nodo", str(nodo_en_pantalla(m)))
-        check(len(eventos_de_avance(m)) == total, f"{total} avances guardados en la cola", str(len(eventos_de_avance(m))))
+        check(len(eventos_de_avance(m)) == total - desde, f"{total - desde} avances guardados en la cola", str(len(eventos_de_avance(m))))
         check(not caidas, "ninguna petición de recurso falló sin red", str(sorted(set(caidas))[:12]))
         check(not [f for f in m.fallos() if "Failed to load" not in f], "sin errores sin capturar", str(m.fallos()[:4]))
         m.red("ok")
@@ -951,7 +1054,7 @@ def fase_juegos(pw):
         m.cerrar()
 
 
-FASES = {"juegos": fase_juegos, "corte": fase_corte, "perdida": fase_perdida, "fondo": fase_fondo, "consola": fase_consola, "fotos": fase_fotos,
+FASES = {"ruta": fase_ruta, "juegos": fase_juegos, "corte": fase_corte, "perdida": fase_perdida, "fondo": fase_fondo, "consola": fase_consola, "fotos": fase_fotos,
          "mochila": fase_mochila, "bateria": fase_bateria, "reducido": fase_reducido, "pestanas": fase_pestanas,
          "cuota": fase_cuota, "reloj": fase_reloj, "intermitente": fase_intermitente, "cambio": fase_cambio,
          "bloqueo": fase_bloqueo, "parcial": fase_parcial}
