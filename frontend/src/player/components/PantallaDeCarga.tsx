@@ -201,10 +201,15 @@ let ultimoPctMostrado = 0
  * volver atrás. Se borra al llegar al 100.
  */
 const CLAVE_SUELO = 'saga:carga:pct'
+/**
+ * 12/12 («al abrir la app la barra arranca ya en 97»): el suelo sólo vale para una recarga de ESTA carga, no para la
+ * apertura siguiente (en el iPhone la sesión sobrevive a cerrar la app): pasado este rato se olvida y la barra sale de 0.
+ */
+const SUELO_VALE_MS = 30_000
 function sueloGuardado(): number {
   try {
-    const n = Number(window.sessionStorage.getItem(CLAVE_SUELO))
-    return n > 0 && n < 100 ? n : 0
+    const [pct, cuando] = (window.sessionStorage.getItem(CLAVE_SUELO) ?? '').split(':').map(Number)
+    return pct > 0 && pct < 100 && Date.now() - cuando < SUELO_VALE_MS ? pct : 0
   } catch {
     return 0
   }
@@ -212,7 +217,7 @@ function sueloGuardado(): number {
 function guardarSuelo(pct: number) {
   try {
     if (pct >= 100) window.sessionStorage.removeItem(CLAVE_SUELO)
-    else window.sessionStorage.setItem(CLAVE_SUELO, String(pct))
+    else window.sessionStorage.setItem(CLAVE_SUELO, `${pct}:${Date.now()}`)
   } catch {
     // sin almacenamiento (modo privado): sólo vale dentro de esta carga
   }

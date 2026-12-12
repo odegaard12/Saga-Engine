@@ -56,3 +56,11 @@ def test_la_pantalla_recuerda_lo_ensenado_y_late_si_se_para():
     assert "if (modo === 'entrada') guardarSuelo(real)" in t
     assert "if (pct >= 100) window.sessionStorage.removeItem(CLAVE_SUELO)" in t
     assert "animation: mapaEnCurso || parada" in t
+
+
+def test_el_suelo_guardado_caduca_y_la_apertura_siguiente_sale_de_cero():
+    # 12/12 («al abrir la app la barra arranca ya en 97»): el suelo de una carga cortada no pasa a la apertura siguiente.
+    t = _sin_comentarios(PANTALLA.read_text(encoding="utf-8"))
+    assert "const SUELO_VALE_MS = 30_000" in t
+    assert "`${pct}:${Date.now()}`" in t
+    assert "Date.now() - cuando < SUELO_VALE_MS" in t
