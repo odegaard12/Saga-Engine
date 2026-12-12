@@ -277,6 +277,7 @@ const STYLES = `
 }
 
 .mosaic-preview {
+  border-radius: var(--theme-radius-card, 18px);
   display: grid;
   gap: 8px;
 }

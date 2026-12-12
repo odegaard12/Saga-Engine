@@ -19,6 +19,16 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.52
+
+**Mapa más fluido, juegos sin dobles toques y textos corregidos**
+
+- **Mapa:** los símbolos se asientan una vez por fuente (de 390 a 60 cálculos por fotograma) y tu personaje carga el primero, luego los más cercanos al centro.
+- **Juegos:** Chispas y Matriz de circuitos ya no rehacen la partida con un doble toque; Chispas pierde su emoji y Mosaico deja de tapar la foto con el cartel «Memoriza».
+- **Textos:** galego corregido en ajustes, avisos y login; fuera claves de ajustes que nadie pintaba; la historia de cada nodo ya no se llama «prólogo».
+
+---
+
 ## 6.12.51
 
 **Carga que no arranca en 97 %, permiso de movimiento una sola vez y fotos de campo que no tapan a los jugadores**
