@@ -277,30 +277,28 @@ const STYLES = `
 }
 
 .mosaic-preview {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--theme-radius-card, 18px);
-  background: var(--mg-deep);
-  aspect-ratio: 1;
+  display: grid;
+  gap: 8px;
 }
 
 .mosaic-preview img {
   display: block;
   width: 100%;
-  height: 100%;
+  aspect-ratio: 1;
   object-fit: cover;
+  border-radius: var(--theme-radius-card, 18px);
+  background: var(--mg-deep);
 }
 
+/* 12/12: el cartel «Memoriza» iba SOBRE la foto y tapaba su cuarto de abajo, justo lo que hay que memorizar: va debajo. */
 .mosaic-preview-overlay {
-  position: absolute;
-  inset: auto 10px 10px;
+  position: static;
   display: grid;
   gap: 7px;
   padding: 10px 12px;
   border: 1px solid rgba(var(--a-texto-rgb, 255, 255, 255), .12);
   border-radius: var(--theme-radius-card, 12px);
-  /* 4/12: sin desenfoque de fondo (se rehacía con cada cambio debajo); el fondo casi opaco ya se lee. */
-  background: color-mix(in srgb, var(--mg-deep) 88%, transparent);
+  background: var(--mg-deep);
   color: var(--mg-text);
   font-size: 12px;
   font-weight: 850;
