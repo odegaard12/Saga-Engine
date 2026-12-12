@@ -990,7 +990,7 @@ def fase_ruta(pw):
             print(f"   {nombre}: pulsado={ok} botones={m.botones()[:12]} | {t[:140]!r}")
             m.foto(f"ruta-{nombre}")
             check(bool(ok) and not re.search(malo, t) and (nombre == "tienda" or len(hojas(m)) <= 1), f"{nombre} sin red dentro de la ruta: se abre sin error ni hoja doble", str(ok) + " | " + t[:160].replace("\n", " "))
-            m.pulsar(r"^Listo$|^Cerrar$|^×$|^✕$|^Volver$")
+            m.pulsar(r"^Cerrar$|^×$|^✕$|^Volver$")  # «Listo» de la tienda no la cierra: es su ✕
             m.esperar(1800 if nombre == "tienda" else 800)
         check(hacer_foto(m), "foto de campo sin red dentro de la ruta")
         check(fotos_en_cola(m) == 1, "la foto espera en el móvil", str(fotos_en_cola(m)))
