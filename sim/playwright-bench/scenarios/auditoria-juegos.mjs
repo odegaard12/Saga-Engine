@@ -31,7 +31,7 @@ const ETAPAS = JSON.parse(readFileSync(path.join(BANCO, 'harness/juegos/etapas.j
 const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' }
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms))
 
-function construir() {
+export function construir() {
   if (process.env.SALTAR_CONSTRUCCION === '1' && existsSync(path.join(SALIDA, 'index.html'))) return
   execFileSync(
     process.execPath,
@@ -40,7 +40,7 @@ function construir() {
   )
 }
 
-function servir() {
+export function servir() {
   const s = createServer((req, res) => {
     const url = new URL(req.url, 'http://x')
     const ruta = path.join(SALIDA, url.pathname === '/' ? 'index.html' : url.pathname)
