@@ -344,7 +344,7 @@ function FamilyRuntimeHostInterno({
         stage={stage}
         helperText={helperText}
         submitting={submitting}
-        onWin={onWinSinResultado}
+        onWin={(penaltyMs) => onWin(penaltyMs)}
         appPosition={appPosition}
         appAccuracy={appAccuracy}
       />
