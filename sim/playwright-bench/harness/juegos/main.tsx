@@ -3,7 +3,7 @@
  * el servidor (`etapas.json`, generado desde shared/game_registry.json), dentro de un marco como la hoja compacta
  * del jugador. Sin servidor ni misión. `#juego=<id>&lang=es|gl`. `window.__victorias` cuenta los onWin.
  */
-import { StrictMode, Suspense } from 'react'
+import { StrictMode, Suspense, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@frontend/styles/mobile-shell.css'
 import '@frontend/mobile-themes.css'
@@ -26,7 +26,12 @@ declare global {
 // Resolutor del laberinto (para el banco de jugar-juegos): la ruta de teclas que recoge las llaves en orden y llega a
 // la meta sin caer en agujeros. Usa el mismo generador que el juego.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-;(window as any).__resolverLaberinto = (cfg: Record<string, number | string>) => {
+;(window as any).__resolverLaberinto = (extra: Record<string, number | string>) => {
+  // Misma config que ve el juego: la del nodo (con SU semilla, que la tabla de niveles no trae) más lo del nivel.
+  // Con «uno nuevo cada partida» la semilla del juego es `<semilla>-<n.º de partida>`: la primera, 0.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const cfg: Record<string, number | string> = { ...(etapa as any).minigame.config, ...extra }
+  if (cfg.pattern_mode === 'random_each_game') cfg.maze_seed = `${String(cfg.maze_seed || 'saga-maze')}-0`
   const n = (v: unknown, d: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number.isFinite(Number(v)) && v !== '' && v != null ? Number(v) : d))
   const topePasos = Math.max(1, Math.floor((n(cfg.time_limit_s, 75, 20, 180) - 20) / 1.3))
   const maze = generateTiltMaze({
@@ -85,7 +90,14 @@ if (etapa && cfgExtra) {
 const r = resolveStageMinigame(etapa)
 aplicarTema(null)
 
+// `#lejos=1`: el jugador empieza a ~1 km del nodo; `window.__ponerPos(lat, lon)` lo mueve. `#rechaza=1`: el servidor
+// no acepta el primer aviso de «completado» (onWin devuelve false), como un nodo ya hecho o un desfase de reloj.
+let rechazos = params.get('rechaza') === '1' ? 1 : 0
+
 function Arnes() {
+  const [pos, setPos] = useState({ lat: etapa?.lat, lon: etapa?.lon + (params.get('lejos') === '1' ? 0.012 : 0) })
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ;(window as any).__ponerPos = (lat: number, lon: number) => setPos({ lat, lon })
   if (!r) return <p style={{ color: '#fff' }}>sin juego: {id}</p>
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'linear-gradient(#16304f,#0b1324)' }}>
@@ -130,6 +142,10 @@ function Arnes() {
                 helperText=""
                 submitting={false}
                 onWin={async () => {
+                  if (rechazos > 0) {
+                    rechazos -= 1
+                    return false
+                  }
                   window.__victorias.push(performance.now())
                   // Lo que viajaría al servidor con este avance (el cuerpo de /api/advance lleva además nodo y código).
                   window.__evidencia = JSON.stringify(construirEvidencia({ nodo: etapa.id, code: 'OK', aMano: false }))
@@ -139,7 +155,7 @@ function Arnes() {
                   window.__comezar += 1
                 }}
                 onCerrar={() => undefined}
-                appPosition={{ lat: etapa.lat, lon: etapa.lon }}
+                appPosition={pos}
                 appAccuracy={8}
                 user="SIM_01"
               />
