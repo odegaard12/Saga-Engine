@@ -18,13 +18,11 @@
   "admin/lib/physicalNodeVisuals.ts": 4,
   "admin/utils/printQrs.tsx": 2,
   "player/avance/decisiones.ts": 1,
-  "player/avatares3d/mixamo/AvisoDeDesbloqueo.tsx": 1,
-  "player/avatares3d/mixamo/MenuDeGestos.tsx": 9,
-  "player/avatares3d/mixamo/TiendaDeRopa.tsx": 11,
+  "player/avatares3d/mixamo/MenuDeGestos.tsx": 8,
+  "player/avatares3d/mixamo/TiendaDeRopa.tsx": 1,
   "player/avatares3d/mixamo/reacciones.ts": 5,
-  "player/avatares3d/mixamo/textosTienda.ts": 8,
+  "player/avatares3d/mixamo/textosTienda.ts": 2,
   "player/components/InteractionSheet.tsx": 1,
-  "player/minigames/families/sparkRadar/RuntimeScreen.tsx": 1,
   "shared/BuildInfoBadge.tsx": 1
  },
  "pildora": {

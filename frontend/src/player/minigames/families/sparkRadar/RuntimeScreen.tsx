@@ -60,6 +60,16 @@ type Phase = 'ready' | 'playing' | 'won' | 'lost'
 
 const SPARK_SIZE = 62
 
+/** La señal real: un punto con dos arcos (icono de línea, como el resto del jugador; el emoji salía gris sobre el verde). */
+function GlifoSenal() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+      <path d="M7.4 7.4a6.5 6.5 0 0 0 0 9.2M16.6 7.4a6.5 6.5 0 0 1 0 9.2" />
+    </svg>
+  )
+}
+
 function readNumber(config: unknown, key: string, fallback: number): number {
   const raw = (config as Record<string, unknown>)?.[key]
   const value = Number(raw)
@@ -143,6 +153,8 @@ export function SparkRadarRuntimeScreen({
   useSinRetoEnPantalla(phase !== 'playing')
 
   function start() {
+    // Doble toque en «Comenzar»: el segundo no rehace una partida que ya corre (borraba las chispas y el reloj).
+    if (phase === 'playing') return
     reset()
     // El reloj del nodo arranca en el primer Comezar y no se reinicia (ver
     // `comezarOReloxo` en InteractionSheet): el tiempo que se guarda es el de
@@ -455,7 +467,7 @@ export function SparkRadarRuntimeScreen({
                   : '0 0 24px rgba(var(--theme-pin-todo), .85)',
             }}
           >
-            {spark.kind === 'signal' ? (spark.doble && !spark.tocada ? '2×' : '📡') : '✖'}
+            {spark.kind === 'signal' ? (spark.doble && !spark.tocada ? '2×' : <GlifoSenal />) : '✖'}
           </button>
         ))}
 
@@ -710,6 +722,7 @@ const sparkButton: CSSProperties = {
   display: 'grid',
   placeItems: 'center',
   fontSize: 22,
+  color: 'var(--mg-text)',
   cursor: 'pointer',
   animation: 'sagaSparkIn .16s ease-out',
   touchAction: 'manipulation',
