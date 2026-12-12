@@ -12,6 +12,7 @@ mochila (mochila, mesa y clasificación sin red), consola (errores al servidor),
 pestanas (dos ventanas), cuota (almacenamiento lleno), reloj (móvil con la hora desfasada).
 Sale con código 1 si algo falla; cada comprobación se imprime con OK/FALLA.
 """
+import os
 import re
 import sys
 import time
@@ -893,7 +894,57 @@ def fase_consola(pw):
         m.cerrar()
 
 
-FASES = {"corte": fase_corte, "perdida": fase_perdida, "fondo": fase_fondo, "consola": fase_consola, "fotos": fase_fotos,
+def fase_juegos(pw):
+    """TODA la ruta (19 clases de nodo) sin red tras la precarga: cada pantalla debe salir de lo guardado, sin una sola
+    petición que falle que no sea del servidor de partida (/api/), con cierres y reaperturas, y al volver la red el
+    servidor acaba en el nivel justo, sin duplicados y con la cola vacía."""
+    print("\n== juegos: toda la ruta sin red (peticiones fallidas, cierres a mitad, vuelta de la red) ==")
+    m = Movil(pw, os.environ.get("SAGA_JUGADOR", "ENS02"))
+    caidas = []
+    try:
+        check(m.entrar(60) and listo(m), "entra y descarga")
+        m.pulsar("Seguir sin eso")
+        # La precarga acaba cuando la caché de la app tiene tantas entradas como el índice del jugador.
+        t0 = time.time()
+        while time.time() - t0 < 120:
+            try:
+                n = m.page.evaluate("""async () => { const idx = await (await fetch('/player-precache.json')).json(); const faltan = []
+                  for (const u of idx.files) if (!(await caches.match(u, { ignoreSearch: true }))) faltan.push(u); return [faltan, idx.files.length] }""")
+            except Exception:  # la página se recarga sola al acabar de instalar
+                m.esperar(3000)
+                continue
+            if not n[0]:
+                break
+            m.esperar(3000)
+        print(f"   índice: {n[1]} ficheros, faltan {len(n[0])}: {n[0][:10]}")
+        check(not n[0], "la precarga deja en la caché todo el índice del jugador", str(n[0][:10]))
+        m.page.on("requestfailed", lambda r: caidas.append(r.url.replace(BASE, "")) if "/api/" not in r.url else None)
+        m.red("corte")
+        check(recargar(m), "arranca sin red desde cero")
+        total = len(m.etapas)
+        for i in range(total):
+            r = hacer_nodo(m, i)
+            check(r == "avanzo", f"nodo {i + 1} ({m.etapas[i]['title'][10:40]}) sin red avanza", r + " | " + m.texto()[:100].replace("\n", " "))
+            m.esperar(1200)
+            if i % 6 == 2:  # la app se cierra y se abre de nuevo sin red
+                check(recargar(m), f"tras el nodo {i + 1}: reabre sin red")
+                check(nodo_en_pantalla(m) == i + 1, f"tras el nodo {i + 1}: sigue en el siguiente nodo", str(nodo_en_pantalla(m)))
+        check(len(eventos_de_avance(m)) == total, f"{total} avances guardados en la cola", str(len(eventos_de_avance(m))))
+        check(not caidas, "ninguna petición de recurso falló sin red", str(sorted(set(caidas))[:12]))
+        check(not [f for f in m.fallos() if "Failed to load" not in f], "sin errores sin capturar", str(m.fallos()[:4]))
+        m.red("ok")
+        m.page.evaluate("() => window.dispatchEvent(new Event('online'))")
+        t0 = time.time()
+        while time.time() - t0 < 120 and (nivel_servidor(m) != total or eventos_de_avance(m)):
+            m.esperar(2000)
+        check(nivel_servidor(m) == total, f"el servidor acaba en {total}", str(nivel_servidor(m)))
+        check(not eventos_de_avance(m), "la cola de avances queda vacía", str(m.cola()))
+        check(not repetidos(m.jugador), "ningún nodo duplicado", str(repetidos(m.jugador)))
+    finally:
+        m.cerrar()
+
+
+FASES = {"juegos": fase_juegos, "corte": fase_corte, "perdida": fase_perdida, "fondo": fase_fondo, "consola": fase_consola, "fotos": fase_fotos,
          "mochila": fase_mochila, "bateria": fase_bateria, "reducido": fase_reducido, "pestanas": fase_pestanas,
          "cuota": fase_cuota, "reloj": fase_reloj, "intermitente": fase_intermitente, "cambio": fase_cambio,
          "bloqueo": fase_bloqueo, "parcial": fase_parcial}
