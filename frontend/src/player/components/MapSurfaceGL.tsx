@@ -264,6 +264,7 @@ import {
   CAPA_GUIA_BORDE,
   CAPA_TESELAS_CERCA,
   CAPA_FOTOS,
+  huecoDeFotoEnSuelo,
   CAPA_NODOS_ICONOS,
   CAPA_NODOS_HALO,
   CAPA_NODOS_MONEDA,
@@ -3798,7 +3799,10 @@ export function MapSurfaceGL({
           ]
         }
         const vistas = grupo.fotos.slice(0, MAX_FOTOS_GRUPO)
-        return vistas.map((foto, indice) => ({
+        return vistas.map((foto, indice) => {
+          // 12/12: el abanico en metros de suelo (ver huecoDeFotoEnSuelo): este y sur de la coordenada.
+          const [este, sur] = huecoDeFotoEnSuelo(indice)
+          return {
           type: 'Feature' as const,
           properties: {
             tipo: 'foto',
@@ -3809,8 +3813,9 @@ export function MapSurfaceGL({
             hueco: `${grupo.nodo >= 0 ? 1 : 0}-${vistas.length}-${indice}`,
             orden: indice,
           },
-          geometry: { type: 'Point' as const, coordinates: [grupo.lon, grupo.lat] },
-        }))
+          geometry: { type: 'Point' as const, coordinates: [grupo.lon + este / (111320 * Math.cos((grupo.lat * Math.PI) / 180)), grupo.lat - sur / 111320] },
+          }
+        })
       })],
     })
   }, [fieldProofs, onOpenFieldProofs, pintarFuente, missionStages])

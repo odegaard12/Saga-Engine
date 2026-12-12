@@ -3,7 +3,7 @@
  * Sólo datos: el orden de las capas y quién las añade siguen en MapSurfaceGL.
  */
 import type * as maplibregl from 'maplibre-gl'
-import { calidadInicial, entornoDelMovil } from '../../avatares3d/mixamo/lodAvatares'
+import { calidadInicial, entornoDelMovil, tamanoJugador } from '../../avatares3d/mixamo/lodAvatares'
 
 export const FUENTE_TESELAS = 'saga-raster'
 export const CAPA_TESELAS = 'saga-raster-capa'
@@ -194,11 +194,19 @@ export const TAMANO_NODOS: maplibregl.ExpressionSpecification = [
   12, ['*', 0.76, SIN_ESCALON],
   19.5, ['*', 3.6, SIN_ESCALON],
 ]
+// 12/12 (Óscar: «la foto es demasiado grande y al alejar sigue igual»): de 0,5-1,3 (tarjeta de 24 a 62 px) a 0,45-0,8 (de 21 a 37 px):
+// se reduce al alejar y el mínimo (z12, 21 px) sigue siendo legible. `tamanoFoto(z)` es la misma curva en JS (lo usa `bajoElRetratoFotoPx`).
 export const TAMANO_FOTOS: maplibregl.ExpressionSpecification = [
   'interpolate', ['linear'], ['zoom'],
-  12, ['*', 0.5, SIN_ESCALON],
-  19.5, ['*', 1.3, SIN_ESCALON],
+  12, ['*', 0.45, SIN_ESCALON],
+  19.5, ['*', 0.8, SIN_ESCALON],
 ]
+export function tamanoFoto(zoom: number): number {
+  const t = Math.min(1, Math.max(0, (zoom - 12) / 7.5))
+  return 0.45 + 0.35 * t
+}
+/** Lado de la tarjeta de la foto a tamaño 1, en px (el icono de `dibujarFoto` lleva además 4 px de margen). */
+export const LADO_TARJETA_FOTO_PX = 46
 // Retrato (círculo de 50 px a tamaño 1, sin punta desde el 11/11) y suelo del jugador: 0,8 en z12 (53 px), ~1,12 en z16 (74 px), ~1,42 en z18
 // (94 px), ~1,64 en z19 (108 px) y 1,9 en z20 (125 px): la misma curva que el avatar 3D (`alturaEnPantallaPx`,
 // 80/101/113/126 px), para que el paso 3D <-> retrato no pegue un salto de tamaño. 5.48: más grandes.
@@ -241,6 +249,17 @@ export const TAMANO_PILA: maplibregl.ExpressionSpecification = [
   19.5, ['*', 1.8, SIN_ESCALON],
 ]
 /**
+ * 12/12: dónde cuelga el montón respecto a su nodo, en px del mundo hacia el ESTE (`asientoDeSimbolos` lo suma al `icon-translate` del plano
+ * del mapa): antes era un `icon-offset` en pantalla (84 px a z12, 52 a z15, 48 desde z17, por el tamaño del montón) y giraba alrededor del nodo con el
+ * rumbo y la inclinación (hasta 436 m de deriva a z15 en el banco foto_fila.py). Mismas paradas y misma curva de tamaño que antes.
+ */
+export function alLadoDelNodoPilaPx(zoom: number): number {
+  const z = Math.min(19.5, Math.max(12, zoom))
+  const mas = z <= 15 ? 84 + ((52 - 84) * (z - 12)) / 3 : z <= 17 ? 52 + ((48 - 52) * (z - 15)) / 2 : 48
+  const t = (1.15 ** (z - 12) - 1) / (1.15 ** 7.5 - 1)
+  return mas * (0.3 + 1.5 * t)
+}
+/**
  * 07/12: el marcador de grupo («×N») de las fotos de sitios que de lejos se pisan (ver `agruparSitiosDeFotos`). Sólo se
  * ve por debajo de `ZOOM_FOTOS_SUELTAS` (`maxzoom` de la capa: sin repintar nada al cruzarlo); de ahí en adelante, las pilas.
  * Tamaño casi fijo: el contador tiene que leerse a cualquier zoom.
@@ -262,6 +281,16 @@ export const MAX_FOTOS_GRUPO = 8
  */
 export const BAJO_LOS_PIES_FOTO = -4
 /**
+ * 12/12 (Óscar: «el retrato tapa la mitad alta de la foto» y «las fotos NUNCA deben tapar a los jugadores»): los jugadores van por
+ * encima de las fotos, así que la tarjeta se aparta de ellos en SUELO: `asientoDeSimbolos` suma esta distancia (px del mundo, hacia el
+ * sur, sin girar con el rumbo) al `icon-translate` de la capa. Es el radio del retrato (25 px · `tamanoJugador`) más el lado de la tarjeta
+ * (cuelga del punto hacia abajo de la pantalla): con ese margen no se toca con ningún rumbo (a 180° la tarjeta queda justo encima del retrato).
+ * La tarjeta cuelga de un punto fijo del suelo (clavada con cualquier giro e inclinación); con el zoom sólo cambia lo que crecen retrato y tarjeta.
+ */
+export function bajoElRetratoFotoPx(zoom: number): number {
+  return 25 * tamanoJugador(zoom) + LADO_TARJETA_FOTO_PX * tamanoFoto(zoom) + 2
+}
+/**
  * Dónde va cada foto de un grupo, en píxeles a tamaño 1: en filas de
  * cuatro, en leve sonrisa. Junto a un nodo, por DEBAJO de su peana, para
  * no taparle el número; en campo abierto, alrededor del punto. Las fotos de
@@ -272,11 +301,21 @@ export function huecoDeFoto(enNodo: boolean, n: number, i: number): [number, num
   const fila = Math.floor(i / 4)
   // 11/12: en campo abierto la PRIMERA es la chincheta (desplazamiento 0, anclada por arriba) y las demás cuelgan a su derecha y
   // debajo: la del disparo no se mueve de su coordenada porque haya más fotos en el sitio.
-  if (!enNodo) return [(i % 4) * 68, BAJO_LOS_PIES_FOTO + fila * 72]
+  if (!enNodo) return [0, BAJO_LOS_PIES_FOTO] // 12/12: el abanico va en metros de suelo (`huecoDeFotoEnSuelo`), no en pantalla
   const enFila = Math.min(4, n - fila * 4)
   const x = ((i % 4) - (enFila - 1) / 2) * 64
   const y = 72 + fila * 70 + Math.abs(x) * 0.2
   return [Math.round(x), Math.round(y)]
+}
+/**
+ * 12/12 (el abanico en metros de suelo): las fotos de campo de un mismo sitio se reparten en una cuadrícula de 4 columnas con paso
+ * `PASO_ABANICO_M`, hacia el este y el sur de la coordenada, MOVIENDO su punto en los datos (no con `icon-offset`, que va en pantalla,
+ * no gira con el mapa y cambia de sitio del suelo con cada zoom). El paso es mayor que la tarjeta (34 px) a z18 (50 px; 35 en diagonal) aun con
+ * cualquier rumbo, y a más zoom se separan más (a z19,5, 140 px): nunca se pisan ni saltan. La primera (i = 0) no se mueve: es la del disparo.
+ */
+export const PASO_ABANICO_M = 22
+export function huecoDeFotoEnSuelo(i: number): [number, number] {
+  return [(i % 4) * PASO_ABANICO_M, Math.floor(i / 4) * PASO_ABANICO_M]
 }
 export const DESPLAZAMIENTO_FOTOS = ((): maplibregl.ExpressionSpecification => {
   // Tabla fija: una propiedad con un array dentro llega al estilo como texto.
