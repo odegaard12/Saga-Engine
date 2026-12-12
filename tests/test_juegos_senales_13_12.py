@@ -33,3 +33,15 @@ def test_arnes_mosaico_parte_de_la_rejilla_del_registro():
     for cfg in (etapas["minigame"]["config"], etapas["config"]):
         assert cfg["grid_size"] == base["grid_size"] == 4
         assert cfg["preview_ms"] == base["preview_ms"]
+
+
+def test_trampa_de_palabras_no_tira_la_partida_si_el_servidor_no_acepta_el_nodo():
+    host = (FAMILIAS / "core" / "FamilyRuntimeHost.tsx").read_text(encoding="utf-8-sig")
+    bloque = host.split("<WordTrapRuntimeScreen")[1].split("/>")[0]
+    assert "onWinSinResultado" not in bloque and "onWin(penaltyMs)" in bloque
+    s = (FAMILIAS / "families" / "wordTrap" / "RuntimeScreen.tsx").read_text(encoding="utf-8-sig")
+    assert "if (ok !== false) partidas.delete(claveNodo)" in s
+    # el borrado ya no va antes de enviar: con un rechazo, reabrir manda la victoria guardada (`terminado`)
+    assert "partidas.delete(claveNodo)\n    registrarEvidencia" not in s
+    assert "partidas.delete(claveNodo)\n        const registro" not in s
+    assert "void onWin(" not in s
