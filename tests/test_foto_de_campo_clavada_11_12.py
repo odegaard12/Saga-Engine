@@ -43,4 +43,4 @@ def test_la_capa_de_fotos_de_campo_ancla_por_arriba_sin_desplazamiento():
     assert "['literal', [0, BAJO_LOS_PIES_FOTO]]" in capa
     c = (MAPA / "capas.ts").read_text(encoding="utf-8")
     assert "export const BAJO_LOS_PIES_FOTO = -4" in c
-    assert "if (!enNodo) return [(i % 4) * 68, BAJO_LOS_PIES_FOTO + fila * 72]" in c
+    assert "if (!enNodo) return [0, BAJO_LOS_PIES_FOTO]" in c  # 12/12: el abanico va en suelo

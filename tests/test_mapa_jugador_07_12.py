@@ -81,7 +81,7 @@ def test_las_fotos_cuelgan_bajo_los_pies(js):
     # 11/12: la chincheta es la coordenada (ancla `top`, subida su margen de 4 px): la tarjeta cuelga hacia abajo de la pantalla, no sobre el retrato.
     f = js["fotos"]
     assert f["bajo"] == -4
-    assert f["sola"] == [0, -4] and f["grupoFuera"][0] == [0, -4] and all(h[0] > 0 or h[1] > 0 for h in f["grupoFuera"][1:]) and f["enNodo"][1] == 72
+    assert f["sola"] == [0, -4] and f["grupoFuera"][0] == [0, -4] and all(h == [0, -4] for h in f["grupoFuera"][1:]) and f["enNodo"][1] == 72  # 12/12: el abanico de campo va en metros de suelo (huecoDeFotoEnSuelo), no en px
     estilo = _leer("mapa/estilo.ts")
     assert "BAJO_LOS_PIES_FOTO" in estilo and "'icon-anchor': 'top'" in estilo
 
@@ -89,4 +89,7 @@ def test_las_fotos_cuelgan_bajo_los_pies(js):
 def test_la_pila_de_fotos_de_un_nodo_no_tapa_al_jugador_de_lejos():
     estilo = _leer("mapa/estilo.ts")
     pila = estilo.split("id: CAPA_FOTOS_PILA,", 1)[1].split("id: CAPA_NODOS_MONEDA", 1)[0]
-    assert "['literal', [84, -4]]" in pila and "['literal', [48, -4]]" in pila and "'icon-offset': [48, -4]" not in pila
+    # 12/12: el desplazamiento lateral (84 px a z12 ... 48 desde z17) pasó al suelo (alLadoDelNodoPilaPx, asientoDeSimbolos.ts).
+    assert "'icon-offset': [0, -4]" in pila
+    capas = _leer("mapa/capas.ts")
+    assert "const mas = z <= 15 ? 84 + ((52 - 84) * (z - 12)) / 3 : z <= 17 ? 52 + ((48 - 52) * (z - 15)) / 2 : 48" in capas

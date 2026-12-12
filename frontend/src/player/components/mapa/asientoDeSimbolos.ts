@@ -15,7 +15,7 @@
  * (`CAPA_NODOS_MONEDA`, que sube y baja a propósito).
  */
 import type * as maplibregl from 'maplibre-gl'
-import { CAPA_NODOS_MONEDA } from './capas'
+import { CAPA_FOTOS, CAPA_FOTOS_PILA, CAPA_NODOS_MONEDA, alLadoDelNodoPilaPx, bajoElRetratoFotoPx } from './capas'
 
 type Capa = { id: string; h: number; fuente: string }
 const METROS_ECUADOR = 40075016.686
@@ -118,7 +118,10 @@ export function crearAsientoDeSimbolos(mapa: maplibregl.Map): { poner: () => voi
             lon /= n
             lat /= n
           }
-          const [x, y] = compensacionDeAltura(c.h, vista, { lon, lat, cotaM: cota(lon, lat) })
+          const [cx, cy] = compensacionDeAltura(c.h, vista, { lon, lat, cotaM: cota(lon, lat) })
+          // 12/12: la foto de campo cuelga aparte de los jugadores, en el suelo (ver bajoElRetratoFotoPx).
+          const x = c.id === CAPA_FOTOS_PILA ? cx + alLadoDelNodoPilaPx(vista.zoom) : cx
+          const y = c.id === CAPA_FOTOS ? cy + bajoElRetratoFotoPx(vista.zoom) : cy
           const valor = `${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`
           if (ultimo.get(c.id) === valor) continue
           ultimo.set(c.id, valor)
