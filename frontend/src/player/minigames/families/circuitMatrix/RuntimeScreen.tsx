@@ -509,7 +509,13 @@ export function CircuitMatrixRuntimeScreen({
   // patrón que capturar: salir de la app ahí no cuenta.
   useSinRetoEnPantalla(phase !== 'preview' && phase !== 'playing')
 
+  // La fase que se ve ahora, para que `start` (que no depende de ella) sepa si ya arrancó.
+  const faseRef = useRef(phase)
+  faseRef.current = phase
+
   const start = useCallback(() => {
+    // Doble toque en «Empezar ya»: el segundo sacaba OTRO camino (otra semilla) y contaba otro intento.
+    if (faseRef.current === 'preview' || faseRef.current === 'playing') return
     lastTapAtRef.current = 0
 
     if (patternMode === 'random_each_game') {
