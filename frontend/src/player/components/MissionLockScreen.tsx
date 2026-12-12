@@ -88,7 +88,7 @@ const TEXTOS = {
     listo: 'Listo para o día: todo está no móbil',
     listoExplicacion: 'Ese día ábrea aínda que non haxa cobertura: o mapa, os retos e o teu personaxe xa están gardados.',
     abrirAntes: 'Ábrea polo menos unha vez ao mes ata o día: o acceso caduca aos 30 días sen usala.',
-    repasar: 'Volver comprobar',
+    repasar: 'Volver a comprobar',
     codigoPregunta: 'O organizador deu a saída? Escribe o código que di en voz alta:',
     codigoBoton: 'Comezar',
     codigoMal: 'Ese non é o código de saída. Pídello outra vez ao organizador.',

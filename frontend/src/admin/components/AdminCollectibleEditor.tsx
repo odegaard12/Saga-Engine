@@ -176,7 +176,7 @@ export default function AdminCollectibleEditor({
       id: 'historia',
       titulo: 'Historia y pistas',
       icono: '📜',
-      resumen: `${stage.intro_title ? `Prólogo «${stage.intro_title}»` : 'Sin prólogo'} · ${stage.content ? 'con mensaje al recoger' : 'sin mensaje'}`,
+      resumen: `${stage.intro_title ? `Historia «${stage.intro_title}»` : 'Sin historia'} · ${stage.content ? 'con mensaje al recoger' : 'sin mensaje'}`,
       abierta: true,
       contenido: (
         <>

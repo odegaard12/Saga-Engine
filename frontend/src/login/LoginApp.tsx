@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { entrarComoJugador, FalloDeEntrada, fetchPublicConfig, textoDeEspera } from '../shared/api'
 import type { PlayerProfile, PublicConfig } from '../types/player'
 import { getPlayerAvatarInitials, getPlayerAvatarUrl, getPlayerColor } from '../shared/playerIdentity'
-import { cachePublicConfig, getCachedPublicConfig } from '../shared/offlinePublicConfig'
+import { cachePublicConfig, getCachedPublicConfig, TEXTO_DEL_RESPALDO } from '../shared/offlinePublicConfig'
 import { aplicarTema } from '../shared/tema'
 import { PortadaDeArranque } from '../shared/PuertaDeMision'
 import { IconoAdvertencia, IconoReloj } from '../player/components/PlayerIcons'
@@ -68,8 +68,6 @@ function loginText(locale: LoginLocale) {
       configError: 'Erro de configuración',
       cargaFallida: 'Non se puido cargar a misión. Comproba a cobertura e téntao de novo.',
       reintentar: 'Reintentar',
-      mapboxLimitTitle: 'Límite de Mapbox',
-      mapboxLimitText: 'Mapa premium activo. Límite: 200.000 cargas/mes.',
       pinTitle: 'O teu PIN',
       pinPegar: 'Pegar o PIN',
       noSoyYo: 'Non son eu',
@@ -98,8 +96,6 @@ function loginText(locale: LoginLocale) {
     configError: 'Error de configuración',
     cargaFallida: 'No se pudo cargar la misión. Comprueba la cobertura e inténtalo de nuevo.',
     reintentar: 'Reintentar',
-    mapboxLimitTitle: 'Límite de Mapbox',
-    mapboxLimitText: 'Configurado mapa premium. Límite: 200.000 cargas/mes.',
     pinTitle: 'Tu PIN',
     pinPegar: 'Pegar el PIN',
     noSoyYo: 'No soy yo',
@@ -133,6 +129,8 @@ function normalizeProfiles(config: PublicConfig): PlayerProfile[] {
 function looksPlaceholder(value?: string) {
   const text = String(value || '').trim()
   if (!text) return true
+  // 12/12: la frase de la config de respaldo está en castellano: en galego salía así en la portada. No es de la misión.
+  if (text === TEXTO_DEL_RESPALDO) return true
   return text.toUpperCase().startsWith('PUT ')
 }
 
@@ -188,7 +186,6 @@ function buildConfigFromOfflineVault(summary: OfflineVaultSummary): PublicConfig
 
   return {
     site_name: 'SAGA',
-    story_text: 'Datos offline preparados en este teléfono.',
     players: players.map((player) => player.id),
     player_profiles: players.map((player) => ({
       id: player.id,

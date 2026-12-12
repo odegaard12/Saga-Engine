@@ -269,7 +269,7 @@ export default function SettingsPanel({
 
         <div className="admin-settings-grid-modern">
           <label>
-            Título del Prólogo
+            Título del prólogo
             <input
               value={missionDraft.prologue_title || ''}
               placeholder="Ej: Título de la misión"
@@ -278,16 +278,16 @@ export default function SettingsPanel({
           </label>
 
           <label>
-            Subtítulo del Prólogo
+            Subtítulo del prólogo
             <input
               value={missionDraft.prologue_subtitle || ''}
-              placeholder="Ej: Misión en el monte"
+              placeholder="Ej: Una ruta a pie entre faros"
               onChange={(event) => onUpdateMissionDraft('prologue_subtitle', event.target.value)}
             />
           </label>
 
           <label className="admin-wide-field">
-            Cuerpo / Texto Completo de la Historia del Prólogo
+            Historia del prólogo
             <textarea
               rows={6}
               value={missionDraft.prologue_body || ''}

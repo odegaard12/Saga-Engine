@@ -201,7 +201,7 @@ export default function AdminQrEditor({
       id: 'historia',
       titulo: 'Historia y pistas',
       icono: '📜',
-      resumen: stage.intro_title ? `Prólogo «${stage.intro_title}»` : 'Sin prólogo (opcional)',
+      resumen: stage.intro_title ? `Historia «${stage.intro_title}»` : 'Sin historia (opcional)',
       abierta: false,
       contenido: (
         <>

@@ -1,4 +1,5 @@
 import type { PlayerGamePayload, PublicConfig } from '../../types/player'
+import { TEXTO_DEL_RESPALDO } from '../../shared/offlinePublicConfig'
 
 /**
  * Las decisiones de "¿tiene el móvil lo último?", sin red ni almacén.
@@ -48,7 +49,6 @@ function comoObjeto(valor: unknown): Record<string, unknown> {
 
 /** Las únicas claves de `buildFallbackPublicConfig` (shared/offlinePublicConfig.ts). */
 const CLAVES_DEL_RESPALDO = ['site_name', 'story_text', 'players', 'player_profiles']
-const TEXTO_DEL_RESPALDO = 'Elige jugador para continuar.'
 
 /**
  * ¿Esta configuración es la de respaldo (o está vacía)?

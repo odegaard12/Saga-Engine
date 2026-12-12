@@ -44,9 +44,9 @@ export const NOTICES = {
     sinCoberturaFotoGuardada: 'Sin cobertura: la foto ya se ve, y se subirá sola.',
     noSePudoGuardarFotoReintenta: 'No se pudo guardar la foto. Inténtalo de nuevo.',
     noSePudoGuardarFoto: 'No se pudo guardar la foto.',
-    debugDesactivado: 'Debug desactivado. Recuperando GPS real…',
+    debugDesactivado: 'Modo prueba desactivado. Recuperando GPS real…',
     modoPruebaActivo: 'Modo prueba activo. Toca un punto libre del mapa para colocar tu ubicación.',
-    posicionDebugActualizada: 'Posición debug actualizada.',
+    posicionDebugActualizada: 'Posición de prueba actualizada.',
     nodoActivoInexistente: 'No hay ningún nodo activo en este momento.',
     centradoEnNodo: 'Centrado en el nodo.',
     seguimientoActivado: 'Seguimiento del jugador activado.',
@@ -81,7 +81,7 @@ export const NOTICES = {
     escaneaTarjetaQr: 'Escanea la tarjeta QR física de este nodo.',
     completaEtapaAnterior: 'Completa el nodo anterior antes de interactuar aquí.',
     yaEstasEnRango: 'Ya estás en rango. Pulsa el botón principal para abrir el nodo.',
-    demasiadoLejos: (m: number) => `Demasiado lejos (${m}m). Acércate al nodo.`,
+    demasiadoLejos: (m: number) => `Demasiado lejos (${m} m). Acércate al nodo.`,
     fueraDeRango: 'Fuera de rango. Acércate al nodo.',
     gpsNoDisponibleActivalo: 'GPS no disponible. Actívalo para detectar tu posición.',
     completaNodoAnterior: 'Completa el nodo anterior antes de acceder a este.',
@@ -100,7 +100,7 @@ export const NOTICES = {
   gl: {
     subiendoFoto: 'Subindo foto…',
     activaGpsOFotoMapa: 'Necesitamos a túa localización para poñer a foto no mapa: actívaa ou agarda un momento a que o GPS te atope.',
-    confirmarBorrarFoto: '¿Eliminar esta foto do mapa? Só podes borrar as túas propias fotos.',
+    confirmarBorrarFoto: 'Eliminar esta foto do mapa? Só podes borrar as túas propias fotos.',
     comenzarTravesia: 'Comezar a ruta',
     progresoDeEquipo: 'Progreso do equipo',
     sinCoberturaBorradoFoto: 'Sen cobertura: a foto borrarase no servidor ao volver a rede.',
@@ -111,7 +111,7 @@ export const NOTICES = {
     sinCoberturaFotoGuardada: 'Sen cobertura: a foto xa se ve, e subirase soa.',
     noSePudoGuardarFotoReintenta: 'Non se puido gardar a foto. Téntao outra vez.',
     noSePudoGuardarFoto: 'Non se puido gardar a foto.',
-    debugDesactivado: 'Depuración desactivada. Recuperando GPS real…',
+    debugDesactivado: 'Modo proba desactivado. Recuperando GPS real…',
     modoPruebaActivo: 'Modo proba activo. Toca un punto libre do mapa para colocar a túa ubicación.',
     posicionDebugActualizada: 'Posición de proba actualizada.',
     nodoActivoInexistente: 'Non hai ningún nodo activo neste momento.',
@@ -126,7 +126,7 @@ export const NOTICES = {
     gpsPrecisoNoResponde:
       'O GPS de precisión non responde aquí -zona de monte ou cobertura densa-. Usando localización aproximada por rede mentres tanto.',
     permisoUbicacionDenegado:
-      'Permiso de localización denegado. No iPhone revisa Configuración > Safari > Localización, ou elimina e volve a engadir a PWA.',
+      'Permiso de localización denegado. No iPhone revisa Axustes > Safari > Localización, ou elimina e volve a engadir a PWA.',
     noSePudoObtenerUbicacion:
       'Non se puido obter a localización. Proba ao aire libre, activa Localización precisa e reténtao.',
     gpsImpreciso: (n: number) =>
@@ -146,8 +146,8 @@ export const NOTICES = {
     activaGpsParaQr: 'Necesitamos a túa localización para abrir este QR: actívaa ou agarda un momento a que o GPS te atope.',
     escaneaTarjetaQr: 'Escanea a tarxeta QR física deste nodo.',
     completaEtapaAnterior: 'Completa o nodo anterior antes de interactuar aquí.',
-    yaEstasEnRango: 'Xa estás no rango. Pulsa o botón principal para abrir o nodo.',
-    demasiadoLejos: (m: number) => `Demasiado lonxe (${m}m). Achégate ao nodo.`,
+    yaEstasEnRango: 'Xa estás no rango. Preme o botón principal para abrir o nodo.',
+    demasiadoLejos: (m: number) => `Demasiado lonxe (${m} m). Achégate ao nodo.`,
     fueraDeRango: 'Fóra de rango. Achégate ao nodo.',
     gpsNoDisponibleActivalo: 'GPS non dispoñible. Actívao para detectar a túa posición.',
     completaNodoAnterior: 'Completa o nodo anterior antes de acceder a este.',
