@@ -19,6 +19,16 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.51
+
+**Carga que no arranca en 97 %, permiso de movimiento una sola vez y fotos de campo que no tapan a los jugadores**
+
+- **Carga:** la barra ya no arranca en 97 % tras cerrar la app a medias; sale de 0 y sube sin retroceder.
+- **Permisos:** el aviso de movimiento ya no sale suelto al primer toque tras cargar; si hace falta, se pide una vez en la tarjeta del principio.
+- **Mapa:** la tarjeta de la foto de campo es más pequeña, se encoge al alejar y se aparta del retrato; los jugadores van siempre por encima. Varias fotos en el mismo sitio se reparten en abanico fijo en el suelo.
+
+---
+
 ## 6.12.50
 
 **Foto de campo clavada en el mapa y arranque que no se queda colgado sin red**
