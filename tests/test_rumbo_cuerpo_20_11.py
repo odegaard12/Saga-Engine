@@ -55,7 +55,7 @@ def test_fila_de_temas_en_rejilla_y_permiso_de_brujula_reutilizado():
     assert "flex: '1 1 0'," not in hud.split("data-saga-tema-jugador")[1].split("elegirTemaDelJugador(id)")[0]
     # La brújula del cuerpo reutiliza el permiso de orientación que ya pide el flujo de permisos (un gesto, recordado).
     perm = (SRC / "hooks" / "usePermisos.ts").read_text(encoding="utf-8")
-    assert "Orientacion.requestPermission()" in perm and "recordar(CLAVE_MOVIMIENTO)" in perm and "alPrimerToque" in perm
+    assert "Orientacion.requestPermission()" in perm and "recordar(CLAVE_MOVIMIENTO)" in perm and "hayEventosDeMovimiento" in perm
     br = (SRC / "avatares" / "rumboPropio.ts").read_text(encoding="utf-8")
     assert "addEventListener('deviceorientationabsolute'" in br and "addEventListener('deviceorientation'" in br
 

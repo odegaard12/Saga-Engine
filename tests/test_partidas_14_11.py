@@ -133,9 +133,11 @@ def test_trampa_reabierta_con_la_ultima_ronda_contestada_no_la_repite():
 
 # --- 15: permiso de movimiento ------------------------------------------------------------------------------------------------
 
-def test_el_permiso_de_movimiento_se_pide_en_click_o_touchend():
+def test_el_permiso_de_movimiento_recordado_no_se_pide_suelto_al_primer_toque():
+    # 12/12: ya no se cuela en el primer click/touchend tras la carga (aviso suelto al final); se mira si los sensores emiten.
     p = leer("player", "hooks", "usePermisos.ts")
-    assert "window.addEventListener('click', alPrimerToque)" in p and "window.addEventListener('touchend', alPrimerToque)" in p
+    assert "alPrimerToque" not in p and "await hayEventosDeMovimiento()" in p
+    assert "window.addEventListener('deviceorientation', alEmitir)" in p
     assert "'pointerdown'" not in re.sub(r"//.*", "", p).replace("`pointerdown`", "")
 
 
