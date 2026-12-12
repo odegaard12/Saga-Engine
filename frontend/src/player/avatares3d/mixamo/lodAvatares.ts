@@ -180,6 +180,21 @@ export function elegirEnTresD(
 }
 
 /**
+ * 12/12: en qué orden se piden los modelos que faltan. La cola de carga es de UNO en UNO (un GLB cuesta varios cientos de ms en un
+ * móvil) y antes entraba en el orden de la lista de jugadores: con diez personajes distintos, el compañero que tenías en el
+ * centro esperaba detrás de los de los bordes. Ahora, el tuyo primero y los demás por cercanía al centro de la pantalla.
+ */
+export function ordenDeCarga(pendientes: readonly { mx: string; distancia: number; esYo: boolean }[]): string[] {
+  const mejor = new Map<string, number>()
+  for (const p of pendientes) {
+    const d = p.esYo ? -1 : Number.isNaN(p.distancia) ? Number.POSITIVE_INFINITY : p.distancia
+    const antes = mejor.get(p.mx)
+    if (antes === undefined || d < antes) mejor.set(p.mx, d)
+  }
+  return [...mejor].sort((a, b) => a[1] - b[1]).map(([mx]) => mx)
+}
+
+/**
  * Cómo se trata a un cuerpo 3D según su plaza. Siempre malla real; lo que baja, en este orden: ritmo de la pose, pose congelada
  * (quieto), malla de pocos triángulos.
  *  - `cada`: cada cuántos fotogramas se avanza su mixer (null = congelado: no se avanza mientras siga quieto y sin gesto).

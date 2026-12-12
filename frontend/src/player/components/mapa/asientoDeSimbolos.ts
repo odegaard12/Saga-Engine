@@ -99,26 +99,34 @@ export function crearAsientoDeSimbolos(mapa: maplibregl.Map): { poner: () => voi
         }
         const ancho = mapa.getCanvas().clientWidth
         const alto = vista.alto
+        // 12/12: varias capas comparten fuente (nodos, retratos): el punto medio y su cota se miden UNA vez por fuente y fotograma
+        // (antes, una por capa: ~4 veces más `project`, cada uno con su consulta de relieve, en cada fotograma de gesto).
+        const medios = new Map<string, { lon: number; lat: number; cotaM: number }>()
         for (const c of capas) {
-          // El punto medio de los símbolos de la capa que caen en pantalla; sin ninguno, el centro.
-          let lon = 0
-          let lat = 0
-          let n = 0
-          for (const [x, y] of puntosDe(c.fuente)) {
-            const p = mapa.project([x, y])
-            if (p.x < 0 || p.y < 0 || p.x > ancho || p.y > alto) continue
-            lon += x
-            lat += y
-            n += 1
+          // El punto medio de los símbolos de la fuente que caen en pantalla; sin ninguno, el centro.
+          let medio = medios.get(c.fuente)
+          if (!medio) {
+            let lon = 0
+            let lat = 0
+            let n = 0
+            for (const [x, y] of puntosDe(c.fuente)) {
+              const p = mapa.project([x, y])
+              if (p.x < 0 || p.y < 0 || p.x > ancho || p.y > alto) continue
+              lon += x
+              lat += y
+              n += 1
+            }
+            if (!n) {
+              lon = centro.lng
+              lat = centro.lat
+            } else {
+              lon /= n
+              lat /= n
+            }
+            medio = { lon, lat, cotaM: cota(lon, lat) }
+            medios.set(c.fuente, medio)
           }
-          if (!n) {
-            lon = centro.lng
-            lat = centro.lat
-          } else {
-            lon /= n
-            lat /= n
-          }
-          const [cx, cy] = compensacionDeAltura(c.h, vista, { lon, lat, cotaM: cota(lon, lat) })
+          const [cx, cy] = compensacionDeAltura(c.h, vista, medio)
           // 12/12: la foto de campo cuelga aparte de los jugadores, en el suelo (ver bajoElRetratoFotoPx).
           const x = c.id === CAPA_FOTOS_PILA ? cx + alLadoDelNodoPilaPx(vista.zoom) : cx
           const y = c.id === CAPA_FOTOS ? cy + bajoElRetratoFotoPx(vista.zoom) : cy

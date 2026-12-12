@@ -24,6 +24,7 @@ import {
   entornoDelMovil,
   type CandidatoLod,
   elegirEnTresD,
+  ordenDeCarga,
   tratoDelCuerpo,
   zonaDelCuerpo,
   ESTATURA_REAL_M,
@@ -569,6 +570,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     // contando como personaje para el mapa, que los sigue midiendo en el reparto.
     const ocultos = opciones.ocultos?.() ?? new Set<string>()
     const cands: CandidatoLod[] = []
+    const porCargar: { mx: Aspecto['mx']; distancia: number; esYo: boolean }[] = []
     const dentro = new Set<string>()
     const incl = (ctx.inclinacion * 180) / Math.PI
     if (permitido) {
@@ -608,18 +610,23 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
             } else cota = false
           }
         }
+        // Distancia en PANTALLA al centro del mapa (a quien se mira): la misma para todos.
+        const distancia = !j.esYo && ocultos.has(j.clave) ? Infinity : Math.hypot(p.x - ancho / 2, p.y - alto / 2)
+        // 12/12: los modelos que faltan se piden después, por orden de cercanía (`ordenDeCarga`), no por el de la lista.
+        const cargado = cota && personajeCargado(j.aspecto.mx)
+        if (cota && !cargado) porCargar.push({ mx: j.aspecto.mx, distancia, esYo: j.esYo })
         cands.push({
           clave: j.clave,
           esYo: j.esYo,
-          // Distancia en PANTALLA al centro del mapa (a quien se mira): la misma para todos.
-          distancia: !j.esYo && ocultos.has(j.clave) ? Infinity : Math.hypot(p.x - ancho / 2, p.y - alto / 2),
-          disponible: cota && disponible(j.aspecto.mx),
+          distancia,
+          disponible: cargado,
           // 23/11: la histéresis ahora es la de cuerpo COMPLETO (todos van en 3D): que no parpadeen al cruzarse dos distancias.
           yaEnTresD: completos.has(j.clave),
           seMueve: e?.andando === true,
         })
       }
     }
+    for (const mx of ordenDeCarga(porCargar) as Aspecto['mx'][]) disponible(mx)
     // 20/11: el ahorro de batería baja los fotogramas, NO cuántos cuerpos (con el tope de 3 de 'baja' el 4.º compañero pasaba a
     // cartel que mira siempre a la cámara y giraba con la vista): el tope en ahorro es el de 'media'.
     const calidadDelTope = enAhorro && calidad === 'baja' ? 'media' : calidad
