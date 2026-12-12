@@ -3152,6 +3152,8 @@ export default function PlayerApp() {
           pendientes: Boolean(offlinePrepVisible) || permisoMovimiento !== 'ok' || permisoCamara !== 'ok',
           // 08/12: si el jugador ya contestó algo en la carga (o en el velo) la tarjeta no vuelve a salir dentro del juego.
           yaPreguntado: tarjetaTocadaEnLaCargaRef.current,
+          // 12/12: tras recargar a mitad de un reto la tarjeta salía ENCIMA del minijuego abierto.
+          retoAbierto: interactionOpen || submitting || activeStageIntro || fieldCameraOpen || Boolean(useItemPrompt) || selectedFieldProofs.length > 0,
         })}
         mobile={isPhone}
         hasOfflineMission={hasOfflineMission}

@@ -73,8 +73,10 @@ export function tarjetaEnElJuego(e: {
   finished: boolean
   pendientes: boolean
   yaPreguntado: boolean
+  /** 12/12: un reto, la cámara de campo o un envío abiertos (tras recargar a mitad de un minijuego): la tarjeta no los tapa. */
+  retoAbierto?: boolean
 }): boolean {
-  return !e.velo && !e.prologo && !e.prepCerrada && !e.finished && e.pendientes && !e.yaPreguntado
+  return !e.velo && !e.prologo && !e.prepCerrada && !e.finished && e.pendientes && !e.yaPreguntado && !e.retoAbierto
 }
 
 /**

@@ -51,7 +51,7 @@ def test_el_velo_solo_mira_el_mapa_y_el_encuadre(r):
 def test_la_tarjeta_dentro_del_juego_sale_una_vez(r):
     t = r["tarjeta"]
     assert t["primeraVez"]
-    assert not any(t[k] for k in ("yaContesto", "conElVelo", "conElPrologo", "cerrada", "nadaPendiente", "partidaTerminada"))
+    assert not any(t[k] for k in ("yaContesto", "conElVelo", "conElPrologo", "cerrada", "nadaPendiente", "partidaTerminada", "conUnRetoAbierto"))
 
 
 def test_un_solo_aviso_del_sistema_a_la_vez(r):
@@ -85,5 +85,6 @@ def test_el_velo_de_la_carga_no_espera_a_los_permisos():
     # El encuadre sólo espera al GPS con permiso, y la tarjeta del juego usa la regla de «una vez».
     assert "gpsAlDiaTrasMs(ms, gpsBuscandoRef.current, gpsPermisoRef.current)" in app
     assert "tarjetaEnElJuego({" in app and "yaPreguntado: tarjetaTocadaEnLaCargaRef.current" in app
+    assert "retoAbierto: interactionOpen" in app  # 12/12: no tapa un reto abierto tras recargar
     # El velo sólo continúa la tarjeta que ya estaba en la carga.
     assert "huecoDeLaCargaRef.current === 'permisos'" in app and "const tarjetaEnElVelo" in app

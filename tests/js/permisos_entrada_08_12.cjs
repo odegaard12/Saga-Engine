@@ -39,6 +39,7 @@ const salida = {
     cerrada: m.tarjetaEnElJuego({ ...base, prepCerrada: true }),
     nadaPendiente: m.tarjetaEnElJuego({ ...base, pendientes: false }),
     partidaTerminada: m.tarjetaEnElJuego({ ...base, finished: true }),
+    conUnRetoAbierto: m.tarjetaEnElJuego({ ...base, retoAbierto: true }),
   },
   unoALaVez: [m.puedePedirOtroPermiso(false), m.puedePedirOtroPermiso(true)],
 }
