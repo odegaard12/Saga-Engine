@@ -1013,7 +1013,7 @@ export default function AdminGameEditor({
       titulo: 'Historia y pistas',
       icono: '📜',
       resumen: `${
-        stage.intro_title ? `Prólogo «${stage.intro_title}»` : 'Sin título de prólogo'
+        stage.intro_title ? `Historia «${stage.intro_title}»` : 'Sin título de historia'
       } · ${textoPista ? 'con pista' : 'sin pista'}`,
       abierta: esCheckpoint,
       contenido: (
@@ -1021,13 +1021,13 @@ export default function AdminGameEditor({
                         {mode === 'game' && (
                 <>
                   <label className="r7-campo ancho">
-                    <span className="r7-campo-etiqueta">Título del prólogo</span>
+                    <span className="r7-campo-etiqueta">Título de la historia</span>
                     <input value={String(stage.intro_title || '')} onChange={(event) => onPatch({ intro_title: event.target.value })} placeholder="Ej: El antiguo manuscrito" />
                     <small>Sale en grande antes de jugar. Opcional.</small>
                   </label>
                   <CampoTexto
-                    etiqueta="Texto del prólogo (narrativa)"
-                    ayuda="Historia que se cuenta antes del reto."
+                    etiqueta="Texto de la historia (antes del reto)"
+                    ayuda="Lo que lee el jugador al abrir el nodo, antes de jugar. Opcional."
                     valor={String(stage.intro_body || '')}
                     max={800}
                     filas={4}

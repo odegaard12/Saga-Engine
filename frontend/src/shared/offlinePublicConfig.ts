@@ -2,6 +2,9 @@ import type { PlayerProfile, PublicConfig } from '../types/player'
 
 const STORAGE_KEY = 'saga_offline_public_config_v1'
 
+/** El texto con el que se reconoce la configuración de respaldo (la fabricada sin servidor): no es de la misión. */
+export const TEXTO_DEL_RESPALDO = 'Elige jugador para continuar.'
+
 function safeProfile(id: string): PlayerProfile {
   return {
     id,
@@ -15,7 +18,7 @@ function safeProfile(id: string): PlayerProfile {
 export function buildFallbackPublicConfig(user = 'PLAYER 1'): PublicConfig {
   return {
     site_name: 'SAGA',
-    story_text: 'Elige jugador para continuar.',
+    story_text: TEXTO_DEL_RESPALDO,
     players: [user],
     player_profiles: [safeProfile(user)],
   }
