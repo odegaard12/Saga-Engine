@@ -26,6 +26,22 @@ export type EstadoPermiso = 'idle' | 'pidiendo' | 'ok' | 'error'
 /** El mapa engancha la brújula al oír esto. */
 const AVISO_MOVIMIENTO = 'saga:motion-granted'
 
+/** ¿Los sensores de movimiento ya emiten (en iOS sólo lo hacen con el permiso dado)? Espera `ms` al primer evento. */
+function hayEventosDeMovimiento(ms = 1200): Promise<boolean> {
+  return new Promise((resolver) => {
+    const fin = (v: boolean) => {
+      window.clearTimeout(id)
+      window.removeEventListener('deviceorientation', alEmitir)
+      window.removeEventListener('devicemotion', alEmitir)
+      resolver(v)
+    }
+    const alEmitir = () => fin(true)
+    const id = window.setTimeout(() => fin(false), ms)
+    window.addEventListener('deviceorientation', alEmitir)
+    window.addEventListener('devicemotion', alEmitir)
+  })
+}
+
 function iosPideMovimiento(): boolean {
   const Orientacion = window.DeviceOrientationEvent as
     | { requestPermission?: unknown }
@@ -213,35 +229,20 @@ export function usePermisos(offlinePrepVisible = false) {
         window.dispatchEvent(new CustomEvent(AVISO_MOVIMIENTO))
       } else if (recordado(CLAVE_MOVIMIENTO) && !cancelado) {
         /**
-         * iPhone con el movimiento ya concedido otra vez: se da por bueno
-         * sin tarjeta, y la petición real -que iOS exige hacer desde un
-         * toque- se cuela en el PRIMER toque del jugador en cualquier
-         * sitio. Ya concedido, iOS la resuelve sin preguntar nada.
+         * iPhone con el movimiento recordado de esta sesión. 12/12 («al final vuelve a pedir un permiso que ya había
+         * dado»): antes se daba por bueno y la petición real se colaba en el PRIMER toque tras la carga; si iOS ya no
+         * lo tenía concedido (cada apertura de la app lo olvida), salía el aviso del sistema suelto al final. Ahora se
+         * mira si los sensores ya emiten (iOS no emite nada sin permiso): si emiten, está dado y no se pide nada; si no,
+         * la fila sale pendiente y se pide UNA vez, desde su botón, con el resto de permisos al empezar la carga.
          */
-        setMovimiento('ok')
-        // 14/11: en `click` o `touchend`, no en `pointerdown`: WebKit no cuenta el `pointerdown` como gesto y rechazaba la
-        // petición en silencio (el `catch` la tragaba y el movimiento se quedaba «ok» sin eventos de sensor).
-        const alPrimerToque = () => {
-          window.removeEventListener('click', alPrimerToque)
-          window.removeEventListener('touchend', alPrimerToque)
-          const Orientacion = window.DeviceOrientationEvent as
-            | (typeof DeviceOrientationEvent & { requestPermission?: () => Promise<string> })
-            | undefined
-          Orientacion?.requestPermission?.()
-            .then((estado) => {
-              if (estado === 'granted') window.dispatchEvent(new CustomEvent(AVISO_MOVIMIENTO))
-              else {
-                // 08/12: iOS lo había retirado y el jugador dijo que no: la fila lo cuenta (antes se quedaba «ok» sin sensores).
-                olvidar(CLAVE_MOVIMIENTO)
-                setMovimiento('error')
-              }
-            })
-            .catch(() => {
-              // Si lo retiraron, la brújula lo pedirá cuando se use.
-            })
+        if (await hayEventosDeMovimiento()) {
+          if (!cancelado) {
+            setMovimiento('ok')
+            window.dispatchEvent(new CustomEvent(AVISO_MOVIMIENTO))
+          }
+        } else {
+          olvidar(CLAVE_MOVIMIENTO)
         }
-        window.addEventListener('click', alPrimerToque)
-        window.addEventListener('touchend', alPrimerToque)
       }
 
       // Cámara recordada: no se molesta. Si el sistema la retiró, la foto
