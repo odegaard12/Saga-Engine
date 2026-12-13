@@ -3,7 +3,7 @@ import type { TeamProfileLiveStatus } from '../../types/player'
 import { getLocale } from '../../i18n'
 import { textosDePantallasDe } from './textosDePantallas'
 import { desplazar, type MedidaDeMonedas } from '../posicion/fuentePosicion'
-import { ZOOM_MINIMO_AVATARES, alturaEnPantallaPx } from '../avatares3d/mixamo/lodAvatares'
+import { ARO_EN_ALTOS, ZOOM_MINIMO_AVATARES, alturaEnPantallaPx } from '../avatares3d/mixamo/lodAvatares'
 
 /** Los textos del popup, en el idioma de ESTE momento (se construye al tocar). */
 function textosDelPopup() {
@@ -171,12 +171,24 @@ function mejorPresencia(jugadores: Jugador[]): TipoDePresencia {
 export function planDeJugadores(
   jugadores: Jugador[],
   zoom: number,
-  opciones: { lejos?: boolean; evitar?: readonly Punto[]; nodosPlanos?: boolean; propio?: Punto | null; racimos?: boolean } = {}
+  opciones: {
+    lejos?: boolean
+    evitar?: readonly Punto[]
+    nodosPlanos?: boolean
+    propio?: Punto | null
+    racimos?: boolean
+    /**
+     * 13/12: de cerca también se agrupan los que se taparían tal y como se ven a este zoom (`umbralDeSolapeM`), salvo `sueltos` (los del
+     * halo del nodo en juego, que la fuente ya reparte sin pisarse). `zoom` es el de ahora (el plan se pide con el de reparto).
+     */
+    solape?: { zoom: number; sueltos?: ReadonlySet<string> }
+  } = {}
 ): ElementoDeMapa[] {
   const visibles = jugadores.filter(
     (j) => !j.is_self && typeof j.lat === 'number' && typeof j.lon === 'number'
   )
-  if (opciones.lejos ?? zoom < ZOOM_SEPARAR) return planLejano(visibles, zoom, opciones.propio ?? null)
+  if (opciones.lejos ?? zoom < ZOOM_SEPARAR) return planLejano(visibles, opciones.solape?.zoom ?? zoom, opciones.propio ?? null, opciones.solape)
+  if (opciones.solape) return planLejano(visibles, opciones.solape.zoom, opciones.propio ?? null, opciones.solape)
   if (opciones.racimos === false) return visibles.map((j) => elementoSuelto(j))
   // Sin compañeros, la latitud es la tuya (11/11: con 42,5 fija, lejos de ahí tu retrato medía un 3 % de más o de menos).
   const latMedia = visibles.length ? visibles.reduce((suma, j) => suma + Number(j.lat), 0) / visibles.length : (opciones.propio?.lat ?? 42.5)
@@ -198,19 +210,44 @@ export function fundidoDelGrupo(zoom: number): number {
   return 1 - t * t * (3 - 2 * t)
 }
 
-function planLejano(visibles: Jugador[], zoom: number, propio: Punto | null): ElementoDeMapa[] {
+/**
+ * 13/12 (Óscar: «los personajes míos y el de Nati, cuando alejo, se fusionan; luego, de golpe, se ponen en 2D»): la distancia (m del suelo)
+ * por debajo de la cual dos personas se pisan en pantalla a este zoom: la huella mayor (el retrato, o el aro del cuerpo, que es menor)
+ * por los metros de un píxel (y ×2 por la perspectiva). Sin fundido de lejos (`separacionEntreJugadoresM` sí lo lleva) y sólo zoom y latitud: la cámara no la toca.
+ * Es continua con el umbral de lejos en z16 (ver `umbralDeAgrupadoM`), así que cruzarlo no deshace ni rehace ningún grupo.
+ */
+export function umbralDeSolapeM(zoom: number, lat: number): number {
+  if (!Number.isFinite(zoom)) return 0
+  const px = Math.max(anchoDeRetratoPx(zoom), ARO_EN_ALTOS * alturaEnPantallaPx(zoom, lat))
+  // ×2: peor caso de perspectiva (inclinación de 60°: un metro de fondo se ve la mitad), como el umbral de lejos; el plan no depende de la cámara.
+  return px * metrosPorPixel(zoom, lat) * 2
+}
+
+/** El umbral de agrupado a este zoom: el de lejos (peor caso de perspectiva, fundido a 0 en z16) o el de solape, el mayor: continuo en todo el rango. */
+export function umbralDeAgrupadoM(zoom: number, lat: number, solape: boolean): number {
+  const lejos = anchoDeRetratoPx(zoom) * metrosPorPixel(zoom, lat) * 2 * fundidoDelGrupo(zoom)
+  return solape ? Math.max(lejos, umbralDeSolapeM(zoom, lat)) : lejos
+}
+
+function planLejano(
+  visibles: Jugador[],
+  zoom: number,
+  propio: Punto | null,
+  solape?: { zoom: number; sueltos?: ReadonlySet<string> }
+): ElementoDeMapa[] {
   const n = visibles.length
   const lat = n ? visibles.reduce((s, j) => s + Number(j.lat), 0) / n : (propio?.lat ?? 42.5)
   // ×2: peor caso de perspectiva (inclinación máxima 60° => cos = 0,5): los iconos no se tapan con NINGUNA inclinación ni rumbo,
   // y el resultado no depende de la cámara (nada cambia al soltar un gesto).
   // 23/11: y el umbral se funde a 0 entre z15 y z16 (`fundidoDelGrupo`): en z16 nadie se agrupa, así que cruzarlo ya no hace
   // saltar a quien estaba en un grupo (antes, de golpe, hasta ~115 m del centroide a su sitio): se deshace poco a poco.
-  const tapanM = anchoDeRetratoPx(zoom) * metrosPorPixel(zoom, lat) * 2 * fundidoDelGrupo(zoom)
+  const tapanM = umbralDeAgrupadoM(zoom, lat, Boolean(solape))
+  const suelto = (j: Jugador) => Boolean(solape?.sueltos?.has(claveDeJugador(j)))
   const padre = visibles.map((_, i) => i)
   const raiz = (i: number): number => (padre[i] === i ? i : (padre[i] = raiz(padre[i])))
   for (let a = 0; a < n; a += 1)
     for (let c = a + 1; c < n; c += 1)
-      if (metrosEntre(visibles[a] as Punto, visibles[c] as Punto) < tapanM) padre[raiz(a)] = raiz(c)
+      if (!suelto(visibles[a]) && !suelto(visibles[c]) && metrosEntre(visibles[a] as Punto, visibles[c] as Punto) < tapanM) padre[raiz(a)] = raiz(c)
   // Un grupo se dibuja en su centroide: dos grupos cuyos centroides quedan a menos de un retrato también se juntan (repetido
   // hasta que ya no haya ninguno; determinista).
   for (let vuelta = 0; vuelta < 12; vuelta += 1) {
@@ -225,6 +262,7 @@ function planLejano(visibles: Jugador[], zoom: number, propio: Punto | null): El
       for (let c = a + 1; c < claves.length && !unido; c += 1) {
         const x = cs.get(claves[a])!
         const y = cs.get(claves[c])!
+        if (visibles.some((j, i) => suelto(j) && (raiz(i) === claves[a] || raiz(i) === claves[c]))) continue
         if (metrosEntre({ lat: x.la / x.k, lon: x.lo / x.k }, { lat: y.la / y.k, lon: y.lo / y.k }) < tapanM) {
           padre[raiz(claves[a])] = raiz(claves[c])
           unido = true
@@ -366,8 +404,8 @@ export function anchoDeRetratoPx(zoom: number): number {
   return 58 * tamano
 }
 
-/** 24/11: el aro del cuerpo 3D (radio de fuera 0,52 de 1,75 m en el tuyo) en altos del cuerpo: ~0,6. */
-export const ARO_EN_ALTOS = (2 * 0.52) / 1.75
+/** 24/11: el aro del cuerpo 3D (radio de fuera 0,52 de 1,75 m en el tuyo) en altos del cuerpo: ~0,6 (definido junto al LOD de los cuerpos). */
+export { ARO_EN_ALTOS }
 /** 24/11: margen sobre la huella, para que ni el canto del retrato ni la sombra lleguen a tocarse. */
 export const MARGEN_DE_HUELLA = 1.08
 /**
