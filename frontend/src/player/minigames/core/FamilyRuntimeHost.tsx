@@ -134,14 +134,6 @@ function FamilyRuntimeHostInterno({
 }: FamilyRuntimeHostProps) {
   // 29/11: los juegos con pantalla de resultado y «Continuar» mandan la victoria al ganar y la hoja sigue abierta.
   const onWinAlMomento = (penaltyMs?: number, tempoDaPartidaMs?: number) => onWin(penaltyMs, tempoDaPartidaMs, true)
-  /**
-   * Para los juegos que no miran si el nodo se aceptó: lo mismo que `onWin`
-   * pero sin resultado. Un `Promise<boolean>` no cabe donde se espera un
-   * `Promise<void>`, y así queda claro quién sabe reaccionar al `false`.
-   */
-  const onWinSinResultado = async (penaltyMs?: number) => {
-    await onWin(penaltyMs)
-  }
 
   const juegoDeLogica = String((resolved.config as unknown as { game_id?: string }).game_id ?? '') as keyof typeof PANTALLAS_DE_LOGICA
   if (resolved.family === 'circuit_matrix' && String(juegoDeLogica) === 'semaforo_brazos') {
@@ -305,7 +297,7 @@ function FamilyRuntimeHostInterno({
         submitting={submitting}
         // Esta familia llama a onWin con su propio resultado: de él sólo se
         // toma `penaltyMs` (el minuto del deslizador sin brújula).
-        onWin={(resultado) => onWinSinResultado(penalizacionDelResultado(resultado))}
+        onWin={(resultado) => onWin(penalizacionDelResultado(resultado))}
         onComezar={onComezar}
       />
     )
@@ -318,7 +310,7 @@ function FamilyRuntimeHostInterno({
         stage={stage}
         helperText={helperText}
         submitting={submitting}
-        onWin={onWinSinResultado}
+        onWin={(penaltyMs) => onWin(penaltyMs)}
         onComezar={onComezar}
       />
     )

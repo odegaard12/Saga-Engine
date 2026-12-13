@@ -40,7 +40,7 @@ type Props = {
   resolved?: AnyRecord
   stage?: AnyRecord
   submitting?: boolean
-  onWin?: (r?: AnyRecord) => void | Promise<void>
+  onWin?: (r?: AnyRecord) => void | boolean | Promise<void | boolean>
   /** 4/11: el reloj del nodo arranca al empezar a jugar, no al abrir (las reglas no cuentan). */
   onComezar?: () => void
 }
@@ -364,7 +364,13 @@ function Icono({ on }: { on: boolean }) {
  * 28/11: lo ya jugado de cada nodo (faros encendidos, barcos iluminados y lo que costaron). Cerrar y abrir la hoja lo
  * borraba: los +10 s de cada barco volvían a 0 y se repetían los mismos faros. Se borra al terminar.
  */
-type PartidaFaros = { encendidos: boolean[]; hundidos: boolean[]; penalizacion: number }
+type PartidaFaros = {
+  encendidos: boolean[]
+  hundidos: boolean[]
+  penalizacion: number
+  /** 13/12: victoria ya ganada y aún no aceptada por el servidor: reabrir la manda otra vez sin volver a jugar. */
+  terminado?: { penaltyMs: number; botones: boolean }
+}
 const partidasFaros = partidasGuardadas<PartidaFaros>('faros')
 
 export function FarosRuntimeScreen({ resolved, stage, submitting, onWin, onComezar }: Props) {
@@ -388,9 +394,9 @@ export function FarosRuntimeScreen({ resolved, stage, submitting, onWin, onComez
     const g = partidasFaros.get(claveNodo)
     return g && g.encendidos?.length === faros.length && g.hundidos?.length === barcos.length ? g : undefined
   })
-  const [fase, setFase] = useState<Fase>('reglas')
+  const [fase, setFase] = useState<Fase>(guardada?.terminado ? 'hecho' : 'reglas')
   const [sensor, setSensor] = useState<EstadoDelSensor>('sin_comprobar')
-  const [botones, setBotones] = useState(false)
+  const [botones, setBotones] = useState(guardada?.terminado?.botones ?? false)
   const [encendidos, setEncendidos] = useState<boolean[]>(() => guardada?.encendidos ?? faros.map(() => false))
   const [hundidos, setHundidos] = useState<boolean[]>(() => guardada?.hundidos ?? barcos.map(() => false))
   const [vista, setVista] = useState({ rumbo: 0, sujeto: 0, aviso: 0 })
@@ -590,26 +596,45 @@ export function FarosRuntimeScreen({ resolved, stage, submitting, onWin, onComez
 
   useEffect(() => {
     if (fase !== 'hecho') return
-    partidasFaros.delete(claveNodo)
+    // 13/12: la partida terminada se borra SÓLO cuando el servidor acepta el nodo (ver Trampa de palabras).
+    const retomada = guardada?.terminado
+    const penaltyMs =
+      retomada?.penaltyMs ??
+      penalizacionDelModo(botones, 0, PENALIZACION_MODO_ALTERNATIVO_LENTO_MS) + penalizacionRef.current
+    if (!retomada) {
+      partidasFaros.set(claveNodo, {
+        encendidos: encendidosRef.current,
+        hundidos: hundidosRef.current,
+        penalizacion: penalizacionRef.current,
+        terminado: { penaltyMs, botones },
+      })
+      if (botones)
+        marcarModoAlternativo(
+          stage?.id,
+          sensor === 'sin_comprobar' ? 'no_disponible' : sensor,
+          PENALIZACION_MODO_ALTERNATIVO_LENTO_MS
+        )
+    }
     registrarEvidencia(String(stage?.id ?? ''), {
       game: 'rumbo_doble',
       objetivos_ok: faros.length,
       barcos: hundidosRef.current.filter(Boolean).length,
     })
-    if (botones)
-      marcarModoAlternativo(
-        stage?.id,
-        sensor === 'sin_comprobar' ? 'no_disponible' : sensor,
-        PENALIZACION_MODO_ALTERNATIVO_LENTO_MS
-      )
-    void onWin?.({
-      type: 'bearing_hunt',
-      penaltyMs: penalizacionDelModo(botones, 0, PENALIZACION_MODO_ALTERNATIVO_LENTO_MS) + penalizacionRef.current,
-      modo_alternativo: botones,
-      status: 'locked',
-      game_id: 'rumbo_doble',
-      targetsCompleted: faros.length,
-    })
+    void Promise.resolve(
+      onWin?.({
+        type: 'bearing_hunt',
+        penaltyMs,
+        modo_alternativo: botones,
+        status: 'locked',
+        game_id: 'rumbo_doble',
+        targetsCompleted: faros.length,
+      })
+    ).then(
+      (ok) => {
+        if (ok !== false) partidasFaros.delete(claveNodo)
+      },
+      () => undefined
+    )
   }, [fase]) // eslint-disable-line react-hooks/exhaustive-deps -- una sola vez al terminar
 
   const empezar = useCallback(async () => {
