@@ -5,6 +5,7 @@ import type { ResolvedMotionChallengeMinigame } from '../../core/resolver'
 import { useI18n } from '../../../../i18n/useI18n'
 import { avisarPeticionDePermisoPropia } from '../../../utils/permissionPromptGuard'
 import { registrarEvidencia } from '../../../avance/evidencia'
+import { partidasGuardadas } from '../../core/partidasGuardadas'
 import {
   crearLimitadorDeToques,
   ESPERA_SENSOR_MUDO_MS,
@@ -41,7 +42,7 @@ interface Props {
   stage: PlayerStage
   helperText: string
   submitting: boolean
-  onWin: (penaltyMs?: number) => Promise<void>
+  onWin: (penaltyMs?: number) => Promise<void | boolean>
   /** 4/11: el reloj del nodo arranca al empezar a jugar, no al abrir (las reglas no cuentan). */
   onComezar?: () => void
 }
@@ -214,6 +215,9 @@ function Flecha({ abajo = false }: { abajo?: boolean }) {
   )
 }
 
+/** 13/12: la victoria ya ganada y aún no aceptada por el servidor; reabrir la manda otra vez sin volver a jugar. */
+const partidasDinamo = partidasGuardadas<{ penaltyMs: number }>('dinamo')
+
 export function DinamoRuntimeScreen({ resolved, stage, onWin, submitting, onComezar }: Props) {
   const { locale } = useI18n()
   const tx = TX[(locale as keyof typeof TX) in TX ? (locale as keyof typeof TX) : 'es']
@@ -225,7 +229,9 @@ export function DinamoRuntimeScreen({ resolved, stage, onWin, submitting, onCome
   const segundosPorFase = Math.max(5, Math.min(90, Number(cfg.dinamo_segundos) || 12))
   const permiteTactil = cfg.allow_touch_fallback !== false
 
-  const [fase, setFase] = useState<Fase>('reglas')
+  const claveNodo = String(stage.id ?? '')
+  const [guardada] = useState(() => partidasDinamo.get(claveNodo))
+  const [fase, setFase] = useState<Fase>(guardada ? 'hecho' : 'reglas')
   const [sensor, setSensor] = useState<EstadoDelSensor>('sin_comprobar')
   const [tactil, setTactil] = useState(false)
   const [vista, setVista] = useState<{
@@ -235,7 +241,7 @@ export function DinamoRuntimeScreen({ resolved, stage, onWin, submitting, onCome
     celebrando: boolean
   }>({
     rel: 0,
-    estado: { fase: 0, carga: 0, enZonaMs: 0 },
+    estado: { fase: guardada ? fases.length : 0, carga: 0, enZonaMs: 0 },
     calib: 0,
     celebrando: false,
   })
@@ -250,7 +256,7 @@ export function DinamoRuntimeScreen({ resolved, stage, onWin, submitting, onCome
   // 22/11: al terminar un tramo, la aldea se enciende y el juego espera ese momento (no carga ni descarga).
   const pausaRef = useRef(0)
   const limitador = useMemo(() => crearLimitadorDeToques(), [])
-  const ganadoRef = useRef(false)
+  const ganadoRef = useRef(!!guardada)
   // 22/11: un doble toque en «Empezar» pedía el permiso dos veces y arrancaba la calibración dos veces.
   const empezandoRef = useRef(false)
   // Antes se leía una vez al cargar el módulo: cambiarlo con el juego abierto no se notaba.
@@ -267,7 +273,7 @@ export function DinamoRuntimeScreen({ resolved, stage, onWin, submitting, onCome
     dentro: false,
     activo: false,
     celebrar: 0,
-    hecho: false,
+    hecho: !!guardada,
   })
   const animaRef = useRef(false)
 
@@ -362,18 +368,25 @@ export function DinamoRuntimeScreen({ resolved, stage, onWin, submitting, onCome
 
   useEffect(() => {
     if (fase !== 'hecho') return
-    navigator.vibrate?.([20, 40, 60])
+    if (!guardada) navigator.vibrate?.([20, 40, 60])
     registrarEvidencia(String(stage.id ?? ''), {
       game: 'dinamo',
       fases: fases.length,
       en_zona_ms: Math.round(estadoRef.current.enZonaMs),
       base: Math.round(baseRef.current * 100) / 100,
     })
-    if (tactil)
+    if (tactil && !guardada)
       marcarModoAlternativo(stage.id, sensor === 'sin_comprobar' ? 'no_disponible' : sensor)
     // 15/11: sin penalización por fallo (0 s) a propósito: fuera de la zona verde la carga BAJA, así que el fallo ya cuesta
     // tiempo de juego. Sin sensor se queda en 60 s (no los 25 s de Faros/Pulso): tocar un botón es más fácil que agitar a ritmo.
-    void onWin(penalizacionDelModo(tactil))
+    const penaltyMs = guardada?.penaltyMs ?? penalizacionDelModo(tactil)
+    if (!guardada) partidasDinamo.set(claveNodo, { penaltyMs })
+    void Promise.resolve(onWin(penaltyMs)).then(
+      (ok) => {
+        if (ok !== false) partidasDinamo.delete(claveNodo)
+      },
+      () => undefined
+    )
   }, [fase]) // eslint-disable-line react-hooks/exhaustive-deps -- una sola vez al terminar
 
   // El lienzo: se crea una vez y sigue el tamaño de su marco.

@@ -45,3 +45,18 @@ def test_trampa_de_palabras_no_tira_la_partida_si_el_servidor_no_acepta_el_nodo(
     assert "partidas.delete(claveNodo)\n    registrarEvidencia" not in s
     assert "partidas.delete(claveNodo)\n        const registro" not in s
     assert "void onWin(" not in s
+
+
+def test_faros_y_dinamo_guardan_la_victoria_y_la_borran_solo_si_el_servidor_acepta():
+    host = (FAMILIAS / "core" / "FamilyRuntimeHost.tsx").read_text(encoding="utf-8-sig")
+    assert "onWinSinResultado" not in host
+    f = (FAMILIAS / "families" / "bearingHunt" / "FarosRuntimeScreen.tsx").read_text(encoding="utf-8-sig")
+    assert "useState<Fase>(guardada?.terminado ? 'hecho' : 'reglas')" in f
+    assert "terminado: { penaltyMs, botones }" in f
+    assert "if (ok !== false) partidasFaros.delete(claveNodo)" in f
+    assert "partidasFaros.delete(claveNodo)\n    registrarEvidencia" not in f
+    d = (FAMILIAS / "families" / "motionChallenge" / "DinamoRuntimeScreen.tsx").read_text(encoding="utf-8-sig")
+    assert "useState<Fase>(guardada ? 'hecho' : 'reglas')" in d
+    assert "if (!guardada) partidasDinamo.set(claveNodo, { penaltyMs })" in d
+    assert "if (ok !== false) partidasDinamo.delete(claveNodo)" in d
+    assert "void onWin(" not in d

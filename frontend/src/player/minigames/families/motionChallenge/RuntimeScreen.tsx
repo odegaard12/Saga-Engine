@@ -16,7 +16,7 @@ interface Props {
   helperText: string
   submitting: boolean
   /** `penaltyMs`: el minuto del modo táctil, si se jugó así. */
-  onWin: (penaltyMs?: number) => Promise<void>
+  onWin: (penaltyMs?: number) => Promise<void | boolean>
   /** 4/11: el reloj del nodo arranca al empezar a jugar, no al abrir (las reglas no cuentan). */
   onComezar?: () => void
 }

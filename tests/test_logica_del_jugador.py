@@ -481,9 +481,6 @@ def test_el_anfitrion_solo_da_el_resultado_a_quien_sabe_usarlo():
     for al_momento in ("SparkRadarRuntimeScreen", "TiltMazeRuntimeScreen", "PlaceMosaicRuntimeScreen", "CircuitMatrixRuntimeScreen"):
         bloque = _funcion(host, f"<{al_momento}\n", 400)
         assert "onWin={onWinAlMomento}" in bloque, al_momento
-    for ciego in ("WordTrapRuntimeScreen",):  # 6/12: el Relevo de equipo se quitó
-        bloque = _funcion(host, f"<{ciego}\n", 400)
-        assert "onWin={onWinSinResultado}" in bloque, ciego
 
 
 # ---------------------------------------------------------------------------
