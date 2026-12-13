@@ -30,6 +30,10 @@ import {
   ESTATURA_REAL_M,
   formaQuePermiteTresD,
   pasoDeMezcla,
+  curvaDeMezcla,
+  cuerposQueCeden,
+  huellaDeCuerpoPx,
+  type PiesEnPantalla,
   INCLINACION_MINIMA_GRADOS,
   TOPE_DE_AVATARES,
   TopePorTareasLargas,
@@ -284,6 +288,8 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
   let enTresD: Set<string> = new Set()
   /** 23/11: quiénes van con cuerpo completo (los demás son 3D baratos: ver `tratoDelCuerpo`). */
   let completos: Set<string> = new Set()
+  /** 13/12: quiénes cedieron su cuerpo en la última pasada por pisar a otro (ver `cuerposQueCeden`): su retrato los sustituye con fundido. */
+  let cedenPorSolape: Set<string> = new Set()
   // 05/11: en modo ahorro de batería, calidad baja (20 fotogramas/s andando en vez de 30) y sin que el medidor la suba.
   const enAhorro = typeof window !== 'undefined' && ahorroActivo(window.localStorage)
   let calidad: Calidad = opciones.calidad ?? (enAhorro ? 'baja' : calidadInicial(entornoDelMovil()))
@@ -572,6 +578,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     const cands: CandidatoLod[] = []
     const porCargar: { mx: Aspecto['mx']; distancia: number; esYo: boolean }[] = []
     const dentro = new Set<string>()
+    const pies: PiesEnPantalla[] = []
     const incl = (ctx.inclinacion * 180) / Math.PI
     if (permitido) {
       for (const j of lista) {
@@ -624,8 +631,17 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
           yaEnTresD: completos.has(j.clave),
           seMueve: e?.andando === true,
         })
+        if (cargado) {
+          pies.push({ clave: j.clave, esYo: j.esYo, x: p.x, y: p.y, yaCuerpo: enTresD.has(j.clave) && !cedenPorSolape.has(j.clave), distancia })
+        }
       }
-    }
+      /**
+       * 13/12 (Óscar: «los personajes míos y el de Nati, cuando alejo, se fusionan»): quien pisaría el cuerpo de otro (a este zoom, con sus pies en
+       * pantalla) cede el suyo ANTES de pisarlo: su retrato lo sustituye con el fundido de siempre. Tú nunca cedes. No mueve a nadie.
+       */
+      cedenPorSolape = cuerposQueCeden(pies, huellaDeCuerpoPx(ctx.zoom, centro.lat))
+      for (let i = 0; i < cands.length; i += 1) if (cedenPorSolape.has(cands[i].clave)) cands[i] = { ...cands[i], disponible: false }
+    } else cedenPorSolape = new Set()
     for (const mx of ordenDeCarga(porCargar) as Aspecto['mx'][]) disponible(mx)
     // 20/11: el ahorro de batería baja los fotogramas, NO cuántos cuerpos (con el tope de 3 de 'baja' el 4.º compañero pasaba a
     // cartel que mira siempre a la cámara y giraba con la vista): el tope en ahorro es el de 'media'.
@@ -788,7 +804,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       // mismo tamaño). Quien se va, se encoge.
       if (!e.estabaVisible) e.apareceEn = ctx.ahora - e.creadaEn < 1500 && !reducido ? ctx.ahora : -1e9
       e.estabaVisible = true
-      const crece = (saliendo ? factorDeSalida(ctx.ahora - e.saleEn) : factorDeEntrada(ctx.ahora - e.apareceEn)) * Math.max(0.02, mezcla * mezcla * (3 - 2 * mezcla))
+      const crece = (saliendo ? factorDeSalida(ctx.ahora - e.saleEn) : factorDeEntrada(ctx.ahora - e.apareceEn)) * Math.max(0.02, curvaDeMezcla(mezcla))
       if (crece < 1) hayMovimiento = true
       hayAlgunoVisible = true
 
@@ -997,7 +1013,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       return e
     },
     enTresD: () => enTresD,
-    mezcla: (clave) => entradas.get(clave)?.mezcla ?? 0,
+    mezcla: (clave) => curvaDeMezcla(entradas.get(clave)?.mezcla ?? 0),
     gesto(clave, clip) {
       const e = entradas.get(clave)
       // Un gesto quitado (r16) hace el que lo sustituye; uno desconocido, nada.

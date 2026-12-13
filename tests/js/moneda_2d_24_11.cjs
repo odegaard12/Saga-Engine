@@ -164,7 +164,7 @@ function asentado({ yo, otros, postes, z, w = 1, orden = false }) {
 }
 
 // ---- 7. Continuidad: pellizco z15 -> z19,5 -> z15 en 3 s (16 ms) con uno sobre la moneda y otro al lado; y el fundido de vista
-//         (peso 1 -> 0 -> 1 en 250 ms, el de `pasoDeMezcla`): nadie salta; el objetivo con el zoom es continuo.
+//         (peso 1 -> 0 -> 1 en 600 ms, el de `pasoDeMezcla`): nadie salta; el objetivo con el zoom es continuo.
 {
   const postes = [poste(0, 0, 'actual')]
   const fu = new F.FuentePosicion()
