@@ -50,6 +50,7 @@ import { urlDeAgarre, urlDeAnimaciones, urlDePersonaje } from '../avatares3d/mix
 import { descargarPaquetesDelJugador, verificarPaquetesDelJugador } from './pwaShell'
 import { registrarHoraDelServidor } from './relojDelServidor'
 import { conDatosMoviles, notarRedLenta } from './redEstado'
+import { recargarCuandoSeaSeguro } from './recargaSegura'
 import { esperarAQueSePuedaBajar, esperarOReanudar, noSePuedeBajarAhora, ultimoLatidoDeRed } from './peticiones'
 import { programarParte } from './parteDePreparacion'
 import { aplicarResetDelServidor } from './reseteoDelServidor'
@@ -1011,10 +1012,11 @@ async function cargarTodoInterno(
   // pantalla de carga: ella comprueba y baja lo suyo (su plan de teselas). Antes decía «Todo listo» con el mapa de la
   // versión vieja y la nueva, al abrirla sin red, no tenía su mapa: «lo tenía descargado y el mapa cargó mal».
   if (!enPreparacion && contexto.versionNuevaBajada && !algunaFallo(final) && !detenido()) {
-    // 09/12: antes la promesa no acababa nunca (barra parada si la recarga no llegaba a ocurrir): ahora, pasados 4 s sin
-    // que la página se haya ido, se sigue y se entra con esta versión. La recarga es legítima (sale con todo bajado, la barra
-    // conserva su cifra y el guardián de sesión impide repetirla).
-    if (recargarEnLaVersionNueva()) await new Promise<void>((resolver) => setTimeout(resolver, 4000))
+    // 13/12 (iPhone, tras desplegar: «pantallazo al 67 %, quita los permisos, vuelve el tiempo y la carga empieza otra vez»):
+    // esta recarga cortaba la pantalla de carga con la tarjeta de permisos a la vista y la barra empezaba de nuevo. Ahora
+    // NO se recarga con la carga delante: se entra con esta versión y la nueva (ya guardada) se abre cuando la aplicación
+    // pase a segundo plano y no haya nada abierto, una sola vez por versión (el guardián de sesión impide repetirla).
+    recargarEnLaVersionNueva({ recargar: () => void recargarCuandoSeaSeguro({ soloOculta: true }) })
   }
 
   // «Prepararse» revisa además a los otros jugadores de este móvil aunque la

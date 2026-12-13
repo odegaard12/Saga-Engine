@@ -545,14 +545,20 @@ export function mapaEnPreparacion(a: { continuar: boolean; preparandoMapa: boole
 /** 07/12: lo más deprisa que sube la cifra enseñada (puntos por segundo): un salto de 85 a 95 se ve subir, no aparece. */
 export const VELOCIDAD_DE_LA_BARRA = 12
 
+/**
+ * 13/12 («75 → 97 en 0,1 s»): con el hilo ocupado montando el mapa el aviso de 100 ms llegaba a los 8 s y `pasoSuave` sumaba
+ * 8 s de avance de golpe. Un paso nunca cuenta más de esto: si el hilo se para, la cifra se para; no salta al volver.
+ */
+export const TOPE_MS_POR_PASO = 200
+
 /** La cifra enseñada, un paso más cerca de la real (nunca la pasa ni baja de ella si ya era mayor). */
 export function pasoSuave(mostrada: number | null, real: number, ms: number, velocidad = VELOCIDAD_DE_LA_BARRA): number {
   if (mostrada === null || real <= mostrada) return real
   return Math.min(real, mostrada + (velocidad * ms) / 1000)
 }
 
-/** 10/12: con el mapa ya pintado la barra termina deprisa (no hay nada que esperar): de 40 a 100 en ~1 s, no en 5. */
-export const VELOCIDAD_AL_CERRAR = 60
+/** 10/12: con el mapa ya pintado la barra termina deprisa (no hay nada que esperar): de 40 a 100 en ~1,5 s, no en 5. (13/12: 60 → 40, que no parezca un salto.) */
+export const VELOCIDAD_AL_CERRAR = 40
 
 /**
  * La parte que se está bajando ahora. 23/11: si van dos a la vez (la app y el mapa), la que más espera deja por delante

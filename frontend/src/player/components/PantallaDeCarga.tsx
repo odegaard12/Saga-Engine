@@ -8,6 +8,7 @@ import {
   avanceDelMapa,
   mapaEnPreparacion,
   pasoSuave,
+  TOPE_MS_POR_PASO,
   VELOCIDAD_AL_CERRAR,
   TOPE_DEL_MAPA_MS,
   faseDeCarga,
@@ -355,7 +356,11 @@ export function PantallaDeCarga({
   // 23/11: preparando el mapa también con número (el último tramo de la barra, ver `tope`), no llena y sin cifra.
   const pctBruto = real === null ? null : desde === null ? real : Math.min(real, desde)
   // 07/12: la cifra sube como mucho a `VELOCIDAD_DE_LA_BARRA`: el salto 85 → 95 del final de la descarga se ve subir.
-  const [suave, setSuave] = useState<number | null>(pctBruto)
+  // 13/12: tras recargar a mitad de la carga (el suelo guardado) la cifra enseñada sigue desde lo que SE VIO, no salta a lo real.
+  const [suave, setSuave] = useState<number | null>(() => {
+    const suelo = modo === 'entrada' && !continuar ? sueloGuardado() : 0
+    return pctBruto !== null && suelo > 0 ? Math.min(pctBruto, suelo) : pctBruto
+  })
   const ultimoPasoRef = useRef(Date.now())
   // 10/12: con el mapa ya pintado (y la carga terminada) lo que falta hasta el 100 se recorre deprisa.
   const cerrando = continuar && !mapaEnCurso
@@ -364,7 +369,7 @@ export function PantallaDeCarga({
     ultimoPasoRef.current = Date.now()
     const id = window.setInterval(() => {
       const ahora = Date.now()
-      const ms = ahora - ultimoPasoRef.current
+      const ms = Math.min(ahora - ultimoPasoRef.current, TOPE_MS_POR_PASO)
       ultimoPasoRef.current = ahora
       setSuave((s) => pasoSuave(s, pctBruto, ms, cerrando ? VELOCIDAD_AL_CERRAR : undefined))
     }, 100)
@@ -376,7 +381,7 @@ export function PantallaDeCarga({
     // 10/12: lo que se VE (`pct`, que va por detrás de `real` mientras sube suave), no lo real: el velo que sigue arranca
     // donde la barra estaba de verdad (antes saltaba de 34 a 95 al montarse).
     ultimoPctMostrado = pct ?? real
-    if (modo === 'entrada') guardarSuelo(real)
+    if (modo === 'entrada') guardarSuelo(pct ?? real)
   }, [real, pct, modo])
   // La cifra que lleva PARADA_MS sin cambiar (bajando por tandas con poca cobertura): la barra late hasta que cambie.
   const [paradaEn, setParadaEn] = useState<number | null>(null)

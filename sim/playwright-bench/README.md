@@ -120,6 +120,21 @@ minutos se comprime a segundos de prueba, sin dejar de ser un paseo.
 geolocalización una sola vez, al crear el contexto. No hay escenario para
 `bearing_hunt`.
 
+## La carga tras un despliegue (13/12)
+
+`despliegue_carga.py` abre un iPhone simulado con los permisos SIN dar y anota, cada 100 ms, la cifra de la barra, el
+tiempo, la tarjeta de permisos, la pantalla y las recargas de la página en tres aperturas: en frío, tras cambiar la
+versión del servidor (el service worker viejo sirve su caché) y una segunda normal. Falla si la cifra retrocede o salta
+(>20 puntos entre dos muestras), si hay más de una recarga, si la tarjeta o el tiempo aparecen más de una vez o si se
+entra al mapa sin pulsar «Seguir sin eso». Necesita dos compilaciones de versión distinta (`vite build --outDir`, con
+otro `VERSION` en la segunda):
+
+```bash
+VERSION_VIEJA=6.12.54 VERSION_NUEVA=6.12.55 python despliegue_carga.py DIST_VIEJO DIST_NUEVO [SEGUNDOS]
+```
+
+Un solo navegador; deja `frontend/dist` como estaba y cierra su servidor al acabar.
+
 ## Sobre el servidor
 
 Nada aquí se despliega en el servidor -es una herramienta de desarrollo, no un

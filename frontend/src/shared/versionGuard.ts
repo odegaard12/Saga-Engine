@@ -3,6 +3,7 @@ import {
   esperarRutaConocida,
   malMomentoParaActualizar,
   recargarCuandoSeaSeguro,
+  esperarEntradaTerminada,
 } from '../player/offline/recargaSegura'
 
 /**
@@ -196,7 +197,11 @@ export async function vixiarVersion(): Promise<void> {
   // 25/10 (auditoría): en mitad de la ruta o con mala red, ni se baja ni se recarga (eran ~5,5 MB y una recarga en
   // el monte). Se deja para la próxima apertura, que pasa por la pantalla de carga.
   // 30/10: en la página del jugador, antes hay que saber si la ruta está empezada (se carga después que esto).
-  if (window.location.pathname.startsWith('/player/')) await esperarRutaConocida(15000)
+  const enElJugador = window.location.pathname.startsWith('/player/')
+  if (enElJugador) await esperarRutaConocida(15000)
+  if (malMomentoParaActualizar()) return
+  // 13/12: ni se baja ni se recarga con la pantalla de carga delante (competía con la descarga del mapa y cortaba la barra).
+  if (enElJugador) await esperarEntradaTerminada(180000)
   if (malMomentoParaActualizar()) return
 
   // Se prepara la versión nueva SIN tocar la vieja. Si no sale, no se marca nada
@@ -220,6 +225,7 @@ export async function vixiarVersion(): Promise<void> {
   // Sin novedad en los ficheros no hay nada que cambiar: sólo se apunta.
   if (!preparada.hayNovedad) return
 
-  // Y se recarga cuando no estorbe: aquí no se corta un minijuego a nadie.
-  recargarCuandoSeaSeguro({ soloOculta: false })
+  // Y se recarga cuando no estorbe: aquí no se corta un minijuego a nadie. 13/12: en el jugador, sólo con la aplicación
+  // en segundo plano (como el service worker): una recarga a la vista era la pantalla que se corta y la carga que empieza otra vez.
+  recargarCuandoSeaSeguro({ soloOculta: enElJugador })
 }

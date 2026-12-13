@@ -46,17 +46,35 @@ export function gpsAlDiaTrasMs(ms: number, buscando: boolean, permiso: PermisoGp
 }
 
 /**
- * ¿Puede empezar a retirarse el velo de la carga? NUNCA depende de los permisos: pedirlos no frena la entrada (la
- * tarjeta va encima mientras se baja y se prepara el mapa, y lo que falte se ofrece una vez dentro, ver
- * `tarjetaEnElJuego`). Sólo el mapa pintado y el encuadre (cada uno con su tope).
+ * 13/12 (iPhone: «entra de golpe saltándose los permisos»): ¿queda algo POR PEDIR en la tarjeta de la carga? Lo sin contestar:
+ * cámara o movimiento sin pedir (o con el aviso del sistema abierto) y la ubicación en «prompt». Lo ya concedido o denegado
+ * (`ok`, `error`, `concedido`, `denegado`) no cuenta: respetar la respuesta del jugador, no insistir.
+ */
+export function quedanPermisosPorPedir(e: {
+  camara: string
+  movimiento: string
+  gps: PermisoGps
+}): boolean {
+  const sinContestar = (estado: string) => estado === 'idle' || estado === 'pidiendo'
+  return sinContestar(e.camara) || sinContestar(e.movimiento) || e.gps === 'pendiente'
+}
+
+/**
+ * ¿Puede empezar a retirarse el velo de la carga? Sólo el mapa pintado y el encuadre (cada uno con su tope) y, desde el
+ * 13/12, que la tarjeta de permisos que está a la vista (`tarjetaRetiene`: salió en la carga, sigue sin cerrar y queda algo
+ * por pedir) se resuelva o se cierre con «Seguir sin eso». El 08/12 el velo esperaba a CUALQUIER permiso, también al ya
+ * denegado, y se quedaba parado en el 100 %; ahora sólo espera a lo que el jugador aún no ha contestado, y siempre con la
+ * tarjeta y su salida a la vista (nunca retiene sin tarjeta).
  */
 export function veloPuedeRetirarse(e: {
   ready: boolean
   eleccionBloquea: boolean
   mapaListo: boolean
   gpsAlDia: boolean
+  tarjetaRetiene?: boolean
 }): boolean {
   if (e.eleccionBloquea) return false
+  if (e.ready && e.tarjetaRetiene) return false
   return !e.ready || (e.mapaListo && e.gpsAlDia)
 }
 
