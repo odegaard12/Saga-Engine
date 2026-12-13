@@ -19,6 +19,16 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.53
+
+**Juegos que no se quedan muertos si el servidor rechaza la respuesta, y sin panel de permisos sobre un reto**
+
+- **Cuenta las señales:** si el servidor no acepta la última respuesta, el teclado vuelve a servir y se puede reintentar (antes se quedaba muerto).
+- **Trampa de palabras:** si el servidor no acepta el nodo, la partida terminada se conserva y al reabrir se manda la victoria sin repetir las rondas.
+- **Permisos:** la tarjeta «Antes de salir» ya no sale encima de un reto, de la cámara de campo ni de un envío abiertos.
+
+---
+
 ## 6.12.52
 
 **Mapa más fluido, juegos sin dobles toques y textos corregidos**
