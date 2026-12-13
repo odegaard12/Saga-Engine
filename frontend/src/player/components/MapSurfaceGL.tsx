@@ -169,6 +169,7 @@ import { agruparNodosA, agruparNodosLejos, repartirNodos } from './repartoDeNodo
 import { pintarRadiosDeEntrada } from './mapa/radiosDeEntrada'
 import { recortarTransparente } from './mapa/recorteDeImagenes'
 import { crearPulsoDelNodo, type PulsoDelNodo } from './mapa/pulsoDelNodo'
+import { crearFundidoDeJugadores } from './mapa/fundidoDeJugadores'
 import { conEntradaDeNodos, conSalidaDeNodos, crearEntradaDeNodos, ESTADO_ENTRADA_NODOS, ESTADO_SALIDA_NODOS, opacidadApagada, opacidadSaliendo } from './mapa/entradaDeNodos'
 import { AvisoPersonajes } from '../avatares3d/mixamo/AvisoPersonajes'
 import { bajarModelosQueFaltan, debeMostrarseElPanel, hayDepuracionDeMapa, instalarPanelDeDepuracion } from '../avatares3d/mixamo/panelDepuracion'
@@ -647,6 +648,8 @@ export function MapSurfaceGL({
   const firmaAbanicosRef = useRef('')
   /** 16/11: vista lejana (jugadoresEnMapa.estaLejos) de la última pasada. */
   const lejosRef = useRef<boolean | undefined>(undefined)
+  /** 13/12: el cuarto de nivel de zoom de la última pasada del plan de jugadores. */
+  const cuartoDeZoomRef = useRef(Number.NaN)
   const firmaPlanRef = useRef('')
   const gruposDeNodosRef = useRef(new Map<string, { puntos: [number, number][] }>())
   /** ¿Los nodos están pintados agrupados (a vista de región)? Para rehacerlos al cruzar el umbral en pleno gesto. */
@@ -669,6 +672,8 @@ export function MapSurfaceGL({
     foto: string | null
   }
   const basesOtrosRef = useRef<BaseOtro[]>([])
+  /** 13/12: el cruce de 600 ms cuando un grupo se abre en retratos o los que se pisan pasan a un grupo (fundidoDeJugadores.ts). */
+  const fundidoOtrosRef = useRef(crearFundidoDeJugadores<BaseOtro>())
   const bucleActivoRef = useRef(false)
   const movilRef = useRef<{ dibujar: () => boolean; arrancar: () => void } | null>(null)
   const sincronizarTresDRef = useRef<() => void>(() => undefined)
@@ -1669,6 +1674,12 @@ export function MapSurfaceGL({
         lejosRef.current = lejos
         setGiroDeLaVista((v) => v + 1)
       }
+      // 13/12: y cada cuarto de nivel de zoom se rehace quién se pisa (la agrupación de cerca depende del zoom).
+      const cuarto = Math.floor(mapa.getZoom() * 4)
+      if (cuartoDeZoomRef.current !== cuarto) {
+        cuartoDeZoomRef.current = cuarto
+        setGiroDeLaVista((v) => v + 1)
+      }
       /**
        * 07/12 (Óscar: «amplío y los nodos en 3D aparecen muy bruscamente»): los nodos de la vista de región forman un grupo
        * (agruparNodosA, por debajo de z13) y sólo se rehacían al soltar el gesto: el pellizco acababa en z15 con el
@@ -2393,7 +2404,8 @@ export function MapSurfaceGL({
       }
       const propiedades: Record<string, unknown> = { ...base.props, fid: base.clave }
       // Un salto de verdad (más de 300 m: llegó de golpe tras un corte) se funde en ~0,5 s en vez de aparecer de golpe.
-      const fundido = fuente.desvanecer(base.clave, ahora)
+      // 13/12: y el que acaba de salir (un grupo que se abre, o quien pasa a un grupo) entra de 0 a 1 en 600 ms.
+      const fundido = fuente.desvanecer(base.clave, ahora) * fundidoOtrosRef.current.entrada(base.clave, ahora)
       if (fundido < 1) propiedades.opacidad = Number(base.props.opacidad ?? 1) * fundido
       // Retrato (vista 2D, o 3D con el zoom lejano): cada uno con SU foto de perfil. En 3D es el mismo punto con el
       // estado `tresD` (opacidad 0, sigue tocable): su cuerpo lo pinta la capa three.js, en el mismo corro.
@@ -2408,6 +2420,25 @@ export function MapSurfaceGL({
         geometry: { type: 'Point' as const, coordinates: [pos.lon, pos.lat] },
       }
     })
+    // 13/12: los que acaban de irse (el grupo que se abre, quienes pasan a un grupo) siguen en su sitio mientras se desvanecen.
+    for (const { base, k } of fundidoOtrosRef.current.salientes(ahora)) {
+      const grupo = base.mx === null
+      features.push({
+        type: 'Feature' as const,
+        properties: {
+          ...base.props,
+          idx: -1,
+          fid: base.clave,
+          opacidad: Number(base.props.opacidad ?? 1) * k,
+          ...(!grupo && base.foto && base.mx ? { icono: idDeRetratoConFoto(base.foto, base.mx, base.color ?? '#3b82f6') } : {}), // no-tema: el color de equipo por defecto, ya horneado en el retrato
+        },
+        geometry: { type: 'Point' as const, coordinates: [base.lon, base.lat] },
+      })
+    }
+    if (fundidoOtrosRef.current.activo(ahora)) {
+      moviendose = true
+      sueltoMoviendose = true
+    }
     /**
      * 22/11: como tu punto, los de quien va en 3D (cuerpo o imagen fija) son invisibles (estado `tresD`) y sólo sirven para
      * tocarlos: con 15 jugadores andando, rehacer la fuente ~15 veces por segundo (worker, subida de búferes y colocación
@@ -2879,10 +2910,24 @@ export function MapSurfaceGL({
       const a = fuente.fijar(clave, 'jugador', { lat: j.lat, lon: j.lon }, ahora, { precisionM: j.accuracy, heading: j.heading })
       return a.lat === j.lat && a.lon === j.lon ? j : { ...j, lat: a.lat, lon: a.lon }
     })
+    // 13/12 (Óscar: «los personajes míos y el de Nati, cuando alejo, se fusionan»): también de cerca, los que se pisarían en pantalla a este
+    // zoom (cuartos de nivel, por debajo: el umbral sólo crece, nunca se queda corto) forman un grupo con su número. Los que están dentro
+    // del halo del nodo en juego quedan fuera: la fuente ya los reparte sin pisarse.
+    const zSolape = Math.floor(zoom * 4) / 4
+    const sueltos = new Set<string>()
+    const etapaJuego = etapaActualRef.current
+    if (etapaJuego?.lat != null && etapaJuego?.lon != null) {
+      const radioHalo = typeof etapaJuego.radius === 'number' && etapaJuego.radius > 0 ? etapaJuego.radius : 30
+      for (const j of otrosAnclados) {
+        if (typeof j.lat === 'number' && typeof j.lon === 'number' && metrosEntre(j as Punto, { lat: etapaJuego.lat, lon: etapaJuego.lon }) <= radioHalo * 1.2) sueltos.add(claveDeJugador(j))
+      }
+    }
     {
       const firma = JSON.stringify([
         otrosAnclados,
         lejos,
+        zSolape,
+        [...sueltos].sort(),
         tresD,
         monedas,
         versionEstilo,
@@ -2897,7 +2942,7 @@ export function MapSurfaceGL({
       }
       firmaPlanRef.current = firma
     }
-    const plan = planDeJugadores(otrosAnclados, lejos ? zoomDeReparto(zoom) : ZOOM_DEL_REPARTO, { lejos, racimos: false })
+    const plan = planDeJugadores(otrosAnclados, lejos ? zoomDeReparto(zoom) : ZOOM_DEL_REPARTO, { lejos, racimos: false, solape: { zoom: zSolape, sueltos } })
     const elementos = plan
     for (const el of elementos) {
       vivas.add(el.clave)
@@ -2935,6 +2980,7 @@ export function MapSurfaceGL({
         },
       }
     })
+    fundidoOtrosRef.current.cambiar(basesOtrosRef.current, ahora, fuente.reducido, (clave) => !enTresDRef.current.has(clave))
     // Lo que acaban de hacer los demás (5.59): su gesto en su muñeco y su mensaje en un bocadillo, una vez cada uno.
     for (const el of elementos) {
       for (const j of el.jugadores) {
