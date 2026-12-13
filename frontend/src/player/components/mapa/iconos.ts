@@ -591,9 +591,9 @@ export function dibujarFoto(imagen: HTMLImageElement | null): ImageData | null {
   if (!ctx) return null
   ctx.scale(2, 2)
 
-  // Sombra en el suelo.
+  // Sombra en el suelo, centrada en la punta de la chincheta (la coordenada de la foto: PUNTA_FOTO_PX px sobre el borde bajo).
   ctx.save()
-  ctx.translate(ancho / 2, alto - 5)
+  ctx.translate(ancho / 2, alto - 4)
   ctx.scale(1, 0.35)
   const sombra = ctx.createRadialGradient(0, 0, 3, 0, 0, 20)
   sombra.addColorStop(0, 'rgba(0,0,0,.5)')
@@ -612,6 +612,15 @@ export function dibujarFoto(imagen: HTMLImageElement | null): ImageData | null {
     ctx.beginPath()
     ctx.roundRect(x + inset, y + inset, lado - inset * 2, lado - inset * 2, r)
   }
+
+  // Punta de la chincheta: del borde bajo de la tarjeta a la coordenada (alto - 4).
+  ctx.beginPath()
+  ctx.moveTo(ancho / 2 - 7, y + lado - 4)
+  ctx.lineTo(ancho / 2 + 7, y + lado - 4)
+  ctx.lineTo(ancho / 2, alto - 4)
+  ctx.closePath()
+  ctx.fillStyle = '#f8fafc' // no-tema: horneado en la imagen de la foto, como su marco
+  ctx.fill()
 
   trazarMarco(0)
   ctx.fillStyle = '#f8fafc'

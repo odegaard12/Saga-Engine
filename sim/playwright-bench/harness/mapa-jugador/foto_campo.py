@@ -3,10 +3,10 @@
 
 Escena: `fotos=2&campo=1` del arnés (una foto en TU sitio, en campo abierto, a >100 m de todo nodo) y `esc=1` (un compañero a 3 m).
 Por vista (zoom x rumbo x inclinación) captura el lienzo con y sin la capa `saga-fotos-capa` y mide la tarjeta (la diferencia):
-  - `ex`, `ey`: borde alto de la tarjeta, centrado, menos `map.project(coordenada de la foto)` (px CSS). Clavada = constante (0 a 2 px).
+  - `ex`, `ey`: la PUNTA de la chincheta (13/12; con ANTES=1, el borde alto de la tarjeta), centrada, menos `map.project(coordenada de la foto)` (px CSS). Clavada = constante (0 a 2 px).
   - `suelo_m`: a cuántos metros del suelo de la coordenada cae ese punto (`map.unproject`, con el relieve si lo hay).
   - `jx`, `jy`: lo mismo respecto a `map.project(tu posición)` (la foto está en tu sitio: debe dar lo mismo que `ex`, `ey`).
-ANTES=1 vuelve a poner lo de la 6.12.49 (ancla `bottom` y 108 px de desplazamiento) para comparar en la misma compilación.
+ANTES=1 mide el borde alto (6.12.49-53) en vez de la punta.
 
   GPU=1 DPR=1 TRESD=0|1 ANTES=0|1 ZOOMS=13,16,19.5 PITCHS=0,45,65 RUMBOS=0,90,180,270,37 SALIDA=carpeta ARNES=http://127.0.0.1:PUERTO/index.html?v=1&depurar-mapa=1
 """
@@ -27,7 +27,7 @@ import re  # noqa: E402
 
 JS = re.search(r'JS = r"""(.*?)"""', ANCLA, re.S).group(1)
 
-MEDIR = r"""async ([capa, lon, lat]) => {
+MEDIR = r"""async ([capa, lon, lat, antes]) => {
   const m = window.__sagaMapa, A = window.__ancla
   const kLon = 111320 * Math.cos(lat * Math.PI / 180)
   const p0 = m.project([lon, lat])
@@ -44,7 +44,9 @@ MEDIR = r"""async ([capa, lon, lat]) => {
   const piezas = (await A.piezas(base, con, 150)).filter((q) => Math.hypot(q.cx - p0.x, q.cy - p0.y) < 400)
   if (!piezas.length) return null
   const q = piezas.reduce((a, b) => (b.area > a.area ? b : a))
-  const tx = (q.x0 + q.x1) / 2, ty = q.y0
+  // 13/12: chincheta: la coordenada es la PUNTA (56 px de icono bajo el borde alto de la tarjeta, a tamano 1); con ANTES (6.12.49-53) era el borde alto.
+  const tamano = (q.x1 - q.x0) / 48
+  const tx = (q.x0 + q.x1) / 2, ty = antes ? q.y0 : q.y0 + 56 * tamano
   const u = m.unproject([tx, ty])
   return { ex: tx - p0.x, ey: ty - p0.y, w: q.x1 - q.x0, h: q.y1 - q.y0, jx: tx - py.x, jy: ty - py.y,
            suelo_m: Math.hypot((u.lng - lon) * kLon, (u.lat - lat) * 111320), tamano: (q.x1 - q.x0) / 48 }
@@ -59,8 +61,6 @@ def main():
         esperar(6000)
         # el estilo del banco real trae la capa con `foto-f1`; esperar a que su imagen esté en el mapa
         pag.wait_for_function("window.__sagaMapa.hasImage('foto-f1')", timeout=30000)
-        if ANTES:
-            pag.evaluate("() => { const m = window.__sagaMapa; m.setLayoutProperty('%s', 'icon-anchor', 'bottom'); m.setLayoutProperty('%s', 'icon-offset', ['literal', [0, 108]]); return 0 }" % (CAPA, CAPA))
         yo = pag.evaluate("() => window.__h.yo()")
         for pitch in PITCHS:
             for rumbo in ([0.0] if pitch == 0 else RUMBOS):
@@ -68,7 +68,7 @@ def main():
                     pag.evaluate("([z, p, b, c]) => { window.__sagaMapa.jumpTo({ center: c, zoom: z, pitch: p, bearing: b }); return 0 }", [z, pitch, rumbo, [yo["lon"], yo["lat"]]])
                     pag.evaluate("async () => { await window.__ancla.esperarReposo(); return 0 }")
                     esperar(1500)
-                    r = pag.evaluate(MEDIR, [CAPA, yo["lon"], yo["lat"]])
+                    r = pag.evaluate(MEDIR, [CAPA, yo["lon"], yo["lat"], ANTES])
                     fila = {"tresd": TRESD, "antes": ANTES, "pitch": pitch, "rumbo": rumbo, "zoom": z, **({k: round(v, 1) for k, v in r.items()} if r else {"sin_tarjeta": True})}
                     filas.append(fila)
                     print(fila, flush=True)

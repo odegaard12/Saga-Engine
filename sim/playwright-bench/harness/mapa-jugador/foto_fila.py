@@ -46,7 +46,7 @@ MEDIR = r"""async ([capa, ids, lon, lat]) => {
     const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0)
     if (w > 0 && h > 0) solape = Math.max(solape, w * h)
   }
-  const sitios = cajas.map((c) => { if (!c) return null; const u = m.unproject([(c.x0 + c.x1) / 2, c.y0]); return [Math.round((u.lng - lon) * kLon * 10) / 10, Math.round((u.lat - lat) * 111320 * 10) / 10] })
+  const sitios = cajas.map((c) => { if (!c) return null; const u = capa === 'saga-fotos-pila-capa' ? m.unproject([c.x0, c.y1 + 4]) : m.unproject([(c.x0 + c.x1) / 2, c.y0]); return [Math.round((u.lng - lon) * kLon * 10) / 10, Math.round((u.lat - lat) * 111320 * 10) / 10] })
   return { solape, cajas: cajas.map((c) => c && [c.x0, c.y0, c.x1, c.y1]), visibles: cajas.filter(Boolean).length, sitios }
 }"""
 

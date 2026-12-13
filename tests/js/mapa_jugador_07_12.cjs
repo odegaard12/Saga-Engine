@@ -27,7 +27,7 @@ const casos = [
 out.gesto = casos.map(([t, a, b]) => [t, a, b, cam.modoAlSoltarInclinacion(t, a, b)])
 
 out.fotos = {
-  bajo: capas.BAJO_LOS_PIES_FOTO,
+  bajo: capas.PUNTA_FOTO_PX,
   sola: capas.huecoDeFoto(false, 1, 0),
   grupoFuera: [0, 1, 2].map((i) => capas.huecoDeFoto(false, 3, i)),
   enNodo: capas.huecoDeFoto(true, 1, 0),

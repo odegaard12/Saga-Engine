@@ -210,6 +210,7 @@ import { agruparSitiosDeFotos, ZOOM_AL_ABRIR_GRUPO, ZOOM_FOTOS_SUELTAS } from '.
 import {
   duracionDeCamara,
   encuadrarPuntos,
+  zoomMinimoParaRuta,
   gestoSueltaElMapa,
   inclinar,
   modoAlSoltarInclinacion,
@@ -266,6 +267,7 @@ import {
   CAPA_TESELAS_CERCA,
   CAPA_FOTOS,
   huecoDeFotoEnSuelo,
+  PILA_AL_ESTE_M,
   CAPA_NODOS_ICONOS,
   CAPA_NODOS_HALO,
   CAPA_NODOS_MONEDA,
@@ -841,11 +843,11 @@ export function MapSurfaceGL({
        */
       maxZoom: 19.5,
       /**
-       * Suelo 10 (06/12: 11; 07/12, Óscar: «si desamplío mucho más, se bloquea el desampliar más, es raro»). Con 256 px MapLibre
-       * pide un nivel más que el que enseña y el paquete offline empieza en z12: por debajo no hay teselas guardadas, así que
-       * a z10-12 sin red sale el color de fondo (el de la foto, sin gris: COLOR_FONDO_SIN_TESELA) con la ruta y los nodos
-       * encima, y con red unas pocas teselas, no las de media España. Dos niveles menos que antes y el tope llega mucho más
-       * allá de lo que cabe la ruta entera (z12-13): el bloqueo ya no se nota al pellizcar para ver la ruta.
+       * 10 hasta conocer la ruta; luego `zoomMinimoParaRuta` lo baja (hasta 8) lo justo para verla entera con un 30 % de margen (13/12,
+       * Óscar: «la vista no se aleja mucho, se aleja hasta un punto y no más, es feo»; antes siempre 10: 06/12 11, 07/12 10).
+       * Con teselas de 256 px MapLibre pide un nivel más (z9 a z8): el paquete offline lleva imagen desde z3 (NIVELES: z9 a 260 km, z10 a 180)
+       * y relieve desde z8 (la fuente de elevación tiene `minzoom: 8`), y el servidor sirve esos niveles con su margen; fuera de lo
+       * guardado, sin red, sale el color de fondo (el de la foto, sin gris: COLOR_FONDO_SIN_TESELA) con la ruta y los nodos encima.
        */
       minZoom: 10,
       /**
@@ -3376,6 +3378,17 @@ export function MapSurfaceGL({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusRequest?.token, focusRequest?.target, playerPosition?.lat, playerPosition?.lon])
 
+  // 13/12: el zoom mínimo sale de la ruta (ver zoomMinimoParaRuta): se puede alejar hasta verla entera con margen, y no más.
+  useEffect(() => {
+    const mapa = mapaRef.current
+    if (!mapa || !mapaListo) return
+    const puntos = (Array.isArray(missionStages) ? missionStages : [])
+      .filter((n) => typeof n.lat === 'number' && typeof n.lon === 'number')
+      .map((n) => [n.lon as number, n.lat as number] as [number, number])
+    const lienzo = mapa.getCanvas()
+    mapa.setMinZoom(zoomMinimoParaRuta(puntos, lienzo.clientWidth, lienzo.clientHeight))
+  }, [mapaListo, missionStages])
+
   // 6/11: si cambia el tema (la clase del body), el trazado, la guía y el radio se repintan UNA vez con los colores
   // nuevos. Nada en bucle: si los colores no cambian (el body cambia de clase por otras cosas), no se toca el mapa.
   useEffect(() => {
@@ -3840,7 +3853,8 @@ export function MapSurfaceGL({
                 grupo: indiceGrupo,
                 agrupada,
               },
-              geometry: { type: 'Point' as const, coordinates: [grupo.lon, grupo.lat] },
+              // 13/12: el montón cuelga PILA_AL_ESTE_M metros de suelo al este de su nodo (en los datos, no en píxeles de pantalla).
+              geometry: { type: 'Point' as const, coordinates: [grupo.lon + PILA_AL_ESTE_M / (111320 * Math.cos((grupo.lat * Math.PI) / 180)), grupo.lat] },
             },
           ]
         }

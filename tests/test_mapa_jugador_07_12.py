@@ -43,9 +43,12 @@ def test_el_gesto_usa_la_inclinacion_con_la_que_empezo():
     assert "modoAlSoltarInclinacion(tresDRef.current, inicial, p)" in mapa
 
 
-def test_zoom_minimo_10():
+def test_zoom_minimo_sale_de_la_ruta():
+    """13/12 (Óscar: «la vista no se aleja lo bastante»): 10 hasta conocer la ruta; luego `zoomMinimoParaRuta` (8-10) con un 30 % de margen.
+    El paquete offline lleva imagen desde z3 y relieve desde z8 (`minzoom: 8` de la fuente), y el servidor sirve esos niveles."""
     mapa = _mapa()
-    assert "minZoom: 10," in mapa and "minZoom: 11," not in mapa
+    assert "minZoom: 10," in mapa and "mapa.setMinZoom(zoomMinimoParaRuta(puntos, lienzo.clientWidth, lienzo.clientHeight))" in mapa
+    assert "minzoom: 8," in _leer("mapa/estilo.ts")
 
 
 def test_las_teselas_se_funden_pero_los_simbolos_no():
@@ -78,18 +81,33 @@ def test_tu_retrato_se_aclara_sobre_la_moneda_que_no_puede_esquivar():
 
 
 def test_las_fotos_cuelgan_bajo_los_pies(js):
-    # 11/12: la chincheta es la coordenada (ancla `top`, subida su margen de 4 px): la tarjeta cuelga hacia abajo de la pantalla, no sobre el retrato.
+    # 13/12: chincheta: la punta es la coordenada (ancla `bottom` y 4 px hacia abajo, el margen bajo la punta): la tarjeta va encima, como un nodo.
     f = js["fotos"]
-    assert f["bajo"] == -4
-    assert f["sola"] == [0, -4] and f["grupoFuera"][0] == [0, -4] and all(h == [0, -4] for h in f["grupoFuera"][1:]) and f["enNodo"][1] == 72  # 12/12: el abanico de campo va en metros de suelo (huecoDeFotoEnSuelo), no en px
+    assert f["bajo"] == 4
+    assert f["sola"] == [0, 4] and f["grupoFuera"][0] == [0, 4] and all(h == [0, 4] for h in f["grupoFuera"][1:]) and f["enNodo"][1] == 72  # 12/12: el abanico de campo va en metros de suelo (huecoDeFotoEnSuelo), no en px
     estilo = _leer("mapa/estilo.ts")
-    assert "BAJO_LOS_PIES_FOTO" in estilo and "'icon-anchor': 'top'" in estilo
+    assert "PUNTA_FOTO_PX" in estilo and "'icon-anchor': 'bottom'" in estilo
 
 
 def test_la_pila_de_fotos_de_un_nodo_no_tapa_al_jugador_de_lejos():
     estilo = _leer("mapa/estilo.ts")
     pila = estilo.split("id: CAPA_FOTOS_PILA,", 1)[1].split("id: CAPA_NODOS_MONEDA", 1)[0]
-    # 12/12: el desplazamiento lateral (84 px a z12 ... 48 desde z17) pasó al suelo (alLadoDelNodoPilaPx, asientoDeSimbolos.ts).
+    # 13/12: el lado va en metros de suelo FIJOS, en los datos de la fuente (PILA_AL_ESTE_M), no en px que cambian de sitio con el zoom.
     assert "'icon-offset': [0, -4]" in pila
-    capas = _leer("mapa/capas.ts")
-    assert "const mas = z <= 15 ? 84 + ((52 - 84) * (z - 12)) / 3 : z <= 17 ? 52 + ((48 - 52) * (z - 15)) / 2 : 48" in capas
+    assert "export const PILA_AL_ESTE_M = 8" in _leer("mapa/capas.ts")
+    assert "grupo.lon + PILA_AL_ESTE_M / (111320 * Math.cos((grupo.lat * Math.PI) / 180))" in _mapa()
+
+
+def test_zoom_minimo_para_la_ruta_cabe_con_margen_y_esta_acotado():
+    import json, shutil, subprocess
+    n = shutil.which("node")
+    if not n or not (RAIZ / "frontend" / "node_modules" / "@maplibre").exists():
+        pytest.skip("sin node")
+    p = subprocess.run([n, str(RAIZ / "tests" / "js" / "zoom_minimo_ruta_13_12.cjs")], capture_output=True, text=True, encoding="utf-8", timeout=120, cwd=str(RAIZ))
+    assert p.returncode == 0, p.stderr[-1500:]
+    z = json.loads(p.stdout)
+    assert z["vacia"] == 10 and z["2km"] == [10, 10]
+    # Ruta de ~10 km: 13 km de caja en 360-390 px (a z10, 56 m/px, caben 20 km): se deja bajar hasta ~z9, no a z8.
+    assert all(8.5 <= v <= 9.5 for v in z["10km_este"]), z
+    assert all(v == 10 for v in z["10km_norte"]) or all(9 <= v <= 10 for v in z["10km_norte"]), z
+    assert z["200km"] == [8, 8]
