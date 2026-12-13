@@ -97,9 +97,10 @@ export interface FamilyRuntimeHostProps {
    *
    * Devuelve `true` si el nodo se superó, `false` si NO se aceptó (el juego
    * tiene que soltar su «Avanzando…» y volver a ofrecer «Continuar») y
-   * `undefined` si la llamada se ignoró por haber ya un envío en marcha. Los
-   * juegos que no miran el resultado reciben una versión que devuelve `void`
-   * (ver `FamilyRuntimeHostInterno`); la hoja les ofrece un «Reintentar» aparte.
+   * `undefined` si la llamada se ignoró por haber ya un envío en marcha. Todas
+   * las pantallas reciben este resultado (13/12: ya no queda ninguna que lo tire): un juego que
+   * borra su partida tiene que hacerlo sólo con `ok !== false`, para que reabrir la hoja reenvíe
+   * la victoria sin rejugar (ver Trampa de palabras, Faros y Dinamo).
    */
   onWin: (penaltyMs?: number, tempoDaPartidaMs?: number, quedarse?: boolean) => Promise<void | boolean>
   /**

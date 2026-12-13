@@ -33,6 +33,7 @@ const escenarios = {
   'team-relay-cobertura': () => import('./scenarios/team-relay-cobertura.mjs'),
   'jugar-juegos': () => import('./scenarios/jugar-juegos.mjs'),
   'jugar-senales': () => import('./scenarios/jugar-senales.mjs'),
+  'jugar-victoria-guardada': () => import('./scenarios/jugar-victoria-guardada.mjs'),
   'solo-screenshot': () => import('./scenarios/solo-screenshot.mjs'),
   'diagnose-tiles': () => import('./scenarios/diagnose-tiles.mjs'),
   'offline-descargado-antes': () => import('./scenarios/offline-descargado-antes.mjs'),
