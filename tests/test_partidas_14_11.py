@@ -126,9 +126,10 @@ def test_trampa_reabierta_con_la_ultima_ronda_contestada_no_la_repite():
     assert "terminado?: boolean" in w
     assert "terminado: roundIndex + 1 >= baseRounds.length + extrasRef.current," in w
     assert "useRef(guardada?.terminado ? rondaInicial : -1)" in w
-    assert re.search(r"if \(!guardada\?\.terminado \|\| finishingRef\.current\) return\s*finishingRef\.current = true\s*"
-                     r"partidas\.delete\(claveNodo\)", w)
-    assert "void onWin(guardada.penalty)" in w and "if (guardada?.terminado) return" in w
+    assert re.search(r"if \(!guardada\?\.terminado \|\| finishingRef\.current\) return\s*finishingRef\.current = true", w)
+    # 13/12: la partida terminada se borra sólo si el servidor acepta (dentro de `enviarVictoria`), no al reabrir.
+    assert "enviarVictoria(guardada.penalty)" in w and "if (ok !== false) partidas.delete(claveNodo)" in w
+    assert "if (guardada?.terminado) return" in w
 
 
 # --- 15: permiso de movimiento ------------------------------------------------------------------------------------------------

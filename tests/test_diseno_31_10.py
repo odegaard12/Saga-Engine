@@ -67,7 +67,7 @@ def test_trampa_marca_la_buena_al_fallar_y_el_aviso_solo_en_la_ronda_fallada():
     assert "penaltyAccumMs > 0 && (result === 'wrong' || result === 'timeout')" in w
     assert ".wtp-option.wtp-option-correct { animation: none; }" in w
     # Lo que se cuenta no cambia: onWin con la penalización acumulada.
-    assert "void onWin(nextPenaltyAccumMs)" in w
+    assert "enviarVictoria(nextPenaltyAccumMs)" in w
 
 
 # 5 · Medallas de Misión completada --------------------------------------------------------------------------------
