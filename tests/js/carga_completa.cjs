@@ -1375,6 +1375,9 @@ async function vigilanteDeVersion() {
     srv.versionDeLaApp = '2.0.0' // el servidor va por delante del bundle (1.0.0)
     const guardia = e.cargar('src/shared/versionGuard.ts')
     const seguro = e.cargar('src/player/offline/recargaSegura.ts')
+    // 13/12: la versión nueva sólo se baja y se aplica con la entrada terminada y la aplicación en segundo plano.
+    if (!opciones.conLaCargaDelante) seguro.marcarEntradaTerminada()
+    e.sandbox.document.visibilityState = opciones.aLaVista ? 'visible' : 'hidden'
     return { ...m, guardia, seguro, ...opciones }
   }
 
@@ -1464,6 +1467,26 @@ async function vigilanteDeVersion() {
     await guardia.vixiarVersion()
     await pausa(60)
     res.unaSolaVez = { primera, despues: e.recargas }
+  }
+
+  // 13/12: con la aplicación A LA VISTA no se recarga (era el «pantallazo»), y con la pantalla de carga delante ni se baja nada.
+  {
+    const { e, srv, guardia } = preparar({ aLaVista: true })
+    srv.archivos = ['/assets/index-nuevo.js']
+    e.sandbox.document.querySelectorAll = (sel) => (sel.startsWith('script') ? [{ src: ORIGEN_SRC + '/assets/index-vieja.js' }] : [])
+    await guardia.vixiarVersion()
+    await pausa(60)
+    const cache = await e.caches.open('saga-player-shell')
+    res.aLaVista = { recargas: e.recargas, paginaNuevaGuardada: Boolean(await cache.match('/assets/index-nuevo.js')) }
+  }
+  {
+    const { e, srv, guardia } = preparar({ conLaCargaDelante: true })
+    srv.archivos = ['/assets/index-nuevo.js']
+    e.sandbox.document.querySelectorAll = (sel) => (sel.startsWith('script') ? [{ src: ORIGEN_SRC + '/assets/index-vieja.js' }] : [])
+    const marca = e.peticiones.length
+    void guardia.vixiarVersion()
+    await pausa(200)
+    res.conLaCargaDelante = { peticionesDeAssets: e.peticiones.slice(marca).filter((p) => p.ruta.startsWith('/assets/')).length, recargas: e.recargas }
   }
 
   // Alguien lo impide (hay un minijuego abierto): no recarga hasta que se cierre.

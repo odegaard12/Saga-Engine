@@ -143,6 +143,7 @@ import { refrescarConfigDeLaMision } from './offline/configDeMision'
 import { aplicarResetDelServidor } from './offline/reseteoDelServidor'
 import { espacioParaLaLista, usePreparacion } from './offline/usePreparacion'
 import {
+  marcarEntradaTerminada,
   marcarRutaConocida,
   registrarEnRuta,
   registrarQuienPuedeRecargar,
@@ -174,7 +175,7 @@ import { teamProfilesToMapMarkers } from './offline/teamMapPresence'
 import { getDistanceMeters } from './utils/geo'
 import { useFotosDeCampo } from './hooks/useFotosDeCampo'
 import { usePermisos } from './hooks/usePermisos'
-import { gpsAlDiaTrasMs, tarjetaEnElJuego, veloPuedeRetirarse } from './hooks/permisosDeEntrada'
+import { gpsAlDiaTrasMs, quedanPermisosPorPedir, tarjetaEnElJuego, veloPuedeRetirarse } from './hooks/permisosDeEntrada'
 import { fotoDePerfil, publicarBienvenida } from './components/Bienvenida'
 import { useLatidoYCola } from './hooks/useLatidoYCola'
 import { useCargaDeMision } from './hooks/useCargaDeMision'
@@ -1197,11 +1198,28 @@ export default function PlayerApp() {
     fueListoRef.current = false
   }
 
+  // 13/12: la tarjeta de permisos que sigue en el velo retiene la entrada mientras quede algo SIN contestar (ver
+  // `veloPuedeRetirarse`): sale una vez, se queda hasta que se resuelve o se pulsa «Seguir sin eso» y no se salta.
+  useEffect(() => {
+    if (state.status === 'ready' && !velo) marcarEntradaTerminada()
+  }, [state.status, velo])
+  const tarjetaRetieneElVelo =
+    permisosPendientes &&
+    !(state.status === 'ready' && state.payload.finished) &&
+    huecoDeLaCargaRef.current === 'permisos' &&
+    quedanPermisosPorPedir({ camara: permisoCamara, movimiento: permisoMovimiento, gps: gpsPermisoRef.current })
   useEffect(() => {
     if (!velo) return undefined
-    // 08/12: la carga NUNCA espera a los permisos (ver hooks/permisosDeEntrada.ts): con la ubicación sin contestar o
-    // denegada la pantalla se quedaba parada al 100 % hasta pulsar «Seguir sin eso». Sólo espera al mapa 3D (con tope).
-    if (!veloPuedeRetirarse({ ready: state.status === 'ready', eleccionBloquea: eleccionBloqueaLaEntrada, mapaListo, gpsAlDia })) {
+    // Sólo espera al mapa 3D (con tope) y a la tarjeta de permisos sin contestar (08/12: sin esperar a lo ya denegado).
+    if (
+      !veloPuedeRetirarse({
+        ready: state.status === 'ready',
+        eleccionBloquea: eleccionBloqueaLaEntrada,
+        mapaListo,
+        gpsAlDia,
+        tarjetaRetiene: tarjetaRetieneElVelo,
+      })
+    ) {
       return undefined
     }
     // Dos fotogramas antes de empezar a apagarlo: si se pone opacity:0 en el
@@ -1219,7 +1237,7 @@ export default function PlayerApp() {
       window.cancelAnimationFrame(idInicio)
       window.clearTimeout(idRespaldo)
     }
-  }, [velo, mapaListo, gpsAlDia, state.status, eleccionBloqueaLaEntrada])
+  }, [velo, mapaListo, gpsAlDia, state.status, eleccionBloqueaLaEntrada, tarjetaRetieneElVelo])
 
   /**
    * Tope para la espera del mapa: siete segundos. Si `idle` no llega -sin
@@ -1507,7 +1525,9 @@ export default function PlayerApp() {
   configRef.current = state.config
   // Lo que una recarga cortaría: cualquier hoja, minijuego, cámara o envío
   // abierto, la preparación, o las hojas que tapan el juego.
+  // 13/12: el velo de la carga también cuenta (recargar con él delante era el «pantallazo» y la barra que empieza otra vez).
   algoAbiertoRef.current =
+    velo ||
     interactionOpen ||
     submitting ||
     activeStageIntro ||

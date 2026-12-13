@@ -53,7 +53,7 @@ def test_la_pantalla_recuerda_lo_ensenado_y_late_si_se_para():
     # 11/12: ya no hay bienvenida con su cifra; el suelo es sólo el guardado de esta sesión.
     assert "continuar ? ultimoPctMostrado : modo === 'entrada' ? sueloGuardado() : 0" in t
     assert "datosDeBienvenida().pct" not in t
-    assert "if (modo === 'entrada') guardarSuelo(real)" in t
+    assert "if (modo === 'entrada') guardarSuelo(pct ?? real)" in t  # 13/12: lo que SE VIO, no lo real (si no, la cifra salta al recargar)
     assert "if (pct >= 100) window.sessionStorage.removeItem(CLAVE_SUELO)" in t
     assert "animation: mapaEnCurso || parada" in t
 

@@ -60,6 +60,25 @@ export function esperarRutaConocida(ms: number): Promise<void> {
   return Promise.race([rutaConocida, new Promise<void>((resolver) => setTimeout(resolver, ms))])
 }
 
+let avisarEntradaTerminada: (() => void) | null = null
+const entradaTerminada = new Promise<void>((resolver) => {
+  avisarEntradaTerminada = resolver
+})
+
+/** La pantalla del jugador ya entró en el juego: el velo de la carga se fue (o no hay). */
+export function marcarEntradaTerminada(): void {
+  avisarEntradaTerminada?.()
+}
+
+/**
+ * 13/12 (iPhone, tras desplegar): el vigilante de versión bajaba la versión nueva Y RECARGABA mientras la barra de carga iba
+ * por el 67 % (el velo del mapa no contaba como «algo abierto»): la pantalla se cortaba, la carga empezaba otra vez y la cifra
+ * saltaba. Ahora ni baja ni recarga hasta haber entrado en el juego (con tope `ms`, por si la entrada no llega nunca).
+ */
+export function esperarEntradaTerminada(ms: number): Promise<void> {
+  return Promise.race([entradaTerminada, new Promise<void>((resolver) => setTimeout(resolver, ms))])
+}
+
 /**
  * 25/10 (auditoría): ¿mal momento para cambiar de versión? Con la misión en marcha o con conexión ahorradora no se
  * baja ni se recarga nada: la versión nueva se aplica al volver a abrir, en la pantalla de carga.

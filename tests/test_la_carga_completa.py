@@ -873,6 +873,12 @@ def test_una_sola_recarga_por_version_y_ninguna_si_no_hay_novedad(r):
     assert v["sinNovedad"]["recargas"] == 0
 
 
+def test_con_la_aplicacion_a_la_vista_no_se_recarga_y_con_la_carga_delante_no_se_baja_nada(r):
+    v = r["vigilanteDeVersion"]
+    assert v["aLaVista"] == {"recargas": 0, "paginaNuevaGuardada": True}  # se prepara y se aplica al ocultarse / en la siguiente apertura
+    assert v["conLaCargaDelante"] == {"peticionesDeAssets": 0, "recargas": 0}
+
+
 def test_no_se_recarga_con_un_minijuego_abierto(r):
     v = r["vigilanteDeVersion"]["esperaAQueSeCierre"]
     assert v == {"conMinijuego": 0, "alCerrar": 1}

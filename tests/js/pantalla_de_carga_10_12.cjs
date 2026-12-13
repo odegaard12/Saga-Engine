@@ -33,6 +33,6 @@ const salida = {
   serie,
   // Comprobando sigue sin cifra (barra indeterminada), no un 0 mentiroso.
   comprobando: motor.porcentajeDeLaBarra(motor.cargaInicial(), entrada),
-  suave: { lento: motor.pasoSuave(40, 100, 1000), alCerrar: motor.pasoSuave(40, 100, 1000, motor.VELOCIDAD_AL_CERRAR), nuncaPasa: motor.pasoSuave(95, 100, 10000, motor.VELOCIDAD_AL_CERRAR) },
+  suave: { lento: motor.pasoSuave(40, 100, 1000), alCerrar: motor.pasoSuave(40, 100, 1500, motor.VELOCIDAD_AL_CERRAR), nuncaPasa: motor.pasoSuave(95, 100, 10000, motor.VELOCIDAD_AL_CERRAR) },
 }
 console.log(JSON.stringify(salida))

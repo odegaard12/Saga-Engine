@@ -22,7 +22,19 @@ const salida = {
     concedidoConFix: m.gpsAlDiaTrasMs(1300, false, 'concedido'),
     muyPronto: m.gpsAlDiaTrasMs(500, false, 'concedido'),
   },
-  // El velo nunca mira los permisos: ni el argumento existe.
+  // 13/12: lo sin contestar (cámara/movimiento sin pedir o pidiéndose, ubicación en «prompt») retiene el velo; lo ya dado o denegado no.
+  porPedir: {
+    todoSinPedir: m.quedanPermisosPorPedir({ camara: 'idle', movimiento: 'idle', gps: 'pendiente' }),
+    pidiendo: m.quedanPermisosPorPedir({ camara: 'ok', movimiento: 'pidiendo', gps: 'concedido' }),
+    soloUbicacion: m.quedanPermisosPorPedir({ camara: 'ok', movimiento: 'ok', gps: 'pendiente' }),
+    todoDado: m.quedanPermisosPorPedir({ camara: 'ok', movimiento: 'ok', gps: 'concedido' }),
+    denegados: m.quedanPermisosPorPedir({ camara: 'error', movimiento: 'error', gps: 'denegado' }),
+    sinSaber: m.quedanPermisosPorPedir({ camara: 'ok', movimiento: 'ok', gps: 'desconocido' }),
+  },
+  veloConTarjeta: {
+    retiene: m.veloPuedeRetirarse({ ready: true, eleccionBloquea: false, mapaListo: true, gpsAlDia: true, tarjetaRetiene: true }),
+    sinTarjeta: m.veloPuedeRetirarse({ ready: true, eleccionBloquea: false, mapaListo: true, gpsAlDia: true, tarjetaRetiene: false }),
+  },
   velo: {
     mapaYEncuadre: m.veloPuedeRetirarse({ ready: true, eleccionBloquea: false, mapaListo: true, gpsAlDia: true }),
     sinMapa: m.veloPuedeRetirarse({ ready: true, eleccionBloquea: false, mapaListo: false, gpsAlDia: true }),

@@ -77,11 +77,13 @@ def test_la_ubicacion_en_silencio_pasa_por_la_regla_y_el_estado_se_sigue():
     assert "gpsPermisoRef.current = 'concedido'" in gps and "gpsPermisoRef.current = 'denegado'" in gps
 
 
-def test_el_velo_de_la_carga_no_espera_a_los_permisos():
+def test_el_velo_de_la_carga_solo_espera_a_la_tarjeta_sin_contestar():
+    # 13/12: revisado (antes «no espera a los permisos»): con permisos SIN contestar el velo espera a la tarjeta (ver
+    # tests/test_carga_sin_saltos_13_12.py); lo ya concedido o denegado nunca lo retiene.
     app = leer("player", "PlayerApp.tsx")
     efecto = app.split("if (!velo) return undefined")[1].split("}, [velo,")[0]
-    assert "veloPuedeRetirarse(" in efecto and "permisosPendientes" not in efecto
-    assert re.search(r"\}, \[velo, mapaListo, gpsAlDia, state\.status, eleccionBloqueaLaEntrada\]\)", app)
+    assert "veloPuedeRetirarse(" in efecto and "permisosPendientes" not in efecto and "tarjetaRetiene: tarjetaRetieneElVelo" in efecto
+    assert re.search(r"\}, \[velo, mapaListo, gpsAlDia, state\.status, eleccionBloqueaLaEntrada, tarjetaRetieneElVelo\]\)", app)
     # El encuadre sólo espera al GPS con permiso, y la tarjeta del juego usa la regla de «una vez».
     assert "gpsAlDiaTrasMs(ms, gpsBuscandoRef.current, gpsPermisoRef.current)" in app
     assert "tarjetaEnElJuego({" in app and "yaPreguntado: tarjetaTocadaEnLaCargaRef.current" in app
