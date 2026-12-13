@@ -104,8 +104,17 @@ export function formaQuePermiteTresD(zoom: number, inclinacionGrados: number, vi
   return zoom >= ZOOM_MINIMO_AVATARES && (vista ?? inclinacionGrados >= INCLINACION_MINIMA_GRADOS)
 }
 
-/** 24/11: lo que dura el fundido cuerpo ↔ retrato al cambiar de vista (o de zoom lejano a cercano). */
-export const FUNDIDO_VISTA_MS = 250
+/**
+ * 24/11: lo que dura el fundido cuerpo ↔ retrato al cambiar de vista (o de zoom lejano a cercano).
+ * 13/12 (Óscar: «cuando desamplío se fusionan y de golpe se ponen en 2D»): 600 ms, como la entrada de los nodos (`DURACION_ENTRADA_NODOS_MS`),
+ * con la misma curva suave (`curvaDeMezcla`): el cuerpo que cede su sitio a otro se funde con su retrato sin que se vea el cambio.
+ */
+export const FUNDIDO_VISTA_MS = 600
+/** Smootherstep (la de `curvaDeEntrada` de los nodos): lo que se ve del cuerpo (y, por lo que falta, del retrato) a una mezcla lineal en el tiempo. */
+export function curvaDeMezcla(x: number): number {
+  const t = Math.min(1, Math.max(0, x))
+  return t * t * t * (t * (t * 6 - 15) + 10)
+}
 /**
  * Cuánto se ve el cuerpo (1) frente al retrato (0) tras avanzar `msDesde` ms desde `desde` hacia `objetivo`: en línea
  * recta, `FUNDIDO_VISTA_MS` de punta a punta (la capa lo avanza fotograma a fotograma, como mucho 40 ms cada uno); con
@@ -177,6 +186,59 @@ export function elegirEnTresD(
     baratos: siempre ? resto : [],
     porTope: siempre ? [] : resto,
   }
+}
+
+/** 24/11: el aro del cuerpo 3D (radio de fuera 0,52 de 1,75 m en el tuyo) en altos del cuerpo: ~0,6. */
+export const ARO_EN_ALTOS = (2 * 0.52) / 1.75
+
+/**
+ * 13/12 (Óscar: «los personajes míos y el de Nati, cuando alejo, se fusionan»): lo ancho que se ve un cuerpo en pantalla (px CSS): su
+ * aro, que es lo que dos cuerpos no deben pisarse. Sólo zoom (el mismo alto en pantalla que usa la capa).
+ */
+export function huellaDeCuerpoPx(zoom: number, latitud = 42.6): number {
+  return ARO_EN_ALTOS * alturaEnPantallaPx(zoom, latitud)
+}
+
+/** Dos cuerpos se pisan si sus pies están a menos de `huella` px; el que ya es cuerpo sólo lo deja a menos de ESTA fracción (histéresis: sin parpadeo). */
+export const HISTERESIS_DE_SOLAPE = 0.9
+/** Y quien no lo es sólo vuelve a serlo a más de esta fracción de la huella. */
+export const MARGEN_DE_SOLAPE = 1.05
+
+export type PiesEnPantalla = {
+  clave: string
+  esYo: boolean
+  /** Dónde apoya los pies (px CSS). */
+  x: number
+  y: number
+  /** Ya se pinta como cuerpo: tiene prioridad sobre quien aún no (que no cambie de dueño de un fotograma a otro). */
+  yaCuerpo: boolean
+  /** Desempate: la distancia al centro de la pantalla (menor = antes). */
+  distancia: number
+}
+
+/**
+ * Quién cede su cuerpo (pasa a retrato, con fundido) por pisar a otro. Tú nunca (y primero); luego los que ya eran cuerpo, y entre
+ * iguales el más cercano al centro y, si no, por clave. Un cuerpo se queda si no pisa a ninguno de los que ya se quedan. Determinista
+ * (mismo estado, mismo reparto), sin mover a nadie: sólo decide cuerpo o retrato. Devuelve las claves que ceden.
+ */
+export function cuerposQueCeden(pies: readonly PiesEnPantalla[], huellaPx: number): Set<string> {
+  const orden = [...pies].sort(
+    (a, b) =>
+      Number(b.esYo) - Number(a.esYo) ||
+      Number(b.yaCuerpo) - Number(a.yaCuerpo) ||
+      a.distancia - b.distancia ||
+      (a.clave < b.clave ? -1 : a.clave > b.clave ? 1 : 0)
+  )
+  const quedan: PiesEnPantalla[] = []
+  const ceden = new Set<string>()
+  for (const c of orden) {
+    const pisa = quedan.some(
+      (q) => Math.hypot(q.x - c.x, q.y - c.y) < huellaPx * (c.yaCuerpo ? HISTERESIS_DE_SOLAPE : MARGEN_DE_SOLAPE)
+    )
+    if (pisa && !c.esYo) ceden.add(c.clave)
+    else quedan.push(c)
+  }
+  return ceden
 }
 
 /**

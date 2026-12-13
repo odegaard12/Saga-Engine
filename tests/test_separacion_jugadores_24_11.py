@@ -76,9 +76,9 @@ def test_el_zoom_continuo_no_hace_saltar_a_nadie(d):
 
 def test_el_fundido_de_vista_es_corto_y_respeta_reducir_movimiento(d):
     f = d["fundido"]
-    assert f["ms"] == 250 and 240 <= f["llegaEnMs"] <= 272, f
-    # A 125 ms, la mitad; si se da la vuelta a medias, sigue desde ahí.
-    assert f["a125ms"] == 0.5 and f["vuelta"] == 0.5 and f["aMedias"] == 0.9 and f["pasado"] == 1 and f["reducido"] == 0, f
+    assert f["ms"] == 600 and 590 <= f["llegaEnMs"] <= 620, f  # 13/12: 600 ms, como la entrada de los nodos (eran 250)
+    # A 125 ms, 125/600; si se da la vuelta a medias, sigue desde ahí.
+    assert f["a125ms"] == 0.21 and f["vuelta"] == 0.79 and f["aMedias"] == 0.61 and f["pasado"] == 1 and f["reducido"] == 0, f
     v = d["vista"]
     assert v["manda2D"] is False and v["manda3DConLaCamaraAunPlana"] is True and v["lejosNunca"] is False, v
     assert v["sinVistaUmbral"] == [False, True], "sin vista, el umbral de 20° de siempre"
@@ -88,7 +88,7 @@ def test_el_fundido_de_vista_es_corto_y_respeta_reducir_movimiento(d):
 
 def test_la_vista_2d_no_tiene_racimo_propio():
     m = leer("components/MapSurfaceGL.tsx")
-    assert "{ lejos, racimos: false })" in m
+    assert "{ lejos, racimos: false, solape: { zoom: zSolape, sueltos } })" in m
     assert "forzados" not in m and "forzados" not in leer("posicion/fuentePosicion.ts")
     # La separación se pone antes de CADA cálculo de la fuente (dibujo 2D, capa 3D y depuración) y sólo con zoom y tu latitud.
     assert m.count("ponerSeparacion(") == 4
@@ -104,12 +104,12 @@ def test_el_cambio_de_vista_empieza_al_pulsar_y_se_funde():
     m = leer("components/MapSurfaceGL.tsx")
     # 24/11 (moneda 2D): y además arranca el bucle de los retratos (test_moneda_2d_24_11.py).
     assert "vista3D: () => tresDRef.current," in m and "sincronizarTresDRef.current()" in m.split("alMezclar: () => {")[1][:60]
-    assert "capa ? capa.mezcla(clave) : enTresD.has(clave) ? 1 : 0" in m
+    assert "capa ? capa.mezcla(clave) : enTresD.has(clave) ? 1 : 0" in m  # (capa.mezcla ya devuelve la curva suave, 13/12)
     capa = leer("avatares3d/mixamo/capaAvatares.ts")
     assert "formaQuePermiteTresD(ctx.zoom, (ctx.inclinacion * 180) / Math.PI, opciones.vista3D?.())" in capa
     assert "pasoDeMezcla(e.mezcla, hacia, Math.min(MS_MAX_POR_FOTOGRAMA_DE_FUNDIDO, ctx.dt * 1000), reducido)" in capa
     assert "const MS_MAX_POR_FOTOGRAMA_DE_FUNDIDO = 40" in capa, "un atasco al pulsar no se come el fundido"
-    assert "* Math.max(0.02, mezcla * mezcla * (3 - 2 * mezcla))" in capa, "el cuerpo encoge hacia sus pies (mismo punto que el retrato)"
+    assert "* Math.max(0.02, curvaDeMezcla(mezcla))" in capa, "el cuerpo encoge hacia sus pies (mismo punto que el retrato)"
     assert "const mc = real" in capa, "el cuerpo sigue en `dibujo`: el fundido no lo mueve"
     capas = leer("components/mapa/capas.ts")
     assert "['-', 1, ['number', ['feature-state', 'tresD'], 0]]" in capas
