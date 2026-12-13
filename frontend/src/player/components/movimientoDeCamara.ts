@@ -280,3 +280,21 @@ export function encuadrarPuntos(
   mapa.easeTo({ center: e.centro, zoom: e.zoom, bearing: 0, duration: opciones.duracion })
   return true
 }
+
+/** Zoom más alejado al que se deja llegar al jugador (tope por abajo) y el de antes de conocer la ruta. */
+export const ZOOM_MINIMO_SUELO = 8
+export const ZOOM_MINIMO_DEFECTO = 10
+/**
+ * 13/12 (Óscar: «poder alejar hasta ver la ruta ENTERA con margen»): el zoom mínimo del mapa sale de la caja de la ruta: el zoom (512 px de
+ * mundo) con que cabe con un 30 % de margen en un lienzo `ancho` x `alto`, menos 1,5 niveles (inclinado 60° la perspectiva enseña menos suelo
+ * a lo hondo y girado la caja cabe peor), y entre 8 y 10: una ruta pequeña no baja de 10, una grande no pasa de 8 (sin avalancha de teselas).
+ */
+export function zoomMinimoParaRuta(puntos: readonly [number, number][], ancho: number, alto: number): number {
+  if (!puntos.length || ancho <= 0 || alto <= 0) return ZOOM_MINIMO_DEFECTO
+  const xs = puntos.map(([lon]) => (lon + 180) / 360)
+  const ys = puntos.map(([, lat]) => (1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) / 2)
+  const dx = Math.max(1e-9, (Math.max(...xs) - Math.min(...xs)) * 1.3)
+  const dy = Math.max(1e-9, (Math.max(...ys) - Math.min(...ys)) * 1.3)
+  const encaja = Math.log2(Math.min(ancho / (dx * 512), alto / (dy * 512)))
+  return Math.min(ZOOM_MINIMO_DEFECTO, Math.max(ZOOM_MINIMO_SUELO, Math.round((encaja - 1.5) * 10) / 10))
+}

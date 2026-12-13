@@ -195,7 +195,7 @@ export const TAMANO_NODOS: maplibregl.ExpressionSpecification = [
   19.5, ['*', 3.6, SIN_ESCALON],
 ]
 // 12/12 (Óscar: «la foto es demasiado grande y al alejar sigue igual»): de 0,5-1,3 (tarjeta de 24 a 62 px) a 0,45-0,8 (de 21 a 37 px):
-// se reduce al alejar y el mínimo (z12, 21 px) sigue siendo legible. `tamanoFoto(z)` es la misma curva en JS (lo usa `bajoElRetratoFotoPx`).
+// se reduce al alejar y el mínimo (z12, 21 px) sigue siendo legible. `tamanoFoto(z)` es la misma curva en JS.
 export const TAMANO_FOTOS: maplibregl.ExpressionSpecification = [
   'interpolate', ['linear'], ['zoom'],
   12, ['*', 0.45, SIN_ESCALON],
@@ -249,16 +249,11 @@ export const TAMANO_PILA: maplibregl.ExpressionSpecification = [
   19.5, ['*', 1.8, SIN_ESCALON],
 ]
 /**
- * 12/12: dónde cuelga el montón respecto a su nodo, en px del mundo hacia el ESTE (`asientoDeSimbolos` lo suma al `icon-translate` del plano
- * del mapa): antes era un `icon-offset` en pantalla (84 px a z12, 52 a z15, 48 desde z17, por el tamaño del montón) y giraba alrededor del nodo con el
- * rumbo y la inclinación (hasta 436 m de deriva a z15 en el banco foto_fila.py). Mismas paradas y misma curva de tamaño que antes.
+ * 13/12: el montón de fotos de un nodo cuelga a esta distancia FIJA al este de su coordenada, en metros de suelo, y se mueve en los datos de
+ * la fuente (como el abanico): una marca del mundo, no un desplazamiento en píxeles que cambia de sitio con el zoom. (Antes, `icon-translate` en px
+ * del mundo con una curva de zoom propia: de 350 m a z12 a 24 m a z17 y 5 m a z19,5.)
  */
-export function alLadoDelNodoPilaPx(zoom: number): number {
-  const z = Math.min(19.5, Math.max(12, zoom))
-  const mas = z <= 15 ? 84 + ((52 - 84) * (z - 12)) / 3 : z <= 17 ? 52 + ((48 - 52) * (z - 15)) / 2 : 48
-  const t = (1.15 ** (z - 12) - 1) / (1.15 ** 7.5 - 1)
-  return mas * (0.3 + 1.5 * t)
-}
+export const PILA_AL_ESTE_M = 8
 /**
  * 07/12: el marcador de grupo («×N») de las fotos de sitios que de lejos se pisan (ver `agruparSitiosDeFotos`). Sólo se
  * ve por debajo de `ZOOM_FOTOS_SUELTAS` (`maxzoom` de la capa: sin repintar nada al cruzarlo); de ahí en adelante, las pilas.
@@ -271,25 +266,13 @@ export const ZOOM_FOTOS_REPARTIDAS = 18
 /** Cuántas fotos de un mismo sitio se enseñan repartidas; el visor las tiene todas. */
 export const MAX_FOTOS_GRUPO = 8
 /**
- * 07/12 (Óscar: «la foto queda solapada encima de mi jugador: no puede solaparse»): la foto cuelga por DEBAJO de los pies, no
- * encima del retrato (que sube desde el punto).
- * 11/12 (noche, Óscar: «la foto sigue moviéndose alrededor de los personajes, cambia de zona»): eso se hacía con 108 px de
- * desplazamiento con el icono anclado por abajo: la tarjeta quedaba a 108·tamaño px POR DEBAJO en pantalla, o sea a distinto sitio del
- * suelo según el zoom (el tamaño no crece como el suelo), el giro (el desplazamiento no gira con el mapa) y la inclinación.
- * Ahora la foto va anclada por ARRIBA (`icon-anchor: top`) y SUBIDA los 4 px de margen transparente de su icono (`dibujarFoto`): el borde alto de la tarjeta es la coordenada del disparo y la
- * tarjeta cuelga de ella hacia abajo de la pantalla sin separarse (queda el nombre porque lo leen los bancos).
+ * 13/12 (Óscar: «si alejo, la foto se aleja junto con mi jugador; tiene que ser una marca del mundo como un nodo»): la foto es una CHINCHETA.
+ * Su punta (a `PUNTA_FOTO_PX` px sobre el borde bajo del icono, ver `dibujarFoto`) es la coordenada del disparo (`icon-anchor: bottom` y este
+ * desplazamiento hacia abajo) y la tarjeta se levanta encima, igual que un nodo. Nada se suma ya en suelo ni depende del zoom (se quitó
+ * `bajoElRetratoFotoPx`, que apartaba la tarjeta del retrato en px del mundo y la movía por el suelo al hacer zoom). Los jugadores van por
+ * encima de las fotos (orden de capas): si se solapan, se acepta.
  */
-export const BAJO_LOS_PIES_FOTO = -4
-/**
- * 12/12 (Óscar: «el retrato tapa la mitad alta de la foto» y «las fotos NUNCA deben tapar a los jugadores»): los jugadores van por
- * encima de las fotos, así que la tarjeta se aparta de ellos en SUELO: `asientoDeSimbolos` suma esta distancia (px del mundo, hacia el
- * sur, sin girar con el rumbo) al `icon-translate` de la capa. Es el radio del retrato (25 px · `tamanoJugador`) más el lado de la tarjeta
- * (cuelga del punto hacia abajo de la pantalla): con ese margen no se toca con ningún rumbo (a 180° la tarjeta queda justo encima del retrato).
- * La tarjeta cuelga de un punto fijo del suelo (clavada con cualquier giro e inclinación); con el zoom sólo cambia lo que crecen retrato y tarjeta.
- */
-export function bajoElRetratoFotoPx(zoom: number): number {
-  return 25 * tamanoJugador(zoom) + LADO_TARJETA_FOTO_PX * tamanoFoto(zoom) + 2
-}
+export const PUNTA_FOTO_PX = 4
 /**
  * Dónde va cada foto de un grupo, en píxeles a tamaño 1: en filas de
  * cuatro, en leve sonrisa. Junto a un nodo, por DEBAJO de su peana, para
@@ -301,7 +284,7 @@ export function huecoDeFoto(enNodo: boolean, n: number, i: number): [number, num
   const fila = Math.floor(i / 4)
   // 11/12: en campo abierto la PRIMERA es la chincheta (desplazamiento 0, anclada por arriba) y las demás cuelgan a su derecha y
   // debajo: la del disparo no se mueve de su coordenada porque haya más fotos en el sitio.
-  if (!enNodo) return [0, BAJO_LOS_PIES_FOTO] // 12/12: el abanico va en metros de suelo (`huecoDeFotoEnSuelo`), no en pantalla
+  if (!enNodo) return [0, PUNTA_FOTO_PX] // 12/12: el abanico va en metros de suelo (`huecoDeFotoEnSuelo`), no en pantalla
   const enFila = Math.min(4, n - fila * 4)
   const x = ((i % 4) - (enFila - 1) / 2) * 64
   const y = 72 + fila * 70 + Math.abs(x) * 0.2
