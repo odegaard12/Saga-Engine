@@ -19,6 +19,14 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.54
+
+**Faros, Rumbo doble y Dinamo no pierden la victoria si el servidor rechaza el nodo**
+
+- **Juegos:** al ganar se guarda la partida terminada y solo se borra cuando el servidor acepta; si lo rechaza y cierras la hoja, al reabrir se reenvía la victoria sin volver a jugar (sobrevive a recargas y cortes de red).
+
+---
+
 ## 6.12.53
 
 **Juegos que no se quedan muertos si el servidor rechaza la respuesta, y sin panel de permisos sobre un reto**
