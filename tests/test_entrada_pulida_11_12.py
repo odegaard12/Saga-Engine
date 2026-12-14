@@ -39,7 +39,7 @@ def test_reabrir_sin_red_entra_con_la_cache_sin_pasar_por_la_lista():
 
 def test_el_tiempo_esta_desde_el_primer_fotograma_de_la_carga_y_no_se_quita_al_saltar_de_fase():
     app = leer("player/PlayerApp.tsx")
-    assert "{!huecoListo ? (\n            (previsionEnLaCargaRef.current = true) && <PrevisionDePartida />\n          ) : permisosPendientes" in app
+    assert "(previsionEnLaCargaRef.current = true) && (\n            <div style={{ display: 'grid'" in app and "<PrevisionDePartida compacta={huecoListo" in app
     assert "{!huecoListo ? null :" not in app
 
 
