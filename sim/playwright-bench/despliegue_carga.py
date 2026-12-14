@@ -183,7 +183,10 @@ def apertura(page, nombre, segundos, nav, cortar=None, capturas=None):
                     "final" if e["pct"] == 100 and "final" not in fotos and (e["tarjeta"] or e["todo"]) else None
                 if cual:
                     fotos.add(cual)
-                    page.screenshot(path=f"{capturas}-{cual}.png")
+                    try:  # con el hilo ocupado (montando el mapa) la captura puede tardar: no tumba la medida
+                        page.screenshot(path=f"{capturas}-{cual}.png", timeout=8000)
+                    except Exception:
+                        fotos.discard(cual)
             if cortar and t >= cortar:
                 serie.append(e)
                 break
