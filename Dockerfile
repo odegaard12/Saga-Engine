@@ -32,7 +32,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # Stage 2: Python Application Server
-FROM python:3.13-slim@sha256:57b29a7c050c4e679e4bea572e14b3965cf4b5839de2da49d55e49ffc4024f39
+FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 # La hora del contenedor es la de la misión, no UTC. Sin esto, una fecha de
 # salida escrita en el panel (sin zona) se leía como UTC en el servidor y como
 # hora local en el móvil: la cortina se levantaba a la hora y el servidor
