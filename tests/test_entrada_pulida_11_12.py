@@ -39,7 +39,9 @@ def test_reabrir_sin_red_entra_con_la_cache_sin_pasar_por_la_lista():
 
 def test_el_tiempo_esta_desde_el_primer_fotograma_de_la_carga_y_no_se_quita_al_saltar_de_fase():
     app = leer("player/PlayerApp.tsx")
-    assert "(previsionEnLaCargaRef.current = true) && (\n            <div style={{ display: 'grid'" in app and "<PrevisionDePartida compacta={huecoListo" in app
+    # 14/12 tarde: lo de debajo de la barra (previsión y, si hacen falta, permisos) es el mismo en toda la entrada.
+    ayuda = app[app.index("const contenidoDeLaCarga = () => {"):]
+    assert "<PrevisionDePartida />" in ayuda[:2000] and app.count("{contenidoDeLaCarga()}") >= 4
     assert "{!huecoListo ? null :" not in app
 
 

@@ -225,6 +225,11 @@ function guardarSuelo(pct: number) {
 }
 /** 27/11: sin moverse la cifra este rato, la barra late despacio (que no parezca colgada; la cifra no baja). */
 const PARADA_MS = 6000
+/**
+ * 14/12 tarde: «Entrar igualmente» pide la cifra quieta MÁS tiempo que el latido: con 6 s salía al 94 % mientras se montaba el
+ * mapa (el hilo ocupado) y la carga acababa 1 s después: un botón que aparece y se va (medido en despliegue_carga.py).
+ */
+const ATASCO_MS = 15000
 /** Y lo que decía «Entrar…» si estaba a la vista (null: no estaba): tras la carga se apaga diciendo lo mismo. */
 let ultimoEntrar: { boton: string; nota: string } | null = null
 
@@ -391,6 +396,13 @@ export function PantallaDeCarga({
     return () => window.clearTimeout(id)
   }, [pct, listo, fallo])
   const parada = pct !== null && paradaEn === pct && !listo && !fallo
+  const [atascoEn, setAtascoEn] = useState<number | null>(null)
+  useEffect(() => {
+    if (pct === null || listo || fallo) return undefined
+    const id = window.setTimeout(() => setAtascoEn(pct), ATASCO_MS)
+    return () => window.clearTimeout(id)
+  }, [pct, listo, fallo])
+  const atascoLargo = pct !== null && atascoEn === pct && !listo && !fallo
   // 11/12 («la barra se queda quieta y luego salta»): el relleno se mueve con `transform` (lo anima el compositor, sigue aunque
   // el hilo principal esté ocupado montando el mapa). Mientras se comprueba o se prepara el mapa lleva UNA transición larga y
   // lineal hacia su tope, sin depender de los avisos de 500 ms; la cifra y el relleno van a la par (el relleno nunca por delante).
@@ -483,7 +495,7 @@ export function PantallaDeCarga({
     sinCompletar.every((id) => id === 'mapa')
   // 14/12: «Entrar igualmente» sólo cuando la descarga está de verdad atascada (la cifra quieta, va lenta, falló o la ruta ya
   // está guardada) y, una vez ofrecido, se queda: antes salía a los 6 s de cualquier descarga y desaparecía al terminarla.
-  const atascada = esperaAcabada && (parada || vaLenta)
+  const atascada = esperaAcabada && (atascoLargo || vaLenta)
   const [ofrecido, setOfrecido] = useState(false)
   if (!ofrecido && modo === 'entrada' && (fallo || rutaGuardada || atascada)) setOfrecido(true)
   const puedeEntrarIgualmente = modo === 'entrada' && Boolean(onEntrarIgualmente) && ofrecido
@@ -635,9 +647,17 @@ export function PantallaDeCarga({
           ) : null}
 
 
+
+        </div>
+
+        {/* 21/11 (C1): la tarjeta (tiempo o permisos) abajo del todo, como el tiempo de la bienvenida. */}
+        {children ? <div style={hueco}>{children}</div> : null}
+
+        <div style={pieDeEntrar}>
           {/* 14/12: sin hueco reservado (dejaba un vacío entre la barra y la tarjeta y la hacía saltar al pasar al velo).
-              Mientras no se ofrece está plegado (alto 0) y, al ofrecerse, se despliega despacio empujando lo de debajo
-              (la barra no se mueve). Si se apaga (terminó la carga) conserva su hueco, como en el velo. */}
+              Mientras no se ofrece está plegado (alto 0) y, al ofrecerse, se despliega despacio. 14/12 tarde: DEBAJO de la
+              previsión y la tarjeta (entre la barra y ellas las bajaba ~100 px de golpe al abrirse): ahora no mueve nada.
+              Si se apaga (terminó la carga) conserva su hueco, como en el velo. */}
           {entrarAlApagarse || hayEntrar ? (
             <div
               style={{
@@ -674,11 +694,7 @@ export function PantallaDeCarga({
               </div>
             </div>
           ) : null}
-
         </div>
-
-        {/* 21/11 (C1): la tarjeta (tiempo o permisos) abajo del todo, como el tiempo de la bienvenida. */}
-        {children ? <div style={hueco}>{children}</div> : null}
 
         <p style={creditos} data-saga-creditos-mapa>
           {creditosDelMapa(locale)}
@@ -687,6 +703,8 @@ export function PantallaDeCarga({
 
       <style>
         {`
+          /* 14/12: la tarjeta de permisos de la carga está desde el primer fotograma: entra con la pantalla, no sube después. */
+          [data-saga-sin-entrada] [data-saga-anim='prep-tarjeta'] { animation: none !important; }
           @keyframes sagaCargaPliega {
             from { max-height: 140px; }
             to { max-height: 0; margin-top: -16px; }
@@ -698,8 +716,6 @@ export function PantallaDeCarga({
           @media (prefers-reduced-motion: reduce) {
             [data-saga-carga-barra] > [data-indeterminada] { animation: none !important; width: 100% !important; opacity: .55; }
           }
-          /* 14/12: el pliegue de «Entrar igualmente» cuenta el hueco de la columna (gap 16): plegado no suma. */
-          [data-saga-carga-entrar-pliegue='plegado'] { margin-top: -16px; }
           /* 14/12: en pantallas bajas la cara no está NUNCA en la carga (antes se quitaba al salir la tarjeta de permisos y la
              barra subía de golpe ~130 px). */
           @media (max-height: 760px) {
@@ -717,7 +733,6 @@ export function PantallaDeCarga({
             [data-saga-anim='pantalla-de-carga'][data-con-permisos] [data-saga-carga-centro] { gap: 12px !important; }
             /* 14/12: y en toda la entrada, no sólo con la tarjeta: al salir los permisos la barra subía 8 px. */
             [data-saga-anim='pantalla-de-carga'][data-modo='entrada'] [data-saga-carga-centro] { gap: 12px !important; }
-            [data-saga-anim='pantalla-de-carga'] [data-saga-carga-entrar-pliegue='plegado'] { margin-top: -12px; }
             [data-saga-anim='pantalla-de-carga'][data-con-permisos] [data-saga-carga-entrar] { gap: 2px !important; }
             [data-saga-anim='pantalla-de-carga'][data-con-permisos] [data-saga-carga-nota] { min-height: 1.4em !important; }
           }
@@ -891,6 +906,9 @@ const nota: CSSProperties = {
   textAlign: 'center',
   color: 'var(--s-texto-2)',
 }
+
+/** 14/12 tarde: «Entrar igualmente» va bajo la tarjeta, sobre la foto (se lee en claro como lo de arriba). */
+const pieDeEntrar: CSSProperties = { ...SOBRE_LA_FOTO, width: '100%', display: 'grid', justifyItems: 'center', paddingTop: 12 }
 
 const hueco: CSSProperties = {
   width: '100%',
