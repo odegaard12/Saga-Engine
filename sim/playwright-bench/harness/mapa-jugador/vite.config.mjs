@@ -105,8 +105,13 @@ function teselas(peticion, respuesta, siguiente) {
   const m = /^\/(map-tiles\/2x|dem-tiles)\/(\d+)\/(\d+)\/(\d+)\.png/.exec(peticion.url || '')
   if (!m) return siguiente()
   const [, tipo, z, x, y] = m
-  const cuerpo = tipo === 'dem-tiles' ? relieve(+z, +x, +y) : satelite(+z, +x, +y)
+  // CERCA_VACIA=azul: las z19 como las da un service worker VIEJO con la red lenta (la vacía azul al 50 %, 6.12.56).
+  const vieja = process.env.CERCA_VACIA === 'azul' && tipo !== 'dem-tiles' && +z >= 19
+  const cuerpo = vieja
+    ? Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')
+    : tipo === 'dem-tiles' ? relieve(+z, +x, +y) : satelite(+z, +x, +y)
   setTimeout(() => {
+    if (vieja) respuesta.setHeader('X-Saga-Tesela', 'aplazada')
     respuesta.setHeader('Content-Type', 'image/png')
     respuesta.setHeader('Cache-Control', 'no-store')
     respuesta.end(cuerpo)
