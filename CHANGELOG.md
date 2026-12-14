@@ -19,6 +19,15 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.57
+
+**Todos los jugadores del mismo modo que tú y mapa sin tinte morado**
+
+- **Jugadores:** en una vista todos van como tú: cuerpo 3D o retrato a la vez; nadie cede su cuerpo, los modelos cercanos se piden primero y los cuerpos aparecen juntos (espera máxima 2,5 s). El grupo con número se aparta de ti (antes quedaba debajo de tu personaje), tu aro ya no crece sobre el vecino y «visto hace poco» no apaga el retrato.
+- **Mapa 2D:** la tesela de cerca que no se pide usaba un píxel azul al 50 % en vez de transparente y teñía de morado la ortofoto desde z18,5; ahora es transparente de verdad (también en el service worker).
+
+---
+
 ## 6.12.56
 
 **Foto de campo con brazo, vecino que ya no se pisa contigo y carga más estable**
