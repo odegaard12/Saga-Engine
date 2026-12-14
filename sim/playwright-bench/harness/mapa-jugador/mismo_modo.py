@@ -60,13 +60,16 @@ def main():
                 for p in PITCHS:
                     for z in ZOOMS:
                         pag.evaluate("([z, p, c]) => { window.__sagaMapa.jumpTo({ center: c, zoom: z, pitch: p, bearing: 0 }); return 0 }", [z, p, [yo["lon"], yo["lat"]]])
-                        esperar(2500)
+                        esperar(3500)
                         r = pag.evaluate(MEDIR)
                         k = f"{esc}_z{z:g}_p{p:g}_{'3d' if tresd == '1' else '2d'}"
                         filas.append({"vista": k, **r})
                         print(k, r, flush=True)
                         if k in FOTOS or "todas" in FOTOS:
-                            pag.screenshot(path=str(SAL / f"{k}.png"))
+                            try:
+                                pag.screenshot(path=str(SAL / f"{k}.png"), timeout=60000)
+                            except Exception as e:  # noqa: BLE001
+                                print("sin captura", k, e)
     (SAL / f"medidas-{os.environ.get('ETIQUETA', 'x')}.json").write_text(json.dumps(filas, indent=1))
 
 
