@@ -23,18 +23,18 @@ def leer(*partes):
 # --- 1. el tiempo no se va al salir la tarjeta ----------------------------------------------------------------------
 def test_la_prevision_no_se_apaga_con_la_tarjeta_de_permisos():
     app = leer("PlayerApp.tsx")
-    # Ni en la carga ni en el velo la previsión va envuelta en la salida: se aprieta (compacta) y la tarjeta va debajo.
+    # Ni en la carga ni en el velo la previsión va envuelta en la salida; la tarjeta va debajo. (14/12 tarde: ya no se
+    # compacta al salir la tarjeta: tiene una sola forma desde el principio, ver test_carga_sin_bruscos_14_12.py.)
     assert not re.search(r"SALIDA_EN_SU_SITIO\s*\}\}>\s*<PrevisionDePartida", app)
-    assert "<PrevisionDePartida compacta=" in app
-    assert re.search(r"<PrevisionDePartida\s+compacta=\{tarjetaEnElVelo", app)
-    assert "compacta" in leer("components", "TiempoDelJuego.tsx")
+    assert "<PrevisionDePartida />" in app
 
 
 # --- 2. «Entrar igualmente»: con condición y sin destellos -----------------------------------------------------------
 def test_entrar_igualmente_solo_si_la_descarga_esta_atascada_y_se_queda():
     c = leer("components", "PantallaDeCarga.tsx")
     assert "(esperaAcabada || fallo || rutaGuardada)" not in c, "no a los 6 s de cualquier descarga"
-    assert "const atascada = esperaAcabada && (parada || vaLenta)" in c
+    # 14/12 tarde: la cifra quieta 15 s (no los 6 del latido: salía al 94 % montando el mapa y se iba 1 s después).
+    assert "const atascada = esperaAcabada && (atascoLargo || vaLenta)" in c and "const ATASCO_MS = 15000" in c
     assert "setOfrecido(true)" in c and "Boolean(onEntrarIgualmente) && ofrecido" in c, "una vez ofrecido, se queda"
 
 
@@ -66,7 +66,7 @@ def _m(t, pct, tiempo=True, tarjeta=False, entrar=False, y_barra=215, y_tarjeta=
 def test_la_guarda_caza_el_tiempo_que_se_va_el_entrar_que_destella_y_el_hueco(capsys):
     pytest.importorskip("playwright")
     banco = _banco()
-    bueno = [_m(i, 10 + i, tarjeta=i > 2, y_tarjeta=410 if i > 2 else None, entrar=5 <= i <= 12) for i in range(15)]
+    bueno = [_m(i, 10 + i, tarjeta=True, y_tarjeta=410, entrar=5 <= i <= 12) for i in range(15)]  # 14/12 tarde: la tarjeta desde el principio
     assert banco.analizar("bueno", bueno) == []
     # El tiempo se apaga al salir la tarjeta.
     malo = [_m(0, 5), _m(1, 6), _m(2, 7, tiempo=False, tarjeta=True, y_tarjeta=410)]

@@ -105,8 +105,10 @@ function recordar(clave: string) {
  * del jugador). Entra en `pendientes`, que es lo que mira el velo de la carga.
  */
 export function usePermisos(offlinePrepVisible = false) {
-  const [camara, setCamara] = useState<EstadoPermiso>('idle')
-  const [movimiento, setMovimiento] = useState<EstadoPermiso>('idle')
+  // 14/12: lo que ya se sabe sin esperar (lo recordado, si el navegador pide el movimiento) desde el primer render: con eso la
+  // pantalla de carga reserva la tarjeta desde el primer fotograma (`probables`) y la cuenta rara vez cambia después.
+  const [camara, setCamara] = useState<EstadoPermiso>(() => (recordado(CLAVE_CAMARA) ? 'ok' : 'idle'))
+  const [movimiento, setMovimiento] = useState<EstadoPermiso>(() => (iosPideMovimiento() ? 'idle' : 'ok'))
   /**
    * El micrófono, para los nodos de audio (`AudioChallengeRuntime`). Se pide en
    * la preparación, con su botón, y no al abrir el nodo en el monte: el aviso
@@ -311,8 +313,8 @@ export function usePermisos(offlinePrepVisible = false) {
    * asi que el primer render que se ve es el definitivo, sin correccion
    * despues.
    */
-  const pendientes =
-    comprobado && !prepCerrada && (offlinePrepVisible || movimiento !== 'ok' || camara !== 'ok')
+  const probables = !prepCerrada && (offlinePrepVisible || movimiento !== 'ok' || camara !== 'ok')
+  const pendientes = comprobado && probables
 
   return {
     camara,
@@ -321,6 +323,8 @@ export function usePermisos(offlinePrepVisible = false) {
     comprobado,
     prepCerrada,
     pendientes,
+    /** 14/12: lo que `pendientes` será, según lo sabido antes de comprobar (para no esperar a la comprobación para reservar la tarjeta). */
+    probables,
     setPrepCerrada,
     pedirCamara,
     pedirMovimiento,

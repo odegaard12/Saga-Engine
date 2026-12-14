@@ -428,35 +428,34 @@ export function TiempoDelJuego({ mobile }: { mobile: boolean }) {
   )
 }
 
-/** `compacta`: sin su cabecera ni su línea, más baja: con la tarjeta de permisos debajo (la previsión no se va, sólo se aprieta). */
-export function PrevisionDePartida({ compacta = false }: { compacta?: boolean } = {}) {
+/**
+ * La previsión de la pantalla de carga: UNA sola forma, la misma desde el primer fotograma hasta entrar.
+ *
+ * 14/12 (iPhone: «aparece el tiempo, de repente desaparece, pone "Todo descargado" y pide permisos: brusco»): tenía dos
+ * tamaños (con cabecera y, con la tarjeta de permisos debajo, compacta) y no existía hasta llegar el dato. Ahora es siempre
+ * la fila de horas (sin cabecera), con la línea de lluvia reservada y el pie en la esquina (fuera del flujo), y mientras no hay dato el mismo marco con
+ * las horas y «—»: llegar el dato, cambiar de lluvia o dejar de ser viejo no cambia su alto.
+ */
+export function PrevisionDePartida() {
   const tiempo = useTiempo()
   const tx = useTextos()
-  if (!tiempo || !tiempo.horas?.length) return null
-  const avisos = avisosVigentes(tiempo, Date.now())
-  const actual = tiempo.ahora
-  const conLluvia = tiempo.horas.some((h) => (h.prob_lluvia ?? 0) >= LLUVIA_QUE_SE_DICE)
-  const viejo = Date.now() - tiempo.actualizado > VIEJO_MS
+  const ahora = Date.now()
+  const horasDe = tiempo?.horas?.length
+    ? tiempo.horas
+    : Array.from({ length: 6 }, (_, i) => ({ hora: new Date(ahora + i * 3600_000).toISOString(), temp: null, cielo: null, prob_lluvia: null }))
+  const avisos = tiempo ? avisosVigentes(tiempo, ahora) : []
+  const conLluvia = horasDe.some((h) => (h.prob_lluvia ?? 0) >= LLUVIA_QUE_SE_DICE)
+  const viejo = Boolean(tiempo) && ahora - tiempo!.actualizado > VIEJO_MS
 
-  const horas = tiempo.horas.map((hora) => (
+  const horas = horasDe.map((hora) => (
     <div key={hora.hora} style={celda}>
       <span style={horaEstilo}>{new Date(hora.hora).getHours()}h</span>
-      <IconoCielo cielo={hora.cielo} size={22} />
-      <b style={tempEstilo}>{hora.temp !== null ? `${Math.round(hora.temp)}°` : '—'}</b>
-      {hora.racha !== null && !compacta ? (
-        <span style={vientoHora}>
-          <IconoViento size={10} />
-          {Math.round(hora.racha)}
-        </span>
-      ) : null}
-      {/* La probabilidad de lluvia sólo cuando dice algo: un 0 % en cada hora es ruido. */}
-      {conLluvia ? (
-        <span style={lluviaEstilo}>
-          {(hora.prob_lluvia ?? 0) >= LLUVIA_QUE_SE_DICE
-            ? `${Math.round(hora.prob_lluvia ?? 0)}%`
-            : ''}
-        </span>
-      ) : null}
+      {hora.cielo ? <IconoCielo cielo={hora.cielo} size={22} /> : <span style={{ width: 22, height: 22 }} />}
+      <b style={tempEstilo}>{hora.temp !== null && hora.temp !== undefined ? `${Math.round(hora.temp)}°` : '—'}</b>
+      {/* La probabilidad de lluvia sólo cuando dice algo (un 0 % en cada hora es ruido), pero su línea siempre está. */}
+      <span style={lluviaEstilo}>
+        {conLluvia && (hora.prob_lluvia ?? 0) >= LLUVIA_QUE_SE_DICE ? `${Math.round(hora.prob_lluvia ?? 0)}%` : ''}
+      </span>
     </div>
   ))
 
@@ -471,47 +470,23 @@ export function PrevisionDePartida({ compacta = false }: { compacta?: boolean } 
     </div>
   ) : null
 
-  const ahoraTexto =
-    actual && actual.temp !== null ? (
-      <span style={ahoraEstilo}>
-        <IconoCielo cielo={actual.cielo} size={22} />
-        <b style={{ fontSize: 20, fontWeight: 900 }}>{Math.round(actual.temp)}°</b>
-      </span>
-    ) : null
-
-  // 27/11: sin marca en la tarjeta; Open-Meteo se cita al pie, con los créditos del mapa
-  // (creditosMapa.ts). Aquí sólo queda, si el dato es viejo, de cuándo es.
-  // 04/12: vuelve «Servido por …» si el servidor tiene marca (SAGA_TIEMPO_MARCA).
-  const marca = (tiempo.marca || '').trim()
-  const pie =
-    viejo || marca ? (
+  // 27/11: sin marca en la tarjeta; Open-Meteo se cita al pie, con los créditos del mapa (creditosMapa.ts). Aquí sólo
+  // queda, si el dato es viejo, de cuándo es. 04/12: vuelve «Servido por …» si el servidor tiene marca.
+  const marca = (tiempo?.marca || '').trim()
+  return (
+    <section
+      style={{ ...tarjeta, padding: '6px 14px', gap: 4, position: 'relative' }}
+      data-saga-tiempo="prevision"
+      data-sin-dato={tiempo ? undefined : ''}
+      aria-label={tx.prevision}
+    >
+      <div style={{ ...rejilla, gridTemplateColumns: `repeat(${horasDe.length}, 1fr)` }}>{horas}</div>
+      {etiquetas}
       <span style={atribucion} data-saga-tiempo="atribucion">
-        {[marca ? tx.servidoPor(marca) : '', viejo ? tx.datoDe(horaCorta(tiempo.actualizado)) : '']
+        {[marca ? tx.servidoPor(marca) : '', viejo ? tx.datoDe(horaCorta(tiempo!.actualizado)) : '']
           .filter(Boolean)
           .join(' · ')}
       </span>
-    ) : null
-
-  return (
-    <section
-      style={compacta ? { ...tarjeta, padding: '6px 14px', gap: 4 } : tarjeta}
-      data-saga-tiempo="prevision"
-      data-compacta={compacta ? '' : undefined}
-      aria-label={tx.prevision}
-    >
-      {compacta ? null : (
-        <div style={cabecera}>
-          <span style={rotulo}>{tx.prevision}</span>
-          {ahoraTexto}
-        </div>
-      )}
-
-      <div style={{ ...rejilla, ...(compacta ? null : lineaArriba), gridTemplateColumns: `repeat(${tiempo.horas.length}, 1fr)` }}>
-        {horas}
-      </div>
-
-      {etiquetas}
-      {pie}
     </section>
   )
 }
@@ -627,37 +602,10 @@ const tarjeta: CSSProperties = {
   textAlign: 'left',
 }
 
-const cabecera: CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: 10,
-}
 
 /** Como «ANTES DE SALIR» en la tarjeta de permisos. */
-const rotulo: CSSProperties = {
-  fontSize: 10.5,
-  fontWeight: 900,
-  letterSpacing: '.1em',
-  textTransform: 'uppercase',
-  whiteSpace: 'nowrap',
-  color: 'var(--theme-primary)',
-}
 
-const ahoraEstilo: CSSProperties = {
-  display: 'grid',
-  gridAutoFlow: 'column',
-  alignItems: 'center',
-  gap: 5,
-  justifyItems: 'end',
-  color: 'var(--s-texto)',
-  whiteSpace: 'nowrap',
-}
 
-const lineaArriba: CSSProperties = {
-  paddingTop: 12,
-  borderTop: '1px solid var(--theme-hairline)',
-}
 
 const rejilla: CSSProperties = { display: 'grid', gap: 2 }
 
@@ -683,15 +631,6 @@ const tempEstilo: CSSProperties = {
   fontVariantNumeric: 'tabular-nums',
 }
 
-const vientoHora: CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 2,
-  fontSize: 10.5,
-  fontWeight: 700,
-  color: 'rgb(var(--theme-line))',
-  fontVariantNumeric: 'tabular-nums',
-}
 
 const lluviaEstilo: CSSProperties = {
   minHeight: 13,
@@ -715,7 +654,12 @@ const etiquetaAviso: CSSProperties = {
 }
 
 const atribucion: CSSProperties = {
-  justifySelf: 'end',
+  // 14/12: en la esquina de abajo, sobre la línea de lluvia (casi siempre vacía) y fuera del flujo: que aparezca o se vaya
+  // no cambia el alto de la tarjeta, y sin reservarle una línea vacía.
+  position: 'absolute',
+  right: 12,
+  bottom: 3,
+  lineHeight: '12px',
   fontSize: 9.5,
   fontWeight: 600,
   color: 'rgba(var(--theme-line), .6)',
