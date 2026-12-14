@@ -651,7 +651,8 @@ def test_o_mapa_queda_en_memoria_e_os_botons_non_piden_gps_de_mais(fonte: str) -
     assert "['number', ['get', 'escala'], 1]" in fonte and "'icon-size': ['interpolate'" not in fonte
     # Fotos repartidas por sitio y encima del halo, debajo del nodo.
     # ...pero sólo de muy cerca: de lejos, juntas y se ve una.
-    assert "ZOOM_FOTOS_REPARTIDAS, DESPLAZAMIENTO_FOTOS]" in fonte
+    # 14/12: el abanico va en metros de suelo y la tarjeta cuelga de su punta por un brazo (`icon-offset` por direccion).
+    assert "'icon-offset': DESPLAZAMIENTO_BRAZO_FOTO," in fonte
     # Las de un nodo: un montón con cuántas hay, al lado de la base, a cualquier
     # zoom; al tocarlo se abren todas. Ocultas hasta z18 "no se veían".
     assert "id: CAPA_FOTOS_PILA" in fonte and "icono: `pila-${grupo.fotos[0].id}-${grupo.fotos.length}`" in fonte

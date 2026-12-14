@@ -3,6 +3,7 @@
  * Sólo datos: el orden de las capas y quién las añade siguen en MapSurfaceGL.
  */
 import type * as maplibregl from 'maplibre-gl'
+import { DIRECCIONES_FOTO, cajaDeFoto } from './brazoDeFoto'
 import { calidadInicial, entornoDelMovil, tamanoJugador } from '../../avatares3d/mixamo/lodAvatares'
 
 export const FUENTE_TESELAS = 'saga-raster'
@@ -266,11 +267,9 @@ export const ZOOM_FOTOS_REPARTIDAS = 18
 /** Cuántas fotos de un mismo sitio se enseñan repartidas; el visor las tiene todas. */
 export const MAX_FOTOS_GRUPO = 8
 /**
- * 13/12 (Óscar: «si alejo, la foto se aleja junto con mi jugador; tiene que ser una marca del mundo como un nodo»): la foto es una CHINCHETA.
- * Su punta (a `PUNTA_FOTO_PX` px sobre el borde bajo del icono, ver `dibujarFoto`) es la coordenada del disparo (`icon-anchor: bottom` y este
- * desplazamiento hacia abajo) y la tarjeta se levanta encima, igual que un nodo. Nada se suma ya en suelo ni depende del zoom (se quitó
- * `bajoElRetratoFotoPx`, que apartaba la tarjeta del retrato en px del mundo y la movía por el suelo al hacer zoom). Los jugadores van por
- * encima de las fotos (orden de capas): si se solapan, se acepta.
+ * 13/12: la foto es una CHINCHETA: su punta es la coordenada del disparo y nada de suelo depende del zoom (se quitó `bajoElRetratoFotoPx`).
+ * 14/12: la tarjeta ya no va encima de la punta sino al lado, con un brazo (brazoDeFoto.ts); `PUNTA_FOTO_PX` sólo lo usa `huecoDeFoto`.
+ * Los jugadores van por encima de las fotos (orden de capas), pero su tarjeta se aparta de ellos.
  */
 export const PUNTA_FOTO_PX = 4
 /**
@@ -300,15 +299,15 @@ export const PASO_ABANICO_M = 22
 export function huecoDeFotoEnSuelo(i: number): [number, number] {
   return [(i % 4) * PASO_ABANICO_M, Math.floor(i / 4) * PASO_ABANICO_M]
 }
-export const DESPLAZAMIENTO_FOTOS = ((): maplibregl.ExpressionSpecification => {
+/**
+ * 14/12: el desplazamiento del icono de la foto de campo según la dirección de su brazo (`dir`, ver brazoDeFoto.ts): deja la PUNTA (el origen
+ * de la imagen) en la coordenada, con ancla `center`. Es un desplazamiento del icono, que escala con él (como la imagen): la punta no se mueve.
+ */
+export const DESPLAZAMIENTO_BRAZO_FOTO = ((): maplibregl.ExpressionSpecification => {
   // Tabla fija: una propiedad con un array dentro llega al estilo como texto.
   const casos: unknown[] = []
-  for (const enNodo of [false, true]) {
-    for (let n = 1; n <= MAX_FOTOS_GRUPO; n += 1) {
-      for (let i = 0; i < n; i += 1) casos.push(`${enNodo ? 1 : 0}-${n}-${i}`, ['literal', huecoDeFoto(enNodo, n, i)])
-    }
-  }
-  return ['match', ['get', 'hueco'], ...casos, ['literal', [0, 0]]] as unknown as maplibregl.ExpressionSpecification
+  DIRECCIONES_FOTO.forEach((_, d) => casos.push(d, ['literal', cajaDeFoto(d).centro]))
+  return ['match', ['number', ['get', 'dir'], 0], ...casos, ['literal', [0, 0]]] as unknown as maplibregl.ExpressionSpecification
 })()
 export const CAPA_NODOS_VOLUMEN = 'saga-nodos-volumen-capa'
 

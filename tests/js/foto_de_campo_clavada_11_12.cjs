@@ -4,7 +4,8 @@
 // Aquí se mide, con las constantes y la expresión de tamaño REALES, dónde cae en el SUELO (m) el punto de la tarjeta que debe estar
 // clavado (su borde alto, centrado) respecto a la coordenada, barriendo zoom 13-19,5 x rumbo 0-345 (pasos de 15°) x inclinación 0/45/65.
 // `mueve` = lo más que se aparta de la coordenada (m) y `deriva` = lo más que cambia su sitio entre dos vistas (m): 0 = chincheta.
-// 13/12: la coordenada es la PUNTA de la chincheta. El ancla (`top`/`bottom`) se lee del estilo real: manda en dónde está ese punto respecto al ancla.
+// 13/12: la coordenada es la PUNTA de la chincheta. 14/12: con BRAZO (brazoDeFoto.ts): ancla `center` y `icon-offset` por dirección del brazo (`dir`); la punta
+// es el origen de la imagen, a `centro` px del centro de su caja. Su sitio en pantalla = (desplazamiento - centro) x tamano: 0 en las 8 direcciones.
 'use strict'
 const fs = require('fs')
 const path = require('path')
@@ -32,13 +33,20 @@ const grados = (g) => (g * Math.PI) / 180
 const LAT = 42.6
 const mpp = (z) => (capas.METROS_POR_PX_Z0 / 2 ** z) * Math.cos(grados(LAT))
 
-// Desplazamiento en pantalla (px, x a la derecha, y abajo) del borde alto de la tarjeta respecto a la coordenada de la foto.
-// 13/12: chincheta: con ancla `bottom`, el icono cuelga `oy` px por debajo de la coordenada y su PUNTA está MARGEN_ALTO px sobre su borde bajo
-// (`dibujarFoto`: punta en alto - 4); con `top` (6.12.50-53), el borde alto de la tarjeta está MARGEN_ALTO px bajo el borde alto del icono.
-function pantalla(z, n, anclaje, bajo) {
-  const [ox, oy] = z >= capas.ZOOM_FOTOS_REPARTIDAS ? capas.huecoDeFoto(false, n, 0) : [0, bajo]
+const B = ent.cargar('src/player/components/mapa/brazoDeFoto.ts')
+const despl = spec.expression.createExpression(JSON.parse(JSON.stringify(capas.DESPLAZAMIENTO_BRAZO_FOTO)), {
+  type: 'array',
+  value: 'number',
+  length: 2,
+  'property-type': 'data-driven',
+  expression: { interpolated: false, parameters: ['zoom', 'feature'] },
+}).value
+// Desplazamiento en pantalla (px, x a la derecha, y abajo) de la PUNTA respecto a la coordenada de la foto, con el brazo hacia `d`.
+function pantalla(z, d) {
   const s = size(z)
-  return [ox * s, (anclaje === 'top' ? oy + MARGEN_ALTO : oy - MARGEN_ALTO) * s]
+  const [ox, oy] = despl.evaluate({ zoom: z }, { properties: { dir: d } })
+  const [cx, cy] = B.cajaDeFoto(d).centro
+  return [(ox - cx) * s, (oy - cy) * s]
 }
 // ... y en el suelo (m este, m norte): el desplazamiento no gira con el mapa; la pantalla sí.
 function suelo(z, rumbo, inclinacion, [dx, dy]) {
@@ -65,10 +73,10 @@ function medir(desplazar) {
   return { mueve: r2(mueve), deriva: r2(deriva), px_max: r2(px) }
 }
 
-const out = { ancla, tamanos: [12, 16, 19.5].map(size) }
+const out = { ancla, tamanos: [12, 16, 19.5].map(size), direcciones: B.DIRECCIONES_FOTO.length }
 out.ahora = {}
-// La primera foto de un sitio con n fotos (n = 1: la de siempre): la que es la chincheta de las demás.
-for (const n of [1, 2, 3, 8]) out.ahora[n] = medir((z) => pantalla(z, n, ancla, capas.PUNTA_FOTO_PX))
+// Cada dirección del brazo: la punta queda en la coordenada (0 m, 0 px) a zoom 13-19,5 x rumbos x inclinaciones.
+for (let d = 0; d < B.DIRECCIONES_FOTO.length; d += 1) out.ahora[d] = medir((z) => pantalla(z, d))
 // Lo que había (6.12.49): anclada por abajo con 108 px.
 out.antes = medir((z) => [0, (108 - ALTO_ICONO + MARGEN_ALTO) * size(z)])
 console.log(JSON.stringify(out))

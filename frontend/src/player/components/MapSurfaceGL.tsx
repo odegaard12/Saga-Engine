@@ -225,7 +225,8 @@ import {
 } from './movimientoDeCamara'
 import { destelloDeMoneda, encuadrarJugador, ENCUADRE_MS, ORO_MONEDA_MS, pulsoDorado, sellarNodo, verRutaEntera, VER_RUTA_MS } from './efectosDelMapa'
 import { AvisoDeDesbloqueo } from '../avatares3d/mixamo/AvisoDeDesbloqueo'
-import { tamanoJugador } from '../avatares3d/mixamo/lodAvatares'
+import { tamanoJugador, alturaEnPantallaPx, formaQuePermiteTresD } from '../avatares3d/mixamo/lodAvatares'
+import { elegirBrazos, iconoDeFoto, leerIconoDeFoto, obstaculosDeJugador, type Obstaculo } from './mapa/brazoDeFoto'
 import {
   FUENTE_RADIO,
   CAPA_RADIO_RELLENO,
@@ -270,6 +271,8 @@ import {
   CAPA_TESELAS_CERCA,
   CAPA_FOTOS,
   huecoDeFotoEnSuelo,
+  tamanoFoto,
+  ZOOM_FOTOS_REPARTIDAS,
   PILA_AL_ESTE_M,
   CAPA_NODOS_ICONOS,
   CAPA_NODOS_HALO,
@@ -323,7 +326,7 @@ import {
   dibujarHalo,
   dibujarPila,
   dibujarGrupoDeFotos,
-  dibujarFoto,
+  registrarIconoDeFoto,
   dibujarGrupo,
   dibujarPilaDeMonedas,
 } from './mapa/iconos'
@@ -425,6 +428,19 @@ function verSoloConDatos(mapa: maplibregl.Map, fuente: string, datos: GeoJSON.Fe
     if (mapa.getLayer(capa) && (mapa.getLayoutProperty(capa, 'visibility') ?? 'visible') !== valor) {
       mapa.setLayoutProperty(capa, 'visibility', valor)
     }
+  }
+}
+
+/** 14/12: la colección de fotos con la dirección del brazo de cada foto de campo (`dir` e `icono`). */
+function conBrazos(base: GeoJSON.FeatureCollection, brazos: Map<string, number>): GeoJSON.FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: base.features.map((f) => {
+      if (f.properties?.tipo !== 'foto') return f
+      const id = String(f.properties.id)
+      const d = brazos.get(id) ?? 0
+      return { ...f, properties: { ...f.properties, dir: d, icono: iconoDeFoto(id, d) } }
+    }),
   }
 }
 
@@ -746,6 +762,11 @@ export function MapSurfaceGL({
   const marcadoresNodosRef = useRef<maplibregl.Marker[]>([])
   /** Miniatura de cada foto por nombre de icono, para dibujarla cuando el mapa la pida. */
   const fotosPorIconoRef = useRef(new Map<string, string>())
+  /** 14/12: miniaturas ya bajadas (para cambiar de dirección el brazo de una foto sin esperar) y dirección del brazo de cada foto (histéresis). */
+  const miniaturasRef = useRef(new Map<string, HTMLImageElement>())
+  const brazosRef = useRef(new Map<string, number>())
+  const coleccionFotosRef = useRef<GeoJSON.FeatureCollection | null>(null)
+  const ajustarBrazosRef = useRef<() => void>(() => undefined)
   /** Lo último recibido, para resolver un toque sobre una foto sin cerrar props viejas. */
   const fotosRef = useRef<FieldProof[]>([])
   /** Las fotos por sitio: el visor abre el grupo entero, empezando por la tocada. */
@@ -1069,23 +1090,8 @@ export function MapSurfaceGL({
         return
       }
       if (evento.id.startsWith('foto-')) {
-        if (mapa.hasImage(evento.id)) return
-        const url = fotosPorIconoRef.current.get(evento.id)
-        // Se registra YA un marco vacío: MapLibre no vuelve a pedir la
-        // misma imagen, así que si se tardara en cargar la miniatura, sin
-        // esto la foto no aparecería nunca. Cuando llegue, se sustituye.
-        const vacio = dibujarFoto(null)
-        if (vacio) mapa.addImage(evento.id, vacio, { pixelRatio: 2 })
-        if (!url) return
-        const imagen = new Image()
-        imagen.crossOrigin = 'anonymous'
-        imagen.onload = () => {
-          const lista = dibujarFoto(imagen)
-          if (!lista || !mapaRef.current) return
-          if (mapa.hasImage(evento.id)) mapa.updateImage(evento.id, lista)
-          else mapa.addImage(evento.id, lista, { pixelRatio: 2 })
-        }
-        imagen.src = url
+        const l = leerIconoDeFoto(evento.id)
+        if (l) registrarIconoDeFoto(mapa, evento.id, fotosPorIconoRef.current.get(`foto-${l.id}`), miniaturasRef.current, () => !!mapaRef.current)
         return
       }
       if (evento.id === ICONO_HALO) {
@@ -1711,6 +1717,22 @@ export function MapSurfaceGL({
     mapa.on('move', alAsentar)
     // En reposo (llegan jugadores o fotos sin mover el mapa): la corrección es la del punto medio de lo que hay a la vista ahora.
     mapa.on('idle', alAsentar)
+    // 14/12: el brazo de cada foto de campo se repasa con la vista (como mucho cada 80 ms en gesto) y en reposo.
+    let ultimoBrazo = 0
+    const alRepasarBrazos = () => {
+      const t = performance.now()
+      if (t - ultimoBrazo < 80) return
+      ultimoBrazo = t
+      ajustarBrazosRef.current()
+    }
+    const alReposarBrazos = () => {
+      ultimoBrazo = 0
+      alRepasarBrazos()
+    }
+    mapa.on('move', alRepasarBrazos)
+    mapa.on('idle', alReposarBrazos)
+    // Y cada medio segundo: un compañero que llega a la foto sin que se mueva el mapa.
+    const relojBrazos = window.setInterval(alReposarBrazos, 500)
     mapa.on('styledata', alCambiarEstilo)
     alAsentar()
     // 20/11: el plan ya NO se rehace a cada cuarto de zoom (cada rehecho movía a los jugadores durante y después del gesto):
@@ -2138,6 +2160,9 @@ export function MapSurfaceGL({
       mapa.off('idle', alPintarse)
       mapa.off('rotate', alGirar)
       mapa.off('zoom', alAsentar)
+      mapa.off('move', alRepasarBrazos)
+      mapa.off('idle', alReposarBrazos)
+      window.clearInterval(relojBrazos)
       mapa.off('pitch', alAsentar)
       mapa.off('move', alAsentar)
       mapa.off('idle', alAsentar)
@@ -3840,7 +3865,7 @@ export function MapSurfaceGL({
       geometry: { type: 'Point' as const, coordinates: [junto.lon, junto.lat] },
     }))
 
-    pintarFuente(FUENTE_FOTOS, {
+    const coleccion: GeoJSON.FeatureCollection = {
       type: 'FeatureCollection',
       features: [...marcadoresDeGrupo, ...grupos.flatMap((grupo, indiceGrupo) => {
         const agrupada = agrupados.has(indiceGrupo)
@@ -3869,7 +3894,8 @@ export function MapSurfaceGL({
           type: 'Feature' as const,
           properties: {
             tipo: 'foto',
-            icono: `foto-${foto.id}`,
+            icono: iconoDeFoto(foto.id, 0),
+            dir: 0,
             id: foto.id,
             grupo: indiceGrupo,
             agrupada,
@@ -3880,8 +3906,52 @@ export function MapSurfaceGL({
           }
         })
       })],
-    })
+    }
+    coleccionFotosRef.current = coleccion
+    // 14/12: cada foto con la dirección de brazo que ya tenía (histéresis) y, ya, la mejor para esta vista.
+    pintarFuente(FUENTE_FOTOS, conBrazos(coleccion, brazosRef.current))
+    ajustarBrazosRef.current()
   }, [fieldProofs, onOpenFieldProofs, pintarFuente, missionStages])
+
+  /**
+   * 14/12 (el organizador: «la foto está debajo de mi personaje; tiene que estar al lado, nunca solapados»): elige, por foto de campo, la dirección
+   * de pantalla de su brazo que deja la tarjeta libre de retratos, cuerpos 3D y otras tarjetas (ver brazoDeFoto.ts) y la pinta. La punta no se
+   * mueve: sólo cambia qué imagen la lleva. Se repasa con la vista (movimiento, zoom, giro, inclinación, reposo) y al cambiar las fotos.
+   */
+  const ajustarBrazos = useCallback(() => {
+    const mapa = mapaRef.current
+    const base = coleccionFotosRef.current
+    if (!mapa || !base) return
+    const fotos = base.features.filter((f) => f.properties?.tipo === 'foto' && f.geometry.type === 'Point')
+    const zoom = mapa.getZoom()
+    let elegidas: number[] = []
+    if (fotos.length) {
+      const lat = mapa.getCenter().lat
+      const radio = radioDeRetratoPx(zoom)
+      const alto = alturaEnPantallaPx(zoom, lat)
+      const cuerpo = formaQuePermiteTresD(zoom, mapa.getPitch(), tresDRef.current)
+      const obstaculos: Obstaculo[] = []
+      for (const fuente of [FUENTE_JUGADOR, FUENTE_OTROS]) {
+        for (const f of ultimoDatoRef.current.get(fuente)?.features ?? []) {
+          if (f.geometry.type !== 'Point') continue
+          const p = mapa.project(f.geometry.coordinates as [number, number])
+          obstaculos.push(...obstaculosDeJugador(p.x, p.y, radio, alto, cuerpo))
+        }
+      }
+      const puntos = fotos.map((f) => {
+        const p = mapa.project((f.geometry as GeoJSON.Point).coordinates as [number, number])
+        return { x: p.x, y: p.y, visible: f.properties?.orden === 0 || zoom >= ZOOM_FOTOS_REPARTIDAS }
+      })
+      elegidas = elegirBrazos(puntos, obstaculos, tamanoFoto(zoom), fotos.map((f) => brazosRef.current.get(String(f.properties?.id))))
+    }
+    fotos.forEach((f, i) => {
+      const id = String(f.properties?.id)
+      // Sólo se cambia a una dirección cuyo icono ya está registrado (la miniatura ya bajada): sin un fotograma en blanco.
+      if (registrarIconoDeFoto(mapa, iconoDeFoto(id, elegidas[i]), fotosPorIconoRef.current.get(`foto-${id}`), miniaturasRef.current, () => !!mapaRef.current)) brazosRef.current.set(id, elegidas[i])
+    })
+    pintarFuente(FUENTE_FOTOS, conBrazos(base, brazosRef.current))
+  }, [pintarFuente])
+  ajustarBrazosRef.current = ajustarBrazos
 
 
   // 2D / 3D. Inclinar la cámara es gratis aquí -es la misma escena, otra
