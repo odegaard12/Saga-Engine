@@ -1,4 +1,4 @@
-// 13/12: zoom mínimo según la ruta, con la función REAL de movimientoDeCamara.ts. Rutas de ejemplo en Catoira (42,6 N), caja de lado `km`.
+// 13/12: zoom mínimo según la ruta, con la función REAL de movimientoDeCamara.ts. Rutas de ejemplo a 42,6 N, caja de lado `km`.
 'use strict'
 const { crearEntorno } = require('./entorno_navegador.cjs')
 const c = crearEntorno().cargar('src/player/components/movimientoDeCamara.ts')

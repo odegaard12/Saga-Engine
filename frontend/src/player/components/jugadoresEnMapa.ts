@@ -211,7 +211,7 @@ export function fundidoDelGrupo(zoom: number): number {
 }
 
 /**
- * 13/12 (Óscar: «los personajes míos y el de Nati, cuando alejo, se fusionan; luego, de golpe, se ponen en 2D»): la distancia (m del suelo)
+ * 13/12 (Óscar: «los personajes de dos jugadores cercanos, cuando alejo, se fusionan; luego, de golpe, se ponen en 2D»): la distancia (m del suelo)
  * por debajo de la cual dos personas se pisan en pantalla a este zoom: la huella mayor (el retrato, o el aro del cuerpo, que es menor)
  * por los metros de un píxel (y ×2 por la perspectiva). Sin fundido de lejos (`separacionEntreJugadoresM` sí lo lleva) y sólo zoom y latitud: la cámara no la toca.
  * Es continua con el umbral de lejos en z16 (ver `umbralDeAgrupadoM`), así que cruzarlo no deshace ni rehace ningún grupo.

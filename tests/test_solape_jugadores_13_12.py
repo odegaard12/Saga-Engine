@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""13/12/2026 (Óscar, iPhone: «los personajes míos y el de Nati, cuando alejo, se fusionan. Hasta que llega un punto en que se ponen en 2D.
+"""13/12/2026 (Óscar, iPhone: «los personajes de dos jugadores cercanos, cuando alejo, se fusionan. Hasta que llega un punto en que se ponen en 2D.
 Está muy mal hecho eso»).
 
 Causa: desde el 11/12 la separación entre personas es de 6 m del suelo fijos (nadie se mueve con el zoom), así que de z16 a z19 los

@@ -1,4 +1,4 @@
-// 13/12/2026 (Óscar, iPhone: «los personajes míos y el de Nati, cuando alejo, se fusionan; hasta que se ponen en 2D»): solape en PANTALLA entre
+// 13/12/2026 (Óscar, iPhone: «los personajes de dos jugadores cercanos, cuando alejo, se fusionan; hasta que se ponen en 2D»): solape en PANTALLA entre
 // pares de jugadores a z12..z19, con 2, 5 y 15 jugadores a 3, 6 y 20 m unos de otros (racimo compacto, tú en medio), ANTES (sólo lo de lejos:
 // cuerpos que se pisan hasta z16, retratos que se pisan hasta z19) y DESPUÉS (grupos por solape de cerca + cuerpos que ceden ante el vecino).
 // Cámara con inclinación (los metros de fondo se ven la mitad de largos: 60°). Lo comprueba tests/test_solape_jugadores_13_12.py.
