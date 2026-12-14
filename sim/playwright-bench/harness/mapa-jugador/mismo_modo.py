@@ -4,7 +4,7 @@ Por vista mide: (1) discrepancias de modo (estado `tresD` de cada punto frente a
 pantalla (con tu elemento aparte), (3) elementos con opacidad o escala < 1 (degradados) o fuera de la pantalla. Guarda capturas.
 Sin los GLB privados el banco no pinta cuerpos: todos van en retrato (y el modo debe coincidir igual).
 
-  ESCS=c2,c15 ZOOMS=17,19 PITCHS=0,60 TRESDS=0,1 SALIDA=out/capturas_14_12 ETIQUETA=despues
+  ESCS=c2,c15 ZOOMS=17,19,20 PITCHS=0,45,60 TRESDS=0,1 SALIDA=out/capturas_14_12 ETIQUETA=despues
 """
 import json
 import os
@@ -14,7 +14,7 @@ from pw import URL, abrir, esperar
 
 ESCS = os.environ.get("ESCS", "c1,c2,c5,c10,c15").split(",")
 ZOOMS = [float(z) for z in os.environ.get("ZOOMS", "15,17,18.5,20").split(",")]
-PITCHS = [float(p) for p in os.environ.get("PITCHS", "0,60").split(",")]
+PITCHS = [float(p) for p in os.environ.get("PITCHS", "0,45,60").split(",")]
 TRESDS = os.environ.get("TRESDS", "0,1").split(",")
 FOTOS = set(os.environ.get("FOTOS", "").split(","))  # claves esc_z_p_t de las que guardar captura
 SAL = Path(os.environ.get("SALIDA", "out/capturas_14_12"))
@@ -44,7 +44,14 @@ MEDIR = r"""() => {
     const d = Math.hypot(els[a].x - els[b].x, els[a].y - els[b].y)
     if (d < 2 * radio - 0.5) { if (els[a].yo || els[b].yo) conYo++; else pares++ }
   }
-  return { elementos: els.length, grupos: els.filter((e) => e.grupo).length, disc, pares, conYo, degr, fuera, yoTresD: yo ? yo.tresD : null }
+  // 14/12 (tarde): hueco (px) entre tu borde y el del más cercano (retratos e iconos de grupo, círculos de `radio`). 14/12 (noche): y el de
+  // cada uno con su vecino más cercano (el menor y el mayor), y cuántos van sueltos.
+  const huecos = yo ? els.filter((e) => !e.yo).map((e) => Math.hypot(e.x - yo.x, e.y - yo.y) - 2 * radio) : []
+  const r1 = (v) => Math.round(v * 10) / 10
+  const hueco = huecos.length ? r1(Math.min(...huecos)) : null
+  const vecino = els.length > 1 ? els.map((e) => Math.min(...els.filter((o) => o !== e).map((o) => Math.hypot(e.x - o.x, e.y - o.y) - 2 * radio))) : []
+  return { elementos: els.length, sueltos: els.filter((e) => !e.yo && !e.grupo).length, grupos: els.filter((e) => e.grupo).length, disc, pares, conYo, degr, fuera, hueco,
+    vecinoMin: vecino.length ? r1(Math.min(...vecino)) : null, vecinoMax: vecino.length ? r1(Math.max(...vecino)) : null, yoTresD: yo ? yo.tresD : null }
 }"""
 
 

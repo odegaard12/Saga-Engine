@@ -56,7 +56,7 @@ def test_el_mapa_ya_no_pasa_la_camara_a_la_fuente():
     f = leer(SRC / "components" / "MapSurfaceGL.tsx")
     assert "fuente.vistaInclinacion" not in f and "fuente.vistaRumbo" not in f and "mapa.getBearing() / 15" not in f
     p = leer(SRC / "posicion" / "fuentePosicion.ts")
-    assert "export type VistaDeCamara = { inclinacion: number; rumbo: number }" in p
+    assert "export type VistaDeCamara = { inclinacion: number; rumbo: number; distanciaM?: number }" in p
     assert "const salirEnPantalla = " in p
     assert "this.vistaInclinacion > 0.01" in p
     # cenital no cambia la firma de la memoria si no hay vista (vacía) y con ella sí

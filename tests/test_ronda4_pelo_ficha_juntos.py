@@ -159,6 +159,8 @@ def test_cuerpo_retrato_aro_y_aura_cambian_en_el_mismo_fotograma():
     # 22/11: lo mismo con los demás: quien va en 3D sólo cambia CADA CUÁNTO se rehace su fuente, no lo que lleva.
     assert "if (!enTresD.has(base.clave)) sueltoMoviendose = true" in sin_ritmo
     sin_ritmo = sin_ritmo.replace("const enTresD = enTresDRef.current", "")
+    # 14/12 (noche): la separación contigo y entre los demás sí sigue tu modo (aro del cuerpo o retrato): es la fuente, no los datos.
+    sin_ritmo = sin_ritmo.replace(", enTresDRef.current.has(CLAVE_YO))", ")")
     assert "enTresDRef" not in sin_ritmo, "los datos ya no cambian al pasar a 3D: sólo el estado del punto"
 
 

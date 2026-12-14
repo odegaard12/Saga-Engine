@@ -74,7 +74,8 @@ function solapes(els, conYo = false) {
 const out = { tabla: {}, antes: {}, despues: {} }
 for (const n of [2, 5, 15]) for (const d of [3, 6, 20]) {
   const todos = gente(n, d)
-  for (const z of [12, 13, 14, 15, 16, 17, 18, 19]) {
+  // 14/12 (noche): desde `ZOOM_DE_UNO_EN_UNO` (17,5) ya no se agrupa: cada uno suelto y los separa la fuente con la cámara (tests/js/mismo_modo_14_12.cjs).
+  for (const z of [12, 13, 14, 15, 16, 17]) {
     const k = `n${n}_d${d}_z${z}`
     const a = formas(todos, z, false)
     const b = formas(todos, z, true)
@@ -139,8 +140,8 @@ out.fundido = {
   const j = (id, e) => ({ user: id, display_name: id, lat: base.lat, lon: base.lon + e / mLon })
   const tres = [j('a', 0), j('b', 3), j('c', 6)]
   const sin = J.planDeJugadores(tres, 17.5, { lejos: false, racimos: false })
-  const con = J.planDeJugadores(tres, 17.5, { lejos: false, racimos: false, solape: { zoom: 17.5 } })
-  const sueltos = J.planDeJugadores(tres, 17.5, { lejos: false, racimos: false, solape: { zoom: 17.5, sueltos: new Set(['b']) } })
+  const con = J.planDeJugadores(tres, 17.5, { lejos: false, racimos: false, solape: { zoom: 17.25 } })
+  const sueltos = J.planDeJugadores(tres, 17.5, { lejos: false, racimos: false, solape: { zoom: 17.25, sueltos: new Set(['b']) } })
   out.grupos = { sin: sin.map((e) => e.tipo), con: con.map((e) => [e.tipo, e.jugadores.length]), sueltos: sueltos.map((e) => [e.tipo, e.jugadores.length]).sort() }
 }
 

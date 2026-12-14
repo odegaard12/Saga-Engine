@@ -181,18 +181,47 @@ export function planDeJugadores(
      * 13/12: de cerca también se agrupan los que se taparían tal y como se ven a este zoom (`umbralDeSolapeM`), salvo `sueltos` (los del
      * halo del nodo en juego, que la fuente ya reparte sin pisarse). `zoom` es el de ahora (el plan se pide con el de reparto).
      */
-    solape?: { zoom: number; sueltos?: ReadonlySet<string> }
+    solape?: { zoom: number; sueltos?: ReadonlySet<string>; caben?: number }
   } = {}
 ): ElementoDeMapa[] {
   const visibles = jugadores.filter(
     (j) => !j.is_self && typeof j.lat === 'number' && typeof j.lon === 'number'
   )
   if (opciones.lejos ?? zoom < ZOOM_SEPARAR) return planLejano(visibles, opciones.solape?.zoom ?? zoom, opciones.propio ?? null, opciones.solape)
+  // 14/12 (noche, el dueño con 13 jugadores reales a 2-12 m: «sólo se ve un icono "13" bajo mi cuerpo: qué desastre»): de cerca se ve a
+  // CADA uno, en su sitio, y la fuente los separa lo justo (`separacionesContigo`); el grupo con número, sólo de más lejos.
+  // Si no caben todos (`caben`, ver `cabenSueltos`), los más cercanos a ti sueltos y el resto en UN grupo con su número.
+  if (opciones.solape && opciones.solape.zoom >= ZOOM_DE_UNO_EN_UNO) return deUnoEnUno(visibles, opciones.solape.caben ?? Infinity, opciones.propio ?? null)
   if (opciones.solape) return planLejano(visibles, opciones.solape.zoom, opciones.propio ?? null, opciones.solape)
   if (opciones.racimos === false) return visibles.map((j) => elementoSuelto(j))
   // Sin compañeros, la latitud es la tuya (11/11: con 42,5 fija, lejos de ahí tu retrato medía un 3 % de más o de menos).
   const latMedia = visibles.length ? visibles.reduce((suma, j) => suma + Number(j.lat), 0) / visibles.length : (opciones.propio?.lat ?? 42.5)
   return planDeRetratos(visibles, zoom, latMedia, opciones.evitar ?? [], opciones.nodosPlanos ?? false, opciones.propio ?? null)
+}
+
+function deUnoEnUno(visibles: Jugador[], caben: number, propio: Punto | null): ElementoDeMapa[] {
+  if (visibles.length <= caben) return visibles.map((j) => elementoSuelto(j))
+  const lejos = (j: Jugador) => (propio ? metrosEntre(j as Punto, propio) : 0)
+  const orden = [...visibles].sort((a, b) => lejos(a) - lejos(b) || (claveDeJugador(a) < claveDeJugador(b) ? -1 : 1))
+  const n = Math.max(0, Math.floor(caben) - 1)
+  const resto = orden.slice(n).sort((x, y) => (claveDeJugador(x) < claveDeJugador(y) ? -1 : 1))
+  const lat = resto.reduce((t, j) => t + Number(j.lat), 0) / resto.length
+  const lon = resto.reduce((t, j) => t + Number(j.lon), 0) / resto.length
+  return [
+    ...orden.slice(0, n).map((j) => elementoSuelto(j)),
+    { tipo: 'grupo', clave: claveDeGrupo(resto), lat, lon, corro: { este: 0, norte: 0 }, jugadores: resto, presencia: mejorPresencia(resto) },
+  ]
+}
+
+/**
+ * 14/12 (noche): cuántos caben sueltos en una pantalla de `anchoPx` × `altoPx` a este zoom: cada uno ocupa su huella más el aire al
+ * cuadrado y se usa el 60 % de la pantalla (el resto, holgura del reparto y los paneles); con retratos y la cámara inclinada, menos
+ * (lo de fondo se acorta y la perspectiva lo encoge: el reparto se estira de lado). Medido en el banco (tests/js/mismo_modo_14_12.cjs).
+ */
+export function cabenSueltos(zoom: number, lat: number, cuerpo: boolean, inclinacionGrados: number, anchoPx: number, altoPx: number): number {
+  const huella = cuerpo && zoom >= ZOOM_SEPARAR ? ARO_EN_ALTOS * alturaEnPantallaPx(zoom, lat) : 2 * radioDeRetratoPx(zoom)
+  const inclinada = cuerpo ? 1 : Math.max(0.3, Math.cos((inclinacionGrados * Math.PI) / 180))
+  return Math.floor((0.6 * anchoPx * altoPx * inclinada) / (huella + AIRE_CONTIGO_PX) ** 2)
 }
 
 function elementoSuelto(j: Jugador): ElementoDeMapa {
@@ -221,6 +250,26 @@ export function umbralDeSolapeM(zoom: number, lat: number): number {
   const px = Math.max(anchoDeRetratoPx(zoom), ARO_EN_ALTOS * alturaEnPantallaPx(zoom, lat))
   // ×2: peor caso de perspectiva (inclinación de 60°: un metro de fondo se ve la mitad), como el umbral de lejos; el plan no depende de la cámara.
   return px * metrosPorPixel(zoom, lat) * 2
+}
+
+/** 14/12 (noche): desde este zoom cada jugador va suelto (nada de grupos con número) y separado con la cámara de ahora. */
+export const ZOOM_DE_UNO_EN_UNO = 17.5
+/** 14/12: el aire (px) entre tu retrato o aro y el de quien está a tu lado. */
+export const AIRE_CONTIGO_PX = 8
+/**
+ * 14/12 (con el banco: «el vecino a 2 m queda a ~170 px y el grupo medio fuera de pantalla: aparenta que están lejos»): a cuánto (m) queda de ti
+ * quien está a tu lado, borde con borde más `AIRE_CONTIGO_PX`, a este zoom y en tu modo. Con retratos (`cuerpo` false) se mide EN PANTALLA con la
+ * cámara de ahora (la fuente lo divide por el escorzo); con cuerpos, de aro a aro en el suelo. `grupoM`: el icono de un grupo (un retrato) frente a ti.
+ */
+export function separacionesContigo(zoom: number, lat: number, cuerpo: boolean): { yoM: number; grupoM: number; parM: number } {
+  if (!Number.isFinite(zoom)) return { yoM: 0, grupoM: 0, parM: 0 }
+  const mpp = metrosPorPixel(zoom, lat)
+  const retrato = 2 * radioDeRetratoPx(zoom)
+  const tuyo = cuerpo && zoom >= ZOOM_SEPARAR ? ARO_EN_ALTOS * alturaEnPantallaPx(zoom, lat) : retrato
+  const redondo = (m: number) => Math.ceil(m * 20) / 20
+  // `parM` (14/12 noche): entre dos de los demás, igual que contigo (los dos del mismo modo que tú).
+  const m = redondo((tuyo + AIRE_CONTIGO_PX) * mpp)
+  return { yoM: m, grupoM: redondo(((tuyo + retrato) / 2 + AIRE_CONTIGO_PX) * mpp), parM: m }
 }
 
 /** El umbral de agrupado a este zoom: el de lejos (peor caso de perspectiva, fundido a 0 en z16) o el de solape, el mayor: continuo en todo el rango. */

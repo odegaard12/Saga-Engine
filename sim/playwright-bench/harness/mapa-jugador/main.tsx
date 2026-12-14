@@ -52,6 +52,8 @@ for (const n of [2, 5, 10, 15]) {
     return [r * Math.cos(a), r * Math.sin(a)] as [number, number]
   })
 }
+// 14/12 (tarde): con 2, el caso del iPhone: la otra jugadora a 2 m de ti (al noreste).
+ESCENARIOS.c2 = [[Math.SQRT2, Math.SQRT2]]
 const mkOtro =(i: number, lat: number, lon: number) =>
   ({
     user: `otro${i}`,

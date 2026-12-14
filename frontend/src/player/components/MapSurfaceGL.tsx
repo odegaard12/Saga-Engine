@@ -67,7 +67,9 @@ import {
   distanciaEnMetros,
   radioDeMonedaPx,
   radioDeRetratoPx,
-  umbralDeSolapeM,
+  separacionesContigo,
+  ZOOM_DE_UNO_EN_UNO,
+  cabenSueltos,
   type ElementoDeMapa,
 } from './jugadoresEnMapa'
 import { crearCapaNodosTresD, type CapaNodosTresD, type TipoDeNodo } from './nodosTresD'
@@ -81,13 +83,24 @@ import { FuentePosicion, radioDeMonedaM, SEPARACION_FIJA_M, type Poste } from '.
  * 11/12 (tarde, Óscar: «las fotos se mueven al ampliar, girar o inclinar»): la separación es `SEPARACION_FIJA_M` (metros del suelo,
  * ni zoom ni rumbo ni inclinación) y las peanas y monedas ya no apartan la foto de nadie: cada foto, clavada a su coordenada.
  */
-function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, lat: number | undefined): void {
+function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, lat: number | undefined, cuerpo = false): void {
   if (!mapa) return
   fuente.separacionM = SEPARACION_FIJA_M
-  // 14/12: y de TI, lo que mide un retrato o tu aro a este zoom (a 0,5 m: la foto sólo se aparta si de verdad pisa tu cuerpo). 14/12 (tarde, con
-  // 2-15 jugadores a tu lado y la cámara a 60°): con su peor caso de perspectiva, como el umbral con que se agrupan los demás (un metro de fondo
-  // se ve la mitad): la posición no depende de la cámara, así que en cenital queda un retrato de hueco y a 60° se tocan sin pisarse.
-  fuente.separacionYoM = Math.ceil(umbralDeSolapeM(mapa.getZoom(), lat ?? mapa.getCenter().lat) * 2) / 2
+  // 14/12: y de TI, borde con borde y 8 px de aire (`separacionesContigo`), con la cámara de AHORA (inclinación a grados, rumbo a 2°): ni
+  // encima de ti ni lejos. Con tu cuerpo 3D, de aro a aro en el suelo; el icono de un grupo, siempre en pantalla.
+  const s = separacionesContigo(mapa.getZoom(), lat ?? mapa.getCenter().lat, cuerpo)
+  fuente.separacionYoM = s.yoM
+  fuente.separacionGrupoYoM = s.grupoM
+  fuente.separacionYoEnSuelo = cuerpo
+  // 14/12 (noche): de cerca, cada uno suelto (`ZOOM_DE_UNO_EN_UNO`) y separado de los demás igual que de ti, con la cámara de ahora; más
+  // lejos, los metros fijos de antes (allí los que se pisan van en grupo).
+  fuente.parConCamara = mapa.getZoom() >= ZOOM_DE_UNO_EN_UNO
+  if (fuente.parConCamara) fuente.separacionM = s.parM
+  fuente.camaraInclinacion = (Math.round(mapa.getPitch()) * Math.PI) / 180
+  fuente.camaraRumbo = ((Math.round(mapa.getBearing() / 2) * 2) * Math.PI) / 180
+  // Y la perspectiva: la distancia de la cámara al centro (px de MapLibre, 1,5 altos de pantalla con su campo de visión) en metros.
+  const camara = (mapa as unknown as { transform?: { cameraToCenterDistance?: number } }).transform?.cameraToCenterDistance ?? 1.5 * mapa.getCanvas().clientHeight
+  fuente.camaraDistanciaM = camara * metrosPorPixel(mapa.getZoom(), lat ?? mapa.getCenter().lat)
   // 24/11: y las monedas de la vista 2D, con el mismo zoom y latitud (sin crear nada: se llama en cada dibujo).
   medirMonedas(mapa.getZoom(), lat ?? mapa.getCenter().lat, fuente.monedas)
   // 25/11: y la peana del nodo 3D (los demás no se suben a ella; tú no te mueves).
@@ -2121,7 +2134,7 @@ export function MapSurfaceGL({
         ventana.__sagaPos = () => {
           const ahora = performance.now()
           fuenteRef.current.postes = postesRef.current
-          ponerSeparacion(fuenteRef.current, mapa, miPosicionRef.current?.lat)
+          ponerSeparacion(fuenteRef.current, mapa, miPosicionRef.current?.lat, enTresDRef.current.has(CLAVE_YO))
           return Object.fromEntries([...fuenteRef.current.puestos(ahora)].map(([id, p]) => [id, p]))
         }
         // 24/11: y la fuente entera (postes con su moneda, medida de las monedas, pesos), para medir la moneda 2D.
@@ -2334,7 +2347,7 @@ export function MapSurfaceGL({
     const ahora = performance.now()
     const fuente = fuenteRef.current
     fuente.postes = postesRef.current
-    ponerSeparacion(fuente, mapaRef.current, miPosicionRef.current?.lat)
+    ponerSeparacion(fuente, mapaRef.current, miPosicionRef.current?.lat, enTresDRef.current.has(CLAVE_YO))
     fuente.calcular(ahora)
     const yo = yoRef.current
     const posYo = yo.posicion(ahora)
@@ -2548,7 +2561,7 @@ export function MapSurfaceGL({
             const ahora = performance.now()
             const fuente = fuenteRef.current
             fuente.postes = postesRef.current
-            ponerSeparacion(fuente, mapaRef.current, miPosicionRef.current?.lat)
+            ponerSeparacion(fuente, mapaRef.current, miPosicionRef.current?.lat, enTresDRef.current.has(CLAVE_YO))
             fuente.calcular(ahora)
             // 23/11: la capa sólo lee `dibujo` y no suma nada. 25/11: tu cuerpo, fuera de la peana (`retratoPropio`, con su
             // peso de cuerpo); tu real (la cámara, la cercanía) no cambia.
@@ -2954,11 +2967,15 @@ export function MapSurfaceGL({
         if (typeof j.lat === 'number' && typeof j.lon === 'number' && metrosEntre(j as Punto, { lat: etapaJuego.lat, lon: etapaJuego.lon }) <= radioHalo * 1.2) sueltos.add(claveDeJugador(j))
       }
     }
+    // 14/12 (noche): de cerca, cada uno suelto mientras quepan en la pantalla (`cabenSueltos`, con tu modo y la inclinación de ahora).
+    const lienzo = mapaRef.current?.getCanvas()
+    const caben = cabenSueltos(zoom, miPosicionRef.current?.lat ?? 42.6, enTresDRef.current.has(CLAVE_YO), Math.round(mapaRef.current?.getPitch() ?? 0), lienzo?.clientWidth ?? 390, lienzo?.clientHeight ?? 664)
     {
       const firma = JSON.stringify([
         otrosAnclados,
         lejos,
         zSolape,
+        caben,
         [...sueltos].sort(),
         tresD,
         monedas,
@@ -2974,7 +2991,7 @@ export function MapSurfaceGL({
       }
       firmaPlanRef.current = firma
     }
-    const plan = planDeJugadores(otrosAnclados, lejos ? zoomDeReparto(zoom) : ZOOM_DEL_REPARTO, { lejos, racimos: false, solape: { zoom: zSolape, sueltos } })
+    const plan = planDeJugadores(otrosAnclados, lejos ? zoomDeReparto(zoom) : ZOOM_DEL_REPARTO, { lejos, racimos: false, solape: { zoom: zSolape, sueltos, caben }, propio: miPosicionRef.current ?? null })
     const elementos = plan
     for (const el of elementos) {
       vivas.add(el.clave)
