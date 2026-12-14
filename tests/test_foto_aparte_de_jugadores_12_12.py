@@ -1,9 +1,10 @@
 """12/12/2026 (Oscar, iPhone 6.12.50): «la foto de campo es DEMASIADO GRANDE; al alejar sigue grande. Prioridad = jugadores por encima de las fotos».
 13/12 (Oscar, 6.12.54): «si alejo, la foto se aleja junto con mi jugador: tiene que ser una marca del mundo como un nodo».
 
-La tarjeta es pequena (0,45-0,8 de escala, como un nodo con minimo legible) y es una CHINCHETA clavada a su coordenada: ya no se aparta del retrato
-(esa separacion, `bajoElRetratoFotoPx`, en px del mundo se movia por el suelo con el zoom). Los jugadores van POR ENCIMA de las fotos en el orden de
-capas; si se solapan, se acepta. Banco real: sim/playwright-bench/harness/mapa-jugador/foto_campo.py.
+La tarjeta es pequena (0,45-0,8 de escala, como un nodo con minimo legible) y es una CHINCHETA clavada a su coordenada. Los jugadores van POR ENCIMA de
+las fotos en el orden de capas. 14/12: la tarjeta se aparta de ellos con un BRAZO (tests/test_foto_con_brazo_14_12.py), pero la PUNTA no se mueve:
+lo que se quito el 13/12 (`bajoElRetratoFotoPx`, un desplazamiento en px del mundo que se movia por el suelo con el zoom) no vuelve.
+Banco real: sim/playwright-bench/harness/mapa-jugador/foto_campo.py.
 """
 import json
 import shutil

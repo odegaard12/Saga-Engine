@@ -81,12 +81,12 @@ def test_tu_retrato_se_aclara_sobre_la_moneda_que_no_puede_esquivar():
 
 
 def test_las_fotos_cuelgan_bajo_los_pies(js):
-    # 13/12: chincheta: la punta es la coordenada (ancla `bottom` y 4 px hacia abajo, el margen bajo la punta): la tarjeta va encima, como un nodo.
+    # 13/12: chincheta: la punta es la coordenada. 14/12: con brazo (ancla `center` y desplazamiento por direccion): `huecoDeFoto` sólo sirve ya a la pila.
     f = js["fotos"]
     assert f["bajo"] == 4
     assert f["sola"] == [0, 4] and f["grupoFuera"][0] == [0, 4] and all(h == [0, 4] for h in f["grupoFuera"][1:]) and f["enNodo"][1] == 72  # 12/12: el abanico de campo va en metros de suelo (huecoDeFotoEnSuelo), no en px
     estilo = _leer("mapa/estilo.ts")
-    assert "PUNTA_FOTO_PX" in estilo and "'icon-anchor': 'bottom'" in estilo
+    assert "DESPLAZAMIENTO_BRAZO_FOTO" in estilo and "'icon-anchor': 'center'" in estilo
 
 
 def test_la_pila_de_fotos_de_un_nodo_no_tapa_al_jugador_de_lejos():

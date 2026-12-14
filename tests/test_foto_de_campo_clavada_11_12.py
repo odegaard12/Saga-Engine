@@ -28,23 +28,24 @@ def medir() -> dict:
 
 def test_la_foto_de_campo_no_se_mueve_con_el_zoom_el_giro_ni_la_inclinacion():
     d = medir()
-    assert d["ancla"] == "bottom"  # 13/12: chincheta (punta = coordenada, tarjeta encima)
-    # Con 1, 2, 3 u 8 fotos en el sitio, la del disparo queda en su coordenada: 0 m y 0 px a zoom 13-19,5 x 24 rumbos x inclinacion 0/45/65.
+    assert d["ancla"] == "center" and d["direcciones"] == 8  # 14/12: chincheta con brazo (punta = origen de la imagen = coordenada)
+    # Con el brazo hacia cualquiera de las 8 direcciones, la punta queda en su coordenada: 0 m y 0 px a zoom 13-19,5 x 24 rumbos x inclinacion 0/45/65.
     for n, m in d["ahora"].items():
         assert m["mueve"] == 0 and m["deriva"] == 0 and m["px_max"] == 0, (n, m)
     # El banco de medida detecta lo de antes (anclada por abajo con 108 px): cientos de metros de deriva.
     assert d["antes"]["deriva"] > 100, d["antes"]
 
 
-def test_la_capa_de_fotos_de_campo_es_una_chincheta_sin_desplazamiento_de_suelo():
+def test_la_capa_de_fotos_de_campo_es_una_chincheta_con_brazo_sin_desplazamiento_de_suelo():
     e = (MAPA / "estilo.ts").read_text(encoding="utf-8")
     capa = e[e.index("id: CAPA_FOTOS,"):e.index("id: CAPA_FOTOS_GRUPO,")]
-    assert "'icon-anchor': 'bottom'" in capa and "'icon-anchor': 'top'" not in capa
-    assert "['literal', [0, PUNTA_FOTO_PX]]" in capa
+    assert "'icon-anchor': 'center'" in capa and "'icon-anchor': 'top'" not in capa and "'icon-anchor': 'bottom'" not in capa
+    assert "'icon-offset': DESPLAZAMIENTO_BRAZO_FOTO" in capa  # por direccion del brazo, escala con el icono; nada en metros de suelo ni por zoom
     c = (MAPA / "capas.ts").read_text(encoding="utf-8")
     assert "export const PUNTA_FOTO_PX = 4" in c
     assert "if (!enNodo) return [0, PUNTA_FOTO_PX]" in c  # 12/12: el abanico va en suelo
-    # La punta se dibuja a PUNTA_FOTO_PX px del borde bajo del icono (64 px de alto): ahí clava el ancla `bottom` + el desplazamiento.
+    # La imagen lleva la punta en el ORIGEN de su caja (cajaDeFoto) y el desplazamiento es el centro de esa caja: ahi clava la punta.
     ic = (MAPA / "iconos.ts").read_text(encoding="utf-8")
     foto = ic[ic.index("export function dibujarFoto("):]
-    assert "const alto = 64" in foto and "ctx.lineTo(ancho / 2, alto - 4)" in foto
+    assert "ctx.translate(-caja.x0, -caja.y0) // origen = la punta" in foto
+    assert "casos.push(d, ['literal', cajaDeFoto(d).centro])" in c

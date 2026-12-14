@@ -1,11 +1,13 @@
 /**
  * Dibujos en canvas de los iconos del mapa: funciones puras, devuelven ImageData (sacado tal cual de MapSurfaceGL.tsx).
  */
+import type * as maplibregl from 'maplibre-gl'
 import { COLOR_TIPO, OSCURO_TIPO } from '../bolaRenderizada'
 import { type TipoDeNodo } from '../nodosTresD'
 import { anilloDeFicha, CHAPA_DE_HECHO, radioDeFicha, type EstadoDeFicha } from './fichaDeNodo'
 import { DESPLAZAMIENTO_PIES_PX } from '../../avatares/retratoDeMapa'
 import { RADIO_ENTRADA_PX, COLOR_NODO_ACTUAL } from './capas'
+import { BRAZO_FOTO_PX, DIRECCIONES_FOTO, LADO_FOTO_PX, RADIO_PUNTA_PX, cajaDeFoto, leerIconoDeFoto } from './brazoDeFoto'
 import { pintarChapitaDeGrupo } from './marcaDeGrupo'
 import { pintarMarcaDeTipo } from './marcaDeTipo'
 
@@ -580,51 +582,68 @@ export function dibujarGrupoDeFotos(imagen: HTMLImageElement | null, cuantas: nu
   return ctx.getImageData(0, 0, lienzo.width, lienzo.height)
 }
 
-export function dibujarFoto(imagen: HTMLImageElement | null): ImageData | null {
-  const lado = 48
-  const ancho = 60
-  const alto = 64
+/**
+ * La foto de campo con su BRAZO hacia la dirección `d` (ver brazoDeFoto.ts): la punta en el origen (el centro del punto de la punta), un
+ * tallo fino hasta la tarjeta y la tarjeta al otro extremo. El icono es la caja justa de las dos cosas; su desplazamiento
+ * (`DESPLAZAMIENTO_BRAZO_FOTO`) deja la punta en la coordenada.
+ */
+export function dibujarFoto(imagen: HTMLImageElement | null, d = 0): ImageData | null {
+  const caja = cajaDeFoto(d)
   const lienzo = document.createElement('canvas')
-  lienzo.width = ancho * 2
-  lienzo.height = alto * 2
+  lienzo.width = caja.ancho * 2
+  lienzo.height = caja.alto * 2
   const ctx = lienzo.getContext('2d')
   if (!ctx) return null
   ctx.scale(2, 2)
+  ctx.translate(-caja.x0, -caja.y0) // origen = la punta
+  const [ux, uy] = DIRECCIONES_FOTO[d]
+  const cx = ux * BRAZO_FOTO_PX
+  const cy = uy * BRAZO_FOTO_PX
+  const lado = LADO_FOTO_PX
 
-  // Sombra en el suelo, centrada en la punta de la chincheta (la coordenada de la foto: PUNTA_FOTO_PX px sobre el borde bajo).
+  // Sombra en el suelo bajo la punta.
   ctx.save()
-  ctx.translate(ancho / 2, alto - 4)
-  ctx.scale(1, 0.35)
-  const sombra = ctx.createRadialGradient(0, 0, 3, 0, 0, 20)
-  sombra.addColorStop(0, 'rgba(0,0,0,.5)')
-  sombra.addColorStop(1, 'rgba(0,0,0,0)')
+  ctx.scale(1, 0.4)
+  const sombra = ctx.createRadialGradient(0, 0, 2, 0, 0, 12)
+  sombra.addColorStop(0, 'rgba(0,0,0,.5)') // no-tema: sombra horneada en la imagen de la foto
+  sombra.addColorStop(1, 'rgba(0,0,0,0)') // no-tema: sombra horneada en la imagen de la foto
   ctx.fillStyle = sombra
   ctx.beginPath()
-  ctx.arc(0, 0, 20, 0, Math.PI * 2)
+  ctx.arc(0, 0, 12, 0, Math.PI * 2)
   ctx.fill()
   ctx.restore()
 
-  const x = (ancho - lado) / 2
-  const y = 4
+  // El tallo: un trazo claro con un filo oscuro debajo, para que se lea sobre satélite claro y oscuro.
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.moveTo(0, 0)
+  ctx.lineTo(cx, cy)
+  ctx.strokeStyle = 'rgba(15,23,42,.55)' // no-tema: horneado en la imagen de la foto
+  ctx.lineWidth = 5
+  ctx.stroke()
+  ctx.strokeStyle = '#f8fafc' // no-tema: horneado en la imagen de la foto, como su marco
+  ctx.lineWidth = 2.5
+  ctx.stroke()
+  // La punta: un punto claro con borde oscuro, en la coordenada.
+  ctx.beginPath()
+  ctx.arc(0, 0, RADIO_PUNTA_PX, 0, Math.PI * 2)
+  ctx.fillStyle = '#f8fafc' // no-tema: horneado en la imagen de la foto
+  ctx.fill()
+  ctx.lineWidth = 2
+  ctx.strokeStyle = 'rgba(15,23,42,.7)' // no-tema: horneado en la imagen de la foto
+  ctx.stroke()
+
+  const x = cx - lado / 2
+  const y = cy - lado / 2
   const radio = 9
   const trazarMarco = (inset: number) => {
     const r = Math.max(2, radio - inset)
     ctx.beginPath()
     ctx.roundRect(x + inset, y + inset, lado - inset * 2, lado - inset * 2, r)
   }
-
-  // Punta de la chincheta: del borde bajo de la tarjeta a la coordenada (alto - 4).
-  ctx.beginPath()
-  ctx.moveTo(ancho / 2 - 7, y + lado - 4)
-  ctx.lineTo(ancho / 2 + 7, y + lado - 4)
-  ctx.lineTo(ancho / 2, alto - 4)
-  ctx.closePath()
-  ctx.fillStyle = '#f8fafc' // no-tema: horneado en la imagen de la foto, como su marco
-  ctx.fill()
-
   trazarMarco(0)
-  ctx.fillStyle = '#f8fafc'
-  ctx.shadowColor = 'rgba(0,0,0,.45)'
+  ctx.fillStyle = '#f8fafc' // no-tema: horneado en la imagen de la foto, como su marco
+  ctx.shadowColor = 'rgba(0,0,0,.45)' // no-tema: horneado en la imagen de la foto
   ctx.shadowBlur = 6
   ctx.shadowOffsetY = 2
   ctx.fill()
@@ -647,6 +666,31 @@ export function dibujarFoto(imagen: HTMLImageElement | null): ImageData | null {
   ctx.restore()
 
   return ctx.getImageData(0, 0, lienzo.width, lienzo.height)
+}
+
+/**
+ * Registra en el mapa el icono `foto-<id>@<d>`: ya mismo un marco vacío (MapLibre no vuelve a pedir la misma imagen: sin esto, si la miniatura
+ * tardara, la foto no saldría nunca) o, si la miniatura ya se bajó (`cache`), la foto entera; al llegar, se sustituye. Devuelve si el icono queda listo.
+ */
+export function registrarIconoDeFoto(mapa: maplibregl.Map, nombre: string, url: string | undefined, cache: Map<string, HTMLImageElement>, vivo: () => boolean): boolean {
+  if (mapa.hasImage(nombre)) return true
+  const l = leerIconoDeFoto(nombre)
+  if (!l) return false
+  const cargada = cache.get(l.id)
+  const primera = dibujarFoto(cargada ?? null, l.d)
+  if (primera) mapa.addImage(nombre, primera, { pixelRatio: 2 })
+  if (cargada || !url) return !!primera
+  const imagen = new Image()
+  imagen.crossOrigin = 'anonymous'
+  imagen.onload = () => {
+    cache.set(l.id, imagen)
+    const lista = dibujarFoto(imagen, l.d)
+    if (!lista || !vivo()) return
+    if (mapa.hasImage(nombre)) mapa.updateImage(nombre, lista)
+    else mapa.addImage(nombre, lista, { pixelRatio: 2 })
+  }
+  imagen.src = url
+  return !!primera
 }
 
 /**
