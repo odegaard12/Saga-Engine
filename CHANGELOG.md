@@ -19,6 +19,16 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.56
+
+**Foto de campo con brazo, vecino que ya no se pisa contigo y carga más estable**
+
+- **Foto de campo:** la punta sigue clavada en su coordenada y la tarjeta sale por un brazo hacia el lado con menos solape (8 direcciones, estable, sin parpadeo); ya no la tapan retratos, cuerpos ni otras tarjetas (de 76 % tapada de media a 0 %).
+- **Jugadores cerca:** quien está a pocos metros de ti ya no queda bajo tu retrato ni tu cuerpo: la separación contigo es la de un retrato o tu aro a ese zoom.
+- **Carga:** la previsión del tiempo se queda a la vista con la tarjeta de permisos, «Entrar igualmente» solo sale si la descarga está atascada, y ya no hay hueco ni salto de la barra.
+
+---
+
 ## 6.12.55
 
 **Carga sin reinicios ni saltos, foto de campo clavada como una chincheta y jugadores que no se fusionan al alejar**
