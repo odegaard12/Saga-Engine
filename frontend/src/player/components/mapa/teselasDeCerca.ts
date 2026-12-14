@@ -39,10 +39,16 @@ export function cercaDelPlan(z: number, x: number, y: number): boolean {
   return delPlan.has(rutaDeCerca(z, x, y))
 }
 
-// Un PNG de 1×1 transparente.
+/**
+ * Un PNG de 1×1 de verdad transparente: RGBA (0, 0, 0, 0). 14/12 (iPhone: «en 2D el mapa se ve MORADO hasta que
+ * desamplío más»): el de antes era el «transparente» que circula por ahí y es AZUL al 50 % (0, 0, 255, 127); estirado
+ * sobre cada tesela de cerca fuera del plan teñía toda la foto, sólo en 2D y sólo desde z18,5 (donde vive esta capa).
+ */
+export const PNG_TRANSPARENTE =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNgAAIAAAUAAen63NgAAAAASUVORK5CYII='
 const transparente = () =>
   Uint8Array.from(
-    atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='),
+    atob(PNG_TRANSPARENTE),
     (c) => c.charCodeAt(0)
   ).buffer
 

@@ -257,7 +257,8 @@ async function customCacheFirst(cacheName, request, opciones) {
 const ENLACE = { bytes: 0, ms: 0, activas: 0, desde: 0, ultimaOk: 0 }
 const A_LA_VEZ = { lenta: 2, media: 4, 'sin-medir': 4, buena: 10 }
 const ZOOM_DE_CERCA = 19
-const PIXEL_VACIO = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+// 14/12: RGBA (0, 0, 0, 0) de verdad; el de antes era azul al 50 % y teñía de morado el mapa plano de cerca.
+const PIXEL_VACIO = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNgAAIAAAUAAen63NgAAAAASUVORK5CYII='
 const COLA_DE_TESELAS = []
 let turnoDeTesela = 0
 /**
