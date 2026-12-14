@@ -40,13 +40,28 @@ MEDIR = r"""async ([capa, ids, lon, lat]) => {
     }
   }
   const cajas = ids.map((id) => caja[id] || null)
+  // 14/12: con brazo, la caja del icono incluye el tallo y la punta: el solape que importa es el de las TARJETAS (centro = punta + 100 x tamano x
+  // direccion, lado 48 x tamano), y la punta se saca del centro de la caja del icono menos el centro de esa caja en la imagen.
+  const U = [[1, 0], [-1, 0], [Math.SQRT1_2, -Math.SQRT1_2], [-Math.SQRT1_2, -Math.SQRT1_2], [Math.SQRT1_2, Math.SQRT1_2], [-Math.SQRT1_2, Math.SQRT1_2], [0, -1], [0, 1]]
+  const s = 0.45 + 0.35 * Math.min(1, Math.max(0, (m.getZoom() - 12) / 7.5))
+  const dirs = {}
+  for (const f of m.queryRenderedFeatures({ layers: [capa] })) dirs[f.properties.id] = f.properties.dir
+  const puntas = ids.map((id, i) => {
+    const c = cajas[i]; if (!c || dirs[id] === undefined) return null
+    const [ux, uy] = U[dirs[id]], cx = ux * 100, cy = uy * 100, M = 32, P = 13
+    const mx = (Math.floor(Math.min(-P, cx - M)) + Math.ceil(Math.max(P, cx + M))) / 2, my = (Math.floor(Math.min(-P, cy - M)) + Math.ceil(Math.max(P, cy + M))) / 2
+    // la punta = centro de la caja del icono menos el centro de la caja en px de la imagen (a tamano s)
+    return [(c.x0 + c.x1) / 2 - mx * s, (c.y0 + c.y1) / 2 - my * s, cx * s, cy * s]
+  })
+  const tarjetas = puntas.map((p) => p && [p[0] + p[2] - 24 * s, p[1] + p[3] - 24 * s, p[0] + p[2] + 24 * s, p[1] + p[3] + 24 * s])
   let solape = 0
-  for (let i = 0; i < cajas.length; i++) for (let j = i + 1; j < cajas.length; j++) {
-    const a = cajas[i], b = cajas[j]; if (!a || !b) continue
-    const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0)
+  const usar = capa === 'saga-fotos-capa' ? tarjetas : cajas
+  for (let i = 0; i < usar.length; i++) for (let j = i + 1; j < usar.length; j++) {
+    const a = usar[i], b = usar[j]; if (!a || !b) continue
+    const w = Math.min(a[2] ?? a.x1, b[2] ?? b.x1) - Math.max(a[0] ?? a.x0, b[0] ?? b.x0), h = Math.min(a[3] ?? a.y1, b[3] ?? b.y1) - Math.max(a[1] ?? a.y0, b[1] ?? b.y0)
     if (w > 0 && h > 0) solape = Math.max(solape, w * h)
   }
-  const sitios = cajas.map((c) => { if (!c) return null; const u = capa === 'saga-fotos-pila-capa' ? m.unproject([c.x0, c.y1 + 4]) : m.unproject([(c.x0 + c.x1) / 2, c.y0]); return [Math.round((u.lng - lon) * kLon * 10) / 10, Math.round((u.lat - lat) * 111320 * 10) / 10] })
+  const sitios = cajas.map((c, i) => { if (!c) return null; const q = capa === 'saga-fotos-pila-capa' ? [c.x0, c.y1 + 4] : (puntas[i] ? [puntas[i][0], puntas[i][1]] : null); if (!q) return null; const u = m.unproject(q); return [Math.round((u.lng - lon) * kLon * 10) / 10, Math.round((u.lat - lat) * 111320 * 10) / 10] })
   return { solape, cajas: cajas.map((c) => c && [c.x0, c.y0, c.x1, c.y1]), visibles: cajas.filter(Boolean).length, sitios }
 }"""
 
@@ -60,7 +75,7 @@ def main():
     with abrir(url, cpu=2) as pag:
         pag.evaluate("() => { " + JS + " }")
         esperar(6000)
-        pag.wait_for_function("window.__sagaMapa.hasImage('foto-f1') || window.__sagaMapa.getStyle().layers.length > 0", timeout=30000)
+        pag.wait_for_function("window.__sagaMapa.getStyle().layers.length > 0", timeout=30000)
         if campo:
             c = pag.evaluate("() => window.__h.yo()")
         else:
