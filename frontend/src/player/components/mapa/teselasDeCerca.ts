@@ -63,6 +63,13 @@ export const cargarDeCerca: Protocolo = async (peticion, control) => {
   if (!m || !cercaDelPlan(Number(m[1]), Number(m[2]), Number(m[3]))) return { data: transparente() }
   const respuesta = await fetch(rutaDeCerca(Number(m[1]), Number(m[2]), Number(m[3])), { signal: control.signal })
   if (!respuesta.ok) throw new Error(`tesela de cerca ${respuesta.status}`)
+  /**
+   * 14/12 (sigue morado en el iPhone con 6.12.57): la tesela «vacía» que da el service worker con la red lenta
+   * (`X-Saga-Tesela: aplazada`) o el servidor fuera de zona no es foto. Con un worker VIEJO aún al mando (iOS lo deja
+   * esperando a veces) esa vacía es el PNG azul al 50 % y teñía la de z18 que hay debajo. Sea cual sea su contenido, aquí
+   * sale la transparente de esta versión.
+   */
+  if (respuesta.headers.get('X-Saga-Tesela')) return { data: transparente() }
   return { data: await respuesta.arrayBuffer() }
 }
 
