@@ -1143,8 +1143,6 @@ export default function PlayerApp() {
   const permisosEnLaCargaRef = useRef(false)
   /** 11/12: la previsión ya estuvo a la vista en la carga (si no, al salir la tarjeta de permisos no hay nada que apagar). */
   const previsionEnLaCargaRef = useRef(false)
-  /** 19/11: la tarjeta de permisos salió en algún momento de esta carga: la previsión ya no vuelve a asomar. */
-  const permisosSalieronRef = useRef(false)
   /** 08/12: el jugador pulsó algo de la tarjeta en la carga o en el velo: lo que falte NO se le vuelve a ofrecer dentro del juego. */
   const tarjetaTocadaEnLaCargaRef = useRef(false)
   /**
@@ -1305,15 +1303,13 @@ export default function PlayerApp() {
     )
   }
 
-  // Las dos cosas del hueco de la carga, una ENCIMA de otra (misma celda): la
-  // previsión se apaga mientras la tarjeta de permisos sube en su sitio.
+  // 14/12: la previsión se queda a la vista toda la carga (compacta cuando sale la tarjeta de permisos) y la tarjeta va
+  // DEBAJO, en su sitio: nada se apaga ni se sustituye, y lo de arriba (la barra) no se mueve cuando la tarjeta aparece.
   const celdaDelRelevoDeCarga: CSSProperties = {
-    gridArea: '1 / 1',
     width: '100%',
     display: 'grid',
     justifyItems: 'center',
-    // Arriba y a su alto: estirada a la celda, la previsión crecía al alto de la tarjeta.
-    alignSelf: 'start',
+    marginTop: 8,
   }
   // 5.59: una función (y aquí arriba) para poder enseñarla YA en la pantalla de carga al llegar al 100 %.
   // `enCarga`: la pantalla de carga YA está bajando la misión; la fila «Misión offline» no se ofrece como pendiente.
@@ -1414,28 +1410,22 @@ export default function PlayerApp() {
               faltan permisos, la tarjeta la releva UNA vez (se apaga en su sitio) y no vuelve; sin permisos, no se mueve nunca. */}
           {/* Una vez salió la tarjeta, se queda montada: al dar el último permiso se apaga ella sola en su sitio
               (antes la sustituía la previsión de golpe). */}
-          {!huecoListo ? (
-            (previsionEnLaCargaRef.current = true) && <PrevisionDePartida />
-          ) : permisosPendientes || permisosEnLaCargaRef.current ? (
-            (permisosEnLaCargaRef.current = true) && (
-              <div style={{ display: 'grid', width: '100%', justifyItems: 'center' }}>
-                {previsionEnLaCargaRef.current ? (
-                  <div style={{ ...celdaDelRelevoDeCarga, animation: SALIDA_EN_SU_SITIO }}>
-                    <PrevisionDePartida />
-                  </div>
-                ) : null}
-                <div style={celdaDelRelevoDeCarga}>
-                  {tarjetaDePermisosCon(
-                    // 20/11: la ubicación cuenta como dada si ya hubo posición (la «fresca» caducaba a mitad de carga
-                    // y la fila volvía a «Permitir»).
-                    Boolean(browserGpsPosition) || gpsConcedido,
-                    true
-                  )}
-                </div>
-              </div>
-            )
-          ) : (
-            (previsionEnLaCargaRef.current = true) && <PrevisionDePartida />
+          {(previsionEnLaCargaRef.current = true) && (
+            <div style={{ display: 'grid', width: '100%', justifyItems: 'center' }}>
+              <PrevisionDePartida compacta={huecoListo && (permisosPendientes || permisosEnLaCargaRef.current)} />
+              {huecoListo && (permisosPendientes || permisosEnLaCargaRef.current)
+                ? (permisosEnLaCargaRef.current = true) && (
+                    <div style={celdaDelRelevoDeCarga}>
+                      {tarjetaDePermisosCon(
+                        // 20/11: la ubicación cuenta como dada si ya hubo posición (la «fresca» caducaba a mitad de carga
+                        // y la fila volvía a «Permitir»).
+                        Boolean(browserGpsPosition) || gpsConcedido,
+                        true
+                      )}
+                    </div>
+                  )
+                : null}
+            </div>
           )}
         </PantallaDeCarga>
       )
@@ -2825,22 +2815,17 @@ export default function PlayerApp() {
                       <PrevisionDePartida />
                     ) : (
                       <div style={{ display: 'grid', width: '100%', justifyItems: 'center' }}>
+                        {/* 14/12: la previsión no se apaga nunca; con la tarjeta debajo, compacta (la misma que en la carga). */}
+                        <PrevisionDePartida
+                          compacta={tarjetaEnElVelo || huecoDeLaCargaRef.current === 'permisos' || permisosEnLaCargaRef.current}
+                        />
                         {tarjetaEnElVelo ? (
-                          <>
-                            {/* Sólo si la previsión estaba en pantalla se apaga; si ya estaba la tarjeta, sigue sin más. */}
-                            {(permisosSalieronRef.current = true) && null}
-                            {huecoDeLaCargaRef.current === 'prevision' ? (
-                              <div style={{ ...celdaDelRelevo, animation: SALIDA_EN_SU_SITIO }}>
-                                <PrevisionDePartida />
-                              </div>
-                            ) : null}
-                            <div
-                              style={celdaDelRelevo}
-                              data-saga-sin-entrada={huecoDeLaCargaRef.current === 'permisos' ? '' : undefined}
-                            >
-                              {tarjetaDePermisos}
-                            </div>
-                          </>
+                          <div
+                            style={celdaDelRelevo}
+                            data-saga-sin-entrada={huecoDeLaCargaRef.current === 'permisos' ? '' : undefined}
+                          >
+                            {tarjetaDePermisos}
+                          </div>
                         ) : huecoDeLaCargaRef.current === 'permisos' ? (
                           // El último permiso se dio justo al terminar: la tarjeta se apaga en su sitio (antes
                           // desaparecía de golpe al pasar al velo).
@@ -2851,20 +2836,7 @@ export default function PlayerApp() {
                           >
                             {tarjetaDePermisosCon(hayGpsParaLaTarjeta, true, true)}
                           </div>
-                        ) : huecoDeLaCargaRef.current === 'prevision' ? (
-                          // La previsión ya estaba: sigue quieta, sin volver a entrar.
-                          <div style={celdaDelRelevo}>
-                            <PrevisionDePartida />
-                          </div>
-                        ) : permisosSalieronRef.current || permisosEnLaCargaRef.current ? null : (
-                          // 19/11: si se pidieron permisos, la previsión no vuelve (era previsión → permisos → previsión,
-                          // y parecía una pantalla que salta). Sin permisos que pedir, la previsión estuvo siempre.
-                          // 10/12: sin entrada: la bienvenida (con su tiempo) se funde encima y el de aquí ya está en su sitio;
-                          // con fundido propio el tiempo se iba y volvía.
-                          <div style={celdaDelRelevo}>
-                            <PrevisionDePartida />
-                          </div>
-                        )}
+                        ) : null}
                       </div>
                     )}
                 </PantallaDeCarga>

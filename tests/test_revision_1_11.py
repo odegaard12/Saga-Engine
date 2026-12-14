@@ -15,12 +15,11 @@ def leer(relativo: str) -> str:
 def test_la_prevision_sigue_mientras_se_prepara_el_mapa():
     app = leer("player/PlayerApp.tsx")
     velo = app.split("preparandoMapa={", 1)[1].split("</PantallaDeCarga>", 1)[0]
-    # Sin permisos que pedir la previsión sigue; si se pidieron (19/11) no vuelve a asomar tras darlos.
+    # 14/12: la previsión NO se apaga ni vuelve: está siempre (compacta con la tarjeta debajo) y el velo sólo continúa la tarjeta.
     assert "{tarjetaEnElVelo ? (" in velo  # 08/12: el velo sólo continúa la tarjeta de la carga
-    assert "permisosSalieronRef.current || permisosEnLaCargaRef.current ? null" in velo
-    resto = velo.split(") : permisosSalieronRef", 1)[1]
+    assert "<PrevisionDePartida" in velo and "compacta={tarjetaEnElVelo" in velo
     # 10/12: sin fundido de entrada propio (el tiempo se iba y volvía al pasar de la bienvenida al velo)
-    assert "animation: ENTRADA_EN_SU_SITIO" not in resto and "<PrevisionDePartida />" in resto
+    assert "animation: ENTRADA_EN_SU_SITIO" not in velo
     assert "export const ENTRADA_EN_SU_SITIO = RELEVO_DE_TEXTO" in leer("player/components/PantallaDeCarga.tsx")
 
 
