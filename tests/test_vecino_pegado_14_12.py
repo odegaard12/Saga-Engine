@@ -34,4 +34,4 @@ def test_antes_si_se_pisaba(d):
 
 def test_el_mapa_pone_la_separacion_contigo():
     s = (RAIZ / "frontend/src/player/components/MapSurfaceGL.tsx").read_text(encoding="utf-8-sig")
-    assert "fuente.separacionYoM" in s and "umbralDeSolapeM" in s
+    assert "fuente.separacionYoM" in s and "separacionesContigo(" in s

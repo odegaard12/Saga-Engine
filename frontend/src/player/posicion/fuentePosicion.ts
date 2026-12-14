@@ -196,7 +196,8 @@ export type ApartadoDe = { este: number; norte: number; abanico: { id: string; l
  * donde mira la cámara se ve cos(inclinación) veces más corto que uno de lado, y dos retratos a la separación en metros se
  * tapaban. La pone el mapa cuantizada (5° y 15°) para que girar un poco no mueva a nadie; sin ella, todo en metros como antes.
  */
-export type VistaDeCamara = { inclinacion: number; rumbo: number }
+/** `distanciaM` (opcional): de la cámara al centro de la pantalla, en metros del suelo; con ella se mide también la perspectiva. */
+export type VistaDeCamara = { inclinacion: number; rumbo: number; distanciaM?: number }
 /** Lo más que se acorta un metro de fondo (inclinación máxima 72°): acota cuánto se ensancha la separación. */
 const COS_INCLINACION_MIN = 0.3
 
@@ -223,6 +224,10 @@ export function apartadosDelMundo(entrada: {
   halo?: HaloDelNodo
   /** 11/12: la inclinación y el rumbo con que se ve (la separación entre personas se mide en pantalla); sin ella, en metros. */
   vista?: VistaDeCamara
+  /** 14/12: la cámara de AHORA (inclinación y rumbo) con que se mide, EN PANTALLA, sólo la separación contigo (separacionYoM). */
+  vistaYo?: VistaDeCamara
+  /** 14/12 (noche): la cámara de ahora con que se miden, EN PANTALLA, las separaciones entre los demás (sólo eso: ni halo ni postes). */
+  vistaPar?: VistaDeCamara
 }): Map<string, ApartadoDe> {
   const salida = new Map<string, ApartadoDe>()
   const { yo, otros, postes } = entrada
@@ -337,7 +342,7 @@ export function apartadosDelMundo(entrada: {
     }
   }
   const sep = entrada.separacionM ?? 0
-  if ((sep > 0 || zonas.size) && otros.length) separarPersonas(yo, otros, postes, sep, salida, zonas, fijos, colocados, entrada.vista, Math.max(sep, entrada.separacionYoM ?? 0))
+  if ((sep > 0 || zonas.size) && otros.length) separarPersonas(yo, otros, postes, sep, salida, zonas, fijos, colocados, entrada.vista ?? entrada.vistaPar, entrada.separacionYoM || sep, entrada.vistaYo)
   if (dentro.length) llevarALaBurbuja(otros, salida, zonas, fijos, yo)
   return salida
 }
@@ -638,7 +643,8 @@ function separarPersonas(
   fijos: readonly { e: number; n: number; r: number; centro: Punto }[] = [],
   colocados: ReadonlySet<string> = new Set(),
   vista?: VistaDeCamara,
-  sepYo: number = sep
+  sepYo: number = sep,
+  vistaYo?: VistaDeCamara
 ): void {
   // El origen de los metros: tú, o el de id menor (no el primero que llegó: cambiaría los decimales con el orden).
   const ref = yo ?? otros.reduce((a, b) => (b.id < a.id ? b : a)).real
@@ -667,6 +673,12 @@ function separarPersonas(
   const sR = vista ? Math.sin(vista.rumbo) : 0
   const cR = vista ? Math.cos(vista.rumbo) : 1
   const enPantalla = (e: number, n: number) => Math.hypot(e * cR - n * sR, (e * sR + n * cR) * cI)
+  // 14/12 (noche): y la perspectiva (con `distanciaM`): lo que está más al fondo que tú se ve más pequeño, lo de delante, más grande.
+  // Cuánto aumenta la pantalla en el punto medio de dos (desde ti, que estás en el centro de la pantalla).
+  const sI = vista && vista.distanciaM ? Math.sin(vista.inclinacion) / vista.distanciaM : 0
+  const oE = tuyo ? tuyo.e : 0
+  const oN = tuyo ? tuyo.n : 0
+  const aumento = (e: number, n: number) => (sI ? 1 / Math.max(0.2, 1 + ((e - oE) * sR + (n - oN) * cR) * sI) : 1)
   // 27/11: la burbuja «+N» del halo, como un obstáculo fijo (en los metros de aquí).
   const burbujas = fijos.map((f) => { const c = enM(f.centro); return { e: c.e + f.e, n: c.n + f.n, r: f.r } })
   // Lleva a `g` a `dMin` de un punto que no se mueve (tú, un poste). ¿Hizo falta? (Sin crear nada: va en cada pasada.)
@@ -698,6 +710,14 @@ function separarPersonas(
     g.n = f.n + Math.sin(a) * k
     return true
   }
+  // 14/12: contigo, en pantalla con la cámara de ahora (`apartarDeTi`): justo al lado de ti, ni más cerca ni más lejos.
+  const salirDeTi = (g: { id: string; e: number; n: number }, f: { e: number; n: number }, dMin: number, v: VistaDeCamara) => {
+    const m = apartarDeTi(g.e - f.e, g.n - f.n, dMin, g.id, v)
+    if (m.este === 0 && m.norte === 0) return false
+    g.e += m.este
+    g.n += m.norte
+    return true
+  }
   // 25/11: el halo manda sobre la separación: quien está dentro no sale del anillo (ni pisa la peana) y quien está fuera no
   // entra, aunque con mucha gente se queden más juntos de lo que pide `sep`.
   const limitar = (g: { id: string; e: number; n: number; zona: { e: number; n: number; min: number; max: number } | null }) => {
@@ -725,7 +745,8 @@ function separarPersonas(
         let ue = b.e - a.e
         let un = b.n - a.n
         // 11/12: en metros del suelo, `s` es lo más que hace falta (de cara a la cámara); en pantalla, `s` de verdad.
-        const s = vista ? sep / cI : sep
+        const q = aumento((a.e + b.e) / 2, (a.n + b.n) / 2)
+        const s = vista ? sep / cI / q : sep
         if (ue >= s || ue <= -s || un >= s || un <= -s) continue
         const d = Math.hypot(ue, un)
         // Lo que hay que separarse EN EL SUELO para quedar a `sep` en pantalla, yendo en la dirección en que ya están.
@@ -734,10 +755,10 @@ function separarPersonas(
           const ang = anguloHash(`${a.id}|${b.id}`)
           ue = Math.cos(ang)
           un = Math.sin(ang)
-          falta = vista ? sep / enPantalla(ue, un) : sep
+          falta = vista ? sep / (enPantalla(ue, un) * q) : sep
         } else {
-          falta = vista ? sep / (enPantalla(ue, un) / d) - d : sep - d
-          if (vista ? enPantalla(ue, un) >= sep - HOLGURA_M : d >= sep - HOLGURA_M) continue
+          falta = vista ? sep / ((enPantalla(ue, un) * q) / d) - d : sep - d
+          if (vista ? enPantalla(ue, un) * q >= sep - HOLGURA_M : d >= sep - HOLGURA_M) continue
           ue /= d
           un /= d
         }
@@ -751,7 +772,7 @@ function separarPersonas(
         b.n += un * mb
       }
       if (a.fijo) continue
-      if (tuyo && (vista ? salirEnPantalla(a, tuyo, sepYo) : salir(a, tuyo, sepYo))) algo = true
+      if (tuyo && (vistaYo ? salirDeTi(a, tuyo, sepYo, vistaYo) : vista ? salirEnPantalla(a, tuyo, sepYo) : salir(a, tuyo, sepYo))) algo = true
       for (const f of burbujas) if (salir(a, f, f.r)) algo = true
       for (const p of discos) if (salir(a, p, p.r)) algo = true
       // (El anillo sólo proyecta: no cuenta como «algo se movió», o la relajación no acababa nunca.)
@@ -759,7 +780,9 @@ function separarPersonas(
     }
     if (!algo) break
   }
-  const tope = (vista ? Math.max(sep, sepYo) / cI : Math.max(sep, sepYo)) * TOPE_GENTE_POR_SEPARACION
+  const cYo = vistaYo ? Math.max(COS_INCLINACION_MIN, Math.cos(vistaYo.inclinacion)) : 1
+  // 14/12 (noche): en un corro de N, el de en medio tiene que salir unas raíz de N huellas: el tope crece con el corro.
+  const tope = (vista ? Math.max(sep, sepYo) / cI : Math.max(sep, sepYo / cYo)) * Math.max(TOPE_GENTE_POR_SEPARACION, Math.sqrt(gente.length + 1))
   for (const g of gente) {
     const de = g.e - g.e0
     const dn = g.n - g.n0
@@ -781,16 +804,30 @@ function separarPersonas(
  * Devuelve el apartado (m) desde el punto real del grupo.
  */
 export function grupoFueraDeTi(g: Punto, yo: Punto, sepM: number, id: string, vista?: VistaDeCamara): Metros {
+  return apartarDeTi((g.lon - yo.lon) * mLon(yo.lat), (g.lat - yo.lat) * M_LAT, sepM, id, vista)
+}
+
+/**
+ * 14/12: lo que hay que mover (m del suelo) algo que está a (de, dn) m de ti para que quede a `sepM` EN PANTALLA con la cámara `vista`
+ * (el rumbo gira, la inclinación acorta lo de fondo en cos y, con `distanciaM`, la perspectiva encoge lo de fondo y agranda lo de
+ * delante), en la dirección en que ya está: ni un metro más. Ya a `sepM` o más, nada.
+ * ponytail: la perspectiva se mide desde el centro de la pantalla como si tú estuvieras en él (el mapa te sigue); descentrado, un pelo.
+ */
+export function apartarDeTi(de: number, dn: number, sepM: number, id: string, vista?: VistaDeCamara): Metros {
   if (!(sepM > 0)) return { este: 0, norte: 0 }
-  const de = (g.lon - yo.lon) * mLon(yo.lat)
-  const dn = (g.lat - yo.lat) * M_LAT
   const cI = vista ? Math.max(COS_INCLINACION_MIN, Math.cos(vista.inclinacion)) : 1
+  const sI = vista && vista.distanciaM ? Math.sin(vista.inclinacion) / vista.distanciaM : 0
   const sR = vista ? Math.sin(vista.rumbo) : 0
   const cR = vista ? Math.cos(vista.rumbo) : 1
-  const enPantalla = (e: number, n: number) => Math.hypot(e * cR - n * sR, (e * sR + n * cR) * cI)
+  const enPantalla = (e: number, n: number) => {
+    const fondo = e * sR + n * cR
+    return Math.hypot(e * cR - n * sR, fondo * cI) / Math.max(0.2, 1 + fondo * sI)
+  }
   if (enPantalla(de, dn) >= sepM - HOLGURA_M) return { este: 0, norte: 0 }
   const a = Math.hypot(de, dn) < 1e-6 ? (hashDeId(id) % 3600) * (Math.PI / 1800) : Math.atan2(dn, de)
-  const k = sepM / enPantalla(Math.cos(a), Math.sin(a))
+  // Con perspectiva no es lineal: unas vueltas de punto fijo (converge en 3-4: el encogimiento es de unos %).
+  let k = sepM
+  for (let i = 0; i < 6; i += 1) k *= sepM / enPantalla(Math.cos(a) * k, Math.sin(a) * k)
   return { este: Math.cos(a) * k - de, norte: Math.sin(a) * k - dn }
 }
 
@@ -946,6 +983,17 @@ export class FuentePosicion {
   separacionM = 0
   /** 14/12: lo mínimo (m) a que queda cualquiera de TI (ver `apartadosDelMundo`); la pone el mapa con el zoom. */
   separacionYoM = 0
+  /** 14/12: lo mínimo (m) a que queda de TI el icono de un grupo (su retrato y el tuyo, borde con borde); 0 = separacionYoM. */
+  separacionGrupoYoM = 0
+  /** 14/12: la cámara de ahora (rad), con que se mide en pantalla la separación contigo; la pone el mapa, cuantizada. */
+  camaraInclinacion = 0
+  camaraRumbo = 0
+  /** 14/12: de la cámara al centro de la pantalla (m del suelo), para la perspectiva; 0 = sin ella. */
+  camaraDistanciaM = 0
+  /** 14/12 (noche): de cerca (cada uno suelto) los demás también se separan con la cámara de ahora (con cuerpos, en el suelo). */
+  parConCamara = false
+  /** 14/12: con tu cuerpo 3D la separación contigo es de aro a aro, en el SUELO (los aros se ven con la misma perspectiva): sin cámara. */
+  separacionYoEnSuelo = false
   /** 11/12: la cámara con que se mide la separación en pantalla (ver `VistaDeCamara`); la pone el mapa, cuantizada. 0/0 = en metros. */
   vistaInclinacion = 0
   vistaRumbo = 0
@@ -1051,7 +1099,8 @@ export class FuentePosicion {
       const real = c.d.posicion(ahora)
       if (!real) continue
       if (c.tipo === 'yo') yo = real
-      else if (c.tipo === 'jugador') otros.push({ id, real })
+      // 14/12 (noche): de uno en uno, el grupo de los que no caben también se separa de los demás y de ti como uno más.
+      else if (c.tipo === 'jugador' || (this.parConCamara && c.tipo === 'grupo')) otros.push({ id, real })
     }
     // 24/11: el mismo mundo con las monedas, sólo si a alguien le cuentan (vista 2D); si no, ni se calcula.
     const peso = this.pesoMoneda
@@ -1146,8 +1195,11 @@ export class FuentePosicion {
     // el mismo resultado.
     // 11/12: la separación en pantalla sólo cuenta con la cámara inclinada (cenital = metros, igual que siempre).
     const vista: VistaDeCamara | undefined = this.vistaInclinacion > 0.01 ? { inclinacion: this.vistaInclinacion, rumbo: this.vistaRumbo } : undefined
+    // 14/12: la separación CONTIGO sí se mide con la cámara de ahora (en cenital, el rumbo no cambia nada).
+    const vistaYo: VistaDeCamara | undefined = this.camaraInclinacion > 0.01 ? { inclinacion: this.camaraInclinacion, rumbo: this.camaraRumbo, distanciaM: this.camaraDistanciaM } : undefined
+    const vistaGente = this.separacionYoEnSuelo ? undefined : vistaYo
     const firma = (p: Punto | null, extra: string) =>
-      `${p ? p.lat.toFixed(6) + ',' + p.lon.toFixed(6) : '-'}|${otros.map((o) => o.id + ':' + o.real.lat.toFixed(6) + ',' + o.real.lon.toFixed(6)).join(';')}|${this.separacionM.toFixed(3)}|${this.separacionYoM.toFixed(2)}|${vista ? vista.inclinacion.toFixed(3) + ',' + vista.rumbo.toFixed(3) : ''}|${this.postes.length}|${extra}`
+      `${p ? p.lat.toFixed(6) + ',' + p.lon.toFixed(6) : '-'}|${otros.map((o) => o.id + ':' + o.real.lat.toFixed(6) + ',' + o.real.lon.toFixed(6)).join(';')}|${this.separacionM.toFixed(3)}|${this.separacionYoM.toFixed(2)}|${vista ? vista.inclinacion.toFixed(3) + ',' + vista.rumbo.toFixed(3) : ''}|${vistaGente ? vistaGente.inclinacion.toFixed(3) + ',' + vistaGente.rumbo.toFixed(3) + ',' + Math.round(vistaGente.distanciaM ?? 0) : ''}|${this.parConCamara ? 1 : 0}|${this.postes.length}|${extra}`
     const haloFirma = (h: HaloDelNodo | undefined) => (h ? `${h.huellaM.toFixed(3)},${(h.bordeM ?? 0).toFixed(3)},${this.postes.map((p) => (p.entrada ? h.radioM(p.entrada.m).toFixed(2) + '/' + h.dentroM(p).toFixed(2) : '')).join(',')}` : '')
     const pTres = Math.min(peanaGente, podioAro)
     const fTres = firma(yoTres, `${pTres.toFixed(3)}|${haloFirma(haloTresGente)}`)
@@ -1155,7 +1207,7 @@ export class FuentePosicion {
       this.postes.length || this.separacionM > 0
         ? fTres === this.memoTres.firma && this.memoTres.mundo
           ? this.memoTres.mundo
-          : (this.memoTres = { firma: fTres, mundo: apartadosDelMundo({ yo: yoTres, otros, postes: this.postes, separacionM: this.separacionM, separacionYoM: this.separacionYoM, peanaM: pTres, halo: haloTresGente, vista }) }).mundo
+          : (this.memoTres = { firma: fTres, mundo: apartadosDelMundo({ yo: yoTres, otros, postes: this.postes, separacionM: this.separacionM, separacionYoM: this.separacionYoM, peanaM: pTres, halo: haloTresGente, vista, vistaYo: vistaGente, vistaPar: this.parConCamara ? vistaGente : undefined }) }).mundo
         : null
     // Con medidas de referencia el reparto es UNO (el de 3D): el de las monedas de 2D cambiaría el sitio de cada foto según la vista.
     const conMonedas = !this.fijo && objetivos && this.monedas.mpp > 0 && otros.some((o) => pesoDe(o.id) > 0)
@@ -1164,17 +1216,18 @@ export class FuentePosicion {
     const dos = conMonedas
       ? fDos === this.memoDos.firma && this.memoDos.mundo
         ? this.memoDos.mundo
-        : (this.memoDos = { firma: fDos, mundo: apartadosDelMundo({ yo: yoDos, otros, postes: this.postes, separacionM: this.separacionM, separacionYoM: this.separacionYoM, monedas: monedasGente, peanaM: peanaGente, halo: haloDosGente, vista }) }).mundo
+        : (this.memoDos = { firma: fDos, mundo: apartadosDelMundo({ yo: yoDos, otros, postes: this.postes, separacionM: this.separacionM, separacionYoM: this.separacionYoM, monedas: monedasGente, peanaM: peanaGente, halo: haloDosGente, vista, vistaYo: vistaGente, vistaPar: this.parConCamara ? vistaGente : undefined }) }).mundo
       : null
     const alfa = 1 - Math.exp(-dt / TAU_APARTADO_MS)
     const yoVisto = yo ? desplazar(yo, tuyo) : null
+    const sepGrupo = this.separacionGrupoYoM || this.separacionYoM
     for (const [id, c] of this.cadenas) {
-      const real = c.tipo === 'grupo' && yoVisto ? c.d.posicion(ahora) : null
+      const real = c.tipo === 'grupo' && yoVisto && !this.parConCamara ? c.d.posicion(ahora) : null
       let o =
         c.tipo === 'yo'
           ? { ...tuyo, abanico: null }
           : real && yoVisto
-            ? { ...grupoFueraDeTi(real, yoVisto, this.separacionYoM, id, vista), abanico: null }
+            ? { ...grupoFueraDeTi(real, yoVisto, sepGrupo, id, vistaYo), abanico: null }
             : (objetivos?.get(id) ?? { este: 0, norte: 0, abanico: null })
       const q = c.tipo === 'yo' ? undefined : dos?.get(id)
       const w = q ? pesoDe(id) : 0
