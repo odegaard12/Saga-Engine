@@ -428,7 +428,8 @@ export function TiempoDelJuego({ mobile }: { mobile: boolean }) {
   )
 }
 
-export function PrevisionDePartida() {
+/** `compacta`: sin su cabecera ni su línea, más baja: con la tarjeta de permisos debajo (la previsión no se va, sólo se aprieta). */
+export function PrevisionDePartida({ compacta = false }: { compacta?: boolean } = {}) {
   const tiempo = useTiempo()
   const tx = useTextos()
   if (!tiempo || !tiempo.horas?.length) return null
@@ -442,7 +443,7 @@ export function PrevisionDePartida() {
       <span style={horaEstilo}>{new Date(hora.hora).getHours()}h</span>
       <IconoCielo cielo={hora.cielo} size={22} />
       <b style={tempEstilo}>{hora.temp !== null ? `${Math.round(hora.temp)}°` : '—'}</b>
-      {hora.racha !== null ? (
+      {hora.racha !== null && !compacta ? (
         <span style={vientoHora}>
           <IconoViento size={10} />
           {Math.round(hora.racha)}
@@ -492,13 +493,20 @@ export function PrevisionDePartida() {
     ) : null
 
   return (
-    <section style={tarjeta} data-saga-tiempo="prevision" aria-label={tx.prevision}>
-      <div style={cabecera}>
-        <span style={rotulo}>{tx.prevision}</span>
-        {ahoraTexto}
-      </div>
+    <section
+      style={compacta ? { ...tarjeta, padding: '6px 14px', gap: 4 } : tarjeta}
+      data-saga-tiempo="prevision"
+      data-compacta={compacta ? '' : undefined}
+      aria-label={tx.prevision}
+    >
+      {compacta ? null : (
+        <div style={cabecera}>
+          <span style={rotulo}>{tx.prevision}</span>
+          {ahoraTexto}
+        </div>
+      )}
 
-      <div style={{ ...rejilla, ...lineaArriba, gridTemplateColumns: `repeat(${tiempo.horas.length}, 1fr)` }}>
+      <div style={{ ...rejilla, ...(compacta ? null : lineaArriba), gridTemplateColumns: `repeat(${tiempo.horas.length}, 1fr)` }}>
         {horas}
       </div>
 

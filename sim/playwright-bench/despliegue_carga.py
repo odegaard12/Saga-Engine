@@ -17,7 +17,11 @@ mapa), y cuenta las navegaciones de la página (una recarga = una navegación m�
   - la cifra retrocede o vuelve a empezar (más de 5 puntos hacia atrás) o salta más de 40 puntos en 0,3 s,
   - hay más de una recarga de la página en una apertura,
   - la tarjeta de permisos se ve, desaparece y vuelve a verse sin que nadie la toque,
-  - se entra al mapa con permisos por dar sin que nadie pulse «Seguir sin eso».
+  - se entra al mapa con permisos por dar sin que nadie pulse «Seguir sin eso»,
+  - el tiempo desaparece estando la carga delante (con o sin tarjeta de permisos) antes de entrar,
+  - «Entrar igualmente» aparece y desaparece en menos de 4 s (destello) o aparece más de una vez,
+  - la barra se mueve de sitio (más de 2 px) al salir la tarjeta de permisos,
+  - hay un hueco de más de 90 px entre la barra y lo de debajo, o de más de 40 entre el tiempo y la tarjeta de permisos.
 """
 import json
 import os
@@ -71,6 +75,13 @@ LEER = r"""
     carga: visible(document.querySelector('[data-saga-anim="pantalla-de-carga"]')),
     mapa: visible(document.querySelector('canvas.maplibregl-canvas')),
     seguir: Array.from(document.querySelectorAll('button')).some((x) => /Seguir sin eso/.test(x.innerText) && visible(x)),
+    entrar: Array.from(document.querySelectorAll('button')).some((x) => /Entrar (igualmente|ya)|Entrar igualmente|Entrar xa/.test(x.innerText) && visible(x)),
+    // Posiciones (y de arriba / de abajo) de la barra, el tiempo y la tarjeta: un salto de altura al salir la tarjeta se ve aquí.
+    g: [b, document.querySelector('[data-saga-tiempo="prevision"]'), document.querySelector('[data-saga-anim="prep-tarjeta"]')].map((el) => {
+      if (!el) return null
+      const r = el.getBoundingClientRect()
+      return [Math.round(r.top), Math.round(r.bottom)]
+    }),
   }
 }
 """
@@ -198,9 +209,40 @@ def analizar(nombre, serie):
     tp = [e["tiempo"] and e["carga"] for e in serie]
     if sum(1 for a, b in zip([False] + tp, tp) if b and not a) > 1:
         p.append("la previsión del tiempo aparece más de una vez")
+    # El tiempo debe verse mientras haya carga delante (hasta que se pulsa «Seguir sin eso» y entra el mapa).
+    ct = [e for e in serie if e["carga"] and not e["click"]]
+    perdido = next((e for i, e in enumerate(ct) if not e["tiempo"] and any(x["tiempo"] for x in ct[:i])), None)
+    if perdido:
+        p.append(f"el tiempo desaparece con la carga delante ({perdido['t']} s, tarjeta={int(perdido['tarjeta'])})")
+    # «Entrar igualmente»: una sola vez, y si sale se queda hasta que acaba la carga (nunca a destellos).
+    ev = [e.get("entrar") for e in serie]
+    subidas = sum(1 for a, b in zip([False] + ev, ev) if b and not a)
+    if subidas > 1:
+        p.append(f"«Entrar igualmente» aparece {subidas} veces")
+    # Y si sale, no es a destellos: se ve al menos 4 s antes de irse (una carrera aparece-desaparece de menos es un parpadeo).
+    ini = None
+    for e in serie:
+        if e.get("entrar") and ini is None:
+            ini = e["t"]
+        elif not e.get("entrar") and ini is not None:
+            if e["t"] - ini < 4:
+                p.append(f"«Entrar igualmente» destella: {ini} s -> {e['t']} s")
+            ini = None
+    # Layout: la barra no se mueve al salir la tarjeta y entre barra y tarjeta no hay hueco de más.
+    barra = [e["g"][0] for e in serie if e.get("g") and e["g"][0]]
+    if barra and max(b[0] for b in barra) - min(b[0] for b in barra) > 2:
+        p.append(f"la barra se mueve de sitio: {min(b[0] for b in barra)}-{max(b[0] for b in barra)} px")
+    # Layout continuo: lo primero de debajo de la barra (el tiempo, o la tarjeta si no hay) a menos de 90 px, y la tarjeta
+    # pegada al tiempo (menos de 40 px): ningún vacío reservado entre una cosa y otra.
+    h1 = [(e["g"][1] or e["g"][2])[0] - e["g"][0][1] for e in serie if e.get("g") and e["g"][0] and (e["g"][1] or e["g"][2]) and e["tarjeta"] and not e.get("entrar")]
+    h2 = [e["g"][2][0] - e["g"][1][1] for e in serie if e.get("g") and e["g"][1] and e["g"][2] and e["tarjeta"] and e["tiempo"] and not e.get("entrar")]
+    if h1 and max(h1) > 90:
+        p.append(f"hueco de {max(h1)} px entre la barra y lo que va debajo (con la tarjeta de permisos)")  # sin «Entrar igualmente» abierto: ése sí ocupa su sitio
+    if h2 and max(h2) > 40:
+        p.append(f"hueco de {max(h2)} px entre el tiempo y la tarjeta de permisos")
     print(f"\n== {nombre} ==")
     for e in serie:
-        print(f"{e['t']:6.1f}s pct={str(e['pct']):>4} tiempo={int(e['tiempo'])} tarjeta={int(e['tarjeta'])} carga={int(e['carga'])} mapa={int(e['mapa'])} recargas={e['nav']} click={int(e['click'])}")
+        print(f"{e['t']:6.1f}s pct={str(e['pct']):>4} tiempo={int(e['tiempo'])} tarjeta={int(e['tarjeta'])} entrar={int(bool(e.get('entrar')))} carga={int(e['carga'])} mapa={int(e['mapa'])} rec={e['nav']} click={int(e['click'])} barra={(e.get('g') or [None] * 3)[0]} tiempoY={(e.get('g') or [None] * 3)[1]} tarjY={(e.get('g') or [None] * 3)[2]}")
     print("PROBLEMAS:", p or "ninguno")
     return p
 

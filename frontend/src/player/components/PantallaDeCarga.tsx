@@ -481,8 +481,12 @@ export function PantallaDeCarga({
     !listo &&
     !fallo &&
     sinCompletar.every((id) => id === 'mapa')
-  const puedeEntrarIgualmente =
-    modo === 'entrada' && Boolean(onEntrarIgualmente) && (esperaAcabada || fallo || rutaGuardada)
+  // 14/12: «Entrar igualmente» sólo cuando la descarga está de verdad atascada (la cifra quieta, va lenta, falló o la ruta ya
+  // está guardada) y, una vez ofrecido, se queda: antes salía a los 6 s de cualquier descarga y desaparecía al terminarla.
+  const atascada = esperaAcabada && (parada || vaLenta)
+  const [ofrecido, setOfrecido] = useState(false)
+  if (!ofrecido && modo === 'entrada' && (fallo || rutaGuardada || atascada)) setOfrecido(true)
+  const puedeEntrarIgualmente = modo === 'entrada' && Boolean(onEntrarIgualmente) && ofrecido
   const textoEntrar = {
     boton: rutaGuardada ? tx.entrarYa : tx.entrarIgualmente,
     nota: rutaGuardada
@@ -499,7 +503,7 @@ export function PantallaDeCarga({
   if (puedeEntrarIgualmente && (entrarVisto?.boton !== textoEntrar.boton || entrarVisto?.nota !== textoEntrar.nota))
     setEntrarVisto(textoEntrar)
   const entrarAlApagarse = entrarAlMontar ?? (!continuar && !puedeEntrarIgualmente ? entrarVisto : null)
-  const reservarEntrar = modo === 'entrada' && Boolean(onEntrarIgualmente) && !continuar
+  const hayEntrar = modo === 'entrada' && Boolean(onEntrarIgualmente) && !continuar
   const verEntrar = entrarAlApagarse ?? textoEntrar
   // Lo que el velo debe seguir apagando: el botón ofrecido o el que ya se estaba apagando aquí.
   const entrarEnPantalla = puedeEntrarIgualmente ? textoEntrar : entrarAlApagarse
@@ -631,37 +635,43 @@ export function PantallaDeCarga({
           ) : null}
 
 
-          {/* 5.58: en la entrada su hueco está desde el principio (invisible): al salir a los pocos segundos
-              ya no empuja hacia abajo la tarjeta del tiempo. */}
-          {/* 20/11 (QA): «Entrar igualmente» ENCIMA de la tarjeta (debajo quedaba fuera de la pantalla con los permisos).
-              Con su hueco reservado desde el principio no empuja nada; terminada la carga ya no se reserva. */}
-          {entrarAlApagarse || ((puedeEntrarIgualmente || reservarEntrar) && !continuar) ? (
+          {/* 14/12: sin hueco reservado (dejaba un vacío entre la barra y la tarjeta y la hacía saltar al pasar al velo).
+              Mientras no se ofrece está plegado (alto 0) y, al ofrecerse, se despliega despacio empujando lo de debajo
+              (la barra no se mueve). Si se apaga (terminó la carga) conserva su hueco, como en el velo. */}
+          {entrarAlApagarse || hayEntrar ? (
             <div
-              style={
-                entrarAlApagarse
-                  ? // 5.59: se apaga Y se pliega, despacio: dejar el hueco empujaba «Todo listo» y los permisos
-                    // hasta el borde de abajo; quitarlo de golpe lo hacía saltar.
-                    // 20/11: con los permisos desde el principio, plegarlo SUBÍA la tarjeta al 100 %: ahora sólo se apaga y
-                    // conserva su hueco (la tarjeta no se mueve en todo el recorrido).
-                    { ...bloqueEntrar, animation: SALIDA_EN_SU_SITIO }
-                  : puedeEntrarIgualmente
-                    ? { ...bloqueEntrar, animation: RELEVO_DE_TEXTO }
-                    : { ...bloqueEntrar, visibility: 'hidden' }
-              }
-              aria-hidden={Boolean(entrarAlApagarse) || !puedeEntrarIgualmente || undefined}
-              data-saga-carga-entrar
+              style={{
+                display: 'grid',
+                gridTemplateRows: entrarAlApagarse || puedeEntrarIgualmente ? '1fr' : '0fr',
+                transition: 'grid-template-rows var(--saga-dur-media) var(--saga-curva-entra)',
+                width: '100%',
+                justifyItems: 'center',
+              }}
+              data-saga-carga-entrar-pliegue={entrarAlApagarse || puedeEntrarIgualmente ? 'abierto' : 'plegado'}
             >
-              <button
-                type="button"
-                style={botonSecundario}
-                onClick={onEntrarIgualmente}
-                disabled={Boolean(entrarAlApagarse) || !puedeEntrarIgualmente}
+              <div
+                style={{
+                  ...bloqueEntrar,
+                  overflow: 'hidden',
+                  minHeight: 0,
+                  animation: entrarAlApagarse ? SALIDA_EN_SU_SITIO : puedeEntrarIgualmente ? RELEVO_DE_TEXTO : undefined,
+                  visibility: entrarAlApagarse || puedeEntrarIgualmente ? undefined : 'hidden',
+                }}
+                aria-hidden={Boolean(entrarAlApagarse) || !puedeEntrarIgualmente || undefined}
+                data-saga-carga-entrar
               >
-                <Relevo texto={verEntrar.boton} />
-              </button>
-              <span style={nota} data-saga-carga-nota data-saga-carga-falta={verEntrar.nota ? '' : undefined}>
-                <Relevo texto={verEntrar.nota} />
-              </span>
+                <button
+                  type="button"
+                  style={botonSecundario}
+                  onClick={onEntrarIgualmente}
+                  disabled={Boolean(entrarAlApagarse) || !puedeEntrarIgualmente}
+                >
+                  <Relevo texto={verEntrar.boton} />
+                </button>
+                <span style={nota} data-saga-carga-nota data-saga-carga-falta={verEntrar.nota ? '' : undefined}>
+                  <Relevo texto={verEntrar.nota} />
+                </span>
+              </div>
             </div>
           ) : null}
 
@@ -688,6 +698,13 @@ export function PantallaDeCarga({
           @media (prefers-reduced-motion: reduce) {
             [data-saga-carga-barra] > [data-indeterminada] { animation: none !important; width: 100% !important; opacity: .55; }
           }
+          /* 14/12: el pliegue de «Entrar igualmente» cuenta el hueco de la columna (gap 16): plegado no suma. */
+          [data-saga-carga-entrar-pliegue='plegado'] { margin-top: -16px; }
+          /* 14/12: en pantallas bajas la cara no está NUNCA en la carga (antes se quitaba al salir la tarjeta de permisos y la
+             barra subía de golpe ~130 px). */
+          @media (max-height: 760px) {
+            [data-saga-anim='pantalla-de-carga'][data-modo='entrada'] [data-saga-logo] { display: none !important; }
+          }
           /* 2/11: en pantallas bajas (360x740), con la tarjeta de permisos debajo, la cara sobra: sin ella «Seguir sin eso» cabe. */
           @media (max-height: 760px) {
             /* 05/12: !important, porque la cara lleva «display: grid» en línea y sin él la regla no ocultaba nada. */
@@ -698,6 +715,9 @@ export function PantallaDeCarga({
              dos) y lo de arriba va algo más junto: ~35 px. */
           @media (max-height: 700px) {
             [data-saga-anim='pantalla-de-carga'][data-con-permisos] [data-saga-carga-centro] { gap: 12px !important; }
+            /* 14/12: y en toda la entrada, no sólo con la tarjeta: al salir los permisos la barra subía 8 px. */
+            [data-saga-anim='pantalla-de-carga'][data-modo='entrada'] [data-saga-carga-centro] { gap: 12px !important; }
+            [data-saga-anim='pantalla-de-carga'] [data-saga-carga-entrar-pliegue='plegado'] { margin-top: -12px; }
             [data-saga-anim='pantalla-de-carga'][data-con-permisos] [data-saga-carga-entrar] { gap: 2px !important; }
             [data-saga-anim='pantalla-de-carga'][data-con-permisos] [data-saga-carga-nota] { min-height: 1.4em !important; }
           }
@@ -876,14 +896,14 @@ const hueco: CSSProperties = {
   width: '100%',
   display: 'grid',
   placeItems: 'center',
-  // Abajo del todo con el margen, no con un hueco elástico: lo de arriba no se mueve cuando la tarjeta cambia.
-  marginTop: 'auto',
-  paddingTop: 14,
+  // 14/12: pegado a lo de arriba (los créditos son los que bajan al fondo): previsión y tarjeta no se mueven al cambiar de alto.
+  paddingTop: 10,
 }
 
 const creditos: CSSProperties = {
   ...SOBRE_LA_FOTO,
-  margin: '18px 0 0',
+  margin: 'auto 0 0',
+  paddingTop: 18,
   // 7/11: discretos, en el color terciario del tema, sin opacidad (con ella, en Día se perdían). La licencia pide citar,
   // no esconder. 05/12: 12 px (a 10,5 no se leía) y más anchos para seguir en tres líneas.
   maxWidth: 340,
