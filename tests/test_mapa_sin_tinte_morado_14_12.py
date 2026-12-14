@@ -47,6 +47,18 @@ def test_el_pixel_vacio_del_service_worker_es_transparente_de_verdad():
     assert all(a == 0 for *_, a in _pixeles_rgba(b64)), "un alfa > 0 tiñe toda la foto de cerca"
 
 
+def test_la_vacia_de_un_service_worker_viejo_no_tine_la_foto():
+    # 6.12.57 seguía morado en el iPhone: con el worker viejo al mando, la vacía (azul) le llegaba igual al mapa.
+    import json
+    import subprocess
+
+    p = subprocess.run(["node", str(RAIZ / "tests/js/cerca_vacia_14_12.cjs")], capture_output=True, text=True,
+                       encoding="utf-8", timeout=120, cwd=str(RAIZ))
+    assert p.returncode == 0, p.stderr[-2000:]
+    r = json.loads(p.stdout.strip().splitlines()[-1])
+    assert r == {"enPlan": True, "vaciaEsLaTransparente": True, "deVerdadPasa": True}, r
+
+
 def test_el_azul_al_50_no_vuelve():
     # El «1×1 transparente» que circula por ahí: azul al 50 %. Fuera del código del mapa.
     for ruta in ("frontend/src/player/components/mapa/teselasDeCerca.ts", "frontend/public/sw.js"):
