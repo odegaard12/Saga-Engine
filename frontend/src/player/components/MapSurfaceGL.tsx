@@ -84,8 +84,10 @@ import { FuentePosicion, radioDeMonedaM, SEPARACION_FIJA_M, type Poste } from '.
 function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, lat: number | undefined): void {
   if (!mapa) return
   fuente.separacionM = SEPARACION_FIJA_M
-  // 14/12: y de TI, lo que mide un retrato o tu aro a este zoom (a 0,5 m: la foto sólo se aparta si de verdad pisa tu cuerpo).
-  fuente.separacionYoM = Math.ceil((umbralDeSolapeM(mapa.getZoom(), lat ?? mapa.getCenter().lat) / 2) * 2) / 2
+  // 14/12: y de TI, lo que mide un retrato o tu aro a este zoom (a 0,5 m: la foto sólo se aparta si de verdad pisa tu cuerpo). 14/12 (tarde, con
+  // 2-15 jugadores a tu lado y la cámara a 60°): con su peor caso de perspectiva, como el umbral con que se agrupan los demás (un metro de fondo
+  // se ve la mitad): la posición no depende de la cámara, así que en cenital queda un retrato de hueco y a 60° se tocan sin pisarse.
+  fuente.separacionYoM = Math.ceil(umbralDeSolapeM(mapa.getZoom(), lat ?? mapa.getCenter().lat) * 2) / 2
   // 24/11: y las monedas de la vista 2D, con el mismo zoom y latitud (sin crear nada: se llama en cada dibujo).
   medirMonedas(mapa.getZoom(), lat ?? mapa.getCenter().lat, fuente.monedas)
   // 25/11: y la peana del nodo 3D (los demás no se suben a ella; tú no te mueves).
@@ -3003,10 +3005,9 @@ export function MapSurfaceGL({
           icono: grupo ? `otros-grupo-${el.jugadores.length}` : idDeRetrato(aspectoDe(j).mx, color ?? '#3b82f6'),
           // Tú siempre encima (otra capa); entre ellos, los conectados encima.
           orden: (grupo ? 3 : 0) + ordenDePresencia(el.presencia),
-          // 15/11: el que lleva rato sin señal («visto hace poco») se ve algo apagado (también su cuerpo 3D, por `tenue`);
-          // sin conexión, más. Antes sólo se apagaba quien estaba sin conexión, y un compañero con un hueco de
-          // cobertura parecía estar en línea en su último sitio.
-          opacidad: el.presencia === 'offline' ? 0.7 : el.presencia === 'recent' ? 0.82 : 1,
+          // 15/11: sin conexión se ve algo apagado (también su cuerpo 3D, por `tenue`). 14/12 (iPhone: «el suyo, a mi lado, se ve
+          // degradado y queda feo»): quien sólo lleva un rato sin señal («visto hace poco», un móvil en el bolsillo) ya no: igual que el tuyo.
+          opacidad: el.presencia === 'offline' ? 0.7 : 1,
         },
       }
     })

@@ -4,7 +4,7 @@ Está muy mal hecho eso»).
 
 Causa: desde el 11/12 la separación entre personas es de 6 m del suelo fijos (nadie se mueve con el zoom), así que de z16 a z19 los
 cuerpos 3D de dos jugadores cercanos se pisaban en pantalla (se «fusionaban») y por debajo de z16, de golpe, pasaban a retrato. Ahora:
-  1. quien pisaría el cuerpo de otro cede el suyo ANTES de pisarlo (tú nunca), con el fundido de siempre (600 ms, curva suave);
+  1. (13/12: quien pisaría el cuerpo de otro cedía el suyo; RETIRADO el 14/12: todos van del modo que tú, ver test_mismo_modo_14_12.py);
   2. de cerca también se agrupan en un icono con su número los que se taparían a ese zoom (umbral continuo con el de lejos en z16),
      salvo los del halo del nodo en juego (la fuente ya los reparte); y el grupo entra/sale con un cruce de 600 ms, sin escalón;
   3. nadie se mueve: lo que persiste no salta ni un píxel y la posición real no cambia.
@@ -33,14 +33,6 @@ def d():
 
 def leer(ruta):
     return (SRC / ruta).read_text(encoding="utf-8-sig")
-
-
-def test_quien_pisa_cede_el_cuerpo_y_tu_nunca(d):
-    c = d["ceden"]
-    assert c["a"] == ["a"] and c["alReves"] == ["a"], c  # determinista: no depende del orden de llegada
-    assert c["tuPrimero"] == ["a"], "aunque fueras más lejos del centro, tu cuerpo no cede"
-    assert c["ya"] == [] and c["no"] == ["a"], "histéresis: a 0,95 de la huella quien ya es cuerpo se queda y quien no, sigue cediendo"
-    assert c["incumbente"] == ["a"], "entre dos, se queda el que ya era cuerpo"
 
 
 def test_sin_pares_que_se_pisen_entre_los_demas_y_menos_con_tu_cuerpo(d):
@@ -86,8 +78,8 @@ def test_nadie_se_mueve_con_el_zoom_continuo(d):
 
 def test_el_mapa_y_la_capa_usan_lo_nuevo():
     capa = leer("avatares3d/mixamo/capaAvatares.ts")
-    assert "cedenPorSolape = cuerposQueCeden(pies, huellaDeCuerpoPx(ctx.zoom, centro.lat))" in capa
-    assert "disponible: false" in capa and "curvaDeMezcla(mezcla)" in capa and "curvaDeMezcla(entradas.get(clave)?.mezcla ?? 0)" in capa
+    assert "cuerposQueCeden" not in capa, "14/12: nadie cede su cuerpo"
+    assert "curvaDeMezcla" in capa and "curvaDeMezcla(mezcla)" in capa and "curvaDeMezcla(entradas.get(clave)?.mezcla ?? 0)" in capa
     m = leer("components/MapSurfaceGL.tsx")
     assert "solape: { zoom: zSolape, sueltos }" in m and "fundidoOtrosRef.current.cambiar(" in m
     assert "fundidoOtrosRef.current.salientes(ahora)" in m and "fundidoOtrosRef.current.entrada(base.clave, ahora)" in m

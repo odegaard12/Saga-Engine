@@ -31,9 +31,9 @@ import {
   formaQuePermiteTresD,
   pasoDeMezcla,
   curvaDeMezcla,
-  cuerposQueCeden,
-  huellaDeCuerpoPx,
-  type PiesEnPantalla,
+  modelosDeLaVista,
+  ensenarCuerpos,
+  type ModeloEnLaVista,
   INCLINACION_MINIMA_GRADOS,
   TOPE_DE_AVATARES,
   TopePorTareasLargas,
@@ -288,8 +288,8 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
   let enTresD: Set<string> = new Set()
   /** 23/11: quiénes van con cuerpo completo (los demás son 3D baratos: ver `tratoDelCuerpo`). */
   let completos: Set<string> = new Set()
-  /** 13/12: quiénes cedieron su cuerpo en la última pasada por pisar a otro (ver `cuerposQueCeden`): su retrato los sustituye con fundido. */
-  let cedenPorSolape: Set<string> = new Set()
+  /** 14/12: desde cuándo la vista pide cuerpos sin enseñarlos aún (esperando modelos o montándolos: ver `modelosDeLaVista`); NaN = no espera. */
+  let esperaDesde = Number.NaN
   // 05/11: en modo ahorro de batería, calidad baja (20 fotogramas/s andando en vez de 30) y sin que el medidor la suba.
   const enAhorro = typeof window !== 'undefined' && ahorroActivo(window.localStorage)
   let calidad: Calidad = opciones.calidad ?? (enAhorro ? 'baja' : calidadInicial(entornoDelMovil()))
@@ -578,7 +578,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     const cands: CandidatoLod[] = []
     const porCargar: { mx: Aspecto['mx']; distancia: number; esYo: boolean }[] = []
     const dentro = new Set<string>()
-    const pies: PiesEnPantalla[] = []
+    const modelos: ModeloEnLaVista[] = []
     const incl = (ctx.inclinacion * 180) / Math.PI
     if (permitido) {
       for (const j of lista) {
@@ -621,7 +621,9 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
         const distancia = !j.esYo && ocultos.has(j.clave) ? Infinity : Math.hypot(p.x - ancho / 2, p.y - alto / 2)
         // 12/12: los modelos que faltan se piden después, por orden de cercanía (`ordenDeCarga`), no por el de la lista.
         const cargado = cota && personajeCargado(j.aspecto.mx)
-        if (cota && !cargado) porCargar.push({ mx: j.aspecto.mx, distancia, esYo: j.esYo })
+        const mx = j.aspecto.mx
+        if (cota && !cargado) porCargar.push({ mx, distancia, esYo: j.esYo })
+        modelos.push({ clave: j.clave, esYo: j.esYo, mx, estado: cargado ? 'listo' : !cota || intentando.has(mx) || !seIntentoCargar(mx) ? 'cargando' : 'fallo' })
         cands.push({
           clave: j.clave,
           esYo: j.esYo,
@@ -631,18 +633,24 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
           yaEnTresD: completos.has(j.clave),
           seMueve: e?.andando === true,
         })
-        if (cargado) {
-          pies.push({ clave: j.clave, esYo: j.esYo, x: p.x, y: p.y, yaCuerpo: enTresD.has(j.clave) && !cedenPorSolape.has(j.clave), distancia })
-        }
       }
-      /**
-       * 13/12 (Óscar: «los personajes de dos jugadores cercanos, cuando alejo, se fusionan»): quien pisaría el cuerpo de otro (a este zoom, con sus pies en
-       * pantalla) cede el suyo ANTES de pisarlo: su retrato lo sustituye con el fundido de siempre. Tú nunca cedes. No mueve a nadie.
-       */
-      cedenPorSolape = cuerposQueCeden(pies, huellaDeCuerpoPx(ctx.zoom, centro.lat))
-      for (let i = 0; i < cands.length; i += 1) if (cedenPorSolape.has(cands[i].clave)) cands[i] = { ...cands[i], disponible: false }
-    } else cedenPorSolape = new Set()
+    }
     for (const mx of ordenDeCarga(porCargar) as Aspecto['mx'][]) disponible(mx)
+    /**
+     * 14/12 (iPhone: «si pongo 3D, el suyo sigue en 2D»): UN modo para toda la vista (`modelosDeLaVista`): nadie cede su cuerpo, quien no
+     * tiene su modelo lleva el de repuesto con su ropa, y al entrar se espera a tener los cuerpos de todos (`ensenarCuerpos`).
+     */
+    const yaConCuerpos = enTresD.size > 0
+    if (!permitido || yaConCuerpos) esperaDesde = Number.NaN
+    else if (Number.isNaN(esperaDesde)) esperaDesde = ctx.ahora
+    const esperaMs = Number.isNaN(esperaDesde) ? 0 : ctx.ahora - esperaDesde
+    const vistaDeModelos = modelosDeLaVista({ permitido, jugadores: modelos, esperaMs, yaConCuerpos })
+    for (let i = 0; i < cands.length; i += 1) {
+      const mx = vistaDeModelos.repuesto.get(cands[i].clave)
+      cands[i] = { ...cands[i], disponible: vistaDeModelos.construir && (cands[i].disponible || mx !== undefined) }
+      const e = mx !== undefined ? entradas.get(cands[i].clave) : undefined
+      if (e) e.jugador = { ...e.jugador, aspecto: { ...e.jugador.aspecto, mx: mx as Aspecto['mx'] } }
+    }
     // 20/11: el ahorro de batería baja los fotogramas, NO cuántos cuerpos (con el tope de 3 de 'baja' el 4.º compañero pasaba a
     // cartel que mira siempre a la cámara y giraba con la vista): el tope en ahorro es el de 'media'.
     const calidadDelTope = enAhorro && calidad === 'baja' ? 'media' : calidad
@@ -705,6 +713,13 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
         if (!yaEstaba) horneada = hornoEnEsteFotograma = true
       } else pendienteConstruir = true
     }
+    // 14/12: los cuerpos se enseñan todos a la vez, cuando están montados y compilados (o pasada la espera).
+    const montados = sel.tresD.every((clave) => {
+      const e = entradas.get(clave)
+      return Boolean(e?.avatar && e.compilando === null && e.claveAspecto === claveDeAspecto(e.jugador.aspecto))
+    })
+    const ensena = ensenarCuerpos({ ...vistaDeModelos, yaConCuerpos, montados, esperaMs })
+    if (vistaDeModelos.construir && !ensena) pendienteConstruir = true
 
     // --- colocar y animar ---
     /**
@@ -725,7 +740,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       // 7/11: fuera del tope, su imagen fija (en cuanto está horneada; mientras, su retrato).
       const comoFoto =
         i === undefined && porTope.has(e.clave) && !saliendo && e.foto !== null && e.fotoAspecto === claveDeAspecto(j.aspecto)
-      const quiere = (i !== undefined || comoFoto) && !saliendo
+      const quiere = (i !== undefined || comoFoto) && !saliendo && ensena
       // 24/11: quien deja de ir en 3D sigue pintándose mientras se funde con su retrato (`mezcla` > 0), en el mismo sitio.
       const fundiendose = !quiere && !saliendo && e.mezcla > 0
       const pinta = quiere || saliendo || fundiendose || enTresD.has(e.clave)

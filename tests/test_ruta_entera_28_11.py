@@ -52,4 +52,4 @@ def test_el_mapa_usa_el_umbral_la_pila_y_tu_retrato():
     iconos = (SRC / "mapa" / "iconos.ts").read_text(encoding="utf-8")
     assert "export function dibujarPilaDeMonedas(" in iconos
     css = (SRC / "map-surface.css").read_text(encoding="utf-8")
-    assert "border: 2.5px solid currentColor;" in css and "transform: scale(1.12);" in css
+    assert "border: 2.5px solid currentColor;" in css and "transform: scale(" not in css.split("@keyframes saga-yo-pulso")[1].split("@media")[0]  # 14/12: late sin crecer

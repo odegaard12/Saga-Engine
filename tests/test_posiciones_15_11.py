@@ -159,4 +159,4 @@ def test_el_cliente_manda_su_intervalo_y_pinta_al_que_lleva_rato_sin_senal():
     assert "intervalo_s?: number" in leer("shared", "api.ts")
     assert "pos_at?: number" in leer("types", "player.ts")
     mapa = leer("player", "components", "MapSurfaceGL.tsx")
-    assert "el.presencia === 'offline' ? 0.7 : el.presencia === 'recent' ? 0.82 : 1" in mapa
+    assert "el.presencia === 'offline' ? 0.7 : 1" in mapa  # 14/12: «visto hace poco» ya no se apaga
