@@ -479,11 +479,10 @@ body.saga-ahorro .saga-nodo-sale {
   0%,
   100% {
     opacity: 1;
-    transform: scale(1);
   }
+  /* 14/12 (iPhone: «mi retrato se amplía y solapa el icono del otro»): sólo opacidad; crecer un 12 % pisaba al vecino de al lado. */
   50% {
     opacity: 0.12;
-    transform: scale(1.12);
   }
 }
 @media (prefers-reduced-motion: reduce) {

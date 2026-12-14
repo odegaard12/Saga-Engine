@@ -192,53 +192,51 @@ export function elegirEnTresD(
 export const ARO_EN_ALTOS = (2 * 0.52) / 1.75
 
 /**
- * 13/12 (Óscar: «los personajes de dos jugadores cercanos, cuando alejo, se fusionan»): lo ancho que se ve un cuerpo en pantalla (px CSS): su
- * aro, que es lo que dos cuerpos no deben pisarse. Sólo zoom (el mismo alto en pantalla que usa la capa).
+ * 13/12: lo ancho que se ve un cuerpo en pantalla (px CSS): su aro, que es lo que dos cuerpos no deben pisarse. Sólo zoom (el mismo
+ * alto en pantalla que usa la capa).
  */
 export function huellaDeCuerpoPx(zoom: number, latitud = 42.6): number {
   return ARO_EN_ALTOS * alturaEnPantallaPx(zoom, latitud)
 }
 
-/** Dos cuerpos se pisan si sus pies están a menos de `huella` px; el que ya es cuerpo sólo lo deja a menos de ESTA fracción (histéresis: sin parpadeo). */
-export const HISTERESIS_DE_SOLAPE = 0.9
-/** Y quien no lo es sólo vuelve a serlo a más de esta fracción de la huella. */
-export const MARGEN_DE_SOLAPE = 1.05
-
-export type PiesEnPantalla = {
-  clave: string
-  esYo: boolean
-  /** Dónde apoya los pies (px CSS). */
-  x: number
-  y: number
-  /** Ya se pinta como cuerpo: tiene prioridad sobre quien aún no (que no cambie de dueño de un fotograma a otro). */
-  yaCuerpo: boolean
-  /** Desempate: la distancia al centro de la pantalla (menor = antes). */
-  distancia: number
+/**
+ * 14/12 (prueba en iPhone con otra jugadora a 1-3 m: «si pongo 3D, el suyo sigue en 2D: bug crítico»): en una vista TODOS van del mismo
+ * modo que tú. Antes cada uno decidía solo (su modelo cargado o no; desde el 13/12 además cedía el cuerpo si pisaba a otro), y a tu
+ * lado quedaba un retrato junto a tu cuerpo. Ahora el modo es UNO: cuerpos si la vista los permite y hay algún modelo; nadie cede
+ * (para no pisarse se separan en el suelo o se agrupan con su número, ver `separacionYoM` y `planDeJugadores`).
+ *  - Al ENTRAR en cuerpos, si falta algún modelo que se está leyendo se espera (todos en retrato, ninguno a medias) hasta
+ *    `ESPERA_MAXIMA_DE_MODELOS_MS`; ya con cuerpos, quien llega después no hace esperar a nadie.
+ *  - Quien no tiene su modelo (no está en el móvil, falló, o no llegó a tiempo) lleva un cuerpo con el modelo de repuesto (el
+ *    tuyo si lo hay) y SU ropa y colores; cuando llegue el suyo, se rehace con él.
+ */
+export type EstadoDeModelo = 'listo' | 'cargando' | 'fallo'
+export type ModeloEnLaVista = { clave: string; esYo: boolean; mx: string; estado: EstadoDeModelo }
+export const ESPERA_MAXIMA_DE_MODELOS_MS = 2500
+export function modelosDeLaVista(o: {
+  permitido: boolean
+  jugadores: readonly ModeloEnLaVista[]
+  /** ms desde que la vista empezó a pedir cuerpos (0 al empezar). */
+  esperaMs: number
+  /** La vista ya enseña cuerpos: quien llega no hace esperar. */
+  yaConCuerpos: boolean
+}): { construir: boolean; esperando: boolean; repuesto: Map<string, string> } {
+  const repuesto = new Map<string, string>()
+  const listos = o.jugadores.filter((j) => j.estado === 'listo')
+  if (!o.permitido || !listos.length) return { construir: false, esperando: false, repuesto }
+  const esperando = !o.yaConCuerpos && o.esperaMs < ESPERA_MAXIMA_DE_MODELOS_MS && o.jugadores.some((j) => j.estado === 'cargando')
+  if (!esperando) {
+    const mx = (listos.find((j) => j.esYo) ?? [...listos].sort((a, b) => (a.clave < b.clave ? -1 : 1))[0]).mx
+    for (const j of o.jugadores) if (j.estado !== 'listo') repuesto.set(j.clave, mx)
+  }
+  return { construir: true, esperando, repuesto }
 }
 
 /**
- * Quién cede su cuerpo (pasa a retrato, con fundido) por pisar a otro. Tú nunca (y primero); luego los que ya eran cuerpo, y entre
- * iguales el más cercano al centro y, si no, por clave. Un cuerpo se queda si no pisa a ninguno de los que ya se quedan. Determinista
- * (mismo estado, mismo reparto), sin mover a nadie: sólo decide cuerpo o retrato. Devuelve las claves que ceden.
+ * 14/12: los cuerpos se ENSEÑAN todos a la vez: con los modelos decididos (`modelosDeLaVista`) y cada cuerpo montado y compilado
+ * (se montan de uno en uno mientras siguen los retratos). Con la vista ya en cuerpos, o pasada la espera, sin esperar más.
  */
-export function cuerposQueCeden(pies: readonly PiesEnPantalla[], huellaPx: number): Set<string> {
-  const orden = [...pies].sort(
-    (a, b) =>
-      Number(b.esYo) - Number(a.esYo) ||
-      Number(b.yaCuerpo) - Number(a.yaCuerpo) ||
-      a.distancia - b.distancia ||
-      (a.clave < b.clave ? -1 : a.clave > b.clave ? 1 : 0)
-  )
-  const quedan: PiesEnPantalla[] = []
-  const ceden = new Set<string>()
-  for (const c of orden) {
-    const pisa = quedan.some(
-      (q) => Math.hypot(q.x - c.x, q.y - c.y) < huellaPx * (c.yaCuerpo ? HISTERESIS_DE_SOLAPE : MARGEN_DE_SOLAPE)
-    )
-    if (pisa && !c.esYo) ceden.add(c.clave)
-    else quedan.push(c)
-  }
-  return ceden
+export function ensenarCuerpos(o: { construir: boolean; esperando: boolean; yaConCuerpos: boolean; montados: boolean; esperaMs: number }): boolean {
+  return o.construir && !o.esperando && (o.yaConCuerpos || o.montados || o.esperaMs >= ESPERA_MAXIMA_DE_MODELOS_MS)
 }
 
 /**

@@ -775,6 +775,25 @@ function separarPersonas(
   }
 }
 
+/**
+ * 14/12 (con 10-15 jugadores a pocos metros de ti): el icono de un GRUPO (los que no caben, con su número) también queda a `sepM` de TI
+ * como poco, medido en pantalla con `vista` (como `salirEnPantalla`): antes se dibujaba en el centroide de sus miembros, encima de ti.
+ * Devuelve el apartado (m) desde el punto real del grupo.
+ */
+export function grupoFueraDeTi(g: Punto, yo: Punto, sepM: number, id: string, vista?: VistaDeCamara): Metros {
+  if (!(sepM > 0)) return { este: 0, norte: 0 }
+  const de = (g.lon - yo.lon) * mLon(yo.lat)
+  const dn = (g.lat - yo.lat) * M_LAT
+  const cI = vista ? Math.max(COS_INCLINACION_MIN, Math.cos(vista.inclinacion)) : 1
+  const sR = vista ? Math.sin(vista.rumbo) : 0
+  const cR = vista ? Math.cos(vista.rumbo) : 1
+  const enPantalla = (e: number, n: number) => Math.hypot(e * cR - n * sR, (e * sR + n * cR) * cI)
+  if (enPantalla(de, dn) >= sepM - HOLGURA_M) return { este: 0, norte: 0 }
+  const a = Math.hypot(de, dn) < 1e-6 ? (hashDeId(id) % 3600) * (Math.PI / 1800) : Math.atan2(dn, de)
+  const k = sepM / enPantalla(Math.cos(a), Math.sin(a))
+  return { este: Math.cos(a) * k - de, norte: Math.sin(a) * k - dn }
+}
+
 type Disco = { e: number; n: number; r: number; pantalla?: boolean }
 const fueraDeDiscos = (lista: readonly Disco[], e: number, n: number) => lista.every((p) => Math.hypot(e - p.e, n - p.n) >= p.r - HOLGURA_M)
 
@@ -1148,8 +1167,15 @@ export class FuentePosicion {
         : (this.memoDos = { firma: fDos, mundo: apartadosDelMundo({ yo: yoDos, otros, postes: this.postes, separacionM: this.separacionM, separacionYoM: this.separacionYoM, monedas: monedasGente, peanaM: peanaGente, halo: haloDosGente, vista }) }).mundo
       : null
     const alfa = 1 - Math.exp(-dt / TAU_APARTADO_MS)
+    const yoVisto = yo ? desplazar(yo, tuyo) : null
     for (const [id, c] of this.cadenas) {
-      let o = c.tipo === 'yo' ? { ...tuyo, abanico: null } : (objetivos?.get(id) ?? { este: 0, norte: 0, abanico: null })
+      const real = c.tipo === 'grupo' && yoVisto ? c.d.posicion(ahora) : null
+      let o =
+        c.tipo === 'yo'
+          ? { ...tuyo, abanico: null }
+          : real && yoVisto
+            ? { ...grupoFueraDeTi(real, yoVisto, this.separacionYoM, id, vista), abanico: null }
+            : (objetivos?.get(id) ?? { este: 0, norte: 0, abanico: null })
       const q = c.tipo === 'yo' ? undefined : dos?.get(id)
       const w = q ? pesoDe(id) : 0
       // 27/11: la burbuja del halo es la de la vista que más se ve (en 2D caben menos que en 3D).
@@ -1175,7 +1201,7 @@ export class FuentePosicion {
     return Math.abs(this.escalaGente - escalaPorGente(this.dentroDelHalo.size)) > 0.002
   }
 
-  /** Apartado en metros (0 para ti y para los grupos). */
+  /** Apartado en metros (0 para ti; un grupo, sólo lo que lo aparta de ti: `grupoFueraDeTi`). */
   apartado(id: string): Metros {
     const c = this.cadenas.get(id)
     return c && c.tipo !== 'yo' ? c.ap : { este: 0, norte: 0 }

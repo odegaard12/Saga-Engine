@@ -1,6 +1,6 @@
 // 13/12/2026 (Óscar, iPhone: «los personajes de dos jugadores cercanos, cuando alejo, se fusionan; hasta que se ponen en 2D»): solape en PANTALLA entre
 // pares de jugadores a z12..z19, con 2, 5 y 15 jugadores a 3, 6 y 20 m unos de otros (racimo compacto, tú en medio), ANTES (sólo lo de lejos:
-// cuerpos que se pisan hasta z16, retratos que se pisan hasta z19) y DESPUÉS (grupos por solape de cerca + cuerpos que ceden ante el vecino).
+// cuerpos que se pisan hasta z16, retratos que se pisan hasta z19) y DESPUÉS (grupos por solape de cerca; desde el 14/12 nadie cede su cuerpo).
 // Cámara con inclinación (los metros de fondo se ven la mitad de largos: 60°). Lo comprueba tests/test_solape_jugadores_13_12.py.
 'use strict'
 const { crearEntorno } = require('./entorno_navegador.cjs')
@@ -50,13 +50,7 @@ function formas(todos, z, despues) {
     const p = aPx({ lat: el.lat, lon: el.lon }, yo, z)
     els.push({ clave: el.clave, x: p.x, y: p.y, d: tresD && el.tipo === 'jugador' ? cuerpoPx : retratoPx, cuerpo: tresD && el.tipo === 'jugador', esYo: false, miembros: el.jugadores.length })
   }
-  if (despues && tresD) {
-    const ceden = L.cuerposQueCeden(
-      els.filter((e) => e.cuerpo).map((e) => ({ clave: e.clave, esYo: e.esYo, x: e.x, y: e.y, yaCuerpo: false, distancia: Math.hypot(e.x, e.y) })),
-      cuerpoPx
-    )
-    for (const e of els) if (ceden.has(e.clave)) { e.cuerpo = false; e.d = retratoPx }
-  }
+  // 14/12: ya nadie cede su cuerpo (todos del modo que tú: tests/js/mismo_modo_14_12.cjs); lo que no cabe, agrupado.
   return els
 }
 
@@ -138,22 +132,6 @@ out.fundido = {
   curva: [0, 0.25, 0.5, 0.75, 1].map((x) => Math.round(L.curvaDeMezcla(x) * 1000) / 1000),
   duracionFundidoJugadoresMs: F.DURACION_FUNDIDO_JUGADORES_MS,
 }
-// Quién cede el cuerpo (huella 60 px).
-{
-  const c = (clave, x, y, extra = {}) => ({ clave, esYo: false, x, y, yaCuerpo: false, distancia: Math.hypot(x, y), ...extra })
-  const yo = c('yo', 0, 0, { esYo: true })
-  const a = [...L.cuerposQueCeden([yo, c('a', 30, 0), c('b', 200, 0)], 60)].sort()
-  const alReves = [...L.cuerposQueCeden([c('b', 200, 0), c('a', 30, 0), yo], 60)].sort()
-  // aunque estés más lejos del centro y ya fuera cuerpo del otro, tú no cedes
-  const tuPrimero = [...L.cuerposQueCeden([c('a', 10, 0, { yaCuerpo: true, distancia: 0 }), { ...yo, distancia: 500 }], 60)].sort()
-  // histéresis: a 57 px (0,95 de la huella) quien ya es cuerpo se queda, quien no lo es sigue cediendo
-  const ya = [...L.cuerposQueCeden([yo, c('a', 57, 0, { yaCuerpo: true })], 60)]
-  const no = [...L.cuerposQueCeden([yo, c('a', 57, 0)], 60)]
-  // entre dos que no son tú, se queda el que ya era cuerpo
-  const incumbente = [...L.cuerposQueCeden([c('a', 0, 0), c('b', 20, 0, { yaCuerpo: true })], 60)]
-  out.ceden = { a, alReves, tuPrimero, ya, no, incumbente }
-}
-
 // Continuidad del umbral de agrupado en z16 y grupos «sueltos» (los del halo del nodo en juego).
 {
   const u = (z, solape) => J.umbralDeAgrupadoM(z, base.lat, solape)
