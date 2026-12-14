@@ -89,3 +89,21 @@ def test_la_guarda_caza_los_cambios_bruscos():
     assert any("tarjeta aparece" in x for x in banco.bruscos([_m(0), _m(1, tarjeta=(390, 700))]))
     # Al pulsar «Seguir sin eso» la carga se va entera: eso no es un salto dentro de ella.
     assert banco.bruscos([_m(0, tarjeta=(390, 700)), _m(1, None, click=True)]) == []
+
+
+# --- 4. el worker nuevo toma el control sin esperar a la copia de 7 MB --------------------------------------------------
+def test_la_activacion_toma_el_control_antes_de_copiar():
+    """14/12 (iPhone con 6.12.57): la activación copiaba ~7 MB ANTES de `clients.claim()` dentro de `waitUntil`; mientras un
+    worker está «activating» el navegador retiene las peticiones de la página y el control seguía en el viejo."""
+    sw = leer("public", "sw.js")
+    act = sw[sw.index("self.addEventListener('activate'"):]
+    act = act[:act.index("\n})\n")]
+    claim = act.index("self.clients.claim()")
+    copia = act.index("copiarLoQueHayParaLaPaginaViva()")
+    assert claim < copia, "la copia va después de tomar el control"
+    assert "void copiarLoQueHayParaLaPaginaViva()" in act, "y fuera de la espera de la activación"
+    assert act.index("mudarCachesViejas()") > claim
+    # La copia es incremental: no borra y rehace toda la caché previa en cada activación.
+    copiar = sw[sw.index("async function copiarLoQueHayParaLaPaginaViva()"):]
+    copiar = copiar[:copiar.index("\n}\n")]
+    assert "caches.delete(CACHE_PREVIA)" not in copiar and "if (await destino.match(peticion)) continue" in copiar

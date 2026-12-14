@@ -189,6 +189,8 @@ async function activacion() {
   for (let i = 0; i < 2000; i++) await sw.guardar(TESELAS, `/map-tiles/16/${i}/1.png`, 'T')
   sw.limpiar()
   await sw.evento('activate')
+  // 14/12: la copia para la página vieja va DESPUÉS de tomar el control, fuera de la activación: se le da un momento.
+  await new Promise((r) => setTimeout(r, 100))
   const shell = sw.abrir(SHELL)
   return {
     caches: (await sw.caches.keys()).sort(),

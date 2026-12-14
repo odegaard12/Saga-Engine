@@ -24,7 +24,8 @@ const caches = { open: async () => cache, keys: async () => [], match: async () 
 new Function('self', 'caches', 'fetch', fs.readFileSync(process.argv[1], 'utf8'))(self, caches, async () => new Response('x'))
 let espera
 oyentes.install({ waitUntil: (p) => { espera = p } })
-espera.then(() => console.log(JSON.stringify(Object.fromEntries(guardado))))
+// 14/12: la copia va tras tomar el control, fuera de la activación: se le da un momento.
+espera.then(() => new Promise((r) => setTimeout(r, 100))).then(() => console.log(JSON.stringify(Object.fromEntries(guardado))))
 """
 
 
@@ -83,7 +84,8 @@ const self = { addEventListener: (t, f) => { oyentes[t] = f }, skipWaiting: () =
 new Function('self', 'caches', 'fetch', fs.readFileSync(process.argv[1], 'utf8'))(self, caches, async () => new Response('x'))
 let espera
 oyentes.activate({ waitUntil: (p) => { espera = p } })
-espera.then(() => console.log(JSON.stringify(Object.fromEntries(Object.entries(mapas).map(([k, v]) => [k, [...v.keys()]])))))
+// 14/12: la copia va tras tomar el control, fuera de la activación: se le da un momento.
+espera.then(() => new Promise((r) => setTimeout(r, 100))).then(() => console.log(JSON.stringify(Object.fromEntries(Object.entries(mapas).map(([k, v]) => [k, [...v.keys()]])))))
 """
 
 

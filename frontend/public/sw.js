@@ -845,23 +845,34 @@ async function mudarCachesViejas() {
 const CACHE_PREVIA = 'saga-player-shell-previa'
 
 async function copiarLoQueHayParaLaPaginaViva() {
-  await caches.delete(CACHE_PREVIA)
+  // 14/12: sólo lo que falta (y fuera lo que ya no está): tras el primer despliegue son los trozos de UNA versión, no 7 MB.
   const origen = await caches.open(CACHE_NAME)
   const destino = await caches.open(CACHE_PREVIA)
+  const enOrigen = new Set()
   for (const peticion of await origen.keys()) {
     const ruta = new URL(peticion.url).pathname
     if (!ruta.startsWith('/assets/') || ruta.startsWith('/assets/avatares/')) continue
+    enOrigen.add(peticion.url)
+    if (await destino.match(peticion)) continue
     const respuesta = await origen.match(peticion)
     if (respuesta) await destino.put(peticion, respuesta)
   }
+  for (const peticion of await destino.keys()) {
+    if (!enOrigen.has(peticion.url)) await destino.delete(peticion)
+  }
 }
 
+/**
+ * 14/12 (iPhone con 6.12.57: el mapa se portaba como con el worker viejo al mando): la activación copiaba ~7 MB
+ * (`copiarLoQueHayParaLaPaginaViva`) ANTES de `clients.claim()`, dentro de `waitUntil`. Mientras un worker está
+ * «activating» el navegador retiene todas las peticiones de la página hasta que acabe, y el control no pasaba al nuevo
+ * hasta el final: la segunda apertura llegaba con el viejo (o esperando). Ahora la activación sólo limpia lo ligero y toma
+ * el control; la copia (para la página vieja, que poda al terminar SU carga, decenas de segundos después) va después,
+ * fuera de la activación. ponytail: si el sistema mata el worker a mitad de la copia, la siguiente activación la completa.
+ */
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    copiarLoQueHayParaLaPaginaViva()
-      .catch(() => undefined)
-      .then(() => mudarCachesViejas())
-      .catch(() => undefined)
+    Promise.resolve()
       .then(() =>
         caches.keys().then((keys) =>
           Promise.all(
@@ -888,6 +899,12 @@ self.addEventListener('activate', (event) => {
           .catch(() => undefined)
       )
       .then(() => self.clients.claim())
+      .then(() => {
+        void copiarLoQueHayParaLaPaginaViva()
+          .catch(() => undefined)
+          .then(() => mudarCachesViejas())
+          .catch(() => undefined)
+      })
   )
 })
 
