@@ -42,7 +42,17 @@ const ESCENARIOS: Record<string, [number, number][]> = {
   '6': [[2, 3], [-3, 1], [4, -2], [55, -65], [-75, 55]],
   '10': [[2, 3], [-3, 1], [4, -2], [-4, -5], [9, 8], [60, -70], [-80, 60], [140, 20], [-30, -130]],
 }
-const mkOtro = (i: number, lat: number, lon: number) =>
+// 14/12: `esc=c2|c5|c10|c15` = N jugadores contigo, todos a 0-10 m de ti (deterministas).
+for (const n of [2, 5, 10, 15]) {
+  let s = 12345 + n
+  const azar = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648
+  ESCENARIOS['c' + n] = Array.from({ length: n - 1 }, () => {
+    const r = 10 * Math.sqrt(azar())
+    const a = 2 * Math.PI * azar()
+    return [r * Math.cos(a), r * Math.sin(a)] as [number, number]
+  })
+}
+const mkOtro =(i: number, lat: number, lon: number) =>
   ({
     user: `otro${i}`,
     display_name: `Otro ${i}`,
