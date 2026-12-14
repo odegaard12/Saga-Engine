@@ -21,10 +21,13 @@ mapa), y cuenta las navegaciones de la página (una recarga = una navegación m�
   - el tiempo desaparece estando la carga delante (con o sin tarjeta de permisos) antes de entrar,
   - «Entrar igualmente» aparece y desaparece en menos de 4 s (destello) o aparece más de una vez,
   - la barra se mueve de sitio (más de 2 px) al salir la tarjeta de permisos,
-  - hay un hueco de más de 90 px entre la barra y lo de debajo, o de más de 40 entre el tiempo y la tarjeta de permisos.
+  - hay un hueco de más de 90 px entre la barra y lo de debajo, o de más de 40 entre el tiempo y la tarjeta de permisos,
+  - (14/12) algo cambia de golpe con la carga delante (ver `bruscos`), o la segunda apertura no corre la versión nueva.
+Opciones: CORTAR (s), ALTO (px), CAPTURAS (prefijo de ruta), SEGUNDOS_FRIO.
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -68,7 +71,11 @@ LEER = r"""
     for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) < 0.05) return false }
     return true }
   const b = document.querySelector('[role="progressbar"]')
+  // Qué JavaScript corre: el paquete de arranque de la página (lleva el hash de su compilación en el nombre).
+  const s = document.querySelector('script[src*="/assets/index-"]')
   return {
+    ver: s ? (s.getAttribute('src').match(/index-([^./]+)\.js/) || [])[1] || null : null,
+    todo: /Todo descargado/.test(document.body.innerText),
     pct: b ? Number(b.getAttribute('aria-valuenow')) : null,
     tiempo: visible(document.querySelector('[data-saga-tiempo="prevision"]')),
     tarjeta: visible(document.querySelector('[data-saga-anim="prep-tarjeta"]')),
@@ -78,7 +85,7 @@ LEER = r"""
     entrar: Array.from(document.querySelectorAll('button')).some((x) => /Entrar (igualmente|ya)|Entrar igualmente|Entrar xa/.test(x.innerText) && visible(x)),
     // Posiciones (y de arriba / de abajo) de la barra, el tiempo y la tarjeta: un salto de altura al salir la tarjeta se ve aquí.
     g: [b, document.querySelector('[data-saga-tiempo="prevision"]'), document.querySelector('[data-saga-anim="prep-tarjeta"]')].map((el) => {
-      if (!el) return null
+      if (!visible(el)) return null
       const r = el.getBoundingClientRect()
       return [Math.round(r.top), Math.round(r.bottom)]
     }),
@@ -138,9 +145,13 @@ def salir(page):
             pass
 
 
-def apertura(page, nombre, segundos, nav):
-    """Abre la pestaña y anota la serie hasta que el mapa esté a la vista (o pasen `segundos`)."""
+def apertura(page, nombre, segundos, nav, cortar=None, capturas=None):
+    """Abre la pestaña y anota la serie hasta que el mapa esté a la vista (o pasen `segundos`).
+
+    `cortar`: segundos tras los que el jugador cierra la app a mitad de carga (como el iPhone del 14/12).
+    `capturas`: prefijo de ruta para guardar la pantalla al empezar la carga, a la mitad de la barra y al final."""
     n0 = nav["n"]
+    fotos = set()
     t0 = time.time()
     serie = []
     try:
@@ -167,6 +178,15 @@ def apertura(page, nombre, segundos, nav):
             elif not pulsado:
                 quieta = None
             e["h"] = t
+            if capturas and e["carga"] and not pulsado:
+                cual = "inicio" if "inicio" not in fotos else "mitad" if e["pct"] and e["pct"] >= 50 and "mitad" not in fotos else \
+                    "final" if e["pct"] == 100 and "final" not in fotos and (e["tarjeta"] or e["todo"]) else None
+                if cual:
+                    fotos.add(cual)
+                    page.screenshot(path=f"{capturas}-{cual}.png")
+            if cortar and t >= cortar:
+                serie.append(e)
+                break
             if not serie or {k: v for k, v in serie[-1].items() if k not in ("t", "h")} != {k: v for k, v in e.items() if k not in ("t", "h")}:
                 serie.append(e)
             else:
@@ -182,6 +202,32 @@ def apertura(page, nombre, segundos, nav):
         page.screenshot(path=os.environ["DEPURAR"] + f"-{nombre.replace(' ', '_')}.png")
         print(nombre, "texto final:", page.evaluate("document.body.innerText.replace(/\\s+/g,' ').slice(0,300)"), page.url)
     return nombre, serie
+
+
+# Hash del paquete de arranque -> versión (lo rellena main con las dos compilaciones).
+VERSIONES = {}
+NOMBRES = ("barra", "tiempo", "tarjeta")
+
+
+def bruscos(serie):
+    """Cambios bruscos con la carga delante: entre dos muestras seguidas (100 ms), la barra, el tiempo o la tarjeta de
+    permisos cambian de alto o de sitio más de 8 px, aparecen o desaparecen (de 0 a su alto). Hasta que se pulsa «Seguir
+    sin eso» o se entra: ahí la carga se va entera, que no es un salto dentro de ella."""
+    p = []
+    con = [e for e in serie if e["carga"] and not e["click"] and e.get("g")]
+    for a, b in zip(con, con[1:]):
+        for i, n in enumerate(NOMBRES):
+            ga, gb = a["g"][i], b["g"][i]
+            if ga is None and gb is None:
+                continue
+            if ga is None or gb is None:
+                p.append(f"{n} {'aparece' if ga is None else 'desaparece'} de golpe ({b['t']} s)")
+                continue
+            dh = abs((gb[1] - gb[0]) - (ga[1] - ga[0]))
+            dy = abs(gb[0] - ga[0])
+            if dh > 8 or dy > 8:
+                p.append(f"{n} cambia de golpe ({b['t']} s): alto {ga[1] - ga[0]}->{gb[1] - gb[0]}, arriba {ga[0]}->{gb[0]}")
+    return p
 
 
 def analizar(nombre, serie):
@@ -240,9 +286,10 @@ def analizar(nombre, serie):
         p.append(f"hueco de {max(h1)} px entre la barra y lo que va debajo (con la tarjeta de permisos)")  # sin «Entrar igualmente» abierto: ése sí ocupa su sitio
     if h2 and max(h2) > 40:
         p.append(f"hueco de {max(h2)} px entre el tiempo y la tarjeta de permisos")
-    print(f"\n== {nombre} ==")
+    p += bruscos(serie)
+    print(f"\n== {nombre} ==  JS que corre: {sorted({VERSIONES.get(e.get('ver'), e.get('ver')) for e in serie if e.get('ver')})}")
     for e in serie:
-        print(f"{e['t']:6.1f}s pct={str(e['pct']):>4} tiempo={int(e['tiempo'])} tarjeta={int(e['tarjeta'])} entrar={int(bool(e.get('entrar')))} carga={int(e['carga'])} mapa={int(e['mapa'])} rec={e['nav']} click={int(e['click'])} barra={(e.get('g') or [None] * 3)[0]} tiempoY={(e.get('g') or [None] * 3)[1]} tarjY={(e.get('g') or [None] * 3)[2]}")
+        print(f"{e['t']:6.1f}s v={VERSIONES.get(e.get('ver'), e.get('ver'))} todo={int(bool(e.get('todo')))} pct={str(e['pct']):>4} tiempo={int(e['tiempo'])} tarjeta={int(e['tarjeta'])} entrar={int(bool(e.get('entrar')))} carga={int(e['carga'])} mapa={int(e['mapa'])} rec={e['nav']} click={int(e['click'])} barra={(e.get('g') or [None] * 3)[0]} tiempoY={(e.get('g') or [None] * 3)[1]} tarjY={(e.get('g') or [None] * 3)[2]}")
     print("PROBLEMAS:", p or "ninguno")
     return p
 
@@ -261,10 +308,17 @@ def main(viejo, nuevo, segundos):
                        check=True, cwd=str(RAIZ), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         d = json.loads((datos / "ensayo.json").read_text(encoding="utf-8"))
         v_viejo, v_nuevo = os.environ["VERSION_VIEJA"], os.environ["VERSION_NUEVA"]
+        for d_, v_ in ((viejo, v_viejo), (nuevo, v_nuevo)):
+            hallado = re.search(r"/assets/index-([^./]+)\.js", (Path(d_) / "index.html").read_text(encoding="utf-8"))
+            if hallado:
+                VERSIONES[hallado.group(1)] = v_
         srv = servidor(datos, v_viejo)
         with sync_playwright() as pw:
             nav_ = pw.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
-            ctx = nav_.new_context(**pw.devices["iPhone 14"], locale="es-ES", timezone_id="Europe/Madrid")
+            movil = dict(pw.devices["iPhone 14"])
+            if os.environ.get("ALTO"):  # 667 (SE), 844 (14), 932 (Pro Max): alto de la ventana
+                movil["viewport"] = {"width": movil["viewport"]["width"], "height": int(os.environ["ALTO"])}
+            ctx = nav_.new_context(**movil, locale="es-ES", timezone_id="Europe/Madrid")
             ctx.add_cookies([{"name": d["cookie"], "value": d["tokens"][JUGADOR], "url": BASE}])
             ctx.add_init_script(INIT)
             page = ctx.new_page()
@@ -278,10 +332,20 @@ def main(viejo, nuevo, segundos):
             parar(srv)
             poner_dist(nuevo)
             srv = servidor(datos, v_nuevo)
-            malo += analizar(*apertura(page, "tras el despliegue", segundos, nav))
+            # CORTAR=s: el jugador cierra la app a los s segundos, con la carga a medias (el iPhone del 14/12).
+            cortar = float(os.environ["CORTAR"]) if os.environ.get("CORTAR") else None
+            malo += analizar(*apertura(page, "tras el despliegue", segundos, nav, cortar=cortar))
             salir(page)
             time.sleep(5)
-            malo += analizar(*apertura(page, "segunda apertura", segundos, nav))
+            capturas = os.environ.get("CAPTURAS")
+            if capturas:
+                Path(capturas).parent.mkdir(parents=True, exist_ok=True)
+            nombre, serie = apertura(page, "segunda apertura", segundos, nav, capturas=capturas)
+            malo += analizar(nombre, serie)
+            # La segunda apertura tras un despliegue ya corre la versión nueva (el iPhone del 14/12 seguía con la vieja).
+            corre = {VERSIONES.get(e.get("ver")) for e in serie if e.get("ver")}
+            if corre != {v_nuevo}:
+                malo.append(f"la segunda apertura corre {sorted(x or '?' for x in corre)} y no {v_nuevo}")
             nav_.close()
     finally:
         if srv:
