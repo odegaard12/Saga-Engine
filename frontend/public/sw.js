@@ -646,6 +646,28 @@ async function paquetesQueFaltan(html) {
 }
 
 /**
+ * Baja y guarda los paquetes de arranque de este HTML que faltan (sólo JS/CSS de verdad, nunca una página de error) y
+ * devuelve cuántos siguen faltando. Si uno no llega, no pasa nada: se sirve la copia guardada, como antes.
+ */
+async function bajarPaquetesDeArranque(html) {
+  const patron = /(?:src|href)\s*=\s*["'](\/assets\/[^"'?#]+\.(?:mjs|js|css))(?:\?[^"']*)?["']/gi
+  const rutas = [...new Set([...html.matchAll(patron)].map((m) => m[1]))]
+  await Promise.all(
+    rutas.map(async (ruta) => {
+      if (await buscarRapido(ruta)) return
+      try {
+        const r = await fetchWithTimeout(ruta, 8000)
+        if (!r.ok || (r.headers.get('content-type') || '').toLowerCase().includes('text/html')) return
+        await (await caches.open(CACHE_NAME)).put(ruta, r)
+      } catch {
+        // Sin red a medias: sigue faltando.
+      }
+    })
+  )
+  return paquetesQueFaltan(html)
+}
+
+/**
  * 23/11 («al abrir SAGA aparece 5 s en blanco»): la página se pedía a la red con 5 s de tope ANTES de enseñar nada. Con la
  * conexión recién despertada (o el proxy dormido) la petición se quedaba colgada y el iPhone pintaba blanco hasta que
  * saltaba el tope y entraba la copia guardada (medido: 5,1 s hasta la primera imagen, igual en 6.12.14).
@@ -716,7 +738,11 @@ async function navigationNetworkFirst(request) {
     if (response && response.ok) {
       // 14/11: sin `.catch`: si el cuerpo viene roto o se cuelga, cae al `catch` de abajo y se sirve la copia guardada.
       const html = await leerCuerpoConTope(response.clone(), 8000)
-      const faltan = await paquetesQueFaltan(html)
+      let faltan = await paquetesQueFaltan(html)
+      // 14/12 (iPhone, tras desplegar 6.12.56: la SEGUNDA apertura aún corría la 6.12.55): los paquetes de arranque de la
+      // versión nueva sólo se guardaban al terminar la pantalla de carga; quien la cerraba a medias seguía con la vieja una
+      // apertura más. Con la red contestando se bajan aquí (unos cientos de KB) y, si llegan todos, entra la nueva.
+      if (faltan > 0) faltan = await bajarPaquetesDeArranque(html)
       if (faltan > 0) {
         const guardada = await copiaQueArranca(request)
         if (guardada) return guardada

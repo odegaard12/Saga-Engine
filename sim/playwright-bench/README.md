@@ -135,6 +135,12 @@ VERSION_VIEJA=6.12.54 VERSION_NUEVA=6.12.55 python despliegue_carga.py DIST_VIEJ
 
 Un solo navegador; deja `frontend/dist` como estaba y cierra su servidor al acabar.
 
+14/12: anota también qué JavaScript corre en cada apertura (el hash del paquete de arranque -> versión) y falla si la
+segunda apertura no corre la nueva; y marca como «brusco» cualquier cambio de más de 8 px (alto o sitio) de la barra, el
+tiempo o la tarjeta entre dos muestras con la carga delante, o que aparezcan o desaparezcan a mitad. Opciones:
+`CORTAR=8` (el jugador cierra la app a los 8 s de la apertura tras el despliegue), `ALTO=667|844|932` (alto de la
+ventana) y `CAPTURAS=ruta/prefijo` (capturas de la segunda apertura al empezar, a la mitad de la barra y al final).
+
 ## Sobre el servidor
 
 Nada aquí se despliega en el servidor -es una herramienta de desarrollo, no un
