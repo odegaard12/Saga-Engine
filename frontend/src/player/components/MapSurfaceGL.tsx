@@ -67,6 +67,7 @@ import {
   distanciaEnMetros,
   radioDeMonedaPx,
   radioDeRetratoPx,
+  umbralDeSolapeM,
   type ElementoDeMapa,
 } from './jugadoresEnMapa'
 import { crearCapaNodosTresD, type CapaNodosTresD, type TipoDeNodo } from './nodosTresD'
@@ -83,6 +84,8 @@ import { FuentePosicion, radioDeMonedaM, SEPARACION_FIJA_M, type Poste } from '.
 function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, lat: number | undefined): void {
   if (!mapa) return
   fuente.separacionM = SEPARACION_FIJA_M
+  // 14/12: y de TI, lo que mide un retrato o tu aro a este zoom (a 0,5 m: la foto sólo se aparta si de verdad pisa tu cuerpo).
+  fuente.separacionYoM = Math.ceil((umbralDeSolapeM(mapa.getZoom(), lat ?? mapa.getCenter().lat) / 2) * 2) / 2
   // 24/11: y las monedas de la vista 2D, con el mismo zoom y latitud (sin crear nada: se llama en cada dibujo).
   medirMonedas(mapa.getZoom(), lat ?? mapa.getCenter().lat, fuente.monedas)
   // 25/11: y la peana del nodo 3D (los demás no se suben a ella; tú no te mueves).

@@ -210,6 +210,11 @@ export function apartadosDelMundo(entrada: {
   postes: readonly Poste[]
   /** 24/11: distancia mínima entre dos personas dibujadas (m); 0 = sólo los postes. */
   separacionM?: number
+  /**
+   * 14/12 (iPhone: «mi retrato pisa al de ella, a ~40 px»): lo mínimo (m) a que queda cualquier otro de TI: lo que mide un retrato o el aro de tu
+   * cuerpo a este zoom (la separación fija de 6 m, a z19 o menos, es menos que un retrato). Sólo cuenta contigo; entre los demás sigue `separacionM`.
+   */
+  separacionYoM?: number
   /** 24/11: con monedas (vista 2D), nadie tapa la de ningún poste. */
   monedas?: MedidaDeMonedas
   /** 25/11: radio (m) de la peana 3D de cada poste más el aro de un cuerpo; 0 = sólo `R_DISCO_M`. */
@@ -332,7 +337,7 @@ export function apartadosDelMundo(entrada: {
     }
   }
   const sep = entrada.separacionM ?? 0
-  if ((sep > 0 || zonas.size) && otros.length) separarPersonas(yo, otros, postes, sep, salida, zonas, fijos, colocados, entrada.vista)
+  if ((sep > 0 || zonas.size) && otros.length) separarPersonas(yo, otros, postes, sep, salida, zonas, fijos, colocados, entrada.vista, Math.max(sep, entrada.separacionYoM ?? 0))
   if (dentro.length) llevarALaBurbuja(otros, salida, zonas, fijos, yo)
   return salida
 }
@@ -632,7 +637,8 @@ function separarPersonas(
   zonas: ReadonlyMap<string, ZonaDelHalo> = new Map(),
   fijos: readonly { e: number; n: number; r: number; centro: Punto }[] = [],
   colocados: ReadonlySet<string> = new Set(),
-  vista?: VistaDeCamara
+  vista?: VistaDeCamara,
+  sepYo: number = sep
 ): void {
   // El origen de los metros: tú, o el de id menor (no el primero que llegó: cambiaría los decimales con el orden).
   const ref = yo ?? otros.reduce((a, b) => (b.id < a.id ? b : a)).real
@@ -745,7 +751,7 @@ function separarPersonas(
         b.n += un * mb
       }
       if (a.fijo) continue
-      if (tuyo && (vista ? salirEnPantalla(a, tuyo, sep) : salir(a, tuyo, sep))) algo = true
+      if (tuyo && (vista ? salirEnPantalla(a, tuyo, sepYo) : salir(a, tuyo, sepYo))) algo = true
       for (const f of burbujas) if (salir(a, f, f.r)) algo = true
       for (const p of discos) if (salir(a, p, p.r)) algo = true
       // (El anillo sólo proyecta: no cuenta como «algo se movió», o la relajación no acababa nunca.)
@@ -753,7 +759,7 @@ function separarPersonas(
     }
     if (!algo) break
   }
-  const tope = (vista ? sep / cI : sep) * TOPE_GENTE_POR_SEPARACION
+  const tope = (vista ? Math.max(sep, sepYo) / cI : Math.max(sep, sepYo)) * TOPE_GENTE_POR_SEPARACION
   for (const g of gente) {
     const de = g.e - g.e0
     const dn = g.n - g.n0
@@ -919,6 +925,8 @@ export class FuentePosicion {
    * antes de cada `calcular`; la misma en 2D y en 3D (cambiar de vista no mueve a nadie). 0 = sólo los postes.
    */
   separacionM = 0
+  /** 14/12: lo mínimo (m) a que queda cualquiera de TI (ver `apartadosDelMundo`); la pone el mapa con el zoom. */
+  separacionYoM = 0
   /** 11/12: la cámara con que se mide la separación en pantalla (ver `VistaDeCamara`); la pone el mapa, cuantizada. 0/0 = en metros. */
   vistaInclinacion = 0
   vistaRumbo = 0
@@ -1120,7 +1128,7 @@ export class FuentePosicion {
     // 11/12: la separación en pantalla sólo cuenta con la cámara inclinada (cenital = metros, igual que siempre).
     const vista: VistaDeCamara | undefined = this.vistaInclinacion > 0.01 ? { inclinacion: this.vistaInclinacion, rumbo: this.vistaRumbo } : undefined
     const firma = (p: Punto | null, extra: string) =>
-      `${p ? p.lat.toFixed(6) + ',' + p.lon.toFixed(6) : '-'}|${otros.map((o) => o.id + ':' + o.real.lat.toFixed(6) + ',' + o.real.lon.toFixed(6)).join(';')}|${this.separacionM.toFixed(3)}|${vista ? vista.inclinacion.toFixed(3) + ',' + vista.rumbo.toFixed(3) : ''}|${this.postes.length}|${extra}`
+      `${p ? p.lat.toFixed(6) + ',' + p.lon.toFixed(6) : '-'}|${otros.map((o) => o.id + ':' + o.real.lat.toFixed(6) + ',' + o.real.lon.toFixed(6)).join(';')}|${this.separacionM.toFixed(3)}|${this.separacionYoM.toFixed(2)}|${vista ? vista.inclinacion.toFixed(3) + ',' + vista.rumbo.toFixed(3) : ''}|${this.postes.length}|${extra}`
     const haloFirma = (h: HaloDelNodo | undefined) => (h ? `${h.huellaM.toFixed(3)},${(h.bordeM ?? 0).toFixed(3)},${this.postes.map((p) => (p.entrada ? h.radioM(p.entrada.m).toFixed(2) + '/' + h.dentroM(p).toFixed(2) : '')).join(',')}` : '')
     const pTres = Math.min(peanaGente, podioAro)
     const fTres = firma(yoTres, `${pTres.toFixed(3)}|${haloFirma(haloTresGente)}`)
@@ -1128,7 +1136,7 @@ export class FuentePosicion {
       this.postes.length || this.separacionM > 0
         ? fTres === this.memoTres.firma && this.memoTres.mundo
           ? this.memoTres.mundo
-          : (this.memoTres = { firma: fTres, mundo: apartadosDelMundo({ yo: yoTres, otros, postes: this.postes, separacionM: this.separacionM, peanaM: pTres, halo: haloTresGente, vista }) }).mundo
+          : (this.memoTres = { firma: fTres, mundo: apartadosDelMundo({ yo: yoTres, otros, postes: this.postes, separacionM: this.separacionM, separacionYoM: this.separacionYoM, peanaM: pTres, halo: haloTresGente, vista }) }).mundo
         : null
     // Con medidas de referencia el reparto es UNO (el de 3D): el de las monedas de 2D cambiaría el sitio de cada foto según la vista.
     const conMonedas = !this.fijo && objetivos && this.monedas.mpp > 0 && otros.some((o) => pesoDe(o.id) > 0)
@@ -1137,7 +1145,7 @@ export class FuentePosicion {
     const dos = conMonedas
       ? fDos === this.memoDos.firma && this.memoDos.mundo
         ? this.memoDos.mundo
-        : (this.memoDos = { firma: fDos, mundo: apartadosDelMundo({ yo: yoDos, otros, postes: this.postes, separacionM: this.separacionM, monedas: monedasGente, peanaM: peanaGente, halo: haloDosGente, vista }) }).mundo
+        : (this.memoDos = { firma: fDos, mundo: apartadosDelMundo({ yo: yoDos, otros, postes: this.postes, separacionM: this.separacionM, separacionYoM: this.separacionYoM, monedas: monedasGente, peanaM: peanaGente, halo: haloDosGente, vista }) }).mundo
       : null
     const alfa = 1 - Math.exp(-dt / TAU_APARTADO_MS)
     for (const [id, c] of this.cadenas) {
