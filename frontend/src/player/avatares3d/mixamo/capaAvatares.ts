@@ -636,7 +636,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
         }
       }
       /**
-       * 13/12 (Óscar: «los personajes míos y el de Nati, cuando alejo, se fusionan»): quien pisaría el cuerpo de otro (a este zoom, con sus pies en
+       * 13/12 (Óscar: «los personajes de dos jugadores cercanos, cuando alejo, se fusionan»): quien pisaría el cuerpo de otro (a este zoom, con sus pies en
        * pantalla) cede el suyo ANTES de pisarlo: su retrato lo sustituye con el fundido de siempre. Tú nunca cedes. No mueve a nadie.
        */
       cedenPorSolape = cuerposQueCeden(pies, huellaDeCuerpoPx(ctx.zoom, centro.lat))

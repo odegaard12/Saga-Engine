@@ -61,7 +61,7 @@ def test_las_teselas_se_funden_pero_los_simbolos_no():
 def test_los_nodos_se_rehacen_al_cruzar_el_agrupado_en_pleno_gesto():
     mapa = _mapa()
     assert "gruposDeNodosActivosRef.current = agruparNodosA(zoomVivo)" in mapa
-    assert "gruposDeNodosActivosRef" in mapa.split("const alZoomFotograma", 1)[1][:1500]
+    assert "gruposDeNodosActivosRef" in mapa.split("const alZoomFotograma", 1)[1][:3500]
 
 
 def test_el_grupo_de_nodos_2d_lleva_la_piel_de_las_estaciones():

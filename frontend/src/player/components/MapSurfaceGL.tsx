@@ -2912,7 +2912,7 @@ export function MapSurfaceGL({
       const a = fuente.fijar(clave, 'jugador', { lat: j.lat, lon: j.lon }, ahora, { precisionM: j.accuracy, heading: j.heading })
       return a.lat === j.lat && a.lon === j.lon ? j : { ...j, lat: a.lat, lon: a.lon }
     })
-    // 13/12 (Óscar: «los personajes míos y el de Nati, cuando alejo, se fusionan»): también de cerca, los que se pisarían en pantalla a este
+    // 13/12 (Óscar: «los personajes de dos jugadores cercanos, cuando alejo, se fusionan»): también de cerca, los que se pisarían en pantalla a este
     // zoom (cuartos de nivel, por debajo: el umbral sólo crece, nunca se queda corto) forman un grupo con su número. Los que están dentro
     // del halo del nodo en juego quedan fuera: la fuente ya los reparte sin pisarse.
     const zSolape = Math.floor(zoom * 4) / 4

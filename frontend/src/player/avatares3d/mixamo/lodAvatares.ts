@@ -192,7 +192,7 @@ export function elegirEnTresD(
 export const ARO_EN_ALTOS = (2 * 0.52) / 1.75
 
 /**
- * 13/12 (Óscar: «los personajes míos y el de Nati, cuando alejo, se fusionan»): lo ancho que se ve un cuerpo en pantalla (px CSS): su
+ * 13/12 (Óscar: «los personajes de dos jugadores cercanos, cuando alejo, se fusionan»): lo ancho que se ve un cuerpo en pantalla (px CSS): su
  * aro, que es lo que dos cuerpos no deben pisarse. Sólo zoom (el mismo alto en pantalla que usa la capa).
  */
 export function huellaDeCuerpoPx(zoom: number, latitud = 42.6): number {

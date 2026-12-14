@@ -24,6 +24,8 @@ async function caso(enRuta) {
 
 ;(async () => {
   console.log(JSON.stringify({ enRuta: await caso(true), sinEmpezar: await caso(false) }))
+  // 14/12: el tope de 180 s de `versionGuard` deja un temporizador vivo; el guion ya tiene su resultado.
+  process.exit(0)
 })().catch((error) => {
   console.error(error)
   process.exit(1)

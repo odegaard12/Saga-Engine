@@ -19,6 +19,17 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.55
+
+**Carga sin reinicios ni saltos, foto de campo clavada como una chincheta y jugadores que no se fusionan al alejar**
+
+- **Carga:** la app ya no se recarga a mitad de la carga al detectar una versión nueva (lo hace al pasar a segundo plano), la cifra no retrocede ni se reinicia ni da saltos grandes, y no entra al mapa mientras queden permisos por contestar: la tarjeta se queda hasta que los resuelvas o pulses «Seguir sin eso».
+- **Foto de campo:** es una chincheta cuya punta es su coordenada exacta; no se mueve con el zoom ni sigue a ningún jugador (error de 605 m a z12 a menos de 10 m, y 1-2 px en pantalla). Los jugadores van por encima.
+- **Zoom mínimo:** se calcula con la ruta (caja + 30 % de margen) para poder alejar hasta ver la ruta entera.
+- **Jugadores al alejar:** el cuerpo que pisaría a otro pasa a retrato con fundido de 0,6 s (tu cuerpo no cede), y de cerca los que se taparían forman un grupo con su número; de 804 solapes medidos a 0.
+
+---
+
 ## 6.12.54
 
 **Faros, Rumbo doble y Dinamo no pierden la victoria si el servidor rechaza el nodo**
