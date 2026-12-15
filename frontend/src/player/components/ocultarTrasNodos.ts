@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import * as maplibregl from 'maplibre-gl'
 import type { ComplementoDeCapa, ContextoDeFotograma } from './nodosTresD'
 import { opacidadApagada } from './mapa/entradaDeNodos'
+import { ESTATURA_REAL_M, RADIO_CUERPO_M, alturaVirtualM } from '../avatares3d/mixamo/lodAvatares'
 
 /**
  * 25/10: un muñeco 3D DETRÁS de un nodo se pintaba encima de él (el organizador: «personajes encima de nodo... mal»).
@@ -13,6 +14,11 @@ import { opacidadApagada } from './mapa/entradaDeNodos'
  * ve el nodo que MapLibre ya pintó debajo; uno más cercano sigue delante. Vertical y no plano a la profundidad del
  * suelo: el cuerpo, escalado para verse, mide decenas de metros, y con la cámara inclinada su cabeza «se acercaba» y
  * volvía a asomar por encima de la moneda.
+ *
+ * 16/12 (el dueño, nodo 10: «mi jugador, a medias dentro del nodo, cortado por partes»): un cuerpo EN el nodo (o a menos de su radio)
+ * atraviesa ese plano: la mitad de atrás perdía la prueba de profundidad y la silueta (poste, cubo, peana) le recortaba el torso. El plano
+ * se aparta de la cámara el diámetro del cuerpo a la escala a la que se dibuja (`margenDelPlanoM`): quien está en el nodo o delante queda
+ * entero y encima; quien está detrás del poste, más allá de ese margen, sigue tapado por él.
  */
 
 /** Un nodo con chincheta: su punto y las propiedades de su elemento (los nombres de sus imágenes). */
@@ -71,6 +77,12 @@ function claveDeImagen(expresion: unknown): string | null {
     ? expresion[1]
     : null
 }
+
+/**
+ * Cuánto se aparta el plano del nodo de la cámara, en metros del suelo: el DIÁMETRO de un cuerpo a la escala de ahora (ver arriba). Con un radio
+ * (medido en el banco, nodo y cuerpo en el mismo punto) todavía se perdía la cabeza tras el poste: la profundidad se compara a lo largo del rayo, no en horizontal.
+ */
+export const margenDelPlanoM = (zoom: number, lat: number): number => (2 * RADIO_CUERPO_M * alturaVirtualM(zoom, lat)) / ESTATURA_REAL_M
 
 export function crearOcultadoresDeNodos(opciones: {
   capaIconos: string
@@ -228,6 +240,9 @@ export function crearOcultadoresDeNodos(opciones: {
         const p = new THREE.Vector3(mc.x - ctx.origen.x, mc.y - ctx.origen.y, mc.z)
         const v = new THREE.Vector4(p.x, p.y, p.z, 1).applyMatrix4(ctx.proyeccion)
         if (v.w <= 0) continue
+        // El plano de profundidad (no el ancla de la imagen): apartado de la cámara el margen.
+        const aparta = margenDelPlanoM(ctx.zoom, nodo.lat) * mc.meterInMercatorCoordinateUnits()
+        const plano = new THREE.Vector3(p.x + n.x * aparta, p.y + n.y * aparta, p.z)
         // El ancla (abajo, en el centro de la imagen) en píxeles CSS.
         const ax = (0.5 + v.x / v.w / 2) * ancho
         const ay = (0.5 - v.y / v.w / 2) * alto
@@ -250,10 +265,10 @@ export function crearOcultadoresDeNodos(opciones: {
           const u = (m.material as THREE.ShaderMaterial).uniforms
           u.rect.value.set(nx0, ny0, nx1, ny1)
           u.profundidad.value.set(
-            profundidadEn(nx0, ny0, p, n),
-            profundidadEn(nx1, ny0, p, n),
-            profundidadEn(nx0, ny1, p, n),
-            profundidadEn(nx1, ny1, p, n)
+            profundidadEn(nx0, ny0, plano, n),
+            profundidadEn(nx1, ny0, plano, n),
+            profundidadEn(nx0, ny1, plano, n),
+            profundidadEn(nx1, ny1, plano, n)
           )
           u.imagen.value = img.t
           m.visible = true

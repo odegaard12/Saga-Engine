@@ -2,7 +2,12 @@ import { metrosPorPixel, tamanoDeNodoPx, ZOOM_SEPARAR } from './jugadoresEnMapa'
 
 type Punto = { lat: number; lon: number }
 /** `tamano`: el diámetro de su moneda respecto a la normal (la del nodo en juego es mayor, la de un pendiente menor). */
-export type NodoParaRepartir = Punto & { clave: string; tamano?: number }
+export type NodoParaRepartir = Punto & {
+  clave: string
+  tamano?: number
+  /** 16/12: no se mueve nunca de su coordenada (el nodo en juego: su moneda y su radio van juntos); los demás se apartan de él. */
+  inmovil?: boolean
+}
 /**
  * 7/11 (el organizador: «los nodos agrupados, que se abran en arco alrededor del punto, sin solapar otros nodos, bien
  * distribuidos… si los distribuyes lejos de la zona puede confundir»). Cada nodo, en pantalla, a su tamaño de moneda:
@@ -29,7 +34,7 @@ export function repartirNodos(
   if (!nodosAMover.length || lejos) return salida
   const cuantos = nodosAMover.length
   const nodos = [...nodosAMover, ...fijos]
-  const esFijo = (i: number) => i >= cuantos
+  const esFijo = (i: number) => i >= cuantos || nodos[i].inmovil === true
   const lat0 = nodos[0].lat
   const lon0 = nodos[0].lon
   const mpp = metrosPorPixel(zoom, lat0)

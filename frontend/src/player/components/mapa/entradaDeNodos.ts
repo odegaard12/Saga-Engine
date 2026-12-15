@@ -32,6 +32,15 @@ export const SALIDA_NODOS = ['coalesce', ['global-state', ESTADO_SALIDA_NODOS], 
 export const conSalidaDeNodos = (valor: number | maplibregl.ExpressionSpecification): maplibregl.ExpressionSpecification =>
   ['*', SALIDA_NODOS, valor] as unknown as maplibregl.ExpressionSpecification
 
+/**
+ * 16/12: la entrada para lo que NO cambia en un cruce 2D <-> 3D (el radio de entrada del suelo, que está en los dos modos): `entrada + salida`
+ * vale siempre 1 durante el cruce (k + (1 - k)) y `entrada` sola en un fundido normal. Con `ENTRADA_NODOS` a secas, el radio se hundía a 0 y volvía a subir
+ * en cada cruce (un parpadeo); sin nada, salía de golpe mientras los nodos hacían su fundido.
+ */
+export const ENTRADA_SIN_CRUCE = ['min', 1, ['+', ENTRADA_NODOS, SALIDA_NODOS]] as unknown as maplibregl.ExpressionSpecification
+export const conEntradaSinCruce = (valor: number | maplibregl.ExpressionSpecification): maplibregl.ExpressionSpecification =>
+  ['*', ENTRADA_SIN_CRUCE, valor] as unknown as maplibregl.ExpressionSpecification
+
 /** ¿Esta opacidad (la que devuelve `getPaintProperty`) es la de una capa que se está yendo en un cruce? */
 export const opacidadSaliendo = (opacidad: unknown): boolean => JSON.stringify(opacidad ?? null).includes(ESTADO_SALIDA_NODOS)
 
