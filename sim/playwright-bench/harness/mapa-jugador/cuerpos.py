@@ -321,4 +321,5 @@ def main():
     (SAL / f"medidas-{os.environ.get('ETIQUETA', 'x')}.json").write_text(json.dumps(filas, indent=1, ensure_ascii=False), encoding="utf-8")
 
 
-main()
+if __name__ == "__main__":
+    main()
