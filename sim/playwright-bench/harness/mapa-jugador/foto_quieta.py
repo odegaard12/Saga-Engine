@@ -35,15 +35,17 @@ GRABAR = r"""([dur]) => new Promise((fin) => {
     const cuerpos = Object.fromEntries(Object.entries(av).map(([k, s]) => [k, lonlat(s[0], s[1])]))
     const z = m.getZoom(), mpp = (156543.03392 * Math.cos((m.getCenter().lat * Math.PI) / 180)) / 2 ** z
     if (!inicio && car.length) inicio = Object.fromEntries(car.map((c) => [c.clave, [c.lon, c.lat]]))
-    let movido = 0, salto = 0, dentro = 0
+    const esc = (k) => window.__sagaFuente?.()?.escala(k) ?? 1 // 15/12: el cuerpo se dibuja a la escala de su grupo
+    let movido = 0, salto = 0, dentro = 0, yoDentro = 0
     for (const c of car) {
       if (inicio?.[c.clave]) movido = Math.max(movido, metros(inicio[c.clave], [c.lon, c.lat]))
       const rb = (c.radio * 0.5) / 0.7
-      for (const p of Object.values(cuerpos)) if (metros([c.lon, c.lat], p) < c.radio + rb - 0.01) dentro++
+      // 15/12: tú no te mueves ni el cartel tampoco: si te pisa, cuenta aparte (`yoDentro`)
+      for (const [k, p] of Object.entries(cuerpos)) if (metros([c.lon, c.lat], p) < c.radio + rb * esc(k) - 0.01) { if (k === 'yo') yoDentro++; else dentro++ }
     }
     if (antes) for (const [k, p] of Object.entries(cuerpos)) if (antes[k]) salto = Math.max(salto, metros(antes[k], p) / mpp)
     antes = cuerpos
-    muestras.push({ t: Math.round(performance.now() - t0), z: +z.toFixed(3), carteles: car.length, movido, salto: +salto.toFixed(2), dentro })
+    muestras.push({ t: Math.round(performance.now() - t0), z: +z.toFixed(3), carteles: car.length, movido, salto: +salto.toFixed(2), dentro, yoDentro })
     if (performance.now() - t0 < dur * 1000) requestAnimationFrame(paso)
     else fin(muestras)
   }
@@ -75,6 +77,7 @@ def main():
         "cartel_movido_m": round(max((m["movido"] for m in muestras), default=0), 4),
         "salto_max_px": max((m["salto"] for m in muestras), default=0), "saltos_mayores_4px": sum(1 for m in muestras if m["salto"] > 4),
         "fotogramas_con_cuerpo_dentro": sum(1 for m in muestras if m["dentro"]),
+        "fotogramas_contigo_dentro": sum(1 for m in muestras if m.get("yoDentro")),
     }
     (SAL / f"foto-quieta-{ETIQUETA}.json").write_text(json.dumps({"resumen": res, "muestras": muestras}, indent=1), encoding="utf-8")
     print("RESUMEN", json.dumps(res), flush=True)

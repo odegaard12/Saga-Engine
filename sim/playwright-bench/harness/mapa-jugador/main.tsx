@@ -71,6 +71,15 @@ for (const n of [2, 5, 10, 15]) {
 ESCENARIOS.c2 = [[Math.SQRT2, Math.SQRT2]]
 // 15/12: `esc=p05`: uno a 0,5 m de ti y dos a 0,5 m entre sí (cuerpos que no deben meterse uno en otro).
 ESCENARIOS.p05 = [[0.5, 0], [3, 3], [3.5, 3]]
+// 15/12 (noche): `esc=fila5` (en fila hacia el norte a 1 m, tú el segundo, el último 0,1 m al este) y `esc=q15` (15 en 2 m).
+ESCENARIOS.fila5 = [[0, -1], [0, 1], [0, 2], [0.1, 3]]
+ESCENARIOS.q15 = Array.from({ length: 14 }, (_, i) => [Math.cos(i) * 2, Math.sin(i * 1.7) * 2] as [number, number])
+// 15/12 (iPhone, 6.12.58): `esc=nodo13&yonodo=1`: tú en el nodo en juego y 13 a 4-12 m alrededor (la siembra de la prueba real).
+ESCENARIOS.nodo13 = Array.from({ length: 13 }, (_, i) => {
+  const r = 4 + ((i * 5) % 13) * (8 / 12)
+  const a = i * 2.39996
+  return [r * Math.cos(a), r * Math.sin(a)] as [number, number]
+})
 const mkOtro =(i: number, lat: number, lon: number) =>
   ({
     user: `otro${i}`,
@@ -215,7 +224,13 @@ function App() {
   const [tresD, setTresD] = useState(q.get('tresd') !== '0')
   const [nivel, setNivel] = useState(Number(q.get('nivel') || 4))
   // `campo=1`: en campo abierto, a >100 m de todo nodo (las fotos de campo van sueltas, no en la pila de un nodo).
-  const [yo, setYo] = useState(q.get('campo') === '1' ? { lat: LAT - 0.003, lon: LON - 0.003 } : { lat: etapas[4].lat + 0.00008, lon: etapas[4].lon - 0.00008 })
+  const [yo, setYo] = useState(
+    q.get('campo') === '1'
+      ? { lat: LAT - 0.003, lon: LON - 0.003 }
+      : q.get('yonodo') === '1'
+        ? { lat: etapas[nivel].lat, lon: etapas[nivel].lon }
+        : { lat: etapas[4].lat + 0.00008, lon: etapas[4].lon - 0.00008 }
+  )
   const esc = (ESCENARIOS[q.get('esc') || ''] || []).slice(0, Number(q.get('n') || 99))
   const kLon = 111320 * Math.cos((LAT * Math.PI) / 180)
   // 15/12: `mover=1`: cada uno anda a 0,5 m/s (ida y vuelta de ±5 m en su propio rumbo), con la posición nueva cada 250 ms (como el GPS).

@@ -36,14 +36,15 @@ MEDIR = r"""() => {
   const lonlat = (x, y) => [x * 360 - 180, (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI]
   const metros = (a, b) => { const k = 111320 * Math.cos((a[1] * Math.PI) / 180); return Math.hypot((b[0] - a[0]) * k, (b[1] - a[1]) * 111320) }
   const cuerpos = Object.entries(av).map(([clave, s]) => [clave, lonlat(s[0], s[1])])
-  let dentro = 0, peor = Infinity, pisados = 0
+  const esc = (k) => window.__sagaFuente?.()?.escala(k) ?? 1 // 15/12: el cuerpo se dibuja a la escala de su grupo
+  let dentro = 0, peor = Infinity, pisados = 0, yoDentro = Infinity
   for (const c of car) {
     const rc = c.radio, rb = (rc * 0.5) / 0.7 // huella de un cuerpo (0,5 m del modelo) a la misma escala que el cartel (0,7 m)
-    for (const [, p] of cuerpos) { const d = metros([c.lon, c.lat], p) - (rc + rb); peor = Math.min(peor, d); if (d < -0.01) dentro++ }
+    for (const [k, p] of cuerpos) { const d = metros([c.lon, c.lat], p) - (rc + rb * esc(k)); if (k === 'yo') { yoDentro = Math.min(yoDentro, d); continue } peor = Math.min(peor, d); if (d < -0.01) dentro++ }
     for (const o of car) if (o.clave < c.clave && metros([c.lon, c.lat], [o.lon, o.lat]) < 2 * rc - 0.01) pisados++
   }
   const mini = m.queryRenderedFeatures({ layers: ['saga-fotos-capa'] }).filter((f) => f.properties.tipo === 'foto' || f.properties.tipo === 'pila').length
-  return { carteles: car.length, sitios: car.map((c) => [c.clave, +c.lat.toFixed(7), +c.lon.toFixed(7)]), cuerpos: cuerpos.length, dentro, holgura_min_m: peor === Infinity ? null : +peor.toFixed(3), pisados, miniatura: mini }
+  return { carteles: car.length, sitios: car.map((c) => [c.clave, +c.lat.toFixed(7), +c.lon.toFixed(7)]), cuerpos: cuerpos.length, dentro, holgura_min_m: peor === Infinity ? null : +peor.toFixed(3), yo_m: yoDentro === Infinity ? null : +yoDentro.toFixed(2), pisados, miniatura: mini }
 }"""
 
 

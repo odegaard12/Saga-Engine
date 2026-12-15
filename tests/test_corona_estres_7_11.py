@@ -35,7 +35,8 @@ def test_ningun_retrato_tapa_a_otro_en_la_prueba_de_estres():
     assert d["distanciaNodo"]["max"] <= 3.5, d["distanciaNodo"]
     # 11/11 (el organizador: «5-10 sin agrupar»): de 7 a 10 juntos ya no son un icono con número sino un panal; por fuerza
     # quedan algo más lejos de su sitio (el panal de 10 mide ~3 retratos), pero no «superlejos».
-    assert d["distanciaGrande"]["max"] <= 2.4 and d["distanciaGrande"]["media"] <= 1.3, d["distanciaGrande"]
+    # 15/12: 2,45 con el retrato de cerca menor (la unidad, su ancho, baja de 102 a 77 px a z19,5 y el aire entre dos sigue en 3 px).
+    assert d["distanciaGrande"]["max"] <= 2.5 and d["distanciaGrande"]["media"] <= 1.3, d["distanciaGrande"]
     assert d["distanciaNodoGrande"]["max"] <= 3.7, d["distanciaNodoGrande"]
     # 23/11: el racimo ya no mira la pantalla (ni bordes ni HUD): es geográfico, no se mueve con la cámara.
 

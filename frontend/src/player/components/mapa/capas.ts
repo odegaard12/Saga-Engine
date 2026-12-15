@@ -215,10 +215,12 @@ export const LADO_TARJETA_FOTO_PX = 46
 // Retrato (círculo de 50 px a tamaño 1, sin punta desde el 11/11) y suelo del jugador: 0,8 en z12 (53 px), ~1,12 en z16 (74 px), ~1,42 en z18
 // (94 px), ~1,64 en z19 (108 px) y 1,9 en z20 (125 px): la misma curva que el avatar 3D (`alturaEnPantallaPx`,
 // 80/101/113/126 px), para que el paso 3D <-> retrato no pegue un salto de tamaño. 5.48: más grandes.
+// 15/12 (iPhone, 13 junto al nodo en 2D: «retratos ENORMES que tapan el nodo y salen por la barra»): de cerca, menos: tope 1,4 en z20
+// (retrato de 58 px: 56 a z16, 69 a z18,5, 77 a z19,5 y 81 a z20; antes 65/88/102/110). Ya no hace falta casar con el cuerpo: la vista es TODA 3D o TODA 2D.
 export const TAMANO_JUGADOR: maplibregl.ExpressionSpecification = [
   'interpolate', ['exponential', 1.25], ['zoom'],
   12, ['*', 0.8, SIN_ESCALON],
-  20, ['*', 1.9, SIN_ESCALON],
+  20, ['*', 1.4, SIN_ESCALON],
 ]
 
 /** Celebración: como los nodos, con `s` (dato del punto) como multiplicador. */
