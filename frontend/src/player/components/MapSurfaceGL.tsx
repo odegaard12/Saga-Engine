@@ -67,6 +67,7 @@ import {
   distanciaEnMetros,
   radioDeMonedaPx,
   radioDeRetratoPx,
+  separacionEntreRetratosM,
   type ElementoDeMapa,
 } from './jugadoresEnMapa'
 import { crearCapaNodosTresD, type CapaNodosTresD, type TipoDeNodo } from './nodosTresD'
@@ -89,11 +90,14 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
   // ocupan a la escala de ahora (`separacionEntreCuerposM`): cambia con el zoom de forma continua, como su tamaño; ni rumbo ni inclinación.
   // El reparto, con la de referencia (la del zoom en que aparecen los cuerpos: no cambia al hacer zoom, así nadie cambia de sitio
   // con otro), y el apartado escalado a la de ahora (`escalaApartado`).
+  // 15/12 (tarde, «en 2D todos se ven»): con retratos, igual: su huella en pantalla en metros (`separacionEntreRetratosM`), nunca menos
+  // de `SEPARACION_FIJA_M`.
   const latSep = lat ?? mapa.getCenter().lat
-  const sep = cuerpos ? separacionEntreCuerposM(ZOOM_MINIMO_AVATARES, latSep) : SEPARACION_FIJA_M
+  const huella = (z: number) => (cuerpos ? separacionEntreCuerposM(z, latSep) : Math.max(SEPARACION_FIJA_M, separacionEntreRetratosM(z, latSep)))
+  const sep = huella(ZOOM_MINIMO_AVATARES)
   fuente.separacionM = sep
   fuente.separacionYoM = sep
-  fuente.escalaApartado = cuerpos ? separacionEntreCuerposM(Math.max(ZOOM_MINIMO_AVATARES, mapa.getZoom()), latSep) / sep : 1
+  fuente.escalaApartado = huella(Math.max(ZOOM_MINIMO_AVATARES, mapa.getZoom())) / sep
   fuente.separacionYoEnSuelo = true
   // 24/11: y las monedas de la vista 2D, con el mismo zoom y latitud (sin crear nada: se llama en cada dibujo).
   medirMonedas(mapa.getZoom(), lat ?? mapa.getCenter().lat, fuente.monedas)

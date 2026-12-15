@@ -78,8 +78,6 @@ def test_cada_uno_en_su_sitio_con_cualquier_camara(d):
         # (`holguraM` >= 0), lo mismo con cualquier cámara, y continuo con el zoom (como mucho ~4 m por paso de 0,05).
         assert x["mueveCamaraM"] == 0 and x["grupos"] == 0 and x["holguraM"] >= -0.01 and x["pasoZoomMaxM"] <= 4, (k, x)
     assert d["separacionCuerpos"]["19"] > 7 and d["separacionCuerpos"]["16"] > d["separacionCuerpos"]["17"] > d["separacionCuerpos"]["19"]
-    # retratos (2D): en grupo sólo los que se tapan en pantalla (los 15 a menos de 10 m se tapan aún a z20)
-    assert all(sum(v) <= 14 for v in d["retratos"].values()), d["retratos"]
 
 
 def test_la_capa_y_el_mapa_usan_la_regla():
@@ -88,14 +86,21 @@ def test_la_capa_y_el_mapa_usan_la_regla():
     assert "modelosDeLaVista({ permitido, jugadores: modelos, esperaMs, yaConCuerpos })" in capa
     assert "&& !saliendo && ensena" in capa
     m = leer("components/MapSurfaceGL.tsx")
-    assert "const sep = cuerpos ? separacionEntreCuerposM(ZOOM_MINIMO_AVATARES, latSep) : SEPARACION_FIJA_M" in m and "fuente.escalaApartado = cuerpos ?" in m
+    assert "const huella = (z: number) => (cuerpos ? separacionEntreCuerposM(z, latSep) : Math.max(SEPARACION_FIJA_M, separacionEntreRetratosM(z, latSep)))" in m and "fuente.escalaApartado = huella(" in m
     assert "separacionesContigo" not in m and "camaraDistanciaM" not in m and "parConCamara" not in m, "nada de la cámara"
     assert "el.presencia === 'offline' ? 0.7 : 1," in m, "quien lleva un rato sin señal no se apaga"
     f = leer("posicion/fuentePosicion.ts")
     assert "grupoFueraDeTi(real, yoVisto, sepGrupo, id, vistaYo)" in f
-    assert "if (opciones.solape?.cuerpo) return visibles.map((j) => elementoSuelto(j))" in leer("components/jugadoresEnMapa.ts")
+    assert "if (opciones.solape) return visibles.map((j) => elementoSuelto(j))" in leer("components/jugadoresEnMapa.ts")
     assert "export const SEPARACION_FIJA_M = 1.5" in f
     assert "vistaGente ? vistaGente.inclinacion" in f, "la memoria recalcula al cambiar la cámara"
     css = leer("components/map-surface.css")
     pulso = css.split("@keyframes saga-yo-pulso")[1].split("@media")[0]
     assert "scale(" not in pulso, "tu aro late sin crecer"
+
+
+def test_en_2d_todos_se_ven(d):
+    """15/12 (tarde, el dueño en 2D a z18,5 con 14 compañeros a <10 m: «una burbuja oscura detrás de mi retrato; todos se ven en el
+    mapa»): de z16 a z20, cenital, nadie en grupo, ningún retrato pisa a otro (3 px de aire) y nadie salta más de 8 px por paso de 0,05."""
+    for k, x in d["retratos"].items():
+        assert x["grupos"] == 0 and x["huecoMinPx"] >= 2.9 and x["saltoMaxPx"] <= 8, (k, x)

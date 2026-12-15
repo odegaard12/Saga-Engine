@@ -190,9 +190,10 @@ export function planDeJugadores(
   if (opciones.lejos ?? zoom < ZOOM_SEPARAR) return planLejano(visibles, opciones.solape?.zoom ?? zoom, opciones.propio ?? null, opciones.solape)
   // 15/12 (el dueño, 13 jugadores a 2-12 m, al entrar en 3D a z17: «me sale un icono de 13; los personajes no se ponen»): con la vista de
   // cuerpos (`cuerpo`: tu cuerpo se dibuja a este zoom) NADIE va en grupo (un grupo no tiene cuerpo): cada uno en su sitio real, y que se
-  // pisen un poco en pantalla vale, como gente junta. Con retratos, sólo se agrupan los que se tapan en pantalla (`planLejano`).
-  if (opciones.solape?.cuerpo) return visibles.map((j) => elementoSuelto(j))
-  if (opciones.solape) return planLejano(visibles, opciones.solape.zoom, opciones.propio ?? null, opciones.solape)
+  // pisen un poco en pantalla vale, como gente junta.
+  // 15/12 (tarde, el dueño en 2D: «todos se ven en el mapa»): con retratos, lo mismo: de cerca nadie en grupo; la fuente los separa lo
+  // que ocupan (`separacionEntreRetratosM`). El icono con número, sólo de lejos (arriba).
+  if (opciones.solape) return visibles.map((j) => elementoSuelto(j))
   if (opciones.racimos === false) return visibles.map((j) => elementoSuelto(j))
   // Sin compañeros, la latitud es la tuya (11/11: con 42,5 fija, lejos de ahí tu retrato medía un 3 % de más o de menos).
   const latMedia = visibles.length ? visibles.reduce((suma, j) => suma + Number(j.lat), 0) / visibles.length : (opciones.propio?.lat ?? 42.5)
@@ -430,6 +431,17 @@ export function separacionEntreJugadoresM(zoom: number, lat: number): number {
 /** 24/11: radio del círculo del retrato en pantalla (px): el aro de fuera (25 de 56 px) a este zoom; `anchoDeRetratoPx` lleva holgura. */
 export function radioDeRetratoPx(zoom: number): number {
   return (anchoDeRetratoPx(zoom) * 25) / 58
+}
+
+/** 15/12: el aire (px) entre dos retratos sueltos en 2D. */
+export const AIRE_ENTRE_RETRATOS_PX = 3
+/**
+ * 15/12 (el dueño, 2D a z18,5 con 14 compañeros a <10 m: «una burbuja oscura detrás de mi retrato; todos se ven en el mapa»): como los
+ * cuerpos, los retratos son sólidos: la distancia mínima (m del suelo) entre dos es su huella a este zoom (dos radios y el aire, en
+ * metros de ahora). Continua con el zoom.
+ */
+export function separacionEntreRetratosM(zoom: number, lat: number): number {
+  return (2 * radioDeRetratoPx(zoom) + AIRE_ENTRE_RETRATOS_PX) * metrosPorPixel(zoom, lat)
 }
 
 /**

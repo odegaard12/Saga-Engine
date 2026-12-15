@@ -53,10 +53,12 @@ function escena(otros, z, incl, despues, rumbo = 0, cuerpo = false, version = de
   if (version === 'fijo') {
     // 15/12 (tarde): con cuerpos, lo que ocupan a la escala de ahora (`separacionEntreCuerposM`), como el mapa.
     // el reparto con la de referencia (z16) y el apartado escalado a la de ahora (`escalaApartado`)
-    const sep = cuerpo ? L.separacionEntreCuerposM(L.ZOOM_MINIMO_AVATARES, base.lat) : F.SEPARACION_FIJA_M
+    // y con retratos (2D), su huella en pantalla en metros (`separacionEntreRetratosM`), como `ponerSeparacion`
+    const huella = (zz) => (cuerpo ? L.separacionEntreCuerposM(zz, base.lat) : Math.max(F.SEPARACION_FIJA_M, J.separacionEntreRetratosM(zz, base.lat)))
+    const sep = huella(L.ZOOM_MINIMO_AVATARES)
     fuente.separacionM = sep
     fuente.separacionYoM = sep
-    fuente.escalaApartado = cuerpo ? L.separacionEntreCuerposM(Math.max(L.ZOOM_MINIMO_AVATARES, z), base.lat) / sep : 1
+    fuente.escalaApartado = huella(Math.max(L.ZOOM_MINIMO_AVATARES, z)) / sep
     fuente.separacionYoEnSuelo = true
   } else {
     fuente.separacionM = 6
@@ -234,7 +236,28 @@ for (const n of [2, 5, 10, 15]) {
   out.fijo['n' + n] = { mueveCamaraM: Math.round(mueveCamara * 1000) / 1000, grupos, holguraM: Math.round(holgura * 100) / 100, pasoZoomMaxM: Math.round(pasoZoom * 100) / 100, pasoZoomMaxPx: Math.round(pasoZoomPx * 10) / 10 }
 }
 out.separacionCuerpos = Object.fromEntries([16, 17, 18, 19, 19.5].map((z) => [z, Math.round(L.separacionEntreCuerposM(z, base.lat) * 100) / 100]))
-// 2D (retratos): grupo sólo si se tapan en pantalla; de cerca, nadie.
+// 15/12 (tarde, «en 2D todos se ven»): 2D cenital, z16-20 a pasos de 0,05: grupos (desde z16, ninguno), el menor hueco entre dos retratos
+// (px de borde a borde, contigo incluido: ≥ 0 = ninguno pisa a otro) y lo que salta uno de un paso al siguiente (px).
 out.retratos = {}
-for (const z of [14, 15, 17, 18.5, 20]) out.retratos['z' + z] = escena(gente(15), z, 0, true, 0, false).filter((e) => e.tipo === 'grupo').map((e) => e.miembros)
+for (const n of [2, 5, 15]) {
+  const otros = gente(n)
+  let grupos = 0
+  let hueco = Infinity
+  let salto = 0
+  let previo = null
+  for (let z = 16; z <= 20.0001; z += 0.05) {
+    const els = escena(otros, z, 0, true, 0, false)
+    grupos += els.filter((e) => e.tipo === 'grupo').length
+    const r = J.radioDeRetratoPx(z)
+    const p = [{ clave: 'yo', x: 0, y: 0 }, ...els]
+    for (let a = 0; a < p.length; a += 1) for (let b = a + 1; b < p.length; b += 1) hueco = Math.min(hueco, Math.hypot(p[a].x - p[b].x, p[a].y - p[b].y) - 2 * r)
+    const ahora = new Map(els.map((e) => [e.clave, e]))
+    if (previo) {
+      const escala = 2 ** (z - previo.z)
+      for (const [k, e] of ahora) { const q = previo.m.get(k); if (q) salto = Math.max(salto, Math.hypot(e.x - q.x * escala, e.y - q.y * escala)) }
+    }
+    previo = { z, m: ahora }
+  }
+  out.retratos['n' + n] = { grupos, huecoMinPx: Math.round(hueco * 10) / 10, saltoMaxPx: Math.round(salto * 10) / 10 }
+}
 process.stdout.write(JSON.stringify(out))

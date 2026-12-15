@@ -36,14 +36,12 @@ def leer(ruta):
 
 
 def test_sin_pares_que_se_pisen_entre_los_demas_y_menos_con_tu_cuerpo(d):
-    t = d["tabla"]
-    assert t["paresAntes"] > 300 and t["paresDespues"] == 0, t
-    assert t["conYoDespues"] < t["conYoAntes"] / 2, t
     a, b = d["antes"], d["despues"]
-    # 5 y 15 jugadores a 3, 6 y 20 m: de z12 a z19 ningún par de los demás se pisa en pantalla
-    assert all(v["pares"] == 0 for v in b.values()), {k: v for k, v in b.items() if v["pares"]}
-    # antes, de z16 a z19 los cuerpos se fundían
-    assert a["n15_d6_z17"]["pares"] > 50 and b["n15_d6_z17"]["pares"] == 0
+    # 15/12 (tarde): de lejos (< z16) ningún par de los demás se pisa en pantalla (el grupo con número). De cerca ya no se agrupa:
+    # cada uno suelto y los separa la fuente lo que ocupan (retratos y cuerpos: tests/test_mismo_modo_14_12.py).
+    lejos = {k: v for k, v in b.items() if int(k.rsplit("_z", 1)[1]) < 16}
+    assert d["tabla"]["paresAntes"] > 300, d["tabla"]
+    assert all(v["pares"] == 0 for v in lejos.values()), {k: v for k, v in lejos.items() if v["pares"]}
     # tu cuerpo siempre a la vista
     assert all(v["yoCuerpo"] for v in b.values())
 
@@ -53,8 +51,8 @@ def test_el_umbral_de_agrupado_es_continuo_en_z16_y_los_del_halo_quedan_sueltos(
     assert abs(u["z15_99"] - u["z16"]) / u["z16"] < 0.01 and abs(u["z16_01"] - u["z16"]) / u["z16"] < 0.01, u
     assert u["sinSolapeZ16"] == 0, "sin la opción, como antes: de z16 nadie se agrupa"
     g = d["grupos"]
-    assert g["sin"] == ["jugador"] * 3 and g["con"] == [["grupo", 3]], g
-    assert g["sueltos"] == [["grupo", 2], ["jugador", 1]], "quien está en el halo no se agrupa"
+    # 15/12 (tarde, «en 2D todos se ven»): de cerca (z17,5) nadie en grupo, con solape o sin él
+    assert g["sin"] == ["jugador"] * 3 and g["con"] == [["jugador", 1]] * 3 and g["sueltos"] == [["jugador", 1]] * 3, g
 
 
 def test_el_cruce_entre_grupo_y_retratos_dura_600_ms_con_curva_suave(d):
@@ -85,4 +83,4 @@ def test_el_mapa_y_la_capa_usan_lo_nuevo():
     assert "fundidoOtrosRef.current.salientes(ahora)" in m and "fundidoOtrosRef.current.entrada(base.clave, ahora)" in m
     assert "Math.floor(mapa.getZoom() * 4)" in m, "se rehace quién se pisa cada cuarto de nivel de zoom"
     # no se toca el halo de entrada, ni las fotos de campo, ni la separación fija entre personas
-    assert "const sep = cuerpos ? separacionEntreCuerposM(ZOOM_MINIMO_AVATARES, latSep) : SEPARACION_FIJA_M" in m
+    assert "const huella = (z: number) => (cuerpos ? separacionEntreCuerposM(z, latSep) : Math.max(SEPARACION_FIJA_M, separacionEntreRetratosM(z, latSep)))" in m
