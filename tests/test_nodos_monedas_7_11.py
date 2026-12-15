@@ -74,7 +74,7 @@ def test_los_retratos_esquivan_la_moneda_del_nodo_en_su_sitio_repartido():
     m = mapa()
     # 24/11: el mapa ya no usa el racimo de la vista 2D (`planDeRetratos`, que sigue probado aquí como función pura): en las
     # dos vistas manda la fuente de posición (disco del poste de 5 m y tope de 8 m, y separación entre personas).
-    assert "pintarNodosRef.current()" in m and "const plan = planDeJugadores(otrosAnclados, lejos ? zoomDeReparto(zoom) : ZOOM_DEL_REPARTO, { lejos, racimos: false, solape: { zoom: zSolape, sueltos, caben }, propio: miPosicionRef.current ?? null })" in m
+    assert "pintarNodosRef.current()" in m and "const plan = planDeJugadores(otrosAnclados, lejos ? zoomDeReparto(zoom) : ZOOM_DEL_REPARTO, { lejos, racimos: false, solape: { zoom: zSolape, sueltos, cuerpo }, propio: miPosicionRef.current ?? null })" in m
     # 21/11: los jugadores evitan los nodos donde quedan al zoom fijo del reparto (recolocar nodos al hacer zoom los movía).
     assert "repartirNodos(repartibles, ZOOM_DEL_REPARTO, 0, 0, false)" in m
     # 24/11 (moneda 2D): y cada poste lleva su moneda (test_moneda_2d_24_11.py).

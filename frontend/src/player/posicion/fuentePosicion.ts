@@ -123,8 +123,10 @@ export const TOPE_GENTE_POR_SEPARACION = 2
  * 11/12 (Óscar en el iPhone: «las fotos giran alrededor del personaje; si amplío o desamplío, se mueven»): la separación entre dos
  * personas que se pisan es de METROS DEL SUELO fijos, la misma a cualquier zoom, giro e inclinación (medida en píxeles, a z13 pedía
  * ~70 m y las fotos se desplazaban al ampliar). Con zoom lejano las fotos grandes se pisan: se prefiere eso a que se muevan.
+ * 15/12 (el dueño: «se reubican al ampliar»): 1,5 m, entre los demás y contigo, en 2D y 3D: lo justo para que dos cuerpos no se metan
+ * uno en otro; que se pisen un poco en pantalla vale (gente junta), y lejos los que se tapan van en un grupo con su número.
  */
-export const SEPARACION_FIJA_M = 6
+export const SEPARACION_FIJA_M = 1.5
 /**
  * 27/11 (el organizador: «con mucha gente en el nodo, que se encojan y quepan todos, con animación»): a partir de este número de
  * jugadores dentro del halo (sin contarte), los demás se dibujan más pequeños, poco a poco hasta `ESCALA_MINIMA_GENTE` con

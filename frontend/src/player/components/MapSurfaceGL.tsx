@@ -67,9 +67,6 @@ import {
   distanciaEnMetros,
   radioDeMonedaPx,
   radioDeRetratoPx,
-  separacionesContigo,
-  ZOOM_DE_UNO_EN_UNO,
-  cabenSueltos,
   type ElementoDeMapa,
 } from './jugadoresEnMapa'
 import { crearCapaNodosTresD, type CapaNodosTresD, type TipoDeNodo } from './nodosTresD'
@@ -83,24 +80,14 @@ import { FuentePosicion, radioDeMonedaM, SEPARACION_FIJA_M, type Poste } from '.
  * 11/12 (tarde, Óscar: «las fotos se mueven al ampliar, girar o inclinar»): la separación es `SEPARACION_FIJA_M` (metros del suelo,
  * ni zoom ni rumbo ni inclinación) y las peanas y monedas ya no apartan la foto de nadie: cada foto, clavada a su coordenada.
  */
-function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, lat: number | undefined, cuerpo = false): void {
+function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, lat: number | undefined): void {
   if (!mapa) return
+  // 15/12 (el dueño: «se reubican al ampliar; en una partida real eso no es realista»): vuelve la regla del 11/12. Cada uno en su sitio
+  // real; la única corrección, `SEPARACION_FIJA_M` (metros del suelo, entre los demás y contigo), sin zoom, rumbo ni inclinación.
+  // Que dos cuerpos o retratos se pisen un poco en pantalla vale (gente junta); lejos, los que se tapan van en un grupo con su número.
   fuente.separacionM = SEPARACION_FIJA_M
-  // 14/12: y de TI, borde con borde y 8 px de aire (`separacionesContigo`), con la cámara de AHORA (inclinación a grados, rumbo a 2°): ni
-  // encima de ti ni lejos. Con tu cuerpo 3D, de aro a aro en el suelo; el icono de un grupo, siempre en pantalla.
-  const s = separacionesContigo(mapa.getZoom(), lat ?? mapa.getCenter().lat, cuerpo)
-  fuente.separacionYoM = s.yoM
-  fuente.separacionGrupoYoM = s.grupoM
-  fuente.separacionYoEnSuelo = cuerpo
-  // 14/12 (noche): de cerca, cada uno suelto (`ZOOM_DE_UNO_EN_UNO`) y separado de los demás igual que de ti, con la cámara de ahora; más
-  // lejos, los metros fijos de antes (allí los que se pisan van en grupo).
-  fuente.parConCamara = mapa.getZoom() >= ZOOM_DE_UNO_EN_UNO
-  if (fuente.parConCamara) fuente.separacionM = s.parM
-  fuente.camaraInclinacion = (Math.round(mapa.getPitch()) * Math.PI) / 180
-  fuente.camaraRumbo = ((Math.round(mapa.getBearing() / 2) * 2) * Math.PI) / 180
-  // Y la perspectiva: la distancia de la cámara al centro (px de MapLibre, 1,5 altos de pantalla con su campo de visión) en metros.
-  const camara = (mapa as unknown as { transform?: { cameraToCenterDistance?: number } }).transform?.cameraToCenterDistance ?? 1.5 * mapa.getCanvas().clientHeight
-  fuente.camaraDistanciaM = camara * metrosPorPixel(mapa.getZoom(), lat ?? mapa.getCenter().lat)
+  fuente.separacionYoM = SEPARACION_FIJA_M
+  fuente.separacionYoEnSuelo = true
   // 24/11: y las monedas de la vista 2D, con el mismo zoom y latitud (sin crear nada: se llama en cada dibujo).
   medirMonedas(mapa.getZoom(), lat ?? mapa.getCenter().lat, fuente.monedas)
   // 25/11: y la peana del nodo 3D (los demás no se suben a ella; tú no te mueves).
@@ -188,6 +175,7 @@ import { pintarRadiosDeEntrada } from './mapa/radiosDeEntrada'
 import { recortarTransparente } from './mapa/recorteDeImagenes'
 import { crearPulsoDelNodo, type PulsoDelNodo } from './mapa/pulsoDelNodo'
 import { crearFundidoDeJugadores } from './mapa/fundidoDeJugadores'
+import { crearSalidasDeGrupo } from './mapa/salidaDeGrupo'
 import { conEntradaDeNodos, conSalidaDeNodos, crearEntradaDeNodos, ESTADO_ENTRADA_NODOS, ESTADO_SALIDA_NODOS, opacidadApagada, opacidadSaliendo } from './mapa/entradaDeNodos'
 import { AvisoPersonajes } from '../avatares3d/mixamo/AvisoPersonajes'
 import { bajarModelosQueFaltan, debeMostrarseElPanel, hayDepuracionDeMapa, instalarPanelDeDepuracion } from '../avatares3d/mixamo/panelDepuracion'
@@ -710,6 +698,8 @@ export function MapSurfaceGL({
   const basesOtrosRef = useRef<BaseOtro[]>([])
   /** 13/12: el cruce de 600 ms cuando un grupo se abre en retratos o los que se pisan pasan a un grupo (fundidoDeJugadores.ts). */
   const fundidoOtrosRef = useRef(crearFundidoDeJugadores<BaseOtro>())
+  // 15/12: al abrirse un grupo cada uno sale del icono hacia su sitio (y al formarse, va hacia él): `salidaDeGrupo`.
+  const salidasRef = useRef(crearSalidasDeGrupo((j) => claveDeJugador(j as Parameters<typeof claveDeJugador>[0])))
   const bucleActivoRef = useRef(false)
   const movilRef = useRef<{ dibujar: () => boolean; arrancar: () => void } | null>(null)
   const sincronizarTresDRef = useRef<() => void>(() => undefined)
@@ -2134,7 +2124,7 @@ export function MapSurfaceGL({
         ventana.__sagaPos = () => {
           const ahora = performance.now()
           fuenteRef.current.postes = postesRef.current
-          ponerSeparacion(fuenteRef.current, mapa, miPosicionRef.current?.lat, enTresDRef.current.has(CLAVE_YO))
+          ponerSeparacion(fuenteRef.current, mapa, miPosicionRef.current?.lat)
           return Object.fromEntries([...fuenteRef.current.puestos(ahora)].map(([id, p]) => [id, p]))
         }
         // 24/11: y la fuente entera (postes con su moneda, medida de las monedas, pesos), para medir la moneda 2D.
@@ -2347,7 +2337,7 @@ export function MapSurfaceGL({
     const ahora = performance.now()
     const fuente = fuenteRef.current
     fuente.postes = postesRef.current
-    ponerSeparacion(fuente, mapaRef.current, miPosicionRef.current?.lat, enTresDRef.current.has(CLAVE_YO))
+    ponerSeparacion(fuente, mapaRef.current, miPosicionRef.current?.lat)
     fuente.calcular(ahora)
     const yo = yoRef.current
     const posYo = yo.posicion(ahora)
@@ -2442,7 +2432,7 @@ export function MapSurfaceGL({
     /** Se mueve alguien cuyo retrato se VE (no va en 3D): entonces su punto va a la cadencia normal. */
     let sueltoMoviendose = false
     const features = basesOtrosRef.current.filter((base) => !enAbanico.has(base.clave)).map((base) => {
-      const pos = fuente.dibujo(base.clave, ahora) ?? { lat: base.lat, lon: base.lon }
+      const pos = salidasRef.current.posicion(base.clave, fuente.dibujo(base.clave, ahora) ?? { lat: base.lat, lon: base.lon }, ahora)
       if (fuente.moviendose(base.clave, ahora)) {
         moviendose = true
         if (!enTresD.has(base.clave)) sueltoMoviendose = true
@@ -2477,10 +2467,10 @@ export function MapSurfaceGL({
           opacidad: Number(base.props.opacidad ?? 1) * k,
           ...(!grupo && base.foto && base.mx ? { icono: idDeRetratoConFoto(base.foto, base.mx, base.color ?? '#3b82f6') } : {}), // no-tema: el color de equipo por defecto, ya horneado en el retrato
         },
-        geometry: { type: 'Point' as const, coordinates: [base.lon, base.lat] },
+        geometry: { type: 'Point' as const, coordinates: (({ lat, lon }) => [lon, lat])(salidasRef.current.posicion(base.clave, { lat: base.lat, lon: base.lon }, ahora)) },
       })
     }
-    if (fundidoOtrosRef.current.activo(ahora)) {
+    if (fundidoOtrosRef.current.activo(ahora) || salidasRef.current.activo(ahora)) {
       moviendose = true
       sueltoMoviendose = true
     }
@@ -2561,7 +2551,7 @@ export function MapSurfaceGL({
             const ahora = performance.now()
             const fuente = fuenteRef.current
             fuente.postes = postesRef.current
-            ponerSeparacion(fuente, mapaRef.current, miPosicionRef.current?.lat, enTresDRef.current.has(CLAVE_YO))
+            ponerSeparacion(fuente, mapaRef.current, miPosicionRef.current?.lat)
             fuente.calcular(ahora)
             // 23/11: la capa sólo lee `dibujo` y no suma nada. 25/11: tu cuerpo, fuera de la peana (`retratoPropio`, con su
             // peso de cuerpo); tu real (la cámara, la cercanía) no cambia.
@@ -2573,7 +2563,7 @@ export function MapSurfaceGL({
             for (const base of basesOtrosRef.current) {
               if (!base.aspecto) continue
               const real = fuente.real(base.clave, ahora) ?? { lat: base.lat, lon: base.lon }
-              const p = fuente.dibujo(base.clave, ahora) ?? real
+              const p = salidasRef.current.posicion(base.clave, fuente.dibujo(base.clave, ahora) ?? real, ahora)
               // Su cuerpo mira hacia donde apunta SU móvil; si no lo manda, hacia donde anda (un solo cálculo: la fuente).
               lista.push({ clave: base.clave, lat: p.lat, lon: p.lon, rumbo: fuente.rumbo(base.clave, ahora), real, aspecto: base.aspecto, esYo: false, color: base.color ?? '#3b82f6', tenue: Number(base.props.opacidad) < 1, velocidad: fuente.velocidadReal(base.clave, ahora), escala: fuente.escala(base.clave) })
             }
@@ -2967,15 +2957,14 @@ export function MapSurfaceGL({
         if (typeof j.lat === 'number' && typeof j.lon === 'number' && metrosEntre(j as Punto, { lat: etapaJuego.lat, lon: etapaJuego.lon }) <= radioHalo * 1.2) sueltos.add(claveDeJugador(j))
       }
     }
-    // 14/12 (noche): de cerca, cada uno suelto mientras quepan en la pantalla (`cabenSueltos`, con tu modo y la inclinación de ahora).
-    const lienzo = mapaRef.current?.getCanvas()
-    const caben = cabenSueltos(zoom, miPosicionRef.current?.lat ?? 42.6, enTresDRef.current.has(CLAVE_YO), Math.round(mapaRef.current?.getPitch() ?? 0), lienzo?.clientWidth ?? 390, lienzo?.clientHeight ?? 664)
+    // 15/12: con la vista de cuerpos (la elegida, no la que ya se ve: los modelos tardan), nadie en grupo (`planDeJugadores`).
+    const cuerpo = formaQuePermiteTresD(zoom, mapaRef.current?.getPitch() ?? 0, tresD)
     {
       const firma = JSON.stringify([
         otrosAnclados,
         lejos,
         zSolape,
-        caben,
+        cuerpo,
         [...sueltos].sort(),
         tresD,
         monedas,
@@ -2991,7 +2980,7 @@ export function MapSurfaceGL({
       }
       firmaPlanRef.current = firma
     }
-    const plan = planDeJugadores(otrosAnclados, lejos ? zoomDeReparto(zoom) : ZOOM_DEL_REPARTO, { lejos, racimos: false, solape: { zoom: zSolape, sueltos, caben }, propio: miPosicionRef.current ?? null })
+    const plan = planDeJugadores(otrosAnclados, lejos ? zoomDeReparto(zoom) : ZOOM_DEL_REPARTO, { lejos, racimos: false, solape: { zoom: zSolape, sueltos, cuerpo }, propio: miPosicionRef.current ?? null })
     const elementos = plan
     for (const el of elementos) {
       vivas.add(el.clave)
@@ -2999,6 +2988,8 @@ export function MapSurfaceGL({
       if (el.tipo === 'grupo') fuente.fijar(el.clave, 'grupo', { lat: el.lat, lon: el.lon }, ahora)
     }
     fuente.podar(vivas)
+    salidasRef.current.cambiar(elementosOtrosRef.current, elementos, (c) => fuente.dibujo(c, ahora), ahora, fuente.reducido)
+    salidasRef.current.podar(vivas)
     elementosOtrosRef.current = elementos
     // 24/11: las líneas finas del racimo de la vista 2D ya no tienen racimo que unir.
     pintarFuente(FUENTE_OTROS_LINEAS, COLECCION_VACIA)

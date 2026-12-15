@@ -81,7 +81,7 @@ def test_el_mapa_y_la_capa_usan_lo_nuevo():
     assert "cuerposQueCeden" not in capa, "14/12: nadie cede su cuerpo"
     assert "curvaDeMezcla" in capa and "curvaDeMezcla(mezcla)" in capa and "curvaDeMezcla(entradas.get(clave)?.mezcla ?? 0)" in capa
     m = leer("components/MapSurfaceGL.tsx")
-    assert "solape: { zoom: zSolape, sueltos, caben }" in m and "fundidoOtrosRef.current.cambiar(" in m
+    assert "solape: { zoom: zSolape, sueltos, cuerpo }" in m and "fundidoOtrosRef.current.cambiar(" in m
     assert "fundidoOtrosRef.current.salientes(ahora)" in m and "fundidoOtrosRef.current.entrada(base.clave, ahora)" in m
     assert "Math.floor(mapa.getZoom() * 4)" in m, "se rehace quién se pisa cada cuarto de nivel de zoom"
     # no se toca el halo de entrada, ni las fotos de campo, ni la separación fija entre personas
