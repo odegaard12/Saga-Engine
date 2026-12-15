@@ -247,7 +247,7 @@ import {
 } from './movimientoDeCamara'
 import { destelloDeMoneda, encuadrarJugador, ENCUADRE_MS, ORO_MONEDA_MS, pulsoDorado, sellarNodo, verRutaEntera, VER_RUTA_MS } from './efectosDelMapa'
 import { AvisoDeDesbloqueo } from '../avatares3d/mixamo/AvisoDeDesbloqueo'
-import { tamanoJugador, formaQuePermiteTresD, separacionEntreCuerposM, ZOOM_MINIMO_AVATARES } from '../avatares3d/mixamo/lodAvatares'
+import { tamanoJugador, ladoDeRetratoPx, cuerpoTapaAlCartel, formaQuePermiteTresD, separacionEntreCuerposM, ZOOM_MINIMO_AVATARES } from '../avatares3d/mixamo/lodAvatares'
 import { huellasDeCarteles, iconoDeFoto, iconoDePila, leerIconoDeFoto, sitiosDeCarteles, type GrupoDeCarteles } from './mapa/cartelDeFoto'
 import { crearCartelesDeFotos, type CartelesDeFotos } from './mapa/cartelesDeFotos'
 import {
@@ -709,6 +709,8 @@ export function MapSurfaceGL({
     /** Su personaje y su foto de perfil (si tiene), para el retrato de la vista 2D; null en un grupo. */
     mx: MxId | null
     foto: string | null
+    /** 15/12: la escala con que se veía al irse (los que se desvanecen); los demás, la de la fuente. */
+    escala?: number
   }
   const basesOtrosRef = useRef<BaseOtro[]>([])
   /** 13/12: el cruce de 600 ms cuando un grupo se abre en retratos o los que se pisan pasan a un grupo (fundidoDeJugadores.ts). */
@@ -1865,11 +1867,15 @@ export function MapSurfaceGL({
       if (!props || typeof props.grupo !== 'number' || sueltaDeLejos(props)) return
       abrirFotosDe(props.grupo, props.id, evento.originalEvent)
     })
-    // 15/12: el cartel 3D de una foto se toca igual (antes que el cuerpo que pueda haber detrás).
+    // 15/12: el cartel 3D de una foto se toca igual (antes que el cuerpo que pueda haber detrás). Si el toque cae también en un cuerpo que
+    // está delante o en su mismo sitio (tú encima de tu foto), gana el cuerpo: este toque lo deja para el de los avatares.
     mapa.on('click', (evento) => {
       if (toqueDeFoto !== null && toqueDeFoto === evento.originalEvent) return
-      const s = cartelesRef.current?.tocado(evento.point.x, evento.point.y)
-      if (s) abrirFotosDe(s.grupo, s.id, evento.originalEvent)
+      const c = cartelesRef.current?.tocado(evento.point.x, evento.point.y)
+      if (!c) return
+      const cuerpo = debugRef.current.activo ? null : avataresRef.current?.tocadoConPies(evento.point.x, evento.point.y)
+      if (cuerpo && cuerpoTapaAlCartel(cuerpo.pies, c.suelo)) return
+      abrirFotosDe(c.sitio.grupo, c.sitio.id, evento.originalEvent)
     })
     /**
      * Tocar a un compañero (o a un grupo): la tarjeta oscura, anclada a su
@@ -2279,7 +2285,8 @@ export function MapSurfaceGL({
       if (ya.lng !== sitio.lon || ya.lat !== sitio.lat) p.marcador.setLngLat([sitio.lon, sitio.lat])
     }
     const k = mapa.getPitch() > 1 ? escalaDePerspectiva(mapa, sitio) : 1
-    const lado = `${Math.round(50 * tamanoJugador(mapa.getZoom()) * k)}px`
+    // 15/12: lo que tu retrato (curva de `TAMANO_JUGADOR`, con la escala de tu grupo): antes, más grande y despegado, encima de los vecinos.
+    const lado = `${Math.round(ladoDeRetratoPx(mapa.getZoom(), fuenteRef.current.escala(CLAVE_YO)) * k)}px`
     p.el.style.display = ''
     if (p.el.style.width !== lado) p.el.style.width = p.el.style.height = lado
     if (p.el.style.color !== miColorRef.current) p.el.style.color = miColorRef.current
@@ -2455,6 +2462,7 @@ export function MapSurfaceGL({
           idx: -1,
           fid: base.clave,
           opacidad: Number(base.props.opacidad ?? 1) * k,
+          ...(base.escala !== undefined && base.escala < 0.999 ? { escala: Math.round(base.escala * 1000) / 1000 } : {}),
           ...(!grupo && base.foto && base.mx ? { icono: idDeRetratoConFoto(base.foto, base.mx, base.color ?? '#3b82f6') } : {}), // no-tema: el color de equipo por defecto, ya horneado en el retrato
         },
         geometry: { type: 'Point' as const, coordinates: (({ lat, lon }) => [lon, lat])(salidasRef.current.posicion(base.clave, { lat: base.lat, lon: base.lon }, ahora)) },
@@ -2532,6 +2540,7 @@ export function MapSurfaceGL({
     const carteles = crearCartelesDeFotos({
       visibles: () => conCartelesRef.current,
       repintar: () => capaNodos.repintar(),
+      tuCuerpo: () => avataresRef.current?.dibujado(CLAVE_YO) ?? null,
       sitios: () => {
         const mapa = mapaRef.current
         if (!mapa || !gruposCartelesRef.current.length) return []
@@ -2997,8 +3006,14 @@ export function MapSurfaceGL({
       // Los grupos (de lejos) son elementos con su propia cadena; los sueltos, la suya.
       if (el.tipo === 'grupo') fuente.fijar(el.clave, 'grupo', { lat: el.lat, lon: el.lon }, ahora)
     }
-    fuente.podar(vivas)
+    // 15/12: antes de podar (si no, el grupo que se abre ya no tiene dibujo y la salida arrancaba de su sitio crudo, no del icono). Y los
+    // que se van (se desvanecen) quedan donde y como se veían: su dibujo y su escala de ahora, no su sitio crudo.
     salidasRef.current.cambiar(elementosOtrosRef.current, elementos, (c) => fuente.dibujo(c, ahora), ahora, fuente.reducido)
+    for (const b of basesOtrosRef.current) {
+      const d = vivas.has(b.clave) ? null : fuente.dibujo(b.clave, ahora)
+      if (d) Object.assign(b, { lat: d.lat, lon: d.lon, escala: fuente.escala(b.clave) })
+    }
+    fuente.podar(vivas)
     salidasRef.current.podar(vivas)
     elementosOtrosRef.current = elementos
     // 24/11: las líneas finas del racimo de la vista 2D ya no tienen racimo que unir.

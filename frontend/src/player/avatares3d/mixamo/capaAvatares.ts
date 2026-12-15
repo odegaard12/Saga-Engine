@@ -42,6 +42,7 @@ import {
   MS_ENTRE_FOTOGRAMAS,
   DT_MAXIMO_DEL_MOTOR_S,
   elegirTocado,
+  elegirTocadoConPies,
   factorDeEntrada,
   factorDeSalida,
   SALIDA_MS,
@@ -251,6 +252,8 @@ export interface ComplementoDeAvatares extends ComplementoDeCapa {
    * más pequeño, tocar el cuerpo no daba en él).
    */
   tocado(x: number, y: number): string | null
+  /** Como `tocado`, con dónde apoya los pies en pantalla (px CSS): para decidir frente a un cartel de foto. */
+  tocadoConPies(x: number, y: number): { clave: string; pies: number } | null
   /** Encima de su cabeza en pantalla (px CSS) si va en 3D y se ve; si no, null (5.59: los bocadillos). */
   cabeza(clave: string): { x: number; y: number } | null
   /** Dónde se pinta su cuerpo (lat/lon), o null si no se pinta. Sólo para medir (`?depurar-mapa`). */
@@ -1097,10 +1100,10 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       return complemento.gesto(clave, GESTO_AL_TOCARLO)
     },
     tocado(x, y) {
-      const sitios = [...entradas.values()]
-        .filter((e) => e.holder.visible && (e.avatar || e.foto?.visible) && e.pantalla)
-        .map((e) => ({ clave: e.clave, esYo: e.jugador.esYo, ...(e.pantalla as NonNullable<Entrada['pantalla']>) }))
-      return elegirTocado(sitios, x, y)
+      return elegirTocado(sitiosTocables(), x, y)
+    },
+    tocadoConPies(x, y) {
+      return elegirTocadoConPies(sitiosTocables(), x, y)
     },
     dibujado(clave) {
       const e = entradas.get(clave)
@@ -1196,6 +1199,12 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     }),
   }
 
+  /** Los cuerpos a la vista, con dónde caen en pantalla (para los toques). */
+  function sitiosTocables() {
+    return [...entradas.values()]
+      .filter((e) => e.holder.visible && (e.avatar || e.foto?.visible) && e.pantalla)
+      .map((e) => ({ clave: e.clave, esYo: e.jugador.esYo, ...(e.pantalla as NonNullable<Entrada['pantalla']>) }))
+  }
   function hayGestoEnCurso() {
     const ahora = performance.now()
     for (const e of entradas.values()) {

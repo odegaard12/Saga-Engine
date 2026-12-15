@@ -570,6 +570,11 @@ export const TOCABLE_MIN_ALTO_PX = 52
  * tú primero y, entre los demás, el que apoya más abajo en pantalla (el más cercano a la cámara, el que tapa).
  */
 export function elegirTocado(sitios: readonly SitioEnPantalla[], x: number, y: number): string | null {
+  return elegirTocadoConPies(sitios, x, y)?.clave ?? null
+}
+
+/** Como `elegirTocado`, con dónde apoya los pies (px CSS) el cuerpo tocado: para comparar con un cartel (`cuerpoTapaAlCartel`). */
+export function elegirTocadoConPies(sitios: readonly SitioEnPantalla[], x: number, y: number): { clave: string; pies: number } | null {
   let mejor: SitioEnPantalla | null = null
   for (const s of sitios) {
     if (![s.x, s.pies, s.cabeza].every(Number.isFinite)) continue
@@ -580,7 +585,17 @@ export function elegirTocado(sitios: readonly SitioEnPantalla[], x: number, y: n
     // si detrás estás tú (antes ganabas siempre tú y el toque abría tus gestos en vez de su ficha).
     if (!mejor || s.pies > mejor.pies) mejor = s
   }
-  return mejor ? mejor.clave : null
+  return mejor ? { clave: mejor.clave, pies: mejor.pies } : null
+}
+
+/** Px que un cartel tiene que apoyar por DEBAJO de los pies de un cuerpo (más cerca de la cámara) para ganarle el toque. */
+export const CARTEL_DELANTE_PX = 4
+/**
+ * 15/12: un toque que cae a la vez en un cartel de foto y en un cuerpo: gana el que está delante (el que apoya más abajo en pantalla). En el
+ * mismo sitio (tu cuerpo encima de tu foto) gana el cuerpo: el cartel sólo si apoya claramente por delante de sus pies.
+ */
+export function cuerpoTapaAlCartel(piesCuerpo: number, sueloCartel: number): boolean {
+  return !(sueloCartel > piesCuerpo + CARTEL_DELANTE_PX)
 }
 
 /** Estatura real del modelo, en metros. */
@@ -618,16 +633,17 @@ export function alturaEnPantallaPx(zoom: number, latitud = 42.6): number {
 
 /**
  * El `icon-size` del retrato de un jugador a este zoom: la misma curva que `TAMANO_JUGADOR` en el mapa
- * (interpolación exponencial de base 1,25 entre 0,8 a z12 y 1,9 a z20). Sirve para que el cuerpo 3D se
- * abra en corro EXACTAMENTE lo mismo que su retrato (`icon-offset` se multiplica por el `icon-size`).
+ * (interpolación exponencial de base 1,25 entre 0,8 a z12 y 1,4 a z20; 15/12: antes 1,9, y el aro de tu retrato quedaba despegado).
  */
-export const TAMANO_JUGADOR_CURVA = { base: 1.25, z0: 12, t0: 0.8, z1: 20, t1: 1.9 } as const
+export const TAMANO_JUGADOR_CURVA = { base: 1.25, z0: 12, t0: 0.8, z1: 20, t1: 1.4 } as const
 export function tamanoJugador(zoom: number): number {
   const { base, z0, t0, z1, t1 } = TAMANO_JUGADOR_CURVA
   const z = Math.min(z1, Math.max(z0, Number.isFinite(zoom) ? zoom : z0))
   const f = (base ** (z - z0) - 1) / (base ** (z1 - z0) - 1)
   return t0 + (t1 - t0) * f
 }
+/** Lado (px CSS, sin perspectiva) del círculo de un retrato a este zoom con la `escala` de su grupo (la propiedad `escala` del punto). */
+export const ladoDeRetratoPx = (zoom: number, escala = 1): number => 50 * tamanoJugador(zoom) * escala
 
 /**
  * Tamaño del avatar en el mundo según el zoom, en metros virtuales de altura (lo que se le
