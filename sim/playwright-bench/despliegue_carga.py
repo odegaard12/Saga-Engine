@@ -23,7 +23,7 @@ mapa), y cuenta las navegaciones de la página (una recarga = una navegación m�
   - la barra se mueve de sitio (más de 2 px) al salir la tarjeta de permisos,
   - hay un hueco de más de 90 px entre la barra y lo de debajo, o de más de 40 entre el tiempo y la tarjeta de permisos,
   - (14/12) algo cambia de golpe con la carga delante (ver `bruscos`), o la segunda apertura no corre la versión nueva.
-Opciones: CORTAR (s), ALTO (px), CAPTURAS (prefijo de ruta), SEGUNDOS_FRIO.
+Opciones: CORTAR (s), ALTO (px), CAPTURAS (prefijo de ruta: «-seco-*» en frío, «-lluvia-*» en la segunda), SEGUNDOS_FRIO.
 """
 import json
 import os
@@ -97,10 +97,20 @@ LEER = r"""
 """
 
 
+#: 15/12: la apertura en frío con tiempo seco y la segunda con lluvia a las 3 h (capturas de las dos; el dato que cambia a
+#: mitad de apertura tampoco puede mover nada).
+LLUEVE = {"si": False}
+
+
 def TIEMPO():
     ms = int(time.time() * 1000)
-    horas = [{"hora": time.strftime("%Y-%m-%dT%H:00:00", time.localtime(time.time() + 3600 * i)), "temp": 12 + i, "cielo": "sol", "racha": 10, "prob_lluvia": 0} for i in range(6)]
-    return {"disponible": True, "actualizado": ms, "fuente": "ensayo", "ahora": {"temp": 12, "viento": 8, "racha": 10, "dir": 90, "cielo": "sol"}, "horas": horas, "avisos": []}
+    h0 = int(time.time() // 3600 * 3600)
+    lluvia = [0, 0, 0, 2.1, 0.9, 0] if LLUEVE["si"] else [0] * 6
+    cielos = ["nubes", "nubes", "despejado", "lluvia", "lluvia", "nubes"] if LLUEVE["si"] else ["despejado", "despejado", "nubes", "nubes", "despejado", "despejado"]
+    horas = [{"hora": (h0 + 3600 * i) * 1000, "temp": [13, 14, 15, 14, 13, 13][i], "cielo": cielos[i], "racha": 20 + 2 * i, "viento": 12, "dir": 225,
+              "prob_lluvia": 80 if lluvia[i] else 5, "lluvia_mm": lluvia[i]} for i in range(6)]
+    return {"disponible": True, "actualizado": ms, "fuente": "estacion", "fuentes": ["estacion", "modelo"], "marca": "Estación",
+            "ahora": {"temp": 13, "viento": 12, "racha": 20, "dir": 225, "cielo": "nubes"}, "horas": horas, "avisos": []}
 
 
 def esperar_servidor():
@@ -345,7 +355,11 @@ def main(viejo, nuevo, segundos):
             page.route("**/api/tiempo", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(TIEMPO())))
             nav = {"n": 0}
             page.on("load", lambda *_: nav.__setitem__("n", nav["n"] + 1))
-            malo += analizar(*apertura(page, "frio", int(os.environ.get("SEGUNDOS_FRIO", segundos * 2)), nav))
+            capturas = os.environ.get("CAPTURAS")
+            if capturas:
+                Path(capturas).parent.mkdir(parents=True, exist_ok=True)
+            malo += analizar(*apertura(page, "frio", int(os.environ.get("SEGUNDOS_FRIO", segundos * 2)), nav,
+                                       capturas=capturas and capturas + "-seco"))
             # El iPhone cierra la app; se despliega la versión nueva y se reabre la misma pestaña.
             salir(page)
             parar(srv)
@@ -356,10 +370,8 @@ def main(viejo, nuevo, segundos):
             malo += analizar(*apertura(page, "tras el despliegue", segundos, nav, cortar=cortar))
             salir(page)
             time.sleep(5)
-            capturas = os.environ.get("CAPTURAS")
-            if capturas:
-                Path(capturas).parent.mkdir(parents=True, exist_ok=True)
-            nombre, serie = apertura(page, "segunda apertura", segundos, nav, capturas=capturas)
+            LLUEVE["si"] = True
+            nombre, serie = apertura(page, "segunda apertura", segundos, nav, capturas=capturas and capturas + "-lluvia")
             malo += analizar(nombre, serie)
             # La segunda apertura tras un despliegue ya corre la versión nueva (el iPhone del 14/12 seguía con la vieja).
             corre = {VERSIONES.get(e.get("ver")) for e in serie if e.get("ver")}
