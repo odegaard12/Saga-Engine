@@ -10,6 +10,7 @@ import {
   mapaEnPreparacion,
   pasoConAvance,
   reescalar,
+  TOPE_ANTES_DEL_MAPA,
   TOPE_MS_POR_PASO,
   VELOCIDAD_AL_CERRAR,
   TOPE_DEL_MAPA_MS,
@@ -305,14 +306,14 @@ export function PantallaDeCarga({
     continuar ? ultimoPctMostrado : modo === 'entrada' ? sueloGuardado() : 0
   )
   // 23/11: una sola barra también para preparar el mapa tras la descarga (ver `porcentajeDeLaBarra`).
-  const medido = porcentajeDeLaBarra(partes, {
-    entrada: modo === 'entrada',
-    mapaHecho: continuar && (mapaListo ?? !preparandoMapa),
-  })
+  const mapaHecho = continuar && (mapaListo ?? !preparandoMapa)
+  const medido = porcentajeDeLaBarra(partes, { entrada: modo === 'entrada', mapaHecho })
   // 15/12: lo real que llega por debajo de lo enseñado se reparte en lo que queda (ver `reescalar`), sin meseta.
   const [ancla, setAncla] = useState<{ real: number; ensenado: number } | null>(null)
   if (medido !== null && ancla === null && medido < maximo) setAncla({ real: medido, ensenado: maximo })
-  const calculado = medido === null || ancla === null ? medido : reescalar(medido, ancla)
+  // 16/12: hacia el tope de la fase (el mismo de `porcentajeDeLaBarra`), no hacia 100.
+  const topeDeLaFase = modo === 'entrada' && !mapaHecho ? TOPE_ANTES_DEL_MAPA : 100
+  const calculado = medido === null || ancla === null ? medido : reescalar(medido, ancla, topeDeLaFase)
   if (calculado !== null && calculado > maximo) setMaximo(calculado)
   // 11/12: comprobar lo guardado ya no es una raya sin cifra: la barra sale en 0 y sube despacio hasta que llega lo real.
   const comprobando = modo === 'entrada' && !continuar && calculado === null

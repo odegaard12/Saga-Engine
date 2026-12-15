@@ -611,12 +611,17 @@ export function avanceDesdeElSuelo(suelo: number, transcurridoMs: number): numbe
 /**
  * 15/12: si lo real llega POR DEBAJO de lo ya enseñado (el suelo de antes, lo avanzado comprobando), la barra no se queda
  * quieta hasta que lo real la alcance: lo que queda de lo real (`desde` → 100) se reparte en lo que queda de la barra
- * (`enseñado` → 100). Proporcional al trabajo real, sin meseta y sin salto, y los dos acaban a la vez en 100.
+ * (`enseñado` → `tope`, el de la fase). Proporcional al trabajo real, sin meseta y sin salto, y los dos acaban a la vez.
  */
-export function reescalar(real: number, ancla: { real: number; ensenado: number }): number {
+export function reescalar(real: number, ancla: { real: number; ensenado: number }, tope = 100): number {
   if (real <= ancla.real) return ancla.ensenado
-  if (ancla.real >= 100) return real
-  return Math.round(ancla.ensenado + ((real - ancla.real) * (100 - ancla.ensenado)) / (100 - ancla.real))
+  // Lo de la fase siguiente (el 100 con el mapa pintado) pasa tal cual.
+  if (real > tope || ancla.real >= tope) return Math.max(real, ancla.ensenado)
+  // 16/12: hacia el tope de la FASE (en la entrada, 90: lo medido nunca pasa de ahí hasta el mapa), no hacia 100: antes, al acabar
+  // la descarga la barra quedaba en 92-96 y luego meseta. Con el suelo ya en el tope o más (recarga preparando el mapa) no hay
+  // tramo: se reparte la mitad de lo que queda hasta 99 y la otra mitad es para el mapa (`avanceDelMapa`).
+  const fin = ancla.ensenado < tope ? tope : (ancla.ensenado + 99) / 2
+  return Math.round(ancla.ensenado + ((real - ancla.real) * (fin - ancla.ensenado)) / (tope - ancla.real))
 }
 
 /** 10/12: con el mapa ya pintado la barra termina deprisa (no hay nada que esperar): de 40 a 100 en ~1,5 s, no en 5. (13/12: 60 → 40, que no parezca un salto.) */
