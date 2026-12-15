@@ -42,9 +42,9 @@ def test_la_huella_es_la_del_modelo(d):
 
 def test_el_mapa_y_la_fuente_lo_usan():
     m = (SRC / "components/MapSurfaceGL.tsx").read_text(encoding="utf-8-sig")
-    assert m.count("enTresDRef.current.has(CLAVE_YO), gruposCartelesRef.current)") >= 3, "con tu cuerpo dibujado, la separación de los cuerpos"
+    assert m.count("tresDRef.current, gruposCartelesRef.current)") >= 3, "con la vista de cuerpos (el modo, no tu cuerpo), la separación de los cuerpos"
     f = (SRC / "posicion/fuentePosicion.ts").read_text(encoding="utf-8-sig")
-    assert "fuente.obstaculosFijos = huellasDeCarteles(carteles, Math.max(ZOOM_MINIMO_AVATARES, mapa.getZoom()), latSep)" in m, "los carteles, obstáculos fijos"
+    assert "fuente.obstaculosFijos = cuerpos ? huellasDeCarteles(carteles, Math.max(ZOOM_MINIMO_AVATARES, zoom), latSep) : []" in m, "los carteles, obstáculos fijos"
     assert "fuente.inflar = true" in m and "separarPorFranjas(" in f and "inflarGrupos" not in f and "separarCuerpos" not in f
     # y los cuerpos se tapan por profundidad (opacos, escriben profundidad; el objetivo de la capa tiene búfer de profundidad)
     assert "m.depthWrite = true" in (SRC / "avatares3d/mixamo/motor/stage.ts").read_text(encoding="utf-8-sig")
