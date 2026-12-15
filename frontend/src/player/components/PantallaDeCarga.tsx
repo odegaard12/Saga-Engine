@@ -406,6 +406,9 @@ export function PantallaDeCarga({
   // 11/12 («la barra se queda quieta y luego salta»): el relleno se mueve con `transform` (lo anima el compositor, sigue aunque
   // el hilo principal esté ocupado montando el mapa). Mientras se comprueba o se prepara el mapa lleva UNA transición larga y
   // lineal hacia su tope, sin depender de los avisos de 500 ms; la cifra y el relleno van a la par (el relleno nunca por delante).
+  // 14/12 (captura: barra al ~8 % y la cifra «97 %» comprobando): con el suelo de la carga anterior (recargada en esta sesión)
+  // la cifra arranca arriba y el relleno iba igualmente hacia el tope de comprobar (8). El tope sólo vale por DEBAJO de la cifra.
+  const subiendoAlTope = comprobando && pct !== null && pct < TOPE_DE_BARRA_COMPROBANDO
   const destinoDeBarra =
     pct === null
       ? null
@@ -413,7 +416,7 @@ export function PantallaDeCarga({
         ? pct
         : mapaEnCurso
           ? 99
-          : comprobando
+          : subiendoAlTope
             ? TOPE_DE_BARRA_COMPROBANDO
             : pct
   const transicionDeBarra =
@@ -421,7 +424,7 @@ export function PantallaDeCarga({
       ? 'none'
       : mapaEnCurso
         ? `transform ${TOPE_DEL_MAPA_MS}ms linear, background-color .4s ease`
-        : comprobando
+        : subiendoAlTope
           ? `transform ${DURACION_DE_BARRA_COMPROBANDO_MS}ms linear, background-color .4s ease`
           : relleno.transition
 

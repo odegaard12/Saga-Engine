@@ -77,6 +77,9 @@ LEER = r"""
     ver: s ? (s.getAttribute('src').match(/index-([^./]+)\.js/) || [])[1] || null : null,
     todo: /Todo descargado/.test(document.body.innerText),
     pct: b ? Number(b.getAttribute('aria-valuenow')) : null,
+    // 14/12: lo que se VE lleno de la barra (el relleno se mueve con translateX dentro de la pista), en %.
+    lleno: (() => { const r = b && b.firstElementChild; if (!r || !visible(b)) return null; const p = b.getBoundingClientRect(), f = r.getBoundingClientRect()
+      return Math.round(Math.max(0, Math.min(f.right, p.right) - p.left) / p.width * 100) })(),
     tiempo: visible(document.querySelector('[data-saga-tiempo="prevision"]')),
     tarjeta: visible(document.querySelector('[data-saga-anim="prep-tarjeta"]')),
     carga: visible(document.querySelector('[data-saga-anim="pantalla-de-carga"]')),
@@ -233,6 +236,18 @@ def bruscos(serie):
     return p
 
 
+def descuadres(serie):
+    """La barra y la cifra van juntas: con la carga delante, lo lleno no se aparta más de 15 puntos de la cifra (la
+    transición del relleno, 0,4 s, va algo por detrás). 14/12: comprobando con el suelo de la carga anterior la cifra decía
+    97 % y la barra estaba al 8 %."""
+    p = []
+    for e in serie:
+        if e["carga"] and not e["click"] and e.get("pct") is not None and e.get("lleno") is not None and abs(e["lleno"] - e["pct"]) > 15:
+            p.append(f"la barra ({e['lleno']} %) no va con la cifra ({e['pct']} %) a los {e['t']} s")
+            break
+    return p
+
+
 def analizar(nombre, serie):
     """Los problemas de una apertura (lista de textos) y un resumen legible."""
     p = []
@@ -290,9 +305,10 @@ def analizar(nombre, serie):
     if h2 and max(h2) > 40:
         p.append(f"hueco de {max(h2)} px entre el tiempo y la tarjeta de permisos")
     p += bruscos(serie)
+    p += descuadres(serie)
     print(f"\n== {nombre} ==  JS que corre: {sorted({VERSIONES.get(e.get('ver'), e.get('ver')) for e in serie if e.get('ver')})}")
     for e in serie:
-        print(f"{e['t']:6.1f}s v={VERSIONES.get(e.get('ver'), e.get('ver'))} todo={int(bool(e.get('todo')))} pct={str(e['pct']):>4} tiempo={int(e['tiempo'])} tarjeta={int(e['tarjeta'])} entrar={int(bool(e.get('entrar')))} carga={int(e['carga'])} mapa={int(e['mapa'])} rec={e['nav']} click={int(e['click'])} barra={(e.get('g') or [None] * 3)[0]} tiempoY={(e.get('g') or [None] * 3)[1]} tarjY={(e.get('g') or [None] * 3)[2]}")
+        print(f"{e['t']:6.1f}s v={VERSIONES.get(e.get('ver'), e.get('ver'))} todo={int(bool(e.get('todo')))} lleno={e.get('lleno')} pct={str(e['pct']):>4} tiempo={int(e['tiempo'])} tarjeta={int(e['tarjeta'])} entrar={int(bool(e.get('entrar')))} carga={int(e['carga'])} mapa={int(e['mapa'])} rec={e['nav']} click={int(e['click'])} barra={(e.get('g') or [None] * 3)[0]} tiempoY={(e.get('g') or [None] * 3)[1]} tarjY={(e.get('g') or [None] * 3)[2]}")
     print("PROBLEMAS:", p or "ninguno")
     return p
 
