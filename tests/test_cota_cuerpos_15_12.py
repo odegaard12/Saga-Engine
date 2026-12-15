@@ -9,6 +9,6 @@ RAIZ = Path(__file__).resolve().parent.parent
 
 def test_la_cota_antes_de_saber_si_se_ve():
     c = (RAIZ / "frontend/src/player/avatares3d/mixamo/capaAvatares.ts").read_text(encoding="utf-8-sig")
-    i = c.index("const el = ctx.mapa.queryTerrainElevation({ lng: j.lon, lat: j.lat })")
+    i = c.index("const el = cotaDelRelieve(ctx.mapa, j.lon, j.lat, e, ctx.ahora, vista)")
     j = c.index("const cotaProvisional = ctx.conTerreno && e && !Number.isFinite(e.elevacion) ? ctx.mapa.queryTerrainElevation(centro) : null")
     assert i < j < c.index("const sitio = maplibregl.MercatorCoordinate.fromLngLat(", j)
