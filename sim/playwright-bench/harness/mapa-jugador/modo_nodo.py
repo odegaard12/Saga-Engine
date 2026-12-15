@@ -3,6 +3,7 @@
 pasos finos (zoom 15 -> 19,5 de 0,05 en 3D p60 y en 2D; giro 0 -> 360 de 10° en 3D a z18 y z19,5):
   - modo de cada uno en pantalla (tú incluido): '3d' (cuerpo), 'suelto' (retrato) o 'grupo' (icono con número);
     mezclado = en el mismo fotograma unos con cuerpo y otros sin él (objetivo 0);
+  - forma: ángulo de cada uno respecto al centro del corro, dibujado frente a real (<= 25°; una fila lo rompe) y nadie en el abanico;
   - dispersión: lo más lejos que se dibuja alguien de su sitio real (m y px) y del nodo (m; real <= 12).
 Capturas nodo13_*.png en SALIDA. Salida: SALIDA/modo-nodo-ETIQUETA.json.
   GPU=1 DPR=1 SALIDA=out/franjas_15_12 python modo_nodo.py
@@ -40,11 +41,20 @@ PASO = r"""async ([z, p, g]) => {
     }
   }
   for (const k of Object.keys(P)) if (k.startsWith('grupo:')) grupos++
+  // 15/12: la forma: el ángulo de cada uno respecto al centro del corro, dibujado frente a real (los de >= 1,5 m del centro);
+  // una fila o un abanico lo rompen. Y cuántos se van al abanico (no deben: con las franjas todos tienen sitio).
+  const ks = Object.keys(P).filter((k) => !k.startsWith('grupo:') && P[k].real && P[k].dibujo)
+  const cen = (f) => ks.reduce((s, k) => { const q = xy(P[k][f]); return [s[0] + q[0] / ks.length, s[1] + q[1] / ks.length] }, [0, 0])
+  const cr = cen('real'), cd = cen('dibujo')
+  let angMax = 0
+  for (const k of ks) { const r = xy(P[k].real), d = xy(P[k].dibujo); if (Math.hypot(r[0] - cr[0], r[1] - cr[1]) < 1.5) continue
+    let x = Math.abs(Math.atan2(r[1] - cr[1], r[0] - cr[0]) - Math.atan2(d[1] - cd[1], d[0] - cd[0])) * 180 / Math.PI; angMax = Math.max(angMax, x > 180 ? 360 - x : x) }
+  const abanico = ks.filter((k) => P[k].abanico).length
   modos.yo = tres.has('yo') ? '3d' : 'suelto'
   const vistos = new Set(Object.values(modos))
   return { z: Math.round(m.getZoom() * 100) / 100, g, p, mezclado: vistos.has('3d') && vistos.size > 1, modos: [...vistos].sort().join('+'),
     sin3d: Object.entries(modos).filter(([, v]) => v !== '3d').map(([k]) => k).length, grupos,
-    dispM: Math.round(dispM * 100) / 100, dispPx: Math.round(dispM / mpp), delNodoM: Math.round(delNodoM * 100) / 100 }
+    dispM: Math.round(dispM * 100) / 100, dispPx: Math.round(dispM / mpp), delNodoM: Math.round(delNodoM * 100) / 100, angMax: Math.round(angMax * 10) / 10, abanico }
 }"""
 
 
@@ -64,6 +74,7 @@ def resumen(nombre, filas, tresd):
         "disp_max_m": max(f["dispM"] for f in filas), "disp_max_px": max(f["dispPx"] for f in filas),
         "del_nodo_max_m": max(f["delNodoM"] for f in filas),
         "modos": sorted({f["modos"] for f in filas}),
+        "angulo_max": max(f["angMax"] for f in filas), "en_abanico": max(f["abanico"] for f in filas),
     }
 
 
@@ -100,7 +111,12 @@ def main():
             out["filas_" + tresd] = filas
             print(json.dumps({k: v for k, v in out.items() if not k.startswith("filas")}), flush=True)
     (SAL / f"modo-nodo-{ETIQUETA}.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
-    print("RESUMEN", json.dumps({k: v for k, v in out.items() if not k.startswith("filas")}), flush=True)
+    res = {k: v for k, v in out.items() if not k.startswith("filas")}
+    print("RESUMEN", json.dumps(res), flush=True)
+    # falla con modos mezclados, una fila (ángulo > 25°) o alguien en el abanico
+    malos = [k for k, v in res.items() if v["mezclados"] or v["angulo_max"] > 25 or v["en_abanico"]]
+    if malos:
+        raise SystemExit(f"FALLA: {malos}")
 
 
 main()
