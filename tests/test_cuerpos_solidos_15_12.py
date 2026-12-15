@@ -33,7 +33,7 @@ def test_nadie_dentro_de_otro_y_el_orden_real(d):
         assert d[k]["minimo"] >= 6.999 and d[k]["cruces"] == 0, (k, d[k])
     assert d["conFoto"]["fueraDeObstaculos"] >= 0, "nadie dentro de la huella de la foto"
     assert d["lejosNoSeMueven"] == {"este": 0, "norte": 0}
-    assert d["unoAlNorte"]["este"] == 0 and abs(d["unoAlNorte"]["norte"] - 5) < 1e-6, "sale de ti hacia donde está, lo justo: 7 - 2"
+    assert abs(d["unoAlNorte"]["este"]) < 1e-6 and abs(d["unoAlNorte"]["norte"] - 5) < 1e-6, "sale de ti hacia donde está, lo justo: 7 - 2"
 
 
 def test_la_huella_es_la_del_modelo(d):

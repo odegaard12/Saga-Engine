@@ -957,8 +957,8 @@ type Franjas = {
   /** quien entra (está en un corro o junto a la foto con la separación de referencia), los pares por distancia real y su eje real */
   act0: boolean[]
   pares: [number, number, number][]
-  /** el eje real dominante de cada par (0 este, 1 norte): en él deben quedar a la separación entera */
-  eje: number[][]
+  /** la dirección real de cada par (|este|, |norte| de su vector unitario): en cada eje deben quedar a la separación por ese peso */
+  peso: number[][][]
   corros: number[][]
 }
 
@@ -984,12 +984,13 @@ function prepararFranjas(yo: Punto | null, gente: readonly { id: string; real: P
   const padre = R.map((_, i) => i)
   const raiz = (i: number): number => (padre[i] === i ? i : (padre[i] = raiz(padre[i])))
   const pares: [number, number, number][] = []
-  const eje = R.map(() => R.map(() => 0))
+  const peso = R.map(() => R.map(() => [0, 0]))
   for (let a = 0; a < m; a += 1)
     for (let b = a + 1; b < m; b += 1) {
       if (distXY(R[a], R[b]) < sepRefM) padre[raiz(a)] = raiz(b)
-      eje[a][b] = eje[b][a] = Math.abs(R[a][0] - R[b][0]) >= Math.abs(R[a][1] - R[b][1]) ? 0 : 1
-      pares.push([a, b, eje[a][b]])
+      const d = Math.max(1e-12, distXY(R[a], R[b]))
+      peso[a][b] = peso[b][a] = [Math.abs(R[a][0] - R[b][0]) / d, Math.abs(R[a][1] - R[b][1]) / d]
+      pares.push([a, b, 0], [a, b, 1])
     }
   pares.sort((x, y) => distXY(R[x[0]], R[x[1]]) - distXY(R[y[0]], R[y[1]]) || x[0] - y[0] || x[1] - y[1])
   const grupos = new Map<number, number[]>()
@@ -997,7 +998,7 @@ function prepararFranjas(yo: Punto | null, gente: readonly { id: string; real: P
   const corros = [...grupos.values()]
   // y quien está junto a la foto (su radio pasado a referencia con `aRef`)
   const act0 = R.map((_, i) => (grupos.get(raiz(i))?.length ?? 0) > 1 || (i !== YO && obs.some((o) => distXY(R[i], o.p) < o.r * aRef + sepRefM)))
-  return { m, n, YO, ids, R, obs, act0, pares, eje, corros }
+  return { m, n, YO, ids, R, obs, act0, pares, peso, corros }
 }
 
 /**
@@ -1019,9 +1020,10 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], obs: re
       let movido = false
       for (const [a, b, k] of f.pares) {
         if (!act[a] || !act[b]) continue
-        // en su eje dominante, a la separación entera (así basta con un eje y no hay saltos: con el círculo, la pendiente infinita al
-        // tocarse daba 19 px en un paso de zoom de 0,002 con 15 juntos)
-        const hace = (sepM * (S[a] + S[b])) / 2
+        // 15/12: en cada eje, la separación por el peso de su dirección real: quedan a la separación justa EN su dirección real, así el
+        // corro conserva su forma (con sólo el eje dominante, un vecino en diagonal se torcía hasta ~29°). Sin la pendiente infinita
+        // del círculo al tocarse (19 px en un paso de zoom de 0,002 con 15 juntos).
+        const hace = ((sepM * (S[a] + S[b])) / 2) * f.peso[a][b][k]
         const [lo, hi] = D[a][k] <= D[b][k] ? [a, b] : [b, a]
         const cl = D[lo][k]
         const ch = D[hi][k]
@@ -1053,11 +1055,11 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], obs: re
     let mas = false
     for (let q = 0; q < m; q += 1)
       for (let a = 0; a < m && !act[q]; a += 1)
-        if (act[a] && (Math.abs(D[a][f.eje[a][q]] - R[q][f.eje[a][q]]) < (sepM * (S[a] + S[q])) / 2 || [0, 1].some((k) => Math.sign(D[a][k] - R[q][k]) !== Math.sign(R[a][k] - R[q][k])))) act[q] = mas = true
+        if (act[a] && ([0, 1].some((k) => Math.abs(D[a][k] - R[q][k]) < ((sepM * (S[a] + S[q])) / 2) * f.peso[a][q][k] - 1e-9) || [0, 1].some((k) => Math.sign(D[a][k] - R[q][k]) !== Math.sign(R[a][k] - R[q][k])))) act[q] = mas = true
     if (!mas) break
   }
-  // y se compacta: eje a eje, cada uno vuelve hacia su sitio real todo lo que dejan el orden (con todos), la separación en el eje
-  // dominante de cada par y la foto. Sigue monótono y sin nadie encima de nadie, y cada paso es continuo y sin pendientes infinitas.
+  // y se compacta: eje a eje, cada uno vuelve hacia su sitio real todo lo que dejan el orden (con todos), la separación de cada par
+  // en su dirección real y la foto. Sigue monótono y sin nadie encima de nadie, y cada paso es continuo y sin pendientes infinitas.
   for (let vuelta = 0, cambio = 1; vuelta < VUELTAS_COMPACTAR && cambio > 1e-6; vuelta += 1) {
     cambio = 0
     for (const k of [0, 1])
@@ -1068,7 +1070,7 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], obs: re
         for (let j = 0; j < m; j += 1) {
           if (j === i) continue
           let c = Math.min(Math.abs(R[i][k] - R[j][k]), 0.01)
-          if (f.eje[i][j] === k) c = Math.max(c, (sepM * (S[i] + S[j])) / 2)
+          c = Math.max(c, ((sepM * (S[i] + S[j])) / 2) * f.peso[i][j][k])
           if (R[j][k] < R[i][k]) lo = Math.max(lo, D[j][k] + c)
           else hi = Math.min(hi, D[j][k] - c)
         }
@@ -1508,6 +1510,9 @@ export class FuentePosicion {
       const w = q ? pesoDe(id) : 0
       // 27/11: la burbuja del halo es la de la vista que más se ve (en 2D caben menos que en 3D).
       if (q && w > 0) o = { este: o.este + (q.este - o.este) * w, norte: o.norte + (q.norte - o.norte) * w, abanico: w >= 0.5 && q.abanico?.id.startsWith('abanico-halo') ? q.abanico : o.abanico?.id.startsWith('abanico-halo') && w >= 0.5 ? null : o.abanico }
+      // 15/12 (banco, 13 junto al nodo: una fila de retratos arriba): con las franjas todos tienen sitio; nadie va al abanico (el del
+      // poste o el del halo se lo llevaba del corro y lo enseñaba en una tira aparte)
+      if (sc && o.abanico) o = { ...o, abanico: null }
       // al hacer zoom, el cambio del reparto va en el mismo fotograma (sin retraso: nadie se mete en otro mientras se amplía)
       if (conZoom && sc && !c.nuevo) c.ap = { este: c.ap.este + o.este - c.objetivo.este, norte: c.ap.norte + o.norte - c.objetivo.norte }
       c.objetivo = o
