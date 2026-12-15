@@ -737,6 +737,8 @@ export function PantallaDeCarga({
         {`
           /* 14/12: la tarjeta de permisos de la carga está desde el primer fotograma: entra con la pantalla, no sube después. */
           [data-saga-sin-entrada] [data-saga-anim='prep-tarjeta'] { animation: none !important; }
+          /* 15/12: previsión y tarjeta, al ancho de la barra (antes 340 y 360 px: ni alineadas con ella ni entre sí). */
+          [data-saga-carga-hueco] [data-saga-tiempo='prevision'], [data-saga-carga-hueco] [data-saga-anim='prep-tarjeta'] { width: 100% !important; }
           @keyframes sagaCargaPliega {
             from { max-height: 140px; }
             to { max-height: 0; margin-top: -16px; }
@@ -945,9 +947,22 @@ const nota: CSSProperties = {
 /** 14/12 tarde: «Entrar igualmente» va bajo la tarjeta, sobre la foto (se lee en claro como lo de arriba). */
 const pieDeEntrar: CSSProperties = { ...SOBRE_LA_FOTO, width: '100%', display: 'grid', justifyItems: 'center', paddingTop: 12 }
 
-const hueco: CSSProperties = {
+/**
+ * 15/12 (iPhone: «todo desplazado a la derecha, la tarjeta toca el borde»): la columna de lo que va bajo la barra. Con la
+ * columna de la rejilla en `auto`, el texto de una línea de la tarjeta de permisos («Tu posición y la línea al siguiente
+ * nodo», sin cortes) la ensanchaba por encima del hueco: previsión y tarjeta se centraban en una columna más ancha que la
+ * pantalla y se salían por la derecha (en 375 px, 12 px fuera). `minmax(0, 1fr)`: la columna mide lo que la barra, siempre.
+ * Toda rejilla entre el hueco y las tarjetas la lleva (si una no, vuelve a ensancharse).
+ */
+export const COLUMNA_DE_LA_CARGA: CSSProperties = {
   width: '100%',
   display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr)',
+  justifyItems: 'center',
+}
+
+const hueco: CSSProperties = {
+  ...COLUMNA_DE_LA_CARGA,
   placeItems: 'center',
   // 14/12: pegado a lo de arriba (los créditos son los que bajan al fondo): previsión y tarjeta no se mueven al cambiar de alto.
   paddingTop: 10,

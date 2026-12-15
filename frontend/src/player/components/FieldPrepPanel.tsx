@@ -739,6 +739,8 @@ function tarjetaEstilo(mobile: boolean): CSSProperties {
   return {
     width: mobile ? 'min(100%, 360px)' : 'min(100%, 420px)',
     display: 'grid',
+    // 15/12: sin esto, el «para qué» de una línea (sin cortes) ensanchaba la columna y los «Permitir» salían de la tarjeta.
+    gridTemplateColumns: 'minmax(0, 1fr)',
     gap: 0,
     padding: '22px 19px 19px',
     color: 'var(--s-texto-2)',

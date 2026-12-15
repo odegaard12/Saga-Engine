@@ -110,7 +110,7 @@ import {
   IconoDiana,
 } from './components/PlayerIcons'
 import { MissionLockScreen } from './components/MissionLockScreen'
-import { PantallaDeCarga } from './components/PantallaDeCarga'
+import { COLUMNA_DE_LA_CARGA, PantallaDeCarga } from './components/PantallaDeCarga'
 import { AvisoDeLoGuardado, AvisoDeNodosNoAceptados } from './components/AvisosDeDatos'
 import { PrevisionDePartida, TiempoDelJuego } from './components/TiempoDelJuego'
 import { ChipDeCobertura } from './components/ChipDeCobertura'
@@ -1288,9 +1288,7 @@ export default function PlayerApp() {
   // 14/12: la previsión se queda a la vista toda la carga (siempre con la misma forma) y la tarjeta va
   // DEBAJO, en su sitio: nada se apaga ni se sustituye, y lo de arriba (la barra) no se mueve cuando la tarjeta aparece.
   const celdaDelRelevoDeCarga: CSSProperties = {
-    width: '100%',
-    display: 'grid',
-    justifyItems: 'center',
+    ...COLUMNA_DE_LA_CARGA,
     marginTop: 8,
   }
   // 15/12: la de la carga, que sólo se va al pulsar «Seguir sin eso»: se pliega (alto y hueco) en `--saga-dur-larga` (320 ms),
@@ -1305,7 +1303,7 @@ export default function PlayerApp() {
   // `enCarga`: la pantalla de carga YA está bajando la misión; la fila «Misión offline» no se ofrece como pendiente.
   // `visible`: la tarjeta que sigue en el velo un instante, ya resuelta, para apagarse en su sitio.
   const tarjetaDePermisosCon = (hayGps: boolean, enCarga = false, visible = permisosPendientes) => (
-    <div style={{ pointerEvents: 'auto', width: '100%', display: 'grid', justifyItems: 'center' }}>
+    <div style={{ ...COLUMNA_DE_LA_CARGA, pointerEvents: 'auto' }}>
       <FieldPrepPanel
         incrustado
         /**
@@ -1369,12 +1367,12 @@ export default function PlayerApp() {
     previsionEnLaCargaRef.current = true
     if (conTarjeta) permisosEnLaCargaRef.current = true
     return (
-      <div style={{ display: 'grid', width: '100%', justifyItems: 'center' }}>
+      <div style={COLUMNA_DE_LA_CARGA}>
         <PrevisionDePartida />
         {conTarjeta ? (
           // Sin entrada propia (subía a los 0,3-0,9 s, sola): está desde el primer fotograma y entra con la pantalla.
           <div style={celdaDeLaTarjeta(!prepCerrada)} data-saga-sin-entrada>
-            <div style={{ minHeight: 0, overflow: prepCerrada ? 'hidden' : undefined, display: 'grid', justifyItems: 'center' }}>
+            <div style={{ ...COLUMNA_DE_LA_CARGA, minHeight: 0, overflow: prepCerrada ? 'hidden' : undefined }}>
               {tarjetaDePermisosCon(
                 // 20/11: la ubicación cuenta como dada si ya hubo posición (la «fresca» caducaba a mitad de carga y la fila
                 // volvía a «Permitir»).
@@ -2821,14 +2819,14 @@ export default function PlayerApp() {
                     {payload.finished ? (
                       <PrevisionDePartida />
                     ) : (
-                      <div style={{ display: 'grid', width: '100%', justifyItems: 'center' }}>
+                      <div style={COLUMNA_DE_LA_CARGA}>
                         {/* 14/12: la previsión no se apaga nunca y tiene una sola forma (la misma que en la carga). */}
                         <PrevisionDePartida />
                         {huecoDeLaCargaRef.current === 'permisos' ? (
                           // 15/12: la MISMA tarjeta de la carga, en su sitio y con lo mismo (la misión bajada con su ✓; antes
                           // aquí era otra, con «Descargar» en vez del ✓, o se apagaba al estar todo dado). Se queda hasta entrar.
                           <div style={celdaDeLaTarjeta(!prepCerrada)} data-saga-sin-entrada>
-                            <div style={{ minHeight: 0, overflow: prepCerrada ? 'hidden' : undefined, display: 'grid', justifyItems: 'center' }}>
+                            <div style={{ ...COLUMNA_DE_LA_CARGA, minHeight: 0, overflow: prepCerrada ? 'hidden' : undefined }}>
                               {tarjetaDePermisosCon(hayGpsParaLaTarjeta, true, !prepCerrada)}
                             </div>
                           </div>
