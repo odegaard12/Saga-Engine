@@ -99,6 +99,11 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
   fuente.separacionYoM = sep
   fuente.escalaApartado = huella(Math.max(ZOOM_MINIMO_AVATARES, mapa.getZoom())) / sep
   fuente.inflar = true
+  // 15/12 (noche): el grupo inflado cabe en un radio del 35 % del lado corto de la pantalla en el zoom más cercano (19,5, donde la
+  // huella se ve mayor): en metros de la geometría de referencia, así la escala del grupo no cambia con el zoom.
+  const lienzo = mapa.getCanvas()
+  const corto = Math.min(lienzo.clientWidth, lienzo.clientHeight) || 390
+  fuente.cabeRefM = (0.35 * corto * ((78271.517 * Math.cos((latSep * Math.PI) / 180)) / 2 ** 19.5) * sep) / huella(19.5)
   // 15/12 (noche): los carteles de las fotos son obstáculos fijos: nadie (cuerpo ni retrato) dentro de su huella, y el inflado sale de
   // la foto si está en un grupo sin ti (los jugadores le dejan sitio y pasan alrededor).
   fuente.obstaculosFijos = huellasDeCarteles(carteles, Math.max(ZOOM_MINIMO_AVATARES, mapa.getZoom()), latSep)
@@ -2562,7 +2567,7 @@ export function MapSurfaceGL({
             const gps = fuente.real(CLAVE_YO, ahora)
             if (gps) {
               const cuerpo = (TU_SOBRE_LA_MONEDA === 'al-lado' ? fuente.retratoPropio(CLAVE_YO, ahora) : null) ?? gps
-              lista.push({ clave: CLAVE_YO, lat: cuerpo.lat, lon: cuerpo.lon, rumbo: yoRef.current.rumbo(ahora), real: gps, aspecto: miAspectoRef.current, esYo: true, color: miColorRef.current, velocidad: fuente.velocidadReal(CLAVE_YO, ahora) })
+              lista.push({ clave: CLAVE_YO, lat: cuerpo.lat, lon: cuerpo.lon, rumbo: yoRef.current.rumbo(ahora), real: gps, aspecto: miAspectoRef.current, esYo: true, color: miColorRef.current, velocidad: fuente.velocidadReal(CLAVE_YO, ahora), escala: fuente.escala(CLAVE_YO) })
             }
             for (const base of basesOtrosRef.current) {
               if (!base.aspecto) continue
