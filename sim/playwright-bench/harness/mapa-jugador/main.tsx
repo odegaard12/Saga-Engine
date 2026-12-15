@@ -54,6 +54,8 @@ for (const n of [2, 5, 10, 15]) {
 }
 // 14/12 (tarde): con 2, el caso del iPhone: la otra jugadora a 2 m de ti (al noreste).
 ESCENARIOS.c2 = [[Math.SQRT2, Math.SQRT2]]
+// 15/12: `esc=p05`: uno a 0,5 m de ti y dos a 0,5 m entre sí (cuerpos que no deben meterse uno en otro).
+ESCENARIOS.p05 = [[0.5, 0], [3, 3], [3.5, 3]]
 const mkOtro =(i: number, lat: number, lon: number) =>
   ({
     user: `otro${i}`,
