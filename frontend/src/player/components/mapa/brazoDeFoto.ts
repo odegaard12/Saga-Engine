@@ -1,71 +1,70 @@
 /**
  * 14/12 (el organizador, iPhone: «la foto está debajo de mi personaje, tiene que estar puesta al lado; nunca pueden solaparse»): la foto de
- * campo es una chincheta CON BRAZO. La PUNTA sigue exactamente en la coordenada del disparo (ancla `center` + desplazamiento que escala con el
- * icono: deriva 0 a cualquier zoom, giro e inclinación, y no sigue a ningún jugador) y la TARJETA se separa de ella por un tallo fino, hacia una
- * de 8 direcciones DE PANTALLA. El icono lleva el brazo horneado (una imagen por dirección, `dibujarFoto`), así que el brazo y la tarjeta se
- * mueven con la punta como una sola pieza.
+ * campo (y el montón de fotos de un nodo) es una CHINCHETA. La PUNTA sigue exactamente en su coordenada y la TARJETA va pegada encima de ella.
  *
- * Qué dirección: la que deja la tarjeta sin tapar retratos, cuerpos 3D ni otras tarjetas VISIBLES (`elegirBrazos`, píxeles de pantalla). Sólo
- * depende de dónde caen las cosas en ESTA vista, no del rumbo del jugador; con histéresis: la que ya tiene se conserva mientras no toque nada.
- * Lo que 6.12.51 quitó (la tarjeta desplazada en suelo según el zoom, que «se movía con el jugador») no vuelve: lo que cambia es QUÉ imagen
- * lleva la punta, nunca dónde está la punta.
+ * 15/12 (6.12.58 en el iPhone: «la foto gira alrededor y va muy mal, va a saltos»): el brazo de 8 direcciones cambiaba de lado al moverse los
+ * jugadores y girar la cámara. Ahora la tarjeta va SIEMPRE ARRIBA de su punta en pantalla (nada depende del rumbo: no orbita) y sólo cambia el
+ * LARGO del tallo, en continuo: el más corto (desde 0, pegada) que la deja libre de retratos, cuerpos 3D, aros y otras tarjetas. El largo se
+ * acerca a ese objetivo deslizándose (`avanzarLargo`, unos px por fotograma: sin saltos) y con histéresis (se conserva mientras siga libre y
+ * sólo se acorta con aire de sobra). Si ningún largo la deja libre (un racimo de cuerpos en columna sobre la punta), se queda donde estaba y sube
+ * por ENCIMA de los jugadores (`encima`: su capa va sobre la de los cuerpos).
+ *
+ * Dos imágenes por chincheta: la tarjeta (`foto-<id>` o `pila-<id>-<n>`, con su desplazamiento continuo por `largo`) y, debajo, la punta con
+ * su tallo (`tallo-<n>`, común a todas, el largo redondeado hacia arriba a `PASO_TALLO_PX`: lo que sobra queda bajo la tarjeta).
  */
 
-/** Distancia punta -> centro de la tarjeta, en px de la imagen (a tamaño 1): más que el retrato más grande + media tarjeta + aire. */
-export const BRAZO_FOTO_PX = 100
-/** Lado de la tarjeta dibujada y relleno de sombra, px de la imagen. */
+/** Lado de la tarjeta dibujada y relleno de sombra, px de la imagen (a tamaño 1). */
 export const LADO_FOTO_PX = 48
 export const RELLENO_FOTO_PX = 8
 /** Radio del punto de la punta (px de la imagen). */
 export const RADIO_PUNTA_PX = 5
+/** Pegada encima: del centro de la punta al borde de abajo de la tarjeta, 3 px de la imagen (la punta asoma bajo la tarjeta). */
+export const PUNTA_PEGADA_PX = 3
+/** El tallo más largo (px de la imagen a tamaño 1, del borde de la pegada al de la tarjeta). */
+export const LARGO_MAX_PX = 240
+/** El tallo se dibuja en pasos de este largo, redondeando hacia arriba: lo de más queda bajo la tarjeta (`< LADO_FOTO_PX`). */
+export const PASO_TALLO_PX = 16
+/** Cuánto se busca de fino el largo libre (px de la imagen). */
+const PASO_BUSCA_PX = 2
 
-/** Las 8 direcciones de pantalla (x a la derecha, y abajo), por orden de preferencia en un empate: este, oeste, diagonales de arriba, de abajo, norte, sur. */
-const D = Math.SQRT1_2
-export const DIRECCIONES_FOTO: readonly [number, number][] = [
-  [1, 0],
-  [-1, 0],
-  [D, -D],
-  [-D, -D],
-  [D, D],
-  [-D, D],
-  [0, -1],
-  [0, 1],
-]
+/** Centro de la tarjeta respecto a la punta con el tallo de `largo` (px de la imagen a tamaño 1): siempre arriba. */
+export const centroDeTarjeta = (largo: number): number => -(PUNTA_PEGADA_PX + LADO_FOTO_PX / 2 + largo)
 
-/** La caja de la imagen de la dirección `d`, en px con el origen en la PUNTA, y el desplazamiento que deja la punta en la coordenada. */
-export function cajaDeFoto(d: number): { x0: number; y0: number; x1: number; y1: number; ancho: number; alto: number; centro: [number, number] } {
-  const [ux, uy] = DIRECCIONES_FOTO[d]
-  const cx = ux * BRAZO_FOTO_PX
-  const cy = uy * BRAZO_FOTO_PX
-  const m = LADO_FOTO_PX / 2 + RELLENO_FOTO_PX
-  const p = RADIO_PUNTA_PX + RELLENO_FOTO_PX
-  const x0 = Math.floor(Math.min(-p, cx - m))
-  const y0 = Math.floor(Math.min(-p, cy - m))
-  const x1 = Math.ceil(Math.max(p, cx + m))
-  const y1 = Math.ceil(Math.max(p, cy + m))
-  return { x0, y0, x1, y1, ancho: x1 - x0, alto: y1 - y0, centro: [(x0 + x1) / 2, (y0 + y1) / 2] }
+/** `foto-<id>` (una foto de campo), `pila-<id>-<n>` (el montón de n fotos de un nodo) y `tallo-<n>` (la punta con n px de tallo). */
+export const iconoDeFoto = (id: string): string => `foto-${id}`
+export const iconoDePila = (id: string, n: number): string => `pila-${id}-${n}`
+export const iconoDeTallo = (largo: number): string => `tallo-${Math.min(LARGO_MAX_PX, Math.ceil(Math.max(0, largo) / PASO_TALLO_PX - 1e-6) * PASO_TALLO_PX)}`
+export function leerIconoDeFoto(nombre: string): { id: string; pila: number } | null {
+  if (nombre.startsWith('foto-')) return nombre.length > 5 ? { id: nombre.slice(5), pila: 0 } : null
+  const p = /^pila-(.+)-(\d+)$/.exec(nombre)
+  return p ? { id: p[1], pila: Number(p[2]) } : null
 }
-
-/** `foto-<id>@<d>`: el icono de una foto con el brazo hacia `d`. */
-export const iconoDeFoto = (id: string, d: number): string => `foto-${id}@${d}`
-export function leerIconoDeFoto(nombre: string): { id: string; d: number } | null {
-  const i = nombre.lastIndexOf('@')
-  if (!nombre.startsWith('foto-') || i < 0) return null
-  const d = Number(nombre.slice(i + 1))
-  return Number.isInteger(d) && d >= 0 && d < DIRECCIONES_FOTO.length ? { id: nombre.slice(5, i), d } : null
+export function leerIconoDeTallo(nombre: string): number | null {
+  const m = /^tallo-(\d+)$/.exec(nombre)
+  const n = m ? Number(m[1]) : NaN
+  return n >= 0 && n <= LARGO_MAX_PX && n % PASO_TALLO_PX === 0 ? n : null
 }
 
 export type Obstaculo =
   | { tipo: 'circulo'; x: number; y: number; r: number }
   | { tipo: 'caja'; x0: number; y0: number; x1: number; y1: number }
 
-/** Lo que un jugador ocupa en pantalla: su retrato (círculo centrado en él) y, en 3D, la columna de su cuerpo de pie sobre su punto. */
-export function obstaculosDeJugador(x: number, y: number, radioRetrato: number, alturaCuerpo: number, enTresD: boolean): Obstaculo[] {
+/**
+ * Lo que un jugador ocupa en pantalla: su retrato (círculo centrado en él) y, en 3D, el aro del suelo y la columna de su cuerpo de pie sobre su
+ * punto. La columna: de los pies a la coronilla (`cabeza`, si la capa 3D la da, es la de verdad: donde pinta el cuerpo y con la inclinación; si
+ * no, `alturaCuerpo`, el alto sin inclinar: nunca menos de lo que se ve) y de 0,2 altos de media anchura (un Mixamo mide 1,75 m y ~0,6 m con los
+ * brazos; algo más por lo que lleve en la mano). El aro, 0,3 altos (0,52 m de 1,75).
+ */
+export function obstaculosDeJugador(x: number, y: number, radioRetrato: number, alturaCuerpo: number, enTresD: boolean, cabeza?: { x: number; y: number } | null): Obstaculo[] {
   const o: Obstaculo[] = [{ tipo: 'circulo', x, y, r: radioRetrato }]
   if (enTresD && alturaCuerpo > 0) {
-    // El aro del suelo y la silueta: ~0,22 de alto de media anchura, de los pies a la cabeza.
-    o.push({ tipo: 'circulo', x, y, r: 0.3 * alturaCuerpo })
-    o.push({ tipo: 'caja', x0: x - 0.22 * alturaCuerpo, x1: x + 0.22 * alturaCuerpo, y0: y - alturaCuerpo, y1: y })
+    // La coronilla de la capa 3D sólo si cae sobre sus pies (a menos de un alto): una que no es suya no ensancha la columna por media pantalla.
+    const real = !!cabeza && Number.isFinite(cabeza.x) && Number.isFinite(cabeza.y) && Math.abs(cabeza.x - x) < 0.6 * alturaCuerpo && cabeza.y > y - 1.3 * alturaCuerpo
+    const cx = real ? cabeza.x : x
+    const arriba = real ? Math.min(cabeza.y, y) : y - alturaCuerpo
+    const a = 0.2 * alturaCuerpo
+    o.push({ tipo: 'circulo', x: cx, y, r: 0.3 * alturaCuerpo })
+    o.push({ tipo: 'caja', x0: Math.min(x, cx) - a, x1: Math.max(x, cx) + a, y0: arriba, y1: y })
   }
   return o
 }
@@ -83,45 +82,52 @@ export function penetracion(x: number, y: number, h: number, o: Obstaculo, marge
 }
 
 export type FotoDeBrazo = { x: number; y: number; visible: boolean }
+/** `largo`: el objetivo del tallo (px de la imagen); `encima`: ningún largo la deja libre. */
+export type Brazo = { largo: number; encima: boolean }
 export const MARGEN_BRAZO_PX = 4
-/** Cuánto más malo tiene que ser el brazo que ya tiene (px de solape con margen) para cambiarlo por otro: sin parpadeo. */
+/** Lo que se tolera que la tarjeta que ya está se acerque a algo antes de moverla (px de pantalla): sin parpadeo. */
 export const HISTERESIS_BRAZO_PX = 2
+/** El aire de más que pide un tallo MÁS CORTO para sustituir al que ya tiene (px de pantalla): no se acorta y se alarga a cada paso. */
+export const ACORTAR_BRAZO_PX = 14
+/** Lo que la tarjeta se desliza como mucho por fotograma, en px de pantalla. */
+export const DESLIZA_PX = 2
 
 /**
- * La dirección del brazo de cada foto, por orden (las primeras mandan): la de menos solape de su tarjeta (y de su tallo) con los obstáculos y
- * con las tarjetas ya colocadas; en un empate, la de preferencia. `escala` = tamaño del icono a este zoom (`tamanoFoto`). `previas[i]`: la que
- * tenía (se conserva si su solape no supera el de la mejor en `HISTERESIS_BRAZO_PX`).
+ * El largo objetivo del tallo de cada foto, por orden (las primeras mandan): el más corto que deja su tarjeta libre de los obstáculos y de las
+ * tarjetas ya colocadas (en su sitio de AHORA, `actuales`); si no hay ninguno, `encima` donde está. `escala` = tamaño del icono a este zoom
+ * (`tamanoFoto`). `actuales[i]`: el largo que tiene ahora (undefined = recién llegada).
  */
-export function elegirBrazos(fotos: readonly FotoDeBrazo[], obstaculos: readonly Obstaculo[], escala: number, previas: readonly (number | undefined)[]): number[] {
+export function elegirBrazos(fotos: readonly FotoDeBrazo[], obstaculos: readonly Obstaculo[], escala: number, actuales: readonly (number | undefined)[]): Brazo[] {
   const mitad = (LADO_FOTO_PX / 2) * escala
   const colocadas: Obstaculo[] = []
-  const elegidas: number[] = []
-  fotos.forEach((f, i) => {
-    const coste = (d: number): number => {
-      const [ux, uy] = DIRECCIONES_FOTO[d]
-      const cx = f.x + ux * BRAZO_FOTO_PX * escala
-      const cy = f.y + uy * BRAZO_FOTO_PX * escala
-      let total = 0
-      for (const o of [...obstaculos, ...colocadas]) {
-        total += penetracion(cx, cy, mitad, o, MARGEN_BRAZO_PX)
-        // El tallo: tres puntos entre la punta y la tarjeta. Lo que ya cubre la punta (el retrato en cuyo sitio se hizo la foto) no cuenta.
-        if (penetracion(f.x, f.y, 0, o, 0) > 0) continue
-        for (const t of [0.35, 0.6, 0.85]) total += penetracion(f.x + (cx - f.x) * t, f.y + (cy - f.y) * t, 1, o, 1)
-      }
-      return total
+  return fotos.map((f, i) => {
+    const libre = (largo: number, margen: number) => {
+      const cy = f.y + centroDeTarjeta(largo) * escala
+      return [...obstaculos, ...colocadas].every((o) => penetracion(f.x, cy, mitad, o, margen) <= 1e-6)
     }
-    const costes = DIRECCIONES_FOTO.map((_, d) => coste(d))
-    let mejor = 0
-    for (let d = 1; d < costes.length; d += 1) if (costes[d] < costes[mejor] - 1e-6) mejor = d
-    const previa = previas[i]
-    const d = previa !== undefined && costes[previa] <= costes[mejor] + HISTERESIS_BRAZO_PX ? previa : mejor
-    elegidas.push(d)
+    const actual = actuales[i]
+    let elegido: Brazo | null = null
+    if (actual !== undefined && libre(actual, MARGEN_BRAZO_PX - HISTERESIS_BRAZO_PX)) {
+      // Se conserva; se acorta sólo si uno bastante más corto queda libre con aire de sobra.
+      let corto: number | null = null
+      for (let l = 0; l <= actual - PASO_TALLO_PX; l += PASO_BUSCA_PX) if (libre(l, MARGEN_BRAZO_PX + ACORTAR_BRAZO_PX)) { corto = l; break }
+      elegido = { largo: corto ?? actual, encima: false }
+    }
+    if (!elegido) {
+      for (let l = 0; l <= LARGO_MAX_PX; l += PASO_BUSCA_PX) if (libre(l, MARGEN_BRAZO_PX)) { elegido = { largo: l, encima: false }; break }
+    }
+    // Sin hueco: se queda donde está (o pegada, si es nueva) y sube por encima de los jugadores.
+    if (!elegido) elegido = { largo: actual ?? 0, encima: true }
     if (f.visible) {
-      const [ux, uy] = DIRECCIONES_FOTO[d]
-      const cx = f.x + ux * BRAZO_FOTO_PX * escala
-      const cy = f.y + uy * BRAZO_FOTO_PX * escala
-      colocadas.push({ tipo: 'caja', x0: cx - mitad, y0: cy - mitad, x1: cx + mitad, y1: cy + mitad })
+      const cy = f.y + centroDeTarjeta(actual ?? elegido.largo) * escala
+      colocadas.push({ tipo: 'caja', x0: f.x - mitad, y0: cy - mitad, x1: f.x + mitad, y1: cy + mitad })
     }
+    return elegido
   })
-  return elegidas
+}
+
+/** Un paso del largo actual hacia el objetivo: como mucho `DESLIZA_PX` de pantalla (`escala` = tamaño del icono). */
+export function avanzarLargo(actual: number, objetivo: number, escala: number): number {
+  const paso = DESLIZA_PX / Math.max(0.1, escala)
+  return Math.abs(objetivo - actual) <= paso ? objetivo : actual + Math.sign(objetivo - actual) * paso
 }

@@ -524,9 +524,9 @@ def test_os_nodos_son_modelos_3d_dentro_do_mapa(fonte: str) -> None:
     # Fotos, compañeros y jugador a tres; los nodos a dos y con su suelo tumbado en el
     # mapa (con el relieve de una sola resolución, la cota ya coincide).
     # Fotos y celebración a 3 m; los jugadores (retrato y aro, tuyo y de los demás) a 1 m desde 5.49.
-    assert fonte.count("'symbol-height-offset': ALTURA_SIMBOLOS_M") == 3  # 07/12: fotos, grupo de fotos y jugadores
-    assert fonte.count("'symbol-height-offset': ALTURA_JUGADORES_M") == 4
-    assert fonte.count("'symbol-height-offset': ALTURA_NODOS_M") == 10
+    assert fonte.count("'symbol-height-offset': ALTURA_SIMBOLOS_M") == 2  # 07/12: grupo de fotos y celebracion
+    assert fonte.count("'symbol-height-offset': ALTURA_JUGADORES_M") == 5  # 15/12: + las chinchetas de foto, a los pies de los cuerpos
+    assert fonte.count("'symbol-height-offset': ALTURA_NODOS_M") == 9  # 14/12: el monton de fotos ya no tiene capa propia
     assert "id: CAPA_NODOS_SUELO" in fonte and "'icon-pitch-alignment': 'map'" in fonte
     assert "dibujarSuelo(suelo[1]" in fonte
     assert "samples: muestrasMaximas()" in capa and "renderer.render(escenaVolcado, camaraVolcado)" in capa
@@ -655,8 +655,9 @@ def test_o_mapa_queda_en_memoria_e_os_botons_non_piden_gps_de_mais(fonte: str) -
     assert "'icon-offset': DESPLAZAMIENTO_BRAZO_FOTO," in fonte
     # Las de un nodo: un montón con cuántas hay, al lado de la base, a cualquier
     # zoom; al tocarlo se abren todas. Ocultas hasta z18 "no se veían".
-    assert "id: CAPA_FOTOS_PILA" in fonte and "icono: `pila-${grupo.fotos[0].id}-${grupo.fotos.length}`" in fonte
-    assert "mapa.on('click', CAPA_FOTOS_PILA, (evento) => {" in fonte and "function dibujarPila(" in fonte and "gruposFotosRef.current[props.grupo]" in fonte
+    # 14/12: el monton va en la capa de las fotos (chincheta con tallo, `pila-<id>-<n>`); la que sube encima de los jugadores se toca igual.
+    assert "icono: iconoDePila(String(grupo.fotos[0].id), grupo.fotos.length)" in fonte and "if (pila > 1) detras(9, 4, 0)" in fonte
+    assert "mapa.on('click', CAPA_FOTOS_ENCIMA, (evento) => {" in fonte and "gruposFotosRef.current[props.grupo]" in fonte
     # El nodo en juego marca su radio de entrada REAL (base 2 = tamaño del mapa).
     # 25/11: con un mínimo para que quepa un jugador entre la peana o la moneda y el borde (tests/test_halo_25_11.py).
     assert "id: CAPA_NODO_ENTRADA" in fonte and "'icon-size': tamanoDelHalo(RADIO_ENTRADA_PX)," in fonte

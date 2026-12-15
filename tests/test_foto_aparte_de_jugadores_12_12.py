@@ -1,7 +1,7 @@
 """12/12/2026 (Oscar, iPhone 6.12.50): «la foto de campo es DEMASIADO GRANDE; al alejar sigue grande. Prioridad = jugadores por encima de las fotos».
 13/12 (Oscar, 6.12.54): «si alejo, la foto se aleja junto con mi jugador: tiene que ser una marca del mundo como un nodo».
 
-La tarjeta es pequena (0,45-0,8 de escala, como un nodo con minimo legible) y es una CHINCHETA clavada a su coordenada. Los jugadores van POR ENCIMA de
+La tarjeta (14/12, «es MUY PEQUENA»: 0,5-1,7 de escala, de 24 px a z12 a 82 a z20) es una CHINCHETA clavada a su coordenada. Los jugadores van POR ENCIMA de
 las fotos en el orden de capas. 14/12: la tarjeta se aparta de ellos con un BRAZO (tests/test_foto_con_brazo_14_12.py), pero la PUNTA no se mueve:
 lo que se quito el 13/12 (`bajoElRetratoFotoPx`, un desplazamiento en px del mundo que se movia por el suelo con el zoom) no vuelve.
 Banco real: sim/playwright-bench/harness/mapa-jugador/foto_campo.py.
@@ -28,9 +28,9 @@ def medir() -> list:
 
 def test_la_tarjeta_se_reduce_al_alejar_y_conserva_un_minimo_legible():
     filas = {f["z"]: f["tarjeta"] for f in medir()}
-    assert filas[14] < filas[19] < 40, filas
-    assert filas[12] >= 20, filas  # legible
-    assert filas[19] <= 37, filas  # antes: 59-60 px a z19
+    assert filas[12] < filas[14] < filas[19], filas
+    assert filas[12] >= 20, filas  # legible de lejos
+    assert 64 <= filas[19] <= 85, filas  # 14/12: legible a zoom de juego (6.12.56: 37 px a z19, «muy pequena»)
 
 
 def test_los_jugadores_van_por_encima_de_las_fotos_y_la_foto_no_se_aparta_de_su_coordenada():
@@ -59,10 +59,9 @@ def test_el_abanico_de_fotos_de_un_sitio_va_en_metros_de_suelo_y_no_se_pisa():
 
 
 def test_el_monton_de_fotos_de_un_nodo_cuelga_en_el_suelo():
-    """13/12: 8 m de suelo al este del nodo, en los datos de la fuente (no `icon-translate` en px del mundo, que cambiaba con el zoom)."""
+    """13/12: 8 m de suelo al este del nodo, en los datos de la fuente (no `icon-translate` en px del mundo, que cambiaba con el zoom).
+    14/12: y es una chincheta mas (su punta ahi; la tarjeta pegada o con brazo, como las de campo): sin capa propia."""
     e = (MAPA / "estilo.ts").read_text(encoding="utf-8")
-    capa = e[e.index("id: CAPA_FOTOS_PILA,"):]
-    capa = capa[:capa.index("paint:")]
-    assert "'icon-offset': [0, -4]" in capa and "['literal', [84, -4]]" not in capa
+    assert "CAPA_FOTOS_PILA" not in e and "['literal', [84, -4]]" not in e
     assert "export const PILA_AL_ESTE_M = 8" in (MAPA / "capas.ts").read_text(encoding="utf-8")
     assert "grupo.lon + PILA_AL_ESTE_M / (111320" in (MAPA.parent / "MapSurfaceGL.tsx").read_text(encoding="utf-8")

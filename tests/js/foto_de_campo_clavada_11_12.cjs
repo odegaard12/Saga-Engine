@@ -4,7 +4,7 @@
 // Aquí se mide, con las constantes y la expresión de tamaño REALES, dónde cae en el SUELO (m) el punto de la tarjeta que debe estar
 // clavado (su borde alto, centrado) respecto a la coordenada, barriendo zoom 13-19,5 x rumbo 0-345 (pasos de 15°) x inclinación 0/45/65.
 // `mueve` = lo más que se aparta de la coordenada (m) y `deriva` = lo más que cambia su sitio entre dos vistas (m): 0 = chincheta.
-// 13/12: la coordenada es la PUNTA de la chincheta. 14/12: con BRAZO (brazoDeFoto.ts): ancla `center` y `icon-offset` por dirección del brazo (`dir`); la punta
+// 13/12: la coordenada es la PUNTA de la chincheta. 14/12: con BRAZO (brazoDeFoto.ts): ancla `center` y `icon-offset` por candidato de brazo (`k`, pegada encima o con brazo); la punta
 // es el origen de la imagen, a `centro` px del centro de su caja. Su sitio en pantalla = (desplazamiento - centro) x tamano: 0 en las 8 direcciones.
 'use strict'
 const fs = require('fs')
@@ -23,8 +23,9 @@ const tamano = spec.expression.createExpression(JSON.parse(JSON.stringify(capas.
 const size = (z) => tamano.evaluate({ zoom: z }, { properties: {} })
 
 const estilo = fs.readFileSync(path.join(RAIZ, 'frontend', 'src', 'player', 'components', 'mapa', 'estilo.ts'), 'utf8')
-const desde = estilo.indexOf('id: CAPA_FOTOS,')
-const capa = estilo.slice(desde, estilo.indexOf('id: CAPA_FOTOS_GRUPO,', desde))
+// 14/12: lo común de las dos capas de fotos (la de siempre y la que sube encima de los jugadores).
+const desde = estilo.indexOf('const CAPA_DE_FOTOS = {')
+const capa = estilo.slice(desde, estilo.indexOf('export const FUNDIDO_TESELAS_MS', desde))
 const ancla = /'icon-anchor': '(\w+)'/.exec(capa)[1]
 const ALTO_ICONO = 64 // px a tamaño 1 (icono de la foto, `dibujarFoto`)
 const MARGEN_ALTO = 4 // px transparentes sobre el borde alto de la tarjeta dentro del icono
@@ -41,12 +42,12 @@ const despl = spec.expression.createExpression(JSON.parse(JSON.stringify(capas.D
   'property-type': 'data-driven',
   expression: { interpolated: false, parameters: ['zoom', 'feature'] },
 }).value
-// Desplazamiento en pantalla (px, x a la derecha, y abajo) de la PUNTA respecto a la coordenada de la foto, con el brazo hacia `d`.
-function pantalla(z, d) {
+// Desplazamiento en pantalla (px, x a la derecha, y abajo) de la PUNTA respecto a la coordenada de la foto con el tallo de `largo`: el centro de
+// la tarjeta (su desplazamiento) menos donde va la tarjeta respecto a la punta. 15/12: la punta (con su tallo) es otra imagen sin desplazamiento.
+function pantalla(z, largo) {
   const s = size(z)
-  const [ox, oy] = despl.evaluate({ zoom: z }, { properties: { dir: d } })
-  const [cx, cy] = B.cajaDeFoto(d).centro
-  return [(ox - cx) * s, (oy - cy) * s]
+  const [ox, oy] = despl.evaluate({ zoom: z }, { properties: { largo } })
+  return [ox * s, (oy - B.centroDeTarjeta(largo)) * s]
 }
 // ... y en el suelo (m este, m norte): el desplazamiento no gira con el mapa; la pantalla sí.
 function suelo(z, rumbo, inclinacion, [dx, dy]) {
@@ -73,10 +74,10 @@ function medir(desplazar) {
   return { mueve: r2(mueve), deriva: r2(deriva), px_max: r2(px) }
 }
 
-const out = { ancla, tamanos: [12, 16, 19.5].map(size), direcciones: B.DIRECCIONES_FOTO.length }
+const out = { ancla, tamanos: [12, 16, 19.5].map(size), largos: B.LARGO_MAX_PX / 8 + 1 }
 out.ahora = {}
-// Cada dirección del brazo: la punta queda en la coordenada (0 m, 0 px) a zoom 13-19,5 x rumbos x inclinaciones.
-for (let d = 0; d < B.DIRECCIONES_FOTO.length; d += 1) out.ahora[d] = medir((z) => pantalla(z, d))
+// Cada largo del tallo: la punta queda en la coordenada (0 m, 0 px) a zoom 13-19,5 x rumbos x inclinaciones.
+for (let l = 0; l <= B.LARGO_MAX_PX; l += 8) out.ahora[l] = medir((z) => pantalla(z, l))
 // Lo que había (6.12.49): anclada por abajo con 108 px.
 out.antes = medir((z) => [0, (108 - ALTO_ICONO + MARGEN_ALTO) * size(z)])
 console.log(JSON.stringify(out))

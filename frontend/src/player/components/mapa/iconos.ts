@@ -7,7 +7,7 @@ import { type TipoDeNodo } from '../nodosTresD'
 import { anilloDeFicha, CHAPA_DE_HECHO, radioDeFicha, type EstadoDeFicha } from './fichaDeNodo'
 import { DESPLAZAMIENTO_PIES_PX } from '../../avatares/retratoDeMapa'
 import { RADIO_ENTRADA_PX, COLOR_NODO_ACTUAL } from './capas'
-import { BRAZO_FOTO_PX, DIRECCIONES_FOTO, LADO_FOTO_PX, RADIO_PUNTA_PX, cajaDeFoto, leerIconoDeFoto } from './brazoDeFoto'
+import { LADO_FOTO_PX, PUNTA_PEGADA_PX, RADIO_PUNTA_PX, RELLENO_FOTO_PX, leerIconoDeFoto, leerIconoDeTallo } from './brazoDeFoto'
 import { pintarChapitaDeGrupo } from './marcaDeGrupo'
 import { pintarMarcaDeTipo } from './marcaDeTipo'
 
@@ -434,81 +434,6 @@ export function dibujarHalo(centroY = 92 - 8 - 34 - 21, ancho = 64, alto = 92): 
   return ctx.getImageData(0, 0, lienzo.width, lienzo.height)
 }
 
-/**
- * Enmarca una miniatura como foto de campo: cuadrado con esquinas
- * redondeadas, marco blanco grueso y sombra en el suelo bajo la base.
- * Sin imagen (aún cargando, o fallida) deja el marco con un gris neutro:
- * el sitio se ve igual, la foto llega cuando llega.
- */
-/**
- * El montón de fotos de un nodo: dos tarjetas detrás, la primera foto
- * delante y cuántas hay. Antes las de un nodo no se veían hasta el zoom 18 y
- * entonces salían en fila, pequeñas y encima del camino ("se ven mal").
- */
-export function dibujarPila(imagen: HTMLImageElement | null, cuantas: number): ImageData | null {
-  const lado = 64
-  const lienzo = document.createElement('canvas')
-  lienzo.width = lado * 2
-  lienzo.height = lado * 2
-  const ctx = lienzo.getContext('2d')
-  if (!ctx) return null
-  ctx.scale(2, 2)
-  const tarjeta = (angulo: number, dx: number, dy: number) => {
-    ctx.save()
-    ctx.translate(30 + dx, 36 + dy)
-    ctx.rotate((angulo * Math.PI) / 180)
-    ctx.beginPath()
-    ctx.roundRect(-21, -21, 42, 42, 7)
-    ctx.fillStyle = '#e2e8f0'
-    ctx.shadowColor = 'rgba(0,0,0,.4)'
-    ctx.shadowBlur = 5
-    ctx.shadowOffsetY = 2
-    ctx.fill()
-    ctx.restore()
-  }
-  if (cuantas > 2) tarjeta(-12, -4, 1)
-  if (cuantas > 1) tarjeta(9, 4, 0)
-  // La de delante, con la foto.
-  ctx.save()
-  ctx.beginPath()
-  ctx.roundRect(8, 14, 44, 44, 8)
-  ctx.fillStyle = '#f8fafc'
-  ctx.shadowColor = 'rgba(0,0,0,.45)'
-  ctx.shadowBlur = 6
-  ctx.shadowOffsetY = 2
-  ctx.fill()
-  ctx.restore()
-  ctx.save()
-  ctx.beginPath()
-  ctx.roundRect(11, 17, 38, 38, 6)
-  ctx.clip()
-  if (imagen) {
-    const escala = Math.max(38 / imagen.width, 38 / imagen.height)
-    const w = imagen.width * escala
-    const h = imagen.height * escala
-    ctx.drawImage(imagen, 11 + (38 - w) / 2, 17 + (38 - h) / 2, w, h)
-  } else {
-    ctx.fillStyle = '#94a3b8' // no-tema: color horneado en la imagen del montón
-    ctx.fillRect(11, 17, 38, 38)
-  }
-  ctx.restore()
-  // Cuántas.
-  if (cuantas > 1) {
-    ctx.beginPath()
-    ctx.arc(50, 15, 11, 0, Math.PI * 2)
-    ctx.fillStyle = '#0f172a' // no-tema: color horneado en la imagen del montón
-    ctx.fill()
-    ctx.lineWidth = 2
-    ctx.strokeStyle = '#ffffff'
-    ctx.stroke()
-    ctx.fillStyle = '#ffffff'
-    ctx.font = '800 12px system-ui, sans-serif'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(cuantas > 99 ? '99+' : String(cuantas), 50, 15.5)
-  }
-  return ctx.getImageData(0, 0, lienzo.width, lienzo.height)
-}
 
 /**
  * 07/12: el marcador de grupo de fotos de campo de lejos (agruparFotos.ts): dos tarjetas de pizarra detrás, la miniatura
@@ -582,60 +507,44 @@ export function dibujarGrupoDeFotos(imagen: HTMLImageElement | null, cuantas: nu
   return ctx.getImageData(0, 0, lienzo.width, lienzo.height)
 }
 
+/** 14/12: a 3x (la tarjeta llega a 1,7 de tamaño en un iPhone de DPR 3: a 2x salía borrosa). */
+const ESCALA_FOTO = 3
+
 /**
- * La foto de campo con su BRAZO hacia la dirección `d` (ver brazoDeFoto.ts): la punta en el origen (el centro del punto de la punta), un
- * tallo fino hasta la tarjeta y la tarjeta al otro extremo. El icono es la caja justa de las dos cosas; su desplazamiento
- * (`DESPLAZAMIENTO_BRAZO_FOTO`) deja la punta en la coordenada.
+ * 15/12: la TARJETA de una chincheta, sola y centrada (su punta y su tallo van en `dibujarTallo`, en la capa de debajo). Con `pila` > 1 es el
+ * MONTÓN de fotos de un nodo: dos tarjetas detrás y cuántas hay. Su desplazamiento (`DESPLAZAMIENTO_BRAZO_FOTO`) la pone sobre la punta.
  */
-export function dibujarFoto(imagen: HTMLImageElement | null, d = 0): ImageData | null {
-  const caja = cajaDeFoto(d)
+export function dibujarFoto(imagen: HTMLImageElement | null, pila = 0): ImageData | null {
+  const lado = LADO_FOTO_PX
+  const total = lado + 2 * RELLENO_FOTO_PX
   const lienzo = document.createElement('canvas')
-  lienzo.width = caja.ancho * 2
-  lienzo.height = caja.alto * 2
+  lienzo.width = total * ESCALA_FOTO
+  lienzo.height = total * ESCALA_FOTO
   const ctx = lienzo.getContext('2d')
   if (!ctx) return null
-  ctx.scale(2, 2)
-  ctx.translate(-caja.x0, -caja.y0) // origen = la punta
-  const [ux, uy] = DIRECCIONES_FOTO[d]
-  const cx = ux * BRAZO_FOTO_PX
-  const cy = uy * BRAZO_FOTO_PX
-  const lado = LADO_FOTO_PX
-
-  // Sombra en el suelo bajo la punta.
-  ctx.save()
-  ctx.scale(1, 0.4)
-  const sombra = ctx.createRadialGradient(0, 0, 2, 0, 0, 12)
-  sombra.addColorStop(0, 'rgba(0,0,0,.5)') // no-tema: sombra horneada en la imagen de la foto
-  sombra.addColorStop(1, 'rgba(0,0,0,0)') // no-tema: sombra horneada en la imagen de la foto
-  ctx.fillStyle = sombra
-  ctx.beginPath()
-  ctx.arc(0, 0, 12, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.restore()
-
-  // El tallo: un trazo claro con un filo oscuro debajo, para que se lea sobre satélite claro y oscuro.
-  ctx.lineCap = 'round'
-  ctx.beginPath()
-  ctx.moveTo(0, 0)
-  ctx.lineTo(cx, cy)
-  ctx.strokeStyle = 'rgba(15,23,42,.55)' // no-tema: horneado en la imagen de la foto
-  ctx.lineWidth = 5
-  ctx.stroke()
-  ctx.strokeStyle = '#f8fafc' // no-tema: horneado en la imagen de la foto, como su marco
-  ctx.lineWidth = 2.5
-  ctx.stroke()
-  // La punta: un punto claro con borde oscuro, en la coordenada.
-  ctx.beginPath()
-  ctx.arc(0, 0, RADIO_PUNTA_PX, 0, Math.PI * 2)
-  ctx.fillStyle = '#f8fafc' // no-tema: horneado en la imagen de la foto
-  ctx.fill()
-  ctx.lineWidth = 2
-  ctx.strokeStyle = 'rgba(15,23,42,.7)' // no-tema: horneado en la imagen de la foto
-  ctx.stroke()
-
+  ctx.scale(ESCALA_FOTO, ESCALA_FOTO)
+  ctx.translate(total / 2, total / 2) // origen = el centro de la tarjeta
+  const cx = 0
+  const cy = 0
   const x = cx - lado / 2
   const y = cy - lado / 2
   const radio = 9
+  // El montón: dos tarjetas giradas detrás de la de delante.
+  const detras = (angulo: number, dx: number, dy: number) => {
+    ctx.save()
+    ctx.translate(cx + dx, cy + dy)
+    ctx.rotate((angulo * Math.PI) / 180)
+    ctx.beginPath()
+    ctx.roundRect(-lado / 2 + 2, -lado / 2 + 2, lado - 4, lado - 4, radio - 1)
+    ctx.fillStyle = '#e2e8f0' // no-tema: horneado en la imagen del montón
+    ctx.shadowColor = 'rgba(0,0,0,.4)' // no-tema: horneado en la imagen del montón
+    ctx.shadowBlur = 5
+    ctx.shadowOffsetY = 2
+    ctx.fill()
+    ctx.restore()
+  }
+  if (pila > 2) detras(-12, -4, 1)
+  if (pila > 1) detras(9, 4, 0)
   const trazarMarco = (inset: number) => {
     const r = Math.max(2, radio - inset)
     ctx.beginPath()
@@ -664,30 +573,102 @@ export function dibujarFoto(imagen: HTMLImageElement | null, d = 0): ImageData |
     ctx.fillRect(x, y, lado, lado)
   }
   ctx.restore()
+  // Cuántas hay en el montón, en la esquina de arriba a la derecha.
+  if (pila > 1) {
+    ctx.beginPath()
+    ctx.arc(x + lado - 4, y + 4, 11, 0, Math.PI * 2)
+    ctx.fillStyle = '#0f172a' // no-tema: color horneado en la imagen del montón
+    ctx.fill()
+    ctx.lineWidth = 2
+    ctx.strokeStyle = '#ffffff' // no-tema: canto horneado en la imagen del montón
+    ctx.stroke()
+    ctx.fillStyle = '#ffffff' // no-tema: cuenta horneada en la imagen del montón
+    ctx.font = '800 12px system-ui, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(pila > 99 ? '99+' : String(pila), x + lado - 4, y + 4.5)
+  }
 
   return ctx.getImageData(0, 0, lienzo.width, lienzo.height)
 }
 
 /**
- * Registra en el mapa el icono `foto-<id>@<d>`: ya mismo un marco vacío (MapLibre no vuelve a pedir la misma imagen: sin esto, si la miniatura
- * tardara, la foto no saldría nunca) o, si la miniatura ya se bajó (`cache`), la foto entera; al llegar, se sustituye. Devuelve si el icono queda listo.
+ * 15/12: la PUNTA de una chincheta (en el centro de la imagen, que es la coordenada) con su sombra y su tallo hacia arriba de `largo` px (más
+ * lo que entra bajo la tarjeta). Común a todas las fotos: `tallo-<largo>`.
+ */
+export function dibujarTallo(largo: number): ImageData | null {
+  const arriba = largo > 0 ? PUNTA_PEGADA_PX + largo + 12 : 0
+  const alto = 2 * (arriba + RELLENO_FOTO_PX + RADIO_PUNTA_PX)
+  const ancho = 2 * 14
+  const lienzo = document.createElement('canvas')
+  lienzo.width = ancho * ESCALA_FOTO
+  lienzo.height = alto * ESCALA_FOTO
+  const ctx = lienzo.getContext('2d')
+  if (!ctx) return null
+  ctx.scale(ESCALA_FOTO, ESCALA_FOTO)
+  ctx.translate(ancho / 2, alto / 2) // origen = la punta
+  // Sombra en el suelo bajo la punta.
+  ctx.save()
+  ctx.scale(1, 0.4)
+  const sombra = ctx.createRadialGradient(0, 0, 2, 0, 0, 12)
+  sombra.addColorStop(0, 'rgba(0,0,0,.5)') // no-tema: sombra horneada en la imagen de la foto
+  sombra.addColorStop(1, 'rgba(0,0,0,0)') // no-tema: sombra horneada en la imagen de la foto
+  ctx.fillStyle = sombra
+  ctx.beginPath()
+  ctx.arc(0, 0, 12, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+  if (arriba > 0) {
+    // El tallo: un trazo claro con un filo oscuro debajo, para que se lea sobre satélite claro y oscuro.
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    ctx.moveTo(0, 0)
+    ctx.lineTo(0, -arriba)
+    ctx.strokeStyle = 'rgba(15,23,42,.55)' // no-tema: horneado en la imagen de la foto
+    ctx.lineWidth = 5
+    ctx.stroke()
+    ctx.strokeStyle = '#f8fafc' // no-tema: horneado en la imagen de la foto, como su marco
+    ctx.lineWidth = 2.5
+    ctx.stroke()
+  }
+  // La punta: un punto claro con borde oscuro, en la coordenada (pegada, asoma bajo la tarjeta).
+  ctx.beginPath()
+  ctx.arc(0, 0, RADIO_PUNTA_PX, 0, Math.PI * 2)
+  ctx.fillStyle = '#f8fafc' // no-tema: horneado en la imagen de la foto
+  ctx.fill()
+  ctx.lineWidth = 2
+  ctx.strokeStyle = 'rgba(15,23,42,.7)' // no-tema: horneado en la imagen de la foto
+  ctx.stroke()
+  return ctx.getImageData(0, 0, lienzo.width, lienzo.height)
+}
+
+/**
+ * Registra en el mapa el icono `foto-<id>`, `pila-<id>-<n>` o `tallo-<n>`: ya mismo un marco vacío (MapLibre no vuelve a pedir la misma imagen: sin
+ * esto, si la miniatura tardara, la foto no saldría nunca) o, si la miniatura ya se bajó (`cache`), la foto entera; al llegar, se sustituye.
+ * Devuelve si el icono queda listo.
  */
 export function registrarIconoDeFoto(mapa: maplibregl.Map, nombre: string, url: string | undefined, cache: Map<string, HTMLImageElement>, vivo: () => boolean): boolean {
   if (mapa.hasImage(nombre)) return true
+  const largo = leerIconoDeTallo(nombre)
+  if (largo !== null) {
+    const tallo = dibujarTallo(largo)
+    if (tallo) mapa.addImage(nombre, tallo, { pixelRatio: ESCALA_FOTO })
+    return !!tallo
+  }
   const l = leerIconoDeFoto(nombre)
   if (!l) return false
   const cargada = cache.get(l.id)
-  const primera = dibujarFoto(cargada ?? null, l.d)
-  if (primera) mapa.addImage(nombre, primera, { pixelRatio: 2 })
+  const primera = dibujarFoto(cargada ?? null, l.pila)
+  if (primera) mapa.addImage(nombre, primera, { pixelRatio: ESCALA_FOTO })
   if (cargada || !url) return !!primera
   const imagen = new Image()
   imagen.crossOrigin = 'anonymous'
   imagen.onload = () => {
     cache.set(l.id, imagen)
-    const lista = dibujarFoto(imagen, l.d)
+    const lista = dibujarFoto(imagen, l.pila)
     if (!lista || !vivo()) return
     if (mapa.hasImage(nombre)) mapa.updateImage(nombre, lista)
-    else mapa.addImage(nombre, lista, { pixelRatio: 2 })
+    else mapa.addImage(nombre, lista, { pixelRatio: ESCALA_FOTO })
   }
   imagen.src = url
   return !!primera

@@ -3,7 +3,7 @@
  * Sólo datos: el orden de las capas y quién las añade siguen en MapSurfaceGL.
  */
 import type * as maplibregl from 'maplibre-gl'
-import { DIRECCIONES_FOTO, cajaDeFoto } from './brazoDeFoto'
+import { LARGO_MAX_PX, centroDeTarjeta } from './brazoDeFoto'
 import { calidadInicial, entornoDelMovil, tamanoJugador } from '../../avatares3d/mixamo/lodAvatares'
 
 export const FUENTE_TESELAS = 'saga-raster'
@@ -195,16 +195,21 @@ export const TAMANO_NODOS: maplibregl.ExpressionSpecification = [
   12, ['*', 0.76, SIN_ESCALON],
   19.5, ['*', 3.6, SIN_ESCALON],
 ]
-// 12/12 (Óscar: «la foto es demasiado grande y al alejar sigue igual»): de 0,5-1,3 (tarjeta de 24 a 62 px) a 0,45-0,8 (de 21 a 37 px):
-// se reduce al alejar y el mínimo (z12, 21 px) sigue siendo legible. `tamanoFoto(z)` es la misma curva en JS.
+// 12/12 (Óscar: «la foto es demasiado grande y al alejar sigue igual»): de 0,5-1,3 a 0,45-0,8 (tarjeta de 21 a 37 px).
+// 14/12 (6.12.56 en el iPhone: «es MUY PEQUEÑA»): a zoom de juego, legible: tarjeta de 48 px a z15, 65 a z17, 73 a z18,5 y 82 a z20 (lado 48
+// del icono por el tamaño); al alejar sigue encogiendo (24 px a z12). Lineal por tramos, sin escalón. `tamanoFoto(z)` es la misma curva en JS.
+export const PARADAS_TAMANO_FOTO: readonly (readonly [number, number])[] = [[12, 0.5], [17, 1.35], [20, 1.7]]
 export const TAMANO_FOTOS: maplibregl.ExpressionSpecification = [
   'interpolate', ['linear'], ['zoom'],
-  12, ['*', 0.45, SIN_ESCALON],
-  19.5, ['*', 0.8, SIN_ESCALON],
-]
+  ...PARADAS_TAMANO_FOTO.flatMap(([z, v]) => [z, ['*', v, SIN_ESCALON]]),
+] as unknown as maplibregl.ExpressionSpecification
 export function tamanoFoto(zoom: number): number {
-  const t = Math.min(1, Math.max(0, (zoom - 12) / 7.5))
-  return 0.45 + 0.35 * t
+  const p = PARADAS_TAMANO_FOTO
+  if (!(zoom > p[0][0])) return p[0][1]
+  for (let i = 1; i < p.length; i += 1) {
+    if (zoom <= p[i][0]) return p[i - 1][1] + ((zoom - p[i - 1][0]) / (p[i][0] - p[i - 1][0])) * (p[i][1] - p[i - 1][1])
+  }
+  return p[p.length - 1][1]
 }
 /** Lado de la tarjeta de la foto a tamaño 1, en px (el icono de `dibujarFoto` lleva además 4 px de margen). */
 export const LADO_TARJETA_FOTO_PX = 46
@@ -238,17 +243,12 @@ export const TAMANO_CHISPAS: maplibregl.ExpressionSpecification = [
 export const VISTO_SIN_CUERPO = ['-', 1, ['number', ['feature-state', 'tresD'], 0]] as unknown as maplibregl.ExpressionSpecification
 export const OPACIDAD_SIN_TRES_D = ['*', VISTO_SIN_CUERPO, ['number', ['get', 'opacidad'], 1]] as unknown as maplibregl.ExpressionSpecification
 
-/** Las fotos de cada nodo, en un montón al lado de su base (ver `dibujarPila`). */
-export const CAPA_FOTOS_PILA = 'saga-fotos-pila-capa'
 /**
- * El montón crece con el nodo (la mitad que él): así queda pegado a su base a
- * cualquier zoom. A la derecha de la peana, de pie en el suelo.
+ * 14/12: la tarjeta de una foto (de campo o el montón de un nodo) que ningún largo de tallo deja libre (un racimo de 10-15 jugadores): va en esta capa,
+ * encima de los retratos y de los cuerpos 3D (ver `elegirBrazos`). Las demás, en `CAPA_FOTOS`, debajo de ellos. El montón de un nodo ya no
+ * tiene capa propia (era `saga-fotos-pila-capa`, del tamaño del nodo): es una chincheta más, con el tamaño y el brazo de las fotos de campo.
  */
-export const TAMANO_PILA: maplibregl.ExpressionSpecification = [
-  'interpolate', ['exponential', 1.15], ['zoom'],
-  12, ['*', 0.3, SIN_ESCALON],
-  19.5, ['*', 1.8, SIN_ESCALON],
-]
+export const CAPA_FOTOS_ENCIMA = 'saga-fotos-encima-capa'
 /**
  * 13/12: el montón de fotos de un nodo cuelga a esta distancia FIJA al este de su coordenada, en metros de suelo, y se mueve en los datos de
  * la fuente (como el abanico): una marca del mundo, no un desplazamiento en píxeles que cambia de sitio con el zoom. (Antes, `icon-translate` en px
@@ -268,8 +268,9 @@ export const ZOOM_FOTOS_REPARTIDAS = 18
 export const MAX_FOTOS_GRUPO = 8
 /**
  * 13/12: la foto es una CHINCHETA: su punta es la coordenada del disparo y nada de suelo depende del zoom (se quitó `bajoElRetratoFotoPx`).
- * 14/12: la tarjeta ya no va encima de la punta sino al lado, con un brazo (brazoDeFoto.ts); `PUNTA_FOTO_PX` sólo lo usa `huecoDeFoto`.
- * Los jugadores van por encima de las fotos (orden de capas), pero su tarjeta se aparta de ellos.
+ * 14/12: la tarjeta va pegada encima de su punta y, si ahí la taparía un jugador, más arriba con un tallo lo justo de largo (brazoDeFoto.ts);
+ * `PUNTA_FOTO_PX` sólo lo usa `huecoDeFoto`. Los jugadores van por encima de las fotos (orden de capas): la que no tiene hueco sube a
+ * `CAPA_FOTOS_ENCIMA`.
  */
 export const PUNTA_FOTO_PX = 4
 /**
@@ -300,15 +301,16 @@ export function huecoDeFotoEnSuelo(i: number): [number, number] {
   return [(i % 4) * PASO_ABANICO_M, Math.floor(i / 4) * PASO_ABANICO_M]
 }
 /**
- * 14/12: el desplazamiento del icono de la foto de campo según la dirección de su brazo (`dir`, ver brazoDeFoto.ts): deja la PUNTA (el origen
- * de la imagen) en la coordenada, con ancla `center`. Es un desplazamiento del icono, que escala con él (como la imagen): la punta no se mueve.
+ * 15/12: el desplazamiento de la TARJETA respecto a su punta según el largo de su tallo (`largo`, continuo, ver brazoDeFoto.ts): siempre
+ * arriba, con ancla `center`. Es un desplazamiento del icono, que escala con él: la punta no se mueve.
  */
-export const DESPLAZAMIENTO_BRAZO_FOTO = ((): maplibregl.ExpressionSpecification => {
-  // Tabla fija: una propiedad con un array dentro llega al estilo como texto.
-  const casos: unknown[] = []
-  DIRECCIONES_FOTO.forEach((_, d) => casos.push(d, ['literal', cajaDeFoto(d).centro]))
-  return ['match', ['number', ['get', 'dir'], 0], ...casos, ['literal', [0, 0]]] as unknown as maplibregl.ExpressionSpecification
-})()
+export const DESPLAZAMIENTO_BRAZO_FOTO = [
+  'interpolate', ['linear'], ['number', ['get', 'largo'], 0],
+  0, ['literal', [0, centroDeTarjeta(0)]],
+  LARGO_MAX_PX, ['literal', [0, centroDeTarjeta(LARGO_MAX_PX)]],
+] as unknown as maplibregl.ExpressionSpecification
+/** 15/12: la punta de cada chincheta con su tallo (`tallo-<n>`, ver iconos.ts): debajo de las tarjetas, que tapan lo que sobra del tallo. */
+export const CAPA_FOTOS_TALLO = 'saga-fotos-tallo-capa'
 export const CAPA_NODOS_VOLUMEN = 'saga-nodos-volumen-capa'
 
 /**
