@@ -168,6 +168,48 @@ SUELO = r"""async ([ms, zoomA, giro]) => {
 }"""
 
 
+# 15/12 (tarde): cilindros envolventes. El radio de cada cuerpo con su pose de ahora (`radiosDeCuerpo`, m del modelo) por la escala a que
+# se dibuja (alturaVirtualM / 1,75, la de lodAvatares) y la distancia de sus pies en el suelo: holgura = distancia − r1 − r2 (≥ 0: nadie
+# dentro de otro). En la peor pareja y en px.
+SOLIDOS = r"""() => {
+  const m = window.__sagaMapa, A = window.__sagaAvatares(), P = window.__sagaPos(), R = A.radiosDeCuerpo()
+  const z = m.getZoom(), lat = m.getCenter().lat, mpp = 78271.517 * Math.cos(lat * Math.PI / 180) / 2 ** z
+  const alto = Math.max(Math.min(136, Math.max(64, 80 * 2 ** (0.17 * (z - 16)))), 1.75 / mpp)
+  const k = Math.max(1.75, alto * mpp) / 1.75, kLon = 111320 * Math.cos(lat * Math.PI / 180)
+  const c = Object.keys(R).filter((x) => P[x] && P[x].dibujo)
+  let peor = Infinity, par = null
+  for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length; j++) {
+    const a = P[c[i]].dibujo, b = P[c[j]].dibujo
+    const h = Math.hypot((a.lon - b.lon) * kLon, (a.lat - b.lat) * 111320) - (R[c[i]] + R[c[j]]) * k
+    if (h < peor) { peor = h; par = c[i] + '/' + c[j] }
+  }
+  return { cuerposMedidos: c.length, radioMaxM: Math.max(...Object.values(R)), escala: Math.round(k * 100) / 100,
+    holguraMinM: c.length > 1 ? Math.round(peor * 100) / 100 : null, holguraMinPx: c.length > 1 ? Math.round(peor / mpp) : null, par }
+}"""
+
+
+def solidos():
+    """SOLIDOS=1: por escena (ESCS), cilindros envolventes a ZOOMS x PITCHS, y fotos de FOTOS (`{esc}_solidos_z{z}_p{p}`)."""
+    filas = []
+    for esc in ESCS:
+        with abrir(f"{URL}&nivel=9&tresd=1&esc={esc}&campo=1&mx={MX}", cpu=1) as pag:
+            pag.wait_for_function("window.__sagaAvatares && window.__sagaAvatares()", timeout=60000)
+            c = pag.evaluate("() => { const y = window.__h.yo(); return [y.lon, y.lat] }")
+            pag.evaluate("([c]) => { window.__sagaMapa.jumpTo({ center: c, zoom: 19, pitch: 60, bearing: 0 }); return 0 }", [c])
+            esperar(20000)
+            for p in PITCHS:
+                for z in ZOOMS:
+                    pag.evaluate("([z, p, c]) => { window.__sagaMapa.jumpTo({ center: c, zoom: z, pitch: p, bearing: 0 }); return 0 }", [z, p, c])
+                    reposo(pag, 3000)
+                    k = f"{esc}_solidos_z{z:g}_p{p:g}"
+                    fila = {"vista": k, **pag.evaluate(SOLIDOS), "grupos": pag.evaluate(MEDIR)["grupos"]}
+                    filas.append(fila)
+                    print(json.dumps(fila), flush=True)
+                    if k in FOTOS:
+                        captura(pag, k)
+    (SAL / f"medidas-{os.environ.get('ETIQUETA', 'solidos')}.json").write_text(json.dumps(filas, indent=1, ensure_ascii=False), encoding="utf-8")
+
+
 def tiempos(g, esperados):
     """Desde el cambio: tu cuerpo (en 3D y mezcla 1), todos los esperados en 3D, todos en mezcla 1; y ms con alguien en retrato y tú con cuerpo."""
     yo = todos = fundidos = None
@@ -266,6 +308,9 @@ def entrada(esc, filas):
 def main():
     SAL.mkdir(parents=True, exist_ok=True)
     filas = []
+    if os.environ.get("SOLIDOS") == "1":
+        solidos()
+        return
     if os.environ.get("ENTRADA") == "1":
         for esc in ESCS:
             entrada(esc, filas)
