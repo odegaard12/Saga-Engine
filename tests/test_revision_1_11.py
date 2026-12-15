@@ -16,7 +16,8 @@ def test_la_prevision_sigue_mientras_se_prepara_el_mapa():
     app = leer("player/PlayerApp.tsx")
     velo = app.split("preparandoMapa={", 1)[1].split("</PantallaDeCarga>", 1)[0]
     # 14/12: la previsión NO se apaga ni vuelve: está siempre (compacta con la tarjeta debajo) y el velo sólo continúa la tarjeta.
-    assert "{tarjetaEnElVelo ? (" in velo  # 08/12: el velo sólo continúa la tarjeta de la carga
+    # 08/12: el velo sólo continúa la tarjeta de la carga (15/12: la misma, que se queda con sus ✓ hasta entrar).
+    assert "{huecoDeLaCargaRef.current === 'permisos' ? (" in velo
     assert "<PrevisionDePartida" in velo and "compacta=" not in velo   # 15/12: una sola forma
     # 10/12: sin fundido de entrada propio (el tiempo se iba y volvía al pasar de la bienvenida al velo)
     assert "animation: ENTRADA_EN_SU_SITIO" not in velo

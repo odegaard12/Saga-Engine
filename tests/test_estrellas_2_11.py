@@ -17,7 +17,7 @@ def leer(relativo: str) -> str:
 
 def test_un_solo_permitir_para_la_camara():
     f = leer("components/FieldPrepPanel.tsx")
-    assert ") : pendientes.length === 1 ? null : (" in f, "con un solo permiso, sólo el botón grande de abajo"
+    assert ") : botonGrande ? null : (" in f and "const botonGrande = pendientes.length === 1 && !enLaCarga" in f, "con un solo permiso, sólo el botón grande de abajo"
 
 
 def test_el_respaldo_cerrado_es_discreto_y_los_relojes_no_se_tocan():

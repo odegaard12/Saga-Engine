@@ -110,10 +110,7 @@ import {
   IconoDiana,
 } from './components/PlayerIcons'
 import { MissionLockScreen } from './components/MissionLockScreen'
-import {
-  PantallaDeCarga,
-  SALIDA_EN_SU_SITIO,
-} from './components/PantallaDeCarga'
+import { PantallaDeCarga } from './components/PantallaDeCarga'
 import { AvisoDeLoGuardado, AvisoDeNodosNoAceptados } from './components/AvisosDeDatos'
 import { PrevisionDePartida, TiempoDelJuego } from './components/TiempoDelJuego'
 import { ChipDeCobertura } from './components/ChipDeCobertura'
@@ -1296,6 +1293,14 @@ export default function PlayerApp() {
     justifyItems: 'center',
     marginTop: 8,
   }
+  // 15/12: la de la carga, que sólo se va al pulsar «Seguir sin eso»: se pliega (alto y hueco) en `--saga-dur-larga` (320 ms),
+  // sin que lo de debajo suba de golpe cuando la tarjeta se desmonta.
+  const celdaDeLaTarjeta = (abierta: boolean): CSSProperties => ({
+    ...celdaDelRelevoDeCarga,
+    gridTemplateRows: abierta ? '1fr' : '0fr',
+    marginTop: abierta ? 8 : 0,
+    transition: 'grid-template-rows var(--saga-dur-larga) var(--saga-curva-sale), margin-top var(--saga-dur-larga) var(--saga-curva-sale)',
+  })
   // 5.59: una función (y aquí arriba) para poder enseñarla YA en la pantalla de carga al llegar al 100 %.
   // `enCarga`: la pantalla de carga YA está bajando la misión; la fila «Misión offline» no se ofrece como pendiente.
   // `visible`: la tarjeta que sigue en el velo un instante, ya resuelta, para apagarse en su sitio.
@@ -1356,14 +1361,11 @@ export default function PlayerApp() {
     // Antes de terminar la comprobación (que espera a los sensores hasta 1,2 s y, con el hilo ocupado, llegaba a los 4 s) manda
     // lo ya sabido (`probables`): la tarjeta está desde el primer fotograma y no «sale» a mitad de la barra.
     const pendientesYa = permisos.comprobado ? permisosPendientes : permisos.probables
-    const conTarjeta = pendientesYa || permisosEnLaCargaRef.current
-    huecoDeLaCargaRef.current = !permisos.comprobado && !pendientesYa
-      ? null
-      : pendientesYa
-        ? 'permisos'
-        : permisosEnLaCargaRef.current
-          ? null
-          : 'prevision'
+    // 15/12 (iPhone: «el tiempo en grande, de repente se minimiza y sale "Antes de salir"»): mientras no se ha comprobado,
+    // la tarjeta está YA (lo que aún no se sabe sale como lo sabido); y una vez fuera se queda, con sus ✓, hasta entrar.
+    // Sólo se va si el jugador pulsa «Seguir sin eso», y entonces se pliega despacio (ver `celdaDeLaTarjeta`).
+    const conTarjeta = pendientesYa || !permisos.comprobado || permisosEnLaCargaRef.current
+    huecoDeLaCargaRef.current = conTarjeta ? 'permisos' : 'prevision'
     previsionEnLaCargaRef.current = true
     if (conTarjeta) permisosEnLaCargaRef.current = true
     return (
@@ -1371,14 +1373,16 @@ export default function PlayerApp() {
         <PrevisionDePartida />
         {conTarjeta ? (
           // Sin entrada propia (subía a los 0,3-0,9 s, sola): está desde el primer fotograma y entra con la pantalla.
-          <div style={celdaDelRelevoDeCarga} data-saga-sin-entrada>
-            {tarjetaDePermisosCon(
-              // 20/11: la ubicación cuenta como dada si ya hubo posición (la «fresca» caducaba a mitad de carga y la fila
-              // volvía a «Permitir»).
-              Boolean(browserGpsPosition) || gpsConcedido,
-              true,
-              pendientesYa
-            )}
+          <div style={celdaDeLaTarjeta(!prepCerrada)} data-saga-sin-entrada>
+            <div style={{ minHeight: 0, overflow: prepCerrada ? 'hidden' : undefined, display: 'grid', justifyItems: 'center' }}>
+              {tarjetaDePermisosCon(
+                // 20/11: la ubicación cuenta como dada si ya hubo posición (la «fresca» caducaba a mitad de carga y la fila
+                // volvía a «Permitir»).
+                Boolean(browserGpsPosition) || gpsConcedido,
+                true,
+                !prepCerrada
+              )}
+            </div>
           </div>
         ) : null}
       </div>
@@ -2694,9 +2698,7 @@ export default function PlayerApp() {
     alPosicionarDebug: handleDebugSetPosition,
   }
 
-  const celdaDelRelevo = celdaDelRelevoDeCarga
   const hayGpsParaLaTarjeta = hasBrowserGps || Boolean(browserGpsPosition) || gpsConcedido
-  const tarjetaDePermisos = tarjetaDePermisosCon(hayGpsParaLaTarjeta)
   // 08/12: el velo sólo CONTINÚA la tarjeta que ya estaba en la carga (sin ella, saldría aquí unos segundos, se iría con el
   // velo y volvería a salir dentro del juego); y ya no frena nada (ver `veloPuedeRetirarse`).
   const tarjetaEnElVelo = permisosPendientes && !payload.finished && huecoDeLaCargaRef.current === 'permisos'
@@ -2822,22 +2824,13 @@ export default function PlayerApp() {
                       <div style={{ display: 'grid', width: '100%', justifyItems: 'center' }}>
                         {/* 14/12: la previsión no se apaga nunca y tiene una sola forma (la misma que en la carga). */}
                         <PrevisionDePartida />
-                        {tarjetaEnElVelo ? (
-                          <div
-                            style={celdaDelRelevo}
-                            data-saga-sin-entrada={huecoDeLaCargaRef.current === 'permisos' ? '' : undefined}
-                          >
-                            {tarjetaDePermisos}
-                          </div>
-                        ) : huecoDeLaCargaRef.current === 'permisos' ? (
-                          // El último permiso se dio justo al terminar: la tarjeta se apaga en su sitio (antes
-                          // desaparecía de golpe al pasar al velo).
-                          <div
-                            aria-hidden="true"
-                            data-saga-sin-entrada
-                            style={{ ...celdaDelRelevo, animation: SALIDA_EN_SU_SITIO, pointerEvents: 'none' }}
-                          >
-                            {tarjetaDePermisosCon(hayGpsParaLaTarjeta, true, true)}
+                        {huecoDeLaCargaRef.current === 'permisos' ? (
+                          // 15/12: la MISMA tarjeta de la carga, en su sitio y con lo mismo (la misión bajada con su ✓; antes
+                          // aquí era otra, con «Descargar» en vez del ✓, o se apagaba al estar todo dado). Se queda hasta entrar.
+                          <div style={celdaDeLaTarjeta(!prepCerrada)} data-saga-sin-entrada>
+                            <div style={{ minHeight: 0, overflow: prepCerrada ? 'hidden' : undefined, display: 'grid', justifyItems: 'center' }}>
+                              {tarjetaDePermisosCon(hayGpsParaLaTarjeta, true, !prepCerrada)}
+                            </div>
                           </div>
                         ) : null}
                       </div>

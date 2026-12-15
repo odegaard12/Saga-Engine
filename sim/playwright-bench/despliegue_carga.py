@@ -76,6 +76,9 @@ LEER = r"""
   return {
     ver: s ? (s.getAttribute('src').match(/index-([^./]+)\.js/) || [])[1] || null : null,
     todo: /Todo descargado/.test(document.body.innerText),
+    // 15/12: el alto de la ventana (la tarjeta de permisos entera dentro) y la línea de la barra («Todo descargado ✓»).
+    vh: window.innerHeight,
+    fase: ((document.querySelector('[data-saga-carga-fase]') || {}).innerText || '').trim(),
     pct: b ? Number(b.getAttribute('aria-valuenow')) : null,
     // 14/12: lo que se VE lleno de la barra (el relleno se mueve con translateX dentro de la pista), en %.
     lleno: (() => { const r = b && b.firstElementChild; if (!r || !visible(b)) return null; const p = b.getBoundingClientRect(), f = r.getBoundingClientRect()
@@ -174,12 +177,15 @@ def apertura(page, nombre, segundos, nav, cortar=None, capturas=None):
     estable = None
     quieta = None
     pulsado = False
+    tras_foto = False
     while time.time() - t0 < segundos:
-        t = round(time.time() - t0, 1)
         try:
             e = page.evaluate(LEER)
         except Exception:
             e = None  # la página se está recargando
+        # 15/12: la hora DESPUÉS de leer: con el hilo parado `evaluate` no vuelve hasta que acaba, y lo leído es de entonces
+        # (con la hora de antes, 13 s de página parada salían como «relleno 26 -> 90 en 0,3 s»).
+        t = round(time.time() - t0, 1)
         if e is not None:
             e.update(t=t, nav=max(0, nav["n"] - n0 - 1), click=pulsado)  # la primera carga no cuenta
             # La carga acabada (100 %) con la tarjeta delante: el jugador tarda unos segundos y pulsa «Seguir sin eso».
@@ -200,12 +206,23 @@ def apertura(page, nombre, segundos, nav, cortar=None, capturas=None):
                         page.screenshot(path=f"{capturas}-{cual}.png", timeout=8000)
                     except Exception:
                         fotos.discard(cual)
+                    # 15/12: el rato de la captura es del banco, no de la página (que sigue subiendo): la muestra
+                    # siguiente no cuenta como salto (con swiftshader, 4 s de captura daban «50 -> 100»).
+                    tras_foto = True
             if cortar and t >= cortar:
                 serie.append(e)
                 break
-            if not serie or {k: v for k, v in serie[-1].items() if k not in ("t", "h")} != {k: v for k, v in e.items() if k not in ("t", "h")}:
+            # 15/12: `parado`, el mayor hueco entre dos muestras (s): con el hilo parado (montando el mapa) la página no
+            # contesta y lo que cambie en ese rato no se puede medir: se avisa aparte (ver `hilo_parado`), no como salto.
+            hueco = round(t - serie[-1]["h"], 1) if serie else 0
+            if not serie or {k: v for k, v in serie[-1].items() if k not in ("t", "h", "parado", "dentro", "foto")} != {k: v for k, v in e.items() if k not in ("t", "h", "parado", "dentro", "foto")}:
+                e["parado"] = hueco
+                if tras_foto:
+                    e["foto"] = True
+                    tras_foto = False
                 serie.append(e)
             else:
+                serie[-1]["dentro"] = max(serie[-1].get("dentro", 0), hueco)
                 serie[-1]["h"] = t
             if e["mapa"] and not e["carga"] and not e["tarjeta"]:
                 estable = estable or time.time()
@@ -251,23 +268,95 @@ def descuadres(serie):
     transición del relleno, 0,4 s, va algo por detrás). 14/12: comprobando con el suelo de la carga anterior la cifra decía
     97 % y la barra estaba al 8 %."""
     p = []
+    # 15/12: con la página parada el relleno sigue (compositor) y la cifra no; al volver, la cifra lo alcanza en ~1,5 s.
+    tras_parada = -99
     for e in serie:
+        if max(e.get("parado", 0), e.get("dentro", 0)) > 1 or e.get("foto"):
+            tras_parada = e["t"]
+        if e["t"] - tras_parada <= 1.5:
+            continue
+        # Preparando el mapa el relleno va solo hacia 99 (compositor, 11/12) y la cifra sube a tirones con el hilo ocupado:
+        # el relleno POR DELANTE ahí es lo previsto; por detrás, no.
+        if (e.get("fase") or "").startswith("Preparando el mapa") and e.get("lleno") is not None and e.get("pct") is not None \
+                and e["lleno"] > e["pct"]:
+            continue
         if e["carga"] and not e["click"] and e.get("pct") is not None and e.get("lleno") is not None and abs(e["lleno"] - e["pct"]) > 15:
             p.append(f"la barra ({e['lleno']} %) no va con la cifra ({e['pct']} %) a los {e['t']} s")
             break
     return p
 
 
+def barra_atras(serie):
+    """15/12 (banco: el relleno al 93 % volvía a 58 al pintarse el mapa): con la carga delante el relleno nunca retrocede."""
+    con = [e for e in serie if e["carga"] and not e["click"] and e.get("lleno") is not None]
+    for a, b in zip(con, con[1:]):
+        if b["lleno"] < a["lleno"] - 5:
+            return [f"el relleno retrocede de {a['lleno']} a {b['lleno']} % ({b['t']} s)"]
+    return []
+
+
+def mesetas(serie, segundos=6):
+    """15/12: la cifra quieta más de `segundos` con la carga delante y sin acabar (no al 100 esperando a los permisos)."""
+    p = []
+    ini = None
+    for e in serie + [None]:
+        quieta = e is not None and e["carga"] and not e["click"] and e.get("pct") is not None and e["pct"] < 100
+        if ini is not None and (not quieta or e["pct"] != ini["pct"]):
+            if fin - ini["t"] - parado > segundos:
+                p.append(f"la cifra se queda en {ini['pct']} % de {ini['t']} s a {fin} s")
+            ini = None
+        if quieta and ini is None:
+            ini, parado = e, 0
+        if quieta:
+            fin = e["h"]
+            # El rato con la página parada (sin muestras) no cuenta: ver `hilo_parado`.
+            parado += sum(x for x in (e.get("dentro", 0), 0 if e is ini else e.get("parado", 0)) if x > 1)
+    return p
+
+
+def hilo_parado(serie, segundos=1):
+    """15/12: los ratos con la carga delante en que la página no contestó (el hilo parado montando el mapa: en el banco, con
+    WebGL por software, hasta 17 s). Es un aviso, no un fallo: lo que cambie ahí no se puede medir como salto ni meseta."""
+    return [f"página parada {max(e.get('parado', 0), e.get('dentro', 0))} s (hacia {e['t']} s)" for e in serie
+            if e["carga"] and not e["click"] and not e.get("foto") and max(e.get("parado", 0), e.get("dentro", 0)) > segundos]
+
+
+def fuera_de_pantalla(serie):
+    """15/12 (iPhone: «el permiso de Cámara, abajo de todo, no se ve»): la tarjeta de permisos ENTERA dentro de la ventana."""
+    for e in serie:
+        g = e.get("g") or [None] * 3
+        if e["carga"] and not e["click"] and e["tarjeta"] and g[2] and e.get("vh") and (g[2][1] > e["vh"] or g[2][0] < 0):
+            return [f"la tarjeta de permisos ({g[2][0]}-{g[2][1]} px) no cabe en la ventana de {e['vh']} px ({e['t']} s)"]
+    return []
+
+
+def todo_descargado_se_va(serie):
+    """15/12 («quita el check verde de todo descargado: que se quede»): una vez dicho, sigue hasta entrar."""
+    visto = False
+    for e in serie:
+        if not e["carga"] or e["click"]:
+            continue
+        if "Todo descargado" in (e.get("fase") or ""):
+            visto = True
+        elif visto:
+            return [f"«Todo descargado» desaparece con la carga delante ({e['t']} s: «{e.get('fase')}»)"]
+    return []
+
+
 def analizar(nombre, serie):
     """Los problemas de una apertura (lista de textos) y un resumen legible."""
     p = []
-    pcts = [(e["h"], e["t"], e["pct"]) for e in serie if e["pct"] is not None]
-    for (_, t1, a), (_, t2, b) in zip(pcts, pcts[1:]):
+    # Tras una captura del banco (`foto`) el hueco es del banco: como con la página parada, no se mide salto ahí.
+    pcts = [(e["h"], e["t"], e["pct"], 99 if e.get("foto") else e.get("parado", 0)) for e in serie if e["pct"] is not None]
+    for (_, t1, a, _), (_, t2, b, parado) in zip(pcts, pcts[1:]):
         if b < a - 5:
             p.append(f"la cifra retrocede de {a} a {b} en {t2} s")
         # Dos muestras seguidas: con el tope de 200 ms por paso y 40 puntos/s al cerrar, lo más que sube entre una y otra (aunque
         # el hilo se pare) son ~16; 20 es el límite. Sin el tope, el hilo parado 8 s daba 36 -> 97.
-        if b - a > 20:
+        # 15/12: 15 (antes 20): «va muy lenta hasta un porcentaje y luego sube de golpe».
+        # 15/12: lo que la cifra puede subir de verdad en ese rato (35 puntos/s, 3,5 cada 100 ms, sin saltos) no es salto: con
+        # el banco leyendo a 0,8 s, 48 -> 74 era la cifra subiendo seguida.
+        if b - a > max(15, 35 * (t2 - t1) + 2) and parado <= 1:  # tras la página parada, ver `hilo_parado`
             p.append(f"la cifra salta de {a} a {b} entre dos muestras seguidas ({t2} s)")
     recargas = max((e["nav"] for e in serie), default=0)
     if recargas > 1:
@@ -316,9 +405,16 @@ def analizar(nombre, serie):
         p.append(f"hueco de {max(h2)} px entre el tiempo y la tarjeta de permisos")
     p += bruscos(serie)
     p += descuadres(serie)
+    p += mesetas(serie)
+    p += barra_atras(serie)
+    avisos = hilo_parado(serie)
+    if avisos:
+        print("AVISOS (hilo parado):", avisos)
+    p += fuera_de_pantalla(serie)
+    p += todo_descargado_se_va(serie)
     print(f"\n== {nombre} ==  JS que corre: {sorted({VERSIONES.get(e.get('ver'), e.get('ver')) for e in serie if e.get('ver')})}")
     for e in serie:
-        print(f"{e['t']:6.1f}s v={VERSIONES.get(e.get('ver'), e.get('ver'))} todo={int(bool(e.get('todo')))} lleno={e.get('lleno')} pct={str(e['pct']):>4} tiempo={int(e['tiempo'])} tarjeta={int(e['tarjeta'])} entrar={int(bool(e.get('entrar')))} carga={int(e['carga'])} mapa={int(e['mapa'])} rec={e['nav']} click={int(e['click'])} barra={(e.get('g') or [None] * 3)[0]} tiempoY={(e.get('g') or [None] * 3)[1]} tarjY={(e.get('g') or [None] * 3)[2]}")
+        print(f"{e['t']:6.1f}s v={VERSIONES.get(e.get('ver'), e.get('ver'))} todo={int(bool(e.get('todo')))} lleno={e.get('lleno')} pct={str(e['pct']):>4} tiempo={int(e['tiempo'])} tarjeta={int(e['tarjeta'])} entrar={int(bool(e.get('entrar')))} carga={int(e['carga'])} mapa={int(e['mapa'])} rec={e['nav']} click={int(e['click'])} fase={e.get('fase', '')[:30]!r} barra={(e.get('g') or [None] * 3)[0]} tiempoY={(e.get('g') or [None] * 3)[1]} tarjY={(e.get('g') or [None] * 3)[2]}")
     print("PROBLEMAS:", p or "ninguno")
     return p
 
@@ -390,4 +486,5 @@ def main(viejo, nuevo, segundos):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # 15/12: la línea de la barra lleva «✓» (la consola de Windows no)
     sys.exit(main(Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 120))
