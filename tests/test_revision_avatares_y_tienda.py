@@ -96,8 +96,8 @@ def test_se_toca_el_cuerpo_del_avatar_y_no_el_hueco_alzado_del_simbolo(js):
 
 def test_el_retrato_y_el_3d_comparten_la_curva_de_tamano():
     mapa = fuente_del_mapa()
-    assert re.search(r"const TAMANO_JUGADOR[^=]*=\s*\[\s*'interpolate', \['exponential', 1\.25\], \['zoom'\],\s*12, \['\*', 0\.8, SIN_ESCALON\],\s*20, \['\*', 1\.9, SIN_ESCALON\],", mapa), \
-        "retrato (5.48): 53 px en z12, ~74 en z16, ~94 en z18 y 125 en z20, la curva del 3D"
+    assert re.search(r"const TAMANO_JUGADOR[^=]*=\s*\[\s*'interpolate', \['exponential', 1\.25\], \['zoom'\],\s*12, \['\*', 0\.8, SIN_ESCALON\],\s*20, \['\*', 1\.4, SIN_ESCALON\],", mapa), \
+        "retrato (5.48, 15/12): 46 px en z12, ~56 en z16, ~69 en z18,5 y 81 en z20 (el dueño: «retratos enormes que tapan el nodo»)"
     assert "'circle-radius': ['interpolate', ['exponential', 1.25], ['zoom'], 12, 16, 20, 38]" in mapa
     capa = leer(MIXAMO / "capaAvatares.ts")
     assert "alturaVirtualM(ctx.zoom, centro.lat)" in capa, "el 3D se dimensiona con la latitud real y no con una constante"

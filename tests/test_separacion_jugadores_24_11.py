@@ -40,8 +40,9 @@ def leer(rel):
 
 def test_la_separacion_es_la_huella_que_se_ve(d):
     h = {float(k): v for k, v in d["huella"].items()}
-    # ~62 m a z16, ~26 m a z17,5, ~11 m a z19, ~6,5 m a z20: cuanto más lejos, más suelo ocupa un retrato.
-    assert 55 < h[16] < 70 and 22 < h[17.5] < 30 and 9.5 < h[19] < 13 and 5.5 < h[20] < 7.5, h
+    # ~54 m a z16, ~21 m a z17,5, ~8,6 m a z19, ~4,8 m a z20: cuanto más lejos, más suelo ocupa un retrato. 15/12: el retrato de cerca
+    # es menor (tope 1,4 en z20, antes 1,9; el dueño: «retratos enormes que tapan el nodo»), y su huella con él (antes 62/26/11/6,5).
+    assert 48 < h[16] < 60 and 18 < h[17.5] < 25 and 7.5 < h[19] < 10 and 4 < h[20] < 5.5, h
     for z, px in d["huellaPx"].items():
         assert px["sepPx"] >= px["retratoPx"] * 1.07 and px["retratoPx"] > px["aroPx"], (z, px)
     c = d["huellaContinua"]

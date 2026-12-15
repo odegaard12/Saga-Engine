@@ -699,26 +699,6 @@ export function estiloBase(): maplibregl.StyleSpecification {
       },
       ...CAPAS_HILOS,
       {
-        // 20/11: la moneda 2D, con diseño FIJO (ver `aplicarModo`). Mismo filtro, tamaño y orden que el poste.
-        id: CAPA_NODOS_MONEDAS_2D,
-        type: 'symbol',
-        source: FUENTE_NODOS_ICONOS,
-        filter: ['all', ['!=', ['get', 'mapaMudo'], true], ['!=', ['get', 'entrada'], true]],
-        layout: {
-          'symbol-height-offset': ALTURA_NODOS_M,
-          'symbol-height-anchor': 'ground' as const,
-          'icon-image': ['get', 'icono'],
-          'icon-anchor': 'center',
-          'icon-allow-overlap': true,
-          'icon-ignore-placement': true,
-          'icon-pitch-alignment': 'viewport',
-          'icon-rotation-alignment': 'viewport',
-          'icon-size': TAMANO_NODOS,
-          'symbol-sort-key': ['get', 'orden'],
-        },
-        paint: { 'icon-opacity': 1, 'icon-opacity-transition': SIN_TRANSICION },
-      },
-      {
         /**
          * La moneda de la poképarada, encima de su base. Mismo encuadre,
          * mismo ancla y mismo tamaño que la base, así que encajan exactas;
@@ -908,6 +888,28 @@ export function estiloBase(): maplibregl.StyleSpecification {
           'icon-size': TAMANO_JUGADOR,
         },
         paint: { 'icon-opacity': OPACIDAD_SIN_TRES_D },
+      },
+      {
+        // 20/11: la moneda 2D, con diseño FIJO (ver `aplicarModo`). Mismo filtro, tamaño y orden que el poste.
+        // 15/12 (iPhone, 13 a 4-12 m del nodo: «los retratos tapan el nodo, muy complicado jugar»): por ENCIMA de los retratos (también
+        // del tuyo): el nodo siempre se ve y se toca. Los jugadores no se apartan de él (el dueño: eso crea problemas con más gente).
+        id: CAPA_NODOS_MONEDAS_2D,
+        type: 'symbol',
+        source: FUENTE_NODOS_ICONOS,
+        filter: ['all', ['!=', ['get', 'mapaMudo'], true], ['!=', ['get', 'entrada'], true]],
+        layout: {
+          'symbol-height-offset': ALTURA_NODOS_M,
+          'symbol-height-anchor': 'ground' as const,
+          'icon-image': ['get', 'icono'],
+          'icon-anchor': 'center',
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
+          'icon-pitch-alignment': 'viewport',
+          'icon-rotation-alignment': 'viewport',
+          'icon-size': TAMANO_NODOS,
+          'symbol-sort-key': ['get', 'orden'],
+        },
+        paint: { 'icon-opacity': 1, 'icon-opacity-transition': SIN_TRANSICION },
       },
       /**
        * La celebración de un nodo completado (ver avatares/celebracion.ts).

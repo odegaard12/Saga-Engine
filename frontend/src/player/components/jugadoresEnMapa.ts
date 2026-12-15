@@ -405,7 +405,7 @@ export function anchoDeRetratoPx(zoom: number): number {
   const t = Math.min(1, Math.max(0, (zoom - 12) / 8))
   const base = 1.25 ** (t * 8)
   const tope = 1.25 ** 8
-  const tamano = 0.8 + ((base - 1) / (tope - 1)) * (1.9 - 0.8)
+  const tamano = 0.8 + ((base - 1) / (tope - 1)) * (1.4 - 0.8)
   return 58 * tamano
 }
 
