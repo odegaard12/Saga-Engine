@@ -3,7 +3,6 @@
  * Sólo datos: el orden de las capas y quién las añade siguen en MapSurfaceGL.
  */
 import type * as maplibregl from 'maplibre-gl'
-import { LARGO_MAX_PX, centroDeTarjeta } from './brazoDeFoto'
 import { calidadInicial, entornoDelMovil, tamanoJugador } from '../../avatares3d/mixamo/lodAvatares'
 
 export const FUENTE_TESELAS = 'saga-raster'
@@ -244,12 +243,6 @@ export const VISTO_SIN_CUERPO = ['-', 1, ['number', ['feature-state', 'tresD'], 
 export const OPACIDAD_SIN_TRES_D = ['*', VISTO_SIN_CUERPO, ['number', ['get', 'opacidad'], 1]] as unknown as maplibregl.ExpressionSpecification
 
 /**
- * 14/12: la tarjeta de una foto (de campo o el montón de un nodo) que ningún largo de tallo deja libre (un racimo de 10-15 jugadores): va en esta capa,
- * encima de los retratos y de los cuerpos 3D (ver `elegirBrazos`). Las demás, en `CAPA_FOTOS`, debajo de ellos. El montón de un nodo ya no
- * tiene capa propia (era `saga-fotos-pila-capa`, del tamaño del nodo): es una chincheta más, con el tamaño y el brazo de las fotos de campo.
- */
-export const CAPA_FOTOS_ENCIMA = 'saga-fotos-encima-capa'
-/**
  * 13/12: el montón de fotos de un nodo cuelga a esta distancia FIJA al este de su coordenada, en metros de suelo, y se mueve en los datos de
  * la fuente (como el abanico): una marca del mundo, no un desplazamiento en píxeles que cambia de sitio con el zoom. (Antes, `icon-translate` en px
  * del mundo con una curva de zoom propia: de 350 m a z12 a 24 m a z17 y 5 m a z19,5.)
@@ -268,9 +261,8 @@ export const ZOOM_FOTOS_REPARTIDAS = 18
 export const MAX_FOTOS_GRUPO = 8
 /**
  * 13/12: la foto es una CHINCHETA: su punta es la coordenada del disparo y nada de suelo depende del zoom (se quitó `bajoElRetratoFotoPx`).
- * 14/12: la tarjeta va pegada encima de su punta y, si ahí la taparía un jugador, más arriba con un tallo lo justo de largo (brazoDeFoto.ts);
- * `PUNTA_FOTO_PX` sólo lo usa `huecoDeFoto`. Los jugadores van por encima de las fotos (orden de capas): la que no tiene hueco sube a
- * `CAPA_FOTOS_ENCIMA`.
+ * 15/12: la miniatura va encima de su piquito y por encima de los retratos; con cuerpos 3D, un cartel (cartelDeFoto.ts).
+ * `PUNTA_FOTO_PX` sólo lo usa `huecoDeFoto`.
  */
 export const PUNTA_FOTO_PX = 4
 /**
@@ -300,17 +292,6 @@ export const PASO_ABANICO_M = 22
 export function huecoDeFotoEnSuelo(i: number): [number, number] {
   return [(i % 4) * PASO_ABANICO_M, Math.floor(i / 4) * PASO_ABANICO_M]
 }
-/**
- * 15/12: el desplazamiento de la TARJETA respecto a su punta según el largo de su tallo (`largo`, continuo, ver brazoDeFoto.ts): siempre
- * arriba, con ancla `center`. Es un desplazamiento del icono, que escala con él: la punta no se mueve.
- */
-export const DESPLAZAMIENTO_BRAZO_FOTO = [
-  'interpolate', ['linear'], ['number', ['get', 'largo'], 0],
-  0, ['literal', [0, centroDeTarjeta(0)]],
-  LARGO_MAX_PX, ['literal', [0, centroDeTarjeta(LARGO_MAX_PX)]],
-] as unknown as maplibregl.ExpressionSpecification
-/** 15/12: la punta de cada chincheta con su tallo (`tallo-<n>`, ver iconos.ts): debajo de las tarjetas, que tapan lo que sobra del tallo. */
-export const CAPA_FOTOS_TALLO = 'saga-fotos-tallo-capa'
 export const CAPA_NODOS_VOLUMEN = 'saga-nodos-volumen-capa'
 
 /**

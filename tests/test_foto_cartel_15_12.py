@@ -1,0 +1,71 @@
+"""15/12/2026: el dueño elige la propuesta A («mucho mejor integrada») para la foto de campo, en lugar de la chincheta de pie con tallo (9dc4ef0e,
+«la foto gira alrededor y va a saltos», «no parece que este en 3D, sino posada en el terreno»).
+
+La foto es un CARTEL clavado en su coordenada. Con cuerpos 3D: marco blanco de la altura de un cuerpo a la escala de ahora, poste corto y sombra,
+en la misma escena que los cuerpos (profundidad real), de cara a la camara (cartelesDeFotos.ts); su huella (`huellasDeCarteles`) es el obstaculo fijo
+que el reparto de cuerpos/retratos no pisa (se enchufa a `obstaculosFijos` de fuentePosicion.ts). Sin cuerpos (2D o de lejos):
+miniatura con marco blanco y piquito cuya punta es la coordenada, por ENCIMA de los retratos. Bancos reales (GPU=1): foto_visible.py y
+foto_quieta.py en sim/playwright-bench/harness/mapa-jugador.
+"""
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+RAIZ = Path(__file__).resolve().parent.parent
+MAPA = RAIZ / "frontend" / "src" / "player" / "components" / "mapa"
+
+
+def medir() -> dict:
+    n = shutil.which("node")
+    if not n or not (RAIZ / "frontend" / "node_modules" / "@maplibre").exists():
+        pytest.skip("sin node o sin frontend/node_modules")
+    p = subprocess.run([n, str(RAIZ / "tests" / "js" / "cartel_de_foto_15_12.cjs")], capture_output=True, text=True, encoding="utf-8", timeout=120, cwd=str(RAIZ))
+    assert p.returncode == 0, p.stderr[-2000:]
+    return json.loads(p.stdout)
+
+
+def test_el_cartel_de_una_foto_sola_esta_en_su_coordenada_a_cualquier_zoom():
+    assert medir()["exacta"] < 1e-6
+
+
+def test_varios_carteles_de_un_sitio_o_de_un_nodo_no_se_pisan_ni_entran_en_la_peana():
+    d = medir()
+    assert d["pisados"] == 0 and d["peana"] == 0, d
+
+
+def test_la_huella_del_cartel_para_el_reparto_es_su_sitio_y_su_radio():
+    # Obstaculo fijo para el reparto de cuerpos/retratos (pendiente de enchufar a `obstaculosFijos`).
+    assert medir()["huellaMal"] == 0
+
+
+def test_la_miniatura_es_legible_y_sus_nombres_se_leen():
+    d = medir()
+    t = d["tamano"]
+    assert t["z17"] >= 64 and 72 <= t["z18.5"] and 78 <= t["z20"] <= 90 and t["z15"] >= 44 and t["z12"] < t["z15"], t
+    n = d["nombres"]
+    assert n["foto"] == {"id": "a-b", "pila": 0} and n["pila"] == {"id": "a-b", "pila": 3} and n["mala"] is None
+
+
+def test_la_miniatura_va_encima_de_los_retratos_y_sin_cuerpos():
+    e = (MAPA / "estilo.ts").read_text(encoding="utf-8")
+    comun = e[e.index("const CAPA_DE_FOTOS = {"):e.index("export const FUNDIDO_TESELAS_MS")]
+    assert "'icon-offset': [0, CENTRO_TARJETA_PX]" in comun and "'icon-size': TAMANO_FOTOS" in comun
+    # Encima de los retratos y de la celebracion; escondida con cuerpos a la vista (`cartel`).
+    assert e.index("id: CAPA_JUGADOR") < e.index("id: CAPA_CELEB_INSIGNIA") < e.index("id: CAPA_FOTOS,")
+    assert "['!=', ['get', 'cartel'], true]" in e
+    assert "CAPA_FOTOS_TALLO" not in e and "CAPA_FOTOS_ENCIMA" not in e
+    assert not (MAPA / "brazoDeFoto.ts").exists()
+    i = (MAPA / "iconos.ts").read_text(encoding="utf-8")
+    assert "dibujarTallo" not in i and "lineTo(cx, y + lado + PICO_FOTO_PX)" in i
+
+
+def test_el_mapa_monta_los_carteles():
+    m = (MAPA.parent / "MapSurfaceGL.tsx").read_text(encoding="utf-8")
+    # El complemento 3D en la escena de los cuerpos, con cuerpos a la vista como ellos.
+    assert "capaNodos.anadirComplemento(carteles)" in m and "formaQuePermiteTresD(mapa.getZoom(), mapa.getPitch(), tresDRef.current)" in m
+    # Tocarlo abre su foto.
+    assert "cartelesRef.current?.tocado(evento.point.x, evento.point.y)" in m
+    assert "elegirBrazos" not in m and "ajustarBrazos" not in m and "tallo" not in m

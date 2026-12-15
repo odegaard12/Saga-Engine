@@ -4,8 +4,7 @@
 // Aquí se mide, con las constantes y la expresión de tamaño REALES, dónde cae en el SUELO (m) el punto de la tarjeta que debe estar
 // clavado (su borde alto, centrado) respecto a la coordenada, barriendo zoom 13-19,5 x rumbo 0-345 (pasos de 15°) x inclinación 0/45/65.
 // `mueve` = lo más que se aparta de la coordenada (m) y `deriva` = lo más que cambia su sitio entre dos vistas (m): 0 = chincheta.
-// 13/12: la coordenada es la PUNTA de la chincheta. 14/12: con BRAZO (brazoDeFoto.ts): ancla `center` y `icon-offset` por candidato de brazo (`k`, pegada encima o con brazo); la punta
-// es el origen de la imagen, a `centro` px del centro de su caja. Su sitio en pantalla = (desplazamiento - centro) x tamano: 0 en las 8 direcciones.
+// 13/12: la coordenada es la PUNTA. 15/12 (propuesta A): la punta del piquito de la miniatura (con cuerpos, el cartel 3D va en su coordenada).
 'use strict'
 const fs = require('fs')
 const path = require('path')
@@ -34,20 +33,13 @@ const grados = (g) => (g * Math.PI) / 180
 const LAT = 42.6
 const mpp = (z) => (capas.METROS_POR_PX_Z0 / 2 ** z) * Math.cos(grados(LAT))
 
-const B = ent.cargar('src/player/components/mapa/brazoDeFoto.ts')
-const despl = spec.expression.createExpression(JSON.parse(JSON.stringify(capas.DESPLAZAMIENTO_BRAZO_FOTO)), {
-  type: 'array',
-  value: 'number',
-  length: 2,
-  'property-type': 'data-driven',
-  expression: { interpolated: false, parameters: ['zoom', 'feature'] },
-}).value
-// Desplazamiento en pantalla (px, x a la derecha, y abajo) de la PUNTA respecto a la coordenada de la foto con el tallo de `largo`: el centro de
-// la tarjeta (su desplazamiento) menos donde va la tarjeta respecto a la punta. 15/12: la punta (con su tallo) es otra imagen sin desplazamiento.
-function pantalla(z, largo) {
+const C = ent.cargar('src/player/components/mapa/cartelDeFoto.ts')
+// 15/12: la miniatura con su piquito, centrada en su imagen y desplazada icon-offset = [0, CENTRO_TARJETA_PX] (lo que se lee de estilo.ts): la
+// punta del piquito queda a LADO/2 + PICO px bajo el centro de la tarjeta. Desplazamiento en pantalla (px) de la PUNTA respecto a la coordenada:
+const off = /'icon-offset': \[0, CENTRO_TARJETA_PX\]/.test(capa) ? [0, C.CENTRO_TARJETA_PX] : [NaN, NaN]
+function pantalla(z) {
   const s = size(z)
-  const [ox, oy] = despl.evaluate({ zoom: z }, { properties: { largo } })
-  return [ox * s, (oy - B.centroDeTarjeta(largo)) * s]
+  return [off[0] * s, (off[1] + C.LADO_FOTO_PX / 2 + C.PICO_FOTO_PX) * s]
 }
 // ... y en el suelo (m este, m norte): el desplazamiento no gira con el mapa; la pantalla sí.
 function suelo(z, rumbo, inclinacion, [dx, dy]) {
@@ -74,10 +66,9 @@ function medir(desplazar) {
   return { mueve: r2(mueve), deriva: r2(deriva), px_max: r2(px) }
 }
 
-const out = { ancla, tamanos: [12, 16, 19.5].map(size), largos: B.LARGO_MAX_PX / 8 + 1 }
-out.ahora = {}
-// Cada largo del tallo: la punta queda en la coordenada (0 m, 0 px) a zoom 13-19,5 x rumbos x inclinaciones.
-for (let l = 0; l <= B.LARGO_MAX_PX; l += 8) out.ahora[l] = medir((z) => pantalla(z, l))
+const out = { ancla, tamanos: [12, 16, 19.5].map(size) }
+// La punta del piquito queda en la coordenada (0 m, 0 px) a zoom 13-19,5 x rumbos x inclinaciones.
+out.ahora = { piquito: medir(pantalla) }
 // Lo que había (6.12.49): anclada por abajo con 108 px.
 out.antes = medir((z) => [0, (108 - ALTO_ICONO + MARGEN_ALTO) * size(z)])
 console.log(JSON.stringify(out))

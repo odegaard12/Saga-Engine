@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client'
 import '@frontend/styles/mobile-shell.css'
 import '@frontend/mobile-themes.css'
 import { MapSurfaceGL } from '@frontend/player/components/MapSurfaceGL'
-import { centroDeTarjeta } from '@frontend/player/components/mapa/brazoDeFoto'
+import { CENTRO_TARJETA_PX } from '@frontend/player/components/mapa/cartelDeFoto'
 import { tamanoFoto } from '@frontend/player/components/mapa/capas'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -30,9 +30,22 @@ const etapas = Array.from({ length: 12 }, (_, i) => ({
   kind: tipos[i % 4],
   type: tipos[i % 4],
 })) as any[]
+// 15/12: un paisaje que parezca foto (cielo, sol, montes, ría, orilla y un árbol), no un color plano.
 const FOTO =
   'data:image/svg+xml;utf8,' +
-  encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150"><rect width="200" height="150" fill="#c2410c"/></svg>')
+  encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300">
+<defs><linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b8fc9"/><stop offset="0.6" stop-color="#c9dcec"/><stop offset="1" stop-color="#f3e3c4"/></linearGradient>
+<linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f7fa6"/><stop offset="1" stop-color="#27506e"/></linearGradient>
+<radialGradient id="s"><stop offset="0" stop-color="#fffbe8"/><stop offset="1" stop-color="#fffbe8" stop-opacity="0"/></radialGradient></defs>
+<rect width="400" height="300" fill="url(#c)"/><circle cx="300" cy="90" r="60" fill="url(#s)"/><circle cx="300" cy="90" r="16" fill="#fffdf2"/>
+<path d="M0 170 L60 128 L120 150 L190 105 L260 145 L330 118 L400 150 L400 190 L0 190Z" fill="#6f8796"/>
+<path d="M0 185 L80 150 L150 172 L230 140 L310 170 L400 158 L400 205 L0 205Z" fill="#3f6150"/>
+<rect y="200" width="400" height="45" fill="url(#a)"/>
+<path d="M0 238 C90 228 170 246 260 236 C320 230 360 240 400 236 L400 300 L0 300Z" fill="#5d7a3a"/>
+<path d="M0 262 C120 250 220 272 400 258 L400 300 L0 300Z" fill="#46622b"/>
+<rect x="72" y="196" width="7" height="58" fill="#4a3424"/><circle cx="75" cy="186" r="26" fill="#2f4f2a"/><circle cx="60" cy="200" r="16" fill="#355a2f"/><circle cx="92" cy="198" r="17" fill="#2c4a27"/>
+<path d="M210 214 l26 0 -4 6 -18 0z" fill="#e9e2d2"/><rect x="221" y="198" width="2" height="16" fill="#e9e2d2"/>
+</svg>`)
 const mkFoto = (id: string, lat: number, lon: number) =>
   ({ id, user: 'u', display_name: 'U', stage_id: '1', lat, lon, image_url: FOTO, thumbnail_url: FOTO, created_at: Date.now(), visibility: 'team', status: 'ok' }) as any
 
@@ -220,7 +233,8 @@ function App() {
   })
   const fotos =
     q.get('fotos') === '2'
-      ? [mkFoto('f1', yo.lat, yo.lon)]
+      ? // n=M: la foto M metros al norte de ti (0 = en tu sitio exacto).
+        [mkFoto('f1', yo.lat + Number(q.get('fn') || 0) / 111320, yo.lon)]
       : q.get('fotos') === '5'
       ? // 14/12: `fotos=5`: UNA foto de campo a 500 m al este de ti, sin nadie cerca.
         [mkFoto('f1', yo.lat, yo.lon + 500 / kLon)]
@@ -245,7 +259,7 @@ function App() {
       fotos: () => fotos.map((f) => ({ lat: f.lat, lon: f.lon })),
       foto: () => (fotos[0] ? { lat: fotos[0].lat, lon: fotos[0].lon } : null),
       // 15/12: el centro de la tarjeta respecto a su punta con el tallo de `largo` (px a tamaño 1) y su tamaño por zoom.
-      centroDeTarjeta,
+      centroTarjeta: () => CENTRO_TARJETA_PX,
       tamanoFoto,
     }
   }, [tresD, nivel, yo, otros.length, t])

@@ -651,19 +651,19 @@ def test_o_mapa_queda_en_memoria_e_os_botons_non_piden_gps_de_mais(fonte: str) -
     assert "['number', ['get', 'escala'], 1]" in fonte and "'icon-size': ['interpolate'" not in fonte
     # Fotos repartidas por sitio y encima del halo, debajo del nodo.
     # ...pero sólo de muy cerca: de lejos, juntas y se ve una.
-    # 14/12: el abanico va en metros de suelo y la tarjeta cuelga de su punta por un brazo (`icon-offset` por direccion).
-    assert "'icon-offset': DESPLAZAMIENTO_BRAZO_FOTO," in fonte
+    # 15/12: el abanico va en metros de suelo y la miniatura se apoya en su piquito (test_foto_cartel_15_12.py).
+    assert "'icon-offset': [0, CENTRO_TARJETA_PX]," in fonte
     # Las de un nodo: un montón con cuántas hay, al lado de la base, a cualquier
     # zoom; al tocarlo se abren todas. Ocultas hasta z18 "no se veían".
-    # 14/12: el monton va en la capa de las fotos (chincheta con tallo, `pila-<id>-<n>`); la que sube encima de los jugadores se toca igual.
     assert "icono: iconoDePila(String(grupo.fotos[0].id), grupo.fotos.length)" in fonte and "if (pila > 1) detras(9, 4, 0)" in fonte
-    assert "mapa.on('click', CAPA_FOTOS_ENCIMA, (evento) => {" in fonte and "gruposFotosRef.current[props.grupo]" in fonte
+    assert "mapa.on('click', CAPA_FOTOS, (evento) => {" in fonte and "gruposFotosRef.current[indiceGrupo]" in fonte
     # El nodo en juego marca su radio de entrada REAL (base 2 = tamaño del mapa).
     # 25/11: con un mínimo para que quepa un jugador entre la peana o la moneda y el borde (tests/test_halo_25_11.py).
     assert "id: CAPA_NODO_ENTRADA" in fonte and "'icon-size': tamanoDelHalo(RADIO_ENTRADA_PX)," in fonte
     j = (COMPONENTE.parent / "jugadoresEnMapa.ts").read_text(encoding="utf-8")
     assert "['interpolate', ['exponential', 2], ['zoom'], ...paradas]" in j and "['*', 2 ** z, ['number', ['get', 'entradaK'], 0]]" in j
-    assert fonte.index("id: CAPA_NODOS_HALO,") < fonte.index("id: CAPA_FOTOS,") < fonte.index("id: CAPA_NODOS_ICONOS,")
+    # 15/12: la miniatura, por encima de nodos y retratos (con cuerpos es un cartel 3D).
+    assert fonte.index("id: CAPA_NODOS_ICONOS,") < fonte.index("id: CAPA_JUGADOR,") < fonte.index("id: CAPA_FOTOS,")
     # La guía por caminos se guarda y sale al instante al volver.
     assert "guardarGuia(rutaCaminosRef.current)" in fonte and "leerGuiaGuardada()" in fonte
 
