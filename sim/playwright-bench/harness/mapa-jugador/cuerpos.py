@@ -210,6 +210,60 @@ def solidos():
     (SAL / f"medidas-{os.environ.get('ETIQUETA', 'solidos')}.json").write_text(json.dumps(filas, indent=1, ensure_ascii=False), encoding="utf-8")
 
 
+def radio_retrato_px(z):
+    """`radioDeRetratoPx` de jugadoresEnMapa.ts."""
+    t = min(1, max(0, (z - 12) / 8))
+    return 58 * (0.8 + (1.25 ** (t * 8) - 1) / (1.25 ** 8 - 1) * 1.1) * 25 / 58
+
+
+# 2D: posiciones dibujadas en pantalla (contigo) y grupos
+PUNTOS = r"""() => { const m = window.__sagaMapa, P = window.__sagaPos(), o = {}
+  for (const [k, v] of Object.entries(P)) { if (!v || !v.dibujo) continue; const p = m.project([v.dibujo.lon, v.dibujo.lat]); o[k] = [p.x, p.y] }
+  return o }"""
+
+
+def dos_d():
+    """DOSD=1: 2D cenital, por escena: a z16..20 (paso 0,25; el mapa se queda en 19,5) el menor hueco entre retratos (px de borde a borde, contigo) y los
+    grupos; un zoom lento de 16 a 20 en 10 s fotograma a fotograma (salto máx en px, quitado el del zoom); fotos `2d_{esc}_z{z}`."""
+    filas = []
+    for esc in ESCS:
+        with abrir(f"{URL}&nivel=9&tresd=0&esc={esc}&campo=1", cpu=1) as pag:
+            pag.wait_for_function("window.__sagaAvatares && window.__sagaAvatares()", timeout=60000)
+            c = pag.evaluate("() => { const y = window.__h.yo(); return [y.lon, y.lat] }")
+            fila = {"vista": f"2d_{esc}", "huecoMinPx": 1e9, "gruposDesde17": 0, "gruposZ16": 0}
+            for i in range(17):
+                z = 16 + i * 0.25
+                pag.evaluate("([z, c]) => { window.__sagaMapa.jumpTo({ center: c, zoom: z, pitch: 0, bearing: 0 }); return 0 }", [z, c])
+                reposo(pag, 1200)
+                pts = pag.evaluate(PUNTOS)
+                z = pag.evaluate("() => window.__sagaMapa.getZoom()")  # el mapa no pasa de 19,5
+                g = [k for k in pts if k.startswith("grupo:")]
+                fila["gruposDesde17" if z >= 17 else "gruposZ16"] += len(g)
+                q = [v for k, v in pts.items() if not k.startswith("grupo:")]
+                r = radio_retrato_px(z)
+                for a in range(len(q)):
+                    for b in range(a + 1, len(q)):
+                        fila["huecoMinPx"] = min(fila["huecoMinPx"], ((q[a][0] - q[b][0]) ** 2 + (q[a][1] - q[b][1]) ** 2) ** 0.5 - 2 * r)
+                if i in (0, 4, 10, 14):
+                    captura(pag, f"2d_{esc}_z{z:g}")
+            # zoom lento: por fotograma, lo que se aparta cada uno de donde lo llevaría el zoom (centro fijo en ti)
+            pag.evaluate("([c]) => { window.__sagaMapa.jumpTo({ center: c, zoom: 16, pitch: 0, bearing: 0 }); return 0 }", [c])
+            reposo(pag, 1500)
+            salto = pag.evaluate(r"""(c) => new Promise((ok) => { const m = window.__sagaMapa, P = window.__sagaPos
+              let prev = null, peor = 0
+              const f = () => { const z = m.getZoom(), C = m.project(c), o = {}
+                for (const [k, v] of Object.entries(P())) if (v && v.dibujo && !k.startsWith('grupo:')) { const p = m.project([v.dibujo.lon, v.dibujo.lat]); o[k] = [p.x - C.x, p.y - C.y] }
+                if (prev) { const e = 2 ** (z - prev.z); for (const k in o) if (prev.o[k]) peor = Math.max(peor, Math.hypot(o[k][0] - prev.o[k][0] * e, o[k][1] - prev.o[k][1] * e)) }
+                prev = { z, o } }
+              m.on('render', f); m.easeTo({ center: c, zoom: 20, duration: 10000, easing: (t) => t })
+              setTimeout(() => { m.off('render', f); ok(Math.round(peor * 10) / 10) }, 10800) })""", c)
+            fila["huecoMinPx"] = round(fila["huecoMinPx"], 1)
+            fila["saltoMaxPx_zoomLento"] = salto
+            filas.append(fila)
+            print(json.dumps(fila), flush=True)
+    (SAL / "medidas-2d.json").write_text(json.dumps(filas, indent=1, ensure_ascii=False), encoding="utf-8")
+
+
 def tiempos(g, esperados):
     """Desde el cambio: tu cuerpo (en 3D y mezcla 1), todos los esperados en 3D, todos en mezcla 1; y ms con alguien en retrato y tú con cuerpo."""
     yo = todos = fundidos = None
@@ -310,6 +364,9 @@ def main():
     filas = []
     if os.environ.get("SOLIDOS") == "1":
         solidos()
+        return
+    if os.environ.get("DOSD") == "1":
+        dos_d()
         return
     if os.environ.get("ENTRADA") == "1":
         for esc in ESCS:
