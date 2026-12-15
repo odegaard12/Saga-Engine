@@ -236,7 +236,7 @@ import {
 import { destelloDeMoneda, encuadrarJugador, ENCUADRE_MS, ORO_MONEDA_MS, pulsoDorado, sellarNodo, verRutaEntera, VER_RUTA_MS } from './efectosDelMapa'
 import { AvisoDeDesbloqueo } from '../avatares3d/mixamo/AvisoDeDesbloqueo'
 import { tamanoJugador, alturaEnPantallaPx, formaQuePermiteTresD, separacionEntreCuerposM, ZOOM_MINIMO_AVATARES } from '../avatares3d/mixamo/lodAvatares'
-import { elegirBrazos, iconoDeFoto, leerIconoDeFoto, obstaculosDeJugador, type Obstaculo } from './mapa/brazoDeFoto'
+import { avanzarLargo, elegirBrazos, iconoDeFoto, iconoDePila, iconoDeTallo, leerIconoDeFoto, leerIconoDeTallo, obstaculosDeJugador, type Brazo, type Obstaculo } from './mapa/brazoDeFoto'
 import {
   FUENTE_RADIO,
   CAPA_RADIO_RELLENO,
@@ -297,7 +297,8 @@ import {
   OPACIDAD_NODO_CERCANO,
   RADIO_ENTRADA_PX,
   METROS_POR_PX_Z0,
-  CAPA_FOTOS_PILA,
+  CAPA_FOTOS_ENCIMA,
+  CAPA_FOTOS_TALLO,
   CAPA_FOTOS_GRUPO,
   MAX_FOTOS_GRUPO,
   CAPA_NODOS_VOLUMEN,
@@ -334,7 +335,6 @@ import {
   dibujarMoneda,
   dibujarEntrada,
   dibujarHalo,
-  dibujarPila,
   dibujarGrupoDeFotos,
   registrarIconoDeFoto,
   dibujarGrupo,
@@ -422,7 +422,7 @@ let conmutadoresActivos: ConmutadorDelMapa[] = []
  */
 const CAPAS_SOLO_CON_DATOS: Readonly<Record<string, readonly string[]>> = {
   [FUENTE_CELEBRACION]: [CAPA_CELEB_ONDA, CAPA_CELEB_BRILLO, CAPA_CELEB_CHISPAS, CAPA_CELEB_INSIGNIA],
-  [FUENTE_FOTOS]: [CAPA_FOTOS, CAPA_FOTOS_PILA, CAPA_FOTOS_GRUPO],
+  [FUENTE_FOTOS]: [CAPA_FOTOS_TALLO, CAPA_FOTOS, CAPA_FOTOS_ENCIMA, CAPA_FOTOS_GRUPO],
   /**
    * 22/11 (r2): el trazado y la guía también (sus capas sólo se ocultan aquí). Son líneas sobre el relieve: vacías,
    * MapLibre seguía buscando en cada fotograma las teselas del terreno de cada tesela suya (`getTerrainCoords`).
@@ -441,15 +441,17 @@ function verSoloConDatos(mapa: maplibregl.Map, fuente: string, datos: GeoJSON.Fe
   }
 }
 
-/** 14/12: la colección de fotos con la dirección del brazo de cada foto de campo (`dir` e `icono`). */
-function conBrazos(base: GeoJSON.FeatureCollection, brazos: Map<string, number>): GeoJSON.FeatureCollection {
+/** 14/12: cada foto (de campo o el montón de un nodo) por su clave en `brazosRef`. */
+const claveDeBrazo = (f: GeoJSON.Feature): string => `${f.properties?.tipo}:${f.properties?.id}`
+/** 15/12: la colección de fotos con el largo de su tallo (`largo`), `encima` y sus dos iconos (la tarjeta, `icono`, y la punta, `tallo`). */
+function conBrazos(base: GeoJSON.FeatureCollection, brazos: Map<string, Brazo>): GeoJSON.FeatureCollection {
   return {
     type: 'FeatureCollection',
     features: base.features.map((f) => {
-      if (f.properties?.tipo !== 'foto') return f
-      const id = String(f.properties.id)
-      const d = brazos.get(id) ?? 0
-      return { ...f, properties: { ...f.properties, dir: d, icono: iconoDeFoto(id, d) } }
+      const tipo = f.properties?.tipo
+      if (tipo !== 'foto' && tipo !== 'pila') return f
+      const b = brazos.get(claveDeBrazo(f)) ?? { largo: 0, encima: false }
+      return { ...f, properties: { ...f.properties, largo: b.largo, encima: b.encima, tallo: iconoDeTallo(b.largo) } }
     }),
   }
 }
@@ -776,7 +778,12 @@ export function MapSurfaceGL({
   const fotosPorIconoRef = useRef(new Map<string, string>())
   /** 14/12: miniaturas ya bajadas (para cambiar de dirección el brazo de una foto sin esperar) y dirección del brazo de cada foto (histéresis). */
   const miniaturasRef = useRef(new Map<string, HTMLImageElement>())
-  const brazosRef = useRef(new Map<string, number>())
+  const brazosRef = useRef(new Map<string, Brazo>())
+  /** 15/12: el fotograma pedido para seguir deslizando las tarjetas hacia su largo (ver `ajustarBrazos`). */
+  const deslizaRef = useRef(0)
+  /** 15/12: fotogramas pintados y el último en que se deslizó una tarjeta: un paso por fotograma (sin tirones a pocos fps). */
+  const fotogramaRef = useRef(0)
+  const pasoBrazoRef = useRef(-1)
   const coleccionFotosRef = useRef<GeoJSON.FeatureCollection | null>(null)
   const ajustarBrazosRef = useRef<() => void>(() => undefined)
   /** Lo último recibido, para resolver un toque sobre una foto sin cerrar props viejas. */
@@ -1062,25 +1069,6 @@ export function MapSurfaceGL({
         if (imagen) mapa.addImage(evento.id, imagen, { pixelRatio: escala })
         return
       }
-      const pila = /^pila-(.+)-(\d+)$/.exec(evento.id)
-      if (pila) {
-        if (mapa.hasImage(evento.id)) return
-        const cuantas = Number(pila[2])
-        const vacio = dibujarPila(null, cuantas)
-        if (vacio) mapa.addImage(evento.id, vacio, { pixelRatio: 2 })
-        const url = fotosPorIconoRef.current.get(`foto-${pila[1]}`)
-        if (!url) return
-        const imagen = new Image()
-        imagen.crossOrigin = 'anonymous'
-        imagen.onload = () => {
-          const lista = dibujarPila(imagen, cuantas)
-          if (!lista || !mapaRef.current) return
-          if (mapa.hasImage(evento.id)) mapa.updateImage(evento.id, lista)
-          else mapa.addImage(evento.id, lista, { pixelRatio: 2 })
-        }
-        imagen.src = url
-        return
-      }
       // 07/12: el marcador de grupo («×N»): la miniatura ya guardada de su primera foto, sin pedir nada nuevo.
       const grupoDeFotos = /^grupofoto-(.+)-(\d+)$/.exec(evento.id)
       if (grupoDeFotos) {
@@ -1101,9 +1089,10 @@ export function MapSurfaceGL({
         imagen.src = url
         return
       }
-      if (evento.id.startsWith('foto-')) {
-        const l = leerIconoDeFoto(evento.id)
-        if (l) registrarIconoDeFoto(mapa, evento.id, fotosPorIconoRef.current.get(`foto-${l.id}`), miniaturasRef.current, () => !!mapaRef.current)
+      // Fotos de campo y montones de nodo (14/12: chinchetas; 15/12: su tarjeta y su punta con el tallo, `tallo-<n>`).
+      const iconoDeFotoPedido = leerIconoDeFoto(evento.id)
+      if (iconoDeFotoPedido || leerIconoDeTallo(evento.id) !== null) {
+        registrarIconoDeFoto(mapa, evento.id, fotosPorIconoRef.current.get(`foto-${iconoDeFotoPedido?.id}`), miniaturasRef.current, () => !!mapaRef.current)
         return
       }
       if (evento.id === ICONO_HALO) {
@@ -1741,6 +1730,10 @@ export function MapSurfaceGL({
       ultimoBrazo = 0
       alRepasarBrazos()
     }
+    const alPintarBrazos = () => {
+      fotogramaRef.current += 1
+    }
+    mapa.on('render', alPintarBrazos)
     mapa.on('move', alRepasarBrazos)
     mapa.on('idle', alReposarBrazos)
     // Y cada medio segundo: un compañero que llega a la foto sin que se mueva el mapa.
@@ -1877,7 +1870,8 @@ export function MapSurfaceGL({
       const ordenadas = tocada > 0 ? [...grupo.slice(tocada), ...grupo.slice(0, tocada)] : grupo
       if (ordenadas.length) abrirFotosRef.current?.(ordenadas)
     })
-    mapa.on('click', CAPA_FOTOS_PILA, (evento) => {
+    // 14/12: la tarjeta que sube por encima de los jugadores (racimo sin hueco) se toca igual.
+    mapa.on('click', CAPA_FOTOS_ENCIMA, (evento) => {
       const props = evento.features?.[0]?.properties as { grupo?: number; id?: string | number; agrupada?: boolean } | undefined
       if (!props || typeof props.grupo !== 'number' || sueltaDeLejos(props)) return
       fotoTocadaRef.current = true
@@ -2173,6 +2167,7 @@ export function MapSurfaceGL({
       mapa.off('rotate', alGirar)
       mapa.off('zoom', alAsentar)
       mapa.off('move', alRepasarBrazos)
+      mapa.off('render', alPintarBrazos)
       mapa.off('idle', alReposarBrazos)
       window.clearInterval(relojBrazos)
       mapa.off('pitch', alAsentar)
@@ -3883,7 +3878,7 @@ export function MapSurfaceGL({
 
     const coleccion: GeoJSON.FeatureCollection = {
       type: 'FeatureCollection',
-      features: [...marcadoresDeGrupo, ...grupos.flatMap((grupo, indiceGrupo) => {
+      features: [...marcadoresDeGrupo, ...grupos.flatMap((grupo, indiceGrupo): GeoJSON.Feature[] => {
         const agrupada = agrupados.has(indiceGrupo)
         if (grupo.nodo >= 0) {
           // Las de un nodo: un solo montón con la primera y cuántas hay.
@@ -3892,7 +3887,12 @@ export function MapSurfaceGL({
               type: 'Feature' as const,
               properties: {
                 tipo: 'pila',
-                icono: `pila-${grupo.fotos[0].id}-${grupo.fotos.length}`,
+                // 14/12: chincheta con brazo como las de campo (ver conBrazos); su nodo, para que la tarjeta no lo tape.
+                icono: iconoDePila(String(grupo.fotos[0].id), grupo.fotos.length),
+                cuantas: grupo.fotos.length,
+                nodoLon: grupo.lon,
+                nodoLat: grupo.lat,
+                orden: 0,
                 id: grupo.fotos[0].id,
                 grupo: indiceGrupo,
                 agrupada,
@@ -3910,8 +3910,7 @@ export function MapSurfaceGL({
           type: 'Feature' as const,
           properties: {
             tipo: 'foto',
-            icono: iconoDeFoto(foto.id, 0),
-            dir: 0,
+            icono: iconoDeFoto(String(foto.id)),
             id: foto.id,
             grupo: indiceGrupo,
             agrupada,
@@ -3930,17 +3929,20 @@ export function MapSurfaceGL({
   }, [fieldProofs, onOpenFieldProofs, pintarFuente, missionStages])
 
   /**
-   * 14/12 (el organizador: «la foto está debajo de mi personaje; tiene que estar al lado, nunca solapados»): elige, por foto de campo, la dirección
-   * de pantalla de su brazo que deja la tarjeta libre de retratos, cuerpos 3D y otras tarjetas (ver brazoDeFoto.ts) y la pinta. La punta no se
-   * mueve: sólo cambia qué imagen la lleva. Se repasa con la vista (movimiento, zoom, giro, inclinación, reposo) y al cambiar las fotos.
+   * 14/12 (el organizador: «la foto está debajo de mi personaje; tiene que estar al lado, nunca solapados»; con 6.12.56: «la foto queda DEBAJO
+   * y MUY PEQUEÑA»; con 6.12.58: «la foto gira alrededor y va a saltos»): por foto de campo y por montón de nodo, el largo del tallo más corto
+   * que deja su tarjeta (SIEMPRE arriba de la punta en pantalla) libre de retratos, cuerpos 3D (su coronilla de verdad si la capa 3D la da), su
+   * nodo y otras tarjetas, o encima de los jugadores si no hay ninguno (ver brazoDeFoto.ts). La tarjeta se DESLIZA hacia ese largo unos px por
+   * fotograma (sin saltos) y la punta no se mueve. Se repasa con la vista (movimiento, zoom, giro, inclinación, reposo, cada medio segundo), al
+   * cambiar las fotos y, mientras se desliza, a cada fotograma.
    */
   const ajustarBrazos = useCallback(() => {
     const mapa = mapaRef.current
     const base = coleccionFotosRef.current
     if (!mapa || !base) return
-    const fotos = base.features.filter((f) => f.properties?.tipo === 'foto' && f.geometry.type === 'Point')
+    const fotos = base.features.filter((f) => (f.properties?.tipo === 'foto' || f.properties?.tipo === 'pila') && f.geometry.type === 'Point')
     const zoom = mapa.getZoom()
-    let elegidas: number[] = []
+    let elegidas: Brazo[] = []
     if (fotos.length) {
       const lat = mapa.getCenter().lat
       const radio = radioDeRetratoPx(zoom)
@@ -3951,21 +3953,51 @@ export function MapSurfaceGL({
         for (const f of ultimoDatoRef.current.get(fuente)?.features ?? []) {
           if (f.geometry.type !== 'Point') continue
           const p = mapa.project(f.geometry.coordinates as [number, number])
-          obstaculos.push(...obstaculosDeJugador(p.x, p.y, radio, alto, cuerpo))
+          const clave = fuente === FUENTE_JUGADOR ? CLAVE_YO : String(f.properties?.fid ?? '')
+          const cabeza = cuerpo && clave ? avataresRef.current?.cabeza(clave) : null
+          obstaculos.push(...obstaculosDeJugador(p.x, p.y, radio, alto, cuerpo, cabeza))
         }
+      }
+      // El nodo de cada montón: su chincheta de pie sobre su punto (ver `tamanoDeNodoPx`); desde arriba se ve su disco, de pie según la inclinación.
+      const nodo = tamanoDeNodoPx(zoom)
+      const dePie = Math.max(nodo.ancho, nodo.alto * Math.sin((mapa.getPitch() * Math.PI) / 180))
+      for (const f of fotos) {
+        if (f.properties?.tipo !== 'pila') continue
+        const p = mapa.project([Number(f.properties.nodoLon), Number(f.properties.nodoLat)])
+        obstaculos.push({ tipo: 'caja', x0: p.x - nodo.ancho / 2, x1: p.x + nodo.ancho / 2, y0: p.y - dePie, y1: p.y + nodo.ancho / 2 })
       }
       const puntos = fotos.map((f) => {
         const p = mapa.project((f.geometry as GeoJSON.Point).coordinates as [number, number])
         return { x: p.x, y: p.y, visible: f.properties?.orden === 0 || zoom >= ZOOM_FOTOS_REPARTIDAS }
       })
-      elegidas = elegirBrazos(puntos, obstaculos, tamanoFoto(zoom), fotos.map((f) => brazosRef.current.get(String(f.properties?.id))))
+      elegidas = elegirBrazos(puntos, obstaculos, tamanoFoto(zoom), fotos.map((f) => brazosRef.current.get(claveDeBrazo(f))?.largo))
     }
+    const escala = tamanoFoto(zoom)
+    // Un paso de deslizamiento por fotograma pintado, aunque se repase varias veces en el mismo.
+    const puede = pasoBrazoRef.current !== fotogramaRef.current
+    if (puede) pasoBrazoRef.current = fotogramaRef.current
+    let cambia = false
+    let sigue = false
     fotos.forEach((f, i) => {
-      const id = String(f.properties?.id)
-      // Sólo se cambia a una dirección cuyo icono ya está registrado (la miniatura ya bajada): sin un fotograma en blanco.
-      if (registrarIconoDeFoto(mapa, iconoDeFoto(id, elegidas[i]), fotosPorIconoRef.current.get(`foto-${id}`), miniaturasRef.current, () => !!mapaRef.current)) brazosRef.current.set(id, elegidas[i])
+      const clave = claveDeBrazo(f)
+      const antes = brazosRef.current.get(clave)
+      const largo = antes && !puede ? antes.largo : avanzarLargo(antes?.largo ?? elegidas[i].largo, elegidas[i].largo, escala)
+      // Sólo con la punta de ese largo ya registrada: sin un fotograma en blanco.
+      if (!registrarIconoDeFoto(mapa, iconoDeTallo(largo), undefined, miniaturasRef.current, () => !!mapaRef.current)) return
+      if (largo !== elegidas[i].largo) sigue = true
+      if (antes && antes.largo === largo && antes.encima === elegidas[i].encima) return
+      brazosRef.current.set(clave, { largo, encima: elegidas[i].encima })
+      cambia = true
     })
-    pintarFuente(FUENTE_FOTOS, conBrazos(base, brazosRef.current))
+    if (cambia) pintarFuente(FUENTE_FOTOS, conBrazos(base, brazosRef.current))
+    if (sigue && !deslizaRef.current) {
+      // Con el mapa quieto no se pinta nada: sin este repintado no llegaría el fotograma siguiente y la tarjeta se quedaría a medio camino.
+      mapa.triggerRepaint()
+      deslizaRef.current = requestAnimationFrame(() => {
+        deslizaRef.current = 0
+        ajustarBrazosRef.current()
+      })
+    }
   }, [pintarFuente])
   ajustarBrazosRef.current = ajustarBrazos
 

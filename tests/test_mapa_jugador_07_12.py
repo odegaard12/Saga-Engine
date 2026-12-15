@@ -91,9 +91,10 @@ def test_las_fotos_cuelgan_bajo_los_pies(js):
 
 def test_la_pila_de_fotos_de_un_nodo_no_tapa_al_jugador_de_lejos():
     estilo = _leer("mapa/estilo.ts")
-    pila = estilo.split("id: CAPA_FOTOS_PILA,", 1)[1].split("id: CAPA_NODOS_MONEDA", 1)[0]
     # 13/12: el lado va en metros de suelo FIJOS, en los datos de la fuente (PILA_AL_ESTE_M), no en px que cambian de sitio con el zoom.
-    assert "'icon-offset': [0, -4]" in pila
+    # 14/12: el monton es una chincheta como las de campo (sin capa propia) y su tarjeta esquiva al jugador y a su nodo (`elegirBrazos`).
+    assert "CAPA_FOTOS_PILA" not in estilo
+    assert "nodoLon: grupo.lon" in _mapa() and "f.properties?.tipo !== 'pila'" in _mapa()
     assert "export const PILA_AL_ESTE_M = 8" in _leer("mapa/capas.ts")
     assert "grupo.lon + PILA_AL_ESTE_M / (111320 * Math.cos((grupo.lat * Math.PI) / 180))" in _mapa()
 

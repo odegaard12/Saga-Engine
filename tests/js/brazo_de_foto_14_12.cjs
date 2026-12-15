@@ -1,9 +1,12 @@
-// 14/12/2026: la foto de campo es una chincheta con BRAZO (brazoDeFoto.ts). Se mide, con las funciones REALES (el selector de dirección, las curvas
-// de tamaño del retrato, del cuerpo y de la tarjeta), sobre una vista sintética: punta en el origen, jugadores a unos metros de suelo
-// (proyectados con los metros por píxel del zoom y el rumbo), en 2D (retrato) y 3D (retrato + aro + columna del cuerpo de pie):
-//   solape: lo más que la tarjeta elegida se mete (px, sin margen) en un retrato, aro o cuerpo, en todas las vistas;
-//   parpadeo: cuántas veces cambia de dirección al ampliar de z12 a z20 en pasos de 0,05 (y cuántas vuelve a la anterior);
-//   abanico: cuánto se pisan las tarjetas de 8 fotos en la cuadrícula de 22 m, aun con el brazo.
+// 14-15/12/2026: la foto de campo (y el montón de un nodo) es una chincheta: la tarjeta pegada encima de su punta o, si ahí la taparía alguien,
+// más ARRIBA con un tallo vertical lo justo de largo (brazoDeFoto.ts), deslizándose; si ninguno la deja libre, sube por ENCIMA de los jugadores.
+// Se mide, con las funciones REALES (el selector, las curvas de tamaño del retrato, del cuerpo y de la tarjeta), sobre vistas sintéticas: punta
+// en el origen, jugadores a unos metros de suelo (proyectados con los metros por píxel del zoom y el rumbo), en 2D y 3D:
+//   tapadas: vistas en que la tarjeta en su objetivo se mete (px, sin margen) en un retrato, aro o cuerpo SIN ir encima (debe ser 0);
+//   sinNadie: con nadie cerca, el largo y la distancia punta -> tarjeta en px;
+//   brazo: el largo en px de pantalla (punta -> borde de la tarjeta) con quien hizo la foto de pie en ella, por zoom;
+//   paseo: 13 jugadores andando a 0,5 m/s y la cámara girando 90° en 30 s a 60 fps: cambios de dirección, salto máximo por fotograma;
+//   abanico: cuánto se pisan las tarjetas de 8 fotos en la cuadrícula de 22 m.
 'use strict'
 const { crearEntorno } = require('./entorno_navegador.cjs')
 const ent = crearEntorno()
@@ -16,7 +19,6 @@ const LAT = 42.6
 const mpp = (z) => (capas.METROS_POR_PX_Z0 / 2 ** z) * Math.cos((LAT * Math.PI) / 180)
 const rad = (g) => (g * Math.PI) / 180
 
-// Un jugador a (este, norte) m de la punta, en la pantalla con rumbo `r` (el mapa girado: el norte apunta `r` grados a la izquierda de arriba).
 function enPantalla(este, norte, z, r) {
   const k = 1 / mpp(z)
   const b = rad(r)
@@ -31,80 +33,99 @@ function obstaculos(jugadores, z, r, tresD) {
     return B.obstaculosDeJugador(x, y, radio, alto, cuerpo)
   })
 }
-const tarjeta = (d, z) => {
+const tarjeta = (largo, z, f = { x: 0, y: 0 }) => {
   const s = capas.tamanoFoto(z)
-  const [ux, uy] = B.DIRECCIONES_FOTO[d]
-  return { x: ux * B.BRAZO_FOTO_PX * s, y: uy * B.BRAZO_FOTO_PX * s, h: (B.LADO_FOTO_PX / 2) * s }
+  return { x: f.x, y: f.y + B.centroDeTarjeta(largo) * s, h: (B.LADO_FOTO_PX / 2) * s }
 }
-// Lo que la tarjeta se mete en el obstáculo sin ningún margen (0 = no lo toca).
 const solape = (t, os) => Math.max(0, ...os.map((o) => B.penetracion(t.x, t.y, t.h, o, 0)))
+const puntaTarjeta = (t) => Math.hypot(Math.max(0, Math.abs(t.x) - t.h), Math.max(0, Math.abs(t.y) - t.h))
 
+let semilla = 12360
+const azar = () => (semilla = (semilla * 1103515245 + 12345) % 2147483648) / 2147483648
+const racimo = Array.from({ length: 14 }, () => {
+  const r = 10 * Math.sqrt(azar())
+  const a = 2 * Math.PI * azar()
+  return [r * Math.cos(a), r * Math.sin(a)]
+})
 const ESCENAS = {
-  solo: [[0, 0]], // el que disparó, de pie en su sitio
+  yo: [[0, 0]],
   par: [[0, 0], [3, 2]],
-  racimo: [[0, 0], [3, 2], [-2, 4], [6, -3], [-5, -5], [8, 6]],
+  cinco: [[0, 0], [3, 2], [-2, 4], [6, -3], [-5, -5]],
   cerca: [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1]],
+  quince: [[0, 0], ...racimo],
 }
-const out = { solape: {}, parpadeo: {}, abanico: {} }
+const ZS = [12, 13, 14, 15, 16, 17, 17.5, 18, 18.5, 19, 19.5, 20]
+const out = { tapadas: {}, encima: {}, sinNadie: { largos: [], puntaTarjeta_px: 0 }, brazo: {}, paseo: {}, abanico: {}, tamano: {} }
 
 for (const [nombre, jugadores] of Object.entries(ESCENAS)) {
   for (const tresD of [false, true]) {
-    let peor = 0
+    let tapadas = 0
+    let encima = 0
     let vistas = 0
-    for (let z = 12; z <= 20; z += 0.5) {
+    for (const z of ZS) {
       for (const r of [0, 37, 90, 180, 270]) {
         const os = obstaculos(jugadores, z, r, tresD)
-        const [d] = B.elegirBrazos([{ x: 0, y: 0, visible: true }], os, capas.tamanoFoto(z), [undefined])
-        // El solape que un brazo bien elegido no podría evitar (todas las direcciones tapadas) no cuenta como fallo del selector.
-        const mejor = Math.min(...B.DIRECCIONES_FOTO.map((_, k) => solape(tarjeta(k, z), os)))
-        peor = Math.max(peor, solape(tarjeta(d, z), os) - mejor)
+        const [b] = B.elegirBrazos([{ x: 0, y: 0, visible: true }], os, capas.tamanoFoto(z), [undefined])
+        if (b.encima) encima += 1
+        else if (solape(tarjeta(b.largo, z), os) > 0) tapadas += 1
         vistas += 1
       }
     }
-    out.solape[`${nombre}-${tresD ? '3d' : '2d'}`] = { peor_px: Math.round(peor * 10) / 10, vistas }
+    out.tapadas[`${nombre}-${tresD ? '3d' : '2d'}`] = tapadas
+    out.encima[`${nombre}-${tresD ? '3d' : '2d'}`] = { encima, vistas }
   }
 }
 
-// Escena dos jugadores en su sitio y a 3 m, sin el caso límite: ¿alguna vista deja la tarjeta tapada con alternativa libre? (arriba: 0). Además, las
-// vistas SIN alternativa libre, para saber qué cubre la prueba.
-{
-  let sinLibre = 0
-  let total = 0
-  for (const tresD of [false, true]) {
-    for (let z = 12; z <= 20; z += 0.5) {
-      for (const r of [0, 90, 180, 270]) {
-        const os = obstaculos(ESCENAS.par, z, r, tresD)
-        total += 1
-        if (Math.min(...B.DIRECCIONES_FOTO.map((_, k) => solape(tarjeta(k, z), os))) > 0) sinLibre += 1
-      }
-    }
-  }
-  out.par_sin_hueco = { sinLibre, total }
+for (const z of ZS) {
+  const [b] = B.elegirBrazos([{ x: 0, y: 0, visible: true }], [], capas.tamanoFoto(z), [undefined])
+  out.sinNadie.largos.push(b.largo)
+  out.sinNadie.puntaTarjeta_px = Math.max(out.sinNadie.puntaTarjeta_px, Math.round(puntaTarjeta(tarjeta(b.largo, z)) * 10) / 10)
 }
 
-// Parpadeo: ampliar de z12 a z20 en pasos de 0,05 con la escena `par`, 2D y 3D, varios rumbos.
 for (const tresD of [false, true]) {
-  for (const r of [0, 37, 90]) {
-    let previa
-    let cambios = 0
-    let vueltas = 0
-    let anterior
-    for (let z = 12; z <= 20.0001; z += 0.05) {
-      const os = obstaculos(ESCENAS.par, z, r, tresD)
-      const [d] = B.elegirBrazos([{ x: 0, y: 0, visible: true }], os, capas.tamanoFoto(z), [previa])
-      if (previa !== undefined && d !== previa) {
-        cambios += 1
-        if (d === anterior) vueltas += 1
-        anterior = previa
-      }
-      previa = d
-    }
-    out.parpadeo[`${tresD ? '3d' : '2d'}-r${r}`] = { cambios, vueltas }
+  for (const z of [15, 17, 18.5, 20]) {
+    const os = obstaculos(ESCENAS.yo, z, 0, tresD)
+    const [b] = B.elegirBrazos([{ x: 0, y: 0, visible: true }], os, capas.tamanoFoto(z), [undefined])
+    const t = tarjeta(b.largo, z)
+    // Lo que la tapaba desde la punta hacia arriba: el retrato (2D) o la coronilla (3D).
+    const tapa = tresD && L.formaQuePermiteTresD(z, 55, true) ? L.alturaEnPantallaPx(z, LAT) : J.radioDeRetratoPx(z)
+    out.brazo[`${tresD ? '3d' : '2d'}-z${z}`] = { encima: b.encima, punta_tarjeta_px: Math.round(puntaTarjeta(t)), tapa_px: Math.round(tapa) }
   }
 }
 
-// Abanico: 8 fotos en la cuadrícula de 4 columnas con paso 22 m (huecoDeFotoEnSuelo), el que disparó en su sitio rodeado de gente.
-for (const z of [17, 18, 19, 19.5]) {
+// Paseo: 13 jugadores con ida y vuelta de ±5 m a 0,5 m/s en su rumbo y la cámara girando 90° en 30 s, 60 fps, z19 en 3D. El objetivo se repasa
+// cada 4 fotogramas (como el banco a pocos fps), el largo se desliza a cada fotograma.
+for (const tresD of [false, true]) {
+  const z = 19
+  const s = capas.tamanoFoto(z)
+  let largo
+  let antes = null
+  let saltoMax = 0
+  let direcciones = 0
+  let objetivo = null
+  for (let i = 0; i <= 30 * 60; i += 1) {
+    const t = i / 60
+    const gente = ESCENAS.quince.slice(0, 14).map(([e, n], j) => {
+      if (j === 0) return [e, n]
+      const rumbo = (j * 2.4) % (2 * Math.PI)
+      const d = 5 * Math.sin(0.1 * t + j)
+      return [e + d * Math.sin(rumbo), n + d * Math.cos(rumbo)]
+    })
+    if (i % 4 === 0) [objetivo] = B.elegirBrazos([{ x: 0, y: 0, visible: true }], obstaculos(gente, z, 90 * (t / 30), tresD), s, [largo])
+    largo = B.avanzarLargo(largo ?? objetivo.largo, objetivo.largo, s)
+    const centro = [0, B.centroDeTarjeta(largo) * s]
+    if (antes) {
+      saltoMax = Math.max(saltoMax, Math.hypot(centro[0] - antes[0], centro[1] - antes[1]))
+      const a = Math.atan2(antes[1], antes[0])
+      const b = Math.atan2(centro[1], centro[0])
+      if (Math.abs(((b - a + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) > rad(20)) direcciones += 1
+    }
+    antes = centro
+  }
+  out.paseo[tresD ? '3d' : '2d'] = { direcciones, salto_max_px: Math.round(saltoMax * 100) / 100 }
+}
+
+for (const z of [17, 18, 19, 19.5, 20]) {
   for (const r of [0, 90, 37]) {
     const fotos = Array.from({ length: 8 }, (_, i) => {
       const [e, s] = capas.huecoDeFotoEnSuelo(i)
@@ -112,34 +133,28 @@ for (const z of [17, 18, 19, 19.5]) {
       return { x, y, visible: true }
     })
     const os = obstaculos(ESCENAS.par, z, r, false)
-    const ds = B.elegirBrazos(fotos, os, capas.tamanoFoto(z), fotos.map(() => undefined))
+    const bs = B.elegirBrazos(fotos, os, capas.tamanoFoto(z), fotos.map(() => undefined))
     let pisa = 0
     for (let i = 0; i < 8; i += 1) {
       for (let j = i + 1; j < 8; j += 1) {
-        const a = tarjeta(ds[i], z)
-        const b = tarjeta(ds[j], z)
-        const ax = fotos[i].x + a.x - (fotos[j].x + b.x)
-        const ay = fotos[i].y + a.y - (fotos[j].y + b.y)
-        pisa = Math.max(pisa, 2 * a.h - Math.max(Math.abs(ax), Math.abs(ay)))
+        if (bs[i].encima || bs[j].encima) continue
+        const a = tarjeta(bs[i].largo, z, fotos[i])
+        const b = tarjeta(bs[j].largo, z, fotos[j])
+        pisa = Math.max(pisa, 2 * a.h - Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)))
       }
     }
     out.abanico[`z${z}-r${r}`] = Math.max(0, Math.round(pisa * 10) / 10)
   }
 }
 
-// La imagen: la punta (origen) queda dentro de la caja y la tarjeta dentro; el desplazamiento es el centro de la caja respecto a la punta.
-out.cajas = B.DIRECCIONES_FOTO.map((_, d) => {
-  const c = B.cajaDeFoto(d)
-  const [ux, uy] = B.DIRECCIONES_FOTO[d]
-  const cx = ux * B.BRAZO_FOTO_PX
-  const cy = uy * B.BRAZO_FOTO_PX
-  const m = B.LADO_FOTO_PX / 2
-  return {
-    d,
-    punta_dentro: c.x0 <= -B.RADIO_PUNTA_PX && c.x1 >= B.RADIO_PUNTA_PX && c.y0 <= -B.RADIO_PUNTA_PX && c.y1 >= B.RADIO_PUNTA_PX,
-    tarjeta_dentro: c.x0 <= cx - m && c.x1 >= cx + m && c.y0 <= cy - m && c.y1 >= cy + m,
-    centro_ok: c.centro[0] === (c.x0 + c.x1) / 2 && c.centro[1] === (c.y0 + c.y1) / 2,
-  }
-})
-out.nombres = { ida: B.leerIconoDeFoto(B.iconoDeFoto('a-b', 5)), mala: B.leerIconoDeFoto('foto-x@9'), vieja: B.leerIconoDeFoto('foto-x') }
+for (const z of [12, 15, 17, 18.5, 20]) out.tamano[`z${z}`] = Math.round(capas.tamanoFoto(z) * B.LADO_FOTO_PX)
+
+out.nombres = {
+  foto: B.leerIconoDeFoto(B.iconoDeFoto('a-b')),
+  pila: B.leerIconoDeFoto(B.iconoDePila('a-b', 3)),
+  tallo: [B.iconoDeTallo(0), B.iconoDeTallo(1), B.iconoDeTallo(16), B.iconoDeTallo(17), B.iconoDeTallo(999)],
+  talloLeido: B.leerIconoDeTallo('tallo-32'),
+  talloMalo: B.leerIconoDeTallo('tallo-33'),
+  mala: B.leerIconoDeFoto('otra-x'),
+}
 console.log(JSON.stringify(out))

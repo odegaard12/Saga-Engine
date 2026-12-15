@@ -10,7 +10,7 @@ import { PLANTILLA_CERCA } from './teselasDeCerca'
 import { DESPLAZAMIENTO_PIES_PX } from '../../avatares/retratoDeMapa'
 import { OPACIDAD_BASE_DEL_ARO } from './pulsoDelNodo'
 import { ZOOM_FOTOS_SUELTAS } from './agruparFotos'
-import { FUENTE_TESELAS, CAPA_TESELAS, FUENTE_TESELAS_CERCA, CAPA_TESELAS_CERCA, CAPA_FONDO, COLOR_FONDO_SIN_TESELA, FUENTE_RELIEVE, CAPA_SOMBRAS, FUENTE_RADIO, CAPA_RADIO_RELLENO, CAPA_RADIO_BORDE, FUENTE_RUTA, CAPA_RUTA, CAPA_RUTA_BORDE, FUENTE_NODOS_VOLUMEN, FUENTE_RELIEVE_SOMBRAS, FUENTE_EDIFICIOS, CAPA_EDIFICIOS, EDIFICIOS_EN_EL_MAPA, SIN_TRANSICION, FUENTE_NODOS_ICONOS, FUENTE_FOTOS, CAPA_RUTA_PULSO, FUENTE_JUGADOR, CAPA_JUGADOR, CAPA_AURA, CAPA_TU_SITIO_REAL, CAPA_SUELO_JUGADOR, CAPA_SUELO_OTROS, CAPA_RUTA_FLECHAS, ICONO_FLECHA_RUTA, CAPA_RUTA_FLECHAS_LEJOS, ICONO_FLECHA_LEJOS, CAPA_GUIA_FLECHAS, CAPA_GUIA_SIN_CAMINO, FUENTE_CELEBRACION, CAPA_CELEB_ONDA, CAPA_CELEB_BRILLO, CAPA_CELEB_CHISPAS, CAPA_CELEB_INSIGNIA, ICONO_CELEB_ONDA, ICONO_CELEB_BRILLO, ICONO_CELEB_CHISPA, ICONO_CELEB_INSIGNIA, FUENTE_OTROS, FUENTE_OTROS_LINEAS, CAPA_OTROS_LINEAS, CAPA_OTROS, FUENTE_GUIA, CAPA_GUIA, CAPA_GUIA_BORDE, CAPA_FOTOS, CAPA_NODOS_ICONOS, CAPA_NODOS_HALO, CAPA_NODOS_MONEDA, CAPA_NODOS_MONEDAS_2D, OPACIDAD_DEL_HALO, ICONO_HALO, ALTURA_SIMBOLOS_M, ALTURA_JUGADORES_M, ALTURA_NODOS_M, CAPA_NODOS_SUELO, CAPA_NODO_ENTRADA, RADIO_ENTRADA_PX, TAMANO_NODOS, TAMANO_FOTOS, TAMANO_JUGADOR, TAMANO_CELEBRACION, TAMANO_CHISPAS, OPACIDAD_SIN_TRES_D, VISTO_SIN_CUERPO, CAPA_FOTOS_PILA, TAMANO_PILA, CAPA_FOTOS_GRUPO, TAMANO_GRUPO, ZOOM_FOTOS_REPARTIDAS, DESPLAZAMIENTO_BRAZO_FOTO, CAPA_NODOS_VOLUMEN, colorDeLaRuta, COLOR_RUTA_CONTORNO, COLOR_GUIA, COLOR_RADIO } from './capas'
+import { FUENTE_TESELAS, CAPA_TESELAS, FUENTE_TESELAS_CERCA, CAPA_TESELAS_CERCA, CAPA_FONDO, COLOR_FONDO_SIN_TESELA, FUENTE_RELIEVE, CAPA_SOMBRAS, FUENTE_RADIO, CAPA_RADIO_RELLENO, CAPA_RADIO_BORDE, FUENTE_RUTA, CAPA_RUTA, CAPA_RUTA_BORDE, FUENTE_NODOS_VOLUMEN, FUENTE_RELIEVE_SOMBRAS, FUENTE_EDIFICIOS, CAPA_EDIFICIOS, EDIFICIOS_EN_EL_MAPA, SIN_TRANSICION, FUENTE_NODOS_ICONOS, FUENTE_FOTOS, CAPA_RUTA_PULSO, FUENTE_JUGADOR, CAPA_JUGADOR, CAPA_AURA, CAPA_TU_SITIO_REAL, CAPA_SUELO_JUGADOR, CAPA_SUELO_OTROS, CAPA_RUTA_FLECHAS, ICONO_FLECHA_RUTA, CAPA_RUTA_FLECHAS_LEJOS, ICONO_FLECHA_LEJOS, CAPA_GUIA_FLECHAS, CAPA_GUIA_SIN_CAMINO, FUENTE_CELEBRACION, CAPA_CELEB_ONDA, CAPA_CELEB_BRILLO, CAPA_CELEB_CHISPAS, CAPA_CELEB_INSIGNIA, ICONO_CELEB_ONDA, ICONO_CELEB_BRILLO, ICONO_CELEB_CHISPA, ICONO_CELEB_INSIGNIA, FUENTE_OTROS, FUENTE_OTROS_LINEAS, CAPA_OTROS_LINEAS, CAPA_OTROS, FUENTE_GUIA, CAPA_GUIA, CAPA_GUIA_BORDE, CAPA_FOTOS, CAPA_NODOS_ICONOS, CAPA_NODOS_HALO, CAPA_NODOS_MONEDA, CAPA_NODOS_MONEDAS_2D, OPACIDAD_DEL_HALO, ICONO_HALO, ALTURA_SIMBOLOS_M, ALTURA_JUGADORES_M, ALTURA_NODOS_M, CAPA_NODOS_SUELO, CAPA_NODO_ENTRADA, RADIO_ENTRADA_PX, TAMANO_NODOS, TAMANO_FOTOS, TAMANO_JUGADOR, TAMANO_CELEBRACION, TAMANO_CHISPAS, OPACIDAD_SIN_TRES_D, VISTO_SIN_CUERPO, CAPA_FOTOS_ENCIMA, CAPA_FOTOS_TALLO, CAPA_FOTOS_GRUPO, TAMANO_GRUPO, ZOOM_FOTOS_REPARTIDAS, DESPLAZAMIENTO_BRAZO_FOTO, CAPA_NODOS_VOLUMEN, colorDeLaRuta, COLOR_RUTA_CONTORNO, COLOR_GUIA, COLOR_RADIO } from './capas'
 import { COLECCION_VACIA } from './guia'
 import { prefiereMenosMovimiento } from '../../avatares/celebracion'
 import { CAPAS_HILOS, CAPAS_RADIOS_SUELO, FUENTE_HILOS_2D, FUENTE_RADIOS_2D } from './radiosDeEntrada'
@@ -44,6 +44,41 @@ export const ZOOM_TESELAS_BASE = 15
  * de los símbolos (`fadeDuration: 0`, que sigue). Con «reducir movimiento», sin fundido. Se lee al montar el estilo: es
  * propiedad del estilo en crudo, sin ningún `setPaintProperty`.
  */
+/**
+ * 14/12: lo común de las dos capas de fotos (`CAPA_FOTOS`, bajo los jugadores, y `CAPA_FOTOS_ENCIMA`): fotos de campo y montones de nodo, todas
+ * chinchetas. La PUNTA es su coordenada (con su tallo, en `CAPA_FOTOS_TALLO`) y la tarjeta va pegada encima o, más arriba con el tallo, donde no
+ * la tape nadie (`largo`, ver brazoDeFoto.ts). El desplazamiento (escala con el icono) deja la punta en el sitio.
+ * De lejos, sólo la primera de cada sitio; desde el zoom 18, todas repartidas. 07/12: las de un sitio que forma parte de un grupo (`agrupada`)
+ * no se ven por debajo de ZOOM_FOTOS_SUELTAS.
+ */
+const CAPA_DE_FOTOS = {
+  type: 'symbol' as const,
+  source: FUENTE_FOTOS,
+  layout: {
+    // 15/12 («no parece que esté en 3D, sino posada en el terreno»): la punta a la altura de los pies de los cuerpos (no 3 m por encima), con
+    // su tallo vertical en pantalla y la tarjeta de pie arriba, como un cartel clavado.
+    'symbol-height-offset': ALTURA_JUGADORES_M,
+    'symbol-height-anchor': 'ground' as const,
+    'icon-image': ['get', 'icono'],
+    'icon-anchor': 'center' as const,
+    'icon-allow-overlap': true,
+    'icon-ignore-placement': true,
+    'icon-pitch-alignment': 'viewport' as const,
+    'icon-rotation-alignment': 'viewport' as const,
+    'icon-size': TAMANO_FOTOS,
+    'icon-offset': DESPLAZAMIENTO_BRAZO_FOTO,
+    'symbol-sort-key': ['get', 'orden'],
+  },
+  paint: {
+    'icon-opacity': [
+      'step', ['zoom'],
+      ['case', ['all', ['!=', ['get', 'agrupada'], true], ['==', ['get', 'orden'], 0]], 1, 0],
+      ZOOM_FOTOS_SUELTAS, ['case', ['==', ['get', 'orden'], 0], 1, 0],
+      ZOOM_FOTOS_REPARTIDAS, 1,
+    ],
+  },
+} as unknown as Omit<maplibregl.SymbolLayerSpecification, 'id'>
+
 export const FUNDIDO_TESELAS_MS = 180
 const fundidoDeTeselas = () =>
   prefiereMenosMovimiento(typeof window !== 'undefined' ? window.matchMedia?.bind(window) : undefined) ? 0 : FUNDIDO_TESELAS_MS
@@ -595,6 +630,13 @@ export function estiloBase(): maplibregl.StyleSpecification {
         },
       },
       {
+        // 15/12: la punta y el tallo de cada chincheta, debajo de su tarjeta (que tapa lo que sobra del tallo: va en pasos de 16 px).
+        id: CAPA_FOTOS_TALLO,
+        ...CAPA_DE_FOTOS,
+        layout: { ...CAPA_DE_FOTOS.layout, 'icon-image': ['get', 'tallo'], 'icon-offset': [0, 0] },
+        filter: ['!=', ['get', 'tipo'], 'grupo'],
+      },
+      {
         /**
          * Fotos de campo como símbolos del mapa, por lo mismo que los
          * nodos: un marcador del DOM va un fotograma por detrás del
@@ -607,35 +649,9 @@ export function estiloBase(): maplibregl.StyleSpecification {
          * las de un nodo se reparten bajo su peana.
          */
         id: CAPA_FOTOS,
-        type: 'symbol',
-        source: FUENTE_FOTOS,
-        // Las de los nodos van en su montón (CAPA_FOTOS_PILA); los grupos de lejos, en la suya (CAPA_FOTOS_GRUPO).
-        filter: ['all', ['!=', ['get', 'tipo'], 'pila'], ['!=', ['get', 'tipo'], 'grupo']],
-        layout: {
-          'symbol-height-offset': ALTURA_SIMBOLOS_M,
-          'symbol-height-anchor': 'ground' as const,
-          'icon-image': ['get', 'icono'],
-          // 14/12: chincheta con brazo: la PUNTA (el origen de la imagen) es la coordenada del disparo y la tarjeta cuelga de ella por un tallo
-          // hacia la dirección de pantalla elegida (`dir`, ver brazoDeFoto.ts). El desplazamiento (escala con el icono) deja la punta en el sitio.
-          'icon-anchor': 'center',
-          'icon-allow-overlap': true,
-          'icon-ignore-placement': true,
-          'icon-pitch-alignment': 'viewport',
-          'icon-rotation-alignment': 'viewport',
-          'icon-size': TAMANO_FOTOS,
-          'icon-offset': DESPLAZAMIENTO_BRAZO_FOTO,
-          'symbol-sort-key': ['get', 'orden'],
-        },
-        // De lejos, sólo la primera de cada sitio; desde el zoom 18, todas repartidas.
-        // 07/12: las de un sitio que forma parte de un grupo (`agrupada`) no se ven por debajo de ZOOM_FOTOS_SUELTAS.
-        paint: {
-          'icon-opacity': [
-            'step', ['zoom'],
-            ['case', ['all', ['!=', ['get', 'agrupada'], true], ['==', ['get', 'orden'], 0]], 1, 0],
-            ZOOM_FOTOS_SUELTAS, ['case', ['==', ['get', 'orden'], 0], 1, 0],
-            ZOOM_FOTOS_REPARTIDAS, 1,
-          ],
-        },
+        ...CAPA_DE_FOTOS,
+        // Las que ningún largo de tallo deja libres van en CAPA_FOTOS_ENCIMA; los grupos de lejos, en la suya (CAPA_FOTOS_GRUPO).
+        filter: ['all', ['!=', ['get', 'tipo'], 'grupo'], ['!=', ['get', 'encima'], true]],
       },
       {
         // 07/12: el grupo («×N») de los sitios que de lejos se pisan; `maxzoom` lo quita al abrirse en pilas.
@@ -726,30 +742,6 @@ export function estiloBase(): maplibregl.StyleSpecification {
           'symbol-sort-key': ['get', 'orden'],
         },
         paint: { 'icon-opacity': 1, 'icon-opacity-transition': SIN_TRANSICION },
-      },
-      {
-        // Las fotos de cada nodo, en un montón al lado de su base (ver `dibujarPila`).
-        id: CAPA_FOTOS_PILA,
-        type: 'symbol',
-        source: FUENTE_FOTOS,
-        filter: ['==', ['get', 'tipo'], 'pila'],
-        layout: {
-          'symbol-height-offset': ALTURA_NODOS_M,
-          'symbol-height-anchor': 'ground' as const,
-          'icon-image': ['get', 'icono'],
-          'icon-anchor': 'bottom-left',
-          // 07/12: el offset se escala con el tamaño de la pila (0,3 a zoom 12) pero el retrato no: de lejos, 48 dejaba la pila
-          // encima del jugador que está en el nodo. Más aparte de lejos, 48 desde el zoom 17.
-          // 13/12: el lado va en metros de suelo, en los datos (ver PILA_AL_ESTE_M); aquí sólo el margen de abajo.
-          'icon-offset': [0, -4],
-          'icon-allow-overlap': true,
-          'icon-ignore-placement': true,
-          'icon-pitch-alignment': 'viewport',
-          'icon-rotation-alignment': 'viewport',
-          'icon-size': TAMANO_PILA,
-        },
-        // 07/12: la pila de un sitio que forma parte de un grupo no se ve por debajo de ZOOM_FOTOS_SUELTAS.
-        paint: { 'icon-opacity': ['step', ['zoom'], ['case', ['==', ['get', 'agrupada'], true], 0, 1], ZOOM_FOTOS_SUELTAS, 1] },
       },
       {
         /**
@@ -1023,6 +1015,13 @@ export function estiloBase(): maplibregl.StyleSpecification {
           'icon-size': TAMANO_CELEBRACION,
         },
         paint: { 'icon-opacity': ['number', ['get', 'o'], 0] },
+      },
+      {
+        // 14/12: la tarjeta que ningún brazo deja libre (racimo de 10-15): encima de retratos, cuerpos 3D (su capa va debajo de la celebración)
+        // y celebración. Sólo esa tarjeta (`encima`, ver `elegirBrazos`); las demás siguen bajo los jugadores.
+        id: CAPA_FOTOS_ENCIMA,
+        ...CAPA_DE_FOTOS,
+        filter: ['all', ['!=', ['get', 'tipo'], 'grupo'], ['==', ['get', 'encima'], true]],
       },
     ],
       /**
