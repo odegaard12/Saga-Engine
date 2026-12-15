@@ -19,6 +19,18 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.58
+
+**Jugadores sueltos de cerca, carga que arranca en la versión nueva y mapa 2D sin tinte**
+
+- **Jugadores:** desde z17,5 cada jugador va en su sitio, del mismo modo que tú, separado borde con borde según la cámara de ahora; el grupo con número sólo con los que no caben y siempre fuera de ti.
+- **Actualización:** el service worker toma el control antes de copiar los paquetes de la página vieja y baja él mismo los de arranque que faltan: la segunda apertura tras un despliegue ya corre la versión nueva.
+- **Carga:** previsión y tarjeta de permisos en su sitio desde el primer fotograma, «Entrar igualmente» sólo con la cifra 15 s quieta, y barra y cifra siempre juntas.
+- **Mapa 2D:** la tesela de cerca aplazada por un service worker viejo se sustituye por una transparente: sin tinte morado aunque mande el worker anterior.
+- **Tiempo en la carga:** una frase con lo importante («Lluvia a las 14h · 3 mm» o «Sin lluvia hasta las 17h») y el viento, seis horas con su cielo y su temperatura, y «Ofrecido por» con la fuente que de verdad contestó (estación propia y/o Open-Meteo); el viento por hora sale ya del servidor.
+
+---
+
 ## 6.12.57
 
 **Todos los jugadores del mismo modo que tú y mapa sin tinte morado**
