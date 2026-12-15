@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import * as maplibregl from 'maplibre-gl'
 import type { ComplementoDeCapa, ContextoDeFotograma, ZonaEnPantalla } from '../nodosTresD'
+import { cotaDelRelieve } from './cotaDelRelieve'
 import { ALTO_CARTEL_M, ALTURA_POSTE_M, ANCHO_CARTEL_M, apartadoDelCuerpo, escalaDeCartel, radioDeCartelM, holguraCartelCuerpoM, type SitioDeCartel } from './cartelDeFoto'
 
 /**
@@ -14,7 +15,15 @@ export type CartelesDeFotos = ComplementoDeCapa & {
   tocado: (x: number, y: number) => { sitio: SitioDeCartel; suelo: number } | null
   /** Para el banco: dónde se pintó cada cartel en el último fotograma (su sitio y su rectángulo en pantalla). */
   diagnostico: () => { clave: string; lat: number; lon: number; radio: number; caja: ZonaEnPantalla | null }[]
+  /** 16/12: al desmontar, suelta texturas, materiales y geometrías (antes se quedaban en la GPU). */
+  liberar: () => void
 }
+
+/**
+ * 16/12: más lejos que esto del centro del mapa el cartel ni se calcula ni se pinta (y suelta su textura): antes cada foto de la
+ * partida se dibujaba y proyectaba en cada fotograma aunque estuviera a kilómetros.
+ */
+export const CARTEL_LEJOS_M = 500
 
 /** Píxeles de la textura de una foto (4:3 con marco). */
 const TEX_ANCHO = 512
@@ -54,6 +63,8 @@ type Pieza = {
   textura: THREE.CanvasTexture
   url: string | undefined
   cota: { el: number; en: number } | null
+  /** Desde cuándo el relieve da 0 en su sitio (ver `cotaDelRelieve`). */
+  ceroDesde?: number
   caja: ZonaEnPantalla | null
   /** Dónde apoya el poste en pantalla (px CSS, y). */
   suelo: number
@@ -83,6 +94,7 @@ export function crearCartelesDeFotos(opciones: {
   const piezas = new Map<string, Pieza>()
   const imagenes = new Map<string, HTMLImageElement>()
   let hay = false
+  let liberado = false
   let zoom = 0
   const _m = new THREE.Matrix4()
   const _s = new THREE.Matrix4()
@@ -114,6 +126,7 @@ export function crearCartelesDeFotos(opciones: {
         const img = new Image()
         img.crossOrigin = 'anonymous'
         img.onload = () => {
+          if (liberado) return
           imagenes.set(url, img)
           for (const q of piezas.values()) if (q.url === url) ponerImagen(q, img)
         }
@@ -152,9 +165,14 @@ export function crearCartelesDeFotos(opciones: {
     },
     alRenderizar(ctx: ContextoDeFotograma) {
       const mapa = ctx.mapa
-      const sitios = opciones.visibles() ? opciones.sitios() : []
+      // Sólo los cercanos al centro del mapa (`CARTEL_LEJOS_M`); los demás, fuera (se rehacen al acercarse: la foto ya está bajada).
+      const centro = mapa.getCenter()
+      const kCentro = 111320 * Math.cos((centro.lat * Math.PI) / 180)
+      const cerca = (s: SitioDeCartel) => Math.hypot((s.lon - centro.lng) * kCentro, (s.lat - centro.lat) * 111320) <= CARTEL_LEJOS_M
+      const sitios = liberado || !opciones.visibles() ? [] : opciones.sitios().filter(cerca)
       const vivos = new Set(sitios.map((s) => s.clave))
       for (const clave of [...piezas.keys()]) if (!vivos.has(clave)) quitar(clave)
+      const vista = ctx.conTerreno ? mapa.getBounds() : null
       hay = false
       zoom = ctx.zoom
       const lienzo = mapa.getCanvas()
@@ -165,12 +183,18 @@ export function crearCartelesDeFotos(opciones: {
         const p = pieza(s)
         // La cota del suelo, como la de los cuerpos: al instante si no se conoce, y luego cada medio segundo.
         if (ctx.conTerreno && (!p.cota || ctx.ahora - p.cota.en > (ctx.enMovimiento ? 250 : 500))) {
-          const el = mapa.queryTerrainElevation({ lng: s.lon, lat: s.lat })
-          if (typeof el === 'number' && Number.isFinite(el)) p.cota = { el, en: ctx.ahora }
+          const el = cotaDelRelieve(mapa, s.lon, s.lat, p, ctx.ahora, vista)
+          if (el !== null) p.cota = { el, en: ctx.ahora }
+        }
+        // 16/12: sin cota de verdad (el 0 de MapLibre sin tesela de relieve) no se pinta ni se toca: era una zona fantasma a 0 m.
+        if (ctx.conTerreno && !p.cota) {
+          p.raiz.visible = false
+          p.caja = null
+          continue
         }
         const kLon = 111320 * Math.cos((s.lat * Math.PI) / 180)
         const aparte = apartadoDelCuerpo(yo && { este: (yo.lon - s.lon) * kLon, norte: (yo.lat - s.lat) * 111320 }, ctx.rumbo, radioDeCartelM(ctx.zoom, s.lat), holguraCartelCuerpoM(ctx.zoom, s.lat))
-        const mc = maplibregl.MercatorCoordinate.fromLngLat([s.lon + aparte.este / kLon, s.lat + aparte.norte / 111320], ctx.conTerreno ? (p.cota?.el ?? 0) : 0)
+        const mc = maplibregl.MercatorCoordinate.fromLngLat([s.lon + aparte.este / kLon, s.lat + aparte.norte / 111320], ctx.conTerreno && p.cota ? p.cota.el : 0)
         const u = mc.meterInMercatorCoordinateUnits() * escalaDeCartel(ctx.zoom, s.lat)
         // Marco local: x al este, y al norte, z arriba (de ahí la escala −y en Mercator). De cara a la cámara: gira −rumbo.
         _s.makeScale(u, -u, u)
@@ -215,6 +239,15 @@ export function crearCartelesDeFotos(opciones: {
         if (!mejor || p.suelo > mejor.suelo) mejor = p
       }
       return mejor ? { sitio: mejor.sitio, suelo: mejor.suelo } : null
+    },
+    liberar() {
+      liberado = true
+      for (const clave of [...piezas.keys()]) quitar(clave)
+      for (const g of [placa, poste, sombra]) g.dispose()
+      matPoste.dispose()
+      matSombra.dispose()
+      imagenes.clear()
+      hay = false
     },
     diagnostico: () => [...piezas.values()].map((p) => ({ clave: p.sitio.clave, lat: p.sitio.lat, lon: p.sitio.lon, radio: radioDeCartelM(zoom, p.sitio.lat), caja: p.caja })),
   }
