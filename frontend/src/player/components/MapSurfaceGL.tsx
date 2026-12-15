@@ -3619,7 +3619,7 @@ export function MapSurfaceGL({
     pintarNodosRef.current = () => {
       const vivo = mapaRef.current
       const planos = monedasRef.current
-      const repartibles = base.filter((n) => !n.mudo).map((n) => ({ ...n, tamano: planos ? n.moneda : 1 }))
+      const repartibles = base.filter((n) => !n.mudo).map((n) => ({ ...n, tamano: planos ? n.moneda : 1, inmovil: n.actual }))
       // 16/11: sin inclinación ni rumbo: el reparto depende sólo del zoom y de la geografía. 23/11: de cerca, SIEMPRE al
       // zoom del reparto (el nodo y el disco de suelo donde nadie se queda no se mueven al hacer zoom): una sola definición.
       const zoomVivo = vivo?.getZoom() ?? 16

@@ -4,11 +4,14 @@
  * del tipo con un borde fino: más marcado el del nodo en juego, menos el del siguiente, tenue el resto. Los hechos, nada.
  * Y un hilo blanco desde el punto real de cada estación que el reparto apartó hasta la estación.
  * En 3D estas capas se esconden (allí está CAPA_NODO_ENTRADA, con la peana).
+ * 16/12 (el dueño, nodo 10: «aparece antes que los demás y parpadea»): el radio del nodo en juego salía de golpe mientras postes y monedas
+ * hacían su fundido de entrada (entradaDeNodos.ts): ahora lleva la misma opacidad global y aparece con ellos.
  */
 import type * as maplibregl from 'maplibre-gl'
 import { COLOR_TIPO } from '../bolaRenderizada'
 import type { TipoDeNodo } from '../nodosTresD'
 import { circuloGeoJSON } from './guia'
+import { conEntradaSinCruce } from './entradaDeNodos'
 
 export type NodoConRadio = {
   lat: number
@@ -81,7 +84,7 @@ export const CAPAS_RADIOS_SUELO: maplibregl.LayerSpecification[] = [
     type: 'fill',
     source: FUENTE_RADIOS_2D,
     layout: { visibility: 'none' },
-    paint: { 'fill-color': ['get', 'color'], 'fill-opacity': porNivel(0.26, 0.16, 0.1) },
+    paint: { 'fill-color': ['get', 'color'], 'fill-opacity': conEntradaSinCruce(porNivel(0.26, 0.16, 0.1)) },
   },
   {
     id: CAPAS_RADIOS_2D[1],
@@ -91,7 +94,7 @@ export const CAPAS_RADIOS_SUELO: maplibregl.LayerSpecification[] = [
     paint: {
       'line-color': ['get', 'color'],
       'line-width': porNivel(2, 1.2, 1),
-      'line-opacity': porNivel(0.9, 0.55, 0.35),
+      'line-opacity': conEntradaSinCruce(porNivel(0.9, 0.55, 0.35)),
     },
   },
 ]
@@ -104,7 +107,7 @@ export const CAPAS_HILOS: maplibregl.LayerSpecification[] = [
     source: FUENTE_HILOS_2D,
     filter: ['==', ['get', 't'], 'hilo'],
     layout: { visibility: 'none' },
-    paint: { 'line-color': '#ffffff', 'line-width': 1.4, 'line-opacity': 0.85 }, // no-tema: hilo blanco sobre el satélite
+    paint: { 'line-color': '#ffffff', 'line-width': 1.4, 'line-opacity': conEntradaSinCruce(0.85) }, // no-tema: hilo blanco sobre el satélite
   },
   {
     id: CAPAS_RADIOS_2D[3],
@@ -117,6 +120,8 @@ export const CAPAS_HILOS: maplibregl.LayerSpecification[] = [
       'circle-color': '#ffffff', // no-tema: pie del hilo
       'circle-stroke-color': '#0b1220', // no-tema: pie del hilo
       'circle-stroke-width': 1,
+      'circle-opacity': conEntradaSinCruce(1),
+      'circle-stroke-opacity': conEntradaSinCruce(1),
     },
   },
 ]

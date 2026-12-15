@@ -49,6 +49,6 @@ def test_el_mapa_pinta_los_radios_solo_en_2d_y_deja_el_aro_3d():
     assert "disenoNodos" not in gl and not (SRC / "mapa" / "disenoNodos.ts").exists()
     radios = (SRC / "mapa" / "radiosDeEntrada.ts").read_text(encoding="utf-8")
     assert "circuloGeoJSON({ lat: n.lat, lon: n.lon }, n.radio)" in radios
-    assert "'fill-opacity': porNivel(0.26, 0.16, 0.1)" in radios
+    assert "'fill-opacity': conEntradaSinCruce(porNivel(0.26, 0.16, 0.1))" in radios
     # La agrupación de la vista de ruta sigue como estaba.
     assert "const clusters = agrupar ? agruparNodosLejos(repartibles, zoomN) : []" in gl
