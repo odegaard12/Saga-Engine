@@ -2559,6 +2559,7 @@ export function MapSurfaceGL({
     const quitar = capaNodos.anadirComplemento(carteles)
     return () => {
       quitar()
+      carteles.liberar()
       cartelesRef.current = null
     }
   }, [sinWebGL])
