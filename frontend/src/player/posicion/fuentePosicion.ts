@@ -945,6 +945,9 @@ export const PASADAS_FRANJAS = 50
 /** Vueltas de compactado tras abrir las franjas (cada una acerca a todos a su sitio real sin romper nada). */
 const VUELTAS_COMPACTAR = 30
 /** Dónde debe caber un corro: radio (m del suelo a ese zoom, z19,5) y su separación respecto a la de referencia (sep(z19,5) / sepRef). */
+/** 15/12 (revisión): la escala de los corros se rehace como mucho cada tanto (ms); y lo que llega antes, del mismo fotograma. */
+const ESCALAS_CADA_MS = 300
+const MISMO_FOTOGRAMA_MS = 4
 export type CabeElCorro = { radioM: number; t: number }
 
 type Franjas = {
@@ -1235,6 +1238,8 @@ export class FuentePosicion {
   /** El último reparto por franjas (con el zoom de ahora) y la firma de la última escala de corros (sin zoom). */
   private memoFranjas: { firma: string; mundo: Map<string, Metros> } = { firma: '', mundo: new Map() }
   private memoEscalas = ''
+  private tEscalas = -Infinity
+  private escalasPendientes = false
   private tFranjas = 1
   /** 15/12 (noche): la escala de grupo de cada uno (la del último cálculo; tú, en `CLAVE_ESCALA_YO`). */
   private sObjetivo = new Map<string, number>()
@@ -1245,6 +1250,10 @@ export class FuentePosicion {
   }
   /** 15/12 (noche): puntos fijos (la foto de campo) que nadie pisa y que no se mueven (ver `separarPorFranjas`); radio a este zoom. */
   obstaculosFijos: readonly ObstaculoFijo[] = []
+  /** 15/12 (revisión): los mismos, en la geometría fija de `cabe` (sitio y radio a z19,5) para la escala de los corros: no cambian con el zoom. */
+  obstaculosEscala: readonly ObstaculoFijo[] = []
+  /** 15/12 (revisión): quién va dentro del icono de un grupo (lo pone el mapa con el plan): fuera de las franjas y de las escalas. */
+  enGrupo: ReadonlySet<string> = new Set()
   /** 14/12: lo mínimo (m) a que queda cualquiera de TI (ver `apartadosDelMundo`); la pone el mapa con el zoom. */
   separacionYoM = 0
   /** 14/12: lo mínimo (m) a que queda de TI el icono de un grupo (su retrato y el tuyo, borde con borde); 0 = separacionYoM. */
@@ -1354,7 +1363,8 @@ export class FuentePosicion {
 
   /** Recalcula los apartados con las posiciones reales de `ahora` y los acerca a su objetivo (animación continua). */
   calcular(ahora: number): void {
-    if (ahora === this.calculadoEn) return
+    // 15/12 (revisión): el mapa lo pide dos veces por fotograma (el dibujo y los cuerpos): una basta
+    if (ahora >= this.calculadoEn && ahora - this.calculadoEn < MISMO_FOTOGRAMA_MS) return
     const dt = Math.min(1000, Math.max(0, ahora - this.calculadoEn))
     this.calculadoEn = ahora
     const otros: { id: string; real: Punto }[] = []
@@ -1415,7 +1425,8 @@ export class FuentePosicion {
     if (Math.abs(objetivoEscala - this.escalaGente) < 0.002) this.escalaGente = objetivoEscala
     for (const [id, c] of this.cadenas) {
       const meta = this.metaDeEscala(id, c.tipo, dentroAhora)
-      const ahoraE = this.escalas.get(id) ?? meta
+      // 15/12 (revisión): quien no tiene escala está a 1 (y anima también al encoger); sólo quien acaba de llegar empieza en la suya
+      const ahoraE = this.escalas.get(id) ?? (c.nuevo ? meta : 1)
       const e = Math.abs(meta - ahoraE) < 0.002 ? meta : ahoraE + (meta - ahoraE) * aEscala
       if (e === 1) this.escalas.delete(id)
       else this.escalas.set(id, e)
@@ -1466,8 +1477,9 @@ export class FuentePosicion {
     const haloFirma = (h: HaloDelNodo | undefined) => (h ? `${h.huellaM.toFixed(3)},${(h.bordeM ?? 0).toFixed(3)},${this.postes.map((p) => (p.entrada ? h.radioM(p.entrada.m).toFixed(2) + '/' + h.dentroM(p).toFixed(2) : '')).join(',')}` : '')
     const pTres = Math.min(peanaGente, podioAro)
     const fTres = firma(yoTres, `${pTres.toFixed(3)}|${haloFirma(haloTresGente)}`)
+    // 15/12 (revisión): con las franjas (y sin grupos que separar con la cámara) su reparto sustituye al de todos: ni se calcula
     const objetivos =
-      this.postes.length || this.separacionM > 0
+      (this.postes.length || this.separacionM > 0) && !(this.inflar && !this.parConCamara)
         ? fTres === this.memoTres.firma && this.memoTres.mundo
           ? this.memoTres.mundo
           : (this.memoTres = { firma: fTres, mundo: apartadosDelMundo({ yo: yoTres, otros, postes: this.postes, separacionM: this.separacionM, separacionYoM: this.separacionYoM, peanaM: pTres, halo: haloTresGente, vista, vistaYo: vistaGente, vistaPar: this.parConCamara ? vistaGente : undefined }) }).mundo
@@ -1491,17 +1503,22 @@ export class FuentePosicion {
     let cuerpos: Map<string, Metros> | null = null
     const conZoom = t !== this.tFranjas
     this.tFranjas = t
+    this.escalasPendientes = false
     if (this.inflar) {
-      const gente = otros.filter((g) => this.cadenas.get(g.id)?.tipo === 'jugador')
-      const sitios = `${yo ? yo.lat.toFixed(7) + ',' + yo.lon.toFixed(7) : '-'}|${gente.map((o) => o.id + ':' + o.real.lat.toFixed(7) + ',' + o.real.lon.toFixed(7)).join(';')}|${this.separacionM.toFixed(3)}`
-      // la foto, con su radio en metros de referencia para la escala (redondeado: no cambia con el zoom)
-      const obsRef = this.obstaculosFijos.map((o) => ({ ...o, radioM: Math.round((o.radioM / t) * 10) / 10 }))
-      const fE = `${sitios}|${obsRef.map((o) => o.lat.toFixed(7) + ',' + o.lon.toFixed(7) + ',' + o.radioM).join(';')}|${this.cabe ? this.cabe.radioM.toFixed(2) + ',' + this.cabe.t.toFixed(4) : ''}`
-      if (fE !== this.memoEscalas) {
+      // 15/12 (revisión): quien va dentro del icono de un grupo no se dibuja suelto: ni empuja a nadie ni cuenta para las escalas
+      const gente = otros.filter((g) => this.cadenas.get(g.id)?.tipo === 'jugador' && !this.enGrupo.has(g.id))
+      const sitios = (d: number) => `${yo ? yo.lat.toFixed(d) + ',' + yo.lon.toFixed(d) : '-'}|${gente.map((o) => o.id + ':' + o.real.lat.toFixed(d) + ',' + o.real.lon.toFixed(d)).join(';')}|${this.separacionM.toFixed(3)}`
+      // 15/12 (revisión): la escala de cada corro, con sitios a ~1 m, las fotos en la geometría fija de `cabe` (`obstaculosEscala`) y como
+      // mucho cada `ESCALAS_CADA_MS`: no cambia al hacer zoom ni se rehace en cada fotograma con gente andando
+      const fE = `${sitios(5)}|${this.obstaculosEscala.map((o) => o.lat.toFixed(5) + ',' + o.lon.toFixed(5) + ',' + o.radioM.toFixed(1)).join(';')}|${this.cabe ? this.cabe.radioM.toFixed(2) + ',' + this.cabe.t.toFixed(4) : ''}`
+      this.escalasPendientes = fE !== this.memoEscalas
+      if (this.escalasPendientes && ahora - this.tEscalas >= ESCALAS_CADA_MS) {
         this.memoEscalas = fE
-        this.sObjetivo = this.cabe ? escalasDeCorros(yo, gente, this.separacionM, this.cabe, obsRef) : new Map()
+        this.tEscalas = ahora
+        this.escalasPendientes = false
+        this.sObjetivo = this.cabe ? escalasDeCorros(yo, gente, this.separacionM, this.cabe, this.obstaculosEscala) : new Map()
       }
-      const fF = `${fE}|${t.toFixed(5)}|${this.obstaculosFijos.map((o) => o.lat.toFixed(7) + ',' + o.lon.toFixed(7) + ',' + o.radioM.toFixed(3)).join(';')}`
+      const fF = `${sitios(6)}|${this.memoEscalas}|${t.toFixed(5)}|${this.obstaculosFijos.map((o) => o.lat.toFixed(6) + ',' + o.lon.toFixed(6) + ',' + o.radioM.toFixed(3)).join(';')}`
       if (fF !== this.memoFranjas.firma) {
         const m = separarPorFranjas(yo, gente, this.separacionM * t, this.obstaculosFijos, { sepRefM: this.separacionM, escalas: this.sObjetivo })
         for (const [id, a] of m) m.set(id, { este: a.este / t, norte: a.norte / t })
@@ -1545,7 +1562,9 @@ export class FuentePosicion {
       if (c.d.enMovimiento(ahora)) return true
       if (Math.hypot(c.objetivo.este - c.ap.este, c.objetivo.norte - c.ap.norte) > 0.01) return true
     }
+    if (this.escalasPendientes) return true
     for (const [id, e] of this.escalas) if (Math.abs(e - this.metaDeEscala(id, this.cadenas.get(id)?.tipo)) > 0.002) return true
+    for (const [id, c] of this.cadenas) if (!this.escalas.has(id) && Math.abs(1 - this.metaDeEscala(id, c.tipo)) > 0.002) return true
     return Math.abs(this.escalaGente - escalaPorGente(this.dentroDelHalo.size)) > 0.002
   }
 
