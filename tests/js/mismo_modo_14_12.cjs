@@ -46,23 +46,18 @@ function gente(n) {
 const CAMARA_PX = 1.5 * 664
 
 // Un fotograma del mapa: la fuente con la separación que pone el mapa, el plan (grupos) y dónde se dibuja cada elemento, en px desde tu pie.
-// `version`: 'v56' (6.12.56: medio umbral en metros, grupo en su centroide), 'peor' (14/12 mañana: el umbral entero, peor caso de perspectiva)
-// o 'pegado' (14/12 tarde: `separacionesContigo` con la cámara de ahora, como `ponerSeparacion`).
-function escena(otros, z, incl, despues, rumbo = 0, cuerpo = false, version = despues ? 'pegado' : 'v56') {
+// `version`: 'v56' (6.12.56: medio umbral en metros, grupo en su centroide) o 'fijo' (15/12, como `ponerSeparacion`: cada uno en su sitio
+// real y sólo `SEPARACION_FIJA_M` entre personas, sin zoom ni cámara; con la vista de cuerpos, nadie en grupo).
+function escena(otros, z, incl, despues, rumbo = 0, cuerpo = false, version = despues ? 'fijo' : 'v56') {
   const fuente = new F.FuentePosicion()
-  fuente.separacionM = F.SEPARACION_FIJA_M
-  if (version === 'pegado') {
-    const s = J.separacionesContigo(z, base.lat, cuerpo)
-    fuente.separacionYoM = s.yoM
-    fuente.separacionGrupoYoM = s.grupoM
-    fuente.separacionYoEnSuelo = cuerpo
-    fuente.camaraInclinacion = (incl * Math.PI) / 180
-    fuente.camaraRumbo = (rumbo * Math.PI) / 180
-    fuente.camaraDistanciaM = CAMARA_PX * J.metrosPorPixel(z, base.lat)
-    // Como `ponerSeparacion`: de cerca, los demás también se separan así entre ellos.
-    fuente.parConCamara = z >= J.ZOOM_DE_UNO_EN_UNO
-    if (fuente.parConCamara) fuente.separacionM = s.parM
-  } else fuente.separacionYoM = version === 'peor' ? Math.ceil(J.umbralDeSolapeM(z, base.lat) * 2) / 2 : Math.ceil((J.umbralDeSolapeM(z, base.lat) / 2) * 2) / 2
+  if (version === 'fijo') {
+    fuente.separacionM = F.SEPARACION_FIJA_M
+    fuente.separacionYoM = F.SEPARACION_FIJA_M
+    fuente.separacionYoEnSuelo = true
+  } else {
+    fuente.separacionM = 6
+    fuente.separacionYoM = Math.ceil((J.umbralDeSolapeM(z, base.lat) / 2) * 2) / 2
+  }
   const ahora = 1000
   fuente.fijar('yo', 'yo', base, ahora, { precisionM: 5 })
   const anclados = otros.map((j) => {
@@ -70,9 +65,7 @@ function escena(otros, z, incl, despues, rumbo = 0, cuerpo = false, version = de
     return { ...j, lat: a.lat, lon: a.lon }
   })
   const lejos = J.estaLejos(z)
-  // Como el mapa: de cerca, sueltos mientras quepan en la pantalla del iPhone (390 × 664), con tu modo y la inclinación.
-  const caben = version === 'pegado' ? J.cabenSueltos(z, base.lat, cuerpo, incl, 390, 664) : Infinity
-  const plan = J.planDeJugadores(anclados, lejos ? J.zoomDeReparto(z) : J.ZOOM_DEL_REPARTO, { lejos, racimos: false, propio: base, solape: { zoom: Math.floor(z * 4) / 4, caben } })
+  const plan = J.planDeJugadores(anclados, lejos ? J.zoomDeReparto(z) : J.ZOOM_DEL_REPARTO, { lejos, racimos: false, propio: base, solape: { zoom: Math.floor(z * 4) / 4, cuerpo: version === 'fijo' && cuerpo } })
   const vivas = new Set(['yo', ...anclados.map((j) => j.user)])
   for (const el of plan) {
     vivas.add(el.clave)
@@ -90,7 +83,7 @@ function escena(otros, z, incl, despues, rumbo = 0, cuerpo = false, version = de
     const n = ((p.lat - base.lat) * mLat) / mpp
     // Con la perspectiva de MapLibre (la cámara a `CAMARA_PX` del centro): lo de fondo encoge, lo de delante crece.
     const fondo = e * sR + n * cR
-    const q = version === 'pegado' && incl ? CAMARA_PX / (CAMARA_PX + fondo * Math.sin((incl * Math.PI) / 180)) : 1
+    const q = version === 'fijo' && incl ? CAMARA_PX / (CAMARA_PX + fondo * Math.sin((incl * Math.PI) / 180)) : 1
     return { x: (e * cR - n * sR) * q, y: -fondo * cI * q, gx: e, gy: n }
   }
   return plan.map((el) => {
@@ -101,37 +94,8 @@ function escena(otros, z, incl, despues, rumbo = 0, cuerpo = false, version = de
   })
 }
 
-// 14/12 (tarde): quien está a tu lado, justo al lado. Hueco (px) entre tu borde y el del más cercano, solapes y si el grupo cae en pantalla
-// (iPhone 14: 390 × 664 px de mapa, tú en el centro). Retratos y grupos: círculos en pantalla; cuerpos: su aro, en el suelo.
-function pegado(n, z, incl, rumbo, tresD, version) {
-  const cuerpo = tresD && z >= 16
-  // Con 2, el caso del iPhone: la otra jugadora a 2 m (al noreste); con más, gente a 0-10 m.
-  const otros = n === 2 ? [{ user: 'j01', display_name: 'J1', presence: 'online', lat: base.lat + Math.sqrt(2) / mLat, lon: base.lon + Math.sqrt(2) / mLon }] : gente(n)
-  const els = escena(otros, z, incl, true, rumbo, cuerpo, version)
-  const r = J.radioDeRetratoPx(z)
-  const aro = L.huellaDeCuerpoPx(z, base.lat) / 2
-  const yo = { clave: 'yo', tipo: 'jugador', x: 0, y: 0, gx: 0, gy: 0 }
-  const todos = [yo, ...els]
-  const hueco = (a, b) => {
-    const enSuelo = cuerpo && a.tipo === 'jugador' && b.tipo === 'jugador'
-    if (enSuelo) return Math.hypot(a.gx - b.gx, a.gy - b.gy) - 2 * aro
-    const ra = a.tipo === 'jugador' && cuerpo ? aro : r
-    const rb = b.tipo === 'jugador' && cuerpo ? aro : r
-    return Math.hypot(a.x - b.x, a.y - b.y) - ra - rb
-  }
-  let solapes = 0
-  for (let a = 0; a < todos.length; a += 1) for (let b = a + 1; b < todos.length; b += 1) if (hueco(todos[a], todos[b]) < -0.5) solapes += 1
-  // Sólo cuenta quien se apartó de su sitio (el grupo siempre: su sitio es el centroide): quien ya está lejos de ti, lejos se queda.
-  const apartados = els.filter((e) => e.tipo === 'grupo' || Math.hypot(e.x - e.rx, e.y - e.ry) > 0.5)
-  // 14/12 (noche): el hueco de cada apartado con su vecino más cercano (tú o cualquiera de los demás), no sólo contigo.
-  const contigo = apartados.map((e) => Math.min(...todos.filter((o) => o !== e).map((o) => hueco(o, e))))
-  const fuera = els.filter((e) => Math.abs(e.x) + r > 195 || Math.abs(e.y) + r > 332).length
-  const red = (v) => (contigo.length ? Math.round(v * 10) / 10 : null)
-  return { huecoMin: red(Math.min(...contigo)), huecoMax: red(Math.max(...contigo)), apartados: apartados.length, solapes, fuera, elementos: todos.length, grupos: els.filter((e) => e.tipo === 'grupo').length, sueltos: els.filter((e) => e.tipo === 'jugador').length }
-}
-
 function medir(n, z, incl, tresD, despues) {
-  const els = escena(gente(n), z, incl, despues)
+  const els = escena(gente(n), z, incl, despues, 0, tresD && z >= 16)
   const retratoPx = 2 * J.radioDeRetratoPx(z)
   const cuerpoPx = L.huellaDeCuerpoPx(z, base.lat)
   const permitido = L.formaQuePermiteTresD(z, incl, tresD)
@@ -234,15 +198,29 @@ for (const c of ['discrepancias', 'pares', 'conYo']) out.tabla[c] = { antes: sum
   const c = F.grupoFueraDeTi(yo, yo, 30, 'g')
   out.grupo = { norte: Math.round((2 + a.norte) * 100) / 100, lejos: [b.este, b.norte], encima: Math.round(Math.hypot(c.este, c.norte) * 100) / 100 }
 }
-// 14/12 (tarde): pegado a ti con la cámara de ahora; 'peor' es la separación de la mañana (siempre la de 60°).
-out.pegado = { peor: {}, pegado: {} }
-for (const n of [2, 5, 10, 15])
-  for (const z of [17, 18.5, 19, 20])
+// 15/12 (el dueño: «al ampliar o girar se reubican»): con cuerpos (z16-20, cenital a 60°, rumbo 0-90°) cada uno en el MISMO punto del
+// suelo: lo que se mueve un jugador (m) entre todas las cámaras, nadie en grupo y la distancia mínima entre dos personas (contigo incluido).
+out.fijo = {}
+for (const n of [2, 5, 10, 15]) {
+  const otros = gente(n)
+  const sitios = new Map()
+  let grupos = 0
+  let minimo = Infinity
+  for (const z of [16, 17, 17.5, 18.5, 19, 20])
     for (const incl of [0, 45, 60])
-      for (const rumbo of [0, 37])
-        for (const tresD of [false, true]) {
-          const k = `n${n}_z${z}_i${incl}_r${rumbo}_${tresD ? '3d' : '2d'}`
-          out.pegado.peor[k] = pegado(n, z, incl, rumbo, tresD, 'peor')
-          out.pegado.pegado[k] = pegado(n, z, incl, rumbo, tresD, 'pegado')
-        }
+      for (const rumbo of [0, 37, 90]) {
+        const mpp = J.metrosPorPixel(z, base.lat)
+        const els = escena(otros, z, incl, true, rumbo, true)
+        grupos += els.filter((e) => e.tipo === 'grupo').length
+        const suelo = [{ gx: 0, gy: 0 }, ...els].map((e) => ({ e: e.gx * mpp, n: e.gy * mpp }))
+        for (let a = 0; a < suelo.length; a += 1) for (let b = a + 1; b < suelo.length; b += 1) minimo = Math.min(minimo, Math.hypot(suelo[a].e - suelo[b].e, suelo[a].n - suelo[b].n))
+        for (const e of els) (sitios.get(e.clave) ?? sitios.set(e.clave, []).get(e.clave)).push({ e: e.gx * mpp, n: e.gy * mpp })
+      }
+  let mueve = 0
+  for (const s of sitios.values()) for (const p of s) mueve = Math.max(mueve, Math.hypot(p.e - s[0].e, p.n - s[0].n))
+  out.fijo['n' + n] = { mueveM: Math.round(mueve * 1000) / 1000, grupos, minimoM: Math.round(minimo * 100) / 100 }
+}
+// 2D (retratos): grupo sólo si se tapan en pantalla; de cerca, nadie.
+out.retratos = {}
+for (const z of [14, 15, 17, 18.5, 20]) out.retratos['z' + z] = escena(gente(15), z, 0, true, 0, false).filter((e) => e.tipo === 'grupo').map((e) => e.miembros)
 process.stdout.write(JSON.stringify(out))

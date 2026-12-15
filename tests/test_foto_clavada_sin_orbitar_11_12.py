@@ -55,6 +55,6 @@ def test_el_mapa_da_a_la_fuente_metros_fijos_y_ninguna_camara():
     assert "fuente.separacionM = SEPARACION_FIJA_M" in m
     assert "fuente.vistaInclinacion" not in m and "fuente.vistaRumbo" not in m
     f = leer(SRC / "posicion" / "fuentePosicion.ts")
-    assert "export const SEPARACION_FIJA_M = 6" in f
+    assert "export const SEPARACION_FIJA_M = 1.5" in f
     assert ".map((p) => ({ ...enM(p), r: R_DISCO_M }))" in f           # ni peana ni moneda en la separación
     assert "ZOOM_DE_REFERENCIA = 17.5" in m and "fuente.fijo = {" in m

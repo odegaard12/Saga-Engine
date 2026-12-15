@@ -584,12 +584,26 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       for (const j of lista) {
         const e = entradas.get(j.clave)
         /**
+         * 15/12 (banco con los cuerpos reales y relieve a 300 m): la cota ANTES de mirar si cae en pantalla. Antes se proyectaba a 0 m
+         * quien aún no la tenía, caía fuera (a z19 inclinado, 300 m de desnivel son miles de px) y se saltaba antes de pedírsela: se
+         * quedaba en retrato para siempre («fuera de pantalla») junto a tu cuerpo. Sin la suya, la del centro del mapa.
+         */
+        if (e && ctx.conTerreno && !Number.isFinite(e.elevacion)) {
+          const el = ctx.mapa.queryTerrainElevation({ lng: j.lon, lat: j.lat })
+          if (typeof el === 'number' && Number.isFinite(el)) {
+            e.elevacion = el
+            e.elevacionEn = ctx.ahora
+            e.sinCotaDesde = 0
+          }
+        }
+        const cotaProvisional = ctx.conTerreno && e && !Number.isFinite(e.elevacion) ? ctx.mapa.queryTerrainElevation(centro) : null
+        /**
          * 22/11: en pantalla con la matriz de la capa y la cota ya guardada (0 si aún no se sabe), no con `map.project`:
          * con relieve, cada `project` consulta la cota del terreno (~3 % del hilo principal con 15 jugadores, CPU ×4).
          */
         const sitio = maplibregl.MercatorCoordinate.fromLngLat(
           [j.lon, j.lat],
-          ctx.conTerreno && e && Number.isFinite(e.elevacion) ? e.elevacion : 0
+          ctx.conTerreno && e && Number.isFinite(e.elevacion) ? e.elevacion : typeof cotaProvisional === 'number' && Number.isFinite(cotaProvisional) ? cotaProvisional : 0
         )
         _v.set(sitio.x - ctx.origen.x, sitio.y - ctx.origen.y, sitio.z, 1).applyMatrix4(ctx.proyeccion)
         const p =
