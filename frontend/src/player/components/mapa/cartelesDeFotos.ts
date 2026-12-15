@@ -1,16 +1,17 @@
 import * as THREE from 'three'
 import * as maplibregl from 'maplibre-gl'
 import type { ComplementoDeCapa, ContextoDeFotograma, ZonaEnPantalla } from '../nodosTresD'
-import { ALTO_CARTEL_M, ALTURA_POSTE_M, ANCHO_CARTEL_M, escalaDeCartel, radioDeCartelM, type SitioDeCartel } from './cartelDeFoto'
+import { ALTO_CARTEL_M, ALTURA_POSTE_M, ANCHO_CARTEL_M, apartadoDelCuerpo, escalaDeCartel, radioDeCartelM, holguraCartelCuerpoM, type SitioDeCartel } from './cartelDeFoto'
 
 /**
  * 15/12 (propuesta A): los carteles de las fotos con cuerpos 3D, en la MISMA escena three.js que los cuerpos (la profundidad es la de
  * verdad: un cuerpo delante lo tapa, uno detrás queda tapado). Cada uno: la foto con marco blanco de la altura de un cuerpo a la escala de
  * ahora, sobre un poste corto, con su sombra en el suelo, en su sitio (`sitiosDeCarteles`) y girando sólo en vertical para mirar a la cámara.
- * `tocado(x, y)` dice qué cartel hay bajo un toque (px CSS) para abrir su foto.
+ * `tocado(x, y)` dice qué cartel hay bajo un toque (px CSS) para abrir su foto, y dónde apoya en pantalla (`suelo`, px CSS) para compararlo con
+ * un cuerpo (`cuerpoTapaAlCartel`). Con tu cuerpo encima, se dibuja apartado de ti (`apartadoDelCuerpo`).
  */
 export type CartelesDeFotos = ComplementoDeCapa & {
-  tocado: (x: number, y: number) => SitioDeCartel | null
+  tocado: (x: number, y: number) => { sitio: SitioDeCartel; suelo: number } | null
   /** Para el banco: dónde se pintó cada cartel en el último fotograma (su sitio y su rectángulo en pantalla). */
   diagnostico: () => { clave: string; lat: number; lon: number; radio: number; caja: ZonaEnPantalla | null }[]
 }
@@ -54,9 +55,17 @@ type Pieza = {
   url: string | undefined
   cota: { el: number; en: number } | null
   caja: ZonaEnPantalla | null
+  /** Dónde apoya el poste en pantalla (px CSS, y). */
+  suelo: number
 }
 
-export function crearCartelesDeFotos(opciones: { sitios: () => readonly SitioDeCartel[]; visibles: () => boolean; repintar: () => void }): CartelesDeFotos {
+export function crearCartelesDeFotos(opciones: {
+  sitios: () => readonly SitioDeCartel[]
+  visibles: () => boolean
+  repintar: () => void
+  /** Dónde se dibuja TU cuerpo (lat/lon), o null si no se dibuja. */
+  tuCuerpo?: () => { lat: number; lon: number } | null
+}): CartelesDeFotos {
   const grupo = new THREE.Group()
   grupo.name = 'carteles-de-fotos'
   // Geometría común (en metros de un cuerpo de 1,75 m; el marco escala con los cuerpos).
@@ -92,7 +101,7 @@ export function crearCartelesDeFotos(opciones: { sitios: () => readonly SitioDeC
       raiz.add(new THREE.Mesh(sombra, matSombra), new THREE.Mesh(poste, matPoste), new THREE.Mesh(placa, material))
       for (const m of raiz.children) m.frustumCulled = false
       grupo.add(raiz)
-      p = { sitio: s, raiz, material, textura, url: undefined, cota: null, caja: null }
+      p = { sitio: s, raiz, material, textura, url: undefined, cota: null, caja: null, suelo: -Infinity }
       piezas.set(s.clave, p)
     }
     p.sitio = s
@@ -151,6 +160,7 @@ export function crearCartelesDeFotos(opciones: { sitios: () => readonly SitioDeC
       const lienzo = mapa.getCanvas()
       const ancho = lienzo.clientWidth || 1
       const alto = lienzo.clientHeight || 1
+      const yo = opciones.tuCuerpo?.() ?? null
       for (const s of sitios) {
         const p = pieza(s)
         // La cota del suelo, como la de los cuerpos: al instante si no se conoce, y luego cada medio segundo.
@@ -158,7 +168,9 @@ export function crearCartelesDeFotos(opciones: { sitios: () => readonly SitioDeC
           const el = mapa.queryTerrainElevation({ lng: s.lon, lat: s.lat })
           if (typeof el === 'number' && Number.isFinite(el)) p.cota = { el, en: ctx.ahora }
         }
-        const mc = maplibregl.MercatorCoordinate.fromLngLat([s.lon, s.lat], ctx.conTerreno ? (p.cota?.el ?? 0) : 0)
+        const kLon = 111320 * Math.cos((s.lat * Math.PI) / 180)
+        const aparte = apartadoDelCuerpo(yo && { este: (yo.lon - s.lon) * kLon, norte: (yo.lat - s.lat) * 111320 }, ctx.rumbo, radioDeCartelM(ctx.zoom, s.lat), holguraCartelCuerpoM(ctx.zoom, s.lat))
+        const mc = maplibregl.MercatorCoordinate.fromLngLat([s.lon + aparte.este / kLon, s.lat + aparte.norte / 111320], ctx.conTerreno ? (p.cota?.el ?? 0) : 0)
         const u = mc.meterInMercatorCoordinateUnits() * escalaDeCartel(ctx.zoom, s.lat)
         // Marco local: x al este, y al norte, z arriba (de ahí la escala −y en Mercator). De cara a la cámara: gira −rumbo.
         _s.makeScale(u, -u, u)
@@ -170,7 +182,9 @@ export function crearCartelesDeFotos(opciones: { sitios: () => readonly SitioDeC
         hay = true
         // Su rectángulo en pantalla (para tocarlo y para pintar sólo ese trozo): las esquinas de la placa y de la sombra.
         let caja: ZonaEnPantalla | null = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }
+        p.suelo = -Infinity
         for (const [x, y, z] of [
+          [0, 0, 0],
           [-ANCHO_CARTEL_M / 2, 0, ALTURA_POSTE_M + ALTO_CARTEL_M],
           [ANCHO_CARTEL_M / 2, 0, ALTURA_POSTE_M + ALTO_CARTEL_M],
           [-ANCHO_CARTEL_M / 2, 0.3, 0],
@@ -186,20 +200,21 @@ export function crearCartelesDeFotos(opciones: { sitios: () => readonly SitioDeC
           }
           const sx = (0.5 + _v.x / _v.w / 2) * ancho
           const sy = (0.5 - _v.y / _v.w / 2) * alto
+          if (x === 0 && y === 0 && z === 0) p.suelo = sy
           caja = { x0: Math.min(caja.x0, sx), y0: Math.min(caja.y0, sy), x1: Math.max(caja.x1, sx), y1: Math.max(caja.y1, sy) }
         }
         p.caja = caja
       }
     },
     tocado(x, y) {
-      // El más cercano a la cámara primero (el de más abajo en pantalla).
+      // El más cercano a la cámara primero (el que apoya más abajo en pantalla).
       let mejor: Pieza | null = null
       for (const p of piezas.values()) {
         const c = p.caja
         if (!p.raiz.visible || !c || x < c.x0 || x > c.x1 || y < c.y0 || y > c.y1) continue
-        if (!mejor || (mejor.caja && c.y1 > mejor.caja.y1)) mejor = p
+        if (!mejor || p.suelo > mejor.suelo) mejor = p
       }
-      return mejor?.sitio ?? null
+      return mejor ? { sitio: mejor.sitio, suelo: mejor.suelo } : null
     },
     diagnostico: () => [...piezas.values()].map((p) => ({ clave: p.sitio.clave, lat: p.sitio.lat, lon: p.sitio.lon, radio: radioDeCartelM(zoom, p.sitio.lat), caja: p.caja })),
   }

@@ -4,7 +4,7 @@
  * profundidad real) y los cuerpos lo esquivan como a un sólido (`separarPorFranjas`); sin cuerpos (2D o de lejos) es una MINIATURA con marco blanco
  * y un piquito cuya punta es su coordenada, por encima de los retratos. Sustituye a la chincheta de pie con tallo (9dc4ef0e).
  */
-import { AIRE_ENTRE_CUERPOS_M, ESTATURA_REAL_M, alturaVirtualM } from '../../avatares3d/mixamo/lodAvatares'
+import { AIRE_ENTRE_CUERPOS_M, ESTATURA_REAL_M, RADIO_CUERPO_M, alturaVirtualM } from '../../avatares3d/mixamo/lodAvatares'
 import { radioDePeanaM } from '../jugadoresEnMapa'
 
 /** Lado de la tarjeta de la miniatura y relleno de sombra, px de la imagen (a tamaño 1). */
@@ -38,6 +38,26 @@ export const escalaDeCartel = (zoom: number, lat: number): number => alturaVirtu
  * Su huella en el suelo (m), a la escala de ahora: gira de cara a la cámara, así que es un disco de medio ancho (no cambia al girar).
  */
 export const radioDeCartelM = (zoom: number, lat: number): number => (ANCHO_CARTEL_M / 2) * escalaDeCartel(zoom, lat)
+
+/**
+ * 15/12 (el dueño: tras hacer una foto quieto, el cartel queda en tu coordenada y su placa te atraviesa): con TU cuerpo encima de un cartel, el
+ * cartel se DIBUJA apartado hacia el fondo (lejos de la cámara) lo justo para que la placa, que mira a la cámara, quede `holguraM` detrás de
+ * ti; sin mover a nadie (su sitio y su huella siguen en la coordenada). `cuerpo`: dónde está tu cuerpo respecto al cartel (m este/norte) o
+ * null; `rumbo` del mapa (rad); `medioAnchoM`: medio ancho de la placa (m del suelo). Lo que se aparta (m este/norte) depende sólo de tu
+ * profundidad y tu lado respecto a la cámara y es continuo: nada si estás a `holguraM` o más por delante o por detrás, o a un lado fuera de la
+ * placa; sin saltos al girar ni al andar.
+ */
+export function apartadoDelCuerpo(cuerpo: { este: number; norte: number } | null, rumbo: number, medioAnchoM: number, holguraM: number): { este: number; norte: number } {
+  if (!cuerpo || !(holguraM > 0)) return { este: 0, norte: 0 }
+  const fe = Math.sin(rumbo)
+  const fn = Math.cos(rumbo)
+  const fondo = cuerpo.este * fe + cuerpo.norte * fn
+  const lado = Math.abs(cuerpo.este * fn - cuerpo.norte * fe)
+  const cuanto = Math.max(0, holguraM - Math.abs(fondo)) * Math.min(1, Math.max(0, (medioAnchoM + 2 * holguraM - lado) / holguraM))
+  return { este: fe * cuanto, norte: fn * cuanto }
+}
+/** Lo que la placa de un cartel queda de un cuerpo (m del suelo) a este zoom para no tocarlo: un radio de cuerpo y el aire. */
+export const holguraCartelCuerpoM = (zoom: number, lat: number): number => RADIO_CUERPO_M * escalaDeCartel(zoom, lat) + AIRE_ENTRE_CUERPOS_M
 
 /**
  * La huella de cada cartel para el reparto de cuerpos/retratos (obstáculo FIJO que nadie pisa): su sitio (el de `sitiosDeCarteles`) y su radio
