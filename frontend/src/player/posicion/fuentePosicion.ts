@@ -931,49 +931,108 @@ export type PuestoDeJugador = {
   abanico: { id: string; lat: number; lon: number } | null
 }
 
+/** 15/12: un punto fijo del mapa (la foto de campo): nadie se dibuja a menos de `radioM` + media separación de él. */
+export type ObstaculoFijo = { lat: number; lon: number; radioM: number }
+
 /**
- * 15/12 (tarde, el dueño: «un jugador no puede estar dentro de otro; pegados sí, fundidos no»): con cuerpos, ninguno a menos de `sepM`
- * de otro (ni de ti, que no te mueves). Parte de donde los deja el reparto (`inicio`, apartado en m) y empuja cada par que se mete por
- * la mitad de lo que falta (tú, nada), en un orden fijo y 80 pasadas: como `inicio` y `sepM` cambian de forma continua con el zoom, el
- * resultado también (el reparto voraz cambiaba de orden y saltaba decenas de metros). Devuelve el apartado de cada uno (m).
- * ponytail: O(n²·80), de sobra con 15; con cientos haría falta una rejilla.
+ * 15/12: por debajo de esta distancia real dos no cuentan para el inflado (dos casi encima no lo disparan): se empujan entre ellos en su
+ * dirección real. Más alto, menos se agranda el grupo (con 2 m, 15 personas en 10 m a 280-440 px de ti en vez de 460-710) pero los de
+ * dentro de esa distancia se empujan por pares y cruzan su orden con otros (3 cruces de 105 pares con 15 en 2 m).
  */
-export function separarCuerpos(yo: Punto | null, gente: readonly { id: string; real: Punto; inicio: Metros }[], sepM: number): Map<string, Metros> {
-  const ref = yo ?? gente[0]?.real
+export const SUELO_INFLADO_M = 0.4
+
+/**
+ * 15/12 (noche, el dueño: «si uno está más al norte / más adelante que yo, tiene que verse más adelante; reubicarlos de forma 100 %
+ * real»): inflado uniforme. Los que se pisan (a menos de `sepM`, la huella de ahora) forman un grupo y el grupo se agranda desde su
+ * centro: dibujo = centro + k·(real − centro), k = max(1, sepM / su menor distancia real (con suelo `SUELO_INFLADO_M`)). Centro: tú si
+ * estás en el grupo (no te mueves), si no un obstáculo fijo que esté en él, si no su centroide real. Así el orden norte-sur y
+ * este-oeste y los ángulos entre todos se conservan exactos y k es continuo con el zoom. Si dos grupos inflados se pisan o se cruzan
+ * de orden, se juntan y se infla el grupo entero. Los pares por debajo del suelo, un empujón mínimo en su dirección real (si están en
+ * el mismo punto, hacia un lado fijo por sus ids). Luego nadie dentro de un obstáculo fijo. Devuelve el apartado de cada uno (m).
+ * ponytail: O(n³) en el peor caso (n juntadas de n²), de sobra con 15; con cientos, una rejilla.
+ */
+export function inflarGrupos(yo: Punto | null, gente: readonly { id: string; real: Punto }[], sepM: number, obstaculos: readonly ObstaculoFijo[] = [], sepGrupoM = sepM): Map<string, Metros> {
   const salida = new Map<string, Metros>()
-  if (!ref || sepM <= 0) return salida
+  const ref = yo ?? gente[0]?.real
+  if (!ref || !(sepM > 0)) return salida
   const kLon = mLon(ref.lat)
-  const p = gente.map((g) => ({ id: g.id, e0: (g.real.lon - ref.lon) * kLon, n0: (g.real.lat - ref.lat) * M_LAT, e: 0, n: 0, fijo: false, h: hashDeId(g.id) }))
-  for (const q of p) {
-    const g = gente.find((x) => x.id === q.id) as (typeof gente)[number]
-    q.e = q.e0 + g.inicio.este
-    q.n = q.n0 + g.inicio.norte
-  }
-  if (yo) p.unshift({ id: '', e0: 0, n0: 0, e: 0, n: 0, fijo: true, h: 0 })
-  for (let pasada = 0; pasada < 80; pasada += 1) {
-    let movido = false
-    for (let a = 0; a < p.length; a += 1)
-      for (let b = a + 1; b < p.length; b += 1) {
-        const A = p[a]
-        const B = p[b]
-        const d = Math.hypot(B.e - A.e, B.n - A.n)
-        if (d >= sepM - 1e-6) continue
-        // en el mismo punto: hacia un lado fijo por sus ids
-        const ang = ((B.h ^ A.h) % 360) * (Math.PI / 180)
-        const de = d < 1e-6 ? Math.cos(ang) : (B.e - A.e) / d
-        const dn = d < 1e-6 ? Math.sin(ang) : (B.n - A.n) / d
-        const falta = sepM - d
-        const fa = A.fijo ? 0 : B.fijo ? 1 : 0.5
-        const fb = 1 - fa
-        A.e -= de * falta * fa
-        A.n -= dn * falta * fa
-        B.e += de * falta * fb
-        B.n += dn * falta * fb
-        movido = true
+  const aM = (q: { lat: number; lon: number }) => ({ e: (q.lon - ref.lon) * kLon, n: (q.lat - ref.lat) * M_LAT })
+  // los demás 0..n-1 y tú, n (fijo en 0,0)
+  const n = gente.length
+  const R = gente.map((g) => aM(g.real))
+  if (yo) R.push({ e: 0, n: 0 })
+  const YO = yo ? n : -1
+  const m = R.length
+  const obs = obstaculos.map((o) => ({ ...aM(o), r: o.radioM }))
+  const dist = (a: { e: number; n: number }, b: { e: number; n: number }) => Math.hypot(a.e - b.e, a.n - b.n)
+  const padre = R.map((_, i) => i)
+  const raiz = (i: number): number => (padre[i] === i ? i : (padre[i] = raiz(padre[i])))
+  // los grupos, con la separación de referencia (`sepGrupoM`, la mayor): no cambian al hacer zoom, así k es continuo
+  for (let i = 0; i < m; i += 1) for (let j = i + 1; j < m; j += 1) if (dist(R[i], R[j]) < Math.max(sepM, sepGrupoM) - 1e-9) padre[raiz(i)] = raiz(j)
+  const cruzan = (a: number, b: number, D: { e: number; n: number }[]) =>
+    (Math.abs(R[a].e - R[b].e) > 0.01 && Math.sign(R[a].e - R[b].e) !== Math.sign(D[a].e - D[b].e)) ||
+    (Math.abs(R[a].n - R[b].n) > 0.01 && Math.sign(R[a].n - R[b].n) !== Math.sign(D[a].n - D[b].n))
+  // Las juntadas se deciden con la separación de referencia (la mayor) y se conservan al inflar con la de ahora: un grupo no se
+  // junta con otro en medio de un zoom (k saltaría); si aun así se pisan o se cruzan a la de ahora, se juntan.
+  const inflarA = (sep: number) => {
+    let D = R.map((q) => ({ ...q }))
+    for (let vuelta = 0; vuelta <= m; vuelta += 1) {
+      const grupos = new Map<number, number[]>()
+      for (let i = 0; i < m; i += 1) grupos.set(raiz(i), [...(grupos.get(raiz(i)) ?? []), i])
+      D = R.map((q) => ({ ...q }))
+      for (const ids of grupos.values()) {
+        if (ids.length < 2) continue
+        let dmin = Infinity
+        for (const a of ids) for (const b of ids) if (a < b) dmin = Math.min(dmin, dist(R[a], R[b]))
+        let k = Math.max(1, sep / Math.max(SUELO_INFLADO_M, dmin))
+        const o = obs.find((x) => ids.some((i) => dist(R[i], x) < sep + x.r))
+        const c = ids.includes(YO) ? R[YO] : o ?? { e: ids.reduce((s, i) => s + R[i].e, 0) / ids.length, n: ids.reduce((s, i) => s + R[i].n, 0) / ids.length }
+        // desde la foto (sin ti en el grupo): que nadie caiga en su huella
+        if (o && c === o) k = Math.max(k, (o.r + sep / 2) / Math.max(SUELO_INFLADO_M, Math.min(...ids.map((i) => dist(R[i], o)))))
+        for (const i of ids) if (i !== YO) D[i] = { e: c.e + k * (R[i].e - c.e), n: c.n + k * (R[i].n - c.n) }
+        // los que aún se pisan (los de por debajo del suelo): un empujón en su dirección real hasta `sep` (tú, nada)
+        for (let pasada = 0; pasada < 60; pasada += 1)
+          for (const a of ids)
+            for (const b of ids) {
+              if (a >= b) continue
+              const d = dist(D[a], D[b])
+              if (d >= sep - 1e-6) continue
+              const r = dist(R[a], R[b])
+              const ang = ((hashDeId(gente[a]?.id ?? '') ^ hashDeId(gente[b]?.id ?? '')) % 360) * (Math.PI / 180)
+              const ue = r > 1e-3 ? (R[b].e - R[a].e) / r : Math.cos(ang)
+              const un = r > 1e-3 ? (R[b].n - R[a].n) / r : Math.sin(ang)
+              const falta = sep - d
+              const fa = a === YO ? 0 : b === YO ? 1 : 0.5
+              D[a] = { e: D[a].e - ue * falta * fa, n: D[a].n - un * falta * fa }
+              D[b] = { e: D[b].e + ue * falta * (1 - fa), n: D[b].n + un * falta * (1 - fa) }
+            }
       }
-    if (!movido) break
+      let junto = false
+      for (let i = 0; i < m; i += 1)
+        for (let j = i + 1; j < m; j += 1)
+          if (raiz(i) !== raiz(j) && (dist(D[i], D[j]) < sep - 1e-6 || cruzan(i, j, D))) {
+            padre[raiz(i)] = raiz(j)
+            junto = true
+          }
+      if (!junto) break
+    }
+    return D
   }
-  for (const q of p) if (!q.fijo) salida.set(q.id, { este: q.e - q.e0, norte: q.n - q.n0 })
+  inflarA(Math.max(sepM, sepGrupoM))
+  const D = inflarA(sepM)
+  // nadie dentro de un obstáculo fijo: hacia fuera desde él, en la dirección en que está de verdad
+  for (const x of obs)
+    for (let i = 0; i < n; i += 1) {
+      const lim = x.r + sepM / 2
+      const d = dist(D[i], x)
+      if (d >= lim) continue
+      const r = dist(R[i], x)
+      const ang = (hashDeId(gente[i].id) % 360) * (Math.PI / 180)
+      const ue = r > 1e-3 ? (R[i].e - x.e) / r : Math.cos(ang)
+      const un = r > 1e-3 ? (R[i].n - x.n) / r : Math.sin(ang)
+      D[i] = { e: x.e + ue * lim, n: x.n + un * lim }
+    }
+  for (let i = 0; i < n; i += 1) salida.set(gente[i].id, { este: D[i].e - R[i].e, norte: D[i].n - R[i].n })
   return salida
 }
 
@@ -1035,6 +1094,10 @@ export class FuentePosicion {
    * el tamaño del cuerpo de forma continua, sin que el reparto cambie de orden al hacer zoom. 1 = sin escalar.
    */
   escalaApartado = 1
+  /** 15/12 (noche): los demás, por inflado uniforme (`inflarGrupos`, a `separacionM`·`escalaApartado`); lo pone el mapa. */
+  inflar = false
+  /** 15/12 (noche): puntos fijos (la foto de campo) que nadie pisa y que hacen de centro del inflado (ver `inflarGrupos`). */
+  obstaculosFijos: readonly ObstaculoFijo[] = []
   /** 14/12: lo mínimo (m) a que queda cualquiera de TI (ver `apartadosDelMundo`); la pone el mapa con el zoom. */
   separacionYoM = 0
   /** 14/12: lo mínimo (m) a que queda de TI el icono de un grupo (su retrato y el tuyo, borde con borde); 0 = separacionYoM. */
@@ -1275,21 +1338,12 @@ export class FuentePosicion {
     const alfa = 1 - Math.exp(-dt / TAU_APARTADO_MS)
     const yoVisto = yo ? desplazar(yo, tuyo) : null
     const sepGrupo = this.separacionGrupoYoM || this.separacionYoM
-    // 15/12 (tarde): con cuerpos, el reparto de referencia escalado al tamaño de ahora y, encima, que ninguno se meta en otro (`separarCuerpos`).
+    // 15/12 (noche): los demás, por inflado uniforme a la huella de ahora (`inflarGrupos`); el objetivo, en unidades de referencia
+    // (`apartado` lo multiplica por `escalaApartado`).
     const t = this.escalaApartado
-    const cuerpos =
-      t !== 1 && objetivos
-        ? separarCuerpos(
-            yo,
-            otros
-              .filter((g) => this.cadenas.get(g.id)?.tipo === 'jugador')
-              .map((g) => {
-                const a = objetivos.get(g.id)
-                return { id: g.id, real: g.real, inicio: { este: (a?.este ?? 0) * t, norte: (a?.norte ?? 0) * t } }
-              }),
-            this.separacionM * t,
-          )
-        : null
+    const cuerpos = this.inflar
+      ? inflarGrupos(yo, otros.filter((g) => this.cadenas.get(g.id)?.tipo === 'jugador'), this.separacionM * t, this.obstaculosFijos, this.separacionM)
+      : null
     for (const [id, c] of this.cadenas) {
       const real = c.tipo === 'grupo' && yoVisto && !this.parConCamara ? c.d.posicion(ahora) : null
       let o =
