@@ -1,7 +1,7 @@
 /**
  * 15/12 (el dueño elige la propuesta A: «mucho mejor integrada»): la foto de campo es un CARTEL clavado en su coordenada. Con cuerpos 3D es un
  * objeto más de la escena (cartelesDeFotos.ts: marco blanco de la altura de un cuerpo, poste corto y sombra, de cara a la cámara, con
- * profundidad real) y los cuerpos lo esquivan como a un sólido (`separarCuerpos`); sin cuerpos (2D o de lejos) es una MINIATURA con marco blanco
+ * profundidad real) y los cuerpos lo esquivan como a un sólido (`inflarGrupos`); sin cuerpos (2D o de lejos) es una MINIATURA con marco blanco
  * y un piquito cuya punta es su coordenada, por encima de los retratos. Sustituye a la chincheta de pie con tallo (9dc4ef0e).
  */
 import { AIRE_ENTRE_CUERPOS_M, ESTATURA_REAL_M, alturaVirtualM } from '../../avatares3d/mixamo/lodAvatares'
@@ -41,7 +41,7 @@ export const radioDeCartelM = (zoom: number, lat: number): number => (ANCHO_CART
 
 /**
  * La huella de cada cartel para el reparto de cuerpos/retratos (obstáculo FIJO que nadie pisa): su sitio (el de `sitiosDeCarteles`) y su radio
- * en metros a este zoom. Pendiente de enchufar a `obstaculosFijos` de fuentePosicion.ts cuando exista.
+ * en metros a este zoom: `obstaculosFijos` de fuentePosicion.ts (lo pone `ponerSeparacion`).
  */
 export function huellasDeCarteles(grupos: readonly GrupoDeCarteles[], zoom: number, lat: number): { lon: number; lat: number; radioM: number }[] {
   const radioM = radioDeCartelM(zoom, lat)

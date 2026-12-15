@@ -576,7 +576,9 @@ export function elegirTocado(sitios: readonly SitioEnPantalla[], x: number, y: n
     const alto = Math.max(TOCABLE_MIN_ALTO_PX, s.pies - s.cabeza)
     const ancho = Math.max(TOCABLE_MIN_ANCHO_PX, 0.5 * (s.pies - s.cabeza))
     if (Math.abs(x - s.x) > ancho / 2 || y > s.pies + 10 || y < s.pies - alto) continue
-    if (!mejor || (s.esYo && !mejor.esYo) || (s.esYo === mejor.esYo && s.pies > mejor.pies)) mejor = s
+    // 15/12 (noche): el de DELANTE (pies más abajo en pantalla: más cerca de la cámara) es el que se ve y el que se toca, también
+    // si detrás estás tú (antes ganabas siempre tú y el toque abría tus gestos en vez de su ficha).
+    if (!mejor || s.pies > mejor.pies) mejor = s
   }
   return mejor ? mejor.clave : null
 }

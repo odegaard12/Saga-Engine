@@ -81,7 +81,7 @@ import { FuentePosicion, radioDeMonedaM, SEPARACION_FIJA_M, type Poste } from '.
  * 11/12 (tarde, Óscar: «las fotos se mueven al ampliar, girar o inclinar»): la separación es `SEPARACION_FIJA_M` (metros del suelo,
  * ni zoom ni rumbo ni inclinación) y las peanas y monedas ya no apartan la foto de nadie: cada foto, clavada a su coordenada.
  */
-function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, lat: number | undefined, cuerpos = false): void {
+function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, lat: number | undefined, cuerpos = false, carteles: readonly GrupoDeCarteles[] = []): void {
   if (!mapa) return
   // 15/12 (el dueño: «se reubican al ampliar; en una partida real eso no es realista»): vuelve la regla del 11/12. Cada uno en su sitio
   // real; la única corrección, `SEPARACION_FIJA_M` (metros del suelo, entre los demás y contigo), sin zoom, rumbo ni inclinación.
@@ -99,6 +99,9 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
   fuente.separacionYoM = sep
   fuente.escalaApartado = huella(Math.max(ZOOM_MINIMO_AVATARES, mapa.getZoom())) / sep
   fuente.inflar = true
+  // 15/12 (noche): los carteles de las fotos son obstáculos fijos: nadie (cuerpo ni retrato) dentro de su huella, y el inflado sale de
+  // la foto si está en un grupo sin ti (los jugadores le dejan sitio y pasan alrededor).
+  fuente.obstaculosFijos = huellasDeCarteles(carteles, Math.max(ZOOM_MINIMO_AVATARES, mapa.getZoom()), latSep)
   fuente.separacionYoEnSuelo = true
   // 24/11: y las monedas de la vista 2D, con el mismo zoom y latitud (sin crear nada: se llama en cada dibujo).
   medirMonedas(mapa.getZoom(), lat ?? mapa.getCenter().lat, fuente.monedas)
@@ -241,7 +244,7 @@ import {
 import { destelloDeMoneda, encuadrarJugador, ENCUADRE_MS, ORO_MONEDA_MS, pulsoDorado, sellarNodo, verRutaEntera, VER_RUTA_MS } from './efectosDelMapa'
 import { AvisoDeDesbloqueo } from '../avatares3d/mixamo/AvisoDeDesbloqueo'
 import { tamanoJugador, formaQuePermiteTresD, separacionEntreCuerposM, ZOOM_MINIMO_AVATARES } from '../avatares3d/mixamo/lodAvatares'
-import { iconoDeFoto, iconoDePila, leerIconoDeFoto, sitiosDeCarteles, type GrupoDeCarteles } from './mapa/cartelDeFoto'
+import { huellasDeCarteles, iconoDeFoto, iconoDePila, leerIconoDeFoto, sitiosDeCarteles, type GrupoDeCarteles } from './mapa/cartelDeFoto'
 import { crearCartelesDeFotos, type CartelesDeFotos } from './mapa/cartelesDeFotos'
 import {
   FUENTE_RADIO,
@@ -2106,7 +2109,7 @@ export function MapSurfaceGL({
         ventana.__sagaPos = () => {
           const ahora = performance.now()
           fuenteRef.current.postes = postesRef.current
-          ponerSeparacion(fuenteRef.current, mapa, miPosicionRef.current?.lat, enTresDRef.current.has(CLAVE_YO))
+          ponerSeparacion(fuenteRef.current, mapa, miPosicionRef.current?.lat, enTresDRef.current.has(CLAVE_YO), gruposCartelesRef.current)
           return Object.fromEntries([...fuenteRef.current.puestos(ahora)].map(([id, p]) => [id, p]))
         }
         // 24/11: y la fuente entera (postes con su moneda, medida de las monedas, pesos), para medir la moneda 2D.
@@ -2318,7 +2321,7 @@ export function MapSurfaceGL({
     const ahora = performance.now()
     const fuente = fuenteRef.current
     fuente.postes = postesRef.current
-    ponerSeparacion(fuente, mapaRef.current, miPosicionRef.current?.lat, enTresDRef.current.has(CLAVE_YO))
+    ponerSeparacion(fuente, mapaRef.current, miPosicionRef.current?.lat, enTresDRef.current.has(CLAVE_YO), gruposCartelesRef.current)
     fuente.calcular(ahora)
     const yo = yoRef.current
     const posYo = yo.posicion(ahora)
@@ -2552,7 +2555,7 @@ export function MapSurfaceGL({
             const ahora = performance.now()
             const fuente = fuenteRef.current
             fuente.postes = postesRef.current
-            ponerSeparacion(fuente, mapaRef.current, miPosicionRef.current?.lat, enTresDRef.current.has(CLAVE_YO))
+            ponerSeparacion(fuente, mapaRef.current, miPosicionRef.current?.lat, enTresDRef.current.has(CLAVE_YO), gruposCartelesRef.current)
             fuente.calcular(ahora)
             // 23/11: la capa sólo lee `dibujo` y no suma nada. 25/11: tu cuerpo, fuera de la peana (`retratoPropio`, con su
             // peso de cuerpo); tu real (la cámara, la cercanía) no cambia.
