@@ -1005,9 +1005,12 @@ function prepararFranjas(yo: Punto | null, gente: readonly { id: string; real: P
  * Abre las franjas a la separación `sepM` (la de ahora) con la escala `S` de cada uno. Cada paso es continuo y monótono en su eje y
  * nunca cierra un hueco: los pares, en orden fijo de distancia real, quedan resueltos en una vuelta; la foto, en unas pocas.
  */
-function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], obs: readonly { p: number[]; r: number }[]): number[][] {
+function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: readonly { p: number[]; r: number }[]): number[][] {
   const { m, n, YO, R } = f
   const act = [...f.act0]
+  // 15/12 (revisión): sólo las fotos a las que alguien puede llegar (lo más que se abre un corro: cada par una vez, más las fotos)
+  const alcance = 2 * m * sepM * Math.max(1, ...S) + todos.reduce((s, o) => s + 2 * o.r, 0)
+  const obs = todos.filter((o) => R.some((q) => distXY(q, o.p) < o.r + alcance))
   let D = R.map((q) => [...q])
   // abre en el eje k con g monótona de la coordenada de ahora (sólo los que entran); tú quieto, y sin ti, el empuje a medias
   const abrir = (k: number, g: (c: number) => number, medio: number) => {
@@ -1042,6 +1045,8 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], obs: re
           const w = hace
           const dir = YO >= 0 && act[YO] ? Math.sign(R[a][k] - R[YO][k]) || 1 : Math.sign(R[a][k] - o.p[k]) || 1
           const dk = D[a][k] - o.p[k]
+          // 15/12 (revisión): sólo quien la pisa de verdad (dentro de su huella en los dos ejes); una foto a cientos de metros no aparta a nadie
+          if (!(Math.abs(dk) < w && Math.abs(D[a][1 - k] - o.p[1 - k]) < w)) continue
           const d = dir * dk >= 0 ? w - Math.abs(dk) : Math.abs(dk) + w
           if (!(d > 1e-9)) continue
           const c0 = D[a][k]
@@ -1076,8 +1081,10 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], obs: re
         }
         if (i < n)
           for (const o of obs) {
-            if ((Math.abs(R[i][0] - o.p[0]) >= Math.abs(R[i][1] - o.p[1]) ? 0 : 1) !== k) continue
+            // 15/12 (revisión): la foto sólo frena en este eje a quien la tiene enfrente (en el otro eje, dentro de su huella): quien pasa
+            // al lado vuelve a su sitio; quien la tiene enfrente no la cruza (y en el otro eje, igual: nadie entra en ella)
             const w = o.r + (sepM * S[i]) / 2
+            if (!(Math.abs(D[i][1 - k] - o.p[1 - k]) < w)) continue
             if (D[i][k] >= o.p[k]) lo = Math.max(lo, o.p[k] + w)
             else hi = Math.min(hi, o.p[k] - w)
           }
@@ -1093,7 +1100,7 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], obs: re
 /**
  * 15/12 (noche, el dueño: «los 15 a la vista, casi a tamaño normal»): la escala de cada corro de 4 o más (tú incluido): la mayor (de
  * 0,05 en 0,05, hasta `ESCALA_MINIMA_GRUPO`) con que, repartido a la separación de `cabe` (z19,5), cabe en `cabe.radioM` desde tu
- * sitio si estás en él o desde su centro. No cambia con el zoom. La foto, con su radio en metros de referencia. Tú, en
+ * sitio si estás en él o desde su centro. No cambia con el zoom. Las fotos, en la geometría de `cabe` (sitio y radio a z19,5). Tú, en
  * `CLAVE_ESCALA_YO`; quien no encoge, no está.
  */
 export function escalasDeCorros(
@@ -1104,19 +1111,25 @@ export function escalasDeCorros(
   obstaculos: readonly ObstaculoFijo[] = [],
 ): Map<string, number> {
   const salida = new Map<string, number>()
-  const f = prepararFranjas(yo, gente, sepRefM, obstaculos, 1)
+  const f = prepararFranjas(yo, gente, sepRefM, obstaculos, 1 / cabe.t)
   if (!f) return salida
   const sep = sepRefM * cabe.t
-  const obs = f.obs.map((o) => ({ p: o.p, r: o.r * cabe.t }))
   const S = f.R.map(() => 1)
+  // lo que ocupa un corro desde tu sitio (si estás en él) o desde su centro
+  const extension = (c: readonly number[], X: readonly (readonly number[])[]) => {
+    const P = c.map((i) => X[i])
+    const centro = c.includes(f.YO) ? X[f.YO] : [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length]
+    return Math.max(...P.map((p) => distXY(p, centro)))
+  }
   for (let intento = 0; intento <= (1 - ESCALA_MINIMA_GRUPO) / PASO_ESCALA_GRUPO; intento += 1) {
-    const D = resolverFranjas(f, sep, S, obs)
+    const D = resolverFranjas(f, sep, S, f.obs)
     let cambia = false
     for (const c of f.corros) {
       if (c.length < GENTE_PARA_ENCOGER || S[c[0]] <= ESCALA_MINIMA_GRUPO + 1e-9) continue
-      const P = c.map((i) => D[i])
-      const centro = c.includes(f.YO) ? D[f.YO] : [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length]
-      if (Math.max(...P.map((p) => distXY(p, centro))) <= cabe.radioM) continue
+      // 15/12 (revisión): encoger sólo quita lo que el reparto AÑADE a su extensión real (nadie queda más cerca que su sitio real): un
+      // corro encadenado y estirado en el que nadie se pisa no encoge; sólo si lo añadido lo saca de `cabe.radioM` (5 % de holgura)
+      const real = extension(c, f.R)
+      if (extension(c, D) <= Math.max(cabe.radioM, real + 0.05 * cabe.radioM)) continue
       for (const i of c) S[i] = Math.max(ESCALA_MINIMA_GRUPO, Math.round((S[i] - PASO_ESCALA_GRUPO) * 100) / 100)
       cambia = true
     }
