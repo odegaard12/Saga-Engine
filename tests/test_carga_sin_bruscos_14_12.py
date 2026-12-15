@@ -107,3 +107,24 @@ def test_la_activacion_toma_el_control_antes_de_copiar():
     copiar = sw[sw.index("async function copiarLoQueHayParaLaPaginaViva()"):]
     copiar = copiar[:copiar.index("\n}\n")]
     assert "caches.delete(CACHE_PREVIA)" not in copiar and "if (await destino.match(peticion)) continue" in copiar
+
+
+# --- 5. la barra y la cifra, juntas -----------------------------------------------------------------------------------
+def test_comprobando_la_barra_no_va_por_debajo_de_la_cifra():
+    """14/12 (captura de la 2.ª apertura): «Comprobando lo que ya tienes…», la cifra en 97 % (el suelo de la carga anterior)
+    y la barra al ~8 %: el relleno iba al tope de comprobar (8) aunque la cifra estuviese ya arriba."""
+    c = leer("src", "player", "components", "PantallaDeCarga.tsx")
+    assert "const subiendoAlTope = comprobando && pct !== null && pct < TOPE_DE_BARRA_COMPROBANDO" in c
+    destino = c[c.index("const destinoDeBarra ="):c.index("const transicionDeBarra")]
+    assert "subiendoAlTope\n            ? TOPE_DE_BARRA_COMPROBANDO" in destino and ": comprobando\n" not in destino
+    trans = c[c.index("const transicionDeBarra"):c.index("const transicionDeBarra") + 500]
+    assert ": subiendoAlTope\n" in trans
+
+
+def test_la_guarda_caza_la_barra_que_no_va_con_la_cifra():
+    pytest.importorskip("playwright")
+    banco = _banco()
+    bien = dict(_m(0), pct=97, lleno=96)
+    mal = dict(_m(1), pct=97, lleno=8)
+    assert banco.descuadres([bien]) == []
+    assert any("no va con la cifra" in x for x in banco.descuadres([bien, mal]))
