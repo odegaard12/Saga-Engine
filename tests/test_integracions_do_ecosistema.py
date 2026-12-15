@@ -170,6 +170,23 @@ def test_cache_timeout_y_respaldo(entorno_tiempo):
     assert len(cliente.llamadas) > llamadas
 
 
+def test_fuentes_reales_y_viento_por_hora(entorno_tiempo):
+    """15/12: «Ofrecido por …» según quién contestó; cada hora con su viento medio y dirección."""
+    modelo = _open_meteo()
+    modelo["hourly"]["wind_speed_10m"] = [12, 14, 16, 18, 15, 10, 8]
+    modelo["hourly"]["wind_direction_10m"] = [225] * 7
+    cliente = _Cliente(ESTACION, modelo)
+    datos = tiempo.consultar(40.0, -3.0, cliente=cliente, ahora=AHORA)
+    assert datos["fuentes"] == ["estacion", "modelo"] and datos["fuente"] == "estacion"
+    h = datos["horas"][0]
+    assert h["viento"] == 12 and h["dir"] == 225 and h["racha"] == 20
+    assert {"hora", "temp", "cielo", "prob_lluvia", "lluvia_mm"} <= set(h), "lo de siempre sigue"
+    assert tiempo.consultar(40.0, -3.0, cliente=_Cliente(None, modelo), ahora=AHORA)["fuentes"] == ["modelo"]
+    assert tiempo.consultar(40.0, -3.0, cliente=_Cliente(ESTACION, None), ahora=AHORA)["fuentes"] == ["estacion"]
+    # Un Open-Meteo sin viento por horas (o viejo): None, sin romper.
+    assert tiempo.consultar(40.0, -3.0, cliente=_Cliente(None, _open_meteo()), ahora=AHORA)["horas"][0]["viento"] is None
+
+
 def test_sin_fuentes_no_hay_tiempo(entorno_tiempo):
     assert tiempo.tiempo_para(40.0, -3.0, cliente=_Cliente(None, None), reloj=lambda: AHORA) == {"disponible": False}
 

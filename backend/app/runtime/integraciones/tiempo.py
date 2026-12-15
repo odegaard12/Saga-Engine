@@ -122,9 +122,12 @@ def de_open_meteo(datos: Any, ahora: float) -> dict | None:
 
     tiempos_h = [t for t in (horario.get("time") or []) if _num(t) is not None]
     n = len(tiempos_h)
-    temps, codigos, lluvias, probs, rachas = (
+    temps, codigos, lluvias, probs, rachas, vientos, dirs = (
         _serie(horario, k, n)
-        for k in ("temperature_2m", "weather_code", "precipitation", "precipitation_probability", "wind_gusts_10m")
+        for k in (
+            "temperature_2m", "weather_code", "precipitation", "precipitation_probability", "wind_gusts_10m",
+            "wind_speed_10m", "wind_direction_10m",
+        )
     )
     horas = []
     for i, t in enumerate(tiempos_h):
@@ -138,6 +141,9 @@ def de_open_meteo(datos: Any, ahora: float) -> dict | None:
             "prob_lluvia": _num(probs[i]),
             "lluvia_mm": _num(lluvias[i]),
             "racha": _num(rachas[i]),
+            # 15/12: viento medio y de dónde viene, para «Viento SO 12, rachas 30» (los clientes viejos no los miran).
+            "viento": _num(vientos[i]),
+            "dir": _num(dirs[i]),
         })
 
     ahora_modelo = None
@@ -245,7 +251,10 @@ def consultar(lat: float, lon: float, cliente=None, ahora: float | None = None) 
                         "latitude": round(lat, 3),
                         "longitude": round(lon, 3),
                         "current": "temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m",
-                        "hourly": "temperature_2m,weather_code,precipitation,precipitation_probability,wind_gusts_10m",
+                        "hourly": (
+                            "temperature_2m,weather_code,precipitation,precipitation_probability,"
+                            "wind_gusts_10m,wind_speed_10m,wind_direction_10m"
+                        ),
                         "minutely_15": "precipitation",
                         "forecast_hours": HORAS_DE_PREVISION + 1,
                         "forecast_minutely_15": 8,
@@ -269,6 +278,8 @@ def consultar(lat: float, lon: float, cliente=None, ahora: float | None = None) 
         "disponible": True,
         "actualizado": int(ahora * 1000),
         "fuente": "estacion" if medido else "modelo",
+        # 15/12: quién contestó de verdad, para «Ofrecido por …» (la marca sólo si aporta la estación).
+        "fuentes": [f for f, ok in (("estacion", medido), ("modelo", ahora_modelo or (modelo or {}).get("horas"))) if ok],
         # Quién sirve el tiempo, para la tarjeta del login («Servido por …»). Vacío = sin rótulo.
         "marca": (os.getenv("SAGA_TIEMPO_MARCA") or "").strip()[:40],
         "ahora": actual or None,
