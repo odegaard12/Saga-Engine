@@ -67,9 +67,10 @@ def test_las_fotos_no_se_suben_sobre_los_jugadores_y_su_toque_gana():
     # 07/12: antes se subían por encima de los retratos; Oscar: «la foto queda solapada encima de mi jugador».
     assert "subirFotos" not in mapa and "vivo.moveLayer(id, CAPA_CELEB_ONDA)" not in mapa
     estilo = leer(FRONT / "player" / "components" / "mapa" / "estilo.ts")
-    assert estilo.index("id: CAPA_FOTOS,") < estilo.index("id: CAPA_JUGADOR,")
+    # 15/12 (propuesta A, el dueño): sin cuerpos la miniatura va ENCIMA de los retratos (que no quede debajo del tuyo); con cuerpos es un cartel 3D.
+    assert estilo.index("id: CAPA_JUGADOR,") < estilo.index("id: CAPA_FOTOS,")
     # El toque que abre una foto no abre además la ficha del jugador de debajo.
-    assert mapa.count("if (toqueDeFoto !== null && toqueDeFoto === evento.originalEvent) return") == 3
+    assert mapa.count("if (toqueDeFoto !== null && toqueDeFoto === evento.originalEvent) return") == 4  # 15/12: y el del cartel 3D
 
 
 # ---------------------------------------------------------------- 3. menú de gestos

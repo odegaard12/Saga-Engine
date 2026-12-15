@@ -2,7 +2,7 @@
 13/12 (Oscar, 6.12.54): «si alejo, la foto se aleja junto con mi jugador: tiene que ser una marca del mundo como un nodo».
 
 La tarjeta (14/12, «es MUY PEQUENA»: 0,5-1,7 de escala, de 24 px a z12 a 82 a z20) es una CHINCHETA clavada a su coordenada. Los jugadores van POR ENCIMA de
-las fotos en el orden de capas. 14/12: la tarjeta se aparta de ellos con un BRAZO (tests/test_foto_con_brazo_14_12.py), pero la PUNTA no se mueve:
+las fotos en el orden de capas (15/12, propuesta A: ya no; ver tests/test_foto_cartel_15_12.py). La PUNTA no se mueve:
 lo que se quito el 13/12 (`bajoElRetratoFotoPx`, un desplazamiento en px del mundo que se movia por el suelo con el zoom) no vuelve.
 Banco real: sim/playwright-bench/harness/mapa-jugador/foto_campo.py.
 """
@@ -33,12 +33,14 @@ def test_la_tarjeta_se_reduce_al_alejar_y_conserva_un_minimo_legible():
     assert 64 <= filas[19] <= 85, filas  # 14/12: legible a zoom de juego (6.12.56: 37 px a z19, «muy pequena»)
 
 
-def test_los_jugadores_van_por_encima_de_las_fotos_y_la_foto_no_se_aparta_de_su_coordenada():
+def test_la_foto_no_se_aparta_de_su_coordenada():
     """13/12: antes `asientoDeSimbolos` sumaba al `icon-translate` de la foto `bajoElRetratoFotoPx` (px del mundo: en suelo cambiaba con el zoom,
-    605 m a z12, 16 m a z18, 7 m a z19,5 de su coordenada en el banco foto_campo.py): la foto era una marca de la pantalla, no del mundo."""
+    605 m a z12, 16 m a z18, 7 m a z19,5 de su coordenada en el banco foto_campo.py): la foto era una marca de la pantalla, no del mundo.
+    15/12 (propuesta A): la miniatura sin cuerpos va ENCIMA de los retratos (que no quede debajo del tuyo justo tras hacerla); con cuerpos es un
+    cartel 3D que los cuerpos esquivan (tests/test_foto_cartel_15_12.py)."""
     e = (MAPA / "estilo.ts").read_text(encoding="utf-8")
     for jugador in ("id: CAPA_OTROS,", "id: CAPA_JUGADOR,", "id: CAPA_SUELO_JUGADOR,"):
-        assert e.index("id: CAPA_FOTOS,") < e.index(jugador), jugador
+        assert e.index(jugador) < e.index("id: CAPA_FOTOS,"), jugador
     a = (MAPA / "asientoDeSimbolos.ts").read_text(encoding="utf-8")
     assert "bajoElRetratoFotoPx" not in a and "alLadoDelNodoPilaPx" not in a and "const x = cx\n          const y = cy\n" in a
     c = (MAPA / "capas.ts").read_text(encoding="utf-8")

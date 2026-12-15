@@ -86,15 +86,15 @@ def test_las_fotos_cuelgan_bajo_los_pies(js):
     assert f["bajo"] == 4
     assert f["sola"] == [0, 4] and f["grupoFuera"][0] == [0, 4] and all(h == [0, 4] for h in f["grupoFuera"][1:]) and f["enNodo"][1] == 72  # 12/12: el abanico de campo va en metros de suelo (huecoDeFotoEnSuelo), no en px
     estilo = _leer("mapa/estilo.ts")
-    assert "DESPLAZAMIENTO_BRAZO_FOTO" in estilo and "'icon-anchor': 'center'" in estilo
+    assert "'icon-offset': [0, CENTRO_TARJETA_PX]" in estilo and "'icon-anchor': 'center'" in estilo  # 15/12: miniatura con piquito
 
 
 def test_la_pila_de_fotos_de_un_nodo_no_tapa_al_jugador_de_lejos():
     estilo = _leer("mapa/estilo.ts")
     # 13/12: el lado va en metros de suelo FIJOS, en los datos de la fuente (PILA_AL_ESTE_M), no en px que cambian de sitio con el zoom.
-    # 14/12: el monton es una chincheta como las de campo (sin capa propia) y su tarjeta esquiva al jugador y a su nodo (`elegirBrazos`).
+    # 15/12: el monton es una miniatura como las de campo (sin capa propia); con cuerpos, un cartel por foto en corro (`sitiosDeCarteles`).
     assert "CAPA_FOTOS_PILA" not in estilo
-    assert "nodoLon: grupo.lon" in _mapa() and "f.properties?.tipo !== 'pila'" in _mapa()
+    assert "nodoLon: grupo.lon" in _mapa() and "nodo: grupo.nodo >= 0," in _mapa()
     assert "export const PILA_AL_ESTE_M = 8" in _leer("mapa/capas.ts")
     assert "grupo.lon + PILA_AL_ESTE_M / (111320 * Math.cos((grupo.lat * Math.PI) / 180))" in _mapa()
 
