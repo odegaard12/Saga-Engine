@@ -233,23 +233,16 @@ function App() {
   const [tresD, setTresD] = useState(q.get('tresd') !== '0')
   const [nivel, setNivel] = useState(Number(q.get('nivel') || 4))
   // `campo=1`: en campo abierto, a >100 m de todo nodo (las fotos de campo van sueltas, no en la pila de un nodo).
-<<<<<<< HEAD
-  const [yo, setYo] = useState(
-    q.get('campo') === '1'
-      ? { lat: LAT - 0.003, lon: LON - 0.003 }
-      : q.get('yonodo') === '1'
-        ? { lat: etapas[nivel].lat, lon: etapas[nivel].lon }
-        : { lat: etapas[4].lat + 0.00008, lon: etapas[4].lon - 0.00008 }
-=======
   // 16/12: `dentro=M`: tú a M metros al sudoeste del nodo en juego (dentro de su radio de 30 m; 0 = encima de su coordenada).
   const dentro = q.get('dentro')
   const [yo, setYo] = useState(
     dentro !== null
       ? { lat: etapas[nivel].lat - (Number(dentro) * 0.7071) / 111320, lon: etapas[nivel].lon - (Number(dentro) * 0.7071) / (111320 * Math.cos((LAT * Math.PI) / 180)) }
       : q.get('campo') === '1'
-      ? { lat: LAT - 0.003, lon: LON - 0.003 }
-      : { lat: etapas[4].lat + 0.00008, lon: etapas[4].lon - 0.00008 }
->>>>>>> d8b96e86 (Banco del mapa: nodo en juego (nodo10.py ancla del marcador, aparicion10.py fundido, cuerpo10.py recorte y near/far con los cuerpos reales, carga10.py), escenas dentro= y vecino=, y capturas antes/después)
+        ? { lat: LAT - 0.003, lon: LON - 0.003 }
+        : q.get('yonodo') === '1'
+          ? { lat: etapas[nivel].lat, lon: etapas[nivel].lon }
+          : { lat: etapas[4].lat + 0.00008, lon: etapas[4].lon - 0.00008 }
   )
   const esc = (ESCENARIOS[q.get('esc') || ''] || []).slice(0, Number(q.get('n') || 99))
   const kLon = 111320 * Math.cos((LAT * Math.PI) / 180)
