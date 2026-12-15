@@ -81,8 +81,12 @@ import { FuentePosicion, radioDeMonedaM, SEPARACION_FIJA_M, type Poste } from '.
  * 11/12 (tarde, Óscar: «las fotos se mueven al ampliar, girar o inclinar»): la separación es `SEPARACION_FIJA_M` (metros del suelo,
  * ni zoom ni rumbo ni inclinación) y las peanas y monedas ya no apartan la foto de nadie: cada foto, clavada a su coordenada.
  */
-function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, lat: number | undefined, cuerpos = false, carteles: readonly GrupoDeCarteles[] = []): void {
+function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, lat: number | undefined, vista3D?: boolean, carteles: readonly GrupoDeCarteles[] = []): void {
   if (!mapa) return
+  const zoom = mapa.getZoom()
+  // 15/12 (revisión): cuerpo o retrato, por el MODO de la vista (el de los carteles, `formaQuePermiteTresD`), igual para todos: no por si
+  // tu cuerpo se pinta (con tu punto fuera de pantalla o sin tu cota todos saltaban a la huella de retrato).
+  const cuerpos = formaQuePermiteTresD(zoom, mapa.getPitch(), vista3D)
   // 15/12 (el dueño: «se reubican al ampliar; en una partida real eso no es realista»): vuelve la regla del 11/12. Cada uno en su sitio
   // real; la única corrección, `SEPARACION_FIJA_M` (metros del suelo, entre los demás y contigo), sin zoom, rumbo ni inclinación.
   // Que dos retratos se pisen un poco en pantalla vale (gente junta); lejos, los que se tapan van en un grupo con su número.
@@ -97,7 +101,10 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
   const sep = huella(ZOOM_MINIMO_AVATARES)
   fuente.separacionM = sep
   fuente.separacionYoM = sep
-  fuente.escalaApartado = huella(Math.max(ZOOM_MINIMO_AVATARES, mapa.getZoom())) / sep
+  // 15/12 (revisión): por debajo de z16 (sólo retratos) la huella sigue creciendo con el zoom: ni los sueltos ni el icono de un grupo caen
+  // encima de tu retrato (en z16, la misma que la de referencia: continuo; los cuerpos sólo se ven desde z16).
+  fuente.escalaApartado = huella(zoom) / sep
+  fuente.separacionGrupoYoM = huella(Math.min(ZOOM_MINIMO_AVATARES, zoom))
   fuente.inflar = true
   // 15/12 (noche): el corro cabe en un radio de media pantalla (el lado corto) en el zoom más cercano (19,5, donde la huella se ve
   // mayor; con el 40-45 %, 15 en 10 m bajaban al suelo de 0,5): con la geometría de ese zoom, así la escala del grupo no cambia al hacer zoom.
@@ -105,14 +112,15 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
   const corto = Math.min(lienzo.clientWidth, lienzo.clientHeight) || 390
   fuente.cabe = { radioM: 0.5 * corto * ((78271.517 * Math.cos((latSep * Math.PI) / 180)) / 2 ** 19.5), t: huella(19.5) / sep }
   // 15/12 (noche): los carteles de las fotos son obstáculos fijos: nadie (cuerpo ni retrato) dentro de su huella, y el cartel no se mueve.
-  fuente.obstaculosFijos = huellasDeCarteles(carteles, Math.max(ZOOM_MINIMO_AVATARES, mapa.getZoom()), latSep)
+  // 15/12 (revisión): sólo con carteles a la vista (el mismo modo); y para la escala de los corros, en la geometría fija de `cabe` (z19,5).
+  fuente.obstaculosFijos = cuerpos ? huellasDeCarteles(carteles, Math.max(ZOOM_MINIMO_AVATARES, zoom), latSep) : []
+  fuente.obstaculosEscala = cuerpos ? huellasDeCarteles(carteles, 19.5, latSep) : []
   fuente.separacionYoEnSuelo = true
   // 24/11: y las monedas de la vista 2D, con el mismo zoom y latitud (sin crear nada: se llama en cada dibujo).
   medirMonedas(mapa.getZoom(), lat ?? mapa.getCenter().lat, fuente.monedas)
   // 25/11: y la peana del nodo 3D (los demás no se suben a ella; tú no te mueves).
   fuente.peanaM = radioDePeanaM(mapa.getZoom(), lat ?? mapa.getCenter().lat)
   // 25/11: y el halo del nodo en juego: quien está dentro de su radio se dibuja dentro del halo, y quien está fuera, fuera.
-  const zoom = mapa.getZoom()
   const latitud = lat ?? mapa.getCenter().lat
   const huellas = huellasDelHaloM(zoom, latitud)
   const halo = (fuente.halo ??= { radioM: (r) => radioDelHaloM(zoom, r, latitud), huellaTresM: 0, huellaDosM: 0 })
@@ -2119,7 +2127,7 @@ export function MapSurfaceGL({
         ventana.__sagaPos = () => {
           const ahora = performance.now()
           fuenteRef.current.postes = postesRef.current
-          ponerSeparacion(fuenteRef.current, mapa, miPosicionRef.current?.lat, enTresDRef.current.has(CLAVE_YO), gruposCartelesRef.current)
+          ponerSeparacion(fuenteRef.current, mapa, miPosicionRef.current?.lat, tresDRef.current, gruposCartelesRef.current)
           return Object.fromEntries([...fuenteRef.current.puestos(ahora)].map(([id, p]) => [id, p]))
         }
         // 24/11: y la fuente entera (postes con su moneda, medida de las monedas, pesos), para medir la moneda 2D.
@@ -2332,7 +2340,7 @@ export function MapSurfaceGL({
     const ahora = performance.now()
     const fuente = fuenteRef.current
     fuente.postes = postesRef.current
-    ponerSeparacion(fuente, mapaRef.current, miPosicionRef.current?.lat, enTresDRef.current.has(CLAVE_YO), gruposCartelesRef.current)
+    ponerSeparacion(fuente, mapaRef.current, miPosicionRef.current?.lat, tresDRef.current, gruposCartelesRef.current)
     fuente.calcular(ahora)
     const yo = yoRef.current
     const posYo = yo.posicion(ahora)
@@ -2570,7 +2578,7 @@ export function MapSurfaceGL({
             const ahora = performance.now()
             const fuente = fuenteRef.current
             fuente.postes = postesRef.current
-            ponerSeparacion(fuente, mapaRef.current, miPosicionRef.current?.lat, enTresDRef.current.has(CLAVE_YO), gruposCartelesRef.current)
+            ponerSeparacion(fuente, mapaRef.current, miPosicionRef.current?.lat, tresDRef.current, gruposCartelesRef.current)
             fuente.calcular(ahora)
             // 23/11: la capa sólo lee `dibujo` y no suma nada. 25/11: tu cuerpo, fuera de la peana (`retratoPropio`, con su
             // peso de cuerpo); tu real (la cámara, la cercanía) no cambia.
@@ -3006,6 +3014,8 @@ export function MapSurfaceGL({
       // Los grupos (de lejos) son elementos con su propia cadena; los sueltos, la suya.
       if (el.tipo === 'grupo') fuente.fijar(el.clave, 'grupo', { lat: el.lat, lon: el.lon }, ahora)
     }
+    // 15/12 (revisión): quien va dentro de un grupo, fuera de las franjas y de las escalas de la fuente
+    fuente.enGrupo = new Set(elementos.flatMap((el) => (el.tipo === 'grupo' ? el.jugadores.map(claveDeJugador) : [])))
     // 15/12: antes de podar (si no, el grupo que se abre ya no tiene dibujo y la salida arrancaba de su sitio crudo, no del icono). Y los
     // que se van (se desvanecen) quedan donde y como se veían: su dibujo y su escala de ahora, no su sitio crudo.
     salidasRef.current.cambiar(elementosOtrosRef.current, elementos, (c) => fuente.dibujo(c, ahora), ahora, fuente.reducido)
