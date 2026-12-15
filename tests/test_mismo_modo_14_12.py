@@ -113,8 +113,10 @@ def test_el_orden_real_se_conserva(d):
     2-15 jugadores a 0-10 m y 5 en fila: para todos los pares (tú incluido), el signo de Δnorte y de Δeste dibujados es el real."""
     for k, o in d["orden"].items():
         assert o["pares"] > 0 and o["violaciones"] == 0, (k, o)
-    # 15/12 (noche, el dueño: orden exacto y los 15 a la vista): con mucha gente junta encogen (escala de grupo, >= 0,35) y el corro
-    # cabe en pantalla (iPhone, 390 px de lado corto: radio <= 250 px a z19,5); con 1-2 compañeros, tamaño normal.
+    # 15/12 (noche, el dueño: orden exacto, corro compacto y los 15 a la vista casi a tamaño normal): separación por franjas, con mucha
+    # gente junta encogen (escala de grupo, >= 0,5; con cuerpos y 15 juntos, >= 0,6) y el corro cabe en pantalla (iPhone, 390 px de
+    # lado corto: radio <= 200 px a z19,5, antes 250); con 1-2 compañeros, tamaño normal.
     for k, o in d["orden"].items():
-        assert o["escalaMin"] >= 0.35 and o["radioPx_z19.5"] <= 250, (k, o)
+        assert o["escalaMin"] >= 0.5 and o["radioPx_z19.5"] <= 200, (k, o)
+    assert d["orden"]["3d_n15"]["escalaMin"] >= 0.6 and d["orden"]["3d_n10"]["escalaMin"] >= 0.9
     assert d["orden"]["3d_n2"]["escalaMin"] == 1 and d["orden"]["2d_n2"]["escalaMin"] == 1

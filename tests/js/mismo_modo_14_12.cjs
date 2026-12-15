@@ -66,8 +66,8 @@ function escena(otros, z, incl, despues, rumbo = 0, cuerpo = false, version = de
     fuente.escalaApartado = huella(Math.max(L.ZOOM_MINIMO_AVATARES, z)) / sep
     fuente.separacionYoEnSuelo = true
     fuente.inflar = true
-    // como `ponerSeparacion` en un iPhone (390 px de lado corto): el grupo cabe en un radio del 35 % a z19,5
-    fuente.cabeRefM = (0.35 * 390 * J.metrosPorPixel(19.5, base.lat) * sep) / huella(19.5)
+    // como `ponerSeparacion` en un iPhone (390 px de lado corto): el corro cabe en un radio de media pantalla a z19,5
+    fuente.cabe = { radioM: 0.5 * 390 * J.metrosPorPixel(19.5, base.lat), t: huella(19.5) / sep }
   } else {
     fuente.separacionM = 6
     fuente.separacionYoM = Math.ceil((J.umbralDeSolapeM(z, base.lat) / 2) * 2) / 2
