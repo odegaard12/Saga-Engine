@@ -60,13 +60,17 @@ const mkOtro =(i: number, lat: number, lon: number) =>
     display_name: `Otro ${i}`,
     lat,
     lon,
-    presence: 'online',
-    status: 'online',
-    last_seen: Date.now() / 1000,
+    // 15/12: `ausentes=N`, los N primeros sin señal hace una hora (su última posición).
+    presence: i <= Number(q.get('ausentes') || 0) ? 'offline' : 'online',
+    status: i <= Number(q.get('ausentes') || 0) ? 'offline' : 'online',
+    last_seen: Date.now() / 1000 - (i <= Number(q.get('ausentes') || 0) ? 3600 : 0),
     gps_status: 'ok',
     avatar_url: `/api/player-avatar/otro${i}.svg`,
     character: 'Ch0' + ((i % 4) + 1),
+    // 15/12: `mx=1`, todos con su personaje 3D elegido (`parts.mx`); sin él, el de serie por su id (sin elegir).
+    ...(q.get('mx') === '1' ? { avatar: { parts: { mx: MX[i % MX.length], top: i % 5, pants: i % 3 } } } : {}),
   }) as any
+const MX = ['Ch02', 'Ch08', 'Ch21', 'Ch22', 'Ch26', 'Ch28', 'Ch31', 'Ch37', 'Ch01', 'Ch23']
 
 function App() {
   const [tresD, setTresD] = useState(q.get('tresd') !== '0')
