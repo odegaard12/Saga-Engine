@@ -99,13 +99,12 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
   fuente.separacionYoM = sep
   fuente.escalaApartado = huella(Math.max(ZOOM_MINIMO_AVATARES, mapa.getZoom())) / sep
   fuente.inflar = true
-  // 15/12 (noche): el grupo inflado cabe en un radio del 35 % del lado corto de la pantalla en el zoom más cercano (19,5, donde la
-  // huella se ve mayor): en metros de la geometría de referencia, así la escala del grupo no cambia con el zoom.
+  // 15/12 (noche): el corro cabe en un radio de media pantalla (el lado corto) en el zoom más cercano (19,5, donde la huella se ve
+  // mayor; con el 40-45 %, 15 en 10 m bajaban al suelo de 0,5): con la geometría de ese zoom, así la escala del grupo no cambia al hacer zoom.
   const lienzo = mapa.getCanvas()
   const corto = Math.min(lienzo.clientWidth, lienzo.clientHeight) || 390
-  fuente.cabeRefM = (0.35 * corto * ((78271.517 * Math.cos((latSep * Math.PI) / 180)) / 2 ** 19.5) * sep) / huella(19.5)
-  // 15/12 (noche): los carteles de las fotos son obstáculos fijos: nadie (cuerpo ni retrato) dentro de su huella, y el inflado sale de
-  // la foto si está en un grupo sin ti (los jugadores le dejan sitio y pasan alrededor).
+  fuente.cabe = { radioM: 0.5 * corto * ((78271.517 * Math.cos((latSep * Math.PI) / 180)) / 2 ** 19.5), t: huella(19.5) / sep }
+  // 15/12 (noche): los carteles de las fotos son obstáculos fijos: nadie (cuerpo ni retrato) dentro de su huella, y el cartel no se mueve.
   fuente.obstaculosFijos = huellasDeCarteles(carteles, Math.max(ZOOM_MINIMO_AVATARES, mapa.getZoom()), latSep)
   fuente.separacionYoEnSuelo = true
   // 24/11: y las monedas de la vista 2D, con el mismo zoom y latitud (sin crear nada: se llama en cada dibujo).
@@ -2381,6 +2380,8 @@ export function MapSurfaceGL({
               fid: CLAVE_YO,
               aura: auraRef.current,
               ...(aclarado > 0.005 ? { opacidad: Math.round((1 - ACLARADO_SOBRE_LA_MONEDA * aclarado) * 50) / 50 } : {}),
+              // 15/12 (noche): tu retrato, del tamaño de los de tu corro (escala de grupo; `TAMANO_JUGADOR` la multiplica)
+              ...(fuente.escala(CLAVE_YO) < 0.999 ? { escala: Math.round(fuente.escala(CLAVE_YO) * 1000) / 1000 } : {}),
               // Tu foto (2D, o 3D lejos); sin ella, la cara de tu personaje.
               icono: miFoto
                 ? idDeRetratoConFoto(miFoto, miAspectoRef.current.mx, miColorRef.current)
