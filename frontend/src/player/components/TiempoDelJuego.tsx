@@ -37,6 +37,9 @@ interface Hora {
   prob_lluvia: number | null
   lluvia_mm: number | null
   racha: number | null
+  /** 15/12: viento medio y dirección de cada hora (un servidor viejo no los manda). */
+  viento?: number | null
+  dir?: number | null
 }
 
 interface AvisoDelTiempo {
@@ -48,6 +51,8 @@ interface Tiempo {
   disponible: true
   actualizado: number
   fuente: string
+  /** 15/12: quién contestó («estacion», «modelo»); un servidor viejo sólo manda `fuente`. */
+  fuentes?: string[]
   marca?: string
   ahora: {
     temp: number | null
@@ -66,8 +71,9 @@ const CADA_MS = 20 * 60_000
 const VIEJO_MS = 30 * 60_000
 /** Un aviso de hace más de hora y media ya no dice nada útil. */
 const AVISOS_CADUCAN_MS = 90 * 60_000
-/** Por debajo de esto la probabilidad de lluvia no se enseña en la previsión. */
-const LLUVIA_QUE_SE_DICE = 20
+/** Una hora «llueve» en la previsión con esta probabilidad o con algo de agua (mm). */
+const PROB_DE_LLUVIA = 50
+const MM_DE_LLUVIA = 0.2
 
 const TEXTOS = {
   es: {
@@ -86,10 +92,13 @@ const TEXTOS = {
     aLas: (hora: string) => `a las ${hora}`,
     prevision: 'Tiempo para la partida',
     datoDe: (hora: string) => `Datos de las ${hora}`,
-    servidoPor: (marca: string) => `Servido por ${marca}`,
+    ofrecidoPor: (quien: string) => `Ofrecido por ${quien}`,
     chip: 'Tiempo en la zona de la misión',
-    // La previsión por horas es de Open-Meteo: se dice, en pequeño.
-    datosDe: 'datos de Open-Meteo',
+    lluviaAhora: 'Lluvia ahora',
+    lluviaA: (h: number) => `Lluvia a las ${h}h`,
+    sinLluviaHasta: (h: number) => `Sin lluvia hasta las ${h}h`,
+    vientoDe: (rumbo: string, v: number) => `Viento ${rumbo} ${v}`.replace('  ', ' '),
+    rachas: (r: number) => `rachas ${r}`,
     etiqueta: {
       lluvia: (min: number) => (min <= 5 ? 'Lluvia fuerte ya' : `Lluvia en ${min} min`),
       tormenta: (min: number) => (min <= 5 ? 'Tormenta encima' : `Tormenta en ${min} min`),
@@ -112,9 +121,13 @@ const TEXTOS = {
     aLas: (hora: string) => `ás ${hora}`,
     prevision: 'Tempo para a partida',
     datoDe: (hora: string) => `Datos das ${hora}`,
-    servidoPor: (marca: string) => `Servido por ${marca}`,
+    ofrecidoPor: (quien: string) => `Ofrecido por ${quien}`,
     chip: 'Tempo na zona da misión',
-    datosDe: 'datos de Open-Meteo',
+    lluviaAhora: 'Choiva agora',
+    lluviaA: (h: number) => `Choiva ás ${h}h`,
+    sinLluviaHasta: (h: number) => `Sen choiva ata as ${h}h`,
+    vientoDe: (rumbo: string, v: number) => `Vento ${rumbo} ${v}`.replace('  ', ' '),
+    rachas: (r: number) => `refachos ${r}`,
     etiqueta: {
       lluvia: (min: number) => (min <= 5 ? 'Choiva forte xa' : `Choiva en ${min} min`),
       tormenta: (min: number) => (min <= 5 ? 'Treboada enriba' : `Treboada en ${min} min`),
@@ -428,36 +441,90 @@ export function TiempoDelJuego({ mobile }: { mobile: boolean }) {
   )
 }
 
+/** ¿Llueve en esta hora? Con agua o con probabilidad alta. */
+function llueve(h: Pick<Hora, 'lluvia_mm' | 'prob_lluvia'>) {
+  return (h.lluvia_mm ?? 0) >= MM_DE_LLUVIA || (h.prob_lluvia ?? 0) >= PROB_DE_LLUVIA
+}
+
+function mm(valor: number) {
+  return valor < 1 ? `${valor.toFixed(1).replace('.', ',')} mm` : `${Math.round(valor)} mm`
+}
+
+/**
+ * 15/12 (propuesta A): lo de arriba de la tarjeta, calculado aquí con las horas del servidor. `lluvia`: cuándo empieza a
+ * llover y cuánto cae en las horas a la vista (o la probabilidad, si no se espera agua medible), o hasta cuándo no llueve.
+ * `viento`: el de la hora con más rachas (si el servidor no manda viento por horas, el de ahora). `credito`: quién lo
+ * ofrece; la marca sólo cuando la estación aportó.
+ */
+export function resumenDePrevision(tiempo: Tiempo | null, locale: keyof typeof TEXTOS) {
+  const tx = TEXTOS[locale]
+  const horas = tiempo?.horas ?? []
+  let lluvia = ''
+  const primera = horas.findIndex(llueve)
+  if (primera >= 0) {
+    const total = horas.reduce((suma, h) => suma + (h.lluvia_mm ?? 0), 0)
+    const prob = Math.max(...horas.map((h) => h.prob_lluvia ?? 0))
+    const cuanto = total >= 0.1 ? mm(total) : prob > 0 ? `${Math.round(prob)}%` : ''
+    lluvia = [primera === 0 ? tx.lluviaAhora : tx.lluviaA(new Date(horas[primera].hora).getHours()), cuanto]
+      .filter(Boolean)
+      .join(' · ')
+  } else if (horas.length) {
+    lluvia = tx.sinLluviaHasta((new Date(horas[horas.length - 1].hora).getHours() + 1) % 24)
+  }
+
+  const conViento = horas.filter((h) => h.viento !== null && h.viento !== undefined)
+  const fuerte = conViento.length
+    ? conViento.reduce((a, b) => ((b.racha ?? b.viento ?? 0) > (a.racha ?? a.viento ?? 0) ? b : a))
+    : tiempo?.ahora
+  let viento = ''
+  if (fuerte && fuerte.viento !== null && fuerte.viento !== undefined) {
+    const v = Math.round(fuerte.viento)
+    const r = fuerte.racha !== null && fuerte.racha !== undefined && fuerte.racha > fuerte.viento + 5 ? Math.round(fuerte.racha) : null
+    viento = [tx.vientoDe(rumbo(fuerte.dir, tx.rumbos), v), r !== null ? tx.rachas(r) : ''].filter(Boolean).join(', ')
+  }
+
+  const fuentes = tiempo?.fuentes ?? (tiempo ? [tiempo.fuente, ...(horas.length ? ['modelo'] : [])] : [])
+  const marca = (tiempo?.marca || '').trim()
+  const quien = [fuentes.includes('estacion') && marca ? marca : '', fuentes.includes('modelo') ? 'Open-Meteo' : '']
+    .filter(Boolean)
+    .join(' · ')
+  return { lluvia, llueve: primera >= 0, viento, credito: quien ? tx.ofrecidoPor(quien) : '' }
+}
+
 /**
  * La previsión de la pantalla de carga: UNA sola forma, la misma desde el primer fotograma hasta entrar.
  *
  * 14/12 (iPhone: «aparece el tiempo, de repente desaparece, pone "Todo descargado" y pide permisos: brusco»): tenía dos
- * tamaños (con cabecera y, con la tarjeta de permisos debajo, compacta) y no existía hasta llegar el dato. Ahora es siempre
- * la fila de horas (sin cabecera), con la línea de lluvia reservada y el pie en la esquina (fuera del flujo), y mientras no hay dato el mismo marco con
- * las horas y «—»: llegar el dato, cambiar de lluvia o dejar de ser viejo no cambia su alto.
+ * tamaños y no existía hasta llegar el dato. Ahora siempre el mismo marco; mientras no hay dato, las horas y «—».
+ * 15/12 (propuesta A, elegida por el dueño): arriba lo importante (la lluvia y, a la derecha, el viento) y debajo 6
+ * columnas: hora, cielo de esa hora y temperatura (en el azul del tema si llueve). El pie, «Ofrecido por …», en la esquina
+ * y fuera del flujo: llegar el dato, cambiar de lluvia o dejar de ser viejo no cambia su alto.
  */
 export function PrevisionDePartida() {
   const tiempo = useTiempo()
-  const tx = useTextos()
+  const { locale } = useI18n()
+  const tx = TEXTOS[locale]
   const ahora = Date.now()
-  const horasDe = tiempo?.horas?.length
+  const horasDe: Hora[] = tiempo?.horas?.length
     ? tiempo.horas
-    : Array.from({ length: 6 }, (_, i) => ({ hora: new Date(ahora + i * 3600_000).toISOString(), temp: null, cielo: null, prob_lluvia: null }))
+    : Array.from({ length: 6 }, (_, i) => ({ hora: ahora + i * 3600_000, temp: null, cielo: null, prob_lluvia: null, lluvia_mm: null, racha: null }))
   const avisos = tiempo ? avisosVigentes(tiempo, ahora) : []
-  const conLluvia = horasDe.some((h) => (h.prob_lluvia ?? 0) >= LLUVIA_QUE_SE_DICE)
   const viejo = Boolean(tiempo) && ahora - tiempo!.actualizado > VIEJO_MS
+  const resumen = resumenDePrevision(tiempo, locale)
 
-  const horas = horasDe.map((hora) => (
-    <div key={hora.hora} style={celda}>
-      <span style={horaEstilo}>{new Date(hora.hora).getHours()}h</span>
-      {hora.cielo ? <IconoCielo cielo={hora.cielo} size={22} /> : <span style={{ width: 22, height: 22 }} />}
-      <b style={tempEstilo}>{hora.temp !== null && hora.temp !== undefined ? `${Math.round(hora.temp)}°` : '—'}</b>
-      {/* La probabilidad de lluvia sólo cuando dice algo (un 0 % en cada hora es ruido), pero su línea siempre está. */}
-      <span style={lluviaEstilo}>
-        {conLluvia && (hora.prob_lluvia ?? 0) >= LLUVIA_QUE_SE_DICE ? `${Math.round(hora.prob_lluvia ?? 0)}%` : ''}
-      </span>
-    </div>
-  ))
+  const horas = horasDe.map((hora) => {
+    const mojada = llueve(hora)
+    const cielo = hora.cielo ?? (mojada ? 'lluvia' : null)
+    return (
+      <div key={hora.hora} style={celda}>
+        <span style={horaEstilo}>{new Date(hora.hora).getHours()}h</span>
+        {cielo ? <IconoCielo cielo={cielo} size={19} /> : <span style={{ width: 19, height: 19 }} />}
+        <b style={mojada ? { ...tempEstilo, color: AGUA } : tempEstilo}>
+          {hora.temp !== null && hora.temp !== undefined ? `${Math.round(hora.temp)}°` : '—'}
+        </b>
+      </div>
+    )
+  })
 
   const etiquetas = avisos.length ? (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -470,22 +537,32 @@ export function PrevisionDePartida() {
     </div>
   ) : null
 
-  // 27/11: sin marca en la tarjeta; Open-Meteo se cita al pie, con los créditos del mapa (creditosMapa.ts). Aquí sólo
-  // queda, si el dato es viejo, de cuándo es. 04/12: vuelve «Servido por …» si el servidor tiene marca.
-  const marca = (tiempo?.marca || '').trim()
+  const [cuando, ...cuanto] = resumen.lluvia.split(' · ')
   return (
     <section
-      style={{ ...tarjeta, padding: '6px 14px', gap: 4, position: 'relative' }}
+      style={{ ...tarjeta, padding: '5px 14px 13px', gap: 3, position: 'relative' }}
       data-saga-tiempo="prevision"
       data-sin-dato={tiempo ? undefined : ''}
+      data-llueve={resumen.llueve ? '' : undefined}
       aria-label={tx.prevision}
     >
+      <div style={cabecera}>
+        <span style={fraseEstilo} data-saga-tiempo="frase">
+          {resumen.lluvia ? (
+            <>
+              <span style={resumen.llueve ? { color: AGUA } : undefined}>{cuando}</span>
+              {cuanto.length ? ` · ${cuanto.join(' · ')}` : ''}
+            </>
+          ) : (
+            '—'
+          )}
+        </span>
+        <span style={vientoEstilo} data-saga-tiempo="viento">{resumen.viento}</span>
+      </div>
       <div style={{ ...rejilla, gridTemplateColumns: `repeat(${horasDe.length}, 1fr)` }}>{horas}</div>
       {etiquetas}
       <span style={atribucion} data-saga-tiempo="atribucion">
-        {[marca ? tx.servidoPor(marca) : '', viejo ? tx.datoDe(horaCorta(tiempo!.actualizado)) : '']
-          .filter(Boolean)
-          .join(' · ')}
+        {[resumen.credito, viejo ? tx.datoDe(horaCorta(tiempo!.actualizado)) : ''].filter(Boolean).join(' · ')}
       </span>
     </section>
   )
@@ -603,16 +680,39 @@ const tarjeta: CSSProperties = {
 }
 
 
-/** Como «ANTES DE SALIR» en la tarjeta de permisos. */
+const cabecera: CSSProperties = {
+  display: 'flex',
+  alignItems: 'baseline',
+  justifyContent: 'space-between',
+  gap: 10,
+  minHeight: 16,
+  lineHeight: '16px',
+  whiteSpace: 'nowrap',
+}
 
+const fraseEstilo: CSSProperties = {
+  fontSize: 13.5,
+  fontWeight: 800,
+  color: 'var(--s-texto)',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  fontVariantNumeric: 'tabular-nums',
+}
 
-
+const vientoEstilo: CSSProperties = {
+  fontSize: 11.5,
+  fontWeight: 700,
+  color: 'rgb(var(--theme-line))',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  fontVariantNumeric: 'tabular-nums',
+}
 const rejilla: CSSProperties = { display: 'grid', gap: 2 }
 
 const celda: CSSProperties = {
   display: 'grid',
   justifyItems: 'center',
-  gap: 4,
+  gap: 1,
   minWidth: 0,
   color: 'var(--s-texto)',
 }
@@ -632,13 +732,6 @@ const tempEstilo: CSSProperties = {
 }
 
 
-const lluviaEstilo: CSSProperties = {
-  minHeight: 13,
-  fontSize: 10.5,
-  fontWeight: 800,
-  color: AGUA,
-  fontVariantNumeric: 'tabular-nums',
-}
 
 const etiquetaAviso: CSSProperties = {
   display: 'inline-flex',
