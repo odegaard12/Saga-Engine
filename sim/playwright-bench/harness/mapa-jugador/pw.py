@@ -16,7 +16,7 @@ URL = os.environ.get("ARNES", "http://127.0.0.1:18795/index.html?v=1&depurar-map
 
 
 @contextlib.contextmanager
-def abrir(url, cpu=4):
+def abrir(url, cpu=4, init=None):
     t0 = time.time()
     with sync_playwright() as p:
         # GPU=1: la tarjeta de verdad (D3D11), unas 20 veces más rápida que SwiftShader; sólo se lee el lienzo (nada de page.screenshot).
@@ -32,6 +32,8 @@ def abrir(url, cpu=4):
                 ctx.new_cdp_session(pag).send("Emulation.setCPUThrottlingRate", {"rate": cpu})
             pag.on("pageerror", lambda e: print("[pageerror]", str(e)[:300]))
             pag.on("console", lambda m: print("[consola]", m.text[:200]) if m.type == "error" else None)
+            if init:
+                pag.add_init_script(init)  # 16/12: código que corre antes que la página (grabadoras desde el primer fotograma)
             pag.goto(url, wait_until="load")
             pag.wait_for_function("window.__sagaMapa && window.__h", timeout=60000)
             pag.evaluate("window.__errores = []; window.__sagaMapa.on('error', e => window.__errores.push(String(e.error && e.error.message || e.error).slice(0, 160)))")

@@ -10,6 +10,8 @@ import '@frontend/mobile-themes.css'
 import { MapSurfaceGL } from '@frontend/player/components/MapSurfaceGL'
 import { CENTRO_TARJETA_PX } from '@frontend/player/components/mapa/cartelDeFoto'
 import { tamanoFoto } from '@frontend/player/components/mapa/capas'
+import { siluetasDeNodos } from '@frontend/player/components/ocultarTrasNodos'
+import { alturaVirtualM, ESTATURA_REAL_M, RADIO_CUERPO_M } from '@frontend/player/avatares3d/mixamo/lodAvatares'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare global {
@@ -30,6 +32,12 @@ const etapas = Array.from({ length: 12 }, (_, i) => ({
   kind: tipos[i % 4],
   type: tipos[i % 4],
 })) as any[]
+// 16/12: `vecino=M`: el nodo anterior al nodo en juego, a M metros al este de él (el reparto aparta monedas que se tapan).
+if (q.get('vecino') !== null) {
+  const ne = Number(q.get('nivel') || 4)
+  etapas[ne - 1].lat = etapas[ne].lat
+  etapas[ne - 1].lon = etapas[ne].lon + Number(q.get('vecino')) / (111320 * Math.cos((LAT * Math.PI) / 180))
+}
 // 15/12: un paisaje que parezca foto (cielo, sol, montes, ría, orilla y un árbol), no un color plano.
 const FOTO =
   'data:image/svg+xml;utf8,' +
@@ -220,16 +228,28 @@ if (q.get('cuerpos') === '1') {
   }).catch((e) => console.error('banco-cuerpos', String(e)))
 }
 
+let guardadas: typeof siluetasDeNodos = []
 function App() {
   const [tresD, setTresD] = useState(q.get('tresd') !== '0')
   const [nivel, setNivel] = useState(Number(q.get('nivel') || 4))
   // `campo=1`: en campo abierto, a >100 m de todo nodo (las fotos de campo van sueltas, no en la pila de un nodo).
+<<<<<<< HEAD
   const [yo, setYo] = useState(
     q.get('campo') === '1'
       ? { lat: LAT - 0.003, lon: LON - 0.003 }
       : q.get('yonodo') === '1'
         ? { lat: etapas[nivel].lat, lon: etapas[nivel].lon }
         : { lat: etapas[4].lat + 0.00008, lon: etapas[4].lon - 0.00008 }
+=======
+  // 16/12: `dentro=M`: tú a M metros al sudoeste del nodo en juego (dentro de su radio de 30 m; 0 = encima de su coordenada).
+  const dentro = q.get('dentro')
+  const [yo, setYo] = useState(
+    dentro !== null
+      ? { lat: etapas[nivel].lat - (Number(dentro) * 0.7071) / 111320, lon: etapas[nivel].lon - (Number(dentro) * 0.7071) / (111320 * Math.cos((LAT * Math.PI) / 180)) }
+      : q.get('campo') === '1'
+      ? { lat: LAT - 0.003, lon: LON - 0.003 }
+      : { lat: etapas[4].lat + 0.00008, lon: etapas[4].lon - 0.00008 }
+>>>>>>> d8b96e86 (Banco del mapa: nodo en juego (nodo10.py ancla del marcador, aparicion10.py fundido, cuerpo10.py recorte y near/far con los cuerpos reales, carga10.py), escenas dentro= y vecino=, y capturas antes/después)
   )
   const esc = (ESCENARIOS[q.get('esc') || ''] || []).slice(0, Number(q.get('n') || 99))
   const kLon = 111320 * Math.cos((LAT * Math.PI) / 180)
@@ -274,6 +294,11 @@ function App() {
       fotos: () => fotos.map((f) => ({ lat: f.lat, lon: f.lon })),
       foto: () => (fotos[0] ? { lat: fotos[0].lat, lon: fotos[0].lon } : null),
       // 15/12: el centro de la tarjeta respecto a su punta con el tallo de `largo` (px a tamaño 1) y su tamaño por zoom.
+      // 16/12: el banco de la silueta del nodo en la profundidad: quitarla/ponerla y las medidas del cuerpo (altura virtual, radio).
+      // uno vacío: con la lista vacía la capa no avisa a las siluetas y las mallas se quedan como estaban
+      quitarSiluetas: () => { guardadas = siluetasDeNodos.splice(0, siluetasDeNodos.length, { lat: 0, lon: 0, props: {} }); return guardadas.length },
+      ponerSiluetas: () => { siluetasDeNodos.splice(0, siluetasDeNodos.length, ...guardadas); return siluetasDeNodos.length },
+      medidasCuerpo: (z: number, lat: number) => ({ alto: alturaVirtualM(z, lat), estatura: ESTATURA_REAL_M, radio: RADIO_CUERPO_M }),
       centroTarjeta: () => CENTRO_TARJETA_PX,
       tamanoFoto,
     }
