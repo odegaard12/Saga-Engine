@@ -17,7 +17,7 @@ def test_la_prevision_sigue_mientras_se_prepara_el_mapa():
     velo = app.split("preparandoMapa={", 1)[1].split("</PantallaDeCarga>", 1)[0]
     # 14/12: la previsión NO se apaga ni vuelve: está siempre (compacta con la tarjeta debajo) y el velo sólo continúa la tarjeta.
     assert "{tarjetaEnElVelo ? (" in velo  # 08/12: el velo sólo continúa la tarjeta de la carga
-    assert "<PrevisionDePartida" in velo and "compacta={tarjetaEnElVelo" in velo
+    assert "<PrevisionDePartida" in velo and "compacta=" not in velo   # 15/12: una sola forma
     # 10/12: sin fundido de entrada propio (el tiempo se iba y volvía al pasar de la bienvenida al velo)
     assert "animation: ENTRADA_EN_SU_SITIO" not in velo
     assert "export const ENTRADA_EN_SU_SITIO = RELEVO_DE_TEXTO" in leer("player/components/PantallaDeCarga.tsx")
@@ -118,7 +118,7 @@ def test_con_los_permisos_pendientes_seguir_sin_eso_cabe_en_pantalla():
     app = leer("player/PlayerApp.tsx")
     # 7/11: el resumen va en la línea de la barra (no empuja nada); con los permisos debajo, el logo se quita.
     # 20/11: los permisos se piden desde el principio de la descarga, no al 100 %.
-    assert "conPermisos={permisosPendientes}" in app
+    assert "conPermisos={permisos.comprobado ? permisosPendientes : permisos.probables}" in app
     assert "conPermisos={tarjetaEnElVelo}" in app  # 08/12
     c = leer("player/components/PantallaDeCarga.tsx")
     assert "data-con-permisos={conPermisos ? '' : undefined}" in c
