@@ -2,6 +2,7 @@ import { anotarAndandoPropio, brujulaVigente, escucharBrujula, rumboDelCuerpo } 
 import * as THREE from 'three'
 import * as maplibregl from 'maplibre-gl'
 import type { ComplementoDeCapa, ContextoDeFotograma, ZonaEnPantalla } from '../../components/nodosTresD'
+import { cotaDelRelieve } from '../../components/mapa/cotaDelRelieve'
 import { ahorroActivo, ahorroEnAutomatico, anotarFpsBajos, avisarCambioDeAhorro } from '../../components/conmutadoresMapa'
 import { VigilanteDeFps } from '../../components/ahorroPorFps'
 import { congelarPose, crearAvatarMapa, dibujosDe, liberarAvatar, ponerMalla, prepararCuerpoParaElMapa, simplificadorListo, type AvatarMotor } from './avatar'
@@ -137,6 +138,8 @@ type Entrada = {
   motivo: MotivoDeRetrato | null
   /** Desde cuándo no se conoce la cota de su terreno (ms), para el plan B. */
   sinCotaDesde: number
+  /** Desde cuándo el relieve da 0 en su sitio (ver `cotaDelRelieve`). */
+  ceroDesde?: number
   /** Dónde se pinta (Mercator), para medir desde fuera con `?depurar-mapa` (ver `dibujado`). */
   dibujado: { x: number; y: number } | null
   /** 7/11: su imagen fija (fuera del tope de cuerpos animados), ver fotoDePersonaje.ts; y de qué aspecto es. */
@@ -283,6 +286,8 @@ export interface ComplementoDeAvatares extends ComplementoDeCapa {
 
 /** Lo que mira a la cámara quien tocas: lo que dura su gesto (unos 2 s); luego vuelve a su rumbo y el mapa se queda quieto. */
 const MIRAR_AL_TOQUE_MS = 2200
+/** 16/12: cada cuánto se vuelve a pedir la cota del terreno a quien ya tiene una, se pinte o no (ver `cotaDelRelieve`). */
+const COTA_LEJANA_MS = 2000
 /** 24/11: lo más que avanza el fundido cuerpo/retrato en un fotograma (ver `pasoDeMezcla`): ~6 fotogramas como poco. */
 const MS_MAX_POR_FOTOGRAMA_DE_FUNDIDO = 40
 
@@ -572,6 +577,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     // --- quién va en 3D ---
     const permitido = formaQuePermiteTresD(ctx.zoom, (ctx.inclinacion * 180) / Math.PI, opciones.vista3D?.())
     const centro = ctx.mapa.getCenter()
+    const vista = ctx.conTerreno ? ctx.mapa.getBounds() : null
     // Dónde cae cada uno en pantalla: lo que se sale del mapa no ocupa plaza, y quien caería
     // encima de otro cuerpo se queda en retrato (ver `elegirEnTresD`).
     const lienzo = ctx.mapa.getCanvas()
@@ -593,11 +599,13 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
          * quien aún no la tenía, caía fuera (a z19 inclinado, 300 m de desnivel son miles de px) y se saltaba antes de pedírsela: se
          * quedaba en retrato para siempre («fuera de pantalla») junto a tu cuerpo. Sin la suya, la del centro del mapa.
          */
-        if (e && ctx.conTerreno && !Number.isFinite(e.elevacion)) {
-          const el = ctx.mapa.queryTerrainElevation({ lng: j.lon, lat: j.lat })
-          if (typeof el === 'number' && Number.isFinite(el)) {
+        // 16/12: el 0 de MapLibre sin tesela de relieve no es cota (`cotaDelRelieve`), y también a quien no se pinta se le vuelve a
+        // pedir cada `COTA_LEJANA_MS`: un jugador lejano se quedaba a 0 m para siempre (sin pintarse, nadie se la volvía a pedir).
+        if (e && ctx.conTerreno && ctx.ahora - e.elevacionEn > (Number.isFinite(e.elevacion) ? COTA_LEJANA_MS : 250)) {
+          e.elevacionEn = ctx.ahora
+          const el = cotaDelRelieve(ctx.mapa, j.lon, j.lat, e, ctx.ahora, vista)
+          if (el !== null) {
             e.elevacion = el
-            e.elevacionEn = ctx.ahora
             e.sinCotaDesde = 0
           }
         }
@@ -622,8 +630,8 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
         // de ese punto no está cargado) se usa la del centro del mapa, y se corrige sola cuando llegue la buena.
         let cota = true
         if (e && ctx.conTerreno && !Number.isFinite(e.elevacion)) {
-          const el = ctx.mapa.queryTerrainElevation({ lng: j.lon, lat: j.lat })
-          if (typeof el === 'number' && Number.isFinite(el)) {
+          const el = cotaDelRelieve(ctx.mapa, j.lon, j.lat, e, ctx.ahora, vista)
+          if (el !== null) {
             e.elevacion = el
             e.elevacionEn = ctx.ahora
             e.sinCotaDesde = 0
@@ -779,8 +787,8 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
         ctx.conTerreno &&
         (!Number.isFinite(e.elevacion) || (!ctx.enMovimiento && ctx.ahora - e.elevacionEn > 500))
       ) {
-        const el = ctx.mapa.queryTerrainElevation({ lng: j.lon, lat: j.lat })
-        if (typeof el === 'number' && Number.isFinite(el)) e.elevacion = el
+        const el = cotaDelRelieve(ctx.mapa, j.lon, j.lat, e, ctx.ahora, vista)
+        if (el !== null) e.elevacion = el
         e.elevacionEn = ctx.ahora
       }
       if (ctx.conTerreno && !Number.isFinite(e.elevacion)) {
