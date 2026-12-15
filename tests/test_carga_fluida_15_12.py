@@ -124,7 +124,7 @@ def test_la_cifra_sigue_entre_tandas_y_alcanza_lo_ya_hecho_sin_saltos(r):
     carga = leer("components", "PantallaDeCarga.tsx")
     assert "pasoConAvance(s, pctBruto, ms, bajando, cerrando ? VELOCIDAD_AL_CERRAR : undefined)" in carga
     assert "avanceDesdeElSuelo(sueloAlAbrir, ahoraComprobar - inicioComprobar)" in carga
-    assert "const calculado = medido === null || ancla === null ? medido : reescalar(medido, ancla)" in carga
+    assert "const calculado = medido === null || ancla === null ? medido : reescalar(medido, ancla, topeDeLaFase)" in carga
 
 
 def test_la_guarda_caza_mesetas_y_saltos():
