@@ -3,7 +3,7 @@
 
 Escena: `fotos=2&campo=1` del arnés (una foto en TU sitio, en campo abierto, a >100 m de todo nodo) y `esc=1` (un compañero a 3 m).
 Por vista (zoom x rumbo x inclinación) captura el lienzo con y sin la capa `saga-fotos-capa` y mide la tarjeta (la diferencia):
-  - `ex`, `ey`: la PUNTA de la chincheta con brazo (14/12; se saca del centro de la tarjeta menos el brazo de la dirección elegida, `dir`), menos `map.project(coordenada de la foto)` (px CSS). Clavada = 0 (<= 2 px).
+  - `ex`, `ey`: la PUNTA de la chincheta con brazo (14/12; se saca del centro de la tarjeta menos el tallo, siempre hacia arriba, de `largo`), menos `map.project(coordenada de la foto)` (px CSS). Clavada = 0 (<= 2 px).
   - `suelo_m`: a cuántos metros del suelo de la coordenada cae ese punto (`map.unproject`, con el relieve si lo hay).
   - `jx`, `jy`: lo mismo respecto a `map.project(tu posición)` (la foto está en tu sitio: debe dar lo mismo que `ex`, `ey`).
 
@@ -41,7 +41,7 @@ MEDIR = r"""async ([capa, lon, lat, antes]) => {
   const con = await A.cap()
   for (const o of otras) m.setLayoutProperty(o, 'visibility', 'visible')
   // 14/12: chincheta CON BRAZO. La punta no se ve sola: se mide el centro de la tarjeta (el naranja de la foto del banco) y se le resta
-  // lo que el brazo la separa de la punta (BRAZO_FOTO_PX x tamano en la dirección `dir` elegida): lo que queda es la deriva de la PUNTA.
+  // lo que el brazo la separa de la punta (el tallo de `largo`, hacia arriba, x tamano): lo que queda es la deriva de la PUNTA.
   const D = await A.datos(con), k = D.width / m.getCanvas().clientWidth
   let sx = 0, sy = 0, n = 0, x0 = 1e9, x1 = -1e9
   for (let y = 0; y < D.height; y++) for (let x = 0; x < D.width; x++) {
@@ -50,9 +50,8 @@ MEDIR = r"""async ([capa, lon, lat, antes]) => {
   }
   if (!n) return null
   const cx = sx / n / k, cy = sy / n / k, tamano = (x1 - x0 + 1) / k / 42
-  const dir = (m.queryRenderedFeatures({ layers: [capa] })[0] || { properties: { dir: 0 } }).properties.dir
-  const U = [[1, 0], [-1, 0], [Math.SQRT1_2, -Math.SQRT1_2], [-Math.SQRT1_2, -Math.SQRT1_2], [Math.SQRT1_2, Math.SQRT1_2], [-Math.SQRT1_2, Math.SQRT1_2], [0, -1], [0, 1]][dir]
-  const tx = cx - U[0] * 100 * tamano, ty = cy - U[1] * 100 * tamano
+  const dir = (m.queryRenderedFeatures({ layers: [capa] })[0] || { properties: { largo: 0 } }).properties.largo
+  const tx = cx, ty = cy - window.__h.centroDeTarjeta(dir) * tamano
   const u = m.unproject([tx, ty])
   return { ex: tx - p0.x, ey: ty - p0.y, dir, jx: tx - py.x, jy: ty - py.y,
            suelo_m: Math.hypot((u.lng - lon) * kLon, (u.lat - lat) * 111320), tamano }

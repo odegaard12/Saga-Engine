@@ -8,6 +8,8 @@ import { createRoot } from 'react-dom/client'
 import '@frontend/styles/mobile-shell.css'
 import '@frontend/mobile-themes.css'
 import { MapSurfaceGL } from '@frontend/player/components/MapSurfaceGL'
+import { centroDeTarjeta } from '@frontend/player/components/mapa/brazoDeFoto'
+import { tamanoFoto } from '@frontend/player/components/mapa/capas'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare global {
@@ -74,22 +76,159 @@ const mkOtro =(i: number, lat: number, lon: number) =>
   }) as any
 const MX = ['Ch02', 'Ch08', 'Ch21', 'Ch22', 'Ch26', 'Ch28', 'Ch31', 'Ch37', 'Ch01', 'Ch23']
 
+/**
+ * 14/12: `cuerpos=1`: CUERPOS SUSTITUTOS. Los GLB de Mixamo no están en git (assets_privados/avatares vacío), así que el banco no pinta cuerpos 3D.
+ * Esta capa pinta, en el MISMO hueco que la capa three.js (justo debajo de la celebración, encima de los símbolos de jugador) y sólo donde la vista
+ * enseña cuerpos (vista 3D y z >= ZOOM_MINIMO_AVATARES), una caja de pie con la medida de un Mixamo (1,75 m de alto normalizado en motor/stage.ts,
+ * ~0,6 m de ancho con los brazos, ~0,35 m de fondo) escalada a `alturaVirtualM` como el cuerpo real, y su aro (radio 0,52 m del tuyo, capaAvatares).
+ * Va en cada jugador pintado (retrato o el tuyo; no en los grupos «×N», que no llevan cuerpo). Opaca y sin profundidad: la real se vuelca igual.
+ */
+function cuerposSustitutos(mapa: any, alturaVirtualM: (z: number, lat: number) => number, MercatorCoordinate: any) {
+  let prog: WebGLProgram | null = null
+  let buf: WebGLBuffer | null = null
+  let sitios: [number, number][] = []
+  const leer = () => {
+    try {
+      sitios = mapa
+        .queryRenderedFeatures({ layers: ['saga-jugador-capa', 'saga-otros-capa'].filter((l) => mapa.getLayer(l)) })
+        .filter((f: any) => !String(f.properties?.icono || '').startsWith('otros-grupo'))
+        .map((f: any) => f.geometry.coordinates as [number, number])
+    } catch {
+      sitios = []
+    }
+  }
+  const reloj = window.setInterval(() => (leer(), mapa.triggerRepaint()), 150)
+  return {
+    id: 'banco-cuerpos',
+    type: 'custom',
+    renderingMode: '2d',
+    onAdd(_m: any, gl: WebGL2RenderingContext) {
+      const sh = (t: number, src: string) => {
+        const s = gl.createShader(t)!
+        gl.shaderSource(s, src)
+        gl.compileShader(s)
+        return s
+      }
+      prog = gl.createProgram()!
+      gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec4 p; attribute vec4 c; varying vec4 v; void main(){ gl_Position = p; v = c; }'))
+      gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float; varying vec4 v; void main(){ gl_FragColor = v; }'))
+      gl.linkProgram(prog)
+      buf = gl.createBuffer()
+    },
+    onRemove() {
+      window.clearInterval(reloj)
+    },
+    render(gl: WebGL2RenderingContext, args: any) {
+      const z = mapa.getZoom()
+      const tresD = (window as any).__h?.estado?.().tresD
+      if (!prog || !tresD || z < 16 || !sitios.length) return
+      const M: ArrayLike<number> = args?.defaultProjectionData?.mainMatrix ?? args
+      const H = alturaVirtualM(z, 42.6)
+      const datos: number[] = []
+      const v = (x: number, y: number, zz: number, col: number[]) => {
+        const cx = M[0] * x + M[4] * y + M[8] * zz + M[12]
+        const cy = M[1] * x + M[5] * y + M[9] * zz + M[13]
+        const cz = M[2] * x + M[6] * y + M[10] * zz + M[14]
+        const cw = M[3] * x + M[7] * y + M[11] * zz + M[15]
+        datos.push(cx, cy, cz, cw, ...col)
+      }
+      const cuerpo = [0.18, 0.2, 0.55, 1]
+      const aro = [0.1, 0.45, 0.95, 0.75]
+      for (const [lon, lat] of sitios) {
+        const c = MercatorCoordinate.fromLngLat([lon, lat], 0)
+        const u = c.meterInMercatorCoordinateUnits() * (H / 1.75)
+        const [w, d, h] = [0.3 * u, 0.175 * u, 1.75 * u]
+        // El suelo con el relieve del banco (como capaAvatares: `queryTerrainElevation`).
+        const z0 = (Number(mapa.queryTerrainElevation?.([lon, lat])) || 0) * c.meterInMercatorCoordinateUnits()
+        // El aro (anillo de 0,40 a 0,52 m) en el suelo.
+        for (let i = 0; i < 32; i++) {
+          const a0 = (i / 32) * 2 * Math.PI
+          const a1 = ((i + 1) / 32) * 2 * Math.PI
+          const P = (a: number, r: number): [number, number] => [c.x + Math.cos(a) * r * u, c.y + Math.sin(a) * r * u]
+          const q = [P(a0, 0.4), P(a0, 0.52), P(a1, 0.52), P(a1, 0.4)]
+          for (const k of [0, 1, 2, 0, 2, 3]) v(q[k][0], q[k][1], z0, aro)
+        }
+        // La caja de pie (6 caras).
+        const X = [c.x - w, c.x + w]
+        const Y = [c.y - d, c.y + d]
+        const Z = [z0, z0 + h]
+        const esq = (i: number, j: number, k: number) => [X[i], Y[j], Z[k]] as const
+        const caras = [
+          [esq(0, 0, 0), esq(1, 0, 0), esq(1, 0, 1), esq(0, 0, 1)],
+          [esq(0, 1, 0), esq(1, 1, 0), esq(1, 1, 1), esq(0, 1, 1)],
+          [esq(0, 0, 0), esq(0, 1, 0), esq(0, 1, 1), esq(0, 0, 1)],
+          [esq(1, 0, 0), esq(1, 1, 0), esq(1, 1, 1), esq(1, 0, 1)],
+          [esq(0, 0, 1), esq(1, 0, 1), esq(1, 1, 1), esq(0, 1, 1)],
+          [esq(0, 0, 0), esq(1, 0, 0), esq(1, 1, 0), esq(0, 1, 0)],
+        ]
+        for (const q of caras) for (const k of [0, 1, 2, 0, 2, 3]) v(q[k][0], q[k][1], q[k][2], cuerpo)
+      }
+      gl.bindVertexArray(null)
+      gl.useProgram(prog)
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf)
+      gl.disable(gl.STENCIL_TEST)
+      gl.disable(gl.SCISSOR_TEST)
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(datos), gl.STREAM_DRAW)
+      const lp = gl.getAttribLocation(prog, 'p')
+      const lc = gl.getAttribLocation(prog, 'c')
+      gl.enableVertexAttribArray(lp)
+      gl.enableVertexAttribArray(lc)
+      gl.vertexAttribPointer(lp, 4, gl.FLOAT, false, 32, 0)
+      gl.vertexAttribPointer(lc, 4, gl.FLOAT, false, 32, 16)
+      gl.disable(gl.DEPTH_TEST)
+      gl.disable(gl.CULL_FACE)
+      gl.enable(gl.BLEND)
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+      gl.drawArrays(gl.TRIANGLES, 0, datos.length / 8)
+    },
+  }
+}
+if (q.get('cuerpos') === '1') {
+  void Promise.all([import('@frontend/player/avatares3d/mixamo/lodAvatares'), import('maplibre-gl')]).then(([L, ml]) => {
+    // Si el estilo se rehace, la capa se va con él: se repone (como `aplicarCapaAvatares`).
+    window.setInterval(() => {
+      const mapa = (window as any).__sagaMapa
+      if (!mapa || !mapa.getLayer('saga-celebracion-onda') || mapa.getLayer('banco-cuerpos')) return
+      try {
+        mapa.addLayer(cuerposSustitutos(mapa, L.alturaVirtualM, (ml as any).MercatorCoordinate ?? (ml as any).default.MercatorCoordinate), 'saga-celebracion-onda')
+      } catch (e) {
+        console.error('banco-cuerpos', String(e))
+      }
+    }, 300)
+  }).catch((e) => console.error('banco-cuerpos', String(e)))
+}
+
 function App() {
   const [tresD, setTresD] = useState(q.get('tresd') !== '0')
   const [nivel, setNivel] = useState(Number(q.get('nivel') || 4))
   // `campo=1`: en campo abierto, a >100 m de todo nodo (las fotos de campo van sueltas, no en la pila de un nodo).
   const [yo, setYo] = useState(q.get('campo') === '1' ? { lat: LAT - 0.003, lon: LON - 0.003 } : { lat: etapas[4].lat + 0.00008, lon: etapas[4].lon - 0.00008 })
-  const esc = ESCENARIOS[q.get('esc') || '']
+  const esc = (ESCENARIOS[q.get('esc') || ''] || []).slice(0, Number(q.get('n') || 99))
   const kLon = 111320 * Math.cos((LAT * Math.PI) / 180)
-  const otros = (esc || []).map(([e, n], i) => mkOtro(i + 1, yo.lat + n / 111320, yo.lon + e / kLon))
+  // 15/12: `mover=1`: cada uno anda a 0,5 m/s (ida y vuelta de ±5 m en su propio rumbo), con la posición nueva cada 250 ms (como el GPS).
+  const [t, setT] = useState(0)
+  useEffect(() => {
+    if (q.get('mover') !== '1') return
+    const t0 = performance.now()
+    const reloj = window.setInterval(() => setT((performance.now() - t0) / 1000), 250)
+    return () => window.clearInterval(reloj)
+  }, [])
+  const otros = esc.map(([e, n], i) => {
+    const rumbo = (i * 2.4) % (2 * Math.PI)
+    const d = 5 * Math.sin(0.1 * t + i) // 5 m x 0,1 rad/s = 0,5 m/s de pico
+    return mkOtro(i + 1, yo.lat + (n + d * Math.cos(rumbo)) / 111320, yo.lon + (e + d * Math.sin(rumbo)) / kLon)
+  })
   const fotos =
     q.get('fotos') === '2'
       ? [mkFoto('f1', yo.lat, yo.lon)]
+      : q.get('fotos') === '5'
+      ? // 14/12: `fotos=5`: UNA foto de campo a 500 m al este de ti, sin nadie cerca.
+        [mkFoto('f1', yo.lat, yo.lon + 500 / kLon)]
       : q.get('fotos') === '3'
       ? // `fotos=3&nf=N`: N fotos de campo en el MISMO punto (tu sitio): el abanico de `huecoDeFoto`.
         Array.from({ length: Number(q.get('nf') || 6) }, (_, i) => mkFoto(`f${i + 1}`, yo.lat, yo.lon))
       : q.get('fotos') === '4'
-      ? // `fotos=4`: 3 fotos en el nodo en juego: la pila de ese nodo (CAPA_FOTOS_PILA).
+      ? // `fotos=4`: 3 fotos en el nodo en juego: la pila de ese nodo (una chincheta más en CAPA_FOTOS).
         [1, 2, 3].map((i) => mkFoto(`f${i}`, etapas[nivel].lat, etapas[nivel].lon))
       : q.get('fotos') === '1'
       ? [mkFoto('f1', yo.lat + 0.00002, yo.lon + 0.00001), mkFoto('f2', yo.lat, yo.lon), mkFoto('f3', etapas[2].lat, etapas[2].lon)]
@@ -104,8 +243,12 @@ function App() {
       otros: () => otros.map((o) => ({ user: o.user, lat: o.lat, lon: o.lon })),
       nodos: () => etapas.map((e) => ({ lat: e.lat, lon: e.lon })),
       fotos: () => fotos.map((f) => ({ lat: f.lat, lon: f.lon })),
+      foto: () => (fotos[0] ? { lat: fotos[0].lat, lon: fotos[0].lon } : null),
+      // 15/12: el centro de la tarjeta respecto a su punta con el tallo de `largo` (px a tamaño 1) y su tamaño por zoom.
+      centroDeTarjeta,
+      tamanoFoto,
     }
-  }, [tresD, nivel, yo, otros.length])
+  }, [tresD, nivel, yo, otros.length, t])
   return (
     <div style={{ position: 'fixed', inset: 0 }}>
       <MapSurfaceGL
