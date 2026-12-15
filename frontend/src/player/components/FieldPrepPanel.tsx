@@ -421,6 +421,8 @@ export function FieldPrepPanel({
   // 21/11 (C1): dentro de la pantalla de carga (incrustada y sin «Prepararse»), tarjeta translúcida y compacta sobre la
   // foto: «Todo listo · 4 de 4» y las filas hechas con su nombre y su ✓, sin apagarse.
   const enLaCarga = incrustado && !preparacion
+  /** Con UN permiso pendiente, el botón grande «Permitir …» abajo (no en la carga: ahí la tarjeta no cambia de alto). */
+  const botonGrande = pendientes.length === 1 && !enLaCarga
 
   // El consejo de instalar sólo importa en iPhone y sólo si aún no está instalada.
   const aconsejarInstalar = Boolean(preparacion) && !preparacion?.instalada && esIos()
@@ -463,8 +465,8 @@ export function FieldPrepPanel({
             debajo en texto pequeño, que es su sitio: es el detalle. */}
         <header style={cabecera}>
           <div style={{ minWidth: 0 }}>
-            <div style={antetitulo}>{tx.antetitulo}</div>
-            <strong style={enLaCarga ? { ...titulo, fontSize: 19, margin: '4px 0 8px' } : titulo}>
+            <div style={antetitulo} data-saga-prep-antetitulo>{tx.antetitulo}</div>
+            <strong style={enLaCarga ? { ...titulo, fontSize: 18, margin: '1px 0 5px' } : titulo}>
               {pendientes.length === 0
                 ? tx.todoListo
                 : pendientes.length === 1
@@ -508,6 +510,7 @@ export function FieldPrepPanel({
               <div
                 style={{
                   ...paraQue,
+                  ...(enLaCarga ? paraQueEnLaCarga : null),
                   ...(f.fallo && !f.hecho ? falloTexto : null),
                   opacity: f.hecho ? 0.45 : 1,
                 }}
@@ -532,9 +535,10 @@ export function FieldPrepPanel({
               <span style={enLaCarga ? { ...vistoFila, color: 'var(--s-ok)' } : vistoFila} aria-label={tx.listo}>
                 ✓
               </span>
-            ) : pendientes.length === 1 ? null : (
+            ) : botonGrande ? null : (
               // 2/11: con UN solo permiso pendiente ya está el botón grande de abajo («Permitir cámara»): dos «Permitir»
-              // para lo mismo confundían. Con varios, cada fila conserva el suyo.
+              // para lo mismo confundían. Con varios, cada fila conserva el suyo. 15/12: en la carga no hay botón grande
+              // (la tarjeta crecía 55 px de golpe al quedar uno): la fila conserva el suyo.
               <button type="button" style={boton} disabled={f.ocupado || algunoOcupado} onClick={f.accion}>
                 {f.etiqueta}
               </button>
@@ -611,7 +615,7 @@ export function FieldPrepPanel({
               {tx.todoListoCerrar}
             </button>
           ) : null
-        ) : pendientes.length === 1 ? (
+        ) : botonGrande ? (
           <button
             type="button"
             style={botonPrimario}
@@ -627,15 +631,17 @@ export function FieldPrepPanel({
         {/* Salida explicita. La X de arriba ya cerraba, pero era el unico
             camino y no todo el mundo la busca: con permisos denegados desde
             los ajustes del movil, esta pantalla era un callejon aparente. */}
-        {enLaCarga && pendientes.length === 0 ? null : (
-          <button
-            type="button"
-            style={botonSecundario}
-            onClick={preparacion ? preparacion.onCerrar : onDismiss}
-          >
-            {tx.seguirSinEso}
-          </button>
-        )}
+        {/* 15/12: en la carga, con todo dado, el botón se apaga pero deja su sitio: la tarjeta se queda con sus ✓ y del
+            mismo alto (quitarlo la encogía de golpe con la carga delante). */}
+        <button
+          type="button"
+          style={enLaCarga && pendientes.length === 0 ? { ...botonSecundario, visibility: 'hidden' } : botonSecundario}
+          onClick={preparacion ? preparacion.onCerrar : onDismiss}
+          aria-hidden={enLaCarga && pendientes.length === 0 ? true : undefined}
+          tabIndex={enLaCarga && pendientes.length === 0 ? -1 : undefined}
+        >
+          {tx.seguirSinEso}
+        </button>
     </>
   )
 
@@ -745,7 +751,7 @@ function tarjetaEstilo(mobile: boolean): CSSProperties {
 
 /** En la carga, sobre la foto: la superficie del tema translúcida y desenfocando lo de detrás (Día: clara). */
 const tarjetaEnLaCarga: CSSProperties = {
-  padding: '16px 18px 6px',
+  padding: '10px 16px 6px',
   // 24/11: sin desenfoque (costaba cada fotograma sobre el mapa): velo plano del tema, algo más tupido.
   background: 'color-mix(in srgb, var(--s-superficie) 90%, transparent)',
   border: '1px solid var(--s-borde)',
@@ -793,12 +799,14 @@ const fila: CSSProperties = {
   borderBottom: `1px solid var(--theme-hairline)`,
 }
 
+// 15/12: la tarjeta entera cabe con la barra y el tiempo en 667 px (antes la Cámara quedaba bajo el borde): filas de 46 px
+// (el botón sigue en 44) y el «para qué» en una línea.
 const filaEnLaCarga: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   gap: 12,
   minHeight: 44,
-  padding: '6px 0',
+  padding: '1px 0',
   borderTop: `1px solid var(--theme-hairline)`,
 }
 
@@ -826,6 +834,15 @@ const paraQue: CSSProperties = {
   lineHeight: 1.4,
   marginTop: 3,
   color: 'var(--s-texto-3)',
+}
+
+const paraQueEnLaCarga: CSSProperties = {
+  fontSize: 11.5,
+  lineHeight: 1.3,
+  marginTop: 1,
+  whiteSpace: 'nowrap',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
 }
 
 const falloTexto: CSSProperties = {

@@ -52,14 +52,14 @@ def test_lo_de_debajo_de_la_barra_es_igual_en_toda_la_entrada():
     assert "cargaAsentada" not in app, "la tarjeta no espera 0,7 s"
     # Antes de comprobar manda lo ya sabido (`probables`): la tarjeta no espera a la comprobación (hasta 4 s medidos).
     assert "const pendientesYa = permisos.comprobado ? permisosPendientes : permisos.probables" in app
-    assert "const conTarjeta = pendientesYa || permisosEnLaCargaRef.current" in app
+    assert "const conTarjeta = pendientesYa || !permisos.comprobado || permisosEnLaCargaRef.current" in app  # 15/12
     hook = leer("src", "player", "hooks", "usePermisos.ts")
     assert "useState<EstadoPermiso>(() => (recordado(CLAVE_CAMARA) ? 'ok' : 'idle'))" in hook
     assert "const pendientes = comprobado && probables" in hook
     # Comprobando, bajando con partes, comprobando lo guardado y bajando sólo el mapa: el mismo contenido.
     assert app.count("{contenidoDeLaCarga()}") >= 4
     # Y sin entrada propia: entra con la pantalla de carga (subía sola a los 0,3-0,9 s).
-    assert "<div style={celdaDelRelevoDeCarga} data-saga-sin-entrada>" in app
+    assert "<div style={celdaDeLaTarjeta(!prepCerrada)} data-saga-sin-entrada>" in app  # 15/12
     assert "[data-saga-sin-entrada] [data-saga-anim='prep-tarjeta'] { animation: none !important; }" in leer("src", "player", "components", "PantallaDeCarga.tsx")
     comprobando = app[app.index("if (eleccion === 'comprobando')"):]
     assert "{contenidoDeLaCarga()}" in comprobando[:400]

@@ -486,8 +486,12 @@ export function porcentajeVisible(calculado: number | null, maximo: number): num
   return Math.max(maximo, calculado)
 }
 
-/** 23/11: en la entrada, hasta aquí llega lo bajado; el resto de la barra es preparar el mapa (ver abajo). */
-export const TOPE_ANTES_DEL_MAPA = 97
+/**
+ * 23/11: en la entrada, hasta aquí llega lo bajado; el resto de la barra es preparar el mapa (ver abajo). 15/12: 97 -> 90:
+ * montar el mapa no informa de nada y con 2 puntos (97 -> 99 en 16 s) la cifra se quedaba quieta 13-35 s en 97 (medido en
+ * despliegue_carga.py); con 9 puntos avanza uno cada ~2 s.
+ */
+export const TOPE_ANTES_DEL_MAPA = 90
 
 /**
  * 23/11 (el organizador: «empieza, luego empieza desde el 100 % con el mapa, llega al 100 y sigue cargando»): el número de la
@@ -555,6 +559,64 @@ export const TOPE_MS_POR_PASO = 200
 export function pasoSuave(mostrada: number | null, real: number, ms: number, velocidad = VELOCIDAD_DE_LA_BARRA): number {
   if (mostrada === null || real <= mostrada) return real
   return Math.min(real, mostrada + (velocidad * ms) / 1000)
+}
+
+/**
+ * 15/12 («va muy lenta hasta un porcentaje y luego sube de golpe»): el mapa se baja por tandas y entre una y otra la cifra
+ * real se quedaba quieta 6-7 s (medido en despliegue_carga.py). Bajando, la enseñada sigue sola a `RITMO_ENTRE_TANDAS`
+ * puntos por segundo hasta `ADELANTO_ENTRE_TANDAS` por delante de la real (si de verdad se para, se para ahí y late).
+ * 8 (no 2): en frío un archivo grande tenía lo real quieto ~10 s y la cifra, a 2 por delante, se paraba en 37 % (banco, 932 px).
+ * 0,2 (no 0,3): en frío lenta (~0,2 puntos/s reales) a 0,3 llegaba al tope de 8 a los ~80 s y desde ahí iba a saltos de lo
+ * real, quieta 6-12 s. 0,2 es lo justo para cambiar de cifra cada 5 s.
+ * ponytail: ritmo fijo; con cargas de más de ~8 min (menos de 0,17 puntos/s) vuelven las mesetas: entonces, por la velocidad
+ * medida de las últimas tandas.
+ */
+export const RITMO_ENTRE_TANDAS = 0.2
+export const ADELANTO_ENTRE_TANDAS = 8
+/** 15/12: lo que tarda, como mucho, la cifra en alcanzar a lo real cuando va muy por detrás (y nunca más de 12/s si está cerca). */
+export const ALCANZAR_MS = 700
+/**
+ * 15/12: ni alcanzando sube más que esto en un paso (100 ms), 35 puntos/s: más deprisa, el relleno (su transición de 0,4 s)
+ * se quedaba 20-25 puntos por detrás de la cifra, y tras el hilo parado se leía 15 -> 32 de golpe.
+ */
+export const PASO_MAXIMO = 3.5
+
+/** `pasoSuave` y, con `bajando`, el avance entre tandas (nunca baja de lo ya enseñado ni llega a `tope`). */
+export function pasoConAvance(mostrada: number | null, real: number, ms: number, bajando: boolean, velocidad = VELOCIDAD_DE_LA_BARRA, tope = TOPE_ANTES_DEL_MAPA): number {
+  if (mostrada === null) return real
+  // Lo adelantado no se devuelve al acabar la tanda: la cifra nunca baja.
+  // 15/12 (2.ª apertura, todo guardado: lo real en 97 a los 2 s y la cifra subiendo a 12/s, por 21 al montarse el mapa, que
+  // para el hilo: luego 70 -> 100 de golpe): lejos de lo real, la cifra lo alcanza en `ALCANZAR_MS` (lo ya hecho, hecho está).
+  if (real > mostrada) {
+    const v = Math.max(velocidad, ((real - mostrada) * 1000) / ALCANZAR_MS)
+    return Math.max(mostrada, Math.min(mostrada + PASO_MAXIMO, pasoSuave(mostrada, real, ms, v)))
+  }
+  if (!bajando) return Math.max(mostrada, pasoSuave(mostrada, real, ms, velocidad))
+  const limite = Math.min(real + ADELANTO_ENTRE_TANDAS, tope - 0.01)
+  return Math.max(mostrada, Math.min(limite, mostrada + (RITMO_ENTRE_TANDAS * ms) / 1000))
+}
+
+/**
+ * 15/12 (2.ª apertura tras desplegar: la cifra quieta en 41 % 14-43 s y luego subiendo): al reabrir, la cifra sale del suelo
+ * guardado y, mientras se comprueba lo que hay (sin cifra real), no se movía. Ahora sigue desde el suelo a `RITMO_ENTRE_TANDAS`
+ * hasta `TRAMO_DE_COMPROBAR` puntos más (sin pasar de la mitad de lo que queda): es un tiempo, no una medida.
+ */
+export const TRAMO_DE_COMPROBAR = 20
+export function avanceDesdeElSuelo(suelo: number, transcurridoMs: number): number {
+  if (suelo <= 0) return 0
+  const tramo = Math.min(TRAMO_DE_COMPROBAR, (TOPE_ANTES_DEL_MAPA - suelo) / 2)
+  return Math.round(suelo + Math.min(tramo, (RITMO_ENTRE_TANDAS * Math.max(0, transcurridoMs)) / 1000))
+}
+
+/**
+ * 15/12: si lo real llega POR DEBAJO de lo ya enseñado (el suelo de antes, lo avanzado comprobando), la barra no se queda
+ * quieta hasta que lo real la alcance: lo que queda de lo real (`desde` → 100) se reparte en lo que queda de la barra
+ * (`enseñado` → 100). Proporcional al trabajo real, sin meseta y sin salto, y los dos acaban a la vez en 100.
+ */
+export function reescalar(real: number, ancla: { real: number; ensenado: number }): number {
+  if (real <= ancla.real) return ancla.ensenado
+  if (ancla.real >= 100) return real
+  return Math.round(ancla.ensenado + ((real - ancla.real) * (100 - ancla.ensenado)) / (100 - ancla.real))
 }
 
 /** 10/12: con el mapa ya pintado la barra termina deprisa (no hay nada que esperar): de 40 a 100 en ~1,5 s, no en 5. (13/12: 60 → 40, que no parezca un salto.) */

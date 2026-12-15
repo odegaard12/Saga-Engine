@@ -6,8 +6,10 @@ import {
   algunaFallo,
   avanceDeComprobar,
   avanceDelMapa,
+  avanceDesdeElSuelo,
   mapaEnPreparacion,
-  pasoSuave,
+  pasoConAvance,
+  reescalar,
   TOPE_MS_POR_PASO,
   VELOCIDAD_AL_CERRAR,
   TOPE_DEL_MAPA_MS,
@@ -303,10 +305,14 @@ export function PantallaDeCarga({
     continuar ? ultimoPctMostrado : modo === 'entrada' ? sueloGuardado() : 0
   )
   // 23/11: una sola barra también para preparar el mapa tras la descarga (ver `porcentajeDeLaBarra`).
-  const calculado = porcentajeDeLaBarra(partes, {
+  const medido = porcentajeDeLaBarra(partes, {
     entrada: modo === 'entrada',
     mapaHecho: continuar && (mapaListo ?? !preparandoMapa),
   })
+  // 15/12: lo real que llega por debajo de lo enseñado se reparte en lo que queda (ver `reescalar`), sin meseta.
+  const [ancla, setAncla] = useState<{ real: number; ensenado: number } | null>(null)
+  if (medido !== null && ancla === null && medido < maximo) setAncla({ real: medido, ensenado: maximo })
+  const calculado = medido === null || ancla === null ? medido : reescalar(medido, ancla)
   if (calculado !== null && calculado > maximo) setMaximo(calculado)
   // 11/12: comprobar lo guardado ya no es una raya sin cifra: la barra sale en 0 y sube despacio hasta que llega lo real.
   const comprobando = modo === 'entrada' && !continuar && calculado === null
@@ -317,8 +323,14 @@ export function PantallaDeCarga({
     const id = window.setInterval(() => setAhoraComprobar(Date.now()), 500)
     return () => window.clearInterval(id)
   }, [comprobando])
+  // 15/12: desde el suelo de una apertura anterior también sigue (antes, quieta en el suelo hasta saberse lo real).
+  const [sueloAlAbrir] = useState(maximo)
   const realBase = comprobando
-    ? Math.max(maximo, avanceDeComprobar(ahoraComprobar - inicioComprobar))
+    ? Math.max(
+        maximo,
+        avanceDeComprobar(ahoraComprobar - inicioComprobar),
+        avanceDesdeElSuelo(sueloAlAbrir, ahoraComprobar - inicioComprobar)
+      )
     : porcentajeVisible(calculado, maximo)
   const mapaEnCurso = mapaEnPreparacion({ continuar, preparandoMapa, fallo })
   // 07/12: preparando el mapa la barra avanza hacia 99 en el tiempo que puede tardar (ver `avanceDelMapa`), sin parar en 95.
@@ -327,9 +339,23 @@ export function PantallaDeCarga({
   const baseDelMapa = realBase ?? 0
   const baseRef = useRef(baseDelMapa)
   baseRef.current = baseDelMapa
+  // 15/12 (banco: relleno al 93 y cifra en 58 al pintarse el mapa, y el relleno VOLVÍA a 58): con el hilo parado el relleno
+  // sigue hacia 99 (compositor) y la cifra no. Al acabar el tramo, el relleno se queda donde llegó; la cifra lo alcanza deprisa.
+  // Se calcula en el mismo render en que acaba el tramo (con un estado llegaba un render tarde: un fotograma volvía a la cifra).
+  // El tramo puede volver a empezar (con la cifra aún por detrás): lo ya alcanzado no se pierde.
+  const pctVistoRef = useRef<number | null>(null)
+  const tramoDeBarraRef = useRef<{ inicio: number; desde: number } | null>(null)
+  const sueloDeBarraRef = useRef(0)
+  if (!mapaEnCurso && tramoDeBarraRef.current) {
+    const { inicio, desde } = tramoDeBarraRef.current
+    sueloDeBarraRef.current = Math.max(sueloDeBarraRef.current, avanceDelMapa(desde, Date.now() - inicio))
+    tramoDeBarraRef.current = null
+  }
+  const sueloDeBarra = sueloDeBarraRef.current
   useEffect(() => {
     if (!mapaEnCurso) return undefined
     const inicio = Date.now()
+    tramoDeBarraRef.current = { inicio, desde: Math.max(pctVistoRef.current ?? 0, sueloDeBarraRef.current) }
     setTramoMapa({ inicio, base: baseRef.current })
     setAhoraMapa(inicio)
     const id = window.setInterval(() => setAhoraMapa(Date.now()), 500)
@@ -369,6 +395,8 @@ export function PantallaDeCarga({
   const ultimoPasoRef = useRef(Date.now())
   // 10/12: con el mapa ya pintado (y la carga terminada) lo que falta hasta el 100 se recorre deprisa.
   const cerrando = continuar && !mapaEnCurso
+  // 15/12: bajando de verdad (no comprobando ni preparando el mapa), entre tanda y tanda la cifra sigue sola (`pasoConAvance`).
+  const bajando = !comprobando && !continuar && enCurso !== null && !listo && !fallo
   useEffect(() => {
     if (pctBruto === null) return undefined
     ultimoPasoRef.current = Date.now()
@@ -376,11 +404,12 @@ export function PantallaDeCarga({
       const ahora = Date.now()
       const ms = Math.min(ahora - ultimoPasoRef.current, TOPE_MS_POR_PASO)
       ultimoPasoRef.current = ahora
-      setSuave((s) => pasoSuave(s, pctBruto, ms, cerrando ? VELOCIDAD_AL_CERRAR : undefined))
+      setSuave((s) => pasoConAvance(s, pctBruto, ms, bajando, cerrando ? VELOCIDAD_AL_CERRAR : undefined))
     }, 100)
     return () => window.clearInterval(id)
-  }, [pctBruto, cerrando])
-  const pct = pctBruto === null ? null : suave === null || suave >= pctBruto ? pctBruto : Math.floor(suave)
+  }, [pctBruto, cerrando, bajando])
+  const pct = pctBruto === null ? null : suave === null ? pctBruto : Math.floor(suave)
+  pctVistoRef.current = pct
   useEffect(() => {
     if (real === null) return
     // 10/12: lo que se VE (`pct`, que va por detrás de `real` mientras sube suave), no lo real: el velo que sigue arranca
@@ -418,7 +447,7 @@ export function PantallaDeCarga({
           ? 99
           : subiendoAlTope
             ? TOPE_DE_BARRA_COMPROBANDO
-            : pct
+            : Math.max(pct, sueloDeBarra)
   const transicionDeBarra =
     desde !== null
       ? 'none'
@@ -654,7 +683,7 @@ export function PantallaDeCarga({
         </div>
 
         {/* 21/11 (C1): la tarjeta (tiempo o permisos) abajo del todo, como el tiempo de la bienvenida. */}
-        {children ? <div style={hueco}>{children}</div> : null}
+        {children ? <div style={hueco} data-saga-carga-hueco>{children}</div> : null}
 
         <div style={pieDeEntrar}>
           {/* 14/12: sin hueco reservado (dejaba un vacío entre la barra y la tarjeta y la hacía saltar al pasar al velo).
@@ -720,10 +749,9 @@ export function PantallaDeCarga({
             [data-saga-carga-barra] > [data-indeterminada] { animation: none !important; width: 100% !important; opacity: .55; }
           }
           /* 14/12: en pantallas bajas la cara no está NUNCA en la carga (antes se quitaba al salir la tarjeta de permisos y la
-             barra subía de golpe ~130 px). */
-          @media (max-height: 760px) {
-            [data-saga-anim='pantalla-de-carga'][data-modo='entrada'] [data-saga-logo] { display: none !important; }
-          }
+             barra subía de golpe ~130 px). 15/12: en NINGUNA (iPhone 844: con la cara, la Cámara de la tarjeta quedaba bajo el
+             borde y había que deslizar); el «Hola, …» sigue. */
+          [data-saga-anim='pantalla-de-carga'][data-modo='entrada'] [data-saga-logo] { display: none !important; }
           /* 2/11: en pantallas bajas (360x740), con la tarjeta de permisos debajo, la cara sobra: sin ella «Seguir sin eso» cabe. */
           @media (max-height: 760px) {
             /* 05/12: !important, porque la cara lleva «display: grid» en línea y sin él la regla no ocultaba nada. */
@@ -738,6 +766,10 @@ export function PantallaDeCarga({
             [data-saga-anim='pantalla-de-carga'][data-modo='entrada'] [data-saga-carga-centro] { gap: 12px !important; }
             [data-saga-anim='pantalla-de-carga'][data-con-permisos] [data-saga-carga-entrar] { gap: 2px !important; }
             [data-saga-anim='pantalla-de-carga'][data-con-permisos] [data-saga-carga-nota] { min-height: 1.4em !important; }
+            /* 15/12: y la tarjeta de permisos entera dentro (en 667 la Cámara quedaba 14 px bajo el borde): sin el antetítulo
+               (el título ya dice lo que falta) y más junta al tiempo. Se decide por el alto de la ventana: no cambia después. */
+            [data-saga-anim='pantalla-de-carga'] [data-saga-prep-antetitulo] { display: none !important; }
+            [data-saga-anim='pantalla-de-carga'] [data-saga-carga-hueco] { padding-top: 6px !important; }
           }
           @keyframes sagaCargaTextoAviva {
             from { opacity: .35; }

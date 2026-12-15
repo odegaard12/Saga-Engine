@@ -39,7 +39,7 @@ def test_sin_nada_que_bajar_la_barra_empieza_en_0_y_solo_sube(r):
 
 
 def test_con_descarga_real_todo_sigue_como_antes(r):
-    assert r["bajadoEntrada"] == 97, "se bajó algo: el tramo bajado llega a 97 y el resto es el mapa"
+    assert r["bajadoEntrada"] == 90, "se bajó algo: el tramo bajado llega a 90 (15/12, antes 97) y el resto es el mapa"
     assert 0 < r["mitadEntrada"] < 97
     assert r["sinDescarga"] == {"alDia": True, "bajado": False, "mitad": False, "inicial": False}
     assert r["todoListoAlDia"] is True

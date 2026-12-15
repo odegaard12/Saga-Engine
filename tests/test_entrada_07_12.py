@@ -34,7 +34,7 @@ def test_la_barra_nunca_retrocede_en_toda_la_entrada(r):
 
 def test_la_entrada_tiene_una_sola_cuenta(r):
     # 11/12: la «bienvenida» con su propia barra desapareció: la carga es la única que cuenta (y no publica cifra a nadie).
-    assert r["generalCasi"] == 98 and r["casi"] == 95
+    assert r["generalCasi"] == 98 and r["casi"] == 88  # 15/12: lo bajado llega a 90 (antes 97)
     app = (SRC / "player" / "PlayerApp.tsx").read_text(encoding="utf-8")
     assert "porcentajeDeLaBarra(state.carga, { entrada: true, mapaHecho: false })" not in app
     assert "publicarBienvenida({ pct" not in app
@@ -60,7 +60,7 @@ def test_casos_de_la_maquina_de_estados(r):
     assert r["frio"] is None  # comprobando: barra sin cifra, no un 0 mentiroso
     # 10/12: todo al día = nada que bajar: la barra empieza en 0 y la sube el mapa (antes saltaba a 97 sin haber bajado nada).
     assert r["alDia"] == 0
-    assert r["todoSinMapa"] == 97 and r["todoConMapa"] == 100
+    assert r["todoSinMapa"] == 90 and r["todoConMapa"] == 100  # 15/12: 90, el resto es montar el mapa
     assert r["fallo"] < 97  # un fallo no llena la barra
 
 
@@ -75,7 +75,9 @@ def test_el_salto_85_95_se_ve_subir(r):
     # 100 ms solo dan 1,2 puntos; con tiempo llega a 95 y nunca lo pasa; nunca baja la cifra; sin cifra previa, la real.
     assert r["suave"] == [pytest.approx(86.2), 95, 90, 40]
     carga = (SRC / "player" / "components" / "PantallaDeCarga.tsx").read_text(encoding="utf-8")
-    assert "pasoSuave(s, pctBruto, ms, cerrando ? VELOCIDAD_AL_CERRAR : undefined)" in carga
+    # 15/12: por `pasoConAvance`, que es `pasoSuave` y además sigue entre tandas y alcanza deprisa lo ya hecho.
+    assert "pasoConAvance(s, pctBruto, ms, bajando, cerrando ? VELOCIDAD_AL_CERRAR : undefined)" in carga
+    assert "return Math.max(mostrada, pasoSuave(mostrada, real, ms, velocidad))" in (SRC / "player" / "offline" / "motorDeCarga.ts").read_text(encoding="utf-8")
 
 
 def test_el_velo_espera_al_primer_fix_con_tope():

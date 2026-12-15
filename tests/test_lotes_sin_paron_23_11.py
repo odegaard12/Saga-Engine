@@ -131,7 +131,7 @@ def test_la_barra_es_una_sola_solo_avanza_y_el_100_es_al_final(resultado):
     b = resultado["barra"]
     assert b["monotona"] and b["appMonotona"]
     assert b["ultimo"] == 100 and b["cienes"] == 1, "el 100 sólo con todo bajado y el mapa pintado"
-    assert b["maximoSinMapaPintado"] == 97
+    assert b["maximoSinMapaPintado"] == 90  # 15/12 (antes 97)
     # Con la app y el mapa bajando a la vez, la línea dice lo que de verdad espera: el mapa.
     assert b["fasesConLosDos"] == ["mapa"]
-    assert resultado["pantalla"] == {"descargado": 97, "preparacion": 100}
+    assert resultado["pantalla"] == {"descargado": 90, "preparacion": 100}  # 15/12: tope 90 (antes 97)
