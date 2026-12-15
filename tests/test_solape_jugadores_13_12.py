@@ -85,4 +85,4 @@ def test_el_mapa_y_la_capa_usan_lo_nuevo():
     assert "fundidoOtrosRef.current.salientes(ahora)" in m and "fundidoOtrosRef.current.entrada(base.clave, ahora)" in m
     assert "Math.floor(mapa.getZoom() * 4)" in m, "se rehace quién se pisa cada cuarto de nivel de zoom"
     # no se toca el halo de entrada, ni las fotos de campo, ni la separación fija entre personas
-    assert "fuente.separacionM = SEPARACION_FIJA_M" in m
+    assert "const sep = cuerpos ? separacionEntreCuerposM(ZOOM_MINIMO_AVATARES, latSep) : SEPARACION_FIJA_M" in m

@@ -52,7 +52,7 @@ def test_dentro_del_halo_tambien_clavados_en_metros_de_suelo():
 
 def test_el_mapa_da_a_la_fuente_metros_fijos_y_ninguna_camara():
     m = leer(SRC / "components" / "MapSurfaceGL.tsx")
-    assert "fuente.separacionM = SEPARACION_FIJA_M" in m
+    assert "const sep = cuerpos ? separacionEntreCuerposM(ZOOM_MINIMO_AVATARES, latSep) : SEPARACION_FIJA_M" in m  # 15/12: con cuerpos, su huella (tests/test_mismo_modo_14_12.py)
     assert "fuente.vistaInclinacion" not in m and "fuente.vistaRumbo" not in m
     f = leer(SRC / "posicion" / "fuentePosicion.ts")
     assert "export const SEPARACION_FIJA_M = 1.5" in f

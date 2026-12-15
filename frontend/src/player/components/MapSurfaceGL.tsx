@@ -80,13 +80,20 @@ import { FuentePosicion, radioDeMonedaM, SEPARACION_FIJA_M, type Poste } from '.
  * 11/12 (tarde, Óscar: «las fotos se mueven al ampliar, girar o inclinar»): la separación es `SEPARACION_FIJA_M` (metros del suelo,
  * ni zoom ni rumbo ni inclinación) y las peanas y monedas ya no apartan la foto de nadie: cada foto, clavada a su coordenada.
  */
-function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, lat: number | undefined): void {
+function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, lat: number | undefined, cuerpos = false): void {
   if (!mapa) return
   // 15/12 (el dueño: «se reubican al ampliar; en una partida real eso no es realista»): vuelve la regla del 11/12. Cada uno en su sitio
   // real; la única corrección, `SEPARACION_FIJA_M` (metros del suelo, entre los demás y contigo), sin zoom, rumbo ni inclinación.
-  // Que dos cuerpos o retratos se pisen un poco en pantalla vale (gente junta); lejos, los que se tapan van en un grupo con su número.
-  fuente.separacionM = SEPARACION_FIJA_M
-  fuente.separacionYoM = SEPARACION_FIJA_M
+  // Que dos retratos se pisen un poco en pantalla vale (gente junta); lejos, los que se tapan van en un grupo con su número.
+  // 15/12 (tarde, el dueño: «un jugador no puede estar dentro de otro»): con cuerpos (se dibujan mucho mayores que una persona), lo que
+  // ocupan a la escala de ahora (`separacionEntreCuerposM`): cambia con el zoom de forma continua, como su tamaño; ni rumbo ni inclinación.
+  // El reparto, con la de referencia (la del zoom en que aparecen los cuerpos: no cambia al hacer zoom, así nadie cambia de sitio
+  // con otro), y el apartado escalado a la de ahora (`escalaApartado`).
+  const latSep = lat ?? mapa.getCenter().lat
+  const sep = cuerpos ? separacionEntreCuerposM(ZOOM_MINIMO_AVATARES, latSep) : SEPARACION_FIJA_M
+  fuente.separacionM = sep
+  fuente.separacionYoM = sep
+  fuente.escalaApartado = cuerpos ? separacionEntreCuerposM(Math.max(ZOOM_MINIMO_AVATARES, mapa.getZoom()), latSep) / sep : 1
   fuente.separacionYoEnSuelo = true
   // 24/11: y las monedas de la vista 2D, con el mismo zoom y latitud (sin crear nada: se llama en cada dibujo).
   medirMonedas(mapa.getZoom(), lat ?? mapa.getCenter().lat, fuente.monedas)
@@ -228,7 +235,7 @@ import {
 } from './movimientoDeCamara'
 import { destelloDeMoneda, encuadrarJugador, ENCUADRE_MS, ORO_MONEDA_MS, pulsoDorado, sellarNodo, verRutaEntera, VER_RUTA_MS } from './efectosDelMapa'
 import { AvisoDeDesbloqueo } from '../avatares3d/mixamo/AvisoDeDesbloqueo'
-import { tamanoJugador, alturaEnPantallaPx, formaQuePermiteTresD } from '../avatares3d/mixamo/lodAvatares'
+import { tamanoJugador, alturaEnPantallaPx, formaQuePermiteTresD, separacionEntreCuerposM, ZOOM_MINIMO_AVATARES } from '../avatares3d/mixamo/lodAvatares'
 import { elegirBrazos, iconoDeFoto, leerIconoDeFoto, obstaculosDeJugador, type Obstaculo } from './mapa/brazoDeFoto'
 import {
   FUENTE_RADIO,
@@ -2124,7 +2131,7 @@ export function MapSurfaceGL({
         ventana.__sagaPos = () => {
           const ahora = performance.now()
           fuenteRef.current.postes = postesRef.current
-          ponerSeparacion(fuenteRef.current, mapa, miPosicionRef.current?.lat)
+          ponerSeparacion(fuenteRef.current, mapa, miPosicionRef.current?.lat, enTresDRef.current.has(CLAVE_YO))
           return Object.fromEntries([...fuenteRef.current.puestos(ahora)].map(([id, p]) => [id, p]))
         }
         // 24/11: y la fuente entera (postes con su moneda, medida de las monedas, pesos), para medir la moneda 2D.
@@ -2337,7 +2344,7 @@ export function MapSurfaceGL({
     const ahora = performance.now()
     const fuente = fuenteRef.current
     fuente.postes = postesRef.current
-    ponerSeparacion(fuente, mapaRef.current, miPosicionRef.current?.lat)
+    ponerSeparacion(fuente, mapaRef.current, miPosicionRef.current?.lat, enTresDRef.current.has(CLAVE_YO))
     fuente.calcular(ahora)
     const yo = yoRef.current
     const posYo = yo.posicion(ahora)
@@ -2551,7 +2558,7 @@ export function MapSurfaceGL({
             const ahora = performance.now()
             const fuente = fuenteRef.current
             fuente.postes = postesRef.current
-            ponerSeparacion(fuente, mapaRef.current, miPosicionRef.current?.lat)
+            ponerSeparacion(fuente, mapaRef.current, miPosicionRef.current?.lat, enTresDRef.current.has(CLAVE_YO))
             fuente.calcular(ahora)
             // 23/11: la capa sólo lee `dibujo` y no suma nada. 25/11: tu cuerpo, fuera de la peana (`retratoPropio`, con su
             // peso de cuerpo); tu real (la cámara, la cercanía) no cambia.

@@ -35,4 +35,4 @@ def test_antes_si_se_pisaba(d):
 def test_el_mapa_pone_la_separacion_contigo():
     s = (RAIZ / "frontend/src/player/components/MapSurfaceGL.tsx").read_text(encoding="utf-8-sig")
     # 15/12: la separación contigo es la fija entre personas (m del suelo), sin la cámara (tests/test_mismo_modo_14_12.py).
-    assert "fuente.separacionYoM = SEPARACION_FIJA_M" in s and "separacionesContigo(" not in s
+    assert "fuente.separacionYoM = sep" in s and "separacionesContigo(" not in s
