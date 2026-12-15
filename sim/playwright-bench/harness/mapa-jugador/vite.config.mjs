@@ -68,8 +68,11 @@ function relieve(z, x, y) {
   return png(lado, (px, py) => {
     const wx = (x + px / lado) / 2 ** z
     const wy = (y + py / lado) / 2 ** z
+    // RELIEVE=plano: 0-6 m (casi a nivel del mar); el de serie, 120-480 m.
     const h =
-      process.env.RELIEVE === 'local'
+      process.env.RELIEVE === 'plano'
+        ? 3 + 3 * Math.sin(wx * 310000) * Math.cos(wy * 250000)
+        : process.env.RELIEVE === 'local'
         ? 300 + 30 * Math.sin(wx * 310000) * Math.cos(wy * 250000) + 12 * Math.sin(wx * 520000 + wy * 400000)
         : 300 + 120 * Math.sin(wx * 9000) * Math.cos(wy * 7000) + 60 * Math.sin(wx * 25000 + wy * 18000)
     const t = h + 32768
