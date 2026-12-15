@@ -71,10 +71,13 @@ def test_el_grupo_sale_de_encima_de_ti(d):
 
 
 def test_cada_uno_en_su_sitio_con_cualquier_camara(d):
-    """15/12 (el dueño: «al ampliar o girar los cuerpos se reubican»): cada uno en su punto del suelo a z16-20, cenital a 60° y rumbo
-    0-90° (0 m de diferencia), con 1,5 m como mínimo entre dos personas y sin grupos con cuerpos."""
+    """15/12 (el dueño: «al ampliar o girar los cuerpos se reubican»): con cualquier cámara (cenital a 60°, rumbo 0-90°) cada uno en el
+    mismo punto del suelo (0 m de diferencia) y sin grupos con cuerpos."""
     for k, x in d["fijo"].items():
-        assert x["mueveM"] == 0 and x["grupos"] == 0 and x["minimoM"] >= 1.49, (k, x)
+        # 15/12 (tarde, «un jugador no puede estar dentro de otro»): ningún par a menos de lo que ocupan sus cuerpos a ese zoom
+        # (`holguraM` >= 0), lo mismo con cualquier cámara, y continuo con el zoom (como mucho ~4 m por paso de 0,05).
+        assert x["mueveCamaraM"] == 0 and x["grupos"] == 0 and x["holguraM"] >= -0.01 and x["pasoZoomMaxM"] <= 4, (k, x)
+    assert d["separacionCuerpos"]["19"] > 7 and d["separacionCuerpos"]["16"] > d["separacionCuerpos"]["17"] > d["separacionCuerpos"]["19"]
     # retratos (2D): en grupo sólo los que se tapan en pantalla (los 15 a menos de 10 m se tapan aún a z20)
     assert all(sum(v) <= 14 for v in d["retratos"].values()), d["retratos"]
 
@@ -85,7 +88,7 @@ def test_la_capa_y_el_mapa_usan_la_regla():
     assert "modelosDeLaVista({ permitido, jugadores: modelos, esperaMs, yaConCuerpos })" in capa
     assert "&& !saliendo && ensena" in capa
     m = leer("components/MapSurfaceGL.tsx")
-    assert "fuente.separacionM = SEPARACION_FIJA_M\n  fuente.separacionYoM = SEPARACION_FIJA_M\n  fuente.separacionYoEnSuelo = true" in m
+    assert "const sep = cuerpos ? separacionEntreCuerposM(ZOOM_MINIMO_AVATARES, latSep) : SEPARACION_FIJA_M" in m and "fuente.escalaApartado = cuerpos ?" in m
     assert "separacionesContigo" not in m and "camaraDistanciaM" not in m and "parConCamara" not in m, "nada de la cámara"
     assert "el.presencia === 'offline' ? 0.7 : 1," in m, "quien lleva un rato sin señal no se apaga"
     f = leer("posicion/fuentePosicion.ts")

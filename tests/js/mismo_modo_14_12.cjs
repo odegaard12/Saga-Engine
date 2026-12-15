@@ -51,8 +51,12 @@ const CAMARA_PX = 1.5 * 664
 function escena(otros, z, incl, despues, rumbo = 0, cuerpo = false, version = despues ? 'fijo' : 'v56') {
   const fuente = new F.FuentePosicion()
   if (version === 'fijo') {
-    fuente.separacionM = F.SEPARACION_FIJA_M
-    fuente.separacionYoM = F.SEPARACION_FIJA_M
+    // 15/12 (tarde): con cuerpos, lo que ocupan a la escala de ahora (`separacionEntreCuerposM`), como el mapa.
+    // el reparto con la de referencia (z16) y el apartado escalado a la de ahora (`escalaApartado`)
+    const sep = cuerpo ? L.separacionEntreCuerposM(L.ZOOM_MINIMO_AVATARES, base.lat) : F.SEPARACION_FIJA_M
+    fuente.separacionM = sep
+    fuente.separacionYoM = sep
+    fuente.escalaApartado = cuerpo ? L.separacionEntreCuerposM(Math.max(L.ZOOM_MINIMO_AVATARES, z), base.lat) / sep : 1
     fuente.separacionYoEnSuelo = true
   } else {
     fuente.separacionM = 6
@@ -200,26 +204,36 @@ for (const c of ['discrepancias', 'pares', 'conYo']) out.tabla[c] = { antes: sum
 }
 // 15/12 (el dueño: «al ampliar o girar se reubican»): con cuerpos (z16-20, cenital a 60°, rumbo 0-90°) cada uno en el MISMO punto del
 // suelo: lo que se mueve un jugador (m) entre todas las cámaras, nadie en grupo y la distancia mínima entre dos personas (contigo incluido).
+// 15/12 (tarde, «un jugador no puede estar dentro de otro»): la distancia mínima entre dos cuerpos es la de su escala (`separacionEntreCuerposM`):
+// `holguraM` = la menor (distancia − separación a ese zoom) de todos los pares (≥ 0: ningún cilindro se mete en otro); y lo que se mueve
+// un jugador de un paso de zoom de 0,05 al siguiente (continuo, sin saltos), y entre cámaras al mismo zoom (0 m).
 out.fijo = {}
 for (const n of [2, 5, 10, 15]) {
   const otros = gente(n)
-  const sitios = new Map()
   let grupos = 0
-  let minimo = Infinity
-  for (const z of [16, 17, 17.5, 18.5, 19, 20])
-    for (const incl of [0, 45, 60])
-      for (const rumbo of [0, 37, 90]) {
-        const mpp = J.metrosPorPixel(z, base.lat)
-        const els = escena(otros, z, incl, true, rumbo, true)
-        grupos += els.filter((e) => e.tipo === 'grupo').length
-        const suelo = [{ gx: 0, gy: 0 }, ...els].map((e) => ({ e: e.gx * mpp, n: e.gy * mpp }))
-        for (let a = 0; a < suelo.length; a += 1) for (let b = a + 1; b < suelo.length; b += 1) minimo = Math.min(minimo, Math.hypot(suelo[a].e - suelo[b].e, suelo[a].n - suelo[b].n))
-        for (const e of els) (sitios.get(e.clave) ?? sitios.set(e.clave, []).get(e.clave)).push({ e: e.gx * mpp, n: e.gy * mpp })
-      }
-  let mueve = 0
-  for (const s of sitios.values()) for (const p of s) mueve = Math.max(mueve, Math.hypot(p.e - s[0].e, p.n - s[0].n))
-  out.fijo['n' + n] = { mueveM: Math.round(mueve * 1000) / 1000, grupos, minimoM: Math.round(minimo * 100) / 100 }
+  let holgura = Infinity
+  let mueveCamara = 0
+  let pasoZoom = 0
+  let pasoZoomPx = 0
+  let previo = null
+  for (let z = 16; z <= 19.5001; z += 0.05) {
+    const sep = L.separacionEntreCuerposM(z, base.lat)
+    const mpp = J.metrosPorPixel(z, base.lat)
+    const vistas = (Math.round(z * 20) % 10 === 0 ? [[0, 0], [45, 37], [60, 90]] : [[60, 0]]).map(([incl, rumbo]) => escena(otros, z, incl, true, rumbo, true))
+    const sitio = (els) => new Map(els.map((e) => [e.clave, { e: e.gx * mpp, n: e.gy * mpp }]))
+    const s0 = sitio(vistas[0])
+    for (const els of vistas) {
+      grupos += els.filter((e) => e.tipo === 'grupo').length
+      for (const [k, p] of sitio(els)) mueveCamara = Math.max(mueveCamara, Math.hypot(p.e - s0.get(k).e, p.n - s0.get(k).n))
+    }
+    const suelo = [{ e: 0, n: 0 }, ...s0.values()]
+    for (let a = 0; a < suelo.length; a += 1) for (let b = a + 1; b < suelo.length; b += 1) holgura = Math.min(holgura, Math.hypot(suelo[a].e - suelo[b].e, suelo[a].n - suelo[b].n) - sep)
+    if (previo) for (const [k, p] of s0) if (previo.has(k)) { const d = Math.hypot(p.e - previo.get(k).e, p.n - previo.get(k).n); pasoZoom = Math.max(pasoZoom, d); pasoZoomPx = Math.max(pasoZoomPx, d / mpp) }
+    previo = s0
+  }
+  out.fijo['n' + n] = { mueveCamaraM: Math.round(mueveCamara * 1000) / 1000, grupos, holguraM: Math.round(holgura * 100) / 100, pasoZoomMaxM: Math.round(pasoZoom * 100) / 100, pasoZoomMaxPx: Math.round(pasoZoomPx * 10) / 10 }
 }
+out.separacionCuerpos = Object.fromEntries([16, 17, 18, 19, 19.5].map((z) => [z, Math.round(L.separacionEntreCuerposM(z, base.lat) * 100) / 100]))
 // 2D (retratos): grupo sólo si se tapan en pantalla; de cerca, nadie.
 out.retratos = {}
 for (const z of [14, 15, 17, 18.5, 20]) out.retratos['z' + z] = escena(gente(15), z, 0, true, 0, false).filter((e) => e.tipo === 'grupo').map((e) => e.miembros)

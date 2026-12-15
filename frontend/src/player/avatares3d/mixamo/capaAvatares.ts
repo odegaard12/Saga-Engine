@@ -234,6 +234,8 @@ export interface ComplementoDeAvatares extends ComplementoDeCapa {
   enTresD(): ReadonlySet<string>
   /** 24/11: cuánto se ve su cuerpo (0-1) en el fundido con su retrato; el retrato se pinta con `1 - mezcla`. */
   mezcla(clave: string): number
+  /** 15/12 (banco): radio horizontal (m del modelo, con su pose de ahora) de cada cuerpo pintado, desde sus pies. */
+  radiosDeCuerpo(): Record<string, number>
   /** Un gesto del clip `ge__*` (parte alta del cuerpo; se puede andar mientras). */
   gesto(clave: string, clip: string): boolean
   /**
@@ -1043,6 +1045,32 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     },
     enTresD: () => enTresD,
     mezcla: (clave) => curvaDeMezcla(entradas.get(clave)?.mezcla ?? 0),
+    radiosDeCuerpo() {
+      const r: Record<string, number> = {}
+      const v = new THREE.Vector3()
+      const o = new THREE.Vector3()
+      for (const e of entradas.values()) {
+        if (!e.avatar || !e.holder.visible) continue
+        e.holder.updateMatrixWorld(true)
+        o.setFromMatrixPosition(e.holder.matrixWorld)
+        const tam = new THREE.Vector3().setFromMatrixScale(e.holder.matrixWorld).x
+        let max = 0
+        e.avatar.root.traverse((m) => {
+          const malla = m as THREE.Mesh
+          // sin la sombra del suelo ni los brillos (transparentes que no escriben profundidad)
+          const mat = malla.material as THREE.Material
+          if (!malla.isMesh || !m.visible || (mat && !Array.isArray(mat) && mat.transparent && !mat.depthWrite)) return
+          const pos = malla.geometry.getAttribute('position')
+          for (let i = 0; i < pos.count; i += 3) {
+            malla.getVertexPosition(i, v)
+            v.applyMatrix4(malla.matrixWorld)
+            max = Math.max(max, Math.hypot(v.x - o.x, v.y - o.y))
+          }
+        })
+        r[e.clave] = Math.round((max / tam) * 1000) / 1000
+      }
+      return r
+    },
     gesto(clave, clip) {
       const e = entradas.get(clave)
       // Un gesto quitado (r16) hace el que lo sustituye; uno desconocido, nada.

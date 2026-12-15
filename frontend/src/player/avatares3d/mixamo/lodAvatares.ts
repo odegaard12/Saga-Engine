@@ -637,6 +637,19 @@ export function alturaVirtualM(zoom: number, latitud = 42.6): number {
 }
 
 /**
+ * 15/12 (el dueño: «un jugador no puede estar dentro de otro; pegados sí, fundidos no»): el radio del cilindro que envuelve un cuerpo
+ * (m del modelo, desde sus pies). Medido en el banco con los GLB reales, de pie y con su pose: 0,32-0,42 m (brazos y pelo incluidos);
+ * 0,5 deja sitio al paso y a lo que lleva en la mano. Y el aire entre dos cuerpos, en metros del suelo.
+ */
+export const RADIO_CUERPO_M = 0.5
+export const AIRE_ENTRE_CUERPOS_M = 0.2
+
+/** La distancia mínima (m del suelo) entre dos cuerpos a este zoom: dos radios a la escala a la que se dibujan, más el aire. Continua. */
+export function separacionEntreCuerposM(zoom: number, latitud = 42.6): number {
+  return (2 * RADIO_CUERPO_M * alturaVirtualM(zoom, latitud)) / ESTATURA_REAL_M + AIRE_ENTRE_CUERPOS_M
+}
+
+/**
  * Vigila el ritmo de los fotogramas y baja la calidad si no llega.
  *
  * `muestra(dtMs, ahora, esperaMs)` se llama con el tiempo entre dos fotogramas pintados y

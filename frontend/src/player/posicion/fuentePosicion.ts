@@ -931,6 +931,52 @@ export type PuestoDeJugador = {
   abanico: { id: string; lat: number; lon: number } | null
 }
 
+/**
+ * 15/12 (tarde, el dueño: «un jugador no puede estar dentro de otro; pegados sí, fundidos no»): con cuerpos, ninguno a menos de `sepM`
+ * de otro (ni de ti, que no te mueves). Parte de donde los deja el reparto (`inicio`, apartado en m) y empuja cada par que se mete por
+ * la mitad de lo que falta (tú, nada), en un orden fijo y 80 pasadas: como `inicio` y `sepM` cambian de forma continua con el zoom, el
+ * resultado también (el reparto voraz cambiaba de orden y saltaba decenas de metros). Devuelve el apartado de cada uno (m).
+ * ponytail: O(n²·80), de sobra con 15; con cientos haría falta una rejilla.
+ */
+export function separarCuerpos(yo: Punto | null, gente: readonly { id: string; real: Punto; inicio: Metros }[], sepM: number): Map<string, Metros> {
+  const ref = yo ?? gente[0]?.real
+  const salida = new Map<string, Metros>()
+  if (!ref || sepM <= 0) return salida
+  const kLon = mLon(ref.lat)
+  const p = gente.map((g) => ({ id: g.id, e0: (g.real.lon - ref.lon) * kLon, n0: (g.real.lat - ref.lat) * M_LAT, e: 0, n: 0, fijo: false, h: hashDeId(g.id) }))
+  for (const q of p) {
+    const g = gente.find((x) => x.id === q.id) as (typeof gente)[number]
+    q.e = q.e0 + g.inicio.este
+    q.n = q.n0 + g.inicio.norte
+  }
+  if (yo) p.unshift({ id: '', e0: 0, n0: 0, e: 0, n: 0, fijo: true, h: 0 })
+  for (let pasada = 0; pasada < 80; pasada += 1) {
+    let movido = false
+    for (let a = 0; a < p.length; a += 1)
+      for (let b = a + 1; b < p.length; b += 1) {
+        const A = p[a]
+        const B = p[b]
+        const d = Math.hypot(B.e - A.e, B.n - A.n)
+        if (d >= sepM - 1e-6) continue
+        // en el mismo punto: hacia un lado fijo por sus ids
+        const ang = ((B.h ^ A.h) % 360) * (Math.PI / 180)
+        const de = d < 1e-6 ? Math.cos(ang) : (B.e - A.e) / d
+        const dn = d < 1e-6 ? Math.sin(ang) : (B.n - A.n) / d
+        const falta = sepM - d
+        const fa = A.fijo ? 0 : B.fijo ? 1 : 0.5
+        const fb = 1 - fa
+        A.e -= de * falta * fa
+        A.n -= dn * falta * fa
+        B.e += de * falta * fb
+        B.n += dn * falta * fb
+        movido = true
+      }
+    if (!movido) break
+  }
+  for (const q of p) if (!q.fijo) salida.set(q.id, { este: q.e - q.e0, norte: q.n - q.n0 })
+  return salida
+}
+
 /** El punto desplazado `m` metros (este, norte). */
 export function desplazar(p: Punto, m: Metros): Punto {
   if (!m.este && !m.norte) return { lat: p.lat, lon: p.lon }
@@ -983,6 +1029,12 @@ export class FuentePosicion {
    * antes de cada `calcular`; la misma en 2D y en 3D (cambiar de vista no mueve a nadie). 0 = sólo los postes.
    */
   separacionM = 0
+  /**
+   * 15/12 (tarde, «un jugador no puede estar dentro de otro»): con cuerpos el reparto se hace UNA vez con la separación de referencia
+   * (la de los cuerpos al zoom en que aparecen) y el apartado de cada uno se escala por (separación de ahora / la de referencia): sigue
+   * el tamaño del cuerpo de forma continua, sin que el reparto cambie de orden al hacer zoom. 1 = sin escalar.
+   */
+  escalaApartado = 1
   /** 14/12: lo mínimo (m) a que queda cualquiera de TI (ver `apartadosDelMundo`); la pone el mapa con el zoom. */
   separacionYoM = 0
   /** 14/12: lo mínimo (m) a que queda de TI el icono de un grupo (su retrato y el tuyo, borde con borde); 0 = separacionYoM. */
@@ -1223,6 +1275,21 @@ export class FuentePosicion {
     const alfa = 1 - Math.exp(-dt / TAU_APARTADO_MS)
     const yoVisto = yo ? desplazar(yo, tuyo) : null
     const sepGrupo = this.separacionGrupoYoM || this.separacionYoM
+    // 15/12 (tarde): con cuerpos, el reparto de referencia escalado al tamaño de ahora y, encima, que ninguno se meta en otro (`separarCuerpos`).
+    const t = this.escalaApartado
+    const cuerpos =
+      t !== 1 && objetivos
+        ? separarCuerpos(
+            yo,
+            otros
+              .filter((g) => this.cadenas.get(g.id)?.tipo === 'jugador')
+              .map((g) => {
+                const a = objetivos.get(g.id)
+                return { id: g.id, real: g.real, inicio: { este: (a?.este ?? 0) * t, norte: (a?.norte ?? 0) * t } }
+              }),
+            this.separacionM * t,
+          )
+        : null
     for (const [id, c] of this.cadenas) {
       const real = c.tipo === 'grupo' && yoVisto && !this.parConCamara ? c.d.posicion(ahora) : null
       let o =
@@ -1231,6 +1298,8 @@ export class FuentePosicion {
           : real && yoVisto
             ? { ...grupoFueraDeTi(real, yoVisto, sepGrupo, id, vistaYo), abanico: null }
             : (objetivos?.get(id) ?? { este: 0, norte: 0, abanico: null })
+      const sc = cuerpos?.get(id)
+      if (sc) o = { este: sc.este / t, norte: sc.norte / t, abanico: o.abanico }
       const q = c.tipo === 'yo' ? undefined : dos?.get(id)
       const w = q ? pesoDe(id) : 0
       // 27/11: la burbuja del halo es la de la vista que más se ve (en 2D caben menos que en 3D).
@@ -1259,7 +1328,8 @@ export class FuentePosicion {
   /** Apartado en metros (0 para ti; un grupo, sólo lo que lo aparta de ti: `grupoFueraDeTi`). */
   apartado(id: string): Metros {
     const c = this.cadenas.get(id)
-    return c && c.tipo !== 'yo' ? c.ap : { este: 0, norte: 0 }
+    if (!c || c.tipo === 'yo') return { este: 0, norte: 0 }
+    return c.tipo === 'jugador' && this.escalaApartado !== 1 ? { este: c.ap.este * this.escalaApartado, norte: c.ap.norte * this.escalaApartado } : c.ap
   }
 
   /**
