@@ -40,18 +40,14 @@ MEDIR = r"""async ([capa, ids, lon, lat]) => {
     }
   }
   const cajas = ids.map((id) => caja[id] || null)
-  // 14/12: con brazo, la caja del icono incluye el tallo y la punta: el solape que importa es el de las TARJETAS (centro = punta + 100 x tamano x
-  // direccion, lado 48 x tamano), y la punta se saca del centro de la caja del icono menos el centro de esa caja en la imagen.
-  const U = [[1, 0], [-1, 0], [Math.SQRT1_2, -Math.SQRT1_2], [-Math.SQRT1_2, -Math.SQRT1_2], [Math.SQRT1_2, Math.SQRT1_2], [-Math.SQRT1_2, Math.SQRT1_2], [0, -1], [0, 1]]
-  const s = 0.45 + 0.35 * Math.min(1, Math.max(0, (m.getZoom() - 12) / 7.5))
-  const dirs = {}
-  for (const f of m.queryRenderedFeatures({ layers: [capa] })) dirs[f.properties.id] = f.properties.dir
+  // 15/12: la imagen de la tarjeta va centrada en ella; la punta, `largo` de tallo más abajo (siempre en vertical de pantalla).
+  const s = window.__h.tamanoFoto(m.getZoom())
+  const ls = {}
+  for (const f of m.queryRenderedFeatures({ layers: [capa] })) ls[f.properties.id] = f.properties.largo
   const puntas = ids.map((id, i) => {
-    const c = cajas[i]; if (!c || dirs[id] === undefined) return null
-    const [ux, uy] = U[dirs[id]], cx = ux * 100, cy = uy * 100, M = 32, P = 13
-    const mx = (Math.floor(Math.min(-P, cx - M)) + Math.ceil(Math.max(P, cx + M))) / 2, my = (Math.floor(Math.min(-P, cy - M)) + Math.ceil(Math.max(P, cy + M))) / 2
-    // la punta = centro de la caja del icono menos el centro de la caja en px de la imagen (a tamano s)
-    return [(c.x0 + c.x1) / 2 - mx * s, (c.y0 + c.y1) / 2 - my * s, cx * s, cy * s]
+    const c = cajas[i]; if (!c || ls[id] === undefined) return null
+    const cy = window.__h.centroDeTarjeta(ls[id]) * s
+    return [(c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2 - cy, 0, cy]
   })
   const tarjetas = puntas.map((p) => p && [p[0] + p[2] - 24 * s, p[1] + p[3] - 24 * s, p[0] + p[2] + 24 * s, p[1] + p[3] + 24 * s])
   let solape = 0
