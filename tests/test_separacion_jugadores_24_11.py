@@ -95,7 +95,7 @@ def test_la_vista_2d_no_tiene_racimo_propio():
     assert m.count("fuente.calcular(ahora)") == 2
     for trozo in m.split("fuente.calcular(ahora)")[:-1]:
         assert "ponerSeparacion(fuente" in trozo[-200:], "separación puesta justo antes de calcular"
-    assert "const sep = cuerpos ? separacionEntreCuerposM(ZOOM_MINIMO_AVATARES, latSep) : SEPARACION_FIJA_M" in m   # 11/12: metros del suelo fijos, no los de este zoom
+    assert "const huella = (z: number) => (cuerpos ? separacionEntreCuerposM(z, latSep) : Math.max(SEPARACION_FIJA_M, separacionEntreRetratosM(z, latSep)))" in m   # 11/12: metros del suelo fijos, no los de este zoom
     # Durante el zoom los retratos se recolocan (el bucle se para solo si nadie se aparta).
     assert "const alZoomFotograma = () => {\r\n      movilRef.current?.arrancar()" in m or "const alZoomFotograma = () => {\n      movilRef.current?.arrancar()" in m
 
