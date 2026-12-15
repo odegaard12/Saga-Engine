@@ -198,4 +198,5 @@ def main():
     (SALIDA / f"ancla-esc{ESC}-3d{TRESD}.json").write_text(json.dumps(salida, indent=1))
 
 
-main()
+if __name__ == "__main__":
+    main()
