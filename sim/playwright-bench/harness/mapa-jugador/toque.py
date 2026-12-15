@@ -27,7 +27,9 @@ def nombre(clave):
 
 
 def ficha(pag):
-    t = pag.evaluate("() => document.body.innerText")
+    # 15/12 (noche): el nombre del diálogo de la ficha (su `aria-label`). Antes se buscaba «Otro N» en TODO el texto de la página y salía
+    # siempre «Otro 1» de otra parte del banco: el fallo era de la lectura, no de la ficha.
+    t = pag.evaluate("() => [...document.querySelectorAll('[role=dialog]')].map((d) => d.getAttribute('aria-label') || '').join('|')")
     m = re.findall(r"Otro \d+", t)
     return m[0] if m else None
 

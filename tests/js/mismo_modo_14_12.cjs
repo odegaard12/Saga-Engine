@@ -66,6 +66,8 @@ function escena(otros, z, incl, despues, rumbo = 0, cuerpo = false, version = de
     fuente.escalaApartado = huella(Math.max(L.ZOOM_MINIMO_AVATARES, z)) / sep
     fuente.separacionYoEnSuelo = true
     fuente.inflar = true
+    // como `ponerSeparacion` en un iPhone (390 px de lado corto): el grupo cabe en un radio del 35 % a z19,5
+    fuente.cabeRefM = (0.35 * 390 * J.metrosPorPixel(19.5, base.lat) * sep) / huella(19.5)
   } else {
     fuente.separacionM = 6
     fuente.separacionYoM = Math.ceil((J.umbralDeSolapeM(z, base.lat) / 2) * 2) / 2
@@ -85,6 +87,8 @@ function escena(otros, z, incl, despues, rumbo = 0, cuerpo = false, version = de
   }
   fuente.podar(vivas)
   fuente.calcular(ahora)
+  // la escala de grupo sale del cálculo anterior y se suaviza en el tiempo: se asienta (2 s)
+  for (let paso = 1; paso <= 20; paso += 1) fuente.calcular(ahora + paso * 100)
   const mpp = J.metrosPorPixel(z, base.lat)
   const cI = Math.cos((incl * Math.PI) / 180)
   const sR = Math.sin((rumbo * Math.PI) / 180)
@@ -98,12 +102,15 @@ function escena(otros, z, incl, despues, rumbo = 0, cuerpo = false, version = de
     const q = version === 'fijo' && incl ? CAMARA_PX / (CAMARA_PX + fondo * Math.sin((incl * Math.PI) / 180)) : 1
     return { x: (e * cR - n * sR) * q, y: -fondo * cI * q, gx: e, gy: n }
   }
-  return plan.map((el) => {
+  const salida = plan.map((el) => {
     // En la 6.12.56 el grupo se dibujaba en el centroide real de sus miembros; ahora, donde lo deja la fuente.
-    const p = el.tipo === 'grupo' && version === 'v56' ? { lat: el.lat, lon: el.lon } : fuente.dibujo(el.clave, ahora)
+    const p = el.tipo === 'grupo' && version === 'v56' ? { lat: el.lat, lon: el.lon } : fuente.dibujo(el.clave, ahora + 2000)
     const real = px({ lat: el.lat, lon: el.lon })
-    return { clave: el.clave, tipo: el.tipo, miembros: el.jugadores.length, ...px(p), rx: real.x, ry: real.y, rgx: real.gx, rgy: real.gy }
+    return { clave: el.clave, tipo: el.tipo, miembros: el.jugadores.length, ...px(p), rx: real.x, ry: real.y, rgx: real.gx, rgy: real.gy, escala: fuente.escala(el.clave) }
   })
+  // 15/12 (noche): tu escala de grupo (tu cuerpo, del tamaño de los de tu grupo)
+  salida.escalaYo = fuente.escala('yo')
+  return salida
 }
 
 function medir(n, z, incl, tresD, despues) {
@@ -227,6 +234,8 @@ function orden(otros, z, cuerpo, k) {
   for (const e of els) o.lejosMaxM = Math.max(o.lejosMaxM, Math.round(Math.hypot(e.gx - e.rgx, e.gy - e.rgy) * mpp * 10) / 10)
   // y en pantalla: lo más lejos de ti que se dibuja alguien (px) a z16, z18 y z19,5
   for (const zz of [16, 18, 19.5]) if (Math.abs(z - zz) < 0.025) o['radioPx_z' + zz] = Math.round(Math.max(...els.map((e) => Math.hypot(e.gx, e.gy))))
+  // y la escala de grupo más pequeña (cuerpos y retratos), tras asentarse
+  o.escalaMin = Math.min(o.escalaMin ?? 1, ...els.map((e) => Math.round(e.escala * 100) / 100))
   for (let a = 0; a < p.length; a += 1)
     for (let b = a + 1; b < p.length; b += 1)
       for (const [r, d] of [['rgx', 'gx'], ['rgy', 'gy']]) {
@@ -258,8 +267,10 @@ for (const n of [2, 5, 10, 15]) {
       grupos += els.filter((e) => e.tipo === 'grupo').length
       for (const [k, p] of sitio(els)) mueveCamara = Math.max(mueveCamara, Math.hypot(p.e - s0.get(k).e, p.n - s0.get(k).n))
     }
-    const suelo = [{ e: 0, n: 0 }, ...s0.values()]
-    for (let a = 0; a < suelo.length; a += 1) for (let b = a + 1; b < suelo.length; b += 1) holgura = Math.min(holgura, Math.hypot(suelo[a].e - suelo[b].e, suelo[a].n - suelo[b].n) - sep)
+    // 15/12 (noche): con la escala de grupo, cada cuerpo ocupa su parte de la huella (s·sep/2 de radio)
+    const sEs = new Map(vistas[0].map((e) => [e.clave, e.escala]))
+    const suelo = [{ e: 0, n: 0, s: vistas[0].escalaYo }, ...[...s0].map(([k, q]) => ({ ...q, s: sEs.get(k) }))]
+    for (let a = 0; a < suelo.length; a += 1) for (let b = a + 1; b < suelo.length; b += 1) holgura = Math.min(holgura, Math.hypot(suelo[a].e - suelo[b].e, suelo[a].n - suelo[b].n) - (sep * (suelo[a].s + suelo[b].s)) / 2)
     if (previo) for (const [k, p] of s0) if (previo.has(k)) { const d = Math.hypot(p.e - previo.get(k).e, p.n - previo.get(k).n); pasoZoom = Math.max(pasoZoom, d); pasoZoomPx = Math.max(pasoZoomPx, d / mpp) }
     previo = s0
   }
@@ -282,8 +293,8 @@ for (const n of [2, 5, 15]) {
     orden(otros, z, false, 'n' + n)
     grupos += els.filter((e) => e.tipo === 'grupo').length
     const r = J.radioDeRetratoPx(z)
-    const p = [{ clave: 'yo', x: 0, y: 0 }, ...els]
-    for (let a = 0; a < p.length; a += 1) for (let b = a + 1; b < p.length; b += 1) hueco = Math.min(hueco, Math.hypot(p[a].x - p[b].x, p[a].y - p[b].y) - 2 * r)
+    const p = [{ clave: 'yo', x: 0, y: 0, escala: els.escalaYo }, ...els]
+    for (let a = 0; a < p.length; a += 1) for (let b = a + 1; b < p.length; b += 1) hueco = Math.min(hueco, Math.hypot(p[a].x - p[b].x, p[a].y - p[b].y) - r * (p[a].escala + p[b].escala))
     const ahora = new Map(els.map((e) => [e.clave, e]))
     if (previo) {
       const escala = 2 ** (z - previo.z)
