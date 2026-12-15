@@ -29,6 +29,11 @@ function cuerposQueCedenAntes(pies, huellaPx) {
   return ceden
 }
 
+// 15/12 (noche): en fila (uno delante de otro hacia el norte, a 1 m, tú el segundo) y una pareja casi encima (0,1 m).
+function fila(n) {
+  return Array.from({ length: n - 1 }, (_, i) => ({ user: 'f' + i, display_name: 'F' + i, presence: 'online', lat: base.lat + (i === 0 ? -1 : i) / mLat, lon: base.lon + (i === n - 2 ? 0.1 : 0) / mLon }))
+}
+
 // Gente a 0-10 m de ti, determinista.
 function gente(n) {
   let s = 12345 + n
@@ -60,6 +65,7 @@ function escena(otros, z, incl, despues, rumbo = 0, cuerpo = false, version = de
     fuente.separacionYoM = sep
     fuente.escalaApartado = huella(Math.max(L.ZOOM_MINIMO_AVATARES, z)) / sep
     fuente.separacionYoEnSuelo = true
+    fuente.inflar = true
   } else {
     fuente.separacionM = 6
     fuente.separacionYoM = Math.ceil((J.umbralDeSolapeM(z, base.lat) / 2) * 2) / 2
@@ -96,7 +102,7 @@ function escena(otros, z, incl, despues, rumbo = 0, cuerpo = false, version = de
     // En la 6.12.56 el grupo se dibujaba en el centroide real de sus miembros; ahora, donde lo deja la fuente.
     const p = el.tipo === 'grupo' && version === 'v56' ? { lat: el.lat, lon: el.lon } : fuente.dibujo(el.clave, ahora)
     const real = px({ lat: el.lat, lon: el.lon })
-    return { clave: el.clave, tipo: el.tipo, miembros: el.jugadores.length, ...px(p), rx: real.x, ry: real.y }
+    return { clave: el.clave, tipo: el.tipo, miembros: el.jugadores.length, ...px(p), rx: real.x, ry: real.y, rgx: real.gx, rgy: real.gy }
   })
 }
 
@@ -209,6 +215,29 @@ for (const c of ['discrepancias', 'pares', 'conYo']) out.tabla[c] = { antes: sum
 // 15/12 (tarde, «un jugador no puede estar dentro de otro»): la distancia mínima entre dos cuerpos es la de su escala (`separacionEntreCuerposM`):
 // `holguraM` = la menor (distancia − separación a ese zoom) de todos los pares (≥ 0: ningún cilindro se mete en otro); y lo que se mueve
 // un jugador de un paso de zoom de 0,05 al siguiente (continuo, sin saltos), y entre cámaras al mismo zoom (0 m).
+// 15/12 (noche, el dueño: «si uno está más al norte / más adelante que yo, tiene que verse más adelante»): para todos los pares (tú
+// incluido), signo(Δnorte real) == signo(Δnorte dibujado) y lo mismo este-oeste (pares con |Δ real| > 1 cm), y lo más lejos de su
+// sitio real que se dibuja alguien (m).
+out.orden = {}
+function orden(otros, z, cuerpo, k) {
+  const els = escena(otros, z, 0, true, 0, cuerpo).filter((e) => e.tipo === 'jugador')
+  const mpp = J.metrosPorPixel(z, base.lat)
+  const p = [{ gx: 0, gy: 0, rgx: 0, rgy: 0 }, ...els]
+  const o = (out.orden[(cuerpo ? '3d_' : '2d_') + k] ??= { pares: 0, violaciones: 0, lejosMaxM: 0 })
+  for (const e of els) o.lejosMaxM = Math.max(o.lejosMaxM, Math.round(Math.hypot(e.gx - e.rgx, e.gy - e.rgy) * mpp * 10) / 10)
+  // y en pantalla: lo más lejos de ti que se dibuja alguien (px) a z16, z18 y z19,5
+  for (const zz of [16, 18, 19.5]) if (Math.abs(z - zz) < 0.025) o['radioPx_z' + zz] = Math.round(Math.max(...els.map((e) => Math.hypot(e.gx, e.gy))))
+  for (let a = 0; a < p.length; a += 1)
+    for (let b = a + 1; b < p.length; b += 1)
+      for (const [r, d] of [['rgx', 'gx'], ['rgy', 'gy']]) {
+        const dr = (p[a][r] - p[b][r]) * mpp
+        if (Math.abs(dr) <= 0.01) continue
+        o.pares += 1
+        if (Math.sign(dr) !== Math.sign(p[a][d] - p[b][d])) o.violaciones += 1
+      }
+}
+for (let z = 16; z <= 19.5001; z += 0.05) for (const c of [false, true]) orden(fila(5), z, c, 'fila5')
+
 out.fijo = {}
 for (const n of [2, 5, 10, 15]) {
   const otros = gente(n)
@@ -220,6 +249,7 @@ for (const n of [2, 5, 10, 15]) {
   let previo = null
   for (let z = 16; z <= 19.5001; z += 0.05) {
     const sep = L.separacionEntreCuerposM(z, base.lat)
+    orden(otros, z, true, 'n' + n)
     const mpp = J.metrosPorPixel(z, base.lat)
     const vistas = (Math.round(z * 20) % 10 === 0 ? [[0, 0], [45, 37], [60, 90]] : [[60, 0]]).map(([incl, rumbo]) => escena(otros, z, incl, true, rumbo, true))
     const sitio = (els) => new Map(els.map((e) => [e.clave, { e: e.gx * mpp, n: e.gy * mpp }]))
@@ -244,9 +274,12 @@ for (const n of [2, 5, 15]) {
   let grupos = 0
   let hueco = Infinity
   let salto = 0
+  let zSalto = null
   let previo = null
-  for (let z = 16; z <= 20.0001; z += 0.05) {
+  // hasta z19,5, el tope del mapa (maxZoom)
+  for (let z = 16; z <= 19.5001; z += 0.05) {
     const els = escena(otros, z, 0, true, 0, false)
+    orden(otros, z, false, 'n' + n)
     grupos += els.filter((e) => e.tipo === 'grupo').length
     const r = J.radioDeRetratoPx(z)
     const p = [{ clave: 'yo', x: 0, y: 0 }, ...els]
@@ -254,10 +287,10 @@ for (const n of [2, 5, 15]) {
     const ahora = new Map(els.map((e) => [e.clave, e]))
     if (previo) {
       const escala = 2 ** (z - previo.z)
-      for (const [k, e] of ahora) { const q = previo.m.get(k); if (q) salto = Math.max(salto, Math.hypot(e.x - q.x * escala, e.y - q.y * escala)) }
+      for (const [k, e] of ahora) { const q = previo.m.get(k); if (q) { const s = Math.hypot(e.x - q.x * escala, e.y - q.y * escala); if (s > salto) { salto = s; zSalto = Math.round(z * 100) / 100 } } }
     }
     previo = { z, m: ahora }
   }
-  out.retratos['n' + n] = { grupos, huecoMinPx: Math.round(hueco * 10) / 10, saltoMaxPx: Math.round(salto * 10) / 10 }
+  out.retratos['n' + n] = { grupos, huecoMinPx: Math.round(hueco * 10) / 10, saltoMaxPx: Math.round(salto * 10) / 10, zSalto }
 }
 process.stdout.write(JSON.stringify(out))
