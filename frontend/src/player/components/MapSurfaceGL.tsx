@@ -410,8 +410,8 @@ const FichaDeJugador = lazy<ComponentType<PropsDeFicha>>(() =>
  * La perspectiva de MapLibre en un punto del suelo (`0,5 + 0,5 × distancia al centro / distancia al punto`, la del
  * sombreador de símbolos): lo que crece lo que va pegado al suelo, como el aro que late bajo tu retrato.
  */
-/** 16/12: el icono del grupo (número) a 0,65 de la curva de los retratos: a z16 ~16 px de radio frente a los ~26 de la moneda del nodo. */
-const ESCALA_DEL_ICONO_DE_GRUPO = 0.65
+/** 16/12: el icono del grupo (número) a 0,8 de la curva de los retratos: a z16 ~20 px de radio frente a los ~26 de la moneda del nodo. */
+const ESCALA_DEL_ICONO_DE_GRUPO = 0.8
 function escalaDePerspectiva(vivo: maplibregl.Map, q: { lat: number; lon: number }): number {
   const pxPorMetro = (p: { lat: number; lon: number }) => {
     const a = vivo.project([p.lon, p.lat])
