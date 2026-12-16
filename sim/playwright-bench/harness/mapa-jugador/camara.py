@@ -18,16 +18,50 @@ GRABAR = r"""([dur]) => new Promise((fin) => {
   }
   requestAnimationFrame(paso)
 })"""
-with abrir(f"{URL}&fotos=0&nivel=4&tresd=1&esc=c1&seguir=0", cpu=1) as pag:
+# El panel de depuración (?depurar-mapa) pide a la GPU sus constantes en cada refresco (gl.getParameter: espera sincrónica, 1,3 s en esta vuelta): se memorizan para medir la cámara y no el panel.
+SIN_PANEL = """(() => { for (const C of [WebGL2RenderingContext, WebGLRenderingContext]) { const g = C.prototype.getParameter, k = new Map(); C.prototype.getParameter = function (p) { if (p === 37446 || p === 7937 || p === 3379 || p === 34024 || p === 34047) { if (!k.has(p)) k.set(p, g.call(this, p)); return k.get(p) } return g.call(this, p) } } })()"""
+with abrir(f"{URL}&fotos=0&nivel=4&tresd={os.environ.get("TRESD","1")}&esc=c1&seguir=0", cpu=1, init=SIN_PANEL) as pag:
     esperar(8000)
     yo = pag.evaluate("() => window.__h.yo()")
     pag.evaluate("() => { window.__h.centrar(); return 0 }")  # el primer «centrar» es de golpe (5.59): se gasta antes de medir
     esperar(1500)
     pag.evaluate("([z, p, b, d, yo]) => { window.__h.setSeguir(false); window.__sagaMapa.jumpTo({ center: [yo.lon, yo.lat + d / 111320], zoom: z, pitch: p, bearing: b }); return 0 }", [Z0, P, B, DIST, yo])
     esperar(6000)
+    if A == "vuelta":  # 16/12: ver la ruta entera y volver a mi posición (como el dueño): se graba sólo la vuelta
+        pag.evaluate("() => { window.__h.setSeguir(true); window.__h.centrar(); return 0 }")
+        esperar(3000)
+        pag.evaluate("([z, p, b, yo]) => { window.__sagaMapa.jumpTo({ center: [yo.lon, yo.lat], zoom: z, pitch: p, bearing: b }); return 0 }", [19, 60, 30, yo])
+        esperar(4000)
+        pag.evaluate("() => { window.__h.verRuta(); return 0 }")
+        esperar(5000)
+        A = "centrar"
+    if os.environ.get("PERFIL"):
+        cdp = pag.context.new_cdp_session(pag); cdp.send("Profiler.enable"); cdp.send("Profiler.setSamplingInterval", {"interval": 500}); cdp.send("Profiler.start")
+    pag.evaluate("() => { window.__largas = []; try { new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__largas.push([Math.round(e.startTime), Math.round(e.duration)]))).observe({ entryTypes: ['longtask'] }) } catch (e) {} return 0 }")
     pag.evaluate(f"() => {{ window.__tarea = ({GRABAR})([4]); return 0 }}")
     pag.evaluate(f"() => window.__h.{A}()")
     m = pag.evaluate("() => window.__tarea")
+    if os.environ.get("PERFIL"):
+        prof = cdp.send("Profiler.stop")["profile"]
+        import collections
+        nodos = {n["id"]: n for n in prof["nodes"]}; propio = collections.Counter()
+        for sid, dt in zip(prof["samples"], prof["timeDeltas"]):
+            cf = nodos[sid]["callFrame"]; propio[(cf["functionName"] or "(anon)", cf["url"].split("/")[-1][:40], cf["lineNumber"])] += dt
+        padre = {c: n["id"] for n in prof["nodes"] for c in n.get("children", [])}
+        gp = collections.Counter()
+        for sid, dt in zip(prof["samples"], prof["timeDeltas"]):
+            if nodos[sid]["callFrame"]["functionName"] == "getParameter":
+                cadena = []; q = sid
+                for _ in range(5):
+                    q = padre.get(q)
+                    if q is None: break
+                    cf = nodos[q]["callFrame"]; cadena.append(f"{cf['functionName'] or 'anon'}@{cf['url'].split('/')[-1][:18]}:{cf['lineNumber']}")
+                gp[" < ".join(cadena)] += dt
+        for k, v in gp.most_common(4): print("GETPARAM", round(v / 1000), "ms", k)
+        tot = sum(propio.values()) or 1
+        for k, v in propio.most_common(14): print("PERFIL", round(v / 1000), "ms", round(100 * v / tot), "%", k)
+    largas = pag.evaluate("() => window.__largas")
+    print("LARGAS", largas)
 def px(a, b):  # salto de centro entre fotogramas en px de pantalla (aprox. por metros/mpp)
     import math
     mpp = 156543.03 * math.cos(math.radians(a["lat"])) / 2 ** a["z"]
@@ -38,5 +72,5 @@ res = {"fotogramas": len(m), "duracion_ms": (mov[-1]["t"] - mov[0]["t"]) if mov 
        "ini": {k: m[0][k] for k in ("z", "pitch", "b")}, "fin": {k: m[-1][k] for k in ("z", "pitch", "b")},
        "salto_max_px": round(max(saltos, default=0), 1), "salto_zoom_max": round(max((abs(b["z"] - a["z"]) for a, b in zip(m, m[1:])), default=0), 3),
        "jugador_fin_px": [m[-1]["yx"], m[-1]["yy"]]}
-(SAL / f"camara-{A}-{ET}.json").write_text(json.dumps({"resumen": res, "muestras": m[::4]}), encoding="utf-8")
+(SAL / f"camara-{A}-{ET}.json").write_text(json.dumps({"resumen": res, "muestras": m}), encoding="utf-8")
 print("RESUMEN", json.dumps(res))
