@@ -272,7 +272,7 @@ import {
 } from './movimientoDeCamara'
 import { destelloDeMoneda, encuadrarJugador, ENCUADRE_MS, ORO_MONEDA_MS, pulsoDorado, sellarNodo, verRutaEntera, VER_RUTA_MS } from './efectosDelMapa'
 import { AvisoDeDesbloqueo } from '../avatares3d/mixamo/AvisoDeDesbloqueo'
-import { tamanoJugador, ladoDeRetratoPx, cuerpoTapaAlCartel, formaQuePermiteTresD, separacionEntreCuerposM, ZOOM_MINIMO_AVATARES, ZOOM_MINIMO_CUERPOS, INCLINACION_MINIMA_GRADOS } from '../avatares3d/mixamo/lodAvatares'
+import { tamanoJugador, ladoDeRetratoPx, cuerpoTapaAlCartel, formaQuePermiteTresD, separacionEntreCuerposM, ZOOM_MINIMO_AVATARES, ZOOM_MINIMO_CUERPOS, INCLINACION_MINIMA_GRADOS, FUNDIDO_VISTA_MS, curvaDeMezcla } from '../avatares3d/mixamo/lodAvatares'
 import { apartarMiniaturas, huellasDeCarteles, iconoDeFoto, iconoDePila, leerIconoDeFoto, sitiosDeCarteles, type GrupoDeCarteles } from './mapa/cartelDeFoto'
 import { crearCartelesDeFotos, type CartelesDeFotos } from './mapa/cartelesDeFotos'
 import {
@@ -1796,6 +1796,26 @@ export function MapSurfaceGL({
     // En reposo (llegan jugadores o fotos sin mover el mapa): la corrección es la del punto medio de lo que hay a la vista ahora.
     mapa.on('idle', alAsentar)
     // 15/12: con cuerpos a la vista (como ellos: zoom e inclinación o el botón 3D), cada foto es un cartel 3D y su miniatura se esconde.
+    // 16/12 (el dueño: «la foto aparece muy brusca»): al pasar de cartel 3D a miniatura 2D, la miniatura entra con el mismo fundido (600 ms, `curvaDeMezcla`)
+    // mientras el cartel 3D sale encogiendo. Es la única vez que la miniatura baja de opacidad 1; el resto del tiempo es 100 % opaca.
+    let rafFotos = 0
+    const fundirFotos2D = (hacia: number) => {
+      window.cancelAnimationFrame(rafFotos)
+      const poner = (v: number) => {
+        if (mapa.getLayer(CAPA_FOTOS)) mapa.setPaintProperty(CAPA_FOTOS, 'icon-opacity', v)
+      }
+      if (hacia === 0 || prefiereMenosMovimiento(window.matchMedia?.bind(window))) {
+        poner(hacia)
+        return
+      }
+      const t0 = performance.now()
+      const paso = () => {
+        const x = Math.min(1, (performance.now() - t0) / FUNDIDO_VISTA_MS)
+        poner(curvaDeMezcla(x))
+        if (x < 1) rafFotos = window.requestAnimationFrame(paso)
+      }
+      paso()
+    }
     const alPintarFotos = () => {
       const con = formaQuePermiteTresD(mapa.getZoom(), mapa.getPitch(), tresDRef.current)
       if (con === conCartelesRef.current) {
@@ -1807,6 +1827,7 @@ export function MapSurfaceGL({
         return
       }
       conCartelesRef.current = con
+      fundirFotos2D(con ? 0 : 1)
       repintarFotosRef.current()
       capaNodosRef.current?.repintar()
     }
@@ -2243,6 +2264,7 @@ export function MapSurfaceGL({
       mapa.off('idle', alPintarse)
       mapa.off('rotate', alGirar)
       mapa.off('zoom', alAsentar)
+      window.cancelAnimationFrame(rafFotos)
       mapa.off('render', alPintarFotos)
       mapa.off('pitch', alAsentar)
       mapa.off('move', alAsentar)

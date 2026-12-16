@@ -202,14 +202,19 @@ export const TAMANO_NODOS: maplibregl.ExpressionSpecification = [
 export const RELACION_FOTO_RETRATO = 0.9
 const LADO_ICONO_FOTO_PX = 48 // el de LADO_FOTO_PX (cartelDeFoto.ts, que importa este fichero)
 export const PARADAS_TAMANO_FOTO: readonly (readonly [number, number])[] = [
-  [15, 0.35],
+  // 16/12 (el dueño: «tiene que estar 100 % opaca siempre»): la foto ya NO se funde por opacidad con el zoom (translúcida a medias): aparece y desaparece
+  // CRECIENDO desde nada (a z16 mide 0) hasta su tamaño de juego en z17, siempre opaca; la misma curva que el cartel 3D (`tamanoFoto`).
+  [16, 0],
   ...[17, 18, 19, 20].map((z): [number, number] => [z, (RELACION_FOTO_RETRATO * 50 * tamanoJugador(z)) / LADO_ICONO_FOTO_PX]),
 ]
-// 16/12 (el dueño: «en 2D, si desamplío la foto se minimiza mucho más y sólo se ve al ampliar»): de lejos, mucho más pequeña (z15: 17 px, z16: 41 px) y, por
-// opacidad (estilo.ts), nada por debajo de z16; desde z17 (donde empiezan los cuerpos y el cartel 3D) a su tamaño de juego.
+// De lejos, nada (tamaño 0 por debajo de z16); desde z17 (donde empiezan los cuerpos y el cartel 3D) a su tamaño de juego. Las fotos que no son la primera de su
+// sitio (`orden` > 0) crecen de z17 (0) a `ZOOM_FOTOS_REPARTIDAS`: se abren en abanico creciendo, no fundiéndose.
+const [, TAM_Z17] = PARADAS_TAMANO_FOTO[1]
 export const TAMANO_FOTOS: maplibregl.ExpressionSpecification = [
   'interpolate', ['linear'], ['zoom'],
-  ...PARADAS_TAMANO_FOTO.flatMap(([z, v]) => [z, ['*', v, SIN_ESCALON]]),
+  ...PARADAS_TAMANO_FOTO.flatMap(([z, v]): unknown[] =>
+    z === 17 ? [z, ['*', ['case', ['==', ['get', 'orden'], 0], TAM_Z17, 0], SIN_ESCALON]] : [z, ['*', v, SIN_ESCALON]]
+  ),
 ] as unknown as maplibregl.ExpressionSpecification
 export function tamanoFoto(zoom: number): number {
   const p = PARADAS_TAMANO_FOTO

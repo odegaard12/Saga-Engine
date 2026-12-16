@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import * as maplibregl from 'maplibre-gl'
 import type { ComplementoDeCapa, ContextoDeFotograma, ZonaEnPantalla } from '../nodosTresD'
 import { cotaDelRelieve } from './cotaDelRelieve'
+import { curvaDeMezcla, pasoDeMezcla } from '../../avatares3d/mixamo/lodAvatares'
 import { ALTO_TARJETA_PX, COLOR_ANCLA_DENTRO, LADO_FOTO_PX, MEDIA_BASE_PICO_PX, PICO_FOTO_PX, RADIO_ANCLA_PX, apartadoDelCuerpo, metrosPorPxDeTarjeta, radioDeCartelM, holguraCartelCuerpoM, type SitioDeCartel } from './cartelDeFoto'
 
 /**
@@ -110,15 +111,23 @@ export function crearCartelesDeFotos(opciones: {
   ancla.translate(0, 0, 0.06)
   const anclaDentro = new THREE.CircleGeometry(RADIO_ANCLA_PX * 0.68, 24)
   anclaDentro.translate(0, 0, 0.05)
-  const matAncla = new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide }) // no-tema: anclaje, como el marco de la miniatura
-  const matAnclaDentro = new THREE.MeshBasicMaterial({ color: COLOR_ANCLA_DENTRO, side: THREE.DoubleSide })
+  // 16/12 (el dueño, iPhone: «el punto del terreno está cortado»): el anillo, el centro y la sombra yacen a ras del suelo y comparten la profundidad del mapa:
+  // la malla del relieve (más basta que la cota que se mide) los cortaba a trozos y entre sí (z-fighting). Se acercan a la cámara con `polygonOffset`
+  // (factor para la pendiente, unidades para el plano) y se pintan en orden fijo: sombra, anillo, centro.
+  const SOBRE_EL_SUELO = { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -60 } as const
+  const matAncla = new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide, ...SOBRE_EL_SUELO }) // no-tema: anclaje, como el marco de la miniatura
+  const matAnclaDentro = new THREE.MeshBasicMaterial({ color: COLOR_ANCLA_DENTRO, side: THREE.DoubleSide, ...SOBRE_EL_SUELO })
   // El marco local tiene el norte invertido (escala −y): sin `DoubleSide` las caras quedarían de espaldas.
-  const matSombra = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }) // no-tema: sombra
+  const matSombra = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, ...SOBRE_EL_SUELO }) // no-tema: sombra
   const piezas = new Map<string, Pieza>()
   const imagenes = new Map<string, HTMLImageElement>()
   let hay = false
   let liberado = false
   let zoom = 0
+  // 16/12 (el dueño: "desaparece de golpe cuando desampliamos"): su propio fundido 0-1 con la misma curva y duración que el de los cuerpos
+  // (`FUNDIDO_VISTA_MS`, `curvaDeMezcla`, como mucho 40 ms por fotograma): el cartel crece desde su piquito al entrar la vista 3D y encoge hacia él al salir.
+  let vis = 0
+  let visT = 0
   const _m = new THREE.Matrix4()
   const _s = new THREE.Matrix4()
   const _r = new THREE.Matrix4()
@@ -130,11 +139,17 @@ export function crearCartelesDeFotos(opciones: {
     if (!p) {
       const textura = new THREE.CanvasTexture(lienzoDeCartel(imagenes.get(s.url ?? '') ?? null))
       textura.anisotropy = 4
+      // 16/12 (el dueño: «la tarjeta en 3D se ve translúcida»): el lienzo es sRGB; sin decirlo, three lo trata como lineal y el volcado a pantalla
+      // lo vuelve a codificar: todo sale lavado, como un velo. Con sRGB la tarjeta sale con los colores de la foto.
+      textura.colorSpace = THREE.SRGBColorSpace
       const material = new THREE.MeshBasicMaterial({ map: textura, side: THREE.DoubleSide, transparent: false, alphaTest: 0.5, depthWrite: true }) // 100 % opaco: el alfa sólo recorta la forma
       const raiz = new THREE.Group()
       raiz.matrixAutoUpdate = false
       const tarjeta = new THREE.Mesh(placa, material)
       raiz.add(new THREE.Mesh(sombra, matSombra), new THREE.Mesh(anclaDentro, matAnclaDentro), new THREE.Mesh(ancla, matAncla), tarjeta)
+      raiz.children[0].renderOrder = 1
+      raiz.children[1].renderOrder = 2
+      raiz.children[2].renderOrder = 2
       for (const m of raiz.children) m.frustumCulled = false
       grupo.add(raiz)
       p = { sitio: s, raiz, material, textura, url: undefined, cota: null, caja: null, suelo: -Infinity, sueloX: 0, tarjeta, orden: null }
@@ -193,7 +208,10 @@ export function crearCartelesDeFotos(opciones: {
       const centro = mapa.getCenter()
       const kCentro = 111320 * Math.cos((centro.lat * Math.PI) / 180)
       const cerca = (s: SitioDeCartel) => Math.hypot((s.lon - centro.lng) * kCentro, (s.lat - centro.lat) * 111320) <= CARTEL_LEJOS_M
-      const sitios = liberado || !opciones.visibles() ? [] : opciones.sitios().filter(cerca)
+      const quiere = !liberado && opciones.visibles()
+      vis = pasoDeMezcla(vis, quiere ? 1 : 0, Math.min(40, Math.max(0, ctx.ahora - visT)))
+      visT = ctx.ahora
+      const sitios = liberado || (!quiere && vis <= 0) ? [] : opciones.sitios().filter(cerca)
       const vivos = new Set(sitios.map((s) => s.clave))
       for (const clave of [...piezas.keys()]) if (!vivos.has(clave)) quitar(clave)
       const vista = ctx.conTerreno ? mapa.getBounds() : null
@@ -243,7 +261,8 @@ export function crearCartelesDeFotos(opciones: {
         p.tarjeta.rotation.x = -inclin
         // Marco local: x al este, y al norte, z arriba (de ahí la escala −y en Mercator). De cara a la cámara: gira −rumbo.
         // Entra con los cuerpos: crece desde su piquito con la misma curva y a la vez (si los modelos tardan, espera con ellos).
-        const e = Math.min(1, Math.max(0, opciones.entrada ? opciones.entrada() : 1))
+        // Con la del fundido propio: al salir de la vista 3D se va encogiendo aunque la mezcla de los cuerpos ya no esté.
+        const e = Math.min(1, Math.max(0, opciones.entrada ? opciones.entrada() : 1), curvaDeMezcla(vis))
         if (e < 0.02) {
           p.raiz.visible = false
           p.caja = null
