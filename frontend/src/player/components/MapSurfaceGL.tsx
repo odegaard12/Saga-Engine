@@ -86,7 +86,8 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
   const zoom = mapa.getZoom()
   // 15/12 (revisión): cuerpo o retrato, por el MODO de la vista (el de los carteles, `formaQuePermiteTresD`), igual para todos: no por si
   // tu cuerpo se pinta (con tu punto fuera de pantalla o sin tu cota todos saltaban a la huella de retrato).
-  const cuerpos = formaQuePermiteTresD(zoom, mapa.getPitch(), vista3D)
+  // 16/12: bajo z16,15 (grupo) el reparto ya es el de los cuerpos (con peanas): al salir no cruzan la peana deslizándose desde su sitio real
+  const cuerpos = formaQuePermiteTresD(Math.max(zoom, ZOOM_MINIMO_CUERPOS), mapa.getPitch(), vista3D)
   // 15/12 (el dueño: «se reubican al ampliar; en una partida real eso no es realista»): vuelve la regla del 11/12. Cada uno en su sitio
   // real; la única corrección, `SEPARACION_FIJA_M` (metros del suelo, entre los demás y contigo), sin zoom, rumbo ni inclinación.
   // Que dos retratos se pisen un poco en pantalla vale (gente junta); lejos, los que se tapan van en un grupo con su número.
@@ -104,6 +105,7 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
   // 15/12 (revisión): por debajo de z16 (sólo retratos) la huella sigue creciendo con el zoom: ni los sueltos ni el icono de un grupo caen
   // encima de tu retrato (en z16, la misma que la de referencia: continuo; los cuerpos sólo se ven desde z16).
   fuente.escalaApartado = huella(zoom) / sep
+  fuente.ajusteInmediato = zoom < ZOOM_MINIMO_CUERPOS
   fuente.separacionGrupoYoM = huella(Math.min(ZOOM_MINIMO_AVATARES, zoom))
   fuente.inflar = true
   // 15/12 (noche): el corro cabe en un radio de media pantalla (el lado corto) en el zoom más cercano (19,5, donde la huella se ve
@@ -120,7 +122,7 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
     const h = huellasDelHaloM(z, latSep)
     return fuente.postes.map((p) => ({ lat: p.lat, lon: p.lon, radioM: h.podio, disco: true as const }))
   }
-  fuente.obstaculosFijos = cuerpos ? [...peanas(Math.max(ZOOM_MINIMO_AVATARES, zoom)), ...huellasDeCarteles(carteles, Math.max(ZOOM_MINIMO_AVATARES, zoom), latSep)] : []
+  fuente.obstaculosFijos = cuerpos ? [...peanas(Math.max(ZOOM_MINIMO_CUERPOS, zoom)), ...huellasDeCarteles(carteles, Math.max(ZOOM_MINIMO_CUERPOS, zoom), latSep)] : []
   fuente.obstaculosEscala = cuerpos ? [...peanas(19.5), ...huellasDeCarteles(carteles, 19.5, latSep)] : []
   fuente.separacionYoEnSuelo = true
   // 24/11: y las monedas de la vista 2D, con el mismo zoom y latitud (sin crear nada: se llama en cada dibujo).

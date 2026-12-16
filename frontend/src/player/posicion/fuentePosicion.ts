@@ -1324,6 +1324,8 @@ export class FuentePosicion {
    * el tamaño del cuerpo de forma continua, sin que el reparto cambie de orden al hacer zoom. 1 = sin escalar.
    */
   escalaApartado = 1
+  /** 16/12: el apartado salta a su objetivo sin suavizar (el mapa lo pone con el zoom por debajo del de los cuerpos). */
+  ajusteInmediato = false
   /** 15/12 (noche): los demás, por franjas (`separarPorFranjas`, a `separacionM`, escalado por `escalaApartado`); lo pone el mapa. */
   inflar = false
   /** 15/12 (noche): dónde debe caber un corro (a z19,5); lo pone el mapa con la pantalla. null = no encoge. */
@@ -1655,6 +1657,8 @@ export class FuentePosicion {
         c.ap = { este: c.ap.este + (o.este - c.ap.este) * alfa, norte: c.ap.norte + (o.norte - c.ap.norte) * alfa }
         if (Math.hypot(o.este - c.ap.este, o.norte - c.ap.norte) < 0.01) c.ap = { este: o.este, norte: o.norte }
       }
+      // 16/12: bajo el zoom de los cuerpos nadie se ve (grupo): el reparto ya está en su sitio cuando salen, sin cruzar la peana al deslizarse
+      if (this.ajusteInmediato) c.ap = { este: o.este, norte: o.norte }
     }
   }
 
