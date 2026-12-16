@@ -7,7 +7,7 @@ import { type TipoDeNodo } from '../nodosTresD'
 import { anilloDeFicha, CHAPA_DE_HECHO, radioDeFicha, type EstadoDeFicha } from './fichaDeNodo'
 import { DESPLAZAMIENTO_PIES_PX } from '../../avatares/retratoDeMapa'
 import { RADIO_ENTRADA_PX, COLOR_NODO_ACTUAL } from './capas'
-import { LADO_FOTO_PX, PICO_FOTO_PX, RELLENO_FOTO_PX, leerIconoDeFoto } from './cartelDeFoto'
+import { COLOR_ANCLA_DENTRO, LADO_FOTO_PX, MEDIA_BASE_PICO_PX, PICO_FOTO_PX, RADIO_ANCLA_PX, RELLENO_FOTO_PX, leerIconoDeFoto } from './cartelDeFoto'
 import { pintarChapitaDeGrupo } from './marcaDeGrupo'
 import { pintarMarcaDeTipo } from './marcaDeTipo'
 
@@ -550,11 +550,28 @@ export function dibujarFoto(imagen: HTMLImageElement | null, pila = 0): ImageDat
     ctx.beginPath()
     ctx.roundRect(x + inset, y + inset, lado - inset * 2, lado - inset * 2, r)
   }
+  // 16/12: el remate en el suelo: sombra suave y anillo de anclaje cuyo centro es la coordenada (lo mismo que el cartel 3D); el piquito va encima.
+  const punta = y + lado + PICO_FOTO_PX
+  ctx.save()
+  ctx.beginPath()
+  ctx.ellipse(cx, punta + 1, RADIO_ANCLA_PX * 2.2, RADIO_ANCLA_PX * 0.9, 0, 0, Math.PI * 2)
+  ctx.fillStyle = 'rgba(0,0,0,.22)' // no-tema: sombra horneada
+  ctx.shadowColor = 'rgba(0,0,0,.25)' // no-tema: sombra horneada
+  ctx.shadowBlur = 4
+  ctx.fill()
+  ctx.restore()
+  ctx.beginPath()
+  ctx.arc(cx, punta, RADIO_ANCLA_PX, 0, Math.PI * 2)
+  ctx.fillStyle = COLOR_ANCLA_DENTRO
+  ctx.fill()
+  ctx.lineWidth = 1.6
+  ctx.strokeStyle = '#f8fafc' // no-tema: horneado, como el marco
+  ctx.stroke()
   trazarMarco(0)
   // El piquito, en el mismo trazo que el marco (una sola sombra): su punta, a PICO_FOTO_PX bajo la tarjeta, es la coordenada.
-  ctx.moveTo(cx - PICO_FOTO_PX, y + lado - 1)
-  ctx.lineTo(cx, y + lado + PICO_FOTO_PX)
-  ctx.lineTo(cx + PICO_FOTO_PX, y + lado - 1)
+  ctx.moveTo(cx - MEDIA_BASE_PICO_PX, y + lado - 1)
+  ctx.lineTo(cx, punta)
+  ctx.lineTo(cx + MEDIA_BASE_PICO_PX, y + lado - 1)
   ctx.closePath()
   ctx.fillStyle = '#f8fafc' // no-tema: horneado en la imagen de la foto, como su marco
   ctx.shadowColor = 'rgba(0,0,0,.45)' // no-tema: horneado en la imagen de la foto
