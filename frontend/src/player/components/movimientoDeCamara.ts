@@ -183,6 +183,52 @@ export function volarA(
 }
 
 /**
+ * 16/12 (el dueño: «el botón de reubicar tiene que ir mejor; el movimiento del mapa debe ser más realista»): lo que dura un movimiento de cámara según lo
+ * que recorre: `px` = distancia en pantalla (px a su zoom más cercano) y `dz` = niveles de zoom que cambia. Crece con el logaritmo de la distancia y con
+ * el zoom (nunca un tirón de 0 ms ni un vuelo eterno): 350 ms para un paso corto, ~900 ms para media pantalla, 1,4 s como tope.
+ */
+export function duracionPorRecorrido(px: number, dz: number): number {
+  const ms = 350 + 170 * Math.log2(1 + Math.max(0, px) / 120) + 230 * Math.abs(dz)
+  return Math.round(Math.min(VUELO_MAX_MS, Math.max(350, ms)))
+}
+
+type CamaraDeCentrado = Camara & Pantalla & { getPitch: () => number; getCanvas: () => { clientWidth: number; clientHeight: number } }
+
+/**
+ * 16/12: «centrar en mí» (la diana). Antes: `flyTo` a z17 con `maxDuration` 1,4 s: si el vuelo necesitaba más (200-300 m a z19, que son miles de px), MapLibre
+ * SALTABA sin animar; y siempre a z17 aunque jugaras a z19 (zoom que cambia sin sentido). Ahora:
+ *  - zoom: el que tenías siguiendo (`zoomPrevio`: lo de antes de soltar el mapa o de ver la ruta); sin él, el de ahora si es de juego (≥ 16) y si no, 17;
+ *  - inclinación: la de ahora (no se toca), rumbo al norte (un toque endereza el mapa girado);
+ *  - la duración sale de lo que recorre (`duracionPorRecorrido`): un paso corto es un deslizamiento (`easeTo` con curva suave) y uno largo un vuelo en
+ *    arco con duración fija (`flyTo` con `duration`, que no salta).
+ * Con «reducir movimiento» (o `deGolpe`) salta. Devuelve la duración usada (0 = salto).
+ */
+export function centrarEnTi(
+  mapa: CamaraDeCentrado,
+  centro: [number, number],
+  opciones: { zoomPrevio?: number | null; deGolpe?: boolean } = {},
+  matchMedia: ConsultaDeMedios = consultaDeLaVentana()
+): number {
+  const zoomAhora = mapa.getZoom()
+  const zoom = opciones.zoomPrevio && opciones.zoomPrevio >= 14 ? opciones.zoomPrevio : zoomAhora >= 16 ? zoomAhora : 17
+  if (opciones.deGolpe || prefiereMenosMovimiento(matchMedia)) {
+    mapa.easeTo({ center: centro, zoom, bearing: 0, duration: 0 })
+    return 0
+  }
+  let px = 0
+  if (mapa.project && mapa.getCenter) {
+    const a = mapa.project(centro)
+    const b = mapa.project(mapa.getCenter())
+    // A la escala del zoom más cercano de los dos (lo que se vería recorrer si se mirase de cerca).
+    px = Math.hypot(a.x - b.x, a.y - b.y) * 2 ** Math.max(0, Math.max(zoomAhora, zoom) - zoomAhora)
+  }
+  const duration = duracionPorRecorrido(px, zoom - zoomAhora)
+  if (px > 1800) mapa.flyTo({ center: centro, zoom, bearing: 0, curve: 1.3, duration, easing: curvaSuave })
+  else mapa.easeTo({ center: centro, zoom, bearing: 0, duration, easing: curvaSuave })
+  return duration
+}
+
+/**
  * ¿Monedas (2D) o postes (3D) con esta inclinación? 06/12: el cambio va a MITAD del giro en los dos sentidos. Antes, al
  * pasar a 2D las monedas salían nada más pulsar (con el mapa aún inclinado) y al pasar a 3D los postes a los pocos grados.
  * Ya en 3D con postes, bajan a monedas sólo por debajo de 8°: inclinar con el dedo no hace parpadear el nodo.
@@ -236,6 +282,8 @@ export function inclinar(
 
 type CamaraDeEncuadre = {
   easeTo: (opciones: Record<string, unknown>) => unknown
+  project?: (punto: [number, number]) => { x: number; y: number }
+  getCenter?: () => { lng: number; lat: number }
   getZoom: () => number
   getPitch: () => number
   getCanvas: () => { clientWidth: number; clientHeight: number }
@@ -254,7 +302,7 @@ type CamaraDeEncuadre = {
 export function encuadrarPuntos(
   mapa: CamaraDeEncuadre,
   puntos: readonly [number, number][],
-  opciones: { maxZoom: number; duracion: number; margen?: Margenes }
+  opciones: { maxZoom: number; duracion: number; margen?: Margenes; /** 16/12: la duración sale de lo que recorre (`duracionPorRecorrido`) y con curva suave. */ auto?: boolean }
 ): boolean {
   if (!puntos.length) return false
   const lons = puntos.map((p) => p[0])
@@ -277,6 +325,15 @@ export function encuadrarPuntos(
       ? [c.lng, c.lat]
       : [(caja[0][0] + caja[1][0]) / 2, (caja[0][1] + caja[1][1]) / 2]
   const e = encuadreDeRuta(puntos, { ancho, alto }, margen, { centro, zoom: plano?.zoom ?? mapa.getZoom() }, { pitch, maxZoom: opciones.maxZoom })
+  if (opciones.auto && opciones.duracion > 0 && mapa.project && mapa.getCenter) {
+    const a = mapa.project(e.centro)
+    const c0 = mapa.getCenter()
+    const b = mapa.project([c0.lng, c0.lat])
+    const z0 = mapa.getZoom()
+    const px = Math.hypot(a.x - b.x, a.y - b.y) * 2 ** Math.max(0, Math.max(z0, e.zoom) - z0)
+    mapa.easeTo({ center: e.centro, zoom: e.zoom, bearing: 0, duration: duracionPorRecorrido(px, e.zoom - z0), easing: curvaSuave })
+    return true
+  }
   mapa.easeTo({ center: e.centro, zoom: e.zoom, bearing: 0, duration: opciones.duracion })
   return true
 }
