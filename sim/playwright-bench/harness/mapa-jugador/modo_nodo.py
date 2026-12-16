@@ -17,6 +17,7 @@ from pw import URL, abrir, esperar
 SAL = Path(os.environ.get("SALIDA", "out/franjas_15_12"))
 ETIQUETA = os.environ.get("ETIQUETA", "franjas")
 
+CUENTA = r"""() => { const m = window.__sagaMapa, d = window.__sagaAvatares().diagnostico(), P = window.__sagaPos(), g = window.__sagaFuente().enGrupo || new Set(); let retratos = 0, grupos = 0; const otros = window.__h.otros(); for (const o of otros) { if (g.has(o.user)) { grupos++; continue } const fs = m.getFeatureState({ source: 'saga-otros', id: o.user }); if (!((fs && fs.tresD) >= 0.5)) retratos++ } return { calidad: d.calidad, tresD: d.tresD.size, de: otros.length + 1, retratos, grupos, ocultosPorNodo: Object.values(d.porNodo).filter((v) => v >= 0.95).length } }"""
 PASO = r"""async ([z, p, g]) => {
   const m = window.__sagaMapa, c = window.__h.yo()
   m.jumpTo({ center: [c.lon, c.lat], zoom: z, pitch: p, bearing: g })
@@ -29,11 +30,12 @@ PASO = r"""async ([z, p, g]) => {
   const W = m.getCanvas().clientWidth, H = m.getCanvas().clientHeight
   const kLon = 111320 * Math.cos((c.lat * Math.PI) / 180), xy = (q) => [(q.lon - c.lon) * kLon, (q.lat - c.lat) * 111320]
   const modos = {}, mpp = (40075016.686 * Math.cos((c.lat * Math.PI) / 180)) / 512 / 2 ** z
-  let dispM = 0, delNodoM = 0, grupos = 0
+  let dispM = 0, delNodoM = 0, grupos = 0, retratos = 0
   for (const o of window.__h.otros()) {
     const v = P[o.user]
     if (tres.has(o.user)) modos[o.user] = '3d'
     else modos[o.user] = v && v.dibujo && !enGrupo.has(o.user) ? 'suelto' : 'grupo'
+    if (v && v.dibujo && !enGrupo.has(o.user) && z >= 16) { const fs = m.getFeatureState({ source: 'saga-otros', id: o.user }); if (!((fs && fs.tresD) >= 0.5)) retratos++ }
     if (v && v.dibujo) {
       const q = m.project([v.dibujo.lon, v.dibujo.lat])
       if (q.x < 0 || q.y < 0 || q.x > W || q.y > H) delete modos[o.user]
@@ -62,7 +64,7 @@ PASO = r"""async ([z, p, g]) => {
   modos.yo = tres.has('yo') ? '3d' : 'suelto'
   const vistos = new Set(Object.values(modos))
   return { z: Math.round(m.getZoom() * 100) / 100, g, p, mezclado: vistos.has('3d') && vistos.size > 1, modos: [...vistos].sort().join('+'),
-    sin3d: Object.entries(modos).filter(([, v]) => v !== '3d').map(([k]) => k).length, grupos,
+    retratos, sin3d: Object.entries(modos).filter(([, v]) => v !== '3d').map(([k]) => k).length, grupos,
     dispM: Math.round(dispM * 100) / 100, dispPx: Math.round(dispM / mpp), delNodoM: Math.round(delNodoM * 100) / 100, angMax: Math.round(angMax * 10) / 10, abanico, aMedias, ocultosPorNodo, enPeanaM: enPeanaM === Infinity ? null : Math.round(enPeanaM * 100) / 100 }
 }"""
 
@@ -87,7 +89,8 @@ CONTINUO = r"""async ([z0, z1, ms]) => {
     for (const o of window.__h.otros()) {
       const v = P[o.user]
       if (tres.has(o.user)) nTres++
-      else if (v && v.dibujo && !enGrupo.has(o.user)) {
+      // 16/12: retrato visible = su estado `tresD` del mapa < 0,5, AUNQUE la capa lo dé por cuerpo (uno oculto tras el nodo no debe dejar su retrato)
+      if (v && v.dibujo && !enGrupo.has(o.user)) {
         const fs = m.getFeatureState({ source: 'saga-otros', id: o.user })
         if (z >= 16 && !((fs && fs.tresD) >= 0.5)) retrato++
       }
@@ -145,6 +148,7 @@ def resumen(nombre, filas, tresd):
         "angulo_max": max((f["angMax"] for f in filas if f["z"] >= 17.0), default=0), "angulo_max_z16_17": max((f["angMax"] for f in filas if f["z"] < 17.0), default=0), "en_abanico": max(f["abanico"] for f in filas),
         # cuerpos con los pies sobre la peana (frames) y lo más dentro que llega a estar (m; < 0 = pisa)
         # 16/12: cuerpos a medias ocultos por un nodo (fundiéndose con el fotograma ya asentado) y cuántos hay ocultos enteros
+        "frames_con_retrato": sum(1 for f in filas if f["retratos"]) if tresd else None,
         "a_medias_por_nodo": sum(f["aMedias"] for f in filas), "max_ocultos_por_nodo": max(f["ocultosPorNodo"] for f in filas),
         "frames_en_peana": sum(1 for f in filas if f["enPeanaM"] is not None and f["enPeanaM"] < 0),
         "mas_dentro_peana_m": min((f["enPeanaM"] for f in filas if f["enPeanaM"] is not None), default=None),
@@ -180,6 +184,16 @@ def main():
                     pag.evaluate(PASO, [z, p, 0])
                     esperar(2500)
                     pag.screenshot(path=str(SAL / f"nodo13_3d_z{z:g}_p{p}.png"), timeout=60000)
+                # 16/12: tras bajar la calidad (menos animación, no retratos): cuerpos y retratos a la vista a cada zoom
+                cal = {}
+                for q in ("media", "baja"):
+                    pag.evaluate("(q) => { window.__sagaAvatares().fijarCalidad(q); return 0 }", q)
+                    for z in (16.5, 17.5, 19.5):
+                        pag.evaluate(PASO, [z, 60, 0])
+                        esperar(2500)
+                        cal[f"{q}_z{z:g}"] = pag.evaluate(CUENTA)
+                pag.evaluate("() => { window.__sagaAvatares().fijarCalidad('alta'); return 0 }")
+                out["3d_tras_bajar_calidad"] = cal
             else:
                 filas = barrido(pag, [(z, 0, 0) for z in zooms])
                 out["2d_zoom"] = resumen("2d zoom 15-19,5", filas, False)
@@ -193,7 +207,7 @@ def main():
     res = {k: v for k, v in out.items() if not k.startswith("filas")}
     print("RESUMEN", json.dumps(res), flush=True)
     # falla con modos mezclados, una fila (ángulo > 25°) o alguien en el abanico
-    malos = [k for k, v in res.items() if k.startswith("filas") is False and (v.get("mezclados") or v.get("angulo_max", 0) > 30 or v.get("en_abanico") or v.get("frames_en_peana") or v.get("retratos_desde_z16") or v.get("huecos_desde_z16") or v.get("a_medias_por_nodo") or v.get("salto_max_px", 0) > SALTO_MAX_PX)]
+    malos = [k for k, v in res.items() if k.startswith("filas") is False and (v.get("mezclados") or v.get("angulo_max", 0) > 30 or v.get("en_abanico") or v.get("frames_en_peana") or v.get("retratos_desde_z16") or v.get("huecos_desde_z16") or v.get("a_medias_por_nodo") or v.get("frames_con_retrato") or v.get("salto_max_px", 0) > SALTO_MAX_PX)]
     if malos:
         raise SystemExit(f"FALLA: {malos}")
 
