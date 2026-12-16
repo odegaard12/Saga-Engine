@@ -110,7 +110,7 @@ def test_el_cambio_de_vista_empieza_al_pulsar_y_se_funde():
     assert "formaQuePermiteTresD(ctx.zoom, (ctx.inclinacion * 180) / Math.PI, opciones.vista3D?.())" in capa
     assert "pasoDeMezcla(e.mezcla, hacia, Math.min(MS_MAX_POR_FOTOGRAMA_DE_FUNDIDO, ctx.dt * 1000), reducido || (ctx.ahora < sinFundidoHasta && !j.esYo))" in capa  # 16/12: tú siempre con fundido
     assert "const MS_MAX_POR_FOTOGRAMA_DE_FUNDIDO = 40" in capa, "un atasco al pulsar no se come el fundido"
-    assert "* Math.max(0.02, curvaDeMezcla(mezcla))" in capa, "el cuerpo encoge hacia sus pies (mismo punto que el retrato)"
+    assert "* Math.max(0.02, curvaDeMezcla(cuerpo))" in capa, "el cuerpo encoge hacia sus pies (mismo punto que el retrato)"
     assert "const mc = real" in capa, "el cuerpo sigue en `dibujo`: el fundido no lo mueve"
     capas = leer("components/mapa/capas.ts")
     assert "['-', 1, ['number', ['feature-state', 'tresD'], 0]]" in capas
