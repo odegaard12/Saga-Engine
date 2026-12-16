@@ -892,7 +892,11 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       if (porNodo > 0 && porNodo < 1) hayMovimiento = true
       const visto = 1 - curvaDeMezcla(porNodo)
       if (visto <= 0.02) {
-        ocultar(e)
+        // oculto entero tras el nodo, pero SIGUE siendo cuerpo para el mapa (`e.mezcla` no se toca): su retrato no asoma junto al cubo
+        // («algunos 2D y otros 3D»); se queda sin pintar y sus matrices sin rehacer.
+        e.holder.visible = false
+        e.holder.matrixWorldAutoUpdate = false
+        e.estabaVisible = false
         continue
       }
       const crece = (saliendo ? factorDeSalida(ctx.ahora - e.saleEn) : factorDeEntrada(ctx.ahora - e.apareceEn)) * Math.max(0.02, curvaDeMezcla(mezcla)) * visto
