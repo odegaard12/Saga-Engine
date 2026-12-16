@@ -656,22 +656,36 @@ export function dibujarGrupo(cuantos: number): ImageData | null {
   const cx = 32
   // 11/11: centrado en su punto, como los retratos (que ya no llevan punta): alto - DESPLAZAMIENTO_PIES_PX.
   const cy = 84 - DESPLAZAMIENTO_PIES_PX
-  ctx.beginPath()
-  ctx.arc(cx, cy, 22, 0, Math.PI * 2)
+  // 16/12 (el dueño: «el 13 se confunde con el número de un nodo»): una PASTILLA (no un disco con número, como la moneda del nodo) con la silueta de una persona y el
+  // número al lado: se lee «gente» y no «nodo». Blanca por fuera y oscura por dentro, como los retratos de los jugadores.
+  const pastilla = (x0: number, y0: number, w: number, h: number) => {
+    ctx.beginPath()
+    ctx.roundRect(x0, y0, w, h, h / 2)
+  }
+  pastilla(3, cy - 17, 58, 34)
   ctx.fillStyle = '#ffffff'
   ctx.shadowColor = 'rgba(0,0,0,.45)'
   ctx.shadowBlur = 5
   ctx.shadowOffsetY = 2
   ctx.fill()
   ctx.shadowColor = 'transparent'
-  ctx.beginPath()
-  ctx.arc(cx, cy, 19, 0, Math.PI * 2)
+  pastilla(5.5, cy - 14.5, 53, 29)
   ctx.fillStyle = '#1f302b'
   ctx.fill()
+  // la persona: cabeza y hombros
   ctx.fillStyle = '#ffffff'
-  ctx.font = '900 20px system-ui, -apple-system, sans-serif'
+  ctx.beginPath()
+  ctx.arc(19, cy - 5.5, 4.6, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.beginPath()
+  ctx.moveTo(11, cy + 9)
+  ctx.quadraticCurveTo(11, cy + 1, 19, cy + 1)
+  ctx.quadraticCurveTo(27, cy + 1, 27, cy + 9)
+  ctx.closePath()
+  ctx.fill()
+  ctx.font = '900 19px system-ui, -apple-system, sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText(String(Math.min(cuantos, 99)), cx, cy + 1)
+  ctx.fillText(String(Math.min(cuantos, 99)), 43, cy + 1)
   return ctx.getImageData(0, 0, lienzo.width, lienzo.height)
 }
