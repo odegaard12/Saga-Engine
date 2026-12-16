@@ -82,11 +82,12 @@ def test_se_toca_el_cuerpo_del_avatar_y_no_el_hueco_alzado_del_simbolo(js):
     assert t["cuerpo"] == "a" and t["pies"] == "a", "un avatar pequeño se acierta con el dedo en el cuerpo y en los pies"
     assert t["lado"] is None and t["encima"] is None and t["debajo"] is None, "pero no a un dedo de distancia"
     assert t["grande"] == "g", "la zona crece con el cuerpo"
-    assert t["yoPrimero"] == "yo", "tú primero si os pisáis"
+    # 15/12: ya no hay «tú primero»: entre los que se pisan gana el que tapa (el de delante), también si detrás estás tú.
+    assert t["yoPrimero"] == "a", "el que tapa gana aunque detrás estés tú"
     assert t["elDeDelante"] == "cerca", "entre los demás, el que tapa (apoya más abajo en pantalla)"
     assert t["ignoraNaN"] == "a" and t["vacio"] is None
     capa = leer(MIXAMO / "capaAvatares.ts")
-    assert "tocado(x, y) {" in capa and "e.pantalla =" in capa and "elegirTocado(sitios, x, y)" in capa
+    assert "tocado(x, y) {" in capa and "e.pantalla =" in capa and "elegirTocado(sitiosTocables(), x, y)" in capa
     mapa = fuente_del_mapa()
     assert "avataresRef.current?.tocado(evento.point.x, evento.point.y)" in mapa
     assert mapa.count("toqueDeAvatar === evento.originalEvent") == 2, "los toques por capa se saltan el que ya atendió el avatar"
