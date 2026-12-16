@@ -21,7 +21,8 @@ export const CALIDADES: readonly Calidad[] = ['baja', 'media', 'alta']
 /** Por debajo de este zoom manda el retrato redondo (y la agrupación en manchas). */
 export const ZOOM_MINIMO_AVATARES = 16
 /** 16/12: el zoom desde el que hay cuerpos con la vista 3D (el cambio de grupo a cuerpos es único, para todos); por debajo, grupos enteros. */
-export const ZOOM_MINIMO_CUERPOS = ZOOM_MINIMO_AVATARES
+/** 16/12: bajo z16,15 con 14 en un nodo ya no caben en el anillo de su peana (el reparto salta de 40 a 130 m): ahí manda el grupo. */
+export const ZOOM_MINIMO_CUERPOS = 16.15
 /** Con el mapa casi cenital un cuerpo de pie sólo enseñaría la coronilla: retrato. */
 export const INCLINACION_MINIMA_GRADOS = 20
 

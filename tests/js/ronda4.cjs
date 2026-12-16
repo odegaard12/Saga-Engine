@@ -71,7 +71,7 @@ out.lod = {
   baja: L.elegirEnTresD(juntos, 'baja').tresD.length,
   // dos jugadores en el mismo punto de pantalla: los dos en 3D (antes, el de detrás quedaba en retrato)
   mismoSitio: L.elegirEnTresD([cand('yo', 0, { esYo: true }), cand('detras', 0.1)], 'baja').tresD,
-  permite: [[15.9, 60], [16, 60], [19.5, 60], [18, 0]].map(([z, p]) => L.formaQuePermiteTresD(z, p)),
+  permite: [[15.9, 60], [16.2, 60], [19.5, 60], [18, 0]].map(([z, p]) => L.formaQuePermiteTresD(z, p)),
   tamano: [12, 16, 18, 20, 25].map((z) => Math.round(L.tamanoJugador(z) * 1000) / 1000),
   salida: [0, 100, 200, 400].map((ms) => Math.round(L.factorDeSalida(ms) * 1000) / 1000),
 }
