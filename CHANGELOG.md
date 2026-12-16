@@ -19,6 +19,18 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.61
+
+**Cuerpos 3D antes y todos a la vez, posición real, salto en debug y fotos más discretas**
+
+- **Cuerpos 3D:** vuelven a salir desde z16 con la vista inclinada, todos a la vez y del mismo modo: el grupo con número se mantiene entero hasta que están todos y ya no se parte en dos. Nadie queda en retrato entre cuerpos.
+- **Posición real:** en fila o en corro cada uno se dibuja lo más cerca posible de su sitio (arreglado un fallo que arrastraba al corro entero), sin inversiones de orden.
+- **Detrás de un nodo:** un cuerpo sólo se oculta si el nodo lo tapa casi del todo.
+- **Modo debug:** un salto imposible a pie (más de 30 m) coloca al muñeco al instante, sin caminar.
+- **Foto:** el cartel 3D es 100 % opaco, no se reubica al girar (la altura se suaviza) y tiene un remate claro en el suelo; las miniaturas 2D sólo desde z16 y mucho más pequeñas de lejos.
+
+---
+
 ## 6.12.60
 
 **Peana sólida, cartel de foto como la miniatura y cuerpos sin trozos**
