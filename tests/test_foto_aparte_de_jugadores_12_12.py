@@ -28,8 +28,9 @@ def medir() -> list:
 
 def test_la_tarjeta_se_reduce_al_alejar_y_conserva_un_minimo_legible():
     filas = {f["z"]: f["tarjeta"] for f in medir()}
-    assert filas[12] < filas[14] < filas[19], filas
-    assert filas[12] >= 20, filas  # legible de lejos
+    # 16/12: de lejos mucho más pequeña (mínimo constante bajo z15) y sin hueco legible: sólo se ve desde z16 (opacidad)
+    assert filas[12] <= filas[14] < filas[19], filas
+    assert filas[12] >= 12, filas
     assert 64 <= filas[19] <= 85, filas  # 14/12: legible a zoom de juego (6.12.56: 37 px a z19, «muy pequena»)
 
 

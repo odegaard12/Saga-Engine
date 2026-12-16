@@ -44,7 +44,7 @@ def test_la_huella_del_cartel_para_el_reparto_es_su_sitio_y_su_radio():
 def test_la_miniatura_es_legible_y_sus_nombres_se_leen():
     d = medir()
     t = d["tamano"]
-    assert t["z17"] >= 64 and 72 <= t["z18.5"] and 78 <= t["z20"] <= 90 and t["z15"] >= 44 and t["z12"] < t["z15"], t
+    assert t["z17"] >= 64 and 72 <= t["z18.5"] and 78 <= t["z20"] <= 90 and t["z15"] < 24 and t["z12"] <= t["z15"], t
     n = d["nombres"]
     assert n["foto"] == {"id": "a-b", "pila": 0} and n["pila"] == {"id": "a-b", "pila": 3} and n["mala"] is None
 
@@ -59,7 +59,7 @@ def test_la_miniatura_va_encima_de_los_retratos_y_sin_cuerpos():
     assert "CAPA_FOTOS_TALLO" not in e and "CAPA_FOTOS_ENCIMA" not in e
     assert not (MAPA / "brazoDeFoto.ts").exists()
     i = (MAPA / "iconos.ts").read_text(encoding="utf-8")
-    assert "dibujarTallo" not in i and "lineTo(cx, y + lado + PICO_FOTO_PX)" in i
+    assert "dibujarTallo" not in i and "lineTo(cx, punta)" in i and "const punta = y + lado + PICO_FOTO_PX" in i
 
 
 def test_el_mapa_monta_los_carteles():

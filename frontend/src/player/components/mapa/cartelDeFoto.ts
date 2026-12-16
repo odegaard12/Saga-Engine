@@ -10,9 +10,13 @@ import { radioDePeanaM } from '../jugadoresEnMapa'
 
 /** Lado de la tarjeta de la miniatura y relleno de sombra, px de la imagen (a tamaño 1). */
 export const LADO_FOTO_PX = 48
-export const RELLENO_FOTO_PX = 8
+export const RELLENO_FOTO_PX = 12
 /** El piquito bajo la tarjeta (px de la imagen): su punta es la coordenada. Cabe en el relleno. */
-export const PICO_FOTO_PX = 7
+export const PICO_FOTO_PX = 9
+/** 16/12: el remate: medio ancho de la base del piquito (más afilado) y el radio del anillo de anclaje en el suelo (su centro es la coordenada). */
+export const MEDIA_BASE_PICO_PX = 5.5
+export const RADIO_ANCLA_PX = 5
+export const COLOR_ANCLA_DENTRO = '#1e293b' // no-tema: anclaje horneado, igual en la miniatura y en el cartel 3D
 /** Centro de la tarjeta respecto a la punta del piquito (px de la imagen a tamaño 1): `icon-offset` de la capa. */
 export const CENTRO_TARJETA_PX = -(LADO_FOTO_PX / 2 + PICO_FOTO_PX)
 
