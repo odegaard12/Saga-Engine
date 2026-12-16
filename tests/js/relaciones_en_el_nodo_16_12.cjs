@@ -64,7 +64,7 @@ function medir(nombre, z, pitch, tu, dos = false) {
   fu.calcular(100000)
   const t = 100000
   // 3D: el podio de la peana; 2D: dónde puede quedar el centro de un retrato sin tapar la moneda (menos la holgura de pies que suma el reparto)
-  const podio = dos ? F.radioDeMonedaM(fu.postes[0], fu.monedas) - F.HOLGURA_PIES_PEANA * fu.separacionM * fu.escalaApartado : J.huellasDelHaloM(z, lat).podio
+  const podio = dos ? F.radioDeMonedaM(fu.postes[0], fu.monedas) : J.huellasDelHaloM(z, lat).podio
   const yoD = rel(fu.retratoPropio('yo', t))
   const yoRr = rel(yoR)
   let peorAng = 0
