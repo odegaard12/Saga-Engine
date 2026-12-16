@@ -259,6 +259,7 @@ import {
   monedasSegunInclinacion,
   seguirA,
   volarA,
+  centrarEnTi,
   PASO_2D_3D_MS,
   ZOOM_AL_INCLINAR,
 } from './movimientoDeCamara'
@@ -786,6 +787,8 @@ export function MapSurfaceGL({
   nivelRef.current = currentLevel
   /** Hasta cuándo no se sigue al jugador con la cámara (celebración y vuelo en curso). */
   const retenerSeguimientoRef = useRef(0)
+  /** 16/12: el zoom con que ibas siguiéndote (se anota al acabar cada movimiento mientras sigues): la diana vuelve a él. */
+  const vistaSiguiendoRef = useRef<{ zoom: number } | null>(null)
   const celebrarRef = useRef<(() => void) | null>(null)
   /** Al acabar la ruta, la vista de la ruta entera espera al festejo: se cancela si el jugador toca el mapa. */
   const verRutaRef = useRef(0)
@@ -1874,6 +1877,9 @@ export function MapSurfaceGL({
       }, 0)
     }
     mapa.on('moveend', alSoltar)
+    mapa.on('moveend', () => {
+      if (followPlayerRef.current && mapa.getZoom() >= 14) vistaSiguiendoRef.current = { zoom: mapa.getZoom() }
+    })
     mapa.on('dragstart', alTocar)
     mapa.on('zoomstart', alTocar)
     mapa.on('rotatestart', alTocar)
@@ -3514,7 +3520,8 @@ export function MapSurfaceGL({
       // 27/11: con la vista que haya (3D inclinado o 2D plano), la ruta entera en el hueco libre de la pantalla.
       const puntos: [number, number][] = nodos.map((nodo) => [nodo.lon as number, nodo.lat as number])
       if (playerPosition) puntos.push([playerPosition.lon, playerPosition.lat])
-      encuadrarPuntos(mapa, puntos, { maxZoom: 16, duracion: duracionDeCamara(800) })
+      // 16/12: «ver el mapa completo» con duración y curva según lo que recorre (antes 800 ms fijos para 20 m o para 30 km).
+      encuadrarPuntos(mapa, puntos, { maxZoom: 16, duracion: duracionDeCamara(800), auto: true })
       return
     }
     const destino =
@@ -3530,7 +3537,10 @@ export function MapSurfaceGL({
     const deGolpe = mapaCubierto() || (focusRequest.target === 'player' && !primerEncuadreEnTiRef.current)
     if (focusRequest.target === 'player') primerEncuadreEnTiRef.current = true
     // 24/10: en arco (variante «Vuelo»); de golpe con «reducir movimiento». Ver movimientoDeCamara.ts.
-    volarA(mapa, [destino.lon, destino.lat], deGolpe)
+    if (focusRequest.target === 'player') {
+      // 16/12: la diana vuelve a tu zoom de antes de soltar el mapa o de ver la ruta, con duración según lo que recorre (`centrarEnTi`).
+      centrarEnTi(mapa, [destino.lon, destino.lat], { zoomPrevio: vistaSiguiendoRef.current?.zoom, deGolpe })
+    } else volarA(mapa, [destino.lon, destino.lat], deGolpe)
     // `missionStages`/posición se leen en el momento del encuadre; no hay
     // que reencuadrar cuando cambian.
     // eslint-disable-next-line react-hooks/exhaustive-deps

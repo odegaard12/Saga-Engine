@@ -251,6 +251,9 @@ function App() {
   const kLon = 111320 * Math.cos((LAT * Math.PI) / 180)
   // 15/12: `mover=1`: cada uno anda a 0,5 m/s (ida y vuelta de ±5 m en su propio rumbo), con la posición nueva cada 250 ms (como el GPS).
   const [t, setT] = useState(0)
+  // 16/12: los botones de cámara del juego (centrar en mí / ver la ruta) y «seguirme», para medir la trayectoria de la cámara.
+  const [seguir, setSeguir] = useState(q.get('seguir') !== '0')
+  const [foco, setFoco] = useState<{ target: 'player' | 'route'; token: number } | null>(null)
   useEffect(() => {
     if (q.get('mover') !== '1') return
     const t0 = performance.now()
@@ -283,6 +286,9 @@ function App() {
       setTresD,
       setNivel,
       setYo,
+      setSeguir,
+      centrar: () => { setSeguir(true); setFoco({ target: 'player', token: Date.now() }) },
+      verRuta: () => { setSeguir(false); setFoco({ target: 'route', token: Date.now() }) },
       estado: () => ({ tresD, nivel }),
       yo: () => yo,
       otros: () => otros.map((o) => ({ user: o.user, lat: o.lat, lon: o.lon })),
@@ -308,6 +314,9 @@ function App() {
         missionStages={etapas}
         currentLevel={nivel}
         playerPosition={yo}
+        followPlayer={seguir}
+        focusRequest={foco}
+        onUserMapMove={() => setSeguir(false)}
         initialCenter={yo}
         tresD={tresD}
         onTresD={setTresD}
