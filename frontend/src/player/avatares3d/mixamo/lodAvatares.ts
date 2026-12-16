@@ -20,6 +20,12 @@ export const CALIDADES: readonly Calidad[] = ['baja', 'media', 'alta']
 
 /** Por debajo de este zoom manda el retrato redondo (y la agrupación en manchas). */
 export const ZOOM_MINIMO_AVATARES = 16
+/**
+ * 16/12 (el dueño: «de lejos veo un 13, amplío y salen en 2D y luego pasan a 3D»; y a z16-17 el corro se estira a decenas de metros y se
+ * reubica): los CUERPOS sólo desde este zoom. Entre `ZOOM_MINIMO_AVATARES` y éste, con la vista 3D, los jugadores siguen como de lejos (los
+ * que se tapan, un icono con su número) hasta que los cuerpos están listos: el cambio es de una vez, sin retratos en medio.
+ */
+export const ZOOM_MINIMO_CUERPOS = 17
 /** Con el mapa casi cenital un cuerpo de pie sólo enseñaría la coronilla: retrato. */
 export const INCLINACION_MINIMA_GRADOS = 20
 
@@ -101,7 +107,7 @@ export function calidadMasBaja(c: Calidad): Calidad {
  * con el que soltar un gesto pasa de 3D a 2D).
  */
 export function formaQuePermiteTresD(zoom: number, inclinacionGrados: number, vista?: boolean): boolean {
-  return zoom >= ZOOM_MINIMO_AVATARES && (vista ?? inclinacionGrados >= INCLINACION_MINIMA_GRADOS)
+  return zoom >= ZOOM_MINIMO_CUERPOS && (vista ?? inclinacionGrados >= INCLINACION_MINIMA_GRADOS)
 }
 
 /**
@@ -211,7 +217,7 @@ export function huellaDeCuerpoPx(zoom: number, latitud = 42.6): number {
  */
 export type EstadoDeModelo = 'listo' | 'cargando' | 'fallo'
 export type ModeloEnLaVista = { clave: string; esYo: boolean; mx: string; estado: EstadoDeModelo }
-export const ESPERA_MAXIMA_DE_MODELOS_MS = 2500
+export const ESPERA_MAXIMA_DE_MODELOS_MS = 5000
 export function modelosDeLaVista(o: {
   permitido: boolean
   jugadores: readonly ModeloEnLaVista[]

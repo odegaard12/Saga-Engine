@@ -153,6 +153,8 @@ const PASADAS_GENTE = 40
 const HOLGURA_M = 0.001
 /** Constante de tiempo con la que el apartado alcanza su objetivo (~0,6 s para el 90 %). */
 export const TAU_APARTADO_MS = 260
+/** 16/12: lo más que, de golpe, cambia el sitio de alguien al hacer zoom, en separaciones (el resto se suaviza). */
+const TOPE_SALTO_POR_FOTOGRAMA = 0.35
 /** Lo que dura el fundido de quien salta más de `saltoM` (teleport de verdad: se funde, no se pinta de golpe). */
 export const FUNDIDO_SALTO_MS = 500
 /** Banda muerta mínima de un compañero (su precisión, si es mayor): quieto con ruido de GPS, no se mueve. */
@@ -1620,7 +1622,16 @@ export class FuentePosicion {
       // poste o el del halo se lo llevaba del corro y lo enseñaba en una tira aparte)
       if (sc && o.abanico) o = { ...o, abanico: null }
       // al hacer zoom, el cambio del reparto va en el mismo fotograma (sin retraso: nadie se mete en otro mientras se amplía)
-      if (conZoom && sc && !c.nuevo) c.ap = { este: c.ap.este + o.este - c.objetivo.este, norte: c.ap.norte + o.norte - c.objetivo.norte }
+      // 16/12 (el dueño: «se reubican al ampliar»): el reparto es continuo con el zoom salvo en alguna bifurcación (con peanas de varios nodos
+      // cerca, alguien salta al otro lado de una); un cambio del objetivo mayor que media separación entra a ese tope por fotograma y el resto
+      // se deshace con el suavizado de siempre (`TAU_APARTADO_MS`), en vez de verse el salto entero.
+      if (conZoom && sc && !c.nuevo) {
+        const dE = o.este - c.objetivo.este
+        const dN = o.norte - c.objetivo.norte
+        const salto = Math.hypot(dE, dN)
+        const k = salto > TOPE_SALTO_POR_FOTOGRAMA * this.separacionM ? (TOPE_SALTO_POR_FOTOGRAMA * this.separacionM) / salto : 1
+        c.ap = { este: c.ap.este + dE * k, norte: c.ap.norte + dN * k }
+      }
       c.objetivo = o
       if (c.nuevo) {
         c.ap = { este: o.este, norte: o.norte }
