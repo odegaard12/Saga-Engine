@@ -89,6 +89,8 @@ ESCENARIOS.nodo13 = Array.from({ length: 13 }, (_, i) => {
   const a = i * 2.39996
   return [r * Math.cos(a), r * Math.sin(a)] as [number, number]
 })
+// 16/12: `esc=nodo0`: ajenos a 0-3 m del nodo en juego (con tú en él): dos EXACTAMENTE en su punto y uno a 1 mm; ninguno debe quedar sobre la peana.
+ESCENARIOS.nodo0 = [[0, 0], [0, 0], [0.001, 0], [1, 0], [0, -1.5], [-2, 1], [2.5, 2], [-1, -3], [0.5, 0.5]]
 const mkOtro =(i: number, lat: number, lon: number) =>
   ({
     user: `otro${i}`,
