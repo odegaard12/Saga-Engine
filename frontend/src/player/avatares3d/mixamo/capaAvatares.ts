@@ -40,6 +40,7 @@ import {
   TOPE_DE_AVATARES,
   TopePorTareasLargas,
   ZOOM_MINIMO_CUERPOS,
+  ESPERA_MAXIMA_DE_MODELOS_MS,
   GobernadorDeCalidad,
   MS_ENTRE_FOTOGRAMAS,
   DT_MAXIMO_DEL_MOTOR_S,
@@ -283,6 +284,8 @@ export interface ComplementoDeAvatares extends ComplementoDeCapa {
     tresD: ReadonlySet<string>
     /** 16/12: cuánto oculta un nodo a cada cuerpo (0 = visible, 1 = oculto entero). */
     porNodo: Record<string, number>
+    /** 16/12: lo que mira el cambio único a cuerpos (candidatos a la vista, cuerpos listos, figuras por hornear). */
+    espera: Record<string, number>
   }
   /** Los personajes de los jugadores a la vista cuyo modelo aún no está en memoria (para el botón del panel de depuración). */
   modelosQueFaltan(): Aspecto['mx'][]
@@ -559,7 +562,9 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
   let mezclaCambio = false
   let cuerposEnsenados = false
   let primerCuerpoEn = Number.NaN
-  const MARGEN_DE_MONTAJE_MS = 4000
+  let listoDesde = Number.NaN
+  let espera: Record<string, number> = {}
+  const MARGEN_DE_MONTAJE_MS = 12000 // sólo por si algo se atasca de verdad: antes que un retrato suelto, el grupo
   function alRenderizar(ctx: ContextoDeFotograma) {
     ultimoCtx = ctx
     mezclaCambio = false
@@ -590,8 +595,8 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
 
     // --- quién va en 3D ---
     const permitido = formaQuePermiteTresD(ctx.zoom, (ctx.inclinacion * 180) / Math.PI, opciones.vista3D?.())
-    // 16/12: a menos de dos niveles de zoom de los cuerpos (con la vista 3D), ya se piden los modelos: al cruzar z16 están (sin retratos en medio).
-    if (!permitido && formaQuePermiteTresD(ctx.zoom + 2, (ctx.inclinacion * 180) / Math.PI, opciones.vista3D?.())) for (const j of lista) disponible(j.aspecto.mx)
+    // 16/12: los modelos se piden desde que aparece el jugador (no sólo al acercar ni con la vista 3D): al cruzar z16 ya están, sin retratos en medio.
+    if (!permitido && !enAhorro) for (const j of lista) disponible(j.aspecto.mx)
     const centro = ctx.mapa.getCenter()
     const vista = ctx.conTerreno ? ctx.mapa.getBounds() : null
     // Dónde cae cada uno en pantalla: lo que se sale del mapa no ocupa plaza, y quien caería
@@ -773,6 +778,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
      * halo sin jugador ni un jugador repetido.
      */
     const ahoraEn3D = new Set<string>()
+    let esperaFoto = 0
     hayAlgunoVisible = false
     hayMovimiento = false
     const escalaZoom = alturaVirtualM(ctx.zoom, centro.lat) / ESTATURA_REAL_M
@@ -832,6 +838,8 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
         continue
       }
       if (quiere) ahoraEn3D.add(e.clave)
+      // 16/12: fuera del tope y con su figura aún sin hornear: sale como retrato; el cambio único espera a que estén todos (sin retratos mezclados).
+      else if (ensena && i === undefined && porTope.has(e.clave) && !saliendo && !comoFoto) esperaFoto += 1
       // En el abanico: sigue siendo personaje para el mapa, pero no se pinta.
       if (!j.esYo && ocultos.has(e.clave)) {
         ocultar(e)
@@ -1025,17 +1033,25 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     // icono de grupo y el cambio a cuerpos es de una vez (un cuerpo por fotograma + retratos de los demás eran el «2D intermedio»).
     if (ahoraEn3D.size === 0) primerCuerpoEn = Number.NaN
     else if (Number.isNaN(primerCuerpoEn)) primerCuerpoEn = ctx.ahora
-    const todosListos = ahoraEn3D.size > 0 && (ahoraEn3D.size >= Math.min(cands.length, TOPE_DE_AVATARES[calidad]) || ctx.ahora - primerCuerpoEn > MARGEN_DE_MONTAJE_MS)
+    // 16/12: «todos» sólo cuenta si lleva un cuarto de segundo seguido (las entradas de los demás se crean de una en una: en el primer fotograma
+    // los candidatos podían ser sólo tú y bastaba contigo para dar el cambio por hecho).
+    const cumple = ahoraEn3D.size > 0 && ((ahoraEn3D.size >= cands.length && esperaFoto === 0) || ctx.ahora - primerCuerpoEn > MARGEN_DE_MONTAJE_MS)
+    if (!cumple) listoDesde = Number.NaN
+    else if (Number.isNaN(listoDesde)) listoDesde = ctx.ahora
+    const todosListos = permitido && ((cuerposEnsenados && enTresD.size > 0 && ahoraEn3D.size > 0) || (cumple && ctx.ahora - listoDesde >= 250))
+    espera = { candidatos: cands.length, enTresD: ahoraEn3D.size, esperaFoto, tope: TOPE_DE_AVATARES[calidad], publicados: enTresD.size, ensenados: cuerposEnsenados ? 1 : 0, edadMs: Math.round(ctx.ahora - primerCuerpoEn), permitido: permitido ? 1 : 0 }
     if (cuerposEnsenados !== todosListos) {
       cuerposEnsenados = todosListos
       mezclaCambio = true
       hayMovimiento = true
     }
-    if (!todosListos && enTresD.size === 0 && ahoraEn3D.size > 0) {
-      // aún no están todos: no se publica ninguno (el mapa sigue con el icono de grupo) y se vuelve a mirar en el siguiente fotograma
+    // aún no están todos: no se publica ninguno (el mapa sigue con el icono de grupo); una vez publicados, quien llega después entra solo
+    if (!todosListos && ahoraEn3D.size > 0) {
       hayMovimiento = true
       pendienteConstruir = true
-    } else if (ahoraEn3D.size !== enTresD.size || [...ahoraEn3D].some((c) => !enTresD.has(c))) {
+      ahoraEn3D.clear()
+    }
+    if (ahoraEn3D.size !== enTresD.size || [...ahoraEn3D].some((c) => !enTresD.has(c))) {
       enTresD = ahoraEn3D
       opciones.alCambiar(enTresD)
       // El cambio se ve en el siguiente fotograma (a la vez en el mapa y aquí): que lo haya.
@@ -1192,6 +1208,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       fps: fpsMedios,
       motivos: new Map([...entradas.values()].map((e) => [e.clave, e.motivo])),
       tresD: enTresD,
+      espera,
       porNodo: Object.fromEntries([...entradas.values()].map((e) => [e.clave, e.porNodo])),
     }),
     modelosQueFaltan: () => [...new Set([...entradas.values()].map((e) => e.jugador.aspecto.mx))].filter((mx) => !personajeCargado(mx)),

@@ -262,7 +262,7 @@ import {
 } from './movimientoDeCamara'
 import { destelloDeMoneda, encuadrarJugador, ENCUADRE_MS, ORO_MONEDA_MS, pulsoDorado, sellarNodo, verRutaEntera, VER_RUTA_MS } from './efectosDelMapa'
 import { AvisoDeDesbloqueo } from '../avatares3d/mixamo/AvisoDeDesbloqueo'
-import { tamanoJugador, ladoDeRetratoPx, cuerpoTapaAlCartel, formaQuePermiteTresD, separacionEntreCuerposM, ZOOM_MINIMO_AVATARES, ZOOM_MINIMO_CUERPOS, INCLINACION_MINIMA_GRADOS, ESPERA_MAXIMA_DE_MODELOS_MS } from '../avatares3d/mixamo/lodAvatares'
+import { tamanoJugador, ladoDeRetratoPx, cuerpoTapaAlCartel, formaQuePermiteTresD, separacionEntreCuerposM, ZOOM_MINIMO_AVATARES, ZOOM_MINIMO_CUERPOS, INCLINACION_MINIMA_GRADOS } from '../avatares3d/mixamo/lodAvatares'
 import { apartarMiniaturas, huellasDeCarteles, iconoDeFoto, iconoDePila, leerIconoDeFoto, sitiosDeCarteles, type GrupoDeCarteles } from './mapa/cartelDeFoto'
 import { crearCartelesDeFotos, type CartelesDeFotos } from './mapa/cartelesDeFotos'
 import {
@@ -714,11 +714,9 @@ export function MapSurfaceGL({
     const con3D = tresDRef.current ?? inclinacion >= INCLINACION_MINIMA_GRADOS
     if (!con3D) return false
     if (zoom < ZOOM_MINIMO_CUERPOS) return true
-    // recién cruzado el zoom de los cuerpos: el grupo se queda hasta que están (o pasa la espera máxima de los modelos)
-    return performance.now() - cruceDeCuerposRef.current < ESPERA_MAXIMA_DE_MODELOS_MS + 900 && avataresRef.current?.cuerposEnsenados() !== true
+    // desde z16 con la vista 3D, el grupo se queda hasta que los cuerpos de TODOS están (la capa lo dice: `cuerposEnsenados`)
+    return avataresRef.current?.cuerposEnsenados() !== true
   }
-  const cruceDeCuerposRef = useRef(-1e9)
-  const zoomAntesRef = useRef(0)
   /** 13/12: el cuarto de nivel de zoom de la última pasada del plan de jugadores. */
   const cuartoDeZoomRef = useRef(Number.NaN)
   const firmaPlanRef = useRef('')
@@ -1726,11 +1724,6 @@ export function MapSurfaceGL({
         setGiroDeLaVista((v) => v + 1)
       }
       const zAhora = mapa.getZoom()
-      if (zoomAntesRef.current < ZOOM_MINIMO_CUERPOS && zAhora >= ZOOM_MINIMO_CUERPOS) {
-        cruceDeCuerposRef.current = performance.now()
-        window.setTimeout(() => setGiroDeLaVista((v) => v + 1), ESPERA_MAXIMA_DE_MODELOS_MS + 1000)
-      }
-      zoomAntesRef.current = zAhora
       const lejosJ = lejosDeJugadores(zAhora)
       if (lejosJugadoresRef.current !== undefined && lejosJ !== lejosJugadoresRef.current) {
         lejosJugadoresRef.current = lejosJ
@@ -2638,6 +2631,20 @@ export function MapSurfaceGL({
               // Su cuerpo mira hacia donde apunta SU móvil; si no lo manda, hacia donde anda (un solo cálculo: la fuente).
               lista.push({ clave: base.clave, lat: p.lat, lon: p.lon, rumbo: fuente.rumbo(base.clave, ahora), real, aspecto: base.aspecto, esYo: false, color: base.color ?? '#3b82f6', tenue: Number(base.props.opacidad) < 1, velocidad: fuente.velocidadReal(base.clave, ahora), escala: fuente.escala(base.clave) })
             }
+            // 16/12: con el grupo mantenido hasta que los cuerpos están (`lejosDeJugadores`), los modelos de sus miembros se piden y se montan YA (la capa los
+            // ve aunque el mapa aún los pinte como un número): el cambio a cuerpos es de una vez.
+            if (lejosJugadoresRef.current && !estaLejos(mapaRef.current?.getZoom() ?? 0)) {
+              for (const el of elementosOtrosRef.current) {
+                if (el.tipo !== 'grupo') continue
+                for (const j of el.jugadores) {
+                  const clave = claveDeJugador(j)
+                  const real = fuente.real(clave, ahora) ?? { lat: Number(j.lat), lon: Number(j.lon) }
+                  const colorCrudo = getPlayerColor(j)
+                  const sitio = fuente.dibujo(clave, ahora) ?? real
+                  lista.push({ clave, lat: sitio.lat, lon: sitio.lon, rumbo: null, real, aspecto: aspectoDe(j), esYo: false, color: colorCrudo && /^#[0-9a-f]{6}$/i.test(colorCrudo) ? colorCrudo.toLowerCase() : '#3b82f6', escala: fuente.escala(clave) })
+                }
+              }
+            }
             return lista
           },
           alCambiar: (tresD) => {
@@ -3033,11 +3040,14 @@ export function MapSurfaceGL({
     }
     // 15/12: con la vista de cuerpos (la elegida, no la que ya se ve: los modelos tardan), nadie en grupo (`planDeJugadores`).
     const cuerpo = formaQuePermiteTresD(zoom, mapaRef.current?.getPitch() ?? 0, tresD)
+    // 16/12 (el dueño: «el 13 pasa a 5 y 8, se divide en dos y luego aparecen poco a poco»): con la vista de cuerpos el grupo NO se deshace
+    // poco a poco entre z15 y z16 (`fundidoDelGrupo`): se mide con el umbral entero hasta el cambio único a cuerpos.
+    const zGrupo = lejos && (tresD ?? (mapaRef.current?.getPitch() ?? 0) >= INCLINACION_MINIMA_GRADOS) ? Math.min(zSolape, ZOOM_MINIMO_AVATARES - 1) : zSolape
     {
       const firma = JSON.stringify([
         otrosAnclados,
         lejos,
-        zSolape,
+        zGrupo,
         cuerpo,
         [...sueltos].sort(),
         tresD,
@@ -3054,7 +3064,7 @@ export function MapSurfaceGL({
       }
       firmaPlanRef.current = firma
     }
-    const plan = planDeJugadores(otrosAnclados, lejos ? zoomDeReparto(zoom) : ZOOM_DEL_REPARTO, { lejos, racimos: false, solape: { zoom: zSolape, sueltos: lejos && !estaLejos(zoom) ? new Set<string>() : sueltos, cuerpo }, propio: miPosicionRef.current ?? null })
+    const plan = planDeJugadores(otrosAnclados, lejos ? zoomDeReparto(zoom) : ZOOM_DEL_REPARTO, { lejos, racimos: false, solape: { zoom: zGrupo, sueltos: lejos && !estaLejos(zoom) ? new Set<string>() : sueltos, cuerpo }, propio: miPosicionRef.current ?? null })
     const elementos = plan
     for (const el of elementos) {
       vivas.add(el.clave)
