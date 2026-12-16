@@ -27,7 +27,7 @@ def d():
 def test_la_duracion_crece_con_lo_que_recorre_y_tiene_tope(d):
     v = d["duraciones"]
     assert v == sorted(v) and v[0] >= 350 and v[-1] <= 1400, v
-    assert d["duracionZoom"] <= 1400
+    assert d["duracionZoom"] <= 2200  # 16/12: hasta 2,2 s si cambia 4 o más niveles de zoom
 
 
 def test_nunca_salta_sin_animar_salvo_reducir_movimiento(d):

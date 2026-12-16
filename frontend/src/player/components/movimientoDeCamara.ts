@@ -188,8 +188,12 @@ export function volarA(
  * el zoom (nunca un tirón de 0 ms ni un vuelo eterno): 350 ms para un paso corto, ~900 ms para media pantalla, 1,4 s como tope.
  */
 export function duracionPorRecorrido(px: number, dz: number): number {
-  const ms = 350 + 170 * Math.log2(1 + Math.max(0, px) / 120) + 230 * Math.abs(dz)
-  return Math.round(Math.min(VUELO_MAX_MS, Math.max(350, ms)))
+  // 16/12 (el dueño: «volver a mi posición desde la vista de ruta es muy brusco»): 4-5 niveles de zoom en 1,4 s eran un tirón (y cada nivel nuevo trae
+  // teselas y relieve que paran el hilo). Los dos primeros niveles cuestan 230 ms cada uno; desde el tercero, 420, y el tope sube hasta 2,2 s.
+  const z = Math.abs(dz)
+  const ms = 350 + 170 * Math.log2(1 + Math.max(0, px) / 120) + 230 * Math.min(z, 2) + 420 * Math.max(0, z - 2)
+  const tope = VUELO_MAX_MS + 800 * Math.min(1, Math.max(0, z - 2) / 2)
+  return Math.round(Math.min(tope, Math.max(350, ms)))
 }
 
 type CamaraDeCentrado = Camara & Pantalla & { getPitch: () => number; getCanvas: () => { clientWidth: number; clientHeight: number } }
