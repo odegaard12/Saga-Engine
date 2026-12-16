@@ -19,6 +19,17 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.63
+
+**La peana es sólida para todos (tú también), cuerpos que se encogen con el mapa y cámara más suave**
+
+- **Peana:** nadie pisa la peana del nodo, tampoco tú: te dibuja justo fuera, en la dirección real, y los demás se reparten alrededor. En 2D la moneda también es sólida.
+- **Zoom:** por debajo de z17,5 los cuerpos se encogen con el mapa y mantienen su sitio en metros; bajo z16,15 manda el icono de grupo (más pequeño que la moneda).
+- **Cuerpos:** salen antes tras alejar y volver, sin pasar por retratos mezclados.
+- **Botones:** la diana anima según la distancia y conserva tu zoom; «ver mapa completo» usa la misma curva.
+
+---
+
 ## 6.12.62
 
 **El grupo pasa a cuerpos sin quedarse atascado, y fotos que entran con el personaje**
