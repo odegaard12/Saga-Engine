@@ -2,19 +2,20 @@ import * as THREE from 'three'
 import * as maplibregl from 'maplibre-gl'
 import type { ComplementoDeCapa, ContextoDeFotograma, ZonaEnPantalla } from '../nodosTresD'
 import { cotaDelRelieve } from './cotaDelRelieve'
-import { ALTO_CARTEL_M, ALTURA_POSTE_M, ANCHO_CARTEL_M, apartadoDelCuerpo, escalaDeCartel, radioDeCartelM, holguraCartelCuerpoM, type SitioDeCartel } from './cartelDeFoto'
+import { ALTO_TARJETA_PX, LADO_FOTO_PX, PICO_FOTO_PX, apartadoDelCuerpo, metrosPorPxDeTarjeta, radioDeCartelM, holguraCartelCuerpoM, type SitioDeCartel } from './cartelDeFoto'
 
 /**
  * 15/12 (propuesta A): los carteles de las fotos con cuerpos 3D, en la MISMA escena three.js que los cuerpos (la profundidad es la de
- * verdad: un cuerpo delante lo tapa, uno detrás queda tapado). Cada uno: la foto con marco blanco de la altura de un cuerpo a la escala de
- * ahora, sobre un poste corto, con su sombra en el suelo, en su sitio (`sitiosDeCarteles`) y girando sólo en vertical para mirar a la cámara.
+ * verdad: un cuerpo delante lo tapa, uno detrás queda tapado). 16/12: cada uno es la MISMA tarjeta que la miniatura 2D (cuadrado de esquinas
+ * redondeadas con su piquito, mismo tamaño en pantalla y misma ancla: sin salto al cambiar de vista; sin poste ni marco grueso), de cara a la
+ * cámara (se inclina con la vista), con su sombrita en el suelo, en su sitio (`sitiosDeCarteles`).
  * `tocado(x, y)` dice qué cartel hay bajo un toque (px CSS) para abrir su foto, y dónde apoya en pantalla (`suelo`, px CSS) para compararlo con
  * un cuerpo (`cuerpoTapaAlCartel`). Con tu cuerpo encima, se dibuja apartado de ti (`apartadoDelCuerpo`).
  */
 export type CartelesDeFotos = ComplementoDeCapa & {
   tocado: (x: number, y: number) => { sitio: SitioDeCartel; suelo: number } | null
   /** Para el banco: dónde se pintó cada cartel en el último fotograma (su sitio y su rectángulo en pantalla). */
-  diagnostico: () => { clave: string; lat: number; lon: number; radio: number; caja: ZonaEnPantalla | null }[]
+  diagnostico: () => { clave: string; lat: number; lon: number; radio: number; caja: ZonaEnPantalla | null; orden: { fondoM: number; ladoM: number; medioM: number; holguraM: number } | null }[]
   /** 16/12: al desmontar, suelta texturas, materiales y geometrías (antes se quedaban en la GPU). */
   liberar: () => void
 }
@@ -25,34 +26,42 @@ export type CartelesDeFotos = ComplementoDeCapa & {
  */
 export const CARTEL_LEJOS_M = 500
 
-/** Píxeles de la textura de una foto (4:3 con marco). */
-const TEX_ANCHO = 512
-const TEX_ALTO = Math.round((TEX_ANCHO * ALTO_CARTEL_M) / ANCHO_CARTEL_M)
-const MARCO_PX = 18
+/** La textura de la tarjeta: los px de la miniatura (`dibujarFoto`) por TEX_K. */
+const TEX_K = 8
+const RADIO_ESQUINA_PX = 9
+const MARCO_PX = 3
 
+/** La tarjeta como la miniatura 2D: cuadrado de esquinas redondeadas con marco fino y el piquito abajo (alfa fuera de la forma). */
 function lienzoDeCartel(imagen: HTMLImageElement | null): HTMLCanvasElement {
   const c = document.createElement('canvas')
-  c.width = TEX_ANCHO
-  c.height = TEX_ALTO
+  c.width = LADO_FOTO_PX * TEX_K
+  c.height = ALTO_TARJETA_PX * TEX_K
   const g = c.getContext('2d')
   if (!g) return c
+  g.scale(TEX_K, TEX_K)
+  const lado = LADO_FOTO_PX
+  g.beginPath()
+  g.roundRect(0, 0, lado, lado, RADIO_ESQUINA_PX)
+  g.moveTo(lado / 2 - PICO_FOTO_PX, lado - 1)
+  g.lineTo(lado / 2, lado + PICO_FOTO_PX)
+  g.lineTo(lado / 2 + PICO_FOTO_PX, lado - 1)
+  g.closePath()
   g.fillStyle = '#f8fafc' // no-tema: marco horneado en la textura del cartel, como el de la miniatura
-  g.fillRect(0, 0, TEX_ANCHO, TEX_ALTO)
-  const w = TEX_ANCHO - 2 * MARCO_PX
-  const h = TEX_ALTO - 2 * MARCO_PX
+  g.fill()
+  g.beginPath()
+  g.roundRect(MARCO_PX, MARCO_PX, lado - 2 * MARCO_PX, lado - 2 * MARCO_PX, Math.max(2, RADIO_ESQUINA_PX - MARCO_PX))
+  g.save()
+  g.clip()
   if (imagen && imagen.width > 0) {
     // Recorte centrado, como `object-fit: cover`.
-    const s = Math.max(w / imagen.width, h / imagen.height)
-    g.save()
-    g.beginPath()
-    g.rect(MARCO_PX, MARCO_PX, w, h)
-    g.clip()
-    g.drawImage(imagen, MARCO_PX + (w - imagen.width * s) / 2, MARCO_PX + (h - imagen.height * s) / 2, imagen.width * s, imagen.height * s)
-    g.restore()
+    const w = lado - 2 * MARCO_PX
+    const s = Math.max(w / imagen.width, w / imagen.height)
+    g.drawImage(imagen, MARCO_PX + (w - imagen.width * s) / 2, MARCO_PX + (w - imagen.height * s) / 2, imagen.width * s, imagen.height * s)
   } else {
     g.fillStyle = '#94a3b8' // no-tema: hueco de foto sin cargar, como en la miniatura
-    g.fillRect(MARCO_PX, MARCO_PX, w, h)
+    g.fillRect(0, 0, lado, lado)
   }
+  g.restore()
   return c
 }
 
@@ -66,8 +75,11 @@ type Pieza = {
   /** Desde cuándo el relieve da 0 en su sitio (ver `cotaDelRelieve`). */
   ceroDesde?: number
   caja: ZonaEnPantalla | null
-  /** Dónde apoya el poste en pantalla (px CSS, y). */
+  /** Dónde apoya el piquito en pantalla (px CSS, y). */
   suelo: number
+  /** Tarjeta (se inclina con la vista) y la medida de orden respecto a tu cuerpo del último fotograma. */
+  tarjeta: THREE.Mesh
+  orden: { fondoM: number; ladoM: number; medioM: number; holguraM: number } | null
 }
 
 export function crearCartelesDeFotos(opciones: {
@@ -79,16 +91,13 @@ export function crearCartelesDeFotos(opciones: {
 }): CartelesDeFotos {
   const grupo = new THREE.Group()
   grupo.name = 'carteles-de-fotos'
-  // Geometría común (en metros de un cuerpo de 1,75 m; el marco escala con los cuerpos).
-  const placa = new THREE.PlaneGeometry(ANCHO_CARTEL_M, ALTO_CARTEL_M)
+  // Geometría común, en px de miniatura (a tamaño 1): `metrosPorPxDeTarjeta` la lleva a metros. La tarjeta de pie sobre el piquito (z = 0).
+  const placa = new THREE.PlaneGeometry(LADO_FOTO_PX, ALTO_TARJETA_PX)
   placa.rotateX(Math.PI / 2) // de pie, de cara al sur del marco local (ver la colocación)
-  placa.translate(0, 0, ALTURA_POSTE_M + ALTO_CARTEL_M / 2)
-  const poste = new THREE.BoxGeometry(0.07, 0.07, ALTURA_POSTE_M + 0.1)
-  poste.translate(0, 0.04, (ALTURA_POSTE_M + 0.1) / 2)
-  const sombra = new THREE.CircleGeometry(0.5, 32)
-  sombra.scale(ANCHO_CARTEL_M * 0.9, 0.5, 1)
+  placa.translate(0, 0, ALTO_TARJETA_PX / 2)
+  const sombra = new THREE.CircleGeometry(0.5, 24)
+  sombra.scale(LADO_FOTO_PX * 0.5, LADO_FOTO_PX * 0.2, 1)
   sombra.translate(0, 0, 0.02)
-  const matPoste = new THREE.MeshBasicMaterial({ color: 0x3b3530 }) // no-tema: madera del poste, horneada en la escena
   // El marco local tiene el norte invertido (escala −y): sin `DoubleSide` las caras quedarían de espaldas.
   const matSombra = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }) // no-tema: sombra
   const piezas = new Map<string, Pieza>()
@@ -107,13 +116,14 @@ export function crearCartelesDeFotos(opciones: {
     if (!p) {
       const textura = new THREE.CanvasTexture(lienzoDeCartel(imagenes.get(s.url ?? '') ?? null))
       textura.anisotropy = 4
-      const material = new THREE.MeshBasicMaterial({ map: textura, side: THREE.DoubleSide })
+      const material = new THREE.MeshBasicMaterial({ map: textura, side: THREE.DoubleSide, transparent: true, alphaTest: 0.05 })
       const raiz = new THREE.Group()
       raiz.matrixAutoUpdate = false
-      raiz.add(new THREE.Mesh(sombra, matSombra), new THREE.Mesh(poste, matPoste), new THREE.Mesh(placa, material))
+      const tarjeta = new THREE.Mesh(placa, material)
+      raiz.add(new THREE.Mesh(sombra, matSombra), tarjeta)
       for (const m of raiz.children) m.frustumCulled = false
       grupo.add(raiz)
-      p = { sitio: s, raiz, material, textura, url: undefined, cota: null, caja: null, suelo: -Infinity }
+      p = { sitio: s, raiz, material, textura, url: undefined, cota: null, caja: null, suelo: -Infinity, tarjeta, orden: null }
       piezas.set(s.clave, p)
     }
     p.sitio = s
@@ -193,9 +203,25 @@ export function crearCartelesDeFotos(opciones: {
           continue
         }
         const kLon = 111320 * Math.cos((s.lat * Math.PI) / 180)
-        const aparte = apartadoDelCuerpo(yo && { este: (yo.lon - s.lon) * kLon, norte: (yo.lat - s.lat) * 111320 }, ctx.rumbo, radioDeCartelM(ctx.zoom, s.lat), holguraCartelCuerpoM(ctx.zoom, s.lat))
+        const mPx = metrosPorPxDeTarjeta(ctx.zoom, s.lat)
+        const holguraM = holguraCartelCuerpoM(ctx.zoom, s.lat)
+        const medioM = (LADO_FOTO_PX / 2) * mPx
+        const relYo = yo && { este: (yo.lon - s.lon) * kLon, norte: (yo.lat - s.lat) * 111320 }
+        const aparte = apartadoDelCuerpo(relYo, ctx.rumbo, medioM, holguraM)
+        p.orden = relYo
+          ? {
+              // Lo que estás más lejos que la placa (+: placa delante de ti) y a qué lado, con la placa ya apartada.
+              fondoM: (relYo.este - aparte.este) * Math.sin(ctx.rumbo) + (relYo.norte - aparte.norte) * Math.cos(ctx.rumbo),
+              ladoM: Math.abs((relYo.este - aparte.este) * Math.cos(ctx.rumbo) - (relYo.norte - aparte.norte) * Math.sin(ctx.rumbo)),
+              medioM,
+              holguraM,
+            }
+          : null
         const mc = maplibregl.MercatorCoordinate.fromLngLat([s.lon + aparte.este / kLon, s.lat + aparte.norte / 111320], ctx.conTerreno && p.cota ? p.cota.el : 0)
-        const u = mc.meterInMercatorCoordinateUnits() * escalaDeCartel(ctx.zoom, s.lat)
+        const u = mc.meterInMercatorCoordinateUnits() * mPx
+        // De cara a la cámara como la miniatura (viewport): la tarjeta se inclina hacia atrás lo que se inclina la vista.
+        const inclin = (mapa.getPitch() * Math.PI) / 180
+        p.tarjeta.rotation.x = -inclin
         // Marco local: x al este, y al norte, z arriba (de ahí la escala −y en Mercator). De cara a la cámara: gira −rumbo.
         _s.makeScale(u, -u, u)
         _r.makeRotationZ(-ctx.rumbo)
@@ -207,14 +233,16 @@ export function crearCartelesDeFotos(opciones: {
         // Su rectángulo en pantalla (para tocarlo y para pintar sólo ese trozo): las esquinas de la placa y de la sombra.
         let caja: ZonaEnPantalla | null = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }
         p.suelo = -Infinity
+        const sen = Math.sin(inclin)
+        const cos = Math.cos(inclin)
         for (const [x, y, z] of [
           [0, 0, 0],
-          [-ANCHO_CARTEL_M / 2, 0, ALTURA_POSTE_M + ALTO_CARTEL_M],
-          [ANCHO_CARTEL_M / 2, 0, ALTURA_POSTE_M + ALTO_CARTEL_M],
-          [-ANCHO_CARTEL_M / 2, 0.3, 0],
-          [ANCHO_CARTEL_M / 2, -0.3, 0],
-          [ANCHO_CARTEL_M / 2, 0.3, 0],
-          [-ANCHO_CARTEL_M / 2, -0.3, 0],
+          [-LADO_FOTO_PX / 2, ALTO_TARJETA_PX * sen, ALTO_TARJETA_PX * cos],
+          [LADO_FOTO_PX / 2, ALTO_TARJETA_PX * sen, ALTO_TARJETA_PX * cos],
+          [-LADO_FOTO_PX / 2, LADO_FOTO_PX * 0.2, 0],
+          [LADO_FOTO_PX / 2, -LADO_FOTO_PX * 0.2, 0],
+          [LADO_FOTO_PX / 2, LADO_FOTO_PX * 0.2, 0],
+          [-LADO_FOTO_PX / 2, -LADO_FOTO_PX * 0.2, 0],
         ]) {
           _p.set(x, y, z).applyMatrix4(_m)
           _v.set(_p.x, _p.y, _p.z, 1).applyMatrix4(ctx.proyeccion)
@@ -243,12 +271,11 @@ export function crearCartelesDeFotos(opciones: {
     liberar() {
       liberado = true
       for (const clave of [...piezas.keys()]) quitar(clave)
-      for (const g of [placa, poste, sombra]) g.dispose()
-      matPoste.dispose()
+      for (const g of [placa, sombra]) g.dispose()
       matSombra.dispose()
       imagenes.clear()
       hay = false
     },
-    diagnostico: () => [...piezas.values()].map((p) => ({ clave: p.sitio.clave, lat: p.sitio.lat, lon: p.sitio.lon, radio: radioDeCartelM(zoom, p.sitio.lat), caja: p.caja })),
+    diagnostico: () => [...piezas.values()].map((p) => ({ clave: p.sitio.clave, lat: p.sitio.lat, lon: p.sitio.lon, radio: radioDeCartelM(zoom, p.sitio.lat), caja: p.caja, orden: p.orden })),
   }
 }

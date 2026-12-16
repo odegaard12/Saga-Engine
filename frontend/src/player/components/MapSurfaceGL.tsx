@@ -256,7 +256,7 @@ import {
 import { destelloDeMoneda, encuadrarJugador, ENCUADRE_MS, ORO_MONEDA_MS, pulsoDorado, sellarNodo, verRutaEntera, VER_RUTA_MS } from './efectosDelMapa'
 import { AvisoDeDesbloqueo } from '../avatares3d/mixamo/AvisoDeDesbloqueo'
 import { tamanoJugador, ladoDeRetratoPx, cuerpoTapaAlCartel, formaQuePermiteTresD, separacionEntreCuerposM, ZOOM_MINIMO_AVATARES } from '../avatares3d/mixamo/lodAvatares'
-import { huellasDeCarteles, iconoDeFoto, iconoDePila, leerIconoDeFoto, sitiosDeCarteles, type GrupoDeCarteles } from './mapa/cartelDeFoto'
+import { apartarMiniaturas, huellasDeCarteles, iconoDeFoto, iconoDePila, leerIconoDeFoto, sitiosDeCarteles, type GrupoDeCarteles } from './mapa/cartelDeFoto'
 import { crearCartelesDeFotos, type CartelesDeFotos } from './mapa/cartelesDeFotos'
 import {
   FUENTE_RADIO,
@@ -800,6 +800,7 @@ export function MapSurfaceGL({
   const cartelesRef = useRef<CartelesDeFotos | null>(null)
   const conCartelesRef = useRef(false)
   const repintarFotosRef = useRef<() => void>(() => undefined)
+  const claveApartadoFotosRef = useRef('')
   /** Lo último recibido, para resolver un toque sobre una foto sin cerrar props viejas. */
   const fotosRef = useRef<FieldProof[]>([])
   /** Las fotos por sitio: el visor abre el grupo entero, empezando por la tocada. */
@@ -1735,7 +1736,14 @@ export function MapSurfaceGL({
     // 15/12: con cuerpos a la vista (como ellos: zoom e inclinación o el botón 3D), cada foto es un cartel 3D y su miniatura se esconde.
     const alPintarFotos = () => {
       const con = formaQuePermiteTresD(mapa.getZoom(), mapa.getPitch(), tresDRef.current)
-      if (con === conCartelesRef.current) return
+      if (con === conCartelesRef.current) {
+        // 16/12: la miniatura 2D cerca de tu retrato se aparta de él (regla de `apartadoDeMiniatura`): sólo se repinta si cambia su desvío.
+        if (!con && coleccionFotosRef.current) {
+          const clave = apartarMiniaturas(coleccionFotosRef.current, sitioPulsoRef.current, (mapa.getBearing() * Math.PI) / 180, mapa.getZoom()).clave
+          if (clave !== claveApartadoFotosRef.current) repintarFotosRef.current()
+        }
+        return
+      }
       conCartelesRef.current = con
       repintarFotosRef.current()
       capaNodosRef.current?.repintar()
@@ -3965,7 +3973,12 @@ export function MapSurfaceGL({
       grupo: indiceGrupo,
       fotos: grupo.fotos.map((foto) => ({ id: foto.id, url: foto.thumbnail_url || foto.image_url })),
     }))
-    repintarFotosRef.current = () => pintarFuente(FUENTE_FOTOS, conCarteles(coleccion, conCartelesRef.current))
+    repintarFotosRef.current = () => {
+      const mapa = mapaRef.current
+      const ap = mapa && !conCartelesRef.current ? apartarMiniaturas(coleccion, sitioPulsoRef.current, (mapa.getBearing() * Math.PI) / 180, mapa.getZoom()) : { coleccion, clave: '' }
+      claveApartadoFotosRef.current = ap.clave
+      pintarFuente(FUENTE_FOTOS, conCarteles(ap.coleccion, conCartelesRef.current))
+    }
     repintarFotosRef.current()
     capaNodosRef.current?.repintar()
   }, [fieldProofs, onOpenFieldProofs, pintarFuente, missionStages])

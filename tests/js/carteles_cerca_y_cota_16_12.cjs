@@ -82,6 +82,7 @@ if (C) {
   let consultas = 0
   const mapa = {
     getCanvas: () => ({ clientWidth: 400, clientHeight: 800 }),
+    getPitch: () => 60,
     getCenter: () => ({ lng: LON, lat: LAT }),
     getBounds: () => ({ contains: () => false }),
     queryTerrainElevation: () => {

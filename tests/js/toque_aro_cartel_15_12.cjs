@@ -67,7 +67,7 @@ out.cartel = {
   holguraM: Math.round(H * 1000) / 1000,
   // rumbo 0: la cámara mira al norte; «detrás de ti» = más al norte
   encima: { este: Math.round(encima.este * 1000) / 1000, norte: Math.round(encima.norte * 1000) / 1000 },
-  aUnLado: ap({ este: W + 2.5 * H, norte: 0 }, 0),
+  aUnLado: ap({ este: W + 3.2 * H, norte: 0 }, 0),
   delanteLejos: ap({ este: 0, norte: -1.5 * H }, 0),
   sinCuerpo: C.apartadoDelCuerpo(null, 0, W, H),
   // peor hueco (m, en profundidad) entre la placa y tu cuerpo con éste delante, encima o detrás a una holgura o más, a cualquier rumbo

@@ -48,8 +48,8 @@ def test_sin_cota_el_cartel_ni_se_pinta_ni_se_toca(r):
 def test_al_desmontar_se_suelta_todo(r):
     l = r["liberar"]
     assert l is not None
-    # 2 texturas y 2 materiales de foto + poste y sombra + placa, poste y sombra.
-    assert l["texturas"] >= 2 and l["materiales"] >= 4 and l["geometrias"] >= 3 and l["hijos"] == 0
+    # 2 texturas y 2 materiales de foto + sombra + placa y sombra.
+    assert l["texturas"] >= 2 and l["materiales"] >= 3 and l["geometrias"] >= 2 and l["hijos"] == 0
     mapa = (RAIZ / "frontend/src/player/components/MapSurfaceGL.tsx").read_text(encoding="utf-8")
     i = mapa.index("const quitar = capaNodos.anadirComplemento(carteles)")
     assert "carteles.liberar()" in mapa[i:i + 200]

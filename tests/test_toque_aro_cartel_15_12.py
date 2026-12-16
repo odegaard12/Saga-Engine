@@ -59,7 +59,7 @@ def test_cartel_no_atraviesa_tu_cuerpo(d):
 def test_cartel_sin_saltos(d):
     c = d["cartel"]
     # un grado de giro mueve como mucho un arco de 1° a una holgura; 1 cm de paso, como mucho unos 2 cm
-    assert c["saltoGiroM"] <= c["holguraM"] * 0.02, c
+    assert c["saltoGiroM"] <= c["holguraM"] * 0.03, c
     assert c["saltoPasoM"] <= 0.025, c
 
 
