@@ -302,7 +302,7 @@ function App() {
   return (
     <div style={{ position: 'fixed', inset: 0 }}>
       <MapSurfaceGL
-        currentStage={etapas[nivel]}
+        currentStage={etapas[q.get('ajeno') === '1' ? nivel + 1 : nivel]}
         missionStages={etapas}
         currentLevel={nivel}
         playerPosition={yo}

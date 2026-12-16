@@ -27,6 +27,31 @@ export type SiluetaDeNodo = { lat: number; lon: number; props: Record<string, un
 /** Los nodos que pinta la capa de símbolos (sin los de mapa mudo). Lo llena MapSurfaceGL. */
 export const siluetasDeNodos: SiluetaDeNodo[] = []
 
+/**
+ * 16/12 (el dueño, 6.12.59: «cuerpos cortados por el nodo, trozos de piernas y botas sueltos junto al cubo»): ya NO se escribe la silueta en la
+ * profundidad (cortaba un cuerpo por donde pasaba el plano: un trozo se veía y otro no). En su lugar, cada fotograma esta lista deja los
+ * rectángulos en pantalla (px CSS) de las imágenes de cada nodo y su sitio (Mercator); la capa de avatares oculta ENTERO (con fundido) al cuerpo
+ * que está detrás de un nodo y le tapa una parte apreciable (`cuerpoTapadoPorUnNodo`), y a quien está delante o al lado lo deja entero encima.
+ */
+export type RectaDeNodo = { x0: number; y0: number; x1: number; y1: number; mx: number; my: number }
+export const rectasDeNodos: RectaDeNodo[] = []
+
+/**
+ * ¿Este cuerpo (caja en pantalla `cx0..cx1`, `cy0..cy1`; su sitio Mercator `bx,by`) queda DETRÁS de un nodo (según hacia dónde mira la cámara, `nx,ny`,
+ * horizontal y hacia lo lejano) y éste le tapa más de `umbral` de su caja? Puro, para probarlo en Node.
+ */
+export function cuerpoTapadoPorUnNodo(caja: { x0: number; y0: number; x1: number; y1: number }, bx: number, by: number, nx: number, ny: number, rectas: readonly RectaDeNodo[], umbral: number): boolean {
+  const area = Math.max(1e-6, (caja.x1 - caja.x0) * (caja.y1 - caja.y0))
+  let tapado = 0
+  for (const r of rectas) {
+    if ((bx - r.mx) * nx + (by - r.my) * ny <= 0) continue
+    const w = Math.min(caja.x1, r.x1) - Math.max(caja.x0, r.x0)
+    const h = Math.min(caja.y1, r.y1) - Math.max(caja.y0, r.y0)
+    if (w > 0 && h > 0) tapado += w * h
+  }
+  return tapado / area > umbral
+}
+
 const VERTICES = /* glsl */ `
 uniform vec4 rect;
 uniform vec4 profundidad;
@@ -191,7 +216,10 @@ export function crearOcultadoresDeNodos(opciones: {
 
   return {
     grupo,
-    activo: () => siluetasDeNodos.length > 0,
+    activo: () => {
+      if (!siluetasDeNodos.length) rectasDeNodos.length = 0
+      return siluetasDeNodos.length > 0
+    },
     hayQueDibujar: () => false,
     esperaHastaElSiguiente: () => null,
     alRenderizar(ctx: ContextoDeFotograma) {
@@ -228,8 +256,7 @@ export function crearOcultadoresDeNodos(opciones: {
       const ancho = lienzo.clientWidth || 1
       const alto = lienzo.clientHeight || 1
       // Normal del plano: hacia donde mira la cámara, en horizontal (Mercator: x al este, y al sur).
-      const n = new THREE.Vector3(Math.sin(ctx.rumbo), -Math.cos(ctx.rumbo), 0)
-      let usadas = 0
+      rectasDeNodos.length = 0
       for (const nodo of siluetasDeNodos) {
         const el = ctx.conTerreno ? cotaDe(mapa, nodo, ctx.ahora, ctx.enMovimiento) : 0
         if (el === null) continue
@@ -240,9 +267,6 @@ export function crearOcultadoresDeNodos(opciones: {
         const p = new THREE.Vector3(mc.x - ctx.origen.x, mc.y - ctx.origen.y, mc.z)
         const v = new THREE.Vector4(p.x, p.y, p.z, 1).applyMatrix4(ctx.proyeccion)
         if (v.w <= 0) continue
-        // El plano de profundidad (no el ancla de la imagen): apartado de la cámara el margen.
-        const aparta = margenDelPlanoM(ctx.zoom, nodo.lat) * mc.meterInMercatorCoordinateUnits()
-        const plano = new THREE.Vector3(p.x + n.x * aparta, p.y + n.y * aparta, p.z)
         // El ancla (abajo, en el centro de la imagen) en píxeles CSS.
         const ax = (0.5 + v.x / v.w / 2) * ancho
         const ay = (0.5 - v.y / v.w / 2) * alto
@@ -260,21 +284,10 @@ export function crearOcultadoresDeNodos(opciones: {
           const [nx0, ny0] = ndc(x0, abajo)
           const [nx1, ny1] = ndc(x0 + w, abajo - h)
           if (nx1 < -1.2 || nx0 > 1.2 || ny1 < -1.2 || ny0 > 1.2) continue
-          const m = malla(usadas)
-          usadas += 1
-          const u = (m.material as THREE.ShaderMaterial).uniforms
-          u.rect.value.set(nx0, ny0, nx1, ny1)
-          u.profundidad.value.set(
-            profundidadEn(nx0, ny0, plano, n),
-            profundidadEn(nx1, ny0, plano, n),
-            profundidadEn(nx0, ny1, plano, n),
-            profundidadEn(nx1, ny1, plano, n)
-          )
-          u.imagen.value = img.t
-          m.visible = true
+          rectasDeNodos.push({ x0, y0: abajo - h, x1: x0 + w, y1: abajo, mx: mc.x, my: mc.y })
         }
       }
-      for (let i = usadas; i < mallas.length; i += 1) mallas[i].visible = false
+      for (const m of mallas) m.visible = false
     },
   }
 }

@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import * as maplibregl from 'maplibre-gl'
 import type { ComplementoDeCapa, ContextoDeFotograma, ZonaEnPantalla } from '../../components/nodosTresD'
 import { cotaDelRelieve } from '../../components/mapa/cotaDelRelieve'
+import { cuerpoTapadoPorUnNodo, rectasDeNodos } from '../../components/ocultarTrasNodos'
 import { ahorroActivo, ahorroEnAutomatico, anotarFpsBajos, avisarCambioDeAhorro } from '../../components/conmutadoresMapa'
 import { VigilanteDeFps } from '../../components/ahorroPorFps'
 import { congelarPose, crearAvatarMapa, dibujosDe, liberarAvatar, ponerMalla, prepararCuerpoParaElMapa, simplificadorListo, type AvatarMotor } from './avatar'
@@ -38,7 +39,7 @@ import {
   INCLINACION_MINIMA_GRADOS,
   TOPE_DE_AVATARES,
   TopePorTareasLargas,
-  ZOOM_MINIMO_AVATARES,
+  ZOOM_MINIMO_CUERPOS,
   GobernadorDeCalidad,
   MS_ENTRE_FOTOGRAMAS,
   DT_MAXIMO_DEL_MOTOR_S,
@@ -120,6 +121,8 @@ type Entrada = {
   marcha: MarchaDelCuerpo
   /** Se estaba pintando en el fotograma anterior, y desde cuándo (ms): la entrada crece en vez de saltar. */
   estabaVisible: boolean
+  /** 16/12: 0-1, cuánto lo oculta un nodo que tiene delante (entero, con fundido; ver `cuerpoTapadoPorUnNodo`). */
+  porNodo: number
   apareceEn: number
   /** Cuándo se creó (ms): sólo crece al aparecer quien acaba de llegar, no quien pasa de retrato a 3D. */
   creadaEn: number
@@ -239,10 +242,10 @@ export interface ComplementoDeAvatares extends ComplementoDeCapa {
   /** 24/11: cuánto se ve su cuerpo (0-1) en el fundido con su retrato; el retrato se pinta con `1 - mezcla`. */
   mezcla(clave: string): number
   /**
-   * 16/12 (el dueño: «salen en 2D y un segundo después pasan a 3D, eso no puede ser»): la vista pide cuerpos y aún no se enseñan (cargando o
-   * montando modelos, máx. `ESPERA_MAXIMA_DE_MODELOS_MS`): el mapa no pinta los retratos entre medias (de la mancha lejana, directo al cuerpo).
+   * 16/12 (el dueño: «salen en 2D y un segundo después pasan a 3D, eso no puede ser»): ¿ya se enseñan los cuerpos de la vista? Hasta entonces
+   * (cargando o montando modelos, máx. `ESPERA_MAXIMA_DE_MODELOS_MS`) el mapa mantiene el icono de grupo: de él, directo a los cuerpos.
    */
-  esperandoCuerpos(): boolean
+  cuerposEnsenados(): boolean
   /** 15/12 (banco): radio horizontal (m del modelo, con su pose de ahora) de cada cuerpo pintado, desde sus pies. */
   radiosDeCuerpo(): Record<string, number>
   /** Un gesto del clip `ge__*` (parte alta del cuerpo; se puede andar mientras). */
@@ -278,6 +281,8 @@ export interface ComplementoDeAvatares extends ComplementoDeCapa {
     fps: number
     motivos: ReadonlyMap<string, MotivoDeRetrato | null>
     tresD: ReadonlySet<string>
+    /** 16/12: cuánto oculta un nodo a cada cuerpo (0 = visible, 1 = oculto entero). */
+    porNodo: Record<string, number>
   }
   /** Los personajes de los jugadores a la vista cuyo modelo aún no está en memoria (para el botón del panel de depuración). */
   modelosQueFaltan(): Aspecto['mx'][]
@@ -417,6 +422,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       andando: false,
       marcha: { marcha: 'quieto', rapidaDesde: Number.NaN },
       estabaVisible: false,
+      porNodo: 0,
       apareceEn: 0,
       creadaEn: performance.now(),
       saleEn: 0,
@@ -551,9 +557,9 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
   let ultimoCtx: ContextoDeFotograma | null = null
   /** 24/11: alguna mezcla cuerpo/retrato cambió en este fotograma (se avisa al mapa con `alMezclar`). */
   let mezclaCambio = false
-  let esperaCuerpos = false
-  let esperaPorZoom = false
-  let zoomBajoAntes = false
+  let cuerposEnsenados = false
+  let primerCuerpoEn = Number.NaN
+  const MARGEN_DE_MONTAJE_MS = 4000
   function alRenderizar(ctx: ContextoDeFotograma) {
     ultimoCtx = ctx
     mezclaCambio = false
@@ -678,15 +684,8 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
      * tiene su modelo lleva el de repuesto con su ropa, y al entrar se espera a tener los cuerpos de todos (`ensenarCuerpos`).
      */
     const yaConCuerpos = enTresD.size > 0
-    if (!permitido || yaConCuerpos) {
-      esperaDesde = Number.NaN
-      esperaPorZoom = false
-    } else if (Number.isNaN(esperaDesde)) {
-      esperaDesde = ctx.ahora
-      // la espera empieza al CRUZAR el zoom de los cuerpos (venías de la mancha de lejos); si es por el botón 3D, el retrato sigue hasta el cuerpo
-      esperaPorZoom = zoomBajoAntes
-    }
-    zoomBajoAntes = ctx.zoom < ZOOM_MINIMO_AVATARES
+    if (!permitido || yaConCuerpos) esperaDesde = Number.NaN
+    else if (Number.isNaN(esperaDesde)) esperaDesde = ctx.ahora
     const esperaMs = Number.isNaN(esperaDesde) ? 0 : ctx.ahora - esperaDesde
     const vistaDeModelos = modelosDeLaVista({ permitido, jugadores: modelos, esperaMs, yaConCuerpos })
     for (let i = 0; i < cands.length; i += 1) {
@@ -720,7 +719,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
         tienePosicion: true,
         presencia: 'live',
         agrupado: false,
-        zoomAlto: ctx.zoom >= ZOOM_MINIMO_AVATARES,
+        zoomAlto: ctx.zoom >= ZOOM_MINIMO_CUERPOS,
         inclinado: incl >= INCLINACION_MINIMA_GRADOS,
         dentroDePantalla: dentro.has(j.clave),
         modelo,
@@ -763,10 +762,6 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       return Boolean(e?.avatar && e.compilando === null && e.claveAspecto === claveDeAspecto(e.jugador.aspecto))
     })
     const ensena = ensenarCuerpos({ ...vistaDeModelos, yaConCuerpos, montados, esperaMs })
-    if (esperaCuerpos !== (vistaDeModelos.construir && !ensena && esperaPorZoom)) {
-      esperaCuerpos = vistaDeModelos.construir && !ensena && esperaPorZoom
-      mezclaCambio = true
-    }
     if (vistaDeModelos.construir && !ensena) pendienteConstruir = true
 
     // --- colocar y animar ---
@@ -867,7 +862,32 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       // mismo tamaño). Quien se va, se encoge.
       if (!e.estabaVisible) e.apareceEn = ctx.ahora - e.creadaEn < 1500 && !reducido ? ctx.ahora : -1e9
       e.estabaVisible = true
-      const crece = (saliendo ? factorDeSalida(ctx.ahora - e.saleEn) : factorDeEntrada(ctx.ahora - e.apareceEn)) * Math.max(0.02, curvaDeMezcla(mezcla))
+      // 16/12 (el dueño: «cuerpos cortados por el nodo, trozos de botas y piernas sueltos»): detrás de un nodo que le tapa parte de la caja, el
+      // cuerpo se oculta ENTERO (encoge hacia sus pies con el fundido de siempre y vuelve igual); nunca por partes. Tú, nunca.
+      let porNodo = 0
+      if (!j.esYo && rectasDeNodos.length) {
+        const tam0 = m * k * (j.escala ?? 1)
+        const px0 = real.x - ctx.origen.x
+        const py0 = real.y - ctx.origen.y
+        _v.set(px0, py0, real.z + ESTATURA_REAL_M * tam0, 1).applyMatrix4(ctx.proyeccion)
+        const hy = _v.w > 0 ? (0.5 - _v.y / _v.w / 2) * alto : Number.NaN
+        _v.set(px0, py0, real.z, 1).applyMatrix4(ctx.proyeccion)
+        if (_v.w > 0 && Number.isFinite(hy)) {
+          const fx = (0.5 + _v.x / _v.w / 2) * ancho
+          const fy = (0.5 - _v.y / _v.w / 2) * alto
+          const semi = 0.3 * Math.abs(fy - hy)
+          const tapado = cuerpoTapadoPorUnNodo({ x0: fx - semi, x1: fx + semi, y0: Math.min(hy, fy), y1: Math.max(hy, fy) }, real.x, real.y, Math.sin(ctx.rumbo), -Math.cos(ctx.rumbo), rectasDeNodos, e.porNodo > 0.5 ? 0.04 : 0.12)
+          porNodo = Math.min(1, Math.max(0, e.porNodo + ((tapado ? 1 : -1) * Math.min(MS_MAX_POR_FOTOGRAMA_DE_FUNDIDO, ctx.dt * 1000)) / 250))
+        }
+      }
+      e.porNodo = porNodo
+      if (porNodo > 0 && porNodo < 1) hayMovimiento = true
+      const visto = 1 - curvaDeMezcla(porNodo)
+      if (visto <= 0.02) {
+        ocultar(e)
+        continue
+      }
+      const crece = (saliendo ? factorDeSalida(ctx.ahora - e.saleEn) : factorDeEntrada(ctx.ahora - e.apareceEn)) * Math.max(0.02, curvaDeMezcla(mezcla)) * visto
       if (crece < 1) hayMovimiento = true
       hayAlgunoVisible = true
 
@@ -1001,7 +1021,21 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
         e.acumulado = 0
       }
     }
-    if (ahoraEn3D.size !== enTresD.size || [...ahoraEn3D].some((c) => !enTresD.has(c))) {
+    // 16/12: «ensenados» = TODOS los que se piden ya están montados (o pasó un margen desde el primero): hasta entonces el mapa mantiene el
+    // icono de grupo y el cambio a cuerpos es de una vez (un cuerpo por fotograma + retratos de los demás eran el «2D intermedio»).
+    if (ahoraEn3D.size === 0) primerCuerpoEn = Number.NaN
+    else if (Number.isNaN(primerCuerpoEn)) primerCuerpoEn = ctx.ahora
+    const todosListos = ahoraEn3D.size > 0 && (ahoraEn3D.size >= Math.min(cands.length, TOPE_DE_AVATARES[calidad]) || ctx.ahora - primerCuerpoEn > MARGEN_DE_MONTAJE_MS)
+    if (cuerposEnsenados !== todosListos) {
+      cuerposEnsenados = todosListos
+      mezclaCambio = true
+      hayMovimiento = true
+    }
+    if (!todosListos && enTresD.size === 0 && ahoraEn3D.size > 0) {
+      // aún no están todos: no se publica ninguno (el mapa sigue con el icono de grupo) y se vuelve a mirar en el siguiente fotograma
+      hayMovimiento = true
+      pendienteConstruir = true
+    } else if (ahoraEn3D.size !== enTresD.size || [...ahoraEn3D].some((c) => !enTresD.has(c))) {
       enTresD = ahoraEn3D
       opciones.alCambiar(enTresD)
       // El cambio se ve en el siguiente fotograma (a la vez en el mapa y aquí): que lo haya.
@@ -1077,7 +1111,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     },
     enTresD: () => enTresD,
     mezcla: (clave) => curvaDeMezcla(entradas.get(clave)?.mezcla ?? 0),
-    esperandoCuerpos: () => esperaCuerpos,
+    cuerposEnsenados: () => cuerposEnsenados,
     radiosDeCuerpo() {
       const r: Record<string, number> = {}
       const v = new THREE.Vector3()
@@ -1158,6 +1192,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       fps: fpsMedios,
       motivos: new Map([...entradas.values()].map((e) => [e.clave, e.motivo])),
       tresD: enTresD,
+      porNodo: Object.fromEntries([...entradas.values()].map((e) => [e.clave, e.porNodo])),
     }),
     modelosQueFaltan: () => [...new Set([...entradas.values()].map((e) => e.jugador.aspecto.mx))].filter((mx) => !personajeCargado(mx)),
     modelosPerdidos: () =>

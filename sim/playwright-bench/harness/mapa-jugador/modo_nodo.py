@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""15/12 (iPhone, 6.12.58, 13 a 4-12 m del nodo): tú en el nodo en juego y 13 alrededor (`esc=nodo13&yonodo=1`). Por fotograma, en
+"""15/12 (iPhone, 6.12.58, 13 a 4-12 m del nodo): tú en el nodo en juego y 13 alrededor (`esc=nodo13&yonodo=1&ajeno=1`: el nodo en juego es OTRO, como en la prueba real: de lejos los 13 forman un grupo). Por fotograma, en
 pasos finos (zoom 15 -> 19,5 de 0,05 en 3D p60 y en 2D; giro 0 -> 360 de 10° en 3D a z18 y z19,5):
   - modo de cada uno en pantalla (tú incluido): '3d' (cuerpo), 'suelto' (retrato) o 'grupo' (icono con número);
     mezclado = en el mismo fotograma unos con cuerpo y otros sin él (objetivo 0);
@@ -22,8 +22,10 @@ PASO = r"""async ([z, p, g]) => {
   m.jumpTo({ center: [c.lon, c.lat], zoom: z, pitch: p, bearing: g })
   const raf = () => new Promise((ok) => requestAnimationFrame(() => ok()))
   for (let i = 0; i < 4; i++) await raf()
-  await new Promise((ok) => setTimeout(ok, 220))
+  await new Promise((ok) => setTimeout(ok, 330))
   const P = window.__sagaPos(), d = window.__sagaAvatares()?.diagnostico(), tres = d ? d.tresD : new Set()
+  const enGrupo = window.__sagaFuente().enGrupo || new Set()
+  const porNodo = d && d.porNodo ? d.porNodo : {}
   const W = m.getCanvas().clientWidth, H = m.getCanvas().clientHeight
   const kLon = 111320 * Math.cos((c.lat * Math.PI) / 180), xy = (q) => [(q.lon - c.lon) * kLon, (q.lat - c.lat) * 111320]
   const modos = {}, mpp = (40075016.686 * Math.cos((c.lat * Math.PI) / 180)) / 512 / 2 ** z
@@ -31,7 +33,7 @@ PASO = r"""async ([z, p, g]) => {
   for (const o of window.__h.otros()) {
     const v = P[o.user]
     if (tres.has(o.user)) modos[o.user] = '3d'
-    else modos[o.user] = v && v.dibujo ? 'suelto' : 'grupo'
+    else modos[o.user] = v && v.dibujo && !enGrupo.has(o.user) ? 'suelto' : 'grupo'
     if (v && v.dibujo) {
       const q = m.project([v.dibujo.lon, v.dibujo.lat])
       if (q.x < 0 || q.y < 0 || q.x > W || q.y > H) delete modos[o.user]
@@ -41,6 +43,7 @@ PASO = r"""async ([z, p, g]) => {
     }
   }
   for (const k of Object.keys(P)) if (k.startsWith('grupo:')) grupos++
+  const aMedias = Object.values(porNodo).filter((v) => v > 0.05 && v < 0.95).length, ocultosPorNodo = Object.values(porNodo).filter((v) => v >= 0.95).length
   // 15/12: la forma: el ángulo de cada uno respecto al centro del corro, dibujado frente a real (los de >= 1,5 m del centro);
   // una fila o un abanico lo rompen. Y cuántos se van al abanico (no deben: con las franjas todos tienen sitio).
   const ks = Object.keys(P).filter((k) => !k.startsWith('grupo:') && P[k].real && P[k].dibujo)
@@ -60,7 +63,7 @@ PASO = r"""async ([z, p, g]) => {
   const vistos = new Set(Object.values(modos))
   return { z: Math.round(m.getZoom() * 100) / 100, g, p, mezclado: vistos.has('3d') && vistos.size > 1, modos: [...vistos].sort().join('+'),
     sin3d: Object.entries(modos).filter(([, v]) => v !== '3d').map(([k]) => k).length, grupos,
-    dispM: Math.round(dispM * 100) / 100, dispPx: Math.round(dispM / mpp), delNodoM: Math.round(delNodoM * 100) / 100, angMax: Math.round(angMax * 10) / 10, abanico, enPeanaM: enPeanaM === Infinity ? null : Math.round(enPeanaM * 100) / 100 }
+    dispM: Math.round(dispM * 100) / 100, dispPx: Math.round(dispM / mpp), delNodoM: Math.round(delNodoM * 100) / 100, angMax: Math.round(angMax * 10) / 10, abanico, aMedias, ocultosPorNodo, enPeanaM: enPeanaM === Infinity ? null : Math.round(enPeanaM * 100) / 100 }
 }"""
 
 
@@ -77,19 +80,21 @@ CONTINUO = r"""async ([z0, z1, ms]) => {
   while (performance.now() - t0 < ms + 1500) {
     await new Promise((ok) => requestAnimationFrame(() => ok()))
     const z = m.getZoom(), P = window.__sagaPos(), d = window.__sagaAvatares()?.diagnostico(), tres = d ? d.tresD : new Set()
+    const enGrupo = window.__sagaFuente().enGrupo || new Set()
     const mpp = (40075016.686 * Math.cos((c.lat * Math.PI) / 180)) / 512 / 2 ** z
     let nTres = 0, retrato = 0, grupos = 0, salto = 0
     const off = {}
     for (const o of window.__h.otros()) {
       const v = P[o.user]
       if (tres.has(o.user)) nTres++
-      else if (v && v.dibujo) {
+      else if (v && v.dibujo && !enGrupo.has(o.user)) {
         const fs = m.getFeatureState({ source: 'saga-otros', id: o.user })
         if (z >= 16 && !((fs && fs.tresD) >= 0.5)) retrato++
       }
-      if (v && v.dibujo) off[o.user] = [((v.dibujo.lon - o.lon) * kLon) / mpp, ((v.dibujo.lat - o.lat) * 111320) / mpp]
+      if (v && v.dibujo && tres.has(o.user)) off[o.user] = [((v.dibujo.lon - o.lon) * kLon) / mpp, ((v.dibujo.lat - o.lat) * 111320) / mpp]
     }
     for (const k of Object.keys(P)) if (k.startsWith('grupo:')) grupos++
+    if (enGrupo.size) grupos = Math.max(grupos, 1)
     if (antes) for (const k of Object.keys(off)) if (antes[k]) salto = Math.max(salto, Math.hypot(off[k][0] - antes[k][0], off[k][1] - antes[k][1]))
     antes = off
     filas.push({ z: Math.round(z * 1000) / 1000, nTres, retrato, grupos, salto: Math.round(salto * 10) / 10 })
@@ -106,6 +111,8 @@ def continuo(pag):
     return filas, {
         "barrido": "3d zoom continuo 15 -> 19,5", "fotogramas": len(filas),
         "retratos_desde_z16": sum(1 for f in sub if f["retrato"] > 0),
+        # frames desde z16 sin nadie a la vista (ni grupo, ni retrato, ni cuerpo): el hueco hasta que llegan los cuerpos
+        "huecos_desde_z16": sum(1 for f in sub if not f["nTres"] and not f["grupos"] and not f["retrato"]),
         "z_primer_cuerpo": next((f["z"] for f in filas if f["nTres"]), None),
         "z_ultimo_grupo": max((f["z"] for f in filas if f["grupos"]), default=None),
         "salto_max_px": max((f["salto"] for f in tras), default=0),
@@ -119,7 +126,7 @@ def barrido(pag, pasos):
 
 
 def resumen(nombre, filas, tresd):
-    zs = [f for f in filas if f["z"] >= 16.05] if tresd else filas
+    zs = [f for f in filas if f["z"] >= 17.05] if tresd else filas
     return {
         "barrido": nombre, "fotogramas": len(filas),
         "mezclados": sum(1 for f in filas if f["mezclado"]),
@@ -130,8 +137,10 @@ def resumen(nombre, filas, tresd):
         "del_nodo_max_m": max(f["delNodoM"] for f in filas),
         "modos": sorted({f["modos"] for f in filas}),
         # a z < 17 la separación entre cuerpos (62 -> 36 m) es mayor que la peana y el corro se estira (informativo: angulo_max_z16_17)
-        "angulo_max": max((f["angMax"] for f in filas if f["z"] >= 16.95), default=0), "angulo_max_z16_17": max((f["angMax"] for f in filas if f["z"] < 16.95), default=0), "en_abanico": max(f["abanico"] for f in filas),
+        "angulo_max": max((f["angMax"] for f in filas if f["z"] >= 17.0), default=0), "angulo_max_z16_17": max((f["angMax"] for f in filas if f["z"] < 17.0), default=0), "en_abanico": max(f["abanico"] for f in filas),
         # cuerpos con los pies sobre la peana (frames) y lo más dentro que llega a estar (m; < 0 = pisa)
+        # 16/12: cuerpos a medias ocultos por un nodo (fundiéndose con el fotograma ya asentado) y cuántos hay ocultos enteros
+        "a_medias_por_nodo": sum(f["aMedias"] for f in filas), "max_ocultos_por_nodo": max(f["ocultosPorNodo"] for f in filas),
         "frames_en_peana": sum(1 for f in filas if f["enPeanaM"] is not None and f["enPeanaM"] < 0),
         "mas_dentro_peana_m": min((f["enPeanaM"] for f in filas if f["enPeanaM"] is not None), default=None),
     }
@@ -142,7 +151,7 @@ def main():
     out = {}
     zooms = [round(15 + 0.05 * i, 2) for i in range(91)]
     for tresd in ("1", "0"):
-        with abrir(f"{URL}&esc=nodo13&yonodo=1&tresd={tresd}", cpu=1) as pag:
+        with abrir(f"{URL}&esc=nodo13&yonodo=1&ajeno=1&tresd={tresd}", cpu=1) as pag:
             esperar(6000)
             c = pag.evaluate("() => window.__h.yo()")
             if tresd == "1":  # lo primero, con los modelos sin cargar (como la primera vez en el móvil)
@@ -179,7 +188,7 @@ def main():
     res = {k: v for k, v in out.items() if not k.startswith("filas")}
     print("RESUMEN", json.dumps(res), flush=True)
     # falla con modos mezclados, una fila (ángulo > 25°) o alguien en el abanico
-    malos = [k for k, v in res.items() if k.startswith("filas") is False and (v.get("mezclados") or v.get("angulo_max", 0) > 30 or v.get("en_abanico") or v.get("frames_en_peana") or v.get("retratos_desde_z16") or v.get("salto_max_px", 0) > SALTO_MAX_PX)]
+    malos = [k for k, v in res.items() if k.startswith("filas") is False and (v.get("mezclados") or v.get("angulo_max", 0) > 30 or v.get("en_abanico") or v.get("frames_en_peana") or v.get("retratos_desde_z16") or v.get("huecos_desde_z16") or v.get("a_medias_por_nodo") or v.get("salto_max_px", 0) > SALTO_MAX_PX)]
     if malos:
         raise SystemExit(f"FALLA: {malos}")
 
