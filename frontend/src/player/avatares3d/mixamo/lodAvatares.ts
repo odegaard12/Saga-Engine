@@ -619,6 +619,8 @@ export const ALTO_AVATAR_Z16_PX = 80
 export const CRECE_AVATAR_POR_ZOOM = 0.17
 export const ALTO_AVATAR_MIN_PX = 64
 export const ALTO_AVATAR_MAX_PX = 136
+/** 16/12: bajo este zoom el cuerpo se encoge como el mundo (metros fijos). */
+export const ZOOM_ESCALA_DE_MUNDO = 17.5
 
 /**
  * Alto del avatar en PANTALLA (px CSS) según el zoom: 80 px a z16 y crece despacio al acercarse (~101 a z18, ~126
@@ -627,8 +629,12 @@ export const ALTO_AVATAR_MAX_PX = 136
  * número para el 3D y para el retrato redondo (`TAMANO_JUGADOR` en el mapa sigue esta curva).
  */
 export function alturaEnPantallaPx(zoom: number, latitud = 42.6): number {
-  const objetivo = ALTO_AVATAR_Z16_PX * 2 ** (CRECE_AVATAR_POR_ZOOM * (zoom - 16))
-  const comodo = Math.min(ALTO_AVATAR_MAX_PX, Math.max(ALTO_AVATAR_MIN_PX, objetivo))
+  // 16/12: por debajo de `ZOOM_ESCALA_DE_MUNDO` el cuerpo se encoge con el mapa (doble por nivel de zoom): mide lo mismo en METROS y no se desliza
+  // respecto a su sitio real ni a los nodos; a z16 ya es el grupo quien lo sustituye.
+  const zc = Math.max(zoom, ZOOM_ESCALA_DE_MUNDO)
+  const objetivo = ALTO_AVATAR_Z16_PX * 2 ** (CRECE_AVATAR_POR_ZOOM * (zc - 16))
+  const base = Math.min(ALTO_AVATAR_MAX_PX, Math.max(ALTO_AVATAR_MIN_PX, objetivo))
+  const comodo = zoom >= ZOOM_ESCALA_DE_MUNDO ? base : base * 2 ** (zoom - ZOOM_ESCALA_DE_MUNDO)
   const real = ESTATURA_REAL_M / metrosPorPixel(zoom, latitud)
   return Math.max(comodo, real)
 }

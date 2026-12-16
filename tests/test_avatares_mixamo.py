@@ -323,8 +323,8 @@ def test_el_medidor_baja_la_calidad_si_no_llega_y_nunca_la_sube(js):
 
 def test_el_tamano_en_pantalla_es_casi_constante(js):
     h = js["alturaVirtual"]
-    assert 35 < h["z17"] < 42 and 11 < h["z19"] < 14 and h["z25"] == 1.75, "nunca por debajo de su tamaño real"
-    assert h["z13"] > h["z17"] > h["z19"], "en metros baja al acercarse; en pantalla crece despacio"
+    assert 27 < h["z17"] < 32 and 11 < h["z19"] < 14 and h["z25"] == 1.75, "nunca por debajo de su tamaño real"
+    assert abs(h["z13"] - h["z17"]) < 0.01 and h["z17"] > h["z19"], "bajo z17,5 mide lo mismo en metros (se encoge con el mapa); más cerca, baja en metros"
 
 
 

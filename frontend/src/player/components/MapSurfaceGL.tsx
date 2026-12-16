@@ -410,6 +410,8 @@ const FichaDeJugador = lazy<ComponentType<PropsDeFicha>>(() =>
  * La perspectiva de MapLibre en un punto del suelo (`0,5 + 0,5 × distancia al centro / distancia al punto`, la del
  * sombreador de símbolos): lo que crece lo que va pegado al suelo, como el aro que late bajo tu retrato.
  */
+/** 16/12: el icono del grupo (número) a 0,65 de la curva de los retratos: a z16 ~16 px de radio frente a los ~26 de la moneda del nodo. */
+const ESCALA_DEL_ICONO_DE_GRUPO = 0.65
 function escalaDePerspectiva(vivo: maplibregl.Map, q: { lat: number; lon: number }): number {
   const pxPorMetro = (p: { lat: number; lon: number }) => {
     const a = vivo.project([p.lon, p.lat])
@@ -2509,6 +2511,8 @@ export function MapSurfaceGL({
       // 27/11: con mucha gente dentro del halo, su retrato más pequeño (`escala` multiplica TAMANO_JUGADOR).
       const escala = fuente.escala(base.clave)
       if (escala < 0.999) propiedades.escala = Math.round(escala * 1000) / 1000
+      // 16/12 (iPhone: «el 13 es mucho más grande que los nodos de la zona»): el icono del grupo, como mucho del tamaño de la moneda de un nodo
+      if (base.mx === null) propiedades.escala = ESCALA_DEL_ICONO_DE_GRUPO
       // 11/11: sin aro ni flecha en el suelo bajo el retrato (sólo su círculo con su foto), igual que el tuyo.
       return {
         type: 'Feature' as const,
@@ -2527,6 +2531,7 @@ export function MapSurfaceGL({
           fid: base.clave,
           opacidad: Number(base.props.opacidad ?? 1) * k,
           ...(base.escala !== undefined && base.escala < 0.999 ? { escala: Math.round(base.escala * 1000) / 1000 } : {}),
+          ...(grupo ? { escala: ESCALA_DEL_ICONO_DE_GRUPO } : {}),
           ...(!grupo && base.foto && base.mx ? { icono: idDeRetratoConFoto(base.foto, base.mx, base.color ?? '#3b82f6') } : {}), // no-tema: el color de equipo por defecto, ya horneado en el retrato
         },
         geometry: { type: 'Point' as const, coordinates: (({ lat, lon }) => [lon, lat])(salidasRef.current.posicion(base.clave, { lat: base.lat, lon: base.lon }, ahora)) },

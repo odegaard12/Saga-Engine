@@ -141,6 +141,9 @@ def resumen(nombre, filas, tresd):
         "con_cuerpo_y_sin_el_z": sorted({f["z"] for f in filas if f["mezclado"]})[:12],
         "sin_cuerpo_desde_z16": sum(1 for f in zs if tresd and f["sin3d"]) if tresd else None,
         "cuerpos_en_2d": sum(1 for f in filas if not tresd and "3d" in f["modos"]),
+        # 16/12: lo que cambia el apartado (m) entre dos zooms seguidos a z >= 16 (continuo: sin saltos) y su rango entre z16 y z17,5 (metros fijos: casi constante)
+        "salto_disp_max_m": max((abs(b["dispM"] - a["dispM"]) for a, b in zip(filas, filas[1:]) if min(a["z"], b["z"]) >= 16), default=0),
+        "disp_z16_17_5_m": [min((f["dispM"] for f in filas if 16 <= f["z"] <= 17.5), default=None), max((f["dispM"] for f in filas if 16 <= f["z"] <= 17.5), default=None)],
         "disp_max_m": max(f["dispM"] for f in filas), "disp_max_px": max(f["dispPx"] for f in filas),
         "del_nodo_max_m": max(f["delNodoM"] for f in filas),
         "modos": sorted({f["modos"] for f in filas}),
@@ -176,6 +179,7 @@ def main():
             if tresd == "1":
                 filas = barrido(pag, [(z, 60, 0) for z in zooms])
                 out["3d_zoom"] = resumen("3d zoom 15-19,5 p60", filas, True)
+                out["3d_zoom_vuelta"] = resumen("3d zoom 19,5-15 p60", barrido(pag, [(z, 60, 0) for z in reversed(zooms)]), True)
                 for z in (18, 19.5):
                     f2 = barrido(pag, [(z, 60, g) for g in range(0, 361, 10)])
                     out[f"3d_giro_z{z:g}"] = resumen(f"3d giro 0-360 z{z:g} p60", f2, True)
@@ -212,4 +216,5 @@ def main():
         raise SystemExit(f"FALLA: {malos}")
 
 
-main()
+if __name__ == "__main__":
+    main()

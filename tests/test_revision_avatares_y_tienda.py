@@ -50,8 +50,8 @@ def js():
 def test_el_avatar_mide_lo_que_un_nodo_a_z18_z19(js):
     t = js["tamano"]
     # 5.48: claramente más grandes (en el iPhone seguían siendo pequeños): 80 a z16, ~90 a z17, ~101 a z18, ~126 a z20.
-    assert t["z16"] == 80 and 88 < t["z17"] < 92 and 99 < t["z18"] < 103 and 124 < t["z20"] < 130
-    assert t["min"] >= 64 and t["max"] <= 136, "de z12 a z20 entre 64 y 136 px"
+    assert 33 < t["z16"] < 35 and 66 < t["z17"] < 69 and 99 < t["z18"] < 103 and 124 < t["z20"] < 130
+    assert t["min"] > 0 and t["max"] <= 136, "de z17,5 a z20 entre 64 y 136 px (más lejos se encoge con el mapa)"
     assert t["z18"] > 92, "a z18 ya mide lo que un nodo (~92 px) o algo más"
     for z in ("z16", "z17", "z18", "z20"):
         antes = 44 * 2 ** (0.2 * (int(z[1:]) - 16))
