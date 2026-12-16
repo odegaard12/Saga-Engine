@@ -672,16 +672,16 @@ def test_el_motor_va_con_peso():
     assert "acc: 1.5" in motor and "inclinaMax: 0.28" in motor and "avance: 0.07" in motor, "regenerar con portar-motor-mixamo.mjs"
 
 
-def test_un_cuerpo_detras_de_un_nodo_se_oculta_entero_nunca_a_trozos():
-    """25/10: un cuerpo DETRÁS de un nodo se pintaba encima de su moneda. 16/12 (6.12.59): la silueta escrita en la profundidad lo cortaba por donde
-    pasaba el plano (trozos de piernas y botas sueltos junto al cubo): ya no se escribe profundidad; el nodo deja sus rectángulos en pantalla y la
-    capa de avatares oculta ENTERO (con fundido) al cuerpo detrás de un nodo que le tapa parte de su caja."""
+def test_un_cuerpo_detras_de_un_nodo_queda_detras_por_profundidad_nunca_oculto_ni_a_trozos():
+    """16/12 (6.12.63): un cuerpo DETRAS de un nodo ya no se oculta entero: la silueta del nodo vuelve a la profundidad (plano en el nodo) y cada cuerpo, ENTERO,
+    la respeta (queda detras de los planos que le tapan: el nodo le tapa pixel a pixel) o va entero encima (si un plano le cruza): nunca un trozo atravesando el cubo."""
     oc = leer(SRC / "components" / "ocultarTrasNodos.ts")
-    assert "export const rectasDeNodos" in oc and "export function cuerpoTapadoPorUnNodo" in oc
-    assert "depthWrite: true" in oc and "m.visible = false" in oc and "m.visible = true" not in oc, "la silueta ya no entra en la profundidad"
-    assert "'icon-translate'" in oc, "la moneda sube y baja: su rectángulo con ella"
+    assert "export const rectasDeNodos" in oc and "export function cuerpoRespetaAlNodo" in oc
+    assert "depthWrite: true" in oc and "m.visible = true" in oc, "la silueta entra en la profundidad"
+    assert "'icon-translate'" in oc, "la moneda sube y baja: su rectangulo con ella"
     capa = leer(SRC / "avatares3d" / "mixamo" / "capaAvatares.ts")
-    assert "cuerpoTapadoPorUnNodo(" in capa and "e.porNodo" in capa and "!j.esYo && rectasDeNodos.length" in capa, "tú nunca"
+    assert "cuerpoRespetaAlNodo(" in capa and "ordenarFrenteANodos(" in capa and "porNodo" not in capa, "nunca se oculta por un nodo"
+    assert "-1000" in capa, "el que cruza un plano se pinta antes de las siluetas (renderOrder -100)"
     mapa = fuente_del_mapa()
     assert "crearOcultadoresDeNodos({ capaIconos: CAPA_NODOS_ICONOS, capaMoneda: CAPA_NODOS_MONEDA" in mapa
     assert "siluetasDeNodos.splice(" in mapa and "quitarOcultadores()" in mapa
