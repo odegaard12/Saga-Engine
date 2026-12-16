@@ -560,6 +560,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
   let ultimoCtx: ContextoDeFotograma | null = null
   /** 24/11: alguna mezcla cuerpo/retrato cambió en este fotograma (se avisa al mapa con `alMezclar`). */
   let mezclaCambio = false
+  let sinFundidoHasta = 0
   let cuerposEnsenados = false
   let primerCuerpoEn = Number.NaN
   let listoDesde = Number.NaN
@@ -855,7 +856,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       // Avanza con el fotograma, como mucho 40 ms por fotograma: si el móvil se atasca al cambiar de vista (el mapa monta los
       // retratos), el fundido sigue después del atasco en vez de acabarse de golpe durante él.
       const hacia = saliendo || quiere ? 1 : 0
-      const mezcla = saliendo ? 1 : pasoDeMezcla(e.mezcla, hacia, Math.min(MS_MAX_POR_FOTOGRAMA_DE_FUNDIDO, ctx.dt * 1000), reducido)
+      const mezcla = saliendo ? 1 : pasoDeMezcla(e.mezcla, hacia, Math.min(MS_MAX_POR_FOTOGRAMA_DE_FUNDIDO, ctx.dt * 1000), reducido || ctx.ahora < sinFundidoHasta)
       if (mezcla !== e.mezcla) {
         e.mezcla = mezcla
         mezclaCambio = true
@@ -1047,6 +1048,8 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     espera = { candidatos: cands.length, enTresD: ahoraEn3D.size, esperaFoto, tope: TOPE_DE_AVATARES[calidad], publicados: enTresD.size, ensenados: cuerposEnsenados ? 1 : 0, edadMs: Math.round(ctx.ahora - primerCuerpoEn), permitido: permitido ? 1 : 0, ensena: ensena ? 1 : 0, seleccionados: sel.tresD.length, montados: montados ? 1 : 0, esperaMs: Math.round(esperaMs) }
     if (cuerposEnsenados !== todosListos) {
       cuerposEnsenados = todosListos
+      // 16/12: el cambio grupo -> cuerpos es de una vez y sin retratos a medias: en ese momento no hay fundido cuerpo/retrato
+      if (todosListos) sinFundidoHasta = ctx.ahora + 300
       mezclaCambio = true
       hayMovimiento = true
     }
