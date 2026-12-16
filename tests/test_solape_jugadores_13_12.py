@@ -77,7 +77,7 @@ def test_nadie_se_mueve_con_el_zoom_continuo(d):
 def test_el_mapa_y_la_capa_usan_lo_nuevo():
     capa = leer("avatares3d/mixamo/capaAvatares.ts")
     assert "cuerposQueCeden" not in capa, "14/12: nadie cede su cuerpo"
-    assert "curvaDeMezcla" in capa and "curvaDeMezcla(mezcla)" in capa and "curvaDeMezcla(entradas.get(clave)?.mezcla ?? 0)" in capa
+    assert "curvaDeMezcla" in capa and "curvaDeMezcla(cuerpo)" in capa and "curvaDeMezcla(entradas.get(clave)?.mezcla ?? 0)" in capa
     m = leer("components/MapSurfaceGL.tsx")
     assert "solape: { zoom: zGrupo, sueltos: lejos && !estaLejos(zoom) ? new Set<string>() : sueltos, cuerpo }" in m and "fundidoOtrosRef.current.cambiar(" in m
     assert "fundidoOtrosRef.current.salientes(ahora)" in m and "fundidoOtrosRef.current.entrada(base.clave, ahora)" in m
