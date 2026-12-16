@@ -884,7 +884,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
           const fx = (0.5 + _v.x / _v.w / 2) * ancho
           const fy = (0.5 - _v.y / _v.w / 2) * alto
           const semi = 0.3 * Math.abs(fy - hy)
-          const tapado = cuerpoTapadoPorUnNodo({ x0: fx - semi, x1: fx + semi, y0: Math.min(hy, fy), y1: Math.max(hy, fy) }, real.x, real.y, Math.sin(ctx.rumbo), -Math.cos(ctx.rumbo), rectasDeNodos, e.porNodo > 0.5 ? 0.04 : 0.12)
+          const tapado = cuerpoTapadoPorUnNodo({ x0: fx - semi, x1: fx + semi, y0: Math.min(hy, fy), y1: Math.max(hy, fy) }, real.x, real.y, Math.sin(ctx.rumbo), -Math.cos(ctx.rumbo), rectasDeNodos, e.porNodo > 0.5 ? 0.3 : 0.45)
           porNodo = Math.min(1, Math.max(0, e.porNodo + ((tapado ? 1 : -1) * Math.min(MS_MAX_POR_FOTOGRAMA_DE_FUNDIDO, ctx.dt * 1000)) / 250))
         }
       }
