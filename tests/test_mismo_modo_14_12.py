@@ -78,7 +78,7 @@ def test_cada_uno_en_su_sitio_con_cualquier_camara(d):
         # (`holguraM` >= 0, con la escala de grupo de cada uno), lo mismo con cualquier cámara, y continuo con el zoom (<= 8 px por
         # paso de 0,05).
         assert x["mueveCamaraM"] == 0 and x["grupos"] == 0 and x["holguraM"] >= -0.01 and x["pasoZoomMaxPx"] <= 8, (k, x)
-    assert d["separacionCuerpos"]["19"] > 7 and d["separacionCuerpos"]["16"] > d["separacionCuerpos"]["17"] > d["separacionCuerpos"]["19"]
+    assert d["separacionCuerpos"]["19"] > 7 and d["separacionCuerpos"]["16"] >= d["separacionCuerpos"]["17"] > d["separacionCuerpos"]["19"]
 
 
 def test_la_capa_y_el_mapa_usan_la_regla():

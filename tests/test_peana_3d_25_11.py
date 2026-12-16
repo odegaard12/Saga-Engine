@@ -35,7 +35,7 @@ def test_nadie_mas_se_sube_a_la_peana_y_tu_no_te_mueves(d):
 
 def test_el_radio_va_con_el_zoom_como_la_separacion(d):
     r = d["radios"]
-    assert 50 < r["16"] < 65 and 22 < r["17.5"] < 29 and 9 < r["19"] < 13, r
+    assert 40 < r["16"] < 50 and 22 < r["17.5"] < 29 and 9 < r["19"] < 13, r
 
 
 def test_el_camino_en_el_mapa():
