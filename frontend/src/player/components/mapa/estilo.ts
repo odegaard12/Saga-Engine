@@ -69,10 +69,12 @@ const CAPA_DE_FOTOS = {
     'symbol-sort-key': ['get', 'orden'],
   },
   paint: {
+    // 16/12 (el dueño: «las fotos en 2D alejado pueden no verse»): de lejos (menos de z14) ninguna miniatura (de lejos las cubre el marcador ×N
+    // de las agrupadas, `CAPA_FOTOS_GRUPO`); de z14 a z16 se funden hasta la primera de cada sitio, y de z16 a z18 las demás: sin solapes ni escalones.
     'icon-opacity': [
-      'step', ['zoom'],
-      ['case', ['all', ['!=', ['get', 'agrupada'], true], ['==', ['get', 'orden'], 0]], 1, 0],
-      ZOOM_FOTOS_SUELTAS, ['case', ['==', ['get', 'orden'], 0], 1, 0],
+      'interpolate', ['linear'], ['zoom'],
+      14, 0,
+      16, ['case', ['==', ['get', 'orden'], 0], 1, 0],
       ZOOM_FOTOS_REPARTIDAS, 1,
     ],
   },

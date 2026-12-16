@@ -54,3 +54,10 @@ def test_la_tarjeta_3d_es_la_miniatura_sin_poste_ni_marco_grueso():
 def test_las_miniaturas_se_apartan_de_tu_retrato():
     m = MAPA.read_text(encoding="utf-8-sig")
     assert "apartarMiniaturas(coleccion, sitioPulsoRef.current" in m
+
+
+def test_miniaturas_2d_se_funden_por_zoom_sin_solapes():
+    e = (RAIZ / "frontend/src/player/components/mapa/estilo.ts").read_text(encoding="utf-8-sig")
+    i = e.index("'icon-opacity': [\n      'interpolate'".replace("\n", "\r\n" if "\r\n" in e else "\n"))
+    tramo = e[i:i + 300]
+    assert "14, 0" in tramo and "16, ['case', ['==', ['get', 'orden'], 0], 1, 0]" in tramo and "ZOOM_FOTOS_REPARTIDAS, 1" in tramo
