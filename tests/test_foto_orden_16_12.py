@@ -56,11 +56,12 @@ def test_las_miniaturas_se_apartan_de_tu_retrato():
     assert "apartarMiniaturas(coleccion, sitioPulsoRef.current" in m
 
 
-def test_miniaturas_2d_se_funden_por_zoom_sin_solapes():
+def test_miniaturas_2d_aparecen_por_tamano_y_siempre_opacas():
+    """16/12: nada de fundido por opacidad con el zoom (salía translúcida): 0 a z16, la primera de cada sitio a su tamaño en z17 y las demás en z18."""
     e = (RAIZ / "frontend/src/player/components/mapa/estilo.ts").read_text(encoding="utf-8-sig")
-    i = e.index("'icon-opacity': [\n      'interpolate'".replace("\n", "\r\n" if "\r\n" in e else "\n"))
-    tramo = e[i:i + 300]
-    assert "16, 0" in tramo and "17, ['case', ['==', ['get', 'orden'], 0], 1, 0]" in tramo and "ZOOM_FOTOS_REPARTIDAS, 1" in tramo
+    assert "'icon-opacity': 1," in e and "'icon-opacity': [\n      'interpolate'" not in e.replace("\r\n", "\n")
+    c = (RAIZ / "frontend/src/player/components/mapa/capas.ts").read_text(encoding="utf-8-sig")
+    assert "[16, 0]," in c and "['case', ['==', ['get', 'orden'], 0], TAM_Z17, 0]" in c and "ZOOM_FOTOS_REPARTIDAS = 18" in c
 
 
 def test_el_cartel_3d_es_opaco_y_su_cota_no_se_reubica():
@@ -72,7 +73,7 @@ def test_el_cartel_3d_es_opaco_y_su_cota_no_se_reubica():
 
 def test_el_cartel_entra_con_los_cuerpos_y_la_miniatura_es_un_poco_menor_que_tu_retrato():
     t = CARTELES.read_text(encoding="utf-8-sig")
-    assert "opciones.entrada ? opciones.entrada() : 1" in t and "_s.makeScale(u * e, -u * e, u * e)" in t
+    assert "opciones.entrada ? opciones.entrada() : 1" in t and "curvaDeMezcla(vis)" in t and "_s.makeScale(u * e, -u * e, u * e)" in t
     m = MAPA.read_text(encoding="utf-8-sig")
     assert "entrada: () => avataresRef.current?.mezcla(CLAVE_YO) ?? 0" in m
     c = (RAIZ / "frontend/src/player/components/mapa/capas.ts").read_text(encoding="utf-8-sig")
