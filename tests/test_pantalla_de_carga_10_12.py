@@ -67,7 +67,7 @@ def test_un_solo_mensaje_por_fase_y_el_resumen_solo_al_terminar():
     carga = leer("player/components/PantallaDeCarga.tsx").replace("\r\n", "\n")
     assert "const preparando =\n    mapaEnCurso ||\n    (modo === 'entrada' && !continuar && listo && !fallo) ||" in carga
     assert "preparando ? tx.faseMapa : tx.que[faseDeCarga(partes, pct)]" in carga
-    assert "<Relevo texto={resumen && listo && !preparando ? resumen.texto : fase} />" in carga
+    assert "<Relevo texto={resumen && listo && !preparando && resumen.estado !== 'completo' ? resumen.texto : fase} />" in carga
     # Preparando el mapa la línea de debajo no repite «Todo descargado · N MB».
     assert ": mapaEnCurso && resumen" not in carga and "[resumen.texto, resumen.cuentaAtras]" not in carga
 

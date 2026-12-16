@@ -409,7 +409,11 @@ export function PantallaDeCarga({
     }, 100)
     return () => window.clearInterval(id)
   }, [pctBruto, cerrando, bajando])
-  const pct = pctBruto === null ? null : suave === null ? pctBruto : Math.floor(suave)
+  // 16/12 (el dueño: «llega al 93, 94, 95, 92, 93: ¡retrocede!»): lo que se ve NUNCA baja (máximo de lo ya enseñado), venga de donde venga lo real
+  // (un recuento, un tramo del mapa que arranca más abajo, la barra recién montada).
+  const pctMaxRef = useRef(continuar ? ultimoPctMostrado : 0)
+  const pctCrudo = pctBruto === null ? null : suave === null ? pctBruto : Math.floor(suave)
+  const pct = pctCrudo === null ? null : (pctMaxRef.current = Math.max(pctMaxRef.current, pctCrudo))
   pctVistoRef.current = pct
   useEffect(() => {
     if (real === null) return
@@ -624,9 +628,8 @@ export function PantallaDeCarga({
                 <span
                   data-saga-carga-fase
                   data-saga-resumen-descarga={resumen && listo && !preparando ? resumen.estado : undefined}
-                  style={{ color: completo ? 'var(--s-ok)' : undefined }}
                 >
-                  <Relevo texto={resumen && listo && !preparando ? resumen.texto : fase} />
+                  <Relevo texto={resumen && listo && !preparando && resumen.estado !== 'completo' ? resumen.texto : fase} />
                 </span>
                 {listo && !preparando && resumen?.cuentaAtras ? (
                   <span style={numero} data-saga-carga-cuenta>
