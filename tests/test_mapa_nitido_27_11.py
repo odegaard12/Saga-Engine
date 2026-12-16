@@ -141,7 +141,7 @@ def test_el_satelite_es_doble_y_el_de_cerca_solo_va_con_el_mapa_plano(estilo):
     # 30/11: la de cerca, por su protocolo: sólo la que se bajó (mapa/teselasDeCerca.ts), que es la doble de z19.
     assert estilo["cerca"]["tiles"] == ["saga-cerca://cerca/{z}/{x}/{y}"]
     assert (estilo["cerca"]["minzoom"], estilo["cerca"]["maxzoom"]) == (19, 19) and estilo["cercaAhorro"] is False
-    assert estilo["capaCerca"]["minzoom"] == 18.5 and estilo["capaCerca"]["layout"]["visibility"] == "none"
+    assert estilo["capaCerca"]["minzoom"] == 18.4 and estilo["capaCerca"]["layout"]["visibility"] == "none"
     # 29/11: debajo de todo, la misma PNOA a zoom bajo (la que se ve mientras llega la buena, ver estilo.ts).
     assert estilo["orden"][:3] == ["saga-raster-base-capa", "saga-raster-capa", "saga-raster-cerca-capa"], "la de cerca, encima de la PNOA"
     # Más suave al alejarse (a z13 oscurecía medio mapa), fuerte donde se juega.
