@@ -711,7 +711,7 @@ export function MapSurfaceGL({
    */
   const lejosJugadoresRef = useRef<boolean | undefined>(undefined)
   const esperaDelGrupoRef = useRef(0)
-  const TOPE_DEL_GRUPO_MS = 3500
+  const TOPE_DEL_GRUPO_MS = 5000
   const lejosDeJugadores = (zoom: number): boolean => {
     if (estaLejos(zoom)) {
       esperaDelGrupoRef.current = 0
@@ -2659,7 +2659,8 @@ export function MapSurfaceGL({
             }
             // 16/12: con el grupo mantenido hasta que los cuerpos están (`lejosDeJugadores`), los modelos de sus miembros se piden y se montan YA (la capa los
             // ve aunque el mapa aún los pinte como un número): el cambio a cuerpos es de una vez.
-            if (lejosJugadoresRef.current && !estaLejos(mapaRef.current?.getZoom() ?? 0)) {
+            if (lejosJugadoresRef.current && (tresDRef.current ?? (mapaRef.current?.getPitch() ?? 0) >= INCLINACION_MINIMA_GRADOS)) {
+              // (también de lejos con la vista 3D: sus cuerpos siguen montados y al volver a z16,15 salen en < 1 s, sin rehacerlos)
               for (const el of elementosOtrosRef.current) {
                 if (el.tipo !== 'grupo') continue
                 for (const j of el.jugadores) {
