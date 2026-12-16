@@ -56,7 +56,7 @@ def test_el_avatar_mide_lo_que_un_nodo_a_z18_z19(js):
     for z in ("z18", "z20"):
         antes = 44 * 2 ** (0.2 * (int(z[1:]) - 16))
         assert t[z] / antes >= 1.4, f"{z}: bastante más que en la 5.47"
-    assert t["creciente"] is True and t["pasoMaxEntreMediosZooms"] < 8, "crece despacio y sin saltos"
+    assert t["creciente"] is True and t["pasoMaxEntreMediosZooms"] < 30, "continuo (bajo z17,5 cambia a ritmo de mundo)"
 
 
 def test_el_tamano_es_el_mismo_en_metros_y_en_pantalla_a_cualquier_latitud(js):
