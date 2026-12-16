@@ -564,7 +564,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
   let primerCuerpoEn = Number.NaN
   let listoDesde = Number.NaN
   let espera: Record<string, number> = {}
-  const MARGEN_DE_MONTAJE_MS = 12000 // sólo por si algo se atasca de verdad: antes que un retrato suelto, el grupo
+  const MARGEN_DE_MONTAJE_MS = 500 // tras el primero listo, el resto entra a lo sumo en este tiempo (el grupo no espera indefinidamente)
   function alRenderizar(ctx: ContextoDeFotograma) {
     ultimoCtx = ctx
     mezclaCambio = false
@@ -766,7 +766,8 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       const e = entradas.get(clave)
       return Boolean(e?.avatar && e.compilando === null && e.claveAspecto === claveDeAspecto(e.jugador.aspecto))
     })
-    const ensena = ensenarCuerpos({ ...vistaDeModelos, yaConCuerpos, montados, esperaMs })
+    // 16/12 (iPhone 6.12.61: «el 13 no pasa a cuerpos»): una vez dado el cambio, se queda dado (si no, al caer la calidad o desmontar uno, volvía a «esperar»)
+    const ensena = ensenarCuerpos({ ...vistaDeModelos, yaConCuerpos, montados, esperaMs }) || (permitido && cuerposEnsenados && vistaDeModelos.construir)
     if (vistaDeModelos.construir && !ensena) pendienteConstruir = true
 
     // --- colocar y animar ---
@@ -1042,8 +1043,8 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     const cumple = ahoraEn3D.size > 0 && ((ahoraEn3D.size >= cands.length && esperaFoto === 0) || ctx.ahora - primerCuerpoEn > MARGEN_DE_MONTAJE_MS)
     if (!cumple) listoDesde = Number.NaN
     else if (Number.isNaN(listoDesde)) listoDesde = ctx.ahora
-    const todosListos = permitido && ((cuerposEnsenados && enTresD.size > 0 && ahoraEn3D.size > 0) || (cumple && ctx.ahora - listoDesde >= 250))
-    espera = { candidatos: cands.length, enTresD: ahoraEn3D.size, esperaFoto, tope: TOPE_DE_AVATARES[calidad], publicados: enTresD.size, ensenados: cuerposEnsenados ? 1 : 0, edadMs: Math.round(ctx.ahora - primerCuerpoEn), permitido: permitido ? 1 : 0 }
+    const todosListos = permitido && ((cuerposEnsenados && enTresD.size > 0 && ahoraEn3D.size > 0) || (cumple && ctx.ahora - listoDesde >= 100))
+    espera = { candidatos: cands.length, enTresD: ahoraEn3D.size, esperaFoto, tope: TOPE_DE_AVATARES[calidad], publicados: enTresD.size, ensenados: cuerposEnsenados ? 1 : 0, edadMs: Math.round(ctx.ahora - primerCuerpoEn), permitido: permitido ? 1 : 0, ensena: ensena ? 1 : 0, seleccionados: sel.tresD.length, montados: montados ? 1 : 0, esperaMs: Math.round(esperaMs) }
     if (cuerposEnsenados !== todosListos) {
       cuerposEnsenados = todosListos
       mezclaCambio = true
