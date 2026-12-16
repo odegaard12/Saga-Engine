@@ -104,9 +104,9 @@ function rutaAndada(intervaloMs, pasoM, fixes, dLonPorM = 1 / (111320 * Math.cos
   // Un fix por segundo (el propio móvil) a 1,4 m/s.
   const s = rutaAndada(1000, 1.4, 10)
   out.desliz1s = { duracion: s.trazas[9].dur }
-  // Tramo larguísimo para el ritmo: no se supera el trote.
-  const rap = rutaAndada(1000, 40, 3)
-  out.dslizRapido = { duracion: rap.trazas[2].dur, v: 40 / (rap.trazas[2].dur / 1000) }
+  // Tramo larguísimo para el ritmo (30 m/s, no más del salto instantáneo de 30 m): no se supera el trote.
+  const rap = rutaAndada(1000, 30, 3)
+  out.dslizRapido = { duracion: rap.trazas[2].dur, v: 30 / (rap.trazas[2].dur / 1000) }
   // Cámara y muñeco duran lo mismo: lo que dice duracionMs()
   const cam = rutaAndada(4000, 5.6, 6)
   out.camara = { igual: cam.d.duracionMs() === cam.trazas[5].dur }

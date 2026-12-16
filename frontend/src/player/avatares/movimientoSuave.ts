@@ -28,6 +28,8 @@ export const PAUSA_QUE_NO_ES_RITMO_MS = 15000
 export const VELOCIDAD_MAX_DESLIZ_MS = 3.2
 /** A partir de aquí no es andar, es un salto (modo prueba, GPS recuperado): se coloca sin deslizar. */
 export const SALTO_SIN_DESLIZAR_M = 150
+/** 16/12: un salto mayor que esto y imposible a pie se coloca al instante (sin fundido si no pasa de `SALTO_SIN_DESLIZAR_M`). */
+export const SALTO_INSTANTANEO_M = 30
 /** El suelo del ruido del GPS: por debajo de esto, nunca se cambia el rumbo. */
 export const RUIDO_MINIMO_M = 2.5
 /** El techo: con un GPS malo (±60 m) el rumbo no puede quedarse congelado para siempre. */
@@ -364,13 +366,16 @@ export class Deslizador {
     const pasaron = this.llegoEn === null ? Infinity : ahora - this.llegoEn
     const tramo = distanciaM(this.hasta, fix)
     const imposible = tramo / Math.max(1e-3, pasaron / 1000) > VELOCIDAD_MAX_DESLIZ_MS
-    if (salto > this.saltoM && (imposible || (this.alcance ? salto > SALTO_IMPOSIBLE_M : pasaron > this.maxMs))) {
+    // 16/12 (el dueño, en depuración: «el 3D va andando poco a poco al ponerme en otro sitio; el salto debe ser inmediato»): más de
+    // `SALTO_INSTANTANEO_M` y a pie no se llega en lo que pasó (más de `VELOCIDAD_MAX_DESLIZ_MS`) = teleport: se coloca al instante, sin andar.
+    const instantaneo = salto > SALTO_INSTANTANEO_M && imposible
+    if (instantaneo || (salto > this.saltoM && (imposible || (this.alcance ? salto > SALTO_IMPOSIBLE_M : pasaron > this.maxMs)))) {
       this.desde = this.hasta = { ...fix }
       this.t0 = ahora
       this.anclaRumbo = { ...fix }
       this.rumboActual = null
       this.llegoEn = ahora
-      this.saltoEn = ahora
+      if (salto > this.saltoM) this.saltoEn = ahora
       this.alcanzando = false
       this.velocidadReal = 0
       return
