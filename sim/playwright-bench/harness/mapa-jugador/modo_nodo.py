@@ -58,7 +58,9 @@ PASO = r"""async ([z, p, g]) => {
   // juego está donde estás tú (yonodo=1): su peana mide `podio` a este zoom y los pies, `pies`.
   const M = window.__h.medidasPeana(z, c.lat)
   let enPeanaM = Infinity
-  for (const o of window.__h.otros()) { const v = P[o.user]; if (!tres.has(o.user) || !v || !v.dibujo) continue
+  // 17/12: un cuerpo que aún crece (crece < 0,5, brotando de sus pies tras el grupo) es una mota: no cuenta como pisando la peana
+  const crece = window.__sagaAvatares().diagnostico().crece
+  for (const o of window.__h.otros()) { const v = P[o.user]; if (!tres.has(o.user) || !v || !v.dibujo || (crece[o.user] ?? 1) < 0.5) continue
     const a = xy(v.dibujo); enPeanaM = Math.min(enPeanaM, Math.hypot(a[0], a[1]) - (M.podio + M.pies)) }
   const abanico = ks.filter((k) => P[k].abanico).length
   modos.yo = tres.has('yo') ? '3d' : 'suelto'
@@ -154,6 +156,7 @@ def resumen(nombre, filas, tresd):
         "frames_con_retrato": sum(1 for f in filas if f["retratos"]) if tresd else None,
         "a_medias_por_nodo": sum(f["aMedias"] for f in filas), "max_ocultos_por_nodo": max(f["ocultosPorNodo"] for f in filas),
         "frames_en_peana": sum(1 for f in filas if f["enPeanaM"] is not None and f["enPeanaM"] < 0),
+        "z_en_peana": [f["z"] for f in filas if f["enPeanaM"] is not None and f["enPeanaM"] < 0],
         "mas_dentro_peana_m": min((f["enPeanaM"] for f in filas if f["enPeanaM"] is not None), default=None),
     }
 
