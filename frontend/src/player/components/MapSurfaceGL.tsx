@@ -2641,7 +2641,7 @@ export function MapSurfaceGL({
                   const real = fuente.real(clave, ahora) ?? { lat: Number(j.lat), lon: Number(j.lon) }
                   const colorCrudo = getPlayerColor(j)
                   const sitio = fuente.dibujo(clave, ahora) ?? real
-                  lista.push({ clave, lat: sitio.lat, lon: sitio.lon, rumbo: null, real, aspecto: aspectoDe(j), esYo: false, color: colorCrudo && /^#[0-9a-f]{6}$/i.test(colorCrudo) ? colorCrudo.toLowerCase() : '#3b82f6', escala: fuente.escala(clave) })
+                  lista.push({ clave, lat: sitio.lat, lon: sitio.lon, rumbo: null, real, aspecto: aspectoDe(j), esYo: false, color: colorCrudo && /^#[0-9a-f]{6}$/i.test(colorCrudo) ? colorCrudo.toLowerCase() : '#3b82f6', escala: fuente.escala(clave) }) // no-tema: el color de equipo por defecto
                 }
               }
             }
