@@ -53,7 +53,7 @@ def test_zoom_minimo_sale_de_la_ruta():
 
 def test_las_teselas_se_funden_pero_los_simbolos_no():
     estilo = _leer("mapa/estilo.ts")
-    assert "export const FUNDIDO_TESELAS_MS = 180" in estilo
+    assert "export const FUNDIDO_TESELAS_MS = 300" in estilo
     assert estilo.count("fundidoDeTeselas()") >= 2
     assert "fadeDuration: 0," in _mapa()
 

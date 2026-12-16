@@ -93,6 +93,8 @@ export function crearCartelesDeFotos(opciones: {
   repintar: () => void
   /** Dónde se dibuja TU cuerpo (lat/lon), o null si no se dibuja. */
   tuCuerpo?: () => { lat: number; lon: number } | null
+  /** 16/12: cuánto ha entrado la vista 3D (0-1): la MISMA mezcla que hace crecer a los cuerpos (`mezcla` de la capa de avatares): el cartel crece con ellos. */
+  entrada?: () => number
 }): CartelesDeFotos {
   const grupo = new THREE.Group()
   grupo.name = 'carteles-de-fotos'
@@ -240,7 +242,15 @@ export function crearCartelesDeFotos(opciones: {
         const inclin = (mapa.getPitch() * Math.PI) / 180
         p.tarjeta.rotation.x = -inclin
         // Marco local: x al este, y al norte, z arriba (de ahí la escala −y en Mercator). De cara a la cámara: gira −rumbo.
-        _s.makeScale(u, -u, u)
+        // Entra con los cuerpos: crece desde su piquito con la misma curva y a la vez (si los modelos tardan, espera con ellos).
+        const e = Math.min(1, Math.max(0, opciones.entrada ? opciones.entrada() : 1))
+        if (e < 0.02) {
+          p.raiz.visible = false
+          p.caja = null
+          hay = true // sigue pidiendo fotogramas hasta que entre
+          continue
+        }
+        _s.makeScale(u * e, -u * e, u * e)
         _r.makeRotationZ(-ctx.rumbo)
         _m.makeTranslation(mc.x - ctx.origen.x, mc.y - ctx.origen.y, mc.z).multiply(_s).multiply(_r)
         p.raiz.matrix.copy(_m)

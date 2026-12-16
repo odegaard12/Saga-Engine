@@ -80,7 +80,9 @@ const CAPA_DE_FOTOS = {
   },
 } as unknown as Omit<maplibregl.SymbolLayerSpecification, 'id'>
 
-export const FUNDIDO_TESELAS_MS = 180
+// 16/12 (el dueño: «al ampliar el mapa recarga con más calidad, hay que fundirlo»): 300 ms (antes 180): la tesela nítida entra de forma gradual sobre la
+// borrosa de menor zoom que sigue debajo; y la capa de cerca (Esri) entra por opacidad de z18,5 a z19,3 en vez de aparecer de golpe al cruzar su `minzoom`.
+export const FUNDIDO_TESELAS_MS = 300
 const fundidoDeTeselas = () =>
   prefiereMenosMovimiento(typeof window !== 'undefined' ? window.matchMedia?.bind(window) : undefined) ? 0 : FUNDIDO_TESELAS_MS
 
@@ -243,9 +245,9 @@ export function estiloBase(): maplibregl.StyleSpecification {
                 id: CAPA_TESELAS_CERCA,
                 type: 'raster' as const,
                 source: FUENTE_TESELAS_CERCA,
-                minzoom: 18.5,
+                minzoom: 18.4,
                 layout: { visibility: 'none' as const },
-                paint: { 'raster-fade-duration': fundidoDeTeselas() },
+                paint: { 'raster-fade-duration': fundidoDeTeselas(), 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 18.5, 0, 19.3, 1] as unknown as maplibregl.ExpressionSpecification },
               },
             ]
           : []),

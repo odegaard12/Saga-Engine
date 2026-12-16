@@ -68,3 +68,14 @@ def test_el_cartel_3d_es_opaco_y_su_cota_no_se_reubica():
     assert "transparent: false, alphaTest: 0.5, depthWrite: true" in t
     assert "(!ctx.enMovimiento && ctx.ahora - p.cota.en > 500)" in t and "p.cotaVista" in t
     assert "RADIO_ANCLA_PX" in t and "matAncla" in t
+
+
+def test_el_cartel_entra_con_los_cuerpos_y_la_miniatura_es_un_poco_menor_que_tu_retrato():
+    t = CARTELES.read_text(encoding="utf-8-sig")
+    assert "opciones.entrada ? opciones.entrada() : 1" in t and "_s.makeScale(u * e, -u * e, u * e)" in t
+    m = MAPA.read_text(encoding="utf-8-sig")
+    assert "entrada: () => avataresRef.current?.mezcla(CLAVE_YO) ?? 0" in m
+    c = (RAIZ / "frontend/src/player/components/mapa/capas.ts").read_text(encoding="utf-8-sig")
+    assert "RELACION_FOTO_RETRATO = 0.9" in c
+    e = (RAIZ / "frontend/src/player/components/mapa/estilo.ts").read_text(encoding="utf-8-sig")
+    assert "'raster-opacity': ['interpolate', ['linear'], ['zoom'], 18.5, 0, 19.3, 1]" in e and "FUNDIDO_TESELAS_MS = 300" in e

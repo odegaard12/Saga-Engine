@@ -197,7 +197,14 @@ export const TAMANO_NODOS: maplibregl.ExpressionSpecification = [
 // 12/12 (Óscar: «la foto es demasiado grande y al alejar sigue igual»): de 0,5-1,3 a 0,45-0,8 (tarjeta de 21 a 37 px).
 // 14/12 (6.12.56 en el iPhone: «es MUY PEQUEÑA»): a zoom de juego, legible: tarjeta de 48 px a z15, 65 a z17, 73 a z18,5 y 82 a z20 (lado 48
 // del icono por el tamaño); al alejar sigue encogiendo (24 px a z12). Lineal por tramos, sin escalón. `tamanoFoto(z)` es la misma curva en JS.
-export const PARADAS_TAMANO_FOTO: readonly (readonly [number, number])[] = [[15, 0.35], [17, 1.35], [20, 1.7]]
+// 16/12 (el dueño: «en 2D de cerca la imagen queda muy grande, un poquito más pequeña que nuestro jugador»): de z17 en adelante la tarjeta mide
+// `RELACION_FOTO_RETRATO` veces el lado de tu retrato (`50 * tamanoJugador(z)`; 47 px a z17, 63 a z20), a cualquier zoom.
+export const RELACION_FOTO_RETRATO = 0.9
+const LADO_ICONO_FOTO_PX = 48 // el de LADO_FOTO_PX (cartelDeFoto.ts, que importa este fichero)
+export const PARADAS_TAMANO_FOTO: readonly (readonly [number, number])[] = [
+  [15, 0.35],
+  ...[17, 18, 19, 20].map((z): [number, number] => [z, (RELACION_FOTO_RETRATO * 50 * tamanoJugador(z)) / LADO_ICONO_FOTO_PX]),
+]
 // 16/12 (el dueño: «en 2D, si desamplío la foto se minimiza mucho más y sólo se ve al ampliar»): de lejos, mucho más pequeña (z15: 17 px, z16: 41 px) y, por
 // opacidad (estilo.ts), nada por debajo de z16; desde z17 (donde empiezan los cuerpos y el cartel 3D) a su tamaño de juego.
 export const TAMANO_FOTOS: maplibregl.ExpressionSpecification = [

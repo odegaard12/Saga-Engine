@@ -31,7 +31,7 @@ def test_la_tarjeta_se_reduce_al_alejar_y_conserva_un_minimo_legible():
     # 16/12: de lejos mucho más pequeña (mínimo constante bajo z15) y sin hueco legible: sólo se ve desde z16 (opacidad)
     assert filas[12] <= filas[14] < filas[19], filas
     assert filas[12] >= 12, filas
-    assert 64 <= filas[19] <= 85, filas  # 14/12: legible a zoom de juego (6.12.56: 37 px a z19, «muy pequena»)
+    assert 50 <= filas[19] <= 85, filas  # 16/12: 0,9 veces tu retrato (54 px a z19; antes 64-85)
 
 
 def test_la_foto_no_se_aparta_de_su_coordenada():
