@@ -19,6 +19,19 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.60
+
+**Peana sólida, cartel de foto como la miniatura y cuerpos sin trozos**
+
+- **Peana:** es un disco sólido para los demás jugadores; nadie se sube a la peana ni se mete en el poste, el cubo o la moneda. Tú no te mueves.
+- **Cuerpos 3D:** desde z17, y de lejos se ve el grupo con su número hasta que los modelos están listos: sin hueco ni pasada por 2D. El reparto sigue más suave al ampliar.
+- **Detrás de un nodo:** un cuerpo tapado se oculta entero con fundido; ya no quedan botas ni manos sueltas.
+- **Cartel de foto:** una tarjeta cuadrada de esquinas redondeadas como la miniatura 2D, sin poste; siempre un poco detrás de tu cuerpo, estable al zoom y al giro, y la 2D no tapa tu retrato.
+- **Miniaturas 2D lejanas:** ninguna por debajo de z14 y se funden de z14 a z18.
+- **Carga:** el crédito de la previsión («Choiva, ofrecido por…») en una línea, sin cortarse.
+
+---
+
 ## 6.12.59
 
 **Jugadores en su sitio real y sólidos, cartel de foto, nodo estable y carga sin saltos**
