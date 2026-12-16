@@ -940,7 +940,7 @@ export type PuestoDeJugador = {
  */
 export type ObstaculoFijo = { lat: number; lon: number; radioM: number; disco?: boolean }
 /** 16/12: lo que de la separación (por la escala de cada uno) se aparta un cuerpo del borde de una peana: sus pies con holgura (~1,4 pies). */
-const HOLGURA_PIES_PEANA = 0.35
+export const HOLGURA_PIES_PEANA = 0.35
 
 /** 15/12 (noche): lo más que encoge un corro (cuerpos y retratos), y la clave con que va tu escala. */
 export const ESCALA_MINIMA_GRUPO = 0.5
@@ -1510,6 +1510,9 @@ export class FuentePosicion {
     let idYo: string | null = null
     for (const [id, c] of this.cadenas) if (c.tipo === 'yo') idYo = id
     const wYo = idYo !== null ? pesoDe(idYo) : 0
+    // 16/12 (el dueño: «yo también en el halo y NO en la peana»): con las peanas (3D) o monedas (2D) como discos sólidos en `obstaculosFijos`, tu sitio lo da
+    // el reparto por franjas (`separarPorFranjas`, bajo CLAVE_ESCALA_YO), igual que el de los demás y con los demás alrededor de él.
+    const yoPorFranjas = this.inflar && this.obstaculosFijos.some((o) => o.disco)
     const halo = this.halo
     const monedas = this.monedas
     const haloTres: HaloDelNodo | undefined = halo
@@ -1577,16 +1580,13 @@ export class FuentePosicion {
     const haloDosGente: HaloDelNodo | undefined = hF
       ? { radioM: hF.radioM, dentroM: (p) => Math.max(peanaGente, radioDeMonedaM(p, monedasGente)), huellaM: hF.huellaDosM - retratoM, huellaYoM: hF.huellaDosM }
       : undefined
-    if (yo && idYo !== null && wYo > 0 && this.monedas.mpp > 0) {
+    if (yo && idYo !== null && !yoPorFranjas && wYo > 0 && this.monedas.mpp > 0) {
       // 16/12: tu retrato, justo fuera de la moneda (la peana plana es sólida también para ti), no repartido por el anillo del halo como los demás
       const t = apartadoPropioDeMonedas(yo, this.postes, this.monedas, this.rumbo(idYo, ahora))
       tuyo = { este: t.este * wYo, norte: t.norte * wYo }
     }
     // 25/11: y tu cuerpo 3D sale de la peana (con lo que se vea tu cuerpo); los demás esquivan ESE cuerpo.
     let tuyoTres: Metros = { este: 0, norte: 0 }
-    // 16/12 (el dueño: «yo también en el halo y NO en la peana»): con cuerpos (peanas sólidas en `obstaculosFijos`) tu sitio lo da el reparto por franjas
-    // (`separarPorFranjas`, bajo CLAVE_ESCALA_YO), igual que el de los demás y con los demás alrededor de él; aquí no se calcula.
-    const yoPorFranjas = this.inflar && this.obstaculosFijos.some((o) => o.disco)
     const wCuerpo = idYo !== null && this.pesoCuerpo ? Math.min(1, Math.max(0, this.pesoCuerpo(idYo) || 0)) : 0
     if (yo && idYo !== null && !yoPorFranjas && wCuerpo > 0 && this.peanaM > R_DISCO_M) {
       const t = (haloTres && zonaDelHalo(yo, idYo, this.postes, haloTres, this.rumbo(idYo, ahora))) || apartadoPropioDePeanas(yo, this.postes, this.peanaM, this.rumbo(idYo, ahora))

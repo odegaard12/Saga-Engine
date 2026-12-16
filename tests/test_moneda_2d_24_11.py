@@ -84,7 +84,7 @@ def test_la_moneda_se_mide_con_la_separacion_y_cuenta_solo_en_2d():
     assert "monedaPx: radioDeMonedaPx(estadoMoneda(indice))," in m and "toquePx: indice === currentLevel ? 36 : 0," in m
     assert "monedaPx: n.monedaPx, toquePx: n.toquePx" in m
     # Tú sobre la moneda: se elige aquí (24/11: al lado; 10/12, el organizador: tu foto siempre en tu posición, se aclara sobre la moneda).
-    assert "const TU_SOBRE_LA_MONEDA: 'al-lado' | 'encima' | 'translucido' = 'translucido'" in m
+    assert "const TU_SOBRE_LA_MONEDA: 'al-lado' | 'encima' | 'translucido' = 'al-lado'" in m
 
 
 def test_la_fuente_sigue_siendo_pura_y_sin_basura_por_pasada():

@@ -34,18 +34,28 @@ function pantalla(a, b, inclinacion, rumbo) {
   return Math.hypot(e * Math.cos(rumbo) - n * Math.sin(rumbo), (e * Math.sin(rumbo) + n * Math.cos(rumbo)) * Math.cos(inclinacion))
 }
 
+// 16/12: la configuración de PRODUCCIÓN (la `ponerSeparacion` real del mapa, recortada y transpilada: antes una réplica a mano con las medidas de un
+// z17 de antes de la escala de mundo bajo z17,5, donde `alturaEnPantallaPx` pasó de 90 a 67 px y encogieron la peana y el aro): reparto por franjas,
+// monedas medidas y retratos (vista 2D, la que enseña fotos) a cualquier inclinación.
+const fs = require('fs')
+const path = require('path')
+const ts = require(path.join(__dirname, '..', '..', 'frontend', 'node_modules', 'typescript'))
+const L = ent.cargar('src/player/avatares3d/mixamo/lodAvatares.ts')
+const C = ent.cargar('src/player/components/mapa/cartelDeFoto.ts')
+const tsx = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'player', 'components', 'MapSurfaceGL.tsx'), 'utf8')
+const jsPoner = ts.transpileModule(tsx.slice(tsx.indexOf('function ponerSeparacion('), tsx.indexOf('\nconst ZOOM_DE_REFERENCIA')), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText
+const deps = { ...J, ...L, ...C, ...F, ZOOM_DE_REFERENCIA: 17.5 }
+const nombresDeps = Object.keys(deps).filter((k) => /^[A-Za-z_$][\w$]*$/.test(k))
+const ponerSeparacion = new Function(...nombresDeps, `${jsPoner}\nreturn ponerSeparacion`)(...nombresDeps.map((k) => deps[k]))
+
 function escena(z, esc, inclinacion, rumbo) {
   const fu = new F.FuentePosicion()
   const C = etapas[EN_JUEGO]
   fu.postes = etapas.map((p, i) => ({ ...p, monedaPx: J.radioDeMonedaPx(i < EN_JUEGO ? 'hecho' : i === EN_JUEGO ? 'actual' : i === EN_JUEGO + 1 ? 'siguiente' : 'pendiente'), toquePx: 36, ...(i === EN_JUEGO ? { entrada: { ...p, m: R } } : {}) }))
-  fu.separacionM = J.separacionEntreJugadoresM(z, LAT)
-  fu.peanaM = J.radioDePeanaM(z, LAT)
-  J.medirMonedas(z, LAT, fu.monedas)
-  const h = J.huellasDelHaloM(z, LAT)
-  fu.halo = { radioM: (r) => J.radioDelHaloM(z, r, LAT), huellaTresM: h.tres, huellaDosM: h.dos, aroM: h.aro, retratoM: h.retrato, podioM: h.podio, piesM: h.pies }
-  fu.pesoMoneda = () => 0
-  fu.pesoCuerpo = () => 1
+  fu.pesoMoneda = () => 1
+  fu.pesoCuerpo = () => 0
   fu.reducido = true
+  ponerSeparacion(fu, { getZoom: () => z, getPitch: () => (inclinacion * 180) / Math.PI, getBearing: () => 0, getCenter: () => ({ lat: LAT, lng: LON }), getCanvas: () => ({ clientWidth: 390, clientHeight: 800 }) }, LAT, false, [])
   fu.vistaInclinacion = inclinacion
   fu.vistaRumbo = rumbo
   fu.fijar('yo', 'yo', yoP, 0)
