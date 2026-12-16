@@ -584,6 +584,8 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
 
     // --- quién va en 3D ---
     const permitido = formaQuePermiteTresD(ctx.zoom, (ctx.inclinacion * 180) / Math.PI, opciones.vista3D?.())
+    // 16/12: a menos de dos niveles de zoom de los cuerpos (con la vista 3D), ya se piden los modelos: al cruzar z16 están (sin retratos en medio).
+    if (!permitido && formaQuePermiteTresD(ctx.zoom + 2, (ctx.inclinacion * 180) / Math.PI, opciones.vista3D?.())) for (const j of lista) disponible(j.aspecto.mx)
     const centro = ctx.mapa.getCenter()
     const vista = ctx.conTerreno ? ctx.mapa.getBounds() : null
     // Dónde cae cada uno en pantalla: lo que se sale del mapa no ocupa plaza, y quien caería
