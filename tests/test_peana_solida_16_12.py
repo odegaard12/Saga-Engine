@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """16/12/2026 (iPhone 6.12.59): la peana del nodo es un obstáculo sólido (disco) para los demás: los pies de un cuerpo no pisan su radio a ningún
 zoom (antes quedaban a ~0 m del borde y se veían de pie SOBRE la peana), sin arrastrar al corro lejos. Banco en Node: tests/js/peana_solida_16_12.cjs.
-Y el mapa la pasa como obstáculo (`disco: true`) y los retratos no asoman mientras se esperan los cuerpos."""
+Y el mapa la pasa como obstáculo (`disco: true`) y, con la vista 3D, los jugadores siguen como de lejos (icono de grupo) hasta z17 y hasta que los cuerpos están listos."""
 import json
 import shutil
 import subprocess
@@ -33,4 +33,4 @@ def test_nadie_pisa_la_peana_ni_se_pisan(d, z):
 def test_el_mapa_la_pasa_y_no_hay_paso_en_2d():
     m = (RAIZ / "frontend/src/player/components/MapSurfaceGL.tsx").read_text(encoding="utf-8")
     assert "disco: true" in m and "huellasDelHaloM(z, latSep)" in m
-    assert "capa?.esperandoCuerpos() ? 1" in m
+    assert "lejosDeJugadores" in m and "cuerposEnsenados()" in m and "ZOOM_MINIMO_CUERPOS" in m

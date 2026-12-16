@@ -153,7 +153,7 @@ out.calidadInicial = {
 }
 out.forma = {
   lejos: L.formaQuePermiteTresD(13, 55),
-  justo: L.formaQuePermiteTresD(16, 55),
+  justo: L.formaQuePermiteTresD(17, 55),
   cenital: L.formaQuePermiteTresD(17, 0),
   cerca: L.formaQuePermiteTresD(19, 55),
 }
