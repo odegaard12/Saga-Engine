@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import * as maplibregl from 'maplibre-gl'
 import type { ComplementoDeCapa, ContextoDeFotograma, ZonaEnPantalla } from '../../components/nodosTresD'
 import { cotaDelRelieve } from '../../components/mapa/cotaDelRelieve'
-import { cuerpoTapadoPorUnNodo, rectasDeNodos } from '../../components/ocultarTrasNodos'
+import { cuerpoRespetaAlNodo, rectasDeNodos } from '../../components/ocultarTrasNodos'
 import { ahorroActivo, ahorroEnAutomatico, anotarFpsBajos, avisarCambioDeAhorro } from '../../components/conmutadoresMapa'
 import { VigilanteDeFps } from '../../components/ahorroPorFps'
 import { congelarPose, crearAvatarMapa, dibujosDe, liberarAvatar, ponerMalla, prepararCuerpoParaElMapa, simplificadorListo, type AvatarMotor } from './avatar'
@@ -58,6 +58,7 @@ import {
   giroDelMotor,
   estadoDeMarcha,
   orientacionDelCartel,
+  RADIO_CUERPO_M,
   type Calidad,
   type MuestraDePosicion,
 } from './lodAvatares'
@@ -122,8 +123,10 @@ type Entrada = {
   marcha: MarchaDelCuerpo
   /** Se estaba pintando en el fotograma anterior, y desde cuándo (ms): la entrada crece en vez de saltar. */
   estabaVisible: boolean
-  /** 16/12: 0-1, cuánto lo oculta un nodo que tiene delante (entero, con fundido; ver `cuerpoTapadoPorUnNodo`). */
-  porNodo: number
+  /** 16/12: true = el cuerpo entero queda detrás de los nodos que le tapan y respeta su profundidad (`cuerpoRespetaAlNodo`); false = va entero encima. */
+  respetaNodo: boolean
+  /** Con qué se aplicó el orden de pintado respecto a las siluetas de los nodos (`ordenarFrenteANodos`). */
+  ordenNodo: string
   apareceEn: number
   /** Cuándo se creó (ms): sólo crece al aparecer quien acaba de llegar, no quien pasa de retrato a 3D. */
   creadaEn: number
@@ -282,8 +285,8 @@ export interface ComplementoDeAvatares extends ComplementoDeCapa {
     fps: number
     motivos: ReadonlyMap<string, MotivoDeRetrato | null>
     tresD: ReadonlySet<string>
-    /** 16/12: cuánto oculta un nodo a cada cuerpo (0 = visible, 1 = oculto entero). */
-    porNodo: Record<string, number>
+    /** 16/12: true = el cuerpo respeta la profundidad de los nodos (queda detrás); false = va entero encima (cruza o está sobre un nodo). */
+    respetaNodo: Record<string, boolean>
     /** 16/12: lo que mira el cambio único a cuerpos (candidatos a la vista, cuerpos listos, figuras por hornear). */
     espera: Record<string, number>
   }
@@ -425,7 +428,8 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       andando: false,
       marcha: { marcha: 'quieto', rapidaDesde: Number.NaN },
       estabaVisible: false,
-      porNodo: 0,
+      respetaNodo: true,
+      ordenNodo: '',
       apareceEn: 0,
       creadaEn: performance.now(),
       saleEn: 0,
@@ -542,6 +546,20 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     e.claveAspecto = claveDeAspecto(e.jugador.aspecto)
     construcciones += 1
     ultimaConstruccion = performance.now()
+  }
+
+  /**
+   * 16/12: `encima` = pintar ANTES de las siluetas de los nodos (renderOrder -100, ver ocultarTrasNodos.ts): el cuerpo no las respeta y va entero encima.
+   * Si no, después: el nodo le tapa por profundidad. Sólo se toca el árbol al cambiar de lado o de modelo.
+   */
+  function ordenarFrenteANodos(e: Entrada, encima: boolean) {
+    const firma = `${encima ? 1 : 0}|${e.avatar?.root.uuid ?? ''}|${e.malla}|${e.foto ? 1 : 0}|${e.aro ? 1 : 0}`
+    if (e.ordenNodo === firma) return
+    e.ordenNodo = firma
+    e.holder.traverse((o) => {
+      o.userData.ordenBase ??= o.renderOrder
+      o.renderOrder = (o.userData.ordenBase as number) + (encima ? -1000 : 0)
+    })
   }
 
   /** No se pinta este fotograma. */
@@ -874,36 +892,26 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       // mismo tamaño). Quien se va, se encoge.
       if (!e.estabaVisible) e.apareceEn = ctx.ahora - e.creadaEn < 1500 && !reducido ? ctx.ahora : -1e9
       e.estabaVisible = true
-      // 16/12 (el dueño: «cuerpos cortados por el nodo, trozos de botas y piernas sueltos»): detrás de un nodo que le tapa parte de la caja, el
-      // cuerpo se oculta ENTERO (encoge hacia sus pies con el fundido de siempre y vuelve igual); nunca por partes. Tú, nunca.
-      let porNodo = 0
-      if (!j.esYo && rectasDeNodos.length) {
+      // 16/12 (el dueño, 6.12.63: «los de detrás del nodo deben quedar por detrás, aunque se vea sólo un pie»): el cuerpo NUNCA se oculta por un nodo.
+      // Entero detrás de los planos que le tapan, respeta su profundidad (el nodo le tapa píxel a píxel); si algún plano le cruza, va entero encima.
+      {
         const tam0 = m * k * (j.escala ?? 1)
         const px0 = real.x - ctx.origen.x
         const py0 = real.y - ctx.origen.y
         _v.set(px0, py0, real.z + ESTATURA_REAL_M * tam0, 1).applyMatrix4(ctx.proyeccion)
         const hy = _v.w > 0 ? (0.5 - _v.y / _v.w / 2) * alto : Number.NaN
         _v.set(px0, py0, real.z, 1).applyMatrix4(ctx.proyeccion)
-        if (_v.w > 0 && Number.isFinite(hy)) {
+        let respeta = true
+        if (rectasDeNodos.length && _v.w > 0 && Number.isFinite(hy)) {
           const fx = (0.5 + _v.x / _v.w / 2) * ancho
           const fy = (0.5 - _v.y / _v.w / 2) * alto
-          const semi = 0.3 * Math.abs(fy - hy)
-          const tapado = cuerpoTapadoPorUnNodo({ x0: fx - semi, x1: fx + semi, y0: Math.min(hy, fy), y1: Math.max(hy, fy) }, real.x, real.y, Math.sin(ctx.rumbo), -Math.cos(ctx.rumbo), rectasDeNodos, e.porNodo > 0.5 ? 0.3 : 0.45)
-          porNodo = Math.min(1, Math.max(0, e.porNodo + ((tapado ? 1 : -1) * Math.min(MS_MAX_POR_FOTOGRAMA_DE_FUNDIDO, ctx.dt * 1000)) / 250))
+          const semi = 0.5 * Math.abs(fy - hy)
+          respeta = cuerpoRespetaAlNodo({ x0: fx - semi, x1: fx + semi, y0: Math.min(hy, fy), y1: Math.max(hy, fy) }, real.x, real.y, Math.sin(ctx.rumbo), -Math.cos(ctx.rumbo), rectasDeNodos, RADIO_CUERPO_M * tam0, e.respetaNodo)
         }
+        e.respetaNodo = respeta
+        ordenarFrenteANodos(e, !respeta)
       }
-      e.porNodo = porNodo
-      if (porNodo > 0 && porNodo < 1) hayMovimiento = true
-      const visto = 1 - curvaDeMezcla(porNodo)
-      if (visto <= 0.02) {
-        // oculto entero tras el nodo, pero SIGUE siendo cuerpo para el mapa (`e.mezcla` no se toca): su retrato no asoma junto al cubo
-        // («algunos 2D y otros 3D»); se queda sin pintar y sus matrices sin rehacer.
-        e.holder.visible = false
-        e.holder.matrixWorldAutoUpdate = false
-        e.estabaVisible = false
-        continue
-      }
-      const crece = (saliendo ? factorDeSalida(ctx.ahora - e.saleEn) : factorDeEntrada(ctx.ahora - e.apareceEn)) * Math.max(0.02, curvaDeMezcla(mezcla)) * visto
+      const crece = (saliendo ? factorDeSalida(ctx.ahora - e.saleEn) : factorDeEntrada(ctx.ahora - e.apareceEn)) * Math.max(0.02, curvaDeMezcla(mezcla))
       if (crece < 1) hayMovimiento = true
       hayAlgunoVisible = true
 
@@ -1219,7 +1227,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       motivos: new Map([...entradas.values()].map((e) => [e.clave, e.motivo])),
       tresD: enTresD,
       espera,
-      porNodo: Object.fromEntries([...entradas.values()].map((e) => [e.clave, e.porNodo])),
+      respetaNodo: Object.fromEntries([...entradas.values()].map((e) => [e.clave, e.respetaNodo])),
     }),
     modelosQueFaltan: () => [...new Set([...entradas.values()].map((e) => e.jugador.aspecto.mx))].filter((mx) => !personajeCargado(mx)),
     modelosPerdidos: () =>
