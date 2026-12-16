@@ -2583,6 +2583,7 @@ export function MapSurfaceGL({
     if (!capaNodos || sinWebGL) return undefined
     const carteles = crearCartelesDeFotos({
       visibles: () => conCartelesRef.current,
+      entrada: () => avataresRef.current?.mezcla(CLAVE_YO) ?? 0,
       repintar: () => capaNodos.repintar(),
       tuCuerpo: () => avataresRef.current?.dibujado(CLAVE_YO) ?? null,
       sitios: () => {

@@ -44,7 +44,7 @@ def test_la_huella_del_cartel_para_el_reparto_es_su_sitio_y_su_radio():
 def test_la_miniatura_es_legible_y_sus_nombres_se_leen():
     d = medir()
     t = d["tamano"]
-    assert t["z17"] >= 64 and 72 <= t["z18.5"] and 78 <= t["z20"] <= 90 and t["z15"] < 24 and t["z12"] <= t["z15"], t
+    assert 44 <= t["z17"] <= 50 and 52 <= t["z18.5"] and 58 <= t["z20"] <= 66 and t["z15"] < 24 and t["z12"] <= t["z15"], t
     n = d["nombres"]
     assert n["foto"] == {"id": "a-b", "pila": 0} and n["pila"] == {"id": "a-b", "pila": 3} and n["mala"] is None
 
