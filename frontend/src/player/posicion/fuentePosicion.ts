@@ -1118,19 +1118,26 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
       }
       if (!movido) break
     }
+    // 16/12: «encima» = dentro de la separación en los DOS ejes (con `some`, quien estaba a 40 m al norte pero cerca en un solo eje arrastraba a todo el corro
+    // a repartirse alrededor de él, y de ti: el doble de desplazamiento y un salto al cruzar cierta separación).
     // quien no entraba y ahora queda encima de alguien que se movió o le cruza el orden, entra (y se reparte de nuevo)
     let mas = false
     for (let q = 0; q < m; q += 1)
       for (let a = 0; a < m && !act[q]; a += 1)
-        if (act[a] && ([0, 1].some((k) => Math.abs(D[a][k] - R[q][k]) < ((sepM * (S[a] + S[q])) / 2) * f.peso[a][q][k] - 1e-9) || [0, 1].some((k) => Math.sign(D[a][k] - R[q][k]) !== Math.sign(R[a][k] - R[q][k])))) act[q] = mas = true
+        if (act[a] && ([0, 1].every((k) => Math.abs(D[a][k] - R[q][k]) < ((sepM * (S[a] + S[q])) / 2) * f.peso[a][q][k] - 1e-9) || [0, 1].some((k) => Math.sign(D[a][k] - R[q][k]) !== Math.sign(R[a][k] - R[q][k])))) act[q] = mas = true
     if (!mas) break
   }
   // y se compacta: eje a eje, cada uno vuelve hacia su sitio real todo lo que dejan el orden (con todos), la separación de cada par
   // en su dirección real y la foto. Sigue monótono y sin nadie encima de nadie, y cada paso es continuo y sin pendientes infinitas.
+  // 16/12 (el dueño: «en fila o hablando, su posición real»): recorrer siempre de 0 a m-1 arrastraba al corro hacia un lado (una fila de 5 se
+  // abría 2x: la primera se quedaba en su sitio y las demás salían por un solo lado, con un salto al cruzar cierta separación). Sin fotos ni
+  // peanas (restricciones lineales: la media de dos repartos válidos es válida) se compacta en los dos sentidos y se promedia: simétrico.
+  const compactar = (D: number[][], descendente: boolean): void => {
   for (let vuelta = 0, cambio = 1; vuelta < VUELTAS_COMPACTAR && cambio > 1e-6; vuelta += 1) {
     cambio = 0
     for (const k of [0, 1])
-      for (let i = 0; i < m; i += 1) {
+      for (let q = 0; q < m; q += 1) {
+        const i = descendente ? m - 1 - q : q
         if (!act[i] || i === YO) continue
         let lo = -Infinity
         let hi = Infinity
@@ -1171,6 +1178,14 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
         D[i][k] = x
       }
   }
+  }
+  if (obs.length === 0) {
+    const D2 = D.map((q) => [...q])
+    compactar(D, false)
+    compactar(D2, true)
+    return D.map((q, i) => [(q[0] + D2[i][0]) / 2, (q[1] + D2[i][1]) / 2])
+  }
+  compactar(D, false)
   return D
 }
 
