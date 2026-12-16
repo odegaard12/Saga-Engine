@@ -125,6 +125,8 @@ type Entrada = {
   estabaVisible: boolean
   /** 16/12: true = el cuerpo entero queda detrás de los nodos que le tapan y respeta su profundidad (`cuerpoRespetaAlNodo`); false = va entero encima. */
   respetaNodo: boolean
+  /** 16/12: la escala de entrada/salida con que se pinta ahora (0 = no se pinta, 1 = a tamaño entero), para medir que todos siguen la misma curva. */
+  crece: number
   /** Con qué se aplicó el orden de pintado respecto a las siluetas de los nodos (`ordenarFrenteANodos`). */
   ordenNodo: string
   apareceEn: number
@@ -134,6 +136,8 @@ type Entrada = {
   saleEn: number
   /** 24/11: cuánto se ve su cuerpo (1) frente a su retrato (0) en el fundido al cambiar de vista (`pasoDeMezcla`). */
   mezcla: number
+  /** 16/12: cuánto se ve el CUERPO (0-1, el mismo avance que `mezcla` pero sin saltarse el fundido en el cambio grupo -> cuerpos): crece y se encoge con la curva de siempre, igual para todos. */
+  cuerpo: number
   /** Dónde está en pantalla (px CSS): los pies y la coronilla. Sirve para saber a quién se toca. */
   pantalla: { x: number; pies: number; cabeza: number; ancho: number } | null
   ultimoGesto: number
@@ -287,6 +291,8 @@ export interface ComplementoDeAvatares extends ComplementoDeCapa {
     tresD: ReadonlySet<string>
     /** 16/12: true = el cuerpo respeta la profundidad de los nodos (queda detrás); false = va entero encima (cruza o está sobre un nodo). */
     respetaNodo: Record<string, boolean>
+    /** 16/12: la escala con que se pinta cada cuerpo (0-1) y su mezcla con el retrato: la misma curva para todos. */
+    crece: Record<string, number>
     /** 16/12: lo que mira el cambio único a cuerpos (candidatos a la vista, cuerpos listos, figuras por hornear). */
     espera: Record<string, number>
   }
@@ -429,11 +435,13 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       marcha: { marcha: 'quieto', rapidaDesde: Number.NaN },
       estabaVisible: false,
       respetaNodo: true,
+      crece: 0,
       ordenNodo: '',
       apareceEn: 0,
       creadaEn: performance.now(),
       saleEn: 0,
       mezcla: 0,
+      cuerpo: 0,
       pantalla: null,
       ultimoGesto: 0,
       dibujado: null,
@@ -564,11 +572,13 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
 
   /** No se pinta este fotograma. */
   function ocultar(e: Entrada) {
+    e.crece = 0
     e.holder.visible = false
     // 22/11 (r2): oculto, three.js no tiene por qué rehacer las matrices de su esqueleto (lo hace aunque no se pinte).
     e.holder.matrixWorldAutoUpdate = false
     e.estable = 0
     e.estabaVisible = false
+    e.cuerpo = 0
     if (e.mezcla !== 0) {
       e.mezcla = 0
       mezclaCambio = true
@@ -811,7 +821,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
         i === undefined && porTope.has(e.clave) && !saliendo && e.foto !== null && e.fotoAspecto === claveDeAspecto(j.aspecto)
       const quiere = (i !== undefined || comoFoto) && !saliendo && ensena
       // 24/11: quien deja de ir en 3D sigue pintándose mientras se funde con su retrato (`mezcla` > 0), en el mismo sitio.
-      const fundiendose = !quiere && !saliendo && e.mezcla > 0
+      const fundiendose = !quiere && !saliendo && (e.mezcla > 0 || e.cuerpo > 0)
       const pinta = quiere || saliendo || fundiendose || enTresD.has(e.clave)
       // 22/11 (r2): su cuerpo recién montado, sin sus programas todavía: sigue como estaba (ver `compilarEnSegundoPlano`).
       const cuerpoListo = cuerpoCompilado(e, ctx.renderer, ctx.ahora)
@@ -881,11 +891,15 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
         e.mezcla = mezcla
         mezclaCambio = true
       }
-      if (mezcla <= 0 && hacia === 0) {
+      // 16/12 (el dueño: «al ampliar aparecen todos de golpe»): el cambio grupo -> cuerpos no salta el fundido del CUERPO (sí el del retrato: nunca se ve uno
+      // en medio): todos crecen desde sus pies con la misma curva a la vez que el icono del grupo se desvanece, y al revés al alejar.
+      const cuerpo = saliendo ? 1 : pasoDeMezcla(e.cuerpo, hacia, Math.min(MS_MAX_POR_FOTOGRAMA_DE_FUNDIDO, ctx.dt * 1000), reducido)
+      e.cuerpo = cuerpo
+      if (mezcla <= 0 && cuerpo <= 0 && hacia === 0) {
         ocultar(e)
         continue
       }
-      if (mezcla < 1) hayMovimiento = true
+      if (mezcla < 1 || cuerpo < 1) hayMovimiento = true
       e.holder.visible = true
       e.holder.matrixWorldAutoUpdate = true
       // Sólo crece quien ACABA de llegar (no quien pasa de retrato a 3D al hacer zoom: ese ya se veía, y del
@@ -911,7 +925,8 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
         e.respetaNodo = respeta
         ordenarFrenteANodos(e, !respeta)
       }
-      const crece = (saliendo ? factorDeSalida(ctx.ahora - e.saleEn) : factorDeEntrada(ctx.ahora - e.apareceEn)) * Math.max(0.02, curvaDeMezcla(mezcla))
+      const crece = (saliendo ? factorDeSalida(ctx.ahora - e.saleEn) : factorDeEntrada(ctx.ahora - e.apareceEn)) * Math.max(0.02, curvaDeMezcla(cuerpo))
+      e.crece = crece
       if (crece < 1) hayMovimiento = true
       hayAlgunoVisible = true
 
@@ -1228,6 +1243,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       tresD: enTresD,
       espera,
       respetaNodo: Object.fromEntries([...entradas.values()].map((e) => [e.clave, e.respetaNodo])),
+      crece: Object.fromEntries([...entradas.values()].map((e) => [e.clave, e.crece])),
     }),
     modelosQueFaltan: () => [...new Set([...entradas.values()].map((e) => e.jugador.aspecto.mx))].filter((mx) => !personajeCargado(mx)),
     modelosPerdidos: () =>
