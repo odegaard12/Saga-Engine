@@ -1,0 +1,70 @@
+[
+ {
+  "vista": "fn6_c1_z17_p60_r0_3d",
+  "carteles": 1,
+  "sitios": [
+   [
+    "0:f1",
+    42.5970539,
+    -8.703
+   ]
+  ],
+  "cuerpos": 1,
+  "dentro": 0,
+  "holgura_min_m": null,
+  "yo_m": -21.13,
+  "pisados": 0,
+  "miniatura": 0
+ },
+ {
+  "vista": "fn6_c1_z19_p60_r0_3d",
+  "carteles": 1,
+  "sitios": [
+   [
+    "0:f1",
+    42.5970539,
+    -8.703
+   ]
+  ],
+  "cuerpos": 1,
+  "dentro": 0,
+  "holgura_min_m": null,
+  "yo_m": -2.59,
+  "pisados": 0,
+  "miniatura": 0
+ },
+ {
+  "vista": "fn6_c15_z17_p60_r0_3d",
+  "carteles": 1,
+  "sitios": [
+   [
+    "0:f1",
+    42.5970539,
+    -8.703
+   ]
+  ],
+  "cuerpos": 15,
+  "dentro": 0,
+  "holgura_min_m": 2.884,
+  "yo_m": -15.48,
+  "pisados": 0,
+  "miniatura": 0
+ },
+ {
+  "vista": "fn6_c15_z19_p60_r0_3d",
+  "carteles": 1,
+  "sitios": [
+   [
+    "0:f1",
+    42.5970539,
+    -8.703
+   ]
+  ],
+  "cuerpos": 15,
+  "dentro": 0,
+  "holgura_min_m": 0.975,
+  "yo_m": -0.8,
+  "pisados": 0,
+  "miniatura": 0
+ }
+]

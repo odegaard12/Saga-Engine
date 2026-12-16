@@ -1,0 +1,429 @@
+[
+ {
+  "vista": "pila_c2_z17_p0_r0_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0.318,
+  "lado_px": 49.143,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c2_z18.5_p0_r0_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 64,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c2_z20_p0_r0_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 77.714,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c2_z17_p0_r90_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 49.143,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c2_z18.5_p0_r90_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 64,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c2_z20_p0_r90_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 77.714,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c2_z17_p60_r0_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0.372,
+  "lado_px": 49.143,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c2_z18.5_p60_r0_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0.339,
+  "lado_px": 64,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c2_z20_p60_r0_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0.106,
+  "lado_px": 77.714,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c2_z17_p60_r90_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 42.286,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c2_z18.5_p60_r90_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 64,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c2_z20_p60_r90_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 77.714,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c2_z17_p0_r0_3d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0.333,
+  "lado_px": 49.143,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c2_z18.5_p0_r0_3d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 64,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c2_z20_p0_r0_3d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 77.714,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c2_z17_p0_r90_3d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 49.143,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c2_z18.5_p0_r90_3d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 64,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c2_z20_p0_r90_3d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 77.714,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c2_z17_p60_r0_3d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0.372,
+  "lado_px": 49.143,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c2_z18.5_p60_r0_3d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0.351,
+  "lado_px": 64,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c2_z20_p60_r0_3d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0.106,
+  "lado_px": 77.714,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c2_z17_p60_r90_3d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 42.286,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c2_z18.5_p60_r90_3d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 64,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c2_z20_p60_r90_3d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 77.714,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c15_z17_p0_r0_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0.355,
+  "lado_px": 49.143,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c15_z18.5_p0_r0_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0.049,
+  "lado_px": 64,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c15_z20_p0_r0_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 77.714,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c15_z17_p0_r90_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0.84,
+  "lado_px": 49.143,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c15_z18.5_p0_r90_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0.035,
+  "lado_px": 64,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c15_z20_p0_r90_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 77.714,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c15_z17_p60_r0_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 49.143,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c15_z18.5_p60_r0_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0.036,
+  "lado_px": 64,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c15_z20_p60_r0_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 77.714,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c15_z17_p60_r90_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0.559,
+  "lado_px": 42.286,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c15_z18.5_p60_r90_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0.099,
+  "lado_px": 64,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c15_z20_p60_r90_2d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 77.714,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c15_z17_p0_r0_3d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0.001,
+  "lado_px": 49.143,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c15_z18.5_p0_r0_3d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 64,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c15_z20_p0_r0_3d",
+  "sin_tarjeta": true
+ },
+ {
+  "vista": "pila_c15_z17_p0_r90_3d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 49.143,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c15_z18.5_p0_r90_3d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 64,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c15_z20_p0_r90_3d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 77.714,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c15_z17_p60_r0_3d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0.001,
+  "lado_px": 49.143,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c15_z18.5_p60_r0_3d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 64,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c15_z20_p60_r0_3d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 77.714,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c15_z17_p60_r90_3d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0.859,
+  "lado_px": 42.286,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c15_z18.5_p60_r90_3d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0.1,
+  "lado_px": 64,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ },
+ {
+  "vista": "pila_c15_z20_p60_r90_3d",
+  "punta_tarjeta_px": -1,
+  "tapado": 0,
+  "lado_px": 77.714,
+  "deriva_px": -1,
+  "encima": false,
+  "icono": "pila-f1-3"
+ }
+]

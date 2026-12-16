@@ -19,6 +19,19 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.59
+
+**Jugadores en su sitio real y sólidos, cartel de foto, nodo estable y carga sin saltos**
+
+- **Orden real:** quien está más al norte o al este se ve más al norte o al este, siempre; nadie dentro de otro, tú no te mueves y todos van en el mismo modo (cuerpo 3D o retrato 2D). Con mucha gente junta los cuerpos y retratos encogen (hasta la mitad) para que quepan los 15 en pantalla.
+- **Foto:** un cartel clavado en su sitio; los demás pasan alrededor. Al tocar, gana el cuerpo que está delante.
+- **Nodo:** su moneda y su poste no salen de su coordenada, el radio no parpadea y tu cuerpo no se ve cortado; en 2D la moneda va por encima de los retratos, que son más pequeños de cerca.
+- **Grupos de lejos:** salen del icono al abrirse y se apartan de ti según el zoom.
+- **Carga:** porcentaje continuo, tarjeta de permisos desde el primer fotograma y márgenes dentro de la ventana.
+- **Revisión de código:** cota 0 sin relieve cargado, carteles lejanos sin dibujar y liberados al salir, y reparto sin recalcularse a cada fotograma.
+
+---
+
 ## 6.12.58
 
 **Jugadores sueltos de cerca, carga que arranca en la versión nueva y mapa 2D sin tinte**
