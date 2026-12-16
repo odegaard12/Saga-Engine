@@ -61,7 +61,7 @@ def test_el_mapa_cablea_el_cruce_solo_en_2d_3d_y_las_capas_que_se_apagan_lo_llev
     m = (SRC / "MapSurfaceGL.tsx").read_text(encoding="utf-8-sig")
     # 2D <-> 3D (inclinar y botón): con cruce; el cambio de forma por zoom (grupo -> postes): sin él
     assert m.count("cruceNodosRef.current = entradaNodosRef.current?.arrancar(true) ?? false") == 2
-    assert m.count("entradaNodosRef.current?.arrancar()") == 1
+    assert m.count("entradaNodosRef.current?.arrancar()") == 0 and "entradaNodosRef.current?.cambiarConFundido(() => {" in m  # 16/12: sale con fundido previo
     assert "enTresD === en3d ? visible : cruceNodosRef.current ? conSalidaDeNodos(visible) : 0" in m
     assert "alAcabar: () => {" in m and "cruceNodosRef.current = false" in m
     assert "mapaRef.current?.setGlobalStateProperty(ESTADO_SALIDA_NODOS, salida)" in m
