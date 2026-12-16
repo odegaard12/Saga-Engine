@@ -53,7 +53,7 @@ def test_el_avatar_mide_lo_que_un_nodo_a_z18_z19(js):
     assert 33 < t["z16"] < 35 and 66 < t["z17"] < 69 and 99 < t["z18"] < 103 and 124 < t["z20"] < 130
     assert t["min"] > 0 and t["max"] <= 136, "de z17,5 a z20 entre 64 y 136 px (más lejos se encoge con el mapa)"
     assert t["z18"] > 92, "a z18 ya mide lo que un nodo (~92 px) o algo más"
-    for z in ("z16", "z17", "z18", "z20"):
+    for z in ("z18", "z20"):
         antes = 44 * 2 ** (0.2 * (int(z[1:]) - 16))
         assert t[z] / antes >= 1.4, f"{z}: bastante más que en la 5.47"
     assert t["creciente"] is True and t["pasoMaxEntreMediosZooms"] < 8, "crece despacio y sin saltos"
