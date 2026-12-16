@@ -2030,6 +2030,31 @@ export function MapSurfaceGL({
       )
       ventana.setLngLat([el.lon, el.lat]).addTo(mapa)
       popupOtrosRef.current = ventana
+      // 16/12 (iPhone: «toco el 13, sale "Xogadores preto" y queda debajo de mi barra inferior»): la barra de abajo (objetivo y acciones) va por encima del mapa; si la
+      // tarjeta llega a ella, el mapa se desplaza hacia arriba lo justo para que se vea entera (y sin pasarse del borde de arriba).
+      window.requestAnimationFrame(() => {
+        const barra = document.querySelector('[data-saga-barra-inferior]')?.getBoundingClientRect()
+        if (!barra || !(barra.height > 0)) return
+        // con 13 nombres la lista (44 px cada uno) no cabe entre el borde de arriba y la barra: se acorta y se desplaza por dentro
+        const sup = 64
+        const inf = barra.top - 12
+        const lista = ventana.getElement()?.querySelector<HTMLElement>('.saga-popup-jugador')
+        if (lista) {
+          lista.style.maxHeight = `${Math.max(160, inf - sup - 48)}px`
+          lista.style.overflowY = 'auto'
+        }
+        const caja = ventana.getElement()?.getBoundingClientRect()
+        if (!caja) return
+        const subir = caja.bottom - inf
+        const bajar = sup - caja.top
+        const d = subir > 0 ? subir : bajar > 0 ? -bajar : 0
+        if (d === 0) return
+        // con la cámara inclinada un `panBy` no mueve igual un punto bajo que el centro: se pide que ESE punto del suelo pase a donde caería `d` px más arriba
+        const p0 = mapa.project([el.lon, el.lat])
+        const dondeCae = mapa.unproject([p0.x, p0.y - d])
+        const c0 = mapa.getCenter()
+        mapa.easeTo({ center: [c0.lng + (el.lon - dondeCae.lng), c0.lat + (el.lat - dondeCae.lat)], duration: duracionDeCamara(300) })
+      })
     }
     /**
      * ¿Este toque cae en el nodo actual (su radio de entrada o su moneda donde se dibuja)? Se mide en píxeles con `project`

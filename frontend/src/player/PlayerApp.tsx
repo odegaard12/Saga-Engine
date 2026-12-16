@@ -3208,6 +3208,7 @@ export default function PlayerApp() {
        * su hueco de verdad. No se pueden tocar aunque la tarjeta crezca.
        */}
       <div
+        data-saga-barra-inferior=""
         style={{
           ...getBottomOverlayStyle(isPhone),
           display: 'flex',
