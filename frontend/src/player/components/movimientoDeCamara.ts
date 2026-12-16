@@ -43,7 +43,7 @@ export function seguirA(
   centro: [number, number],
   matchMedia: ConsultaDeMedios = consultaDeLaVentana()
 ): boolean {
-  if (mapa.isMoving()) return false
+  if (vueloActivo || mapa.isMoving()) return false
   // 06/12: ya centrado (tras pellizcar o el doble toque sobre ti): sin un deslizamiento de 600 ms que no mueve nada y repinta 36 veces.
   if (mapa.project && mapa.getCenter) {
     const a = mapa.project(centro)
@@ -156,6 +156,61 @@ export function encuadreDeRuta(
   return { centro: deMercator(cx, cy), zoom }
 }
 
+
+/**
+ * 16/12 (el dueño: «volver a mi posición se buguea»): vuelo GUIADO POR FOTOGRAMA. `easeTo` cuenta tiempo real: si el hilo se para (teselas, relieve: 150-480 ms en el
+ * banco), la animación se come esa parada y el zoom salta hasta 1,5 niveles en un fotograma. Aquí cada fotograma avanza como mucho `PASO_MAX_MS` y se coloca con
+ * `jumpTo` (centro, zoom, rumbo e inclinación a la vez): tras una parada sigue desde donde iba, sin saltos. El centro sigue la ley de MapLibre (el punto se mueve
+ * parejo en pantalla aunque cambie el zoom). `seguirA` no hace nada mientras dura; tocar el mapa lo corta. Sin `requestAnimationFrame` (tests) o sin `jumpTo`: `easeTo`.
+ */
+export const PASO_MAX_MS = 33
+let vueloActivo = false
+let cancelarVuelo: (() => void) | null = null
+type CamaraGuiada = Camara & { jumpTo?: (o: Record<string, unknown>) => unknown; getBearing?: () => number; getPitch?: () => number; getCenter?: () => { lng: number; lat: number }; getCanvas?: () => unknown; stop?: () => unknown }
+export function volarPorFotogramas(mapa: CamaraGuiada, destino: { centro: [number, number]; zoom: number; bearing: number; pitch?: number }, duracion: number): boolean {
+  if (typeof requestAnimationFrame !== 'function' || !mapa.jumpTo || !mapa.getBearing || !mapa.getPitch || !mapa.getCenter || duracion <= 0) return false
+  cancelarVuelo?.()
+  mapa.stop?.()
+  const c0 = mapa.getCenter()
+  const z0 = mapa.getZoom()
+  const b0 = mapa.getBearing()
+  const p0 = mapa.getPitch()
+  const [x0, y0] = aMercator(c0.lng, c0.lat)
+  const [x1, y1] = aMercator(destino.centro[0], destino.centro[1])
+  const db = ((destino.bearing - b0 + 540) % 360) - 180
+  const pitch1 = destino.pitch ?? p0
+  const saltar = mapa.jumpTo.bind(mapa)
+  let transcurrido = 0
+  let ultimo = performance.now()
+  let id = 0
+  vueloActivo = true
+  const fin = () => {
+    vueloActivo = false
+    cancelarVuelo = null
+    cancelAnimationFrame(id)
+  }
+  cancelarVuelo = fin
+  const paso = (ahora: number) => {
+    transcurrido += Math.min(PASO_MAX_MS, Math.max(0, ahora - ultimo))
+    ultimo = ahora
+    const t = Math.min(1, transcurrido / duracion)
+    const e = curvaSuave(t)
+    const z = z0 + (destino.zoom - z0) * e
+    // fracción del recorrido del centro a este zoom (0 si no cambia el zoom: lineal)
+    const k = Math.abs(destino.zoom - z0) < 1e-3 ? e : (2 ** -z0 - 2 ** -z) / (2 ** -z0 - 2 ** -destino.zoom)
+    const [lon, lat] = deMercator(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k)
+    saltar({ center: [lon, lat], zoom: z, bearing: b0 + db * e, pitch: p0 + (pitch1 - p0) * e })
+    if (t < 1) id = requestAnimationFrame(paso)
+    else fin()
+  }
+  const alTocar = () => fin()
+  const lienzo = mapa.getCanvas?.() as { addEventListener?: (t: string, f: () => void, o?: unknown) => void } | undefined
+  lienzo?.addEventListener?.('pointerdown', alTocar, { once: true })
+  lienzo?.addEventListener?.('wheel', alTocar, { once: true })
+  id = requestAnimationFrame(paso)
+  return true
+}
+
 /** Cúbica de entrada y salida. */
 export function curvaSuave(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
@@ -227,6 +282,7 @@ export function centrarEnTi(
     px = Math.hypot(a.x - b.x, a.y - b.y) * 2 ** Math.max(0, Math.max(zoomAhora, zoom) - zoomAhora)
   }
   const duration = duracionPorRecorrido(px, zoom - zoomAhora)
+  if (volarPorFotogramas(mapa as unknown as CamaraGuiada, { centro, zoom, bearing: 0 }, duration)) return duration
   if (px > 1800) mapa.flyTo({ center: centro, zoom, bearing: 0, curve: 1.3, duration, easing: curvaSuave })
   else mapa.easeTo({ center: centro, zoom, bearing: 0, duration, easing: curvaSuave })
   return duration
@@ -335,7 +391,9 @@ export function encuadrarPuntos(
     const b = mapa.project([c0.lng, c0.lat])
     const z0 = mapa.getZoom()
     const px = Math.hypot(a.x - b.x, a.y - b.y) * 2 ** Math.max(0, Math.max(z0, e.zoom) - z0)
-    mapa.easeTo({ center: e.centro, zoom: e.zoom, bearing: 0, duration: duracionPorRecorrido(px, e.zoom - z0), easing: curvaSuave })
+    const dur = duracionPorRecorrido(px, e.zoom - z0)
+    if (volarPorFotogramas(mapa as unknown as CamaraGuiada, { centro: e.centro, zoom: e.zoom, bearing: 0 }, dur)) return true
+    mapa.easeTo({ center: e.centro, zoom: e.zoom, bearing: 0, duration: dur, easing: curvaSuave })
     return true
   }
   mapa.easeTo({ center: e.centro, zoom: e.zoom, bearing: 0, duration: opciones.duracion })

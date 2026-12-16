@@ -7,6 +7,7 @@ error final del jugador respecto al centro (px).
 import json, os
 from pathlib import Path
 from pw import URL, abrir, esperar
+GS = float(os.environ.get("GRABAR_S", "4"))
 A = os.environ.get("ACCION", "centrar"); Z0 = float(os.environ.get("Z0", "19")); P = float(os.environ.get("P", "60")); B = float(os.environ.get("B", "0")); DIST = float(os.environ.get("DIST", "300"))
 SAL = Path(os.environ.get("SALIDA", "out")); ET = os.environ.get("ETIQUETA", "x")
 GRABAR = r"""([dur]) => new Promise((fin) => {
@@ -38,7 +39,7 @@ with abrir(f"{URL}&fotos=0&nivel=4&tresd={os.environ.get("TRESD","1")}&esc=c1&se
     if os.environ.get("PERFIL"):
         cdp = pag.context.new_cdp_session(pag); cdp.send("Profiler.enable"); cdp.send("Profiler.setSamplingInterval", {"interval": 500}); cdp.send("Profiler.start")
     pag.evaluate("() => { window.__largas = []; try { new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__largas.push([Math.round(e.startTime), Math.round(e.duration)]))).observe({ entryTypes: ['longtask'] }) } catch (e) {} return 0 }")
-    pag.evaluate(f"() => {{ window.__tarea = ({GRABAR})([4]); return 0 }}")
+    pag.evaluate(f"() => {{ window.__tarea = ({GRABAR})([{GS}]); return 0 }}")
     pag.evaluate(f"() => window.__h.{A}()")
     m = pag.evaluate("() => window.__tarea")
     if os.environ.get("PERFIL"):
