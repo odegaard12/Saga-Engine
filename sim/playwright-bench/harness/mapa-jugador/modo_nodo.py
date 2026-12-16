@@ -17,7 +17,7 @@ from pw import URL, abrir, esperar
 SAL = Path(os.environ.get("SALIDA", "out/franjas_15_12"))
 ETIQUETA = os.environ.get("ETIQUETA", "franjas")
 
-CUENTA = r"""() => { const m = window.__sagaMapa, d = window.__sagaAvatares().diagnostico(), P = window.__sagaPos(), g = window.__sagaFuente().enGrupo || new Set(); let retratos = 0, grupos = 0; const otros = window.__h.otros(); for (const o of otros) { if (g.has(o.user)) { grupos++; continue } const fs = m.getFeatureState({ source: 'saga-otros', id: o.user }); if (!((fs && fs.tresD) >= 0.5)) retratos++ } return { calidad: d.calidad, tresD: d.tresD.size, de: otros.length + 1, retratos, grupos, ocultosPorNodo: Object.values(d.porNodo).filter((v) => v >= 0.95).length } }"""
+CUENTA = r"""() => { const m = window.__sagaMapa, d = window.__sagaAvatares().diagnostico(), P = window.__sagaPos(), g = window.__sagaFuente().enGrupo || new Set(); let retratos = 0, grupos = 0; const otros = window.__h.otros(); for (const o of otros) { if (g.has(o.user)) { grupos++; continue } const fs = m.getFeatureState({ source: 'saga-otros', id: o.user }); if (!((fs && fs.tresD) >= 0.5)) retratos++ } return { calidad: d.calidad, tresD: d.tresD.size, de: otros.length + 1, retratos, grupos, ocultosPorNodo: 0, encimaDeNodos: Object.values(d.respetaNodo).filter((v) => !v).length } }"""
 PASO = r"""async ([z, p, g]) => {
   const m = window.__sagaMapa, c = window.__h.yo()
   m.jumpTo({ center: [c.lon, c.lat], zoom: z, pitch: p, bearing: g })
