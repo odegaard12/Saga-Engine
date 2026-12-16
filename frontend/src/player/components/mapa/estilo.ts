@@ -69,14 +69,10 @@ const CAPA_DE_FOTOS = {
     'symbol-sort-key': ['get', 'orden'],
   },
   paint: {
-    // 16/12 (el dueño: «en 2D no se ve la foto; si desamplío, sólo se ve al ampliar»): nada por debajo de z16 (de lejos las cubre el marcador ×N de
-    // las agrupadas, `CAPA_FOTOS_GRUPO`); de z16 a z17 se funde la primera de cada sitio (y crece: `TAMANO_FOTOS`), y de z17 a z18 las demás.
-    'icon-opacity': [
-      'interpolate', ['linear'], ['zoom'],
-      16, 0,
-      17, ['case', ['==', ['get', 'orden'], 0], 1, 0],
-      ZOOM_FOTOS_REPARTIDAS, 1,
-    ],
+    // 16/12: siempre 100 % opaca: aparece y desaparece por TAMAÑO (`TAMANO_FOTOS`), no por opacidad. La opacidad sólo la baja un momento el fundido del cambio
+    // 3D -> 2D (MapSurfaceGL, `fundirFotos2D`), con el cartel 3D saliendo a la vez.
+    'icon-opacity': 1,
+    'icon-opacity-transition': SIN_TRANSICION,
   },
 } as unknown as Omit<maplibregl.SymbolLayerSpecification, 'id'>
 

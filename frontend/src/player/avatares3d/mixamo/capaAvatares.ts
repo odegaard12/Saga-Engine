@@ -852,11 +852,13 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
         ocultar(e)
         continue
       }
+      // 16/12 (el dueño: «mi jugador aparece de golpe cuando amplío de vuelta»): el cambio de una vez (`sinFundidoHasta`) vale para los demás; TÚ siempre
+      // entras y sales con el fundido (misma curva y duración), y con tu cuerpo entra y sale el cartel de foto.
       // 24/11: el fundido con su retrato: el cuerpo crece desde sus pies (o encoge hacia ellos) en `FUNDIDO_VISTA_MS`.
       // Avanza con el fotograma, como mucho 40 ms por fotograma: si el móvil se atasca al cambiar de vista (el mapa monta los
       // retratos), el fundido sigue después del atasco en vez de acabarse de golpe durante él.
       const hacia = saliendo || quiere ? 1 : 0
-      const mezcla = saliendo ? 1 : pasoDeMezcla(e.mezcla, hacia, Math.min(MS_MAX_POR_FOTOGRAMA_DE_FUNDIDO, ctx.dt * 1000), reducido || ctx.ahora < sinFundidoHasta)
+      const mezcla = saliendo ? 1 : pasoDeMezcla(e.mezcla, hacia, Math.min(MS_MAX_POR_FOTOGRAMA_DE_FUNDIDO, ctx.dt * 1000), reducido || (ctx.ahora < sinFundidoHasta && !j.esYo))
       if (mezcla !== e.mezcla) {
         e.mezcla = mezcla
         mezclaCambio = true
