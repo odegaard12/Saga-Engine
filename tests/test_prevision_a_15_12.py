@@ -17,13 +17,13 @@ def test_frase_de_lluvia_o_seco_viento_y_credito_por_fuente():
     assert r["seco"] == "Sin lluvia hasta las 17h" and r["secoGl"] == "Sen choiva ata as 17h"
     assert r["ahora"] == "Lluvia ahora · 0,4 mm"
     # La hora con más rachas manda.
-    assert r["viento"] == "Viento SO 12, rachas 30" and r["vientoGl"] == "Vento SO 12, refachos 30"
+    assert r["viento"] == "Viento SO 12 km/h, rachas 30" and r["vientoGl"] == "Vento SO 12 km/h, refachos 30"
     assert r["sinDato"] == {"lluvia": "", "llueve": False, "viento": "", "credito": ""}
-    # La marca sólo si la estación aportó; sin marca, sólo Open-Meteo.
-    assert r["soloModelo"] == "Ofrecido por Open-Meteo"
-    assert r["ambas"] == "Ofrecido por Marca · Open-Meteo"
+    # 16/12: el crédito es la marca del servidor (quien sea la fuente); sin marca configurada, Open-Meteo.
+    assert r["soloModelo"] == "Ofrecido por Marca"
+    assert r["ambas"] == "Ofrecido por Marca"
     assert r["estacionSinMarca"] == "Ofrecido por Open-Meteo"
-    assert r["servidorViejo"] == "Ofrecido por Marca · Open-Meteo", "sin `fuentes`, de `fuente` y las horas"
+    assert r["servidorViejo"] == "Ofrecido por Marca", "sin `fuentes`, de `fuente` y las horas"
 
 
 def test_una_sola_forma_sin_marca_escrita_ni_termometro_repetido():

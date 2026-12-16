@@ -97,7 +97,7 @@ const TEXTOS = {
     lluviaAhora: 'Lluvia ahora',
     lluviaA: (h: number) => `Lluvia a las ${h}h`,
     sinLluviaHasta: (h: number) => `Sin lluvia hasta las ${h}h`,
-    vientoDe: (rumbo: string, v: number) => `Viento ${rumbo} ${v}`.replace('  ', ' '),
+    vientoDe: (rumbo: string, v: number) => `Viento ${rumbo} ${v} km/h`.replace('  ', ' '),
     rachas: (r: number) => `rachas ${r}`,
     etiqueta: {
       lluvia: (min: number) => (min <= 5 ? 'Lluvia fuerte ya' : `Lluvia en ${min} min`),
@@ -126,7 +126,7 @@ const TEXTOS = {
     lluviaAhora: 'Choiva agora',
     lluviaA: (h: number) => `Choiva ás ${h}h`,
     sinLluviaHasta: (h: number) => `Sen choiva ata as ${h}h`,
-    vientoDe: (rumbo: string, v: number) => `Vento ${rumbo} ${v}`.replace('  ', ' '),
+    vientoDe: (rumbo: string, v: number) => `Vento ${rumbo} ${v} km/h`.replace('  ', ' '),
     rachas: (r: number) => `refachos ${r}`,
     etiqueta: {
       lluvia: (min: number) => (min <= 5 ? 'Choiva forte xa' : `Choiva en ${min} min`),
@@ -485,9 +485,9 @@ export function resumenDePrevision(tiempo: Tiempo | null, locale: keyof typeof T
 
   const fuentes = tiempo?.fuentes ?? (tiempo ? [tiempo.fuente, ...(horas.length ? ['modelo'] : [])] : [])
   const marca = (tiempo?.marca || '').trim()
-  const quien = [fuentes.includes('estacion') && marca ? marca : '', fuentes.includes('modelo') ? 'Open-Meteo' : '']
-    .filter(Boolean)
-    .join(' · ')
+  // 16/12 (el dueño: «debe poner ofrecido por la marca de la web del tiempo, no OpenMeteo»): el crédito es la MARCA del servidor (`SAGA_TIEMPO_MARCA`, se pone al desplegar: el
+  // nombre no va en el repositorio) tanto si contestó la estación como el modelo; sin marca configurada, Open-Meteo (CC BY, también citado en los créditos del mapa).
+  const quien = marca && (fuentes.includes('estacion') || fuentes.includes('modelo')) ? marca : fuentes.includes('modelo') ? 'Open-Meteo' : ''
   return { lluvia, llueve: primera >= 0, viento, credito: quien ? tx.ofrecidoPor(quien) : '' }
 }
 
