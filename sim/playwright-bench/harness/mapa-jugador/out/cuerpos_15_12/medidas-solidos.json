@@ -1,0 +1,322 @@
+[
+ {
+  "vista": "p05_solidos_z17_p60",
+  "cuerposMedidos": 4,
+  "radioMaxM": 0.4,
+  "escala": 22.61,
+  "holguraMinM": 5.76,
+  "holguraMinPx": 13,
+  "par": "yo/otro3",
+  "grupos": []
+ },
+ {
+  "vista": "p05_solidos_z18_p60",
+  "cuerposMedidos": 4,
+  "radioMaxM": 0.401,
+  "escala": 12.72,
+  "holguraMinM": 3.04,
+  "holguraMinPx": 14,
+  "par": "yo/otro3",
+  "grupos": []
+ },
+ {
+  "vista": "p05_solidos_z19_p60",
+  "cuerposMedidos": 4,
+  "radioMaxM": 0.403,
+  "escala": 7.15,
+  "holguraMinM": 1.78,
+  "holguraMinPx": 16,
+  "par": "yo/otro3",
+  "grupos": []
+ },
+ {
+  "vista": "p05_solidos_z19.5_p60",
+  "cuerposMedidos": 4,
+  "radioMaxM": 0.403,
+  "escala": 5.37,
+  "holguraMinM": 1.39,
+  "holguraMinPx": 18,
+  "par": "yo/otro3",
+  "grupos": []
+ },
+ {
+  "vista": "p05_solidos_z17_p45",
+  "cuerposMedidos": 4,
+  "radioMaxM": 0.403,
+  "escala": 22.61,
+  "holguraMinM": 5.69,
+  "holguraMinPx": 13,
+  "par": "yo/otro3",
+  "grupos": []
+ },
+ {
+  "vista": "p05_solidos_z18_p45",
+  "cuerposMedidos": 4,
+  "radioMaxM": 0.401,
+  "escala": 12.72,
+  "holguraMinM": 3.05,
+  "holguraMinPx": 14,
+  "par": "yo/otro3",
+  "grupos": []
+ },
+ {
+  "vista": "p05_solidos_z19_p45",
+  "cuerposMedidos": 4,
+  "radioMaxM": 0.401,
+  "escala": 7.15,
+  "holguraMinM": 1.8,
+  "holguraMinPx": 16,
+  "par": "yo/otro3",
+  "grupos": []
+ },
+ {
+  "vista": "p05_solidos_z19.5_p45",
+  "cuerposMedidos": 4,
+  "radioMaxM": 0.402,
+  "escala": 5.37,
+  "holguraMinM": 1.39,
+  "holguraMinPx": 18,
+  "par": "yo/otro3",
+  "grupos": []
+ },
+ {
+  "vista": "c2_solidos_z17_p60",
+  "cuerposMedidos": 2,
+  "radioMaxM": 0.376,
+  "escala": 22.61,
+  "holguraMinM": 7.04,
+  "holguraMinPx": 16,
+  "par": "yo/otro1",
+  "grupos": []
+ },
+ {
+  "vista": "c2_solidos_z18_p60",
+  "cuerposMedidos": 2,
+  "radioMaxM": 0.376,
+  "escala": 12.72,
+  "holguraMinM": 4.92,
+  "holguraMinPx": 22,
+  "par": "yo/otro1",
+  "grupos": []
+ },
+ {
+  "vista": "c2_solidos_z19_p60",
+  "cuerposMedidos": 2,
+  "radioMaxM": 0.375,
+  "escala": 7.15,
+  "holguraMinM": 3.73,
+  "holguraMinPx": 34,
+  "par": "yo/otro1",
+  "grupos": []
+ },
+ {
+  "vista": "c2_solidos_z19.5_p60",
+  "cuerposMedidos": 2,
+  "radioMaxM": 0.376,
+  "escala": 5.37,
+  "holguraMinM": 3.35,
+  "holguraMinPx": 43,
+  "par": "yo/otro1",
+  "grupos": []
+ },
+ {
+  "vista": "c2_solidos_z17_p45",
+  "cuerposMedidos": 2,
+  "radioMaxM": 0.377,
+  "escala": 22.61,
+  "holguraMinM": 7.06,
+  "holguraMinPx": 16,
+  "par": "yo/otro1",
+  "grupos": []
+ },
+ {
+  "vista": "c2_solidos_z18_p45",
+  "cuerposMedidos": 2,
+  "radioMaxM": 0.376,
+  "escala": 12.72,
+  "holguraMinM": 4.93,
+  "holguraMinPx": 22,
+  "par": "yo/otro1",
+  "grupos": []
+ },
+ {
+  "vista": "c2_solidos_z19_p45",
+  "cuerposMedidos": 2,
+  "radioMaxM": 0.376,
+  "escala": 7.15,
+  "holguraMinM": 3.72,
+  "holguraMinPx": 34,
+  "par": "yo/otro1",
+  "grupos": []
+ },
+ {
+  "vista": "c2_solidos_z19.5_p45",
+  "cuerposMedidos": 2,
+  "radioMaxM": 0.376,
+  "escala": 5.37,
+  "holguraMinM": 3.35,
+  "holguraMinPx": 43,
+  "par": "yo/otro1",
+  "grupos": []
+ },
+ {
+  "vista": "c5_solidos_z17_p60",
+  "cuerposMedidos": 5,
+  "radioMaxM": 0.401,
+  "escala": 22.61,
+  "holguraMinM": 6.14,
+  "holguraMinPx": 14,
+  "par": "yo/otro4",
+  "grupos": []
+ },
+ {
+  "vista": "c5_solidos_z18_p60",
+  "cuerposMedidos": 5,
+  "radioMaxM": 0.401,
+  "escala": 12.72,
+  "holguraMinM": 4.23,
+  "holguraMinPx": 19,
+  "par": "yo/otro4",
+  "grupos": []
+ },
+ {
+  "vista": "c5_solidos_z19_p60",
+  "cuerposMedidos": 5,
+  "radioMaxM": 0.399,
+  "escala": 7.15,
+  "holguraMinM": 3.6,
+  "holguraMinPx": 33,
+  "par": "yo/otro4",
+  "grupos": []
+ },
+ {
+  "vista": "c5_solidos_z19.5_p60",
+  "cuerposMedidos": 5,
+  "radioMaxM": 0.399,
+  "escala": 5.37,
+  "holguraMinM": 3.6,
+  "holguraMinPx": 46,
+  "par": "yo/otro4",
+  "grupos": []
+ },
+ {
+  "vista": "c5_solidos_z17_p45",
+  "cuerposMedidos": 5,
+  "radioMaxM": 0.399,
+  "escala": 22.61,
+  "holguraMinM": 6.14,
+  "holguraMinPx": 14,
+  "par": "yo/otro4",
+  "grupos": []
+ },
+ {
+  "vista": "c5_solidos_z18_p45",
+  "cuerposMedidos": 5,
+  "radioMaxM": 0.4,
+  "escala": 12.72,
+  "holguraMinM": 4.2,
+  "holguraMinPx": 19,
+  "par": "yo/otro4",
+  "grupos": []
+ },
+ {
+  "vista": "c5_solidos_z19_p45",
+  "cuerposMedidos": 5,
+  "radioMaxM": 0.4,
+  "escala": 7.15,
+  "holguraMinM": 3.6,
+  "holguraMinPx": 33,
+  "par": "yo/otro4",
+  "grupos": []
+ },
+ {
+  "vista": "c5_solidos_z19.5_p45",
+  "cuerposMedidos": 5,
+  "radioMaxM": 0.401,
+  "escala": 5.37,
+  "holguraMinM": 3.6,
+  "holguraMinPx": 46,
+  "par": "yo/otro4",
+  "grupos": []
+ },
+ {
+  "vista": "c15_solidos_z17_p60",
+  "cuerposMedidos": 15,
+  "radioMaxM": 0.42,
+  "escala": 22.61,
+  "holguraMinM": 4.2,
+  "holguraMinPx": 10,
+  "par": "otro3/otro5",
+  "grupos": []
+ },
+ {
+  "vista": "c15_solidos_z18_p60",
+  "cuerposMedidos": 15,
+  "radioMaxM": 0.42,
+  "escala": 12.72,
+  "holguraMinM": 2.45,
+  "holguraMinPx": 11,
+  "par": "otro3/otro5",
+  "grupos": []
+ },
+ {
+  "vista": "c15_solidos_z19_p60",
+  "cuerposMedidos": 15,
+  "radioMaxM": 0.42,
+  "escala": 7.15,
+  "holguraMinM": 1.51,
+  "holguraMinPx": 14,
+  "par": "otro5/otro7",
+  "grupos": []
+ },
+ {
+  "vista": "c15_solidos_z19.5_p60",
+  "cuerposMedidos": 14,
+  "radioMaxM": 0.42,
+  "escala": 5.37,
+  "holguraMinM": 1.18,
+  "holguraMinPx": 15,
+  "par": "otro5/otro7",
+  "grupos": []
+ },
+ {
+  "vista": "c15_solidos_z17_p45",
+  "cuerposMedidos": 15,
+  "radioMaxM": 0.42,
+  "escala": 22.61,
+  "holguraMinM": 4.2,
+  "holguraMinPx": 10,
+  "par": "otro3/otro5",
+  "grupos": []
+ },
+ {
+  "vista": "c15_solidos_z18_p45",
+  "cuerposMedidos": 15,
+  "radioMaxM": 0.42,
+  "escala": 12.72,
+  "holguraMinM": 2.45,
+  "holguraMinPx": 11,
+  "par": "otro3/otro5",
+  "grupos": []
+ },
+ {
+  "vista": "c15_solidos_z19_p45",
+  "cuerposMedidos": 15,
+  "radioMaxM": 0.42,
+  "escala": 7.15,
+  "holguraMinM": 1.52,
+  "holguraMinPx": 14,
+  "par": "otro5/otro7",
+  "grupos": []
+ },
+ {
+  "vista": "c15_solidos_z19.5_p45",
+  "cuerposMedidos": 14,
+  "radioMaxM": 0.42,
+  "escala": 5.37,
+  "holguraMinM": 1.19,
+  "holguraMinPx": 15,
+  "par": "otro5/otro7",
+  "grupos": []
+ }
+]
