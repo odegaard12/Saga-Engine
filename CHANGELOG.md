@@ -19,6 +19,16 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.62
+
+**El grupo pasa a cuerpos sin quedarse atascado, y fotos que entran con el personaje**
+
+- **Grupo a cuerpos:** el número del grupo ya no espera indefinidamente a que estén todos los modelos: como mucho 1,5 s, y los que falten salen con un cuerpo de repuesto. Arregla el «13» que se quedaba sin cuerpos tras alejar y volver a ampliar.
+- **Foto:** el cartel 3D entra con la misma curva que tu cuerpo (a la vez); la miniatura 2D mide un 90 % de tu retrato.
+- **Mapa:** fundido más suave (300 ms) y la capa nítida de cerca entra por opacidad de z18,4 a z19,3 en vez de aparecer de golpe.
+
+---
+
 ## 6.12.61
 
 **Cuerpos 3D antes y todos a la vez, posición real, salto en debug y fotos más discretas**
