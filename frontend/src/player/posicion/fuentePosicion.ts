@@ -982,15 +982,20 @@ const distXY = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] -
  * vuelve a ellos); lo que se devuelve es siempre respecto al sitio REAL (`mueve`). Sin esto, empujar a cada uno fuera del disco dentro de la
  * relajación saltaba entre fotogramas (hasta 170 px por paso de 0,1 de zoom con 13 alrededor).
  */
-function sitiosFueraDeLasPeanas(yo: Punto | null, gente: readonly { id: string; real: Punto }[], obstaculos: readonly ObstaculoFijo[], sepM: number): { gente: { id: string; real: Punto }[]; mueve: Map<string, number[]> } {
+function sitiosFueraDeLasPeanas(
+  yo: Punto | null,
+  gente: readonly { id: string; real: Punto }[],
+  obstaculos: readonly ObstaculoFijo[],
+  sepM: number,
+  rumboYo: number | null = null,
+): { gente: { id: string; real: Punto }[]; mueve: Map<string, number[]>; mueveYo: number[] | null } {
   const mueve = new Map<string, number[]>()
   const discos = obstaculos.filter((o) => o.disco)
   const ref = yo ?? gente[0]?.real
-  if (!discos.length || !ref) return { gente: gente.map((g) => ({ id: g.id, real: g.real })), mueve }
+  if (!discos.length || !ref) return { gente: gente.map((g) => ({ id: g.id, real: g.real })), mueve, mueveYo: null }
   const kLon = mLon(ref.lat)
-  const salida = gente.map((g) => {
-    const e0 = (g.real.lon - ref.lon) * kLon
-    const n0 = (g.real.lat - ref.lat) * M_LAT
+  // `alCentro(e, n)`: el sitio dibujado de quien está en (e, n) (m desde `ref`); `u` = su rumbo si cae sobre el centro del nodo.
+  const sitio = (e0: number, n0: number, id: string, rumbo: number | null): number[] => {
     let e = e0
     let n = n0
     for (const d of discos) {
@@ -1000,19 +1005,41 @@ function sitiosFueraDeLasPeanas(yo: Punto | null, gente: readonly { id: string; 
       const r1 = rt + 0.6 * sepM
       const r = Math.hypot(e - ce, n - cn)
       if (r >= r1) continue
-      const a = r > 1e-6 ? Math.atan2(n - cn, e - ce) : (hashDeId(g.id) % 3600) * (Math.PI / 1800)
+      // Hacia fuera desde el centro del nodo, por donde está de verdad. Tú, a menos de `TU_CERCA_DEL_POSTE_M` del centro, mezclas ese rumbo con
+      // hacia donde venías (rumbo + 180°): continuo en el borde de ese metro y, encima del centro, sin saltos por el GPS.
+      let a: number
+      if (rumbo !== null && Number.isFinite(rumbo)) {
+        const w = Math.min(1, r / TU_CERCA_DEL_POSTE_M)
+        const venias = Math.PI / 2 - ((rumbo + 180) * Math.PI) / 180
+        const ux = (r > 1e-9 ? ((e - ce) / r) * w : 0) + Math.cos(venias) * (1 - w)
+        const uy = (r > 1e-9 ? ((n - cn) / r) * w : 0) + Math.sin(venias) * (1 - w)
+        a = Math.atan2(uy, ux)
+      } else a = r > 1e-6 ? Math.atan2(n - cn, e - ce) : (hashDeId(id) % 3600) * (Math.PI / 1800)
       const r2 = rt + (r * (r1 - rt)) / r1
       e = ce + Math.cos(a) * r2
       n = cn + Math.sin(a) * r2
     }
+    return [e, n]
+  }
+  // 16/12 (el dueño: «yo también estoy en el halo y NO en la peana»): tú, igual que los demás (la peana es sólida para todos); `ref` eres tú.
+  let mueveYo: number[] | null = null
+  if (yo) {
+    const [e, n] = sitio(0, 0, 'yo', rumboYo)
+    if (e !== 0 || n !== 0) mueveYo = [e, n]
+  }
+  // (probado y descartado: llevar a tu corro con tu salida de la peana mandaba a los del otro lado del nodo a TU lado; el radial respeta norte/sur)
+  const salida = gente.map((g) => {
+    const e0 = (g.real.lon - ref.lon) * kLon
+    const n0 = (g.real.lat - ref.lat) * M_LAT
+    const [e, n] = sitio(e0, n0, g.id, null)
     if (e !== e0 || n !== n0) mueve.set(g.id, [e - e0, n - n0])
     return { id: g.id, real: { lat: ref.lat + n / M_LAT, lon: ref.lon + e / kLon } }
   })
-  return { gente: salida, mueve }
+  return { gente: salida, mueve, mueveYo }
 }
 
 /** Lo que no cambia con el zoom: posiciones reales (con desempate), quién entra, el orden de los pares y los corros. */
-function prepararFranjas(yo: Punto | null, gente: readonly { id: string; real: Punto }[], sepRefM: number, obstaculos: readonly ObstaculoFijo[], aRef: number): Franjas | null {
+function prepararFranjas(yo: Punto | null, gente: readonly { id: string; real: Punto }[], sepRefM: number, obstaculos: readonly ObstaculoFijo[], aRef: number, mueveYo: readonly number[] | null = null): Franjas | null {
   const ref = yo ?? gente[0]?.real
   if (!ref || !(sepRefM > 0)) return null
   const kLon = mLon(ref.lat)
@@ -1024,7 +1051,7 @@ function prepararFranjas(yo: Punto | null, gente: readonly { id: string; real: P
   // [este, norte]; desempate de los que están en el mismo punto: una fracción de nanómetro por id (cualquier orden vale entre empatados)
   const R = ids.map((id, i) => {
     const h = hashDeId(id)
-    const q = i === YO ? [0, 0] : [(gente[i].real.lon - ref.lon) * kLon, (gente[i].real.lat - ref.lat) * M_LAT]
+    const q = i === YO ? (mueveYo ?? [0, 0]) : [(gente[i].real.lon - ref.lon) * kLon, (gente[i].real.lat - ref.lat) * M_LAT]
     return [q[0] + ((h % 997) * m + i) * 1e-12, q[1] + ((Math.floor(h / 997) % 997) * m + i) * 1e-12]
   })
   const obs = obstaculos.map((o) => ({ p: [(o.lon - ref.lon) * kLon, (o.lat - ref.lat) * M_LAT], r: o.radioM, disco: !!o.disco }))
@@ -1203,7 +1230,8 @@ export function escalasDeCorros(
   obstaculos: readonly ObstaculoFijo[] = [],
 ): Map<string, number> {
   const salida = new Map<string, number>()
-  const f = prepararFranjas(yo, sitiosFueraDeLasPeanas(yo, gente, obstaculos, sepRefM * cabe.t).gente, sepRefM, obstaculos, 1 / cabe.t)
+  const virtual = sitiosFueraDeLasPeanas(yo, gente, obstaculos, sepRefM * cabe.t)
+  const f = prepararFranjas(yo, virtual.gente, sepRefM, obstaculos, 1 / cabe.t, virtual.mueveYo)
   if (!f) return salida
   const sep = sepRefM * cabe.t
   const S = f.R.map(() => 1)
@@ -1251,18 +1279,21 @@ export function separarPorFranjas(
   gente: readonly { id: string; real: Punto }[],
   sepM: number,
   obstaculos: readonly ObstaculoFijo[] = [],
-  opciones: { sepRefM?: number; escalas?: ReadonlyMap<string, number> } = {},
+  opciones: { sepRefM?: number; escalas?: ReadonlyMap<string, number>; rumboYo?: number | null } = {},
 ): Map<string, Metros> {
   const salida = new Map<string, Metros>()
   const sepRef = Math.max(sepM, opciones.sepRefM ?? sepM)
-  const virtual = sitiosFueraDeLasPeanas(yo, gente, obstaculos, sepM)
-  const f = prepararFranjas(yo, virtual.gente, sepRef, obstaculos, sepRef / sepM)
+  const virtual = sitiosFueraDeLasPeanas(yo, gente, obstaculos, sepM, opciones.rumboYo ?? null)
+  const f = prepararFranjas(yo, virtual.gente, sepRef, obstaculos, sepRef / sepM, virtual.mueveYo)
   if (!f || !(sepM > 0)) return salida
   const D = resolverFranjas(f, sepM, f.ids.map((id) => opciones.escalas?.get(id) ?? 1), f.obs)
   for (let i = 0; i < f.n; i += 1) {
     const m = virtual.mueve.get(gente[i].id)
     salida.set(gente[i].id, { este: D[i][0] - f.R[i][0] + (m ? m[0] : 0), norte: D[i][1] - f.R[i][1] + (m ? m[1] : 0) })
   }
+  // 16/12: y tú, bajo CLAVE_ESCALA_YO: dónde se dibuja tu cuerpo respecto a tu sitio REAL (nada si no pisas ninguna peana). Tú quieto en el reparto:
+  // los demás se abren alrededor de ese sitio, no del real (que está dentro de la peana).
+  if (f.YO >= 0) salida.set(CLAVE_ESCALA_YO, { este: D[f.YO][0], norte: D[f.YO][1] })
   return salida
 }
 
@@ -1547,13 +1578,17 @@ export class FuentePosicion {
       ? { radioM: hF.radioM, dentroM: (p) => Math.max(peanaGente, radioDeMonedaM(p, monedasGente)), huellaM: hF.huellaDosM - retratoM, huellaYoM: hF.huellaDosM }
       : undefined
     if (yo && idYo !== null && wYo > 0 && this.monedas.mpp > 0) {
-      const t = (haloDos && zonaDelHalo(yo, idYo, this.postes, haloDos, this.rumbo(idYo, ahora))) || apartadoPropioDeMonedas(yo, this.postes, this.monedas, this.rumbo(idYo, ahora))
+      // 16/12: tu retrato, justo fuera de la moneda (la peana plana es sólida también para ti), no repartido por el anillo del halo como los demás
+      const t = apartadoPropioDeMonedas(yo, this.postes, this.monedas, this.rumbo(idYo, ahora))
       tuyo = { este: t.este * wYo, norte: t.norte * wYo }
     }
     // 25/11: y tu cuerpo 3D sale de la peana (con lo que se vea tu cuerpo); los demás esquivan ESE cuerpo.
     let tuyoTres: Metros = { este: 0, norte: 0 }
+    // 16/12 (el dueño: «yo también en el halo y NO en la peana»): con cuerpos (peanas sólidas en `obstaculosFijos`) tu sitio lo da el reparto por franjas
+    // (`separarPorFranjas`, bajo CLAVE_ESCALA_YO), igual que el de los demás y con los demás alrededor de él; aquí no se calcula.
+    const yoPorFranjas = this.inflar && this.obstaculosFijos.some((o) => o.disco)
     const wCuerpo = idYo !== null && this.pesoCuerpo ? Math.min(1, Math.max(0, this.pesoCuerpo(idYo) || 0)) : 0
-    if (yo && idYo !== null && wCuerpo > 0 && this.peanaM > R_DISCO_M) {
+    if (yo && idYo !== null && !yoPorFranjas && wCuerpo > 0 && this.peanaM > R_DISCO_M) {
       const t = (haloTres && zonaDelHalo(yo, idYo, this.postes, haloTres, this.rumbo(idYo, ahora))) || apartadoPropioDePeanas(yo, this.postes, this.peanaM, this.rumbo(idYo, ahora))
       tuyoTres = { este: t.este * wCuerpo, norte: t.norte * wCuerpo }
       tuyo = { este: tuyo.este + tuyoTres.este, norte: tuyo.norte + tuyoTres.norte }
@@ -1589,7 +1624,7 @@ export class FuentePosicion {
         : (this.memoDos = { firma: fDos, mundo: apartadosDelMundo({ yo: yoDos, otros, postes: this.postes, separacionM: this.separacionM, separacionYoM: this.separacionYoM, monedas: monedasGente, peanaM: peanaGente, halo: haloDosGente, vista, vistaYo: vistaGente, vistaPar: this.parConCamara ? vistaGente : undefined }) }).mundo
       : null
     const alfa = 1 - Math.exp(-dt / TAU_APARTADO_MS)
-    const yoVisto = yo ? desplazar(yo, tuyo) : null
+    let yoVisto = yo ? desplazar(yo, tuyo) : null
     const sepGrupo = this.separacionGrupoYoM || this.separacionYoM
     // 15/12 (noche): los demás, por franjas (`separarPorFranjas`) a la separación de AHORA (continuo con el zoom), con la escala de cada
     // corro (`escalasDeCorros`, que no cambia con el zoom); el objetivo, en unidades de referencia (`apartado` lo multiplica por
@@ -1613,13 +1648,21 @@ export class FuentePosicion {
         this.escalasPendientes = false
         this.sObjetivo = this.cabe ? escalasDeCorros(yo, gente, this.separacionM, this.cabe, this.obstaculosEscala) : new Map()
       }
-      const fF = `${sitios(6)}|${this.memoEscalas}|${t.toFixed(5)}|${this.obstaculosFijos.map((o) => o.lat.toFixed(6) + ',' + o.lon.toFixed(6) + ',' + o.radioM.toFixed(3)).join(';')}`
+      // tu rumbo sólo cuenta (y cambia la firma) si estás a menos de `TU_CERCA_DEL_POSTE_M` del centro de una peana: encima, sales hacia donde venías
+      const rumboYo = yoPorFranjas && yo && this.obstaculosFijos.some((o) => o.disco && distanciaM(yo, o) < TU_CERCA_DEL_POSTE_M) && idYo !== null ? this.rumbo(idYo, ahora) : null
+      const fF = `${sitios(6)}|${rumboYo === null ? '' : Math.round(rumboYo / 5)}|${this.memoEscalas}|${t.toFixed(5)}|${this.obstaculosFijos.map((o) => o.lat.toFixed(6) + ',' + o.lon.toFixed(6) + ',' + o.radioM.toFixed(3)).join(';')}`
       if (fF !== this.memoFranjas.firma) {
-        const m = separarPorFranjas(yo, gente, this.separacionM * t, this.obstaculosFijos, { sepRefM: this.separacionM, escalas: this.sObjetivo })
+        const m = separarPorFranjas(yo, gente, this.separacionM * t, this.obstaculosFijos, { sepRefM: this.separacionM, escalas: this.sObjetivo, rumboYo })
         for (const [id, a] of m) m.set(id, { este: a.este / t, norte: a.norte / t })
         this.memoFranjas = { firma: fF, mundo: m }
       }
       cuerpos = this.memoFranjas.mundo
+      // 16/12: tu cuerpo, fuera de la peana (a `t`: el reparto va en unidades de referencia). La cámara y tu GPS siguen en tu sitio real (`real`/`dibujo`).
+      const y = yoPorFranjas ? cuerpos.get(CLAVE_ESCALA_YO) : undefined
+      if (y) {
+        tuyo = { este: tuyo.este + y.este * t, norte: tuyo.norte + y.norte * t }
+        yoVisto = yo ? desplazar(yo, tuyo) : null
+      }
     }
     for (const [id, c] of this.cadenas) {
       const real = c.tipo === 'grupo' && yoVisto && !this.parConCamara ? c.d.posicion(ahora) : null

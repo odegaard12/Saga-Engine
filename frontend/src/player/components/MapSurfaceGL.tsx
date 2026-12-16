@@ -164,8 +164,11 @@ const ZOOM_DE_REFERENCIA = 17.5
  * cámara y tu posición no se mueven. Las otras dos quedan como alternativa. 25/11 (el organizador): sin el punto de tu sitio real.
  * 10/12 (el organizador: «mi foto se mueve y se separa de mi posición real al ampliar, reducir o inclinar»): 'translucido'. Tu retrato va
  * SIEMPRE en tu posición (ni la moneda ni el halo lo apartan: lo apartado crecía en metros al alejarte) y se aclara lo que pisa una moneda.
+ * 16/12 (el dueño: «la base tiene una peana y no debemos estar encima, ni yo»): vuelve 'al-lado'. La peana (3D) y la moneda (2D) son sólidas para TODOS,
+ * tú incluido: tu cuerpo o retrato se dibuja justo fuera de ella, en la dirección real desde el centro del nodo, continuo con el zoom y tu movimiento (sin
+ * peana a la vista no te mueve nada). La CÁMARA y tu GPS siguen en tu posición REAL (`yoRef`/`fuente.real`), no en la dibujada: el mapa no se desliza.
  */
-const TU_SOBRE_LA_MONEDA: 'al-lado' | 'encima' | 'translucido' = 'translucido'
+const TU_SOBRE_LA_MONEDA: 'al-lado' | 'encima' | 'translucido' = 'al-lado'
 /** 24/11: lecturas de GPS peores que esto (m) no mueven tu muñeco (el juego las sigue viendo). */
 const PRECISION_MAX_DIBUJO_M = 50
 /** 24/11: sin lecturas crudas en este tiempo (ms), tu muñeco vuelve a ir con lo que publica FiltroGps. */
@@ -1872,6 +1875,7 @@ export function MapSurfaceGL({
       pellizcoSiguiendo = false
       // Fuera del evento: con `moveend` en curso MapLibre aún se da por «moviéndose».
       window.setTimeout(() => {
+        // 16/12: la cámara te sigue en tu posición REAL (filtrada), nunca en el sitio donde se dibuja tu cuerpo fuera de la peana
         const yo = yoRef.current.posicion(performance.now())
         if (yo && followPlayerRef.current && !gestoRef.current) seguirA(mapa, [yo.lon, yo.lat])
       }, 0)
