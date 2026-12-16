@@ -23,7 +23,7 @@ def d():
     return json.loads(p.stdout)
 
 
-@pytest.mark.parametrize("escena", ["lado3", "delante3", "detras3", "norte_sur", "nodo_en_medio", "yo_en_el_centro", "yo_a_1m", "yo_a_3m"])
+@pytest.mark.parametrize("escena", ["lado3", "delante3", "detras3", "norte_sur", "nodo_en_medio", "yo_en_el_centro", "yo_a_1m", "yo_a_3m", "aro_lado3", "aro_delante3", "aro_detras3", "aro_norte_sur"])
 @pytest.mark.parametrize("z", ZOOMS)
 def test_nadie_pisa_la_peana_tu_tampoco_ni_se_pisan(d, escena, z):
     c = d[f"{escena}_z{z}"]
@@ -38,6 +38,29 @@ def test_amigos_a_tu_lado_y_uno_al_norte_conservan_su_direccion(d, escena, z):
     c = d[f"{escena}_z{z}"]
     assert c["peorAngulo"] <= 25, c     # el ángulo dibujado-vs-real de cada uno respecto a ti
     assert c["ordenMal"] == 0, c        # norte/este como en la realidad
+
+
+# Con tres cuerpos de ~una peana de ancho (z16,5-17,5) delante o detrás de ti, o con el nodo en medio, abanicar es lo mínimo (p. ej. a z17,5, ±17 m de
+# separación a 20 m: ~40°): el tope de cada escena es el óptimo geométrico, no el ideal de 25°. En el aro (peana fuera de en medio) manda la realidad.
+TOPE_ANGULO = {"aro_lado3": 10, "aro_delante3": 45, "aro_detras3": 45, "aro_norte_sur": 50, "delante3": 60, "detras3": 60, "nodo_en_medio": 50}
+
+
+@pytest.mark.parametrize("escena", sorted(TOPE_ANGULO))
+@pytest.mark.parametrize("z", ZOOMS)
+def test_angulo_dibujado_vs_real_acotado(d, escena, z):
+    c = d[f"{escena}_z{z}"]
+    assert c["peorAngulo"] <= TOPE_ANGULO[escena], c
+    if escena.startswith("aro_"):
+        assert c["ordenMal"] == 0, c
+
+
+@pytest.mark.parametrize("escena", ["lado3", "norte_sur", "yo_en_el_centro", "yo_a_1m", "yo_a_3m", "nodo_en_medio"])
+@pytest.mark.parametrize("z", ["17", "18", "19.5"])
+def test_en_2d_la_moneda_tambien_es_solida_para_todos(d, escena, z):
+    c = d[f"2d_{escena}_z{z}"]
+    assert c["yoAlCentro"] > 0 and c["pisaPeana"] > 0, c
+    if escena in ("lado3", "norte_sur"):
+        assert c["peorAngulo"] <= 25 and c["ordenMal"] == 0, c
 
 
 def test_tu_salida_de_la_peana_es_continua(d):

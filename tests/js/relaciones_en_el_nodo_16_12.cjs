@@ -39,26 +39,32 @@ const ESCENAS = {
   detras3: { yo: [0, 6], otros: [[-2, -3], [0, -3.5], [2, -3]] },
   norte_sur: { yo: [0, 4], otros: [[-2, -4], [0, -5], [2, -4], [-4, -3.5]] },
   nodo_en_medio: { yo: [-8, 0], otros: [[2, 3], [3, -2], [16, 0], [17, 4]] },
+  // en el aro del halo (a ~26 m del centro), con la peana sin estorbar
+  aro_lado3: { yo: [0, -26], otros: [[-2.2, 0], [2.2, 0], [4.4, 0]] },
+  aro_delante3: { yo: [0, -26], otros: [[-2, -3], [0, -3.5], [2, -3]] },
+  aro_detras3: { yo: [0, -26], otros: [[-2, 3], [0, 3.5], [2, 3]] },
+  aro_norte_sur: { yo: [0, -22], otros: [[-2, -4], [0, -5], [2, -4], [-4, -3.5]] },
   yo_en_el_centro: { yo: [0, 0], otros: [[-2.2, 0], [2.2, 0], [0, 3]] },
   yo_a_1m: { yo: [1, 0], otros: [[-2.2, 0], [2.2, 2], [0, -3]] },
   yo_a_3m: { yo: [0, 3], otros: [[-2.2, 0], [2.2, 0], [0, -3], [4, 4]] },
 }
 
-function medir(nombre, z, pitch, tu) {
+function medir(nombre, z, pitch, tu, dos = false) {
   const e = ESCENAS[nombre]
   const fu = new F.FuentePosicion()
   fu.postes = [{ ...en(0, 0), monedaPx: 28, toquePx: 36, entrada: { ...en(0, 0), m: 30 } }]
-  fu.pesoCuerpo = (id) => (id === 'yo' ? tu : 1)
-  fu.pesoMoneda = () => 0
+  fu.pesoCuerpo = (id) => (dos ? 0 : id === 'yo' ? tu : 1)
+  fu.pesoMoneda = () => (dos ? 1 : 0)
   fu.reducido = true
-  ponerSeparacion(fu, mapa(z, pitch), lat, true, [])
+  ponerSeparacion(fu, mapa(z, pitch), lat, !dos, [])
   const yoR = en(e.yo[0], e.yo[1])
   fu.fijar('yo', 'yo', yoR, 0)
   const ids = e.otros.map(([a, b], i) => { const id = 'o' + i; const p = en(e.yo[0] + a, e.yo[1] + b); fu.fijar(id, 'jugador', p, 0); return [id, p] })
   fu.calcular(0)
   fu.calcular(100000)
   const t = 100000
-  const podio = J.huellasDelHaloM(z, lat).podio
+  // 3D: el podio de la peana; 2D: dónde puede quedar el centro de un retrato sin tapar la moneda (menos la holgura de pies que suma el reparto)
+  const podio = dos ? F.radioDeMonedaM(fu.postes[0], fu.monedas) - F.HOLGURA_PIES_PEANA * fu.separacionM * fu.escalaApartado : J.huellasDelHaloM(z, lat).podio
   const yoD = rel(fu.retratoPropio('yo', t))
   const yoRr = rel(yoR)
   let peorAng = 0
@@ -111,4 +117,5 @@ salida.continuidad = continuidad()
 if (process.env.DEPURA) console.error('continuidad', JSON.stringify(salida.continuidad))
 if (process.env.DEPURA) { for (const n of Object.keys(ESCENAS)) for (const z of [16.5, 17.5, 19]) console.error(n, z, JSON.stringify(medir(n, z, 60, 1))) }
 for (const n of Object.keys(ESCENAS)) for (const z of [16.5, 17.5, 19]) salida[`${n}_z${z}`] = medir(n, z, 60, 1)
+for (const n of ['lado3', 'norte_sur', 'yo_en_el_centro', 'yo_a_1m', 'yo_a_3m', 'nodo_en_medio']) for (const z of [17, 18, 19.5]) salida[`2d_${n}_z${z}`] = medir(n, z, 0, 1, true)
 process.stdout.write(JSON.stringify(salida))

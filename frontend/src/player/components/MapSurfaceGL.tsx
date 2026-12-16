@@ -73,7 +73,7 @@ import {
 import { crearCapaNodosTresD, type CapaNodosTresD, type TipoDeNodo } from './nodosTresD'
 import { alCambiarCoberturaDelMapa, mapaCubierto } from '../hooks/useCubreElMapa'
 import { intervaloDeDibujoMs } from '../avatares/movimientoSuave'
-import { FuentePosicion, radioDeMonedaM, SEPARACION_FIJA_M, type Poste } from '../posicion/fuentePosicion'
+import { FuentePosicion, HOLGURA_PIES_PEANA, radioDeMonedaM, SEPARACION_FIJA_M, type Poste } from '../posicion/fuentePosicion'
 
 /**
  * 24/11: la separación entre personas (m) que se VE a este zoom, antes de cada cálculo de la fuente. Sólo el zoom y tu
@@ -127,6 +127,10 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
   fuente.separacionYoEnSuelo = true
   // 24/11: y las monedas de la vista 2D, con el mismo zoom y latitud (sin crear nada: se llama en cada dibujo).
   medirMonedas(mapa.getZoom(), lat ?? mapa.getCenter().lat, fuente.monedas)
+  // 16/12 (el dueño: «en su peana no podemos subirnos»): con retratos (2D), la moneda de cada nodo es el mismo disco sólido (todos, tú incluido): el centro de un
+  // retrato queda fuera de `radioDeMonedaM`; `separarPorFranjas` suma a su radio la holgura de los pies, que aquí se resta para no abrir de más.
+  if (!cuerpos && fuente.monedas.mpp > 0)
+    fuente.obstaculosFijos = fuente.postes.map((p) => ({ lat: p.lat, lon: p.lon, radioM: Math.max(0, radioDeMonedaM(p, fuente.monedas) - HOLGURA_PIES_PEANA * huella(zoom)), disco: true as const })).filter((o) => o.radioM > 0)
   // 25/11: y la peana del nodo 3D (los demás no se suben a ella; tú no te mueves).
   fuente.peanaM = radioDePeanaM(mapa.getZoom(), lat ?? mapa.getCenter().lat)
   // 25/11: y el halo del nodo en juego: quien está dentro de su radio se dibuja dentro del halo, y quien está fuera, fuera.

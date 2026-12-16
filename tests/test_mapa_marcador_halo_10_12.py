@@ -20,7 +20,7 @@ def leer(ruta):
 
 def test_tu_retrato_va_siempre_en_tu_posicion():
     m = leer("MapSurfaceGL.tsx")
-    assert "const TU_SOBRE_LA_MONEDA: 'al-lado' | 'encima' | 'translucido' = 'translucido'" in m
+    assert "const TU_SOBRE_LA_MONEDA: 'al-lado' | 'encima' | 'translucido' = 'al-lado'" in m
     # con 'translucido' no se usa lo apartado: tu retrato es tu posición filtrada
     assert "(TU_SOBRE_LA_MONEDA === 'al-lado' ? fuente.retratoPropio(CLAVE_YO, ahora) : null) ?? posYo" in m
 

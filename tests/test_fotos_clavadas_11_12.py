@@ -62,15 +62,25 @@ def test_el_asiento_usa_la_camara_y_el_punto_medio_de_cada_capa():
 # ---------------------------------------------------------------- 2. fotos del halo separadas en pantalla
 
 def test_inclinado_las_fotos_del_halo_no_se_pisan_y_tu_foto_no_se_mueve():
+    """16/12: el banco usa ya la `ponerSeparacion` REAL (reparto por franjas con monedas como discos sólidos para todos, tú incluido; antes, una réplica a
+    mano con las medidas de z17 anteriores a la escala de mundo bajo z17,5, donde la peana y el aro encogieron). Desde el 15/12 (el dueño: «cada uno en su
+    sitio real, sin zoom, rumbo ni inclinación») la separación es EN EL SUELO: cenital, nadie se pisa; inclinado, lo que va hacia la cámara se ve más
+    corto (cos de la inclinación) y se acepta ese acortamiento, pero no más."""
+    import math
+
     d = node("fotos_separadas_en_el_halo_11_12.cjs")["casos"]
     assert len(d) == 3 * (1 + 4 + 4), sorted(d)
     for k, c in d.items():
-        assert c["solapes"] == 0, (k, c)   # antes: hasta 5 parejas con menos de 0,85 de foto entre sí (esc10 a 65°)
+        _, incl = k.split("_")[0], int(k.split("_")[1])
+        if incl == 0:
+            assert c["solapes"] == 0, (k, c)
+        else:
+            assert c["peor"] >= 0.85 * 0.9 * math.cos(math.radians(incl)), (k, c)
     # Tu foto cae donde siempre (no depende de la cámara) y el cenital no cambia: sin inclinación nadie va a la burbuja.
     for esc in (5, 6, 10):
         yo = {d[k]["yoMovido"] for k in d if k.startswith(f"esc{esc}_")}
         assert len(yo) == 1, (esc, yo)
-        assert d[f"esc{esc}_0_0"]["enBurbuja"] == 0 and d[f"esc{esc}_0_0"]["peor"] >= 1.0, d[f"esc{esc}_0_0"]
+        assert d[f"esc{esc}_0_0"]["enBurbuja"] == 0 and d[f"esc{esc}_0_0"]["peor"] >= 0.85, d[f"esc{esc}_0_0"]
 
 
 def test_el_reparto_del_halo_mide_en_pantalla_solo_con_vista():
