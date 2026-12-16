@@ -173,7 +173,7 @@ def test_los_que_caen_juntos_se_abren_en_corro_tambien_en_3d():
     mapa = fuente_del_mapa()
     # 23/11: el deslizador lleva el punto REAL y el apartado (metros, animado) lo suma la fuente de posición al dibujar,
     # igual en retrato y en cuerpo 3D; sólo junto al poste de un nodo, nunca a ti.
-    assert "fuente.dibujo(base.clave, ahora)" in mapa and "const p = fuente.dibujo(base.clave, ahora) ?? real" in mapa
+    assert "fuente.dibujo(base.clave, ahora)" in mapa and "fuente.dibujo(base.clave, ahora) ?? real" in mapa
     jm = leer(SRC / "components" / "jugadoresEnMapa.ts")
     # Desde el zoom del 3D nadie se funde en un grupo: un elemento por jugador.
     assert "if (opciones.racimos === false) return visibles.map((j) => elementoSuelto(j))" in jm
