@@ -136,7 +136,7 @@ def test_el_paso_a_retrato_es_solo_cosa_del_zoom_y_del_tope(js):
     assert l["alta"][0] == "yo" and len(l["alta"]) == 11  # tú + el tope (tu plaza no cuenta)
     assert l["media"] == 6 and l["baja"] == 3
     assert l["mismoSitio"] == ["yo", "detras"], "el de detrás de ti ya no se queda en retrato tapado"
-    assert l["permite"] == [False, True, True, False]
+    assert l["permite"] == [False, False, True, False]  # 16/12: cuerpos 3D desde z17 (el grupo se queda hasta que llegan)
     # 15/12: el retrato pasó a 1,4 en z20 (capas.ts) y la curva lo sigue (el aro de tu retrato iba despegado con 1,9).
     assert l["tamano"] == [0.8, 0.974, 1.14, 1.4, 1.4], "la curva de TAMANO_JUGADOR del mapa"
     assert l["salida"] == [1, 0.5, 0, 0]
