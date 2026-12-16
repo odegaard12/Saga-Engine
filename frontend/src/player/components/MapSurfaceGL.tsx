@@ -755,6 +755,10 @@ export function MapSurfaceGL({
   const gruposDeNodosRef = useRef(new Map<string, { puntos: [number, number][] }>())
   /** ¿Los nodos están pintados agrupados (a vista de región)? Para rehacerlos al cruzar el umbral en pleno gesto. */
   const gruposDeNodosActivosRef = useRef<boolean | undefined>(undefined)
+  /** 16/12: los grupos de nodos (sus miembros) que se pintarían a este zoom, para rehacerlos con fundido cuando cambian (`firmaDeGruposRef`, rellena `pintarNodos`). */
+  const firmaDeGruposRef = useRef<() => string>(() => '')
+  const firmaDeGruposVistaRef = useRef<string | null>(null)
+  const pasoDeGruposRef = useRef(Number.NaN)
   /** Cuándo se rehízo por última vez tu punto del mapa (ver `dibujarMovil`). */
   const ultimoPuntoPropioRef = useRef(0)
   /** 22/11: cuándo se rehízo la fuente de los demás y con quién (ver `dibujarMovil`). */
@@ -1778,8 +1782,14 @@ export function MapSurfaceGL({
       const agrupados = agruparNodosA(mapa.getZoom())
       if (gruposDeNodosActivosRef.current !== agrupados) {
         gruposDeNodosActivosRef.current = agrupados
-        entradaNodosRef.current?.arrancar()
         pintarNodosRef.current()
+      } else if (agrupados) {
+        // 16/12: a vista de región los números se parten o se juntan EN el zoom en que ocurre (1/16 de nivel; el reparto es a cuartos): el repintado decide si cambió algo y lo hace con fundido
+        const paso = Math.floor(mapa.getZoom() * 16)
+        if (paso !== pasoDeGruposRef.current) {
+          pasoDeGruposRef.current = paso
+          if (firmaDeGruposRef.current() !== firmaDeGruposVistaRef.current) pintarNodosRef.current()
+        }
       }
     }
     mapa.on('zoom', alZoomFotograma)
@@ -3792,7 +3802,7 @@ export function MapSurfaceGL({
         icono3dm: `nodo3dm-${indice + 1}-${estado(indice)}-${tipoDelNodo(nodo)}`,
       },
     }))
-    pintarNodosRef.current = () => {
+    const pintarNodosYa = () => {
       const vivo = mapaRef.current
       const planos = monedasRef.current
       const repartibles = base.filter((n) => !n.mudo).map((n) => ({ ...n, tamano: planos ? n.moneda : 1, inmovil: n.actual }))
@@ -3867,6 +3877,36 @@ export function MapSurfaceGL({
       // ampliado y no coincidía con el suelo al inclinar. El aro es ahora el polígono en metros de arriba.
       if (vivo) pulsoNodoRef.current?.poner(vivo, null)
     }
+    // QUÉ nodos se pintan a este zoom: nada (de cerca) o los grupos de números de lejos (sus miembros). Si cambia, se cambia con fundido (`cambiarConFundido`).
+    firmaDeGruposRef.current = () => {
+      const z = mapaRef.current?.getZoom() ?? 16
+      if (!agruparNodosA(z)) return ''
+      const miembros = agruparNodosLejos(
+        base.filter((n) => !n.mudo).map((n) => ({ clave: n.clave, lat: n.lat, lon: n.lon })),
+        zoomDeReparto(z)
+      ).map((c) => c.miembros)
+      return JSON.stringify(miembros)
+    }
+    let aplicandoElCambio = false
+    pintarNodosRef.current = () => {
+      // 16/12 (el dueño: «los números de nodo se dividen y luego los nodos aparecen de golpe»): venga de donde venga el repintado (zoom, cuarto de nivel, jugadores), si
+      // cambia QUÉ nodos hay (grupos que se parten o se juntan, el grupo se abre en postes) lo de antes se desvanece y lo nuevo sale después; lo demás (2D/3D, estado) se pinta ya.
+      const firma = firmaDeGruposRef.current()
+      if (!aplicandoElCambio && firmaDeGruposVistaRef.current !== null && firma !== firmaDeGruposVistaRef.current) {
+        entradaNodosRef.current?.cambiarConFundido(() => {
+          aplicandoElCambio = true
+          try {
+            pintarNodosRef.current()
+          } finally {
+            aplicandoElCambio = false
+          }
+        })
+        return
+      }
+      firmaDeGruposVistaRef.current = firma
+      pintarNodosYa()
+    }
+    firmaDeGruposVistaRef.current = null
     pintarNodosRef.current()
     nodosParaHornearRef.current = nodos.map((nodo, indice) => ({
       clave: `${indice + 1}-${estado(indice)}-${tipoDelNodo(nodo)}`,

@@ -17,6 +17,8 @@ import type * as maplibregl from 'maplibre-gl'
 export const ESTADO_ENTRADA_NODOS = 'entradaNodos'
 export const ESTADO_SALIDA_NODOS = 'salidaNodos'
 export const DURACION_ENTRADA_NODOS_MS = 600
+/** Lo que tarda en irse lo que había antes de cambiar qué nodos se ven (`cambiarConFundido`). */
+export const SALIDA_PREVIA_MS = 220
 
 /** 1 salvo mientras dura el fundido; sin el estado (estilo a medio montar) también 1. */
 export const ENTRADA_NODOS = ['coalesce', ['global-state', ESTADO_ENTRADA_NODOS], 1] as unknown as maplibregl.ExpressionSpecification
@@ -68,29 +70,87 @@ export function crearEntradaDeNodos(deps: DependenciasDeLaEntrada) {
   let inicio = 0
   let corriendo = false
   let cruce = false
-  const paso = () => {
+  /** Lo último que se puso (0-1), para que la salida parta de ahí. */
+  let kActual = 1
+  /** Cada arranque invalida los pasos que ya estaban pedidos (un solo bucle vivo). */
+  let generacion = 0
+  let saliendo = false
+  let aplicarPendiente: (() => void) | null = null
+  const poner = (k: number, salida: number) => {
+    kActual = k
+    deps.poner(k, salida)
+  }
+  const paso = (mia: number) => {
+    if (mia !== generacion) return
     const t = (deps.ahora() - inicio) / DURACION_ENTRADA_NODOS_MS
     const k = t >= 1 ? 1 : curvaDeEntrada(t)
-    deps.poner(k, cruce ? 1 - k : 0)
+    poner(k, cruce ? 1 - k : 0)
     if (t >= 1) {
       corriendo = false
       cruce = false
       deps.alAcabar?.()
-    } else deps.pedirFotograma(paso)
+    } else deps.pedirFotograma(() => paso(mia))
+  }
+  // 16/12 (el dueño: «los números de nodo se dividen y luego los nodos aparecen de golpe»): cuando cambia QUÉ nodos hay (los grupos de lejos se parten o se
+  // juntan, el grupo se abre en postes), lo que había se desvanece (`SALIDA_PREVIA_MS`), se cambian los datos con todo apagado y lo nuevo sale como siempre
+  // (`DURACION_ENTRADA_NODOS_MS`): nunca un salto, ni un instante con los dos a la vez.
+  const pasoDeSalida = (desde: number, k0: number, mia: number) => {
+    if (mia !== generacion) return
+    const t = (deps.ahora() - desde) / SALIDA_PREVIA_MS
+    if (t < 1) {
+      poner(k0 * (1 - curvaDeEntrada(t)), 0)
+      deps.pedirFotograma(() => pasoDeSalida(desde, k0, mia))
+      return
+    }
+    saliendo = false
+    const aplicar = aplicarPendiente
+    aplicarPendiente = null
+    poner(0, 0)
+    aplicar?.()
+    generacion += 1
+    inicio = deps.ahora()
+    cruce = false
+    corriendo = true
+    const nueva = generacion
+    deps.pedirFotograma(() => paso(nueva))
   }
   return {
+    /** Cambia los nodos con fundido de salida y de entrada: `aplicar` se llama con todo apagado. Una llamada nueva en plena salida sólo cambia lo que se aplica. */
+    cambiarConFundido(aplicar: () => void): void {
+      if (deps.reducido() || deps.ahorro()) {
+        aplicar()
+        return
+      }
+      aplicarPendiente = aplicar
+      if (saliendo) return
+      saliendo = true
+      generacion += 1
+      pasoDeSalida(deps.ahora(), kActual, generacion)
+    },
     /**
      * Empieza (o reempieza) el fundido: los nodos nuevos salen de 0 a 1. Con `conCruce` (2D <-> 3D), lo que se apaga baja de 1 a 0 a
      * la vez. Devuelve si hay fundido (con «menos movimiento» o ahorro no: entonces nada se cruza, sale directo).
      */
     arrancar(conCruce = false): boolean {
       if (deps.reducido() || deps.ahorro()) return false
+      if (saliendo && !conCruce) return true // la salida previa ya lo traerá de 0 a 1
+      if (saliendo) {
+        // un cruce 2D <-> 3D en plena salida: se aplica ya lo pendiente y sigue el cruce
+        saliendo = false
+        generacion += 1
+        corriendo = false
+        const aplicar = aplicarPendiente
+        aplicarPendiente = null
+        aplicar?.()
+      }
       inicio = deps.ahora()
       cruce = cruce || conCruce
-      deps.poner(0, cruce ? 1 : 0)
+      poner(0, cruce ? 1 : 0)
       if (!corriendo) {
         corriendo = true
-        deps.pedirFotograma(paso)
+        generacion += 1
+        const mia = generacion
+        deps.pedirFotograma(() => paso(mia))
       }
       return cruce
     },
