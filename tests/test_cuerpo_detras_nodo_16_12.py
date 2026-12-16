@@ -1,0 +1,23 @@
+# -*- coding: utf-8 -*-
+"""16/12/2026 (iPhone 6.12.63: «al girar los de DETRAS del nodo desaparecen»): oclusion real por profundidad por cuerpo. Un cuerpo respeta la profundidad de
+las siluetas (el nodo le tapa pixel a pixel) si ningun plano que le tapa le cruza; si alguno le cruza va ENTERO encima. Logica en Node."""
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+RAIZ = Path(__file__).resolve().parent.parent
+
+
+def test_un_cuerpo_respeta_al_nodo_salvo_que_un_plano_le_cruce():
+    node = shutil.which("node")
+    if not node or not (RAIZ / "frontend" / "node_modules" / "typescript").exists():
+        pytest.skip("sin node o sin frontend/node_modules")
+    p = subprocess.run([node, str(RAIZ / "tests" / "js" / "cuerpo_detras_nodo_16_12.cjs")], capture_output=True, text=True, encoding="utf-8", timeout=120, cwd=str(RAIZ))
+    assert p.returncode == 0, p.stderr[-2000:]
+    d = json.loads(p.stdout)
+    assert d["detras"] is True and d["delante"] is True and d["sinNodos"] is True and d["sinSolape"] is True, d
+    assert d["cruzado"] is False and d["cruzadoAtras"] is False, d
+    assert d["histeresis"] == [False, True], d
