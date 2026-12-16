@@ -19,6 +19,18 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.64
+
+**Cuerpos por detrás del nodo, fundidos coordinados y foto opaca**
+
+- **Jugadores:** los cuerpos tapados por el nodo ya no desaparecen: quedan por detrás (oclusión real por profundidad). Todos entran y salen con la misma curva al cruzar el zoom del grupo; el icono de grupo lleva silueta de persona y los números de nodo se funden al agruparse.
+- **Ficha de jugadores:** ya no queda bajo la barra inferior.
+- **Foto:** la tarjeta sale 100 % opaca en 3D y en 2D (el color se corrigía dos veces); entra y sale con fundido, igual que tu cuerpo. Anclaje con polygonOffset para que el relieve no lo corte.
+- **Cámara:** «volver a mi posición» y «ver mapa completo» van en una sola animación continua; la diana conserva tu zoom.
+- **Carga:** sin el check de «todo descargado», el porcentaje no retrocede, viento con unidades y crédito con la marca del servidor.
+
+---
+
 ## 6.12.63
 
 **La peana es sólida para todos (tú también), cuerpos que se encogen con el mapa y cámara más suave**
