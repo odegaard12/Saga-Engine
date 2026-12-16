@@ -708,14 +708,34 @@ export function MapSurfaceGL({
    * cuerpos están listos (`esperandoCuerpos`): el cambio es de una vez, sin retratos ni hueco en medio. Los nodos siguen con `lejosRef`.
    */
   const lejosJugadoresRef = useRef<boolean | undefined>(undefined)
+  const esperaDelGrupoRef = useRef(0)
+  const TOPE_DEL_GRUPO_MS = 3500
   const lejosDeJugadores = (zoom: number): boolean => {
-    if (estaLejos(zoom)) return true
+    if (estaLejos(zoom)) {
+      esperaDelGrupoRef.current = 0
+      return true
+    }
     const inclinacion = mapaRef.current?.getPitch() ?? 0
     const con3D = tresDRef.current ?? inclinacion >= INCLINACION_MINIMA_GRADOS
-    if (!con3D) return false
+    if (!con3D) {
+      esperaDelGrupoRef.current = 0
+      return false
+    }
     if (zoom < ZOOM_MINIMO_CUERPOS) return true
     // desde z16 con la vista 3D, el grupo se queda hasta que los cuerpos de TODOS están (la capa lo dice: `cuerposEnsenados`)
-    return avataresRef.current?.cuerposEnsenados() !== true
+    // y nunca más de `TOPE_DEL_GRUPO_MS` (6.12.61: «el 13 no pasa a cuerpos»): si la capa no da el cambio por hecho, se sueltan igual, sin retrato mezclado
+    // (los que falten entran solos como cuerpos cuando se montan)
+    const espera = avataresRef.current?.cuerposEnsenados() !== true
+    if (!espera) {
+      esperaDelGrupoRef.current = 0
+      return false
+    }
+    const ahora = performance.now()
+    if (esperaDelGrupoRef.current === 0) {
+      esperaDelGrupoRef.current = ahora
+      window.setTimeout(() => setGiroDeLaVista((v) => v + 1), TOPE_DEL_GRUPO_MS + 100)
+    }
+    return ahora - esperaDelGrupoRef.current < TOPE_DEL_GRUPO_MS
   }
   /** 13/12: el cuarto de nivel de zoom de la última pasada del plan de jugadores. */
   const cuartoDeZoomRef = useRef(Number.NaN)

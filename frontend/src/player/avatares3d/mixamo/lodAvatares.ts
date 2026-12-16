@@ -213,7 +213,7 @@ export function huellaDeCuerpoPx(zoom: number, latitud = 42.6): number {
  */
 export type EstadoDeModelo = 'listo' | 'cargando' | 'fallo'
 export type ModeloEnLaVista = { clave: string; esYo: boolean; mx: string; estado: EstadoDeModelo }
-export const ESPERA_MAXIMA_DE_MODELOS_MS = 5000
+export const ESPERA_MAXIMA_DE_MODELOS_MS = 1500
 export function modelosDeLaVista(o: {
   permitido: boolean
   jugadores: readonly ModeloEnLaVista[]
