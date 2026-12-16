@@ -42,7 +42,7 @@ def test_la_prevision_tiene_una_sola_forma_y_existe_desde_el_principio():
     assert "data-sin-dato" in prev
     # La línea de lluvia y la del pie, siempre (vacías si no dicen nada).
     assert "{conLluvia ? (" not in prev
-    assert "position: 'absolute'" in t[t.index("const atribucion"):][:400], "el pie fuera del flujo"
+    assert "position: 'absolute'" in t[t.index("const atribucion"):][:900], "el pie fuera del flujo"
     assert "compacta" not in leer("src", "player", "PlayerApp.tsx")
 
 

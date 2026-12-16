@@ -540,7 +540,7 @@ export function PrevisionDePartida() {
   const [cuando, ...cuanto] = resumen.lluvia.split(' · ')
   return (
     <section
-      style={{ ...tarjeta, padding: '5px 14px 13px', gap: 3, position: 'relative' }}
+      style={{ ...tarjeta, padding: '5px 14px 16px', gap: 3, position: 'relative' }}
       data-saga-tiempo="prevision"
       data-sin-dato={tiempo ? undefined : ''}
       data-llueve={resumen.llueve ? '' : undefined}
@@ -749,10 +749,17 @@ const etiquetaAviso: CSSProperties = {
 const atribucion: CSSProperties = {
   // 14/12: en la esquina de abajo, sobre la línea de lluvia (casi siempre vacía) y fuera del flujo: que aparezca o se vaya
   // no cambia el alto de la tarjeta, y sin reservarle una línea vacía.
+  // 16/12 (iPhone: «Choiva, ofrecido por OpenMeteo queda cortado»): de borde a borde, en una línea y a la derecha;
+  // si no cabe, puntos suspensivos en vez de partirse o salirse.
   position: 'absolute',
+  left: 14,
   right: 12,
   bottom: 3,
-  lineHeight: '12px',
+  textAlign: 'right',
+  whiteSpace: 'nowrap',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  lineHeight: '14px',
   fontSize: 9.5,
   fontWeight: 600,
   color: 'rgba(var(--theme-line), .6)',
