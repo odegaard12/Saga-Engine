@@ -97,7 +97,7 @@ CONTINUO = r"""async ([z0, z1, ms]) => {
     if (enGrupo.size) grupos = Math.max(grupos, 1)
     if (antes) for (const k of Object.keys(off)) if (antes[k]) salto = Math.max(salto, Math.hypot(off[k][0] - antes[k][0], off[k][1] - antes[k][1]))
     antes = off
-    filas.push({ z: Math.round(z * 1000) / 1000, nTres, retrato, grupos, salto: Math.round(salto * 10) / 10 })
+    filas.push({ z: Math.round(z * 1000) / 1000, t: Math.round(performance.now() - t0), nTres, retrato, grupos, salto: Math.round(salto * 10) / 10 })
   }
   return filas
 }"""
@@ -113,6 +113,11 @@ def continuo(pag):
         "retratos_desde_z16": sum(1 for f in sub if f["retrato"] > 0),
         # frames desde z16 sin nadie a la vista (ni grupo, ni retrato, ni cuerpo): el hueco hasta que llegan los cuerpos
         "huecos_desde_z16": sum(1 for f in sub if not f["nTres"] and not f["grupos"] and not f["retrato"]),
+        # 16/12: cuándo (ms desde que empieza el zoom, y a qué zoom) están todos los cuerpos y ya no queda grupo ni retrato; y si en algún momento hubo cuerpos y retratos a la vez
+        "ms_hasta_todos": next((f["t"] for f in sub if f["nTres"] >= 13 and not f["retrato"] and not f["grupos"]), None),
+        "z_todos": next((f["z"] for f in sub if f["nTres"] >= 13 and not f["retrato"] and not f["grupos"]), None),
+        "frames_cuerpos_y_retratos": sum(1 for f in sub if f["nTres"] and f["retrato"]),
+        "frames_cuerpos_y_grupo": sum(1 for f in sub if f["nTres"] and f["grupos"]),
         "z_primer_cuerpo": next((f["z"] for f in filas if f["nTres"]), None),
         "z_ultimo_grupo": max((f["z"] for f in filas if f["grupos"]), default=None),
         "salto_max_px": max((f["salto"] for f in tras), default=0),
