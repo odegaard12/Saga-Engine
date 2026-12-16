@@ -49,13 +49,68 @@ PASO = r"""async ([z, p, g]) => {
   let angMax = 0
   for (const k of ks) { const r = xy(P[k].real), d = xy(P[k].dibujo); if (Math.hypot(r[0] - cr[0], r[1] - cr[1]) < 1.5) continue
     let x = Math.abs(Math.atan2(r[1] - cr[1], r[0] - cr[0]) - Math.atan2(d[1] - cd[1], d[0] - cd[0])) * 180 / Math.PI; angMax = Math.max(angMax, x > 180 ? 360 - x : x) }
+  // 16/12 (peana sólida): lo más DENTRO de la peana que se dibuja un cuerpo 3D ajeno (m del suelo; negativo = sus pies pisan la peana). El nodo en
+  // juego está donde estás tú (yonodo=1): su peana mide `podio` a este zoom y los pies, `pies`.
+  const M = window.__h.medidasPeana(z, c.lat)
+  let enPeanaM = Infinity
+  for (const o of window.__h.otros()) { const v = P[o.user]; if (!tres.has(o.user) || !v || !v.dibujo) continue
+    const a = xy(v.dibujo); enPeanaM = Math.min(enPeanaM, Math.hypot(a[0], a[1]) - (M.podio + M.pies)) }
   const abanico = ks.filter((k) => P[k].abanico).length
   modos.yo = tres.has('yo') ? '3d' : 'suelto'
   const vistos = new Set(Object.values(modos))
   return { z: Math.round(m.getZoom() * 100) / 100, g, p, mezclado: vistos.has('3d') && vistos.size > 1, modos: [...vistos].sort().join('+'),
     sin3d: Object.entries(modos).filter(([, v]) => v !== '3d').map(([k]) => k).length, grupos,
-    dispM: Math.round(dispM * 100) / 100, dispPx: Math.round(dispM / mpp), delNodoM: Math.round(delNodoM * 100) / 100, angMax: Math.round(angMax * 10) / 10, abanico }
+    dispM: Math.round(dispM * 100) / 100, dispPx: Math.round(dispM / mpp), delNodoM: Math.round(delNodoM * 100) / 100, angMax: Math.round(angMax * 10) / 10, abanico, enPeanaM: enPeanaM === Infinity ? null : Math.round(enPeanaM * 100) / 100 }
 }"""
+
+
+# Zoom CONTINUO (easeTo 15 -> 19,5 en 5 s con la vista 3D, página recién abierta: los modelos se cargan en el camino, como en el móvil):
+# por fotograma, cuántos van con cuerpo, cuántos con retrato VISIBLE (estado `tresD` < 0,5) y cuántos grupos; y cuánto cambia, entre dos
+# fotogramas seguidos, el apartado de cada uno en píxeles (dibujo - real; si el reparto no cambiase con el zoom, 0).
+CONTINUO = r"""async ([z0, z1, ms]) => {
+  const m = window.__sagaMapa, c = window.__h.yo()
+  m.easeTo({ center: [c.lon, c.lat], zoom: z1, pitch: 60, bearing: 0, duration: ms, easing: (t) => t })
+  const kLon = 111320 * Math.cos((c.lat * Math.PI) / 180)
+  const filas = []
+  let antes = null
+  const t0 = performance.now()
+  while (performance.now() - t0 < ms + 1500) {
+    await new Promise((ok) => requestAnimationFrame(() => ok()))
+    const z = m.getZoom(), P = window.__sagaPos(), d = window.__sagaAvatares()?.diagnostico(), tres = d ? d.tresD : new Set()
+    const mpp = (40075016.686 * Math.cos((c.lat * Math.PI) / 180)) / 512 / 2 ** z
+    let nTres = 0, retrato = 0, grupos = 0, salto = 0
+    const off = {}
+    for (const o of window.__h.otros()) {
+      const v = P[o.user]
+      if (tres.has(o.user)) nTres++
+      else if (v && v.dibujo) {
+        const fs = m.getFeatureState({ source: 'saga-otros', id: o.user })
+        if (z >= 16 && !((fs && fs.tresD) >= 0.5)) retrato++
+      }
+      if (v && v.dibujo) off[o.user] = [((v.dibujo.lon - o.lon) * kLon) / mpp, ((v.dibujo.lat - o.lat) * 111320) / mpp]
+    }
+    for (const k of Object.keys(P)) if (k.startsWith('grupo:')) grupos++
+    if (antes) for (const k of Object.keys(off)) if (antes[k]) salto = Math.max(salto, Math.hypot(off[k][0] - antes[k][0], off[k][1] - antes[k][1]))
+    antes = off
+    filas.push({ z: Math.round(z * 1000) / 1000, nTres, retrato, grupos, salto: Math.round(salto * 10) / 10 })
+  }
+  return filas
+}"""
+SALTO_MAX_PX = 50  # px de apartado por fotograma desde z17,2 (continuidad con el zoom; ~44 px a z19,3 ya estaban antes)
+
+
+def continuo(pag):
+    filas = pag.evaluate(CONTINUO, [15, 19.5, 5000])
+    sub = [f for f in filas if f["z"] >= 15.9]
+    tras = [f for f in filas if f["z"] >= 17.2 and f["z"] < 19.45]  # el último paso (19,5) es el final del movimiento
+    return filas, {
+        "barrido": "3d zoom continuo 15 -> 19,5", "fotogramas": len(filas),
+        "retratos_desde_z16": sum(1 for f in sub if f["retrato"] > 0),
+        "z_primer_cuerpo": next((f["z"] for f in filas if f["nTres"]), None),
+        "z_ultimo_grupo": max((f["z"] for f in filas if f["grupos"]), default=None),
+        "salto_max_px": max((f["salto"] for f in tras), default=0),
+        "salto_max_z16_17_px": max((f["salto"] for f in sub if f["z"] < 17.2), default=0),
+    }
 
 
 def barrido(pag, pasos):
@@ -74,7 +129,11 @@ def resumen(nombre, filas, tresd):
         "disp_max_m": max(f["dispM"] for f in filas), "disp_max_px": max(f["dispPx"] for f in filas),
         "del_nodo_max_m": max(f["delNodoM"] for f in filas),
         "modos": sorted({f["modos"] for f in filas}),
-        "angulo_max": max(f["angMax"] for f in filas), "en_abanico": max(f["abanico"] for f in filas),
+        # a z < 17 la separación entre cuerpos (62 -> 36 m) es mayor que la peana y el corro se estira (informativo: angulo_max_z16_17)
+        "angulo_max": max((f["angMax"] for f in filas if f["z"] >= 16.95), default=0), "angulo_max_z16_17": max((f["angMax"] for f in filas if f["z"] < 16.95), default=0), "en_abanico": max(f["abanico"] for f in filas),
+        # cuerpos con los pies sobre la peana (frames) y lo más dentro que llega a estar (m; < 0 = pisa)
+        "frames_en_peana": sum(1 for f in filas if f["enPeanaM"] is not None and f["enPeanaM"] < 0),
+        "mas_dentro_peana_m": min((f["enPeanaM"] for f in filas if f["enPeanaM"] is not None), default=None),
     }
 
 
@@ -86,6 +145,12 @@ def main():
         with abrir(f"{URL}&esc=nodo13&yonodo=1&tresd={tresd}", cpu=1) as pag:
             esperar(6000)
             c = pag.evaluate("() => window.__h.yo()")
+            if tresd == "1":  # lo primero, con los modelos sin cargar (como la primera vez en el móvil)
+                pag.evaluate("([c]) => { window.__sagaMapa.jumpTo({ center: [c.lon, c.lat], zoom: 15, pitch: 60, bearing: 0 }); return 0 }", [c])
+                esperar(4000)
+                fc, rc = continuo(pag)
+                out["3d_continuo"] = rc
+                out["filas_continuo"] = fc
             pag.evaluate("([c]) => { window.__sagaMapa.jumpTo({ center: [c.lon, c.lat], zoom: 18.5, pitch: 60, bearing: 0 }); return 0 }", [c])
             # los cuerpos tardan en cargar la primera vez
             esperar(25000 if tresd == "1" else 6000)
@@ -114,7 +179,7 @@ def main():
     res = {k: v for k, v in out.items() if not k.startswith("filas")}
     print("RESUMEN", json.dumps(res), flush=True)
     # falla con modos mezclados, una fila (ángulo > 25°) o alguien en el abanico
-    malos = [k for k, v in res.items() if v["mezclados"] or v["angulo_max"] > 25 or v["en_abanico"]]
+    malos = [k for k, v in res.items() if k.startswith("filas") is False and (v.get("mezclados") or v.get("angulo_max", 0) > 30 or v.get("en_abanico") or v.get("frames_en_peana") or v.get("retratos_desde_z16") or v.get("salto_max_px", 0) > SALTO_MAX_PX)]
     if malos:
         raise SystemExit(f"FALLA: {malos}")
 

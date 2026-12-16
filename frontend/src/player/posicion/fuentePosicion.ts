@@ -973,6 +973,42 @@ type Franjas = {
 
 const distXY = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[1] - b[1])
 
+/**
+ * 16/12 (peana sólida): sitios «virtuales» de quien está dentro o junto a una peana: de dentro a fuera, el disco (de `r` a `rt` = su radio más los pies de
+ * un cuerpo) se estira en un anillo hasta `r1` = `rt` + 0,6 separaciones (r' = rt + r·(r1 − rt)/r1): mismo rumbo desde el nodo, mismo orden de
+ * lejanía, continuo con el zoom (rt cambia poco a poco) y nadie más allá de `r1` se toca. El reparto parte de estos sitios (y la compactación
+ * vuelve a ellos); lo que se devuelve es siempre respecto al sitio REAL (`mueve`). Sin esto, empujar a cada uno fuera del disco dentro de la
+ * relajación saltaba entre fotogramas (hasta 170 px por paso de 0,1 de zoom con 13 alrededor).
+ */
+function sitiosFueraDeLasPeanas(yo: Punto | null, gente: readonly { id: string; real: Punto }[], obstaculos: readonly ObstaculoFijo[], sepM: number): { gente: { id: string; real: Punto }[]; mueve: Map<string, number[]> } {
+  const mueve = new Map<string, number[]>()
+  const discos = obstaculos.filter((o) => o.disco)
+  const ref = yo ?? gente[0]?.real
+  if (!discos.length || !ref) return { gente: gente.map((g) => ({ id: g.id, real: g.real })), mueve }
+  const kLon = mLon(ref.lat)
+  const salida = gente.map((g) => {
+    const e0 = (g.real.lon - ref.lon) * kLon
+    const n0 = (g.real.lat - ref.lat) * M_LAT
+    let e = e0
+    let n = n0
+    for (const d of discos) {
+      const ce = (d.lon - ref.lon) * kLon
+      const cn = (d.lat - ref.lat) * M_LAT
+      const rt = d.radioM + sepM * HOLGURA_PIES_PEANA
+      const r1 = rt + 0.6 * sepM
+      const r = Math.hypot(e - ce, n - cn)
+      if (r >= r1) continue
+      const a = r > 1e-6 ? Math.atan2(n - cn, e - ce) : (hashDeId(g.id) % 3600) * (Math.PI / 1800)
+      const r2 = rt + (r * (r1 - rt)) / r1
+      e = ce + Math.cos(a) * r2
+      n = cn + Math.sin(a) * r2
+    }
+    if (e !== e0 || n !== n0) mueve.set(g.id, [e - e0, n - n0])
+    return { id: g.id, real: { lat: ref.lat + n / M_LAT, lon: ref.lon + e / kLon } }
+  })
+  return { gente: salida, mueve }
+}
+
 /** Lo que no cambia con el zoom: posiciones reales (con desempate), quién entra, el orden de los pares y los corros. */
 function prepararFranjas(yo: Punto | null, gente: readonly { id: string; real: Punto }[], sepRefM: number, obstaculos: readonly ObstaculoFijo[], aRef: number): Franjas | null {
   const ref = yo ?? gente[0]?.real
@@ -1150,7 +1186,7 @@ export function escalasDeCorros(
   obstaculos: readonly ObstaculoFijo[] = [],
 ): Map<string, number> {
   const salida = new Map<string, number>()
-  const f = prepararFranjas(yo, gente, sepRefM, obstaculos, 1 / cabe.t)
+  const f = prepararFranjas(yo, sitiosFueraDeLasPeanas(yo, gente, obstaculos, sepRefM * cabe.t).gente, sepRefM, obstaculos, 1 / cabe.t)
   if (!f) return salida
   const sep = sepRefM * cabe.t
   const S = f.R.map(() => 1)
@@ -1202,10 +1238,14 @@ export function separarPorFranjas(
 ): Map<string, Metros> {
   const salida = new Map<string, Metros>()
   const sepRef = Math.max(sepM, opciones.sepRefM ?? sepM)
-  const f = prepararFranjas(yo, gente, sepRef, obstaculos, sepRef / sepM)
+  const virtual = sitiosFueraDeLasPeanas(yo, gente, obstaculos, sepM)
+  const f = prepararFranjas(yo, virtual.gente, sepRef, obstaculos, sepRef / sepM)
   if (!f || !(sepM > 0)) return salida
   const D = resolverFranjas(f, sepM, f.ids.map((id) => opciones.escalas?.get(id) ?? 1), f.obs)
-  for (let i = 0; i < f.n; i += 1) salida.set(gente[i].id, { este: D[i][0] - f.R[i][0], norte: D[i][1] - f.R[i][1] })
+  for (let i = 0; i < f.n; i += 1) {
+    const m = virtual.mueve.get(gente[i].id)
+    salida.set(gente[i].id, { este: D[i][0] - f.R[i][0] + (m ? m[0] : 0), norte: D[i][1] - f.R[i][1] + (m ? m[1] : 0) })
+  }
   return salida
 }
 
