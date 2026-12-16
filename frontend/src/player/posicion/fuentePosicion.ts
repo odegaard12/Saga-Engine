@@ -932,7 +932,13 @@ export type PuestoDeJugador = {
 }
 
 /** 15/12: un punto fijo del mapa (la foto de campo): nadie se dibuja a menos de `radioM` + media separación de él. */
-export type ObstaculoFijo = { lat: number; lon: number; radioM: number }
+/**
+ * `disco`: la peana de un nodo (16/12): un disco sólido de radio `radioM` (m del suelo) para los demás; quien lo pisa sale en RADIAL por su
+ * sitio más cercano del borde (sólo él, sin arrastrar a los de más allá como la foto) y nadie lo cruza al volver a su sitio real.
+ */
+export type ObstaculoFijo = { lat: number; lon: number; radioM: number; disco?: boolean }
+/** 16/12: lo que de la separación (por la escala de cada uno) se aparta un cuerpo del borde de una peana: sus pies con holgura (~1,4 pies). */
+const HOLGURA_PIES_PEANA = 0.35
 
 /** 15/12 (noche): lo más que encoge un corro (cuerpos y retratos), y la clave con que va tu escala. */
 export const ESCALA_MINIMA_GRUPO = 0.5
@@ -956,7 +962,7 @@ type Franjas = {
   YO: number
   ids: string[]
   R: number[][]
-  obs: { p: number[]; r: number }[]
+  obs: { p: number[]; r: number; disco: boolean }[]
   /** quien entra (está en un corro o junto a la foto con la separación de referencia), los pares por distancia real y su eje real */
   act0: boolean[]
   pares: [number, number, number][]
@@ -983,7 +989,7 @@ function prepararFranjas(yo: Punto | null, gente: readonly { id: string; real: P
     const q = i === YO ? [0, 0] : [(gente[i].real.lon - ref.lon) * kLon, (gente[i].real.lat - ref.lat) * M_LAT]
     return [q[0] + ((h % 997) * m + i) * 1e-12, q[1] + ((Math.floor(h / 997) % 997) * m + i) * 1e-12]
   })
-  const obs = obstaculos.map((o) => ({ p: [(o.lon - ref.lon) * kLon, (o.lat - ref.lat) * M_LAT], r: o.radioM }))
+  const obs = obstaculos.map((o) => ({ p: [(o.lon - ref.lon) * kLon, (o.lat - ref.lat) * M_LAT], r: o.radioM, disco: !!o.disco }))
   const padre = R.map((_, i) => i)
   const raiz = (i: number): number => (padre[i] === i ? i : (padre[i] = raiz(padre[i])))
   const pares: [number, number, number][] = []
@@ -1008,7 +1014,7 @@ function prepararFranjas(yo: Punto | null, gente: readonly { id: string; real: P
  * Abre las franjas a la separación `sepM` (la de ahora) con la escala `S` de cada uno. Cada paso es continuo y monótono en su eje y
  * nunca cierra un hueco: los pares, en orden fijo de distancia real, quedan resueltos en una vuelta; la foto, en unas pocas.
  */
-function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: readonly { p: number[]; r: number }[]): number[][] {
+function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: readonly { p: number[]; r: number; disco: boolean }[]): number[][] {
   const { m, n, YO, R } = f
   const act = [...f.act0]
   // 15/12 (revisión): sólo las fotos a las que alguien puede llegar (lo más que se abre un corro: cada par una vez, más las fotos)
@@ -1043,6 +1049,21 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
       for (let a = 0; a < n; a += 1) {
         if (!act[a]) continue
         for (const o of obs) {
+          if (o.disco) {
+            // la peana: sólo él sale, en radial (su sitio real si no está encima del centro)
+            const rt = o.r + sepM * S[a] * HOLGURA_PIES_PEANA
+            const ex = D[a][0] - o.p[0]
+            const ey = D[a][1] - o.p[1]
+            const d = Math.hypot(ex, ey)
+            if (!(d < rt - 1e-9)) continue
+            const rx = R[a][0] - o.p[0]
+            const ry = R[a][1] - o.p[1]
+            const dr = Math.hypot(rx, ry)
+            const [ux, uy] = d > 1e-6 ? [ex / d, ey / d] : dr > 1e-6 ? [rx / dr, ry / dr] : [1, 0]
+            D[a] = [o.p[0] + ux * rt, o.p[1] + uy * rt]
+            movido = true
+            continue
+          }
           const hace = o.r + (sepM * S[a]) / 2
           const k = Math.abs(R[a][0] - o.p[0]) >= Math.abs(R[a][1] - o.p[1]) ? 0 : 1
           const w = hace
@@ -1084,6 +1105,7 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
         }
         if (i < n)
           for (const o of obs) {
+            if (o.disco) continue
             // 15/12 (revisión): la foto sólo frena en este eje a quien la tiene enfrente (en el otro eje, dentro de su huella): quien pasa
             // al lado vuelve a su sitio; quien la tiene enfrente no la cruza (y en el otro eje, igual: nadie entra en ella)
             const w = o.r + (sepM * S[i]) / 2
@@ -1092,7 +1114,21 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
             else hi = Math.min(hi, o.p[k] - w)
           }
         if (lo > hi) continue
-        const x = Math.min(hi, Math.max(lo, R[i][k]))
+        let x = Math.min(hi, Math.max(lo, R[i][k]))
+        // las peanas: si volver a su sitio lo mete en una, se queda lo más cerca que se pueda sin pisarla
+        if (i < n && obs.some((o) => o.disco)) {
+          const mete = (v: number) => obs.some((o) => o.disco && Math.hypot((k === 0 ? v : D[i][0]) - o.p[0], (k === 1 ? v : D[i][1]) - o.p[1]) < o.r + sepM * S[i] * HOLGURA_PIES_PEANA - 1e-9)
+          if (mete(x)) {
+            let a = D[i][k]
+            let b = x
+            for (let q = 0; q < 14; q += 1) {
+              const c = (a + b) / 2
+              if (mete(c)) b = c
+              else a = c
+            }
+            x = a
+          }
+        }
         cambio = Math.max(cambio, Math.abs(x - D[i][k]))
         D[i][k] = x
       }
