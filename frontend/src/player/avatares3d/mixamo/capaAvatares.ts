@@ -238,6 +238,11 @@ export interface ComplementoDeAvatares extends ComplementoDeCapa {
   enTresD(): ReadonlySet<string>
   /** 24/11: cuánto se ve su cuerpo (0-1) en el fundido con su retrato; el retrato se pinta con `1 - mezcla`. */
   mezcla(clave: string): number
+  /**
+   * 16/12 (el dueño: «salen en 2D y un segundo después pasan a 3D, eso no puede ser»): la vista pide cuerpos y aún no se enseñan (cargando o
+   * montando modelos, máx. `ESPERA_MAXIMA_DE_MODELOS_MS`): el mapa no pinta los retratos entre medias (de la mancha lejana, directo al cuerpo).
+   */
+  esperandoCuerpos(): boolean
   /** 15/12 (banco): radio horizontal (m del modelo, con su pose de ahora) de cada cuerpo pintado, desde sus pies. */
   radiosDeCuerpo(): Record<string, number>
   /** Un gesto del clip `ge__*` (parte alta del cuerpo; se puede andar mientras). */
@@ -546,6 +551,9 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
   let ultimoCtx: ContextoDeFotograma | null = null
   /** 24/11: alguna mezcla cuerpo/retrato cambió en este fotograma (se avisa al mapa con `alMezclar`). */
   let mezclaCambio = false
+  let esperaCuerpos = false
+  let esperaPorZoom = false
+  let zoomBajoAntes = false
   function alRenderizar(ctx: ContextoDeFotograma) {
     ultimoCtx = ctx
     mezclaCambio = false
@@ -668,8 +676,15 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
      * tiene su modelo lleva el de repuesto con su ropa, y al entrar se espera a tener los cuerpos de todos (`ensenarCuerpos`).
      */
     const yaConCuerpos = enTresD.size > 0
-    if (!permitido || yaConCuerpos) esperaDesde = Number.NaN
-    else if (Number.isNaN(esperaDesde)) esperaDesde = ctx.ahora
+    if (!permitido || yaConCuerpos) {
+      esperaDesde = Number.NaN
+      esperaPorZoom = false
+    } else if (Number.isNaN(esperaDesde)) {
+      esperaDesde = ctx.ahora
+      // la espera empieza al CRUZAR el zoom de los cuerpos (venías de la mancha de lejos); si es por el botón 3D, el retrato sigue hasta el cuerpo
+      esperaPorZoom = zoomBajoAntes
+    }
+    zoomBajoAntes = ctx.zoom < ZOOM_MINIMO_AVATARES
     const esperaMs = Number.isNaN(esperaDesde) ? 0 : ctx.ahora - esperaDesde
     const vistaDeModelos = modelosDeLaVista({ permitido, jugadores: modelos, esperaMs, yaConCuerpos })
     for (let i = 0; i < cands.length; i += 1) {
@@ -746,6 +761,10 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       return Boolean(e?.avatar && e.compilando === null && e.claveAspecto === claveDeAspecto(e.jugador.aspecto))
     })
     const ensena = ensenarCuerpos({ ...vistaDeModelos, yaConCuerpos, montados, esperaMs })
+    if (esperaCuerpos !== (vistaDeModelos.construir && !ensena && esperaPorZoom)) {
+      esperaCuerpos = vistaDeModelos.construir && !ensena && esperaPorZoom
+      mezclaCambio = true
+    }
     if (vistaDeModelos.construir && !ensena) pendienteConstruir = true
 
     // --- colocar y animar ---
@@ -1056,6 +1075,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     },
     enTresD: () => enTresD,
     mezcla: (clave) => curvaDeMezcla(entradas.get(clave)?.mezcla ?? 0),
+    esperandoCuerpos: () => esperaCuerpos,
     radiosDeCuerpo() {
       const r: Record<string, number> = {}
       const v = new THREE.Vector3()

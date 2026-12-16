@@ -11,6 +11,7 @@ import { MapSurfaceGL } from '@frontend/player/components/MapSurfaceGL'
 import { CENTRO_TARJETA_PX } from '@frontend/player/components/mapa/cartelDeFoto'
 import { tamanoFoto } from '@frontend/player/components/mapa/capas'
 import { siluetasDeNodos } from '@frontend/player/components/ocultarTrasNodos'
+import { huellasDelHaloM, radioDePeanaM } from '@frontend/player/components/jugadoresEnMapa'
 import { alturaVirtualM, ESTATURA_REAL_M, RADIO_CUERPO_M } from '@frontend/player/avatares3d/mixamo/lodAvatares'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -292,6 +293,8 @@ function App() {
       quitarSiluetas: () => { guardadas = siluetasDeNodos.splice(0, siluetasDeNodos.length, { lat: 0, lon: 0, props: {} }); return guardadas.length },
       ponerSiluetas: () => { siluetasDeNodos.splice(0, siluetasDeNodos.length, ...guardadas); return siluetasDeNodos.length },
       medidasCuerpo: (z: number, lat: number) => ({ alto: alturaVirtualM(z, lat), estatura: ESTATURA_REAL_M, radio: RADIO_CUERPO_M }),
+      // 16/12: la peana del nodo a este zoom (m del suelo: `podio`), el aro de un cuerpo y lo que pisan sus pies.
+      medidasPeana: (z: number, lat: number) => ({ ...huellasDelHaloM(z, lat), peana: radioDePeanaM(z, lat) }),
       centroTarjeta: () => CENTRO_TARJETA_PX,
       tamanoFoto,
     }

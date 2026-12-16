@@ -113,8 +113,15 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
   fuente.cabe = { radioM: 0.5 * corto * ((78271.517 * Math.cos((latSep * Math.PI) / 180)) / 2 ** 19.5), t: huella(19.5) / sep }
   // 15/12 (noche): los carteles de las fotos son obstáculos fijos: nadie (cuerpo ni retrato) dentro de su huella, y el cartel no se mueve.
   // 15/12 (revisión): sólo con carteles a la vista (el mismo modo); y para la escala de los corros, en la geometría fija de `cabe` (z19,5).
-  fuente.obstaculosFijos = cuerpos ? huellasDeCarteles(carteles, Math.max(ZOOM_MINIMO_AVATARES, zoom), latSep) : []
-  fuente.obstaculosEscala = cuerpos ? huellasDeCarteles(carteles, 19.5, latSep) : []
+  // 16/12 (el dueño, 6.12.59: «los jugadores no pueden estar subidos a la peana, ni rozar con el nodo»): la PEANA de cada nodo es un obstáculo
+  // sólido para los demás (no para ti): su radio en metros a esa escala (la peana que se ve) y los pies de cada cuerpo (con holgura) quedan fuera, así nadie pisa peana, poste,
+  // cubo ni moneda (todos caen dentro de ese disco). Igual que los carteles: sólo con cuerpos.
+  const peanas = (z: number): { lat: number; lon: number; radioM: number; disco: true }[] => {
+    const h = huellasDelHaloM(z, latSep)
+    return fuente.postes.map((p) => ({ lat: p.lat, lon: p.lon, radioM: h.podio, disco: true as const }))
+  }
+  fuente.obstaculosFijos = cuerpos ? [...peanas(Math.max(ZOOM_MINIMO_AVATARES, zoom)), ...huellasDeCarteles(carteles, Math.max(ZOOM_MINIMO_AVATARES, zoom), latSep)] : []
+  fuente.obstaculosEscala = cuerpos ? [...peanas(19.5), ...huellasDeCarteles(carteles, 19.5, latSep)] : []
   fuente.separacionYoEnSuelo = true
   // 24/11: y las monedas de la vista 2D, con el mismo zoom y latitud (sin crear nada: se llama en cada dibujo).
   medirMonedas(mapa.getZoom(), lat ?? mapa.getCenter().lat, fuente.monedas)
@@ -2327,7 +2334,8 @@ export function MapSurfaceGL({
     for (const [fuente, clave] of claves) {
       if (!memo.fuentes.get(fuente)) continue
       // 24/11: 0-1, cuánto se ve el cuerpo en el fundido con el retrato (el retrato se pinta con 1 − esto: OPACIDAD_SIN_TRES_D).
-      const valor = Math.round((capa ? capa.mezcla(clave) : enTresD.has(clave) ? 1 : 0) * 50) / 50
+      // 16/12: esperando los cuerpos (modelos cargando), ni retrato ni aro: de la mancha de lejos, directo al cuerpo (nunca un paso en 2D).
+      const valor = capa?.esperandoCuerpos() ? 1 : Math.round((capa ? capa.mezcla(clave) : enTresD.has(clave) ? 1 : 0) * 50) / 50
       const k = fuente + '|' + clave
       if (memo.valores.get(k) === valor) continue
       try {
