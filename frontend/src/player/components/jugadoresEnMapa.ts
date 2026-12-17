@@ -3,7 +3,7 @@ import type { TeamProfileLiveStatus } from '../../types/player'
 import { getLocale } from '../../i18n'
 import { textosDePantallasDe } from './textosDePantallas'
 import { desplazar, type MedidaDeMonedas } from '../posicion/fuentePosicion'
-import { ARO_EN_ALTOS, ZOOM_MINIMO_AVATARES, alturaEnPantallaPx, PARADAS_TAMANO_NODO, factorDeTamanoDeNodo } from '../avatares3d/mixamo/lodAvatares'
+import { ARO_EN_ALTOS, ZOOM_MINIMO_AVATARES, alturaEnPantallaPx } from '../avatares3d/mixamo/lodAvatares'
 
 /** Los textos del popup, en el idioma de ESTE momento (se construye al tocar). */
 function textosDelPopup() {
@@ -318,7 +318,20 @@ export function tamanoDeNodoPx(zoom: number): { alto: number; ancho: number } {
  * el nodo medía lo mismo a z12 que a z8; ahora sigue encogiéndose hasta un punto (0,1 a z8). Misma curva que el estilo
  * (interpolación exponencial de base 1,15 entre paradas): si se toca allí, se toca aquí.
  */
-export { PARADAS_TAMANO_NODO, factorDeTamanoDeNodo }
+export const PARADAS_TAMANO_NODO: readonly (readonly [number, number])[] = [[8, 0.7], [12, 0.76], [19.5, 3.6]]
+export function factorDeTamanoDeNodo(zoom: number): number {
+  const p = PARADAS_TAMANO_NODO
+  if (zoom <= p[0][0]) return p[0][1]
+  for (let i = 1; i < p.length; i += 1) {
+    if (zoom <= p[i][0]) {
+      const [z0, v0] = p[i - 1]
+      const [z1, v1] = p[i]
+      const f = (1.15 ** (zoom - z0) - 1) / (1.15 ** (z1 - z0) - 1)
+      return v0 + f * (v1 - v0)
+    }
+  }
+  return p[p.length - 1][1]
+}
 
 /**
  * 16/11: tamaño del nodo 3D (bola con mástil) en función del zoom: completo (1) desde z16, y por debajo se encoge de
@@ -445,8 +458,8 @@ export function radioDeMonedaPx(estado: 'hecho' | 'actual' | 'siguiente' | 'pend
 /** 24/11: lo que separa el canto de un retrato del de una moneda (px), para que se vea el aire entre los dos. */
 export const MARGEN_MONEDA_PX = 6
 
-/** 25/11: medio ancho de la peana del nodo 3D (px a tamaño 1): medido en el mapa, 94 px de ancho a z17,5 (tamaño 2,54). 16/12 (el dueño: «más pequeña»): ×0,58 (18,5 -> 10,7), con la peana de bolaRenderizada.ts. */
-export const RADIO_PEANA_PX = 10.7
+/** 25/11: medio ancho de la peana del nodo 3D (px a tamaño 1): medido en el mapa, 94 px de ancho a z17,5 (tamaño 2,54). */
+export const RADIO_PEANA_PX = 18.5
 /**
  * 25/11 (el organizador: «¿y en 3D?»): lo más cerca (m) del poste que pisa el aro de otro cuerpo 3D sin subirse a la peana que se ve:
  * su radio a este zoom más el del aro y el margen de la moneda, con el mismo fundido de lejos que la separación. Sólo zoom y
