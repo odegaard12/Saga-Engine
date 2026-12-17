@@ -808,3 +808,31 @@ export function recorteDelObjetivo(
   const y = Math.min(alto - h, Math.max(0, Math.round((y0 + y1 - h) / 2)))
   return { x, y, w, h }
 }
+
+/**
+ * 16/12 (el dueño: «cuando hago más zoom el tamaño del nodo baja; el cuerpo se queda fijo y luego se minimiza; no es real»): UNA ley de escala para el cuerpo y el nodo. Desde z16 la
+ * chincheta mide `NODO_SOBRE_CUERPO` veces el alto en pantalla del cuerpo (`alturaEnPantallaPx`) a CADA zoom: se encogen y crecen a la vez con la misma curva, la proporción
+ * poste/cuerpo no cambia (antes 4,4 a z16 y 2,2 a z20). Por debajo de z16 (donde manda el grupo) el nodo sigue siendo legible: 0,76 a z12 y 0,7 a z8.
+ * `ALTO_NODO_PX` = alto de la imagen del nodo a tamaño 1. Misma curva en el estilo (`TAMANO_NODOS`, capas.ts), en JS (`factorDeTamanoDeNodo`) y en la silueta de profundidad.
+ */
+export const NODO_SOBRE_CUERPO = 2.3
+export const ALTO_NODO_PX = 78
+export const BASE_TAMANO_NODO = 2
+export const PARADAS_TAMANO_NODO: readonly (readonly [number, number])[] = [
+  [8, 0.7],
+  [12, 0.76],
+  ...[16, 16.5, 17, 17.5, 18, 18.5, 19, 19.5, 20, 20.5].map((z) => [z, Math.round(((NODO_SOBRE_CUERPO * alturaEnPantallaPx(z)) / ALTO_NODO_PX) * 1000) / 1000] as const),
+]
+export function factorDeTamanoDeNodo(zoom: number): number {
+  const p = PARADAS_TAMANO_NODO
+  if (zoom <= p[0][0]) return p[0][1]
+  for (let i = 1; i < p.length; i += 1) {
+    if (zoom <= p[i][0]) {
+      const [z0, v0] = p[i - 1]
+      const [z1, v1] = p[i]
+      const f = (BASE_TAMANO_NODO ** (zoom - z0) - 1) / (BASE_TAMANO_NODO ** (z1 - z0) - 1)
+      return v0 + f * (v1 - v0)
+    }
+  }
+  return p[p.length - 1][1]
+}

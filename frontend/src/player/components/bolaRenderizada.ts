@@ -57,6 +57,10 @@ export const RES_CARA_CUBO = 1024
 const MEDIA_CUBO = (LADO_CUBO / 2) * (Math.cos(0.12) + Math.sin(0.12) * Math.SQRT2)
 /** Arriba de la peana (y de su aro). */
 const ALTO_PEANA = 0.2
+/** 16/12 (el dueño: «la peana, más pequeña»): ×0,58 el radio (1,28 -> 0,74 m): poste y cubo igual. RADIO_PEANA_PX (jugadoresEnMapa.ts) y la sombra del suelo, con ella. */
+export const PEANA_ESCALA = 0.58
+const PEANA_R = 1.28 * PEANA_ESCALA
+const PEANA_R_ARRIBA = 1.15 * PEANA_ESCALA
 /**
  * Poste a la vista entre la peana y el cubo, en metros. Con el cubo grande y el centro bajado (5.92.0) quedaba en
  * 1,5 y el nodo se veía aplastado («demasiado bajos los palitos»); en 5.90 eran 2,13. Ahora un 20 % más que en 5.90
@@ -428,7 +432,7 @@ export function dibujarSuelo(estado: EstadoDeNodo, tipo: TipoDeNodo): ImageData 
    * 6/11: más pequeña y suave (hasta 0,48 y como mucho 0,42 de negro): con varios nodos juntos se sumaban en una
    * mancha negra. Va tumbada en el mapa, así que crece y mengua con el zoom igual que la peana.
    */
-  const sombra = g.createRadialGradient(c, c, 0, c, c, r * 0.48)
+  const sombra = g.createRadialGradient(c, c, 0, c, c, r * 0.48 * PEANA_ESCALA)
   sombra.addColorStop(0, 'rgba(0,0,0,0.42)')
   sombra.addColorStop(0.62, 'rgba(0,0,0,0.3)')
   sombra.addColorStop(1, 'rgba(0,0,0,0)')
@@ -542,13 +546,13 @@ function construir(
 
   // Peana blanca con aro del color.
   const peana = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.15, 1.28, 0.2, 72),
+    new THREE.CylinderGeometry(PEANA_R_ARRIBA, PEANA_R, 0.2, 72),
     // 5/11 (aprobado): blanco algo apagado; el casi puro deslumbraba sobre el satélite. Va en la imagen: sin coste.
     plastico(0xe2e6ea, { roughness: 0.3 })
   )
   peana.position.y = 0.1
   base.add(peana)
-  const aro = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.11, 20, 96), metal(c))
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(PEANA_R_ARRIBA + 0.07 * PEANA_ESCALA, 0.11 * PEANA_ESCALA, 20, 96), metal(c))
   aro.rotation.x = Math.PI / 2
   aro.position.y = 0.2
   base.add(aro)

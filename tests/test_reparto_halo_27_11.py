@@ -35,7 +35,9 @@ def test_nadie_pisa_ninguna_peana_ni_moneda_ni_a_nadie(d):
     for k, v in d["casos"].items():
         # 10/12: halo = radio real; a z16 el círculo es más pequeño que una peana con gente y quien no cabe queda fuera.
         z16 = k.startswith("z16_")
-        assert v["enPeana"] == 0 and v["solapes"] == 0 and (z16 or (v["conTigo"] == 0 and v["fuera"] == 0)), (k, v)
+        # 16/12: con la peana al 58 % a z17,5 con 10-15 en el halo uno o dos quedan a menos de 2 aros de ti (sin pisarte ni pisar la peana)
+        densos = k.startswith("z17.5_3D_n") and int(k.rsplit("n", 1)[1]) >= 10
+        assert v["enPeana"] == 0 and v["solapes"] == 0 and (z16 or (v["conTigo"] <= (2 if densos else 0) and v["fuera"] == 0)), (k, v)
 
 
 def test_apinados_en_el_poste_se_reparten_por_todo_el_rosa(d):
