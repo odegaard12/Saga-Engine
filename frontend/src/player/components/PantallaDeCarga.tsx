@@ -201,6 +201,15 @@ interface Props {
  */
 let ultimoPctMostrado = 0
 /**
+ * 16/12 (el dueño: «94, 98, 90, 90…»: baja al cambiar de pantalla de carga): lo enseñado por CUALQUIER pantalla de carga de la entrada (la de bajar, la de
+ * comprobar, el velo del mapa) es el suelo de la siguiente que se monte, no sólo si es la de `continuar`: una pantalla nueva no puede enseñar menos que la anterior.
+ * Vale mientras la cifra se mueva (`SUELO_VALE_MS`); al llegar al 100 se olvida.
+ */
+let ultimoPctEn = 0
+function pisoDeLaEntrada(): number {
+  return ultimoPctMostrado > 0 && ultimoPctMostrado < 100 && Date.now() - ultimoPctEn < 30_000 ? ultimoPctMostrado : 0
+}
+/**
  * 27/11: y tras recargar la página a mitad de la descarga (en esta pestaña), para que la barra siga desde ahí en vez de
  * volver atrás. Se borra al llegar al 100.
  */
@@ -411,7 +420,7 @@ export function PantallaDeCarga({
   }, [pctBruto, cerrando, bajando])
   // 16/12 (el dueño: «llega al 93, 94, 95, 92, 93: ¡retrocede!»): lo que se ve NUNCA baja (máximo de lo ya enseñado), venga de donde venga lo real
   // (un recuento, un tramo del mapa que arranca más abajo, la barra recién montada).
-  const pctMaxRef = useRef(continuar ? ultimoPctMostrado : 0)
+  const pctMaxRef = useRef(continuar ? ultimoPctMostrado : modo === 'entrada' ? pisoDeLaEntrada() : 0)
   const pctCrudo = pctBruto === null ? null : suave === null ? pctBruto : Math.floor(suave)
   const pct = pctCrudo === null ? null : (pctMaxRef.current = Math.max(pctMaxRef.current, pctCrudo))
   pctVistoRef.current = pct
@@ -420,6 +429,7 @@ export function PantallaDeCarga({
     // 10/12: lo que se VE (`pct`, que va por detrás de `real` mientras sube suave), no lo real: el velo que sigue arranca
     // donde la barra estaba de verdad (antes saltaba de 34 a 95 al montarse).
     ultimoPctMostrado = pct ?? real
+    ultimoPctEn = Date.now()
     if (modo === 'entrada') guardarSuelo(pct ?? real)
   }, [real, pct, modo])
   // La cifra que lleva PARADA_MS sin cambiar (bajando por tandas con poca cobertura): la barra late hasta que cambie.

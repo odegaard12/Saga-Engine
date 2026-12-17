@@ -496,7 +496,7 @@ export function resumenDePrevision(tiempo: Tiempo | null, locale: keyof typeof T
 }
 
 /**
- * 16/12 (el dueño elige la opción B): dos casillas con la cifra grande y el texto pequeño debajo: la lluvia (lo que más cae por hora en
+ * 16/12 (el dueño elige la opción B, que sustituye a las 6 columnas por hora de la A): dos casillas con la cifra grande y el texto pequeño debajo: la lluvia (lo que más cae por hora en
  * las horas a la vista: «0,7 mm/h»; sin agua medible, la probabilidad; seco, «0») y el viento de la hora con más rachas («12 km/h»,
  * «Viento SO, rachas 30»). Sin dato, «—».
  */
@@ -537,26 +537,9 @@ export function PrevisionDePartida() {
   const { locale } = useI18n()
   const tx = TEXTOS[locale]
   const ahora = Date.now()
-  const horasDe: Hora[] = tiempo?.horas?.length
-    ? tiempo.horas
-    : Array.from({ length: 6 }, (_, i) => ({ hora: ahora + i * 3600_000, temp: null, cielo: null, prob_lluvia: null, lluvia_mm: null, racha: null }))
   const avisos = tiempo ? avisosVigentes(tiempo, ahora) : []
   const viejo = Boolean(tiempo) && ahora - tiempo!.actualizado > VIEJO_MS
   const resumen = resumenDePrevision(tiempo, locale)
-
-  const horas = horasDe.map((hora) => {
-    const mojada = llueve(hora)
-    const cielo = hora.cielo ?? (mojada ? 'lluvia' : null)
-    return (
-      <div key={hora.hora} style={celda}>
-        <span style={horaEstilo}>{new Date(hora.hora).getHours()}h</span>
-        {cielo ? <IconoCielo cielo={cielo} size={19} /> : <span style={{ width: 19, height: 19 }} />}
-        <b style={mojada ? { ...tempEstilo, color: AGUA } : tempEstilo}>
-          {hora.temp !== null && hora.temp !== undefined ? `${Math.round(hora.temp)}°` : '—'}
-        </b>
-      </div>
-    )
-  })
 
   const etiquetas = avisos.length ? (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -572,7 +555,7 @@ export function PrevisionDePartida() {
   const casillas = casillasDePrevision(tiempo, locale)
   return (
     <section
-      style={{ ...tarjeta, padding: '5px 14px 16px', gap: 3, position: 'relative' }}
+      style={{ ...tarjeta, padding: '6px 14px 20px', gap: 6, position: 'relative' }}
       data-saga-tiempo="prevision"
       data-sin-dato={tiempo ? undefined : ''}
       data-llueve={resumen.llueve ? '' : undefined}
@@ -594,7 +577,6 @@ export function PrevisionDePartida() {
           <span style={textoCasilla}>{casillas.viento.texto || '\u00a0'}</span>
         </div>
       </div>
-      <div style={{ ...rejilla, gridTemplateColumns: `repeat(${horasDe.length}, 1fr)` }}>{horas}</div>
       {etiquetas}
       <span style={atribucion} data-saga-tiempo="atribucion">
         {[resumen.credito, viejo ? tx.datoDe(horaCorta(tiempo!.actualizado)) : ''].filter(Boolean).join(' · ')}
@@ -715,7 +697,7 @@ const tarjeta: CSSProperties = {
 }
 
 
-const casillasEstilo: CSSProperties = { display: 'grid', gridTemplateColumns: '1fr 1fr', alignItems: 'stretch', marginBottom: 2 }
+const casillasEstilo: CSSProperties = { display: 'grid', gridTemplateColumns: '1fr 1fr', alignItems: 'stretch' }
 
 const casilla: CSSProperties = { display: 'grid', gap: 1, minWidth: 0, padding: '4px 0 2px', whiteSpace: 'nowrap' }
 
@@ -743,31 +725,6 @@ const textoCasilla: CSSProperties = {
   overflow: 'hidden',
   textOverflow: 'ellipsis',
 }
-const rejilla: CSSProperties = { display: 'grid', gap: 2 }
-
-const celda: CSSProperties = {
-  display: 'grid',
-  justifyItems: 'center',
-  gap: 1,
-  minWidth: 0,
-  color: 'var(--s-texto)',
-}
-
-const horaEstilo: CSSProperties = {
-  fontSize: 11,
-  fontWeight: 700,
-  color: 'rgb(var(--theme-line))',
-  fontVariantNumeric: 'tabular-nums',
-}
-
-const tempEstilo: CSSProperties = {
-  fontSize: 15,
-  fontWeight: 900,
-  color: 'var(--s-texto)',
-  fontVariantNumeric: 'tabular-nums',
-}
-
-
 
 const etiquetaAviso: CSSProperties = {
   display: 'inline-flex',
