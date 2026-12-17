@@ -30,10 +30,8 @@ def test_una_sola_forma_sin_marca_escrita_ni_termometro_repetido():
     t = (RAIZ / "frontend/src/player/components/TiempoDelJuego.tsx").read_text(encoding="utf-8")
     prev = t[t.index("export function PrevisionDePartida"):t.index("const CIELO_MC")]
     assert "Datos:" not in t and "Servido por" not in t
-    # Sin cielo, la hora con lluvia lleva la nube con lluvia y la seca un hueco: nunca el termómetro por defecto.
-    assert "hora.cielo ?? (mojada ? 'lluvia' : null)" in prev
-    assert "<span style={{ width: 19, height: 19 }} />" in prev
-    assert "{ ...tempEstilo, color: AGUA }" in prev
+    # 16/12 (opción B): ya no hay columnas por hora; sólo las dos casillas y el pie.
+    assert "horasDe" not in prev and "hora.cielo" not in prev
 
 
 def test_opcion_b_dos_casillas_con_cifra_grande_y_texto_debajo():
