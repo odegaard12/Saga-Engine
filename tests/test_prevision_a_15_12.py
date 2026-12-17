@@ -34,3 +34,22 @@ def test_una_sola_forma_sin_marca_escrita_ni_termometro_repetido():
     assert "hora.cielo ?? (mojada ? 'lluvia' : null)" in prev
     assert "<span style={{ width: 19, height: 19 }} />" in prev
     assert "{ ...tempEstilo, color: AGUA }" in prev
+
+
+def test_opcion_b_dos_casillas_con_cifra_grande_y_texto_debajo():
+    """16/12 (el dueño elige la B): Lluvia 0,7 mm/h | Viento SO 12 km/h, la cifra grande y el texto pequeño debajo."""
+    p = subprocess.run(["node", str(RAIZ / "tests/js/prevision_a_15_12.cjs")], capture_output=True, text=True,
+                       encoding="utf-8", timeout=120, cwd=str(RAIZ))
+    assert p.returncode == 0, p.stderr[-2000:]
+    c = json.loads(p.stdout.strip().splitlines()[-1])["casillas"]
+    assert c["ahora"] == {"cifra": "0,7", "unidad": "mm/h", "texto": "Lluvia ahora", "llueve": True}
+    assert c["lluvia"] == {"cifra": "2,0", "unidad": "mm/h", "texto": "Lluvia a las 14h", "llueve": True}
+    assert c["lluviaGl"]["texto"] == "Choiva ás 14h"
+    assert c["prob"] == {"cifra": "70", "unidad": "%", "texto": "Prob. de lluvia", "llueve": True}
+    assert c["seco"] == {"cifra": "0", "unidad": "mm/h", "texto": "Sin lluvia hasta las 17h", "llueve": False}
+    assert c["viento"] == {"cifra": "12", "unidad": "km/h", "texto": "Viento SO"} and c["vientoGl"]["texto"] == "Vento SO"
+    assert c["rachas"]["texto"] == "Viento SO, rachas 30"
+    assert c["sinDato"]["lluvia"]["cifra"] == "—" and c["sinDato"]["viento"]["cifra"] == "—"
+    t = (RAIZ / "frontend/src/player/components/TiempoDelJuego.tsx").read_text(encoding="utf-8")
+    prev = t[t.index("export function PrevisionDePartida"):t.index("const CIELO_MC")]
+    assert 'data-saga-tiempo="lluvia"' in prev and 'data-saga-tiempo="viento"' in prev and "data-saga-tiempo=\"atribucion\"" in prev

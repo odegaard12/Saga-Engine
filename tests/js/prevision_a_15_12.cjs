@@ -13,7 +13,14 @@ const tiempo = (h, mas = {}) => ({ disponible: true, actualizado: base, fuente: 
 const conLluvia = tiempo(horas([0, 0, 0, 2, 1, 0]))
 const seco = tiempo(horas([0, 0, 0, 0, 0, 0]))
 const r = (x, l = 'es') => t.resumenDePrevision(x, l)
+const c = (x, l = 'es') => t.casillasDePrevision(x, l)
 console.log(JSON.stringify({
+  // 16/12 (opción B): dos casillas, cifra grande y texto pequeño
+  casillas: {
+    lluvia: c(conLluvia).lluvia, lluviaGl: c(conLluvia, 'gl').lluvia, ahora: c(tiempo(horas([0.7, 0, 0, 0, 0, 0]))).lluvia,
+    prob: c(tiempo(horas([0, 0, 0, 0, 0, 0], { prob_lluvia: 70 }))).lluvia, seco: c(seco).lluvia, viento: c(tiempo(horas([0, 0, 0, 0, 0, 0], { racha: 14 }))).viento, vientoGl: c(tiempo(horas([0], { racha: 14 })), 'gl').viento,
+    rachas: c(seco).viento, sinDato: c(null),
+  },
   lluvia: r(conLluvia).lluvia,
   lluviaGl: r(conLluvia, 'gl').lluvia,
   llueve: r(conLluvia).llueve,

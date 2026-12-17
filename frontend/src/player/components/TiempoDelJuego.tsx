@@ -99,6 +99,8 @@ const TEXTOS = {
     sinLluviaHasta: (h: number) => `Sin lluvia hasta las ${h}h`,
     vientoDe: (rumbo: string, v: number) => `Viento ${rumbo} ${v} km/h`.replace('  ', ' '),
     rachas: (r: number) => `rachas ${r}`,
+    vientoRumbo: (rumbo: string) => `Viento ${rumbo}`.trim(),
+    probLluvia: 'Prob. de lluvia',
     etiqueta: {
       lluvia: (min: number) => (min <= 5 ? 'Lluvia fuerte ya' : `Lluvia en ${min} min`),
       tormenta: (min: number) => (min <= 5 ? 'Tormenta encima' : `Tormenta en ${min} min`),
@@ -128,6 +130,8 @@ const TEXTOS = {
     sinLluviaHasta: (h: number) => `Sen choiva ata as ${h}h`,
     vientoDe: (rumbo: string, v: number) => `Vento ${rumbo} ${v} km/h`.replace('  ', ' '),
     rachas: (r: number) => `refachos ${r}`,
+    vientoRumbo: (rumbo: string) => `Vento ${rumbo}`.trim(),
+    probLluvia: 'Prob. de choiva',
     etiqueta: {
       lluvia: (min: number) => (min <= 5 ? 'Choiva forte xa' : `Choiva en ${min} min`),
       tormenta: (min: number) => (min <= 5 ? 'Treboada enriba' : `Treboada en ${min} min`),
@@ -492,6 +496,34 @@ export function resumenDePrevision(tiempo: Tiempo | null, locale: keyof typeof T
 }
 
 /**
+ * 16/12 (el dueño elige la opción B): dos casillas con la cifra grande y el texto pequeño debajo: la lluvia (lo que más cae por hora en
+ * las horas a la vista: «0,7 mm/h»; sin agua medible, la probabilidad; seco, «0») y el viento de la hora con más rachas («12 km/h»,
+ * «Viento SO, rachas 30»). Sin dato, «—».
+ */
+export function casillasDePrevision(tiempo: Tiempo | null, locale: keyof typeof TEXTOS) {
+  const tx = TEXTOS[locale]
+  const horas = tiempo?.horas ?? []
+  let lluvia = { cifra: '—', unidad: '', texto: '', llueve: false }
+  if (horas.length) {
+    const i = horas.reduce((m, h, k) => ((h.lluvia_mm ?? 0) > (horas[m].lluvia_mm ?? 0) ? k : m), 0)
+    const mojada = horas.findIndex(llueve)
+    const cuando = (k: number) => (k === 0 ? tx.lluviaAhora : tx.lluviaA(new Date(horas[k].hora).getHours()))
+    const agua = horas[i].lluvia_mm ?? 0
+    if (agua >= 0.1) lluvia = { cifra: agua.toFixed(1).replace('.', ','), unidad: 'mm/h', texto: cuando(i), llueve: true }
+    else if (mojada >= 0) lluvia = { cifra: `${Math.round(Math.max(...horas.map((h) => h.prob_lluvia ?? 0)))}`, unidad: '%', texto: tx.probLluvia, llueve: true }
+    else lluvia = { cifra: '0', unidad: 'mm/h', texto: tx.sinLluviaHasta((new Date(horas[horas.length - 1].hora).getHours() + 1) % 24), llueve: false }
+  }
+  const conViento = horas.filter((h) => h.viento !== null && h.viento !== undefined)
+  const fuerte = conViento.length ? conViento.reduce((a, b) => ((b.racha ?? b.viento ?? 0) > (a.racha ?? a.viento ?? 0) ? b : a)) : tiempo?.ahora
+  let viento = { cifra: '—', unidad: '', texto: '' }
+  if (fuerte && fuerte.viento !== null && fuerte.viento !== undefined) {
+    const r = fuerte.racha !== null && fuerte.racha !== undefined && fuerte.racha > fuerte.viento + 5 ? Math.round(fuerte.racha) : null
+    viento = { cifra: `${Math.round(fuerte.viento)}`, unidad: 'km/h', texto: [tx.vientoRumbo(rumbo(fuerte.dir, tx.rumbos)), r !== null ? tx.rachas(r) : ''].filter(Boolean).join(', ') }
+  }
+  return { lluvia, viento }
+}
+
+/**
  * La previsión de la pantalla de carga: UNA sola forma, la misma desde el primer fotograma hasta entrar.
  *
  * 14/12 (iPhone: «aparece el tiempo, de repente desaparece, pone "Todo descargado" y pide permisos: brusco»): tenía dos
@@ -537,7 +569,7 @@ export function PrevisionDePartida() {
     </div>
   ) : null
 
-  const [cuando, ...cuanto] = resumen.lluvia.split(' · ')
+  const casillas = casillasDePrevision(tiempo, locale)
   return (
     <section
       style={{ ...tarjeta, padding: '5px 14px 16px', gap: 3, position: 'relative' }}
@@ -546,18 +578,21 @@ export function PrevisionDePartida() {
       data-llueve={resumen.llueve ? '' : undefined}
       aria-label={tx.prevision}
     >
-      <div style={cabecera}>
-        <span style={fraseEstilo} data-saga-tiempo="frase">
-          {resumen.lluvia ? (
-            <>
-              <span style={resumen.llueve ? { color: AGUA } : undefined}>{cuando}</span>
-              {cuanto.length ? ` · ${cuanto.join(' · ')}` : ''}
-            </>
-          ) : (
-            '—'
-          )}
-        </span>
-        <span style={vientoEstilo} data-saga-tiempo="viento">{resumen.viento}</span>
+      <div style={casillasEstilo}>
+        <div style={casilla} data-saga-tiempo="lluvia">
+          <span style={cifraEstilo}>
+            <span style={casillas.lluvia.llueve ? { color: AGUA } : undefined}>{casillas.lluvia.cifra}</span>
+            {casillas.lluvia.unidad ? <span style={unidadEstilo}>{casillas.lluvia.unidad}</span> : null}
+          </span>
+          <span style={textoCasilla}>{casillas.lluvia.texto || '\u00a0'}</span>
+        </div>
+        <div style={{ ...casilla, ...casillaDerecha }} data-saga-tiempo="viento">
+          <span style={cifraEstilo}>
+            {casillas.viento.cifra}
+            {casillas.viento.unidad ? <span style={unidadEstilo}>{casillas.viento.unidad}</span> : null}
+          </span>
+          <span style={textoCasilla}>{casillas.viento.texto || '\u00a0'}</span>
+        </div>
       </div>
       <div style={{ ...rejilla, gridTemplateColumns: `repeat(${horasDe.length}, 1fr)` }}>{horas}</div>
       {etiquetas}
@@ -680,32 +715,33 @@ const tarjeta: CSSProperties = {
 }
 
 
-const cabecera: CSSProperties = {
+const casillasEstilo: CSSProperties = { display: 'grid', gridTemplateColumns: '1fr 1fr', alignItems: 'stretch', marginBottom: 2 }
+
+const casilla: CSSProperties = { display: 'grid', gap: 1, minWidth: 0, padding: '4px 0 2px', whiteSpace: 'nowrap' }
+
+/** La segunda casilla, con un filo fino a su izquierda que la separa de la primera. */
+const casillaDerecha: CSSProperties = { paddingLeft: 14, borderLeft: '1px solid var(--theme-hairline)' }
+
+const cifraEstilo: CSSProperties = {
   display: 'flex',
   alignItems: 'baseline',
-  justifyContent: 'space-between',
-  gap: 10,
-  minHeight: 16,
-  lineHeight: '16px',
-  whiteSpace: 'nowrap',
-}
-
-const fraseEstilo: CSSProperties = {
-  fontSize: 13.5,
-  fontWeight: 800,
+  gap: 4,
+  fontSize: 24,
+  fontWeight: 900,
+  lineHeight: '26px',
   color: 'var(--s-texto)',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
   fontVariantNumeric: 'tabular-nums',
 }
 
-const vientoEstilo: CSSProperties = {
+const unidadEstilo: CSSProperties = { fontSize: 11.5, fontWeight: 700, color: 'rgb(var(--theme-line))' }
+
+const textoCasilla: CSSProperties = {
   fontSize: 11.5,
   fontWeight: 700,
+  lineHeight: '14px',
   color: 'rgb(var(--theme-line))',
   overflow: 'hidden',
   textOverflow: 'ellipsis',
-  fontVariantNumeric: 'tabular-nums',
 }
 const rejilla: CSSProperties = { display: 'grid', gap: 2 }
 
