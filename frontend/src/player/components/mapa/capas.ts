@@ -3,7 +3,7 @@
  * Sólo datos: el orden de las capas y quién las añade siguen en MapSurfaceGL.
  */
 import type * as maplibregl from 'maplibre-gl'
-import { calidadInicial, entornoDelMovil, tamanoJugador, PARADAS_TAMANO_NODO, BASE_TAMANO_NODO } from '../../avatares3d/mixamo/lodAvatares'
+import { calidadInicial, entornoDelMovil, tamanoJugador } from '../../avatares3d/mixamo/lodAvatares'
 
 export const FUENTE_TESELAS = 'saga-raster'
 export const CAPA_TESELAS = 'saga-raster-capa'
@@ -187,10 +187,13 @@ export const SIN_ESCALON: maplibregl.ExpressionSpecification = ['number', ['get'
 // Base 1,15 entre 0,6 (z12) y 3,6 (z19,5): 1,12 en z14, 1,44 en z15, 1,81 en z16,
 // 2,24 en z17 y 3,29 en z19; lo mismo que la curva de seis paradas de antes.
 export const TAMANO_NODOS: maplibregl.ExpressionSpecification = [
-  'interpolate', ['exponential', BASE_TAMANO_NODO], ['zoom'],
-  // 16/12: la ley única cuerpo-nodo (ver `PARADAS_TAMANO_NODO` en lodAvatares.ts): de z16 el nodo mide `NODO_SOBRE_CUERPO` veces el cuerpo a cada zoom.
-  ...PARADAS_TAMANO_NODO.flatMap(([z, v]): unknown[] => [z, ['*', v, SIN_ESCALON]]),
-] as unknown as maplibregl.ExpressionSpecification
+  'interpolate', ['exponential', 1.15], ['zoom'],
+  // 20/11 (el organizador: «el número es muy pequeño, al desampliar no se lee»): suelo legible a vista de región: moneda ~25 px y número
+  // ~12 px (el icono de grupo, disco de 31 px con el número a 14 px). Misma curva en PARADAS_TAMANO_NODO (jugadoresEnMapa.ts).
+  8, ['*', 0.7, SIN_ESCALON],
+  12, ['*', 0.76, SIN_ESCALON],
+  19.5, ['*', 3.6, SIN_ESCALON],
+]
 // 12/12 (Óscar: «la foto es demasiado grande y al alejar sigue igual»): de 0,5-1,3 a 0,45-0,8 (tarjeta de 21 a 37 px).
 // 14/12 (6.12.56 en el iPhone: «es MUY PEQUEÑA»): a zoom de juego, legible: tarjeta de 48 px a z15, 65 a z17, 73 a z18,5 y 82 a z20 (lado 48
 // del icono por el tamaño); al alejar sigue encogiendo (24 px a z12). Lineal por tramos, sin escalón. `tamanoFoto(z)` es la misma curva en JS.

@@ -57,9 +57,7 @@ def test_tamano_de_nodos_sigue_al_zoom(datos):
 
 def test_codigo_fuente_usa_las_curvas_nuevas():
     gl = fuente_del_mapa()
-    # 20/11: suelo legible a vista de región; 16/12: la curva sale de la ley única cuerpo-nodo (lodAvatares.ts)
-    lod = (SRC.parent / "avatares3d" / "mixamo" / "lodAvatares.ts").read_text(encoding="utf-8")
-    assert "[8, 0.7]," in lod and "PARADAS_TAMANO_NODO.flatMap" in gl
+    assert "8, ['*', 0.7, SIN_ESCALON]," in gl  # 20/11: suelo legible a vista de región
     tres = (SRC / "nodosTresD.ts").read_text(encoding="utf-8")
     assert "factorTresDDeNodo(zoom)" in tres
     reparto = (SRC / "repartoDeNodos.ts").read_text(encoding="utf-8")
