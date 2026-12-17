@@ -14,5 +14,6 @@ console.log(JSON.stringify({
   cruzadoAtras: r(0, 1.1), // justo pasado el radio con histeresis: aun cruza (umbral 1,15)
   histeresis: [r(0, 1.1, false), r(0, 1.1, true)], // quien ya respeta sigue respetando algo mas cerca (umbral 0,85)
   sinSolape: r(0, 0.2, false, lejos), // no se tocan en pantalla: da igual
+  cruzaConOtroDelante: OC.cuerpoRespetaAlNodo(caja, 0, 0.5, 0, 1, [recta, { ...recta, mx: 0, my: -10 }], 1), // cruza el plano de uno pero otro nodo le queda delante: respeta
   sinNodos: OC.cuerpoRespetaAlNodo(caja, 0, 0, 0, 1, [], 1),
 }))

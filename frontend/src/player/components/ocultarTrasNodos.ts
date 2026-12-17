@@ -45,13 +45,19 @@ export const rectasDeNodos: RectaDeNodo[] = []
  */
 export function cuerpoRespetaAlNodo(caja: { x0: number; y0: number; x1: number; y1: number }, bx: number, by: number, nx: number, ny: number, rectas: readonly RectaDeNodo[], radio: number, yaLoRespeta = false): boolean {
   const umbral = radio * (yaLoRespeta ? 0.85 : 1.15)
+  let cruza = false
+  let tapado = false
   for (const r of rectas) {
     const w = Math.min(caja.x1, r.x1) - Math.max(caja.x0, r.x0)
     const h = Math.min(caja.y1, r.y1) - Math.max(caja.y0, r.y0)
     if (!(w > 0 && h > 0)) continue
-    if (Math.abs((bx - r.mx) * nx + (by - r.my) * ny) < umbral) return false
+    const a = (bx - r.mx) * nx + (by - r.my) * ny
+    if (Math.abs(a) < umbral) cruza = true
+    else if (a > 0) tapado = true
   }
-  return true
+  // 16/12 (el dueño: «al desampliar los jugadores aparecen POR ENCIMA del nodo»): quien cruza el plano de un nodo va entero encima de ÉL, pero si otro nodo le queda DELANTE
+  // (más cerca de la cámara, solapado) ese ya no puede taparle por «encima de todo»: respeta la profundidad (el que cruza sólo le recorta donde se tocan, y están a un lado).
+  return !cruza || tapado
 }
 
 const VERTICES = /* glsl */ `

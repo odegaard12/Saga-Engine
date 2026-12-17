@@ -21,3 +21,4 @@ def test_un_cuerpo_respeta_al_nodo_salvo_que_un_plano_le_cruce():
     assert d["detras"] is True and d["delante"] is True and d["sinNodos"] is True and d["sinSolape"] is True, d
     assert d["cruzado"] is False and d["cruzadoAtras"] is False, d
     assert d["histeresis"] == [False, True], d
+    assert d["cruzaConOtroDelante"] is True, d  # 16/12: si otro nodo le queda delante, respeta (no va «encima de todo»)
