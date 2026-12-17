@@ -36,7 +36,7 @@ def test_tu_cuerpo_sale_de_la_peana_y_tu_real_no(d):
 
 
 def test_sin_saltos_al_cambiar_de_vista(d):
-    assert d["fundidoPeorPasoPx"] <= 6 and d["fundidoFinalM"] >= 25, d
+    assert d["fundidoPeorPasoPx"] <= 6 and d["fundidoFinalM"] >= 18, d  # 16/12: peana al 58 % y nodo con la ley del cuerpo: ~20 m (antes ~25)
 
 
 def test_el_aro_solo_bajo_tu_cuerpo():
