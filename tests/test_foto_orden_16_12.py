@@ -49,4 +49,4 @@ def test_el_cartel_entra_con_los_cuerpos_y_la_miniatura_es_un_poco_menor_que_tu_
     c = (RAIZ / "frontend/src/player/components/mapa/capas.ts").read_text(encoding="utf-8-sig")
     assert "RELACION_FOTO_RETRATO = 0.9" in c
     e = (RAIZ / "frontend/src/player/components/mapa/estilo.ts").read_text(encoding="utf-8-sig")
-    assert "'raster-opacity': ['interpolate', ['linear'], ['zoom'], 18.5, 0, 19.3, 1]" in e and "FUNDIDO_TESELAS_MS = 300" in e
+    assert "'raster-opacity': ['interpolate', ['linear'], ['zoom'], 18.5, 0, 19.3, 1]" in e and "FUNDIDO_TESELAS_MS = 450" in e

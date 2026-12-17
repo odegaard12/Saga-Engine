@@ -76,9 +76,9 @@ const CAPA_DE_FOTOS = {
   },
 } as unknown as Omit<maplibregl.SymbolLayerSpecification, 'id'>
 
-// 16/12 (el dueño: «al ampliar el mapa recarga con más calidad, hay que fundirlo»): 300 ms (antes 180): la tesela nítida entra de forma gradual sobre la
+// 16/12 (el dueño: «al ampliar el mapa recarga con más calidad, hay que fundirlo»; sigue de golpe en el 6.12.64): 450 ms (antes 300, y 180 antes): la tesela nítida entra de forma gradual sobre la
 // borrosa de menor zoom que sigue debajo; y la capa de cerca (Esri) entra por opacidad de z18,5 a z19,3 en vez de aparecer de golpe al cruzar su `minzoom`.
-export const FUNDIDO_TESELAS_MS = 300
+export const FUNDIDO_TESELAS_MS = 450
 const fundidoDeTeselas = () =>
   prefiereMenosMovimiento(typeof window !== 'undefined' ? window.matchMedia?.bind(window) : undefined) ? 0 : FUNDIDO_TESELAS_MS
 
@@ -216,7 +216,8 @@ export function estiloBase(): maplibregl.StyleSpecification {
           type: 'raster',
           source: FUENTE_TESELAS_BASE,
           minzoom: ZOOM_TESELAS_BASE + 1,
-          paint: { 'raster-fade-duration': 0, 'raster-saturation': 0.12 },
+          // 16/12: también la base (z15 ampliada, debajo de la nítida) se funde: cuando llega tarde ya no aparece de golpe bajo la nítida.
+          paint: { 'raster-fade-duration': fundidoDeTeselas(), 'raster-saturation': 0.12 },
         },
         // Sin fundido: las teselas salen de la caché al instante, y el
         // fundido de 300 ms era lo que hacía parecer que el mapa cargaba.
