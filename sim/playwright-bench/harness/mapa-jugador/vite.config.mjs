@@ -58,8 +58,9 @@ function satelite(z, x, y) {
     const v = Math.abs((Math.sin(parcela * 12.9898) * 43758.5453) % 1)
     const base = 90 + v * 60
     const camino = Math.abs(((mundo + mundoY * 0.3) % 40) - 20) < 0.35
-    const fino = Math.abs((Math.sin(mundo * 3.1) * Math.cos(mundoY * 2.7) * 12345.6) % 1) * 14
-    const tono = (z % 4) * 10
+    // 16/12: el detalle fino es SUAVE por defecto (la foto real no es ruido blanco: con ruido, una deriva de medio píxel de la cámara da un 'salto' enorme en la diferencia entre fotogramas). FINO_RUIDO=1: el de antes.
+    const fino = process.env.FINO_RUIDO === '1' ? Math.abs((Math.sin(mundo * 3.1) * Math.cos(mundoY * 2.7) * 12345.6) % 1) * 14 : (0.5 + 0.5 * Math.sin(mundo * 3.1) * Math.cos(mundoY * 2.7)) * 14
+    const tono = process.env.TONO_POR_NIVEL === "1" ? (z % 4) * 10 : 0 // 16/12: por defecto el mismo color en todos los niveles (como la foto real: cambia la nitidez, no el tono)
     return camino ? [200, 190, 160] : [Math.max(0, base * 0.55 - tono + fino), Math.min(255, base + tono + fino), Math.max(0, base * 0.4 + fino)]
   })
 }
