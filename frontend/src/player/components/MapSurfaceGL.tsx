@@ -2037,11 +2037,12 @@ export function MapSurfaceGL({
       // 16/12 (iPhone: «toco el 13, sale "Xogadores preto" y queda debajo de mi barra inferior»): la barra de abajo (objetivo y acciones) va por encima del mapa; si la
       // tarjeta llega a ella, el mapa se desplaza hacia arriba lo justo para que se vea entera (y sin pasarse del borde de arriba).
       window.requestAnimationFrame(() => {
+        // 16/12 (iPhone: «no la puedo cerrar, se tapa por arriba y por abajo»): entre la cabecera REAL de arriba y la barra REAL de abajo (medidas en el DOM)
         const barra = document.querySelector('[data-saga-barra-inferior]')?.getBoundingClientRect()
-        if (!barra || !(barra.height > 0)) return
-        // con 13 nombres la lista (44 px cada uno) no cabe entre el borde de arriba y la barra: se acorta y se desplaza por dentro
-        const sup = 64
-        const inf = barra.top - 12
+        const cabeza = document.querySelector('[data-saga-cabecera]')?.getBoundingClientRect()
+        // con 13 nombres la lista (44 px cada uno) no cabe entre el borde de arriba y la barra: se acorta y se desplaza por dentro (la cabecera con la × queda fija)
+        const sup = Math.max(64, (cabeza && cabeza.height > 0 ? cabeza.bottom : 0) + 8)
+        const inf = (barra && barra.height > 0 ? barra.top : window.innerHeight) - 12
         const lista = ventana.getElement()?.querySelector<HTMLElement>('.saga-popup-jugador')
         if (lista) {
           lista.style.maxHeight = `${Math.max(160, inf - sup - 48)}px`

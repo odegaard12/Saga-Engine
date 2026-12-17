@@ -161,13 +161,25 @@ export function agruparNodosLejos(
   const mpp = metrosPorPixel(zoom, lat0)
   const mLon = 111320 * Math.cos((lat0 * Math.PI) / 180)
   const px = lista.map((p) => ({ x: ((p.lon - lon0) * mLon) / mpp, y: (-(p.lat - lat0) * 111320) / mpp }))
-  const padre = lista.map((_, i) => i)
-  const raiz = (i: number): number => (padre[i] === i ? i : (padre[i] = raiz(padre[i])))
-  for (let a = 0; a < lista.length; a += 1)
-    for (let c = a + 1; c < lista.length; c += 1)
-      if (Math.hypot(px[a].x - px[c].x, px[a].y - px[c].y) < UMBRAL_CLUSTER_NODOS_PX) padre[raiz(a)] = raiz(c)
-  const grupos = new Map<number, number[]>()
-  lista.forEach((_, i) => grupos.set(raiz(i), [...(grupos.get(raiz(i)) ?? []), i]))
+  // 16/12 (el dueño: «de repente aparece el nodo 6 solo»): ENLACE COMPLETO (todos los miembros a menos del umbral entre sí), no encadenado: un camino de nodos
+  // ya no suelta el último de la cadena de uno en uno, sino que se parte por mitades; cada grupo cabe en un icono de grupo.
+  const dist = (a: number, c: number) => Math.hypot(px[a].x - px[c].x, px[a].y - px[c].y)
+  const cl: number[][] = lista.map((_, i) => [i])
+  for (;;) {
+    let mejor = UMBRAL_CLUSTER_NODOS_PX
+    let ma = -1
+    let mc = -1
+    for (let a = 0; a < cl.length; a += 1)
+      for (let c = a + 1; c < cl.length; c += 1) {
+        let d = 0
+        for (const i of cl[a]) for (const j of cl[c]) d = Math.max(d, dist(i, j))
+        if (d < mejor) { mejor = d; ma = a; mc = c }
+      }
+    if (ma < 0) break
+    cl[ma] = cl[ma].concat(cl[mc]).sort((x, y) => x - y)
+    cl.splice(mc, 1)
+  }
+  const grupos = new Map<number, number[]>(cl.map((g, k) => [k, g]))
   const salida: ClusterDeNodos[] = []
   for (const g of grupos.values()) {
     if (g.length < 2) continue

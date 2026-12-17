@@ -2998,7 +2998,7 @@ export default function PlayerApp() {
 
       <div style={getTopScrimStyle(isPhone)} />
 
-      <div style={getTopOverlayStyle(isPhone)}>
+      <div data-saga-cabecera="" style={getTopOverlayStyle(isPhone)}>
         <PlayerShell payload={payload} currentStage={currentStage} />
       </div>
 

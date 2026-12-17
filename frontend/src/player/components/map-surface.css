@@ -249,6 +249,11 @@ body.saga-ahorro .saga-nodo-sale {
   align-items: center;
   gap: 10px;
   margin-bottom: 8px;
+  /* 16/12: con la lista larga se desplaza por dentro y la × se queda a la vista */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--theme-card);
 }
 
 .saga-popup-cara {
