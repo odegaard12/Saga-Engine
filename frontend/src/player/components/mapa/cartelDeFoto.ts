@@ -45,28 +45,8 @@ export const escalaDeCartel = (zoom: number, lat: number): number => alturaVirtu
 export const radioDeCartelM = (zoom: number, lat: number): number => (ANCHO_CARTEL_M / 2) * escalaDeCartel(zoom, lat)
 
 /**
- * 16/12 (el dueño: «a veces queda delante de mi jugador y a veces detrás, según amplío o giro»): REGLA FIJA DE PROFUNDIDAD. La placa de un
- * cartel NUNCA queda delante de TU cuerpo si se le solapa en pantalla: se DIBUJA apartada hacia el fondo (lejos de la cámara) hasta quedar
- * `holguraM` detrás de ti, sin mover a nadie (su sitio y su huella siguen en la coordenada). `cuerpo`: dónde está tu cuerpo respecto al cartel
- * (m este/norte) o null; `rumbo` del mapa (rad); `medioAnchoM`: medio ancho de la placa (m del suelo). Con `fondo` = lo que estás más lejos
- * que la placa (en la dirección de la cámara), lo que se aparta es `fondo + holguraM` (placa a holgura detrás de ti, sea cual sea el zoom: antes
- * era una rampa que, con la placa algo por delante, cruzaba tu profundidad y la ponía delante o detrás según el zoom). Sólo cuenta si estás a
- * `banda` (por defecto 2 holguras) o menos por delante de la placa; de ahí a 2 bandas se atenúa a 0 (continuo) y más lejos manda la
- * profundidad real. Lateral: pleno dentro de la placa y se atenúa a 0 a tres holguras (la pendiente no pasa de 1 m por m). Continuo al girar y al andar.
- */
-export function apartadoDelCuerpo(cuerpo: { este: number; norte: number } | null, rumbo: number, medioAnchoM: number, holguraM: number, banda = 2 * holguraM): { este: number; norte: number } {
-  if (!cuerpo || !(holguraM > 0)) return { este: 0, norte: 0 }
-  const fe = Math.sin(rumbo)
-  const fn = Math.cos(rumbo)
-  const fondo = cuerpo.este * fe + cuerpo.norte * fn
-  const lado = Math.abs(cuerpo.este * fn - cuerpo.norte * fe)
-  const hasta = banda > 0 ? Math.min(1, Math.max(0, (2 * banda - fondo) / banda)) : fondo <= 0 ? 1 : 0
-  const cuanto = Math.max(0, fondo + holguraM) * hasta * Math.min(1, Math.max(0, (medioAnchoM + 3 * holguraM - lado) / (3 * holguraM)))
-  return { este: fe * cuanto, norte: fn * cuanto }
-}
-/**
  * Lo que la placa de un cartel queda de un cuerpo (m del suelo) a este zoom para no tocarlo: un radio de cuerpo y el aire, y no menos que el
- * radio de tu retrato (en 2D la tarjeta sube sobre su retrato: la MISMA holgura a los dos lados del cambio 2D/3D). Continuo.
+ * radio de tu retrato. La foto NO se mueve nunca (16/12: «al desampliar la foto se desplaza»): son los cuerpos los que se apartan de ella.
  */
 export const holguraCartelCuerpoM = (zoom: number, lat: number): number =>
   Math.max(RADIO_CUERPO_M * escalaDeCartel(zoom, lat) + AIRE_ENTRE_CUERPOS_M, (ladoDeRetratoPx(zoom) / 2 + 2) * metrosPorPixel(zoom, lat))
@@ -80,16 +60,6 @@ export const holguraCartelCuerpoM = (zoom: number, lat: number): number =>
 export const metrosPorPxDeTarjeta = (zoom: number, lat: number): number => tamanoFoto(zoom) * metrosPorPixel(zoom, lat)
 /** La tarjeta de la miniatura (px a tamaño 1): su ancho y el alto total con el piquito. */
 export const ALTO_TARJETA_PX = LADO_FOTO_PX + PICO_FOTO_PX
-/**
- * Dónde se dibuja la miniatura 2D respecto a su coordenada (m este/norte), con la MISMA regla que la placa 3D (`apartadoDelCuerpo`): sin
- * inclinación, «detrás de ti» es arriba en pantalla, así que la tarjeta no queda encima de tu retrato. Banda de una holgura (sólo la que de
- * verdad se le acerca). Nadie más se mueve y tu retrato tampoco.
- */
-export function apartadoDeMiniatura(cuerpo: { este: number; norte: number } | null, rumbo: number, zoom: number, lat: number): { este: number; norte: number } {
-  const h = holguraCartelCuerpoM(zoom, lat)
-  return apartadoDelCuerpo(cuerpo, rumbo, (LADO_FOTO_PX / 2) * metrosPorPxDeTarjeta(zoom, lat), h, h)
-}
-
 /**
  * La huella de cada cartel para el reparto de cuerpos/retratos (obstáculo FIJO que nadie pisa): su sitio (el de `sitiosDeCarteles`) y su radio
  * en metros a este zoom: `obstaculosFijos` de fuentePosicion.ts (lo pone `ponerSeparacion`).
@@ -139,23 +109,4 @@ export function sitiosDeCarteles(grupos: readonly GrupoDeCarteles[], zoom: numbe
     })
   }
   return salida
-}
-
-/**
- * 16/12: las miniaturas 2D cerca de TU retrato se dibujan apartadas (`apartadoDeMiniatura`: hacia arriba en pantalla) para no taparlo. Devuelve la
- * colección con esos puntos movidos y una clave (desvíos en cuartos de px) para repintar sólo cuando cambia. `yo` null: nada se mueve.
- */
-export function apartarMiniaturas(base: GeoJSON.FeatureCollection, yo: { lat: number; lon: number } | null, rumbo: number, zoom: number): { coleccion: GeoJSON.FeatureCollection; clave: string } {
-  if (!yo) return { coleccion: base, clave: '' }
-  const claves: string[] = []
-  const features = base.features.map((f) => {
-    if ((f.properties?.tipo !== 'foto' && f.properties?.tipo !== 'pila') || f.geometry.type !== 'Point') return f
-    const [lon, lat] = f.geometry.coordinates as [number, number]
-    const kLon = 111320 * Math.cos((lat * Math.PI) / 180)
-    const a = apartadoDeMiniatura({ este: (yo.lon - lon) * kLon, norte: (yo.lat - lat) * 111320 }, rumbo, zoom, lat)
-    if (!a.este && !a.norte) return f
-    claves.push(`${f.properties?.id}:${Math.round(a.este * 40)}:${Math.round(a.norte * 40)}`)
-    return { ...f, geometry: { type: 'Point' as const, coordinates: [lon + a.este / kLon, lat + a.norte / 111320] } }
-  })
-  return { coleccion: claves.length ? { type: 'FeatureCollection', features } : base, clave: claves.join('|') }
 }

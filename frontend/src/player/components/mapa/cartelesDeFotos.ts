@@ -3,7 +3,7 @@ import * as maplibregl from 'maplibre-gl'
 import type { ComplementoDeCapa, ContextoDeFotograma, ZonaEnPantalla } from '../nodosTresD'
 import { cotaDelRelieve } from './cotaDelRelieve'
 import { curvaDeMezcla, pasoDeMezcla } from '../../avatares3d/mixamo/lodAvatares'
-import { ALTO_TARJETA_PX, COLOR_ANCLA_DENTRO, LADO_FOTO_PX, MEDIA_BASE_PICO_PX, PICO_FOTO_PX, RADIO_ANCLA_PX, apartadoDelCuerpo, metrosPorPxDeTarjeta, radioDeCartelM, holguraCartelCuerpoM, type SitioDeCartel } from './cartelDeFoto'
+import { ALTO_TARJETA_PX, COLOR_ANCLA_DENTRO, LADO_FOTO_PX, MEDIA_BASE_PICO_PX, PICO_FOTO_PX, RADIO_ANCLA_PX, metrosPorPxDeTarjeta, radioDeCartelM, holguraCartelCuerpoM, type SitioDeCartel } from './cartelDeFoto'
 
 /**
  * 15/12 (propuesta A): los carteles de las fotos con cuerpos 3D, en la MISMA escena three.js que los cuerpos (la profundidad es la de
@@ -11,12 +11,12 @@ import { ALTO_TARJETA_PX, COLOR_ANCLA_DENTRO, LADO_FOTO_PX, MEDIA_BASE_PICO_PX, 
  * redondeadas con su piquito, mismo tamaño en pantalla y misma ancla: sin salto al cambiar de vista; sin poste ni marco grueso), de cara a la
  * cámara (se inclina con la vista), con su sombrita en el suelo, en su sitio (`sitiosDeCarteles`).
  * `tocado(x, y)` dice qué cartel hay bajo un toque (px CSS) para abrir su foto, y dónde apoya en pantalla (`suelo`, px CSS) para compararlo con
- * un cuerpo (`cuerpoTapaAlCartel`). Con tu cuerpo encima, se dibuja apartado de ti (`apartadoDelCuerpo`).
+ * un cuerpo (`cuerpoTapaAlCartel`). Nunca se mueve de su coordenada: tu cuerpo y los demás se apartan de ella (`huellasDeCarteles`).
  */
 export type CartelesDeFotos = ComplementoDeCapa & {
   tocado: (x: number, y: number) => { sitio: SitioDeCartel; suelo: number } | null
   /** Para el banco: dónde se pintó cada cartel en el último fotograma (su sitio y su rectángulo en pantalla). */
-  diagnostico: () => { clave: string; lat: number; lon: number; radio: number; caja: ZonaEnPantalla | null; orden: { fondoM: number; ladoM: number; medioM: number; holguraM: number } | null; punta: [number, number] }[]
+  diagnostico: () => { clave: string; lat: number; lon: number; radio: number; caja: ZonaEnPantalla | null; orden: { fondoM: number; ladoM: number; medioM: number; holguraM: number } | null; punta: [number, number]; dibujado: [number, number] | null }[]
   /** 16/12: al desmontar, suelta texturas, materiales y geometrías (antes se quedaban en la GPU). */
   liberar: () => void
 }
@@ -86,6 +86,8 @@ type Pieza = {
   /** Tarjeta (se inclina con la vista) y la medida de orden respecto a tu cuerpo del último fotograma. */
   tarjeta: THREE.Mesh
   orden: { fondoM: number; ladoM: number; medioM: number; holguraM: number } | null
+  /** Dónde se dibujó el pie del cartel (lon, lat) en el último fotograma: para medir que no se mueve. */
+  dibujado?: [number, number]
 }
 
 export function crearCartelesDeFotos(opciones: {
@@ -244,17 +246,17 @@ export function crearCartelesDeFotos(opciones: {
         const holguraM = holguraCartelCuerpoM(ctx.zoom, s.lat)
         const medioM = (LADO_FOTO_PX / 2) * mPx
         const relYo = yo && { este: (yo.lon - s.lon) * kLon, norte: (yo.lat - s.lat) * 111320 }
-        const aparte = apartadoDelCuerpo(relYo, ctx.rumbo, medioM, holguraM)
         p.orden = relYo
           ? {
-              // Lo que estás más lejos que la placa (+: placa delante de ti) y a qué lado, con la placa ya apartada.
-              fondoM: (relYo.este - aparte.este) * Math.sin(ctx.rumbo) + (relYo.norte - aparte.norte) * Math.cos(ctx.rumbo),
-              ladoM: Math.abs((relYo.este - aparte.este) * Math.cos(ctx.rumbo) - (relYo.norte - aparte.norte) * Math.sin(ctx.rumbo)),
+              // Lo que estás más lejos que la placa (+: placa delante de ti) y a qué lado.
+              fondoM: relYo.este * Math.sin(ctx.rumbo) + relYo.norte * Math.cos(ctx.rumbo),
+              ladoM: Math.abs(relYo.este * Math.cos(ctx.rumbo) - relYo.norte * Math.sin(ctx.rumbo)),
               medioM,
               holguraM,
             }
           : null
-        const mc = maplibregl.MercatorCoordinate.fromLngLat([s.lon + aparte.este / kLon, s.lat + aparte.norte / 111320], ctx.conTerreno && p.cota ? p.cotaVista ?? p.cota.el : 0)
+        p.dibujado = [s.lon, s.lat]
+        const mc = maplibregl.MercatorCoordinate.fromLngLat(p.dibujado, ctx.conTerreno && p.cota ? p.cotaVista ?? p.cota.el : 0)
         const u = mc.meterInMercatorCoordinateUnits() * mPx
         // De cara a la cámara como la miniatura (viewport): la tarjeta se inclina hacia atrás lo que se inclina la vista.
         const inclin = (mapa.getPitch() * Math.PI) / 180
@@ -327,6 +329,6 @@ export function crearCartelesDeFotos(opciones: {
       imagenes.clear()
       hay = false
     },
-    diagnostico: () => [...piezas.values()].map((p) => ({ clave: p.sitio.clave, lat: p.sitio.lat, lon: p.sitio.lon, radio: radioDeCartelM(zoom, p.sitio.lat), caja: p.caja, orden: p.orden, punta: [p.sueloX, p.suelo] as [number, number] })),
+    diagnostico: () => [...piezas.values()].map((p) => ({ clave: p.sitio.clave, lat: p.sitio.lat, lon: p.sitio.lon, radio: radioDeCartelM(zoom, p.sitio.lat), caja: p.caja, orden: p.orden, punta: [p.sueloX, p.suelo] as [number, number], dibujado: p.dibujado ?? null })),
   }
 }
