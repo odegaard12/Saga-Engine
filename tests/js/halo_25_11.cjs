@@ -22,7 +22,7 @@ function mundo({ yo, otros, z, vista }) {
   const fu = new F.FuentePosicion()
   fu.postes = [POSTE]
   fu.separacionM = J.separacionEntreJugadoresM(z, base.lat)
-  fu.peanaM = J.radioDePeanaM(z, base.lat)
+  fu.peanaM = J.radioDePeanaM(z, base.lat, vista === '2D' ? 1 / ent.cargar('src/player/avatares3d/mixamo/lodAvatares.ts').AMPLIACION_CUERPO : 1) // como el mapa
   J.medirMonedas(z, base.lat, fu.monedas)
   const h = J.huellasDelHaloM(z, base.lat)
   fu.halo = { radioM: (r) => J.radioDelHaloM(z, r, base.lat), huellaTresM: h.tres, huellaDosM: h.dos }

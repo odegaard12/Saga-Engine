@@ -79,8 +79,9 @@ def test_el_aro_del_equipo_esta_tumbado_en_el_suelo_dentro_de_la_escena_3d():
 def test_el_avatar_es_tan_grande_como_un_nodo_a_z18_z19(js):
     # 5.48: la 5.47 (44 px a z16) seguía siendo pequeña en el iPhone.
     t = js["tamano"]
-    assert 33 < t["16"] < 35 and t["18"] > 92 and t["19"] > 100
-    assert max(t.values()) <= 136, "con tope: con quince jugadores juntos no se comen la ruta"
+    # 17/12: x1,3 (el dueño: «personajes más grandes»).
+    assert 43 < t["16"] < 45 and t["18"] > 120 and t["19"] > 130
+    assert max(t.values()) <= 177, "con tope: con quince jugadores juntos no se comen la ruta"
 
 
 # ---------------------------------------------------------------- 3. transparencia

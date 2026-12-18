@@ -37,7 +37,9 @@ def test_nadie_se_pisa_y_nadie_sale_del_halo(d):
 
 
 def test_todos_a_tamano_completo(d):
-    assert all(v["escala"] == 1 for v in d["casos"].values()), d["casos"]
+    # 17/12 (cuerpos 3D x1,3 en el mismo halo): en 2D nadie encoge; en 3D, con el halo repleto, encogen poco a poco, nunca bajo 0,5 de lo nuevo.
+    assert all(v["escala"] == 1 for k, v in d["casos"].items() if "_2D_" in k), d["casos"]
+    assert all(v["escala"] >= 0.5 for k, v in d["casos"].items() if "_3D_" in k), d["casos"]
 
 
 def test_en_3d_caben_15_en_el_halo_de_la_ruta(d):
@@ -52,7 +54,8 @@ def test_en_3d_caben_15_en_el_halo_de_la_ruta(d):
 def test_sin_saltos_cuando_entran(d):
     for v in ("2D", "3D"):
         t = d["transicion"][v]
-        assert t["peorPasoDeTamano"] == 0 and t["peorPasoPx"] <= 16, t
+        # 17/12: en 3D el tamaño de quien está en un halo repleto se anima (menos de 0,01 por paso)
+        assert t["peorPasoDeTamano"] <= (0.01 if v == "3D" else 0) and t["peorPasoPx"] <= 16, t
 
 
 def test_el_camino_en_el_codigo():

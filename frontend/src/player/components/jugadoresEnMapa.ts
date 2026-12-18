@@ -465,9 +465,10 @@ export const RADIO_PEANA_PX = 18.5
  * su radio a este zoom más el del aro y el margen de la moneda, con el mismo fundido de lejos que la separación. Sólo zoom y
  * latitud (girar o inclinar no mueve a nadie). A z17,5 ~25 m (la separación entre personas es ~26 m).
  */
-export function radioDePeanaM(zoom: number, lat: number): number {
+/** `escalaCuerpo`: 1 con cuerpos 3D; `1 / AMPLIACION_CUERPO` en la vista 2D, donde el reparto sigue siendo el de antes de los cuerpos x1,3. */
+export function radioDePeanaM(zoom: number, lat: number, escalaCuerpo = 1): number {
   if (!Number.isFinite(zoom)) return 0
-  const px = RADIO_PEANA_PX * factorDeTamanoDeNodo(zoom) + (ARO_EN_ALTOS / 2) * alturaEnPantallaPx(zoom, lat) + MARGEN_MONEDA_PX
+  const px = RADIO_PEANA_PX * factorDeTamanoDeNodo(zoom) + (ARO_EN_ALTOS / 2) * alturaEnPantallaPx(zoom, lat) * escalaCuerpo + MARGEN_MONEDA_PX
   return px * metrosPorPixel(zoom, lat) * (1 - fundidoDelGrupo(zoom))
 }
 

@@ -40,7 +40,7 @@ def test_el_radio_va_con_el_zoom_como_la_separacion(d):
 
 def test_el_camino_en_el_mapa():
     m = (SRC / "components" / "MapSurfaceGL.tsx").read_text(encoding="utf-8-sig")
-    assert "fuente.peanaM = radioDePeanaM(mapa.getZoom(), lat ?? mapa.getCenter().lat)" in m
+    assert "fuente.peanaM = radioDePeanaM(mapa.getZoom(), lat ?? mapa.getCenter().lat, cuerpos ? 1 : 1 / AMPLIACION_CUERPO)" in m
     assert "if (clave === CLAVE_YO && debugRef.current.alNodo && tocaElNodoActual(evento.point)) return" in m
     f = (SRC / "posicion" / "fuentePosicion.ts").read_text(encoding="utf-8-sig")
     # 27/11: con mucha gente dentro del halo, la peana de los demás encoge con ellos (`peanaGente`).

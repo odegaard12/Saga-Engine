@@ -25,7 +25,7 @@ function escena(z, vista, n, { vecinos = true, orden = null, sitios = APINADOS }
   const C = en(0, 0)
   fu.postes = [{ ...C, monedaPx: J.radioDeMonedaPx('actual'), toquePx: 36, entrada: { ...C, m: R } }, ...(vecinos ? VECINOS.map(([e, k, s]) => ({ ...en(e, k), monedaPx: J.radioDeMonedaPx(s), toquePx: 36 })) : [])]
   fu.separacionM = J.separacionEntreJugadoresM(z, base.lat)
-  fu.peanaM = J.radioDePeanaM(z, base.lat)
+  fu.peanaM = J.radioDePeanaM(z, base.lat, vista === '2D' ? 1 / ent.cargar('src/player/avatares3d/mixamo/lodAvatares.ts').AMPLIACION_CUERPO : 1) // como el mapa
   J.medirMonedas(z, base.lat, fu.monedas)
   const h = J.huellasDelHaloM(z, base.lat)
   fu.halo = { radioM: (r) => J.radioDelHaloM(z, r, base.lat), huellaTresM: h.tres, huellaDosM: h.dos, aroM: h.aro, retratoM: h.retrato, podioM: h.podio, piesM: h.pies }
@@ -44,10 +44,12 @@ function medir(z, vista, n, opciones) {
   const { fu, h, ids } = escena(z, vista, n, opciones)
   const t = 100000
   const H = J.radioDelHaloM(z, R, base.lat)
-  const huella = vista === '2D' ? h.dos : h.tres
-  const borde = vista === '2D' ? h.dos : h.pies
+  // 17/12: los demás dentro de un halo repleto encogen en 3D (`escalaGente`): su huella y su aro, a esa escala
+  const e = fu.escalaGente
+  const huella = vista === '2D' ? h.dos - (1 - e) * h.retrato : h.tres - (1 - e) * h.aro
+  const borde = vista === '2D' ? h.dos - (1 - e) * h.retrato : h.pies - (1 - e) * h.aro / 2
   // Lo que no se pisa: en 2D la moneda con el retrato; en 3D la peana con el aro entero del cuerpo.
-  const obstaculo = (p) => (vista === '2D' ? F.radioDeMonedaM(p, fu.monedas) : h.podio + h.aro)
+  const obstaculo = (p) => (vista === '2D' ? F.radioDeMonedaM(p, fu.monedas) : h.podio + h.aro * e)
   const yo = em(vista === '2D' ? fu.retratoPropio('yo', t) : fu.dibujo('yo', t))
   const pts = []
   let burbuja = 0
@@ -74,7 +76,7 @@ function medir(z, vista, n, opciones) {
     if (Math.hypot(pts[i][0] - yo[0], pts[i][1] - yo[1]) < 2 * huella - 0.05) conTigo += 1
     for (let j = i + 1; j < pts.length; j += 1) if (Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]) < 2 * huella - 0.05) solapes += 1
   }
-  return { sueltos: pts.length, burbuja, solapes, conTigo, enPeana, fuera, exterior, sur, sitio }
+  return { escala: r2(e), sueltos: pts.length, burbuja, solapes, conTigo, enPeana, fuera, exterior, sur, sitio }
 }
 
 const out = { casos: {}, orden: {}, caben: {} }

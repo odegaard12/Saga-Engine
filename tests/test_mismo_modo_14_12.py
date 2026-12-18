@@ -118,5 +118,6 @@ def test_el_orden_real_se_conserva(d):
     # lado corto: radio <= 200 px a z19,5, antes 250); con 1-2 compañeros, tamaño normal.
     for k, o in d["orden"].items():
         assert o["escalaMin"] >= 0.5 and o["radioPx_z19.5"] <= 200, (k, o)
-    assert d["orden"]["3d_n15"]["escalaMin"] >= 0.6 and d["orden"]["3d_n10"]["escalaMin"] >= 0.9
+    # 17/12: cuerpos x1,3 en el mismo corro: con 15 encogen hasta 0,5 (antes 0,6); con 10, hasta 0,8 (antes 0,9)
+    assert d["orden"]["3d_n15"]["escalaMin"] >= 0.5 and d["orden"]["3d_n10"]["escalaMin"] >= 0.8
     assert d["orden"]["3d_n2"]["escalaMin"] == 1 and d["orden"]["2d_n2"]["escalaMin"] == 1

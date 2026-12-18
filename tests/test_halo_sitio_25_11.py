@@ -36,7 +36,8 @@ def test_cada_uno_cerca_de_su_rumbo_real(d):
     r = d["rumbo"]
     # Con el radio de la ruta (50 m) a z17,5 en 3D, 7 jugadores. 27/11: sin pisarse nunca (antes se tocaban un poco), el
     # rumbo se desvía algo más: menos de 12° de media.
-    assert r["R50_z17.5_3D_n7"]["medio"] < 12 and r["R50_z17.5_3D_n7"]["max"] < 60, r["R50_z17.5_3D_n7"]
+    # 17/12 (cuerpos x1,3, el mismo halo y la misma peana): su aro ocupa más del anillo y el rumbo se desvía algo más (19° de media, antes 12°).
+    assert r["R50_z17.5_3D_n7"]["medio"] < 19 and r["R50_z17.5_3D_n7"]["max"] < 85, r["R50_z17.5_3D_n7"]
     # De cerca (z19), con 15. 27/11 (noche): con mucha gente se reparten por todo el halo (no sólo lo justo para no pisarse),
     # así que el rumbo se desvía algo más: menos de 8° de media.
     assert r["R50_z19_3D_n15"]["medio"] < 8 and r["R50_z19_2D_n15"]["medio"] < 8, r
