@@ -165,7 +165,7 @@ def main():
     SAL.mkdir(parents=True, exist_ok=True)
     out = {}
     zooms = [round(15 + 0.05 * i, 2) for i in range(91)]
-    for tresd in ("1", "0"):
+    for tresd in os.environ.get("TRESDS", "1,0").split(","):
         with abrir(f"{URL}&esc=nodo13&yonodo=1&ajeno=1&tresd={tresd}", cpu=1) as pag:
             esperar(6000)
             c = pag.evaluate("() => window.__h.yo()")
