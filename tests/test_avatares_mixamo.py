@@ -339,6 +339,10 @@ def test_cuerpos_x1_3_sin_tocar_cartel_ni_corro():
     assert "radioM: (cuerpos ? AMPLIACION_CUERPO : 1) * 0.5 * corto" in mapa and "minima: ESCALA_MINIMA_CUERPOS" in mapa, "el corro de cuerpos cabe en un sitio x1,3 y no baja de 0,65; el de retratos, como estaba"
     assert "ESCALA_MINIMA_CUERPOS = 0.65" in lod
     assert "ESCALA_MINIMA_GRUPO = 0.5" in leer(SRC / "posicion" / "fuentePosicion.ts")
+    pos = leer(SRC / "posicion" / "fuentePosicion.ts")
+    assert "ESCALA_MINIMA_GENTE_3D = 0.5" in pos and "MARGEN_CUERPOS_EN_HALO = 3" in pos, "en 3D, con el halo repleto, los demás encogen hasta 0,5 para que quepan todos"
+    assert "Math.min(dentro.has(id) ? this.escalaGente : 1, this.sObjetivo.get(id) ?? 1)" in pos, "halo y corro no encogen dos veces"
+    assert "cuerpos ? 1 : 1 / AMPLIACION_CUERPO" in mapa, "en 2D el aro del cuerpo cuenta como antes"
     assert "RADIO_PEANA_PX = 18.5" in leer(SRC / "components" / "jugadoresEnMapa.ts"), "la peana, como estaba"
 
 

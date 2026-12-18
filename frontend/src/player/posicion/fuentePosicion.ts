@@ -136,6 +136,10 @@ export const GENTE_SIN_ENCOGER = 7
 export const GENTE_PARA_LA_MINIMA = 15
 // 27/11 (el organizador, al ver la hoja 9: «el antes me valía; los quiero igual de tamaño»): nadie encoge. Si no caben en el halo, la burbuja.
 export const ESCALA_MINIMA_GENTE = 1
+/** 17/12 (cuerpos 3D x1,3 en el mismo halo): en 3D, con el halo repleto, los demás encogen poco a poco hasta la mitad de lo nuevo para que quepan todos. */
+export const ESCALA_MINIMA_GENTE_3D = 0.5
+/** Y los sitios que la cuenta ideal del anillo guarda de más en 3D (cuerpos grandes, la peana y tu aro): sin ellos quedaba gente en la burbuja. */
+export const MARGEN_CUERPOS_EN_HALO = 3
 /** Lo que tarda el cambio de tamaño en llegar al 63 % (unos 0,9 s al 95 %); con movimiento reducido, al instante. */
 export const TAU_ESCALA_MS = 300
 
@@ -1336,6 +1340,7 @@ export class FuentePosicion {
   fijo: { peanaM: number; monedas: MedidaDeMonedas; halo: HaloMedido } | null = null
   /** 27/11: el tamaño de los demás dentro del halo (0,7-1), animado; y con movimiento reducido, sin animar. */
   escalaGente = 1
+  private objetivoEscalaGente = 1
   reducido = false
   private memoTres: { firma: string; mundo: Map<string, ApartadoDe> | null } = { firma: '', mundo: null }
   private memoDos: { firma: string; mundo: Map<string, ApartadoDe> | null } = { firma: '', mundo: null }
@@ -1374,7 +1379,8 @@ export class FuentePosicion {
   /** A qué tamaño debe ir: el de su grupo (`sObjetivo`) y, dentro del halo con mucha gente, `escalaGente`. */
   private metaDeEscala(id: string, tipo: Cadena['tipo'] | undefined, dentro: ReadonlySet<string> = this.dentroDelHalo): number {
     if (tipo === 'yo') return this.sObjetivo.get(CLAVE_ESCALA_YO) ?? 1
-    return (dentro.has(id) ? this.escalaGente : 1) * (this.sObjetivo.get(id) ?? 1)
+    // 17/12: la menor de las dos (el halo repleto y su corro), no su producto: si no, encogerían dos veces por lo mismo
+    return Math.min(dentro.has(id) ? this.escalaGente : 1, this.sObjetivo.get(id) ?? 1)
   }
   /** 15/12 (noche): puntos fijos (la foto de campo) que nadie pisa y que no se mueven (ver `separarPorFranjas`); radio a este zoom. */
   obstaculosFijos: readonly ObstaculoFijo[] = []
@@ -1539,19 +1545,27 @@ export class FuentePosicion {
     const aEscala = this.reducido ? 1 : 1 - Math.exp(-dt / TAU_ESCALA_MS)
     // Con más de 7, lo que pide la gente o, si no bastara para que quepan en el anillo (lo más estrecho: la vista 2D), algo
     // menos, nunca por debajo de la mínima.
+    const enTresD = idYo !== null && !!this.pesoCuerpo && (this.pesoCuerpo(idYo) || 0) > 0.5
+    const minimaGente = enTresD ? ESCALA_MINIMA_GENTE_3D : ESCALA_MINIMA_GENTE
     let objetivoEscala = escalaPorGente(dentroAhora.size)
     const conHalo = this.postes.find((p) => p.entrada && p.entrada.m > 0)
-    if (halo && conHalo?.entrada && dentroAhora.size > GENTE_SIN_ENCOGER) {
-      const H = halo.radioM(conHalo.entrada.m)
+    // 17/12: con medidas de referencia (`fijo`), el halo, la peana y las monedas de ellas: el tamaño no cambia con el zoom
+    const haloE = this.fijo ? this.fijo.halo : halo
+    const monedasE = this.fijo ? this.fijo.monedas : monedas
+    const peanaE = this.fijo ? this.fijo.peanaM : this.peanaM
+    if (haloE && conHalo?.entrada && (dentroAhora.size > GENTE_SIN_ENCOGER || (enTresD && dentroAhora.size > 1))) {
+      const H = haloE.radioM(conHalo.entrada.m)
+      const dosD = monedasE.mpp > 0 && !enTresD
       const caben = (s: number) => {
-        const f = (monedas.mpp > 0 ? halo.huellaDosM - (1 - s) * (halo.retratoM ?? 0) : halo.huellaTresM - (1 - s) * (halo.aroM ?? 0)) + HOLGURA_M
-        const moneda = monedas.mpp > 0 ? radioDeMonedaM(conHalo, { ...monedas, retratoPx: monedas.retratoPx - ((1 - s) * (halo.retratoM ?? 0)) / monedas.mpp }) : 0
-        const a = Math.max(this.peanaM - (1 - s) * (halo.aroM ?? 0), moneda)
+        const f = (dosD ? haloE.huellaDosM - (1 - s) * (haloE.retratoM ?? 0) : haloE.huellaTresM - (1 - s) * (haloE.aroM ?? 0)) + HOLGURA_M
+        const moneda = dosD ? radioDeMonedaM(conHalo, { ...monedasE, retratoPx: monedasE.retratoPx - ((1 - s) * (haloE.retratoM ?? 0)) / monedasE.mpp }) : 0
+        const a = Math.max(peanaE - (1 - s) * (haloE.aroM ?? 0), moneda)
         const r = Math.max(a, H - f)
         return Math.floor((2 * Math.PI) / (2 * Math.asin(Math.min(1, f / r))) + 1e-9) - 2
       }
-      while (objetivoEscala > ESCALA_MINIMA_GENTE + 1e-6 && caben(objetivoEscala) < dentroAhora.size) objetivoEscala = Math.max(ESCALA_MINIMA_GENTE, objetivoEscala - 0.02)
+      while (objetivoEscala > minimaGente + 1e-6 && caben(objetivoEscala) < dentroAhora.size + (enTresD ? MARGEN_CUERPOS_EN_HALO : 0)) objetivoEscala = Math.max(minimaGente, objetivoEscala - 0.02)
     }
+    this.objetivoEscalaGente = objetivoEscala
     this.escalaGente += (objetivoEscala - this.escalaGente) * aEscala
     if (Math.abs(objetivoEscala - this.escalaGente) < 0.002) this.escalaGente = objetivoEscala
     for (const [id, c] of this.cadenas) {
@@ -1575,7 +1589,7 @@ export class FuentePosicion {
     // 27/11: en 3D, del borde de la peana al borde del rosa (sólo los pies cuentan para no salirse del rosa). 27/11 (noche,
     // hoja 10: cuerpos pegados a las peanas de los nodos 3, 4 y 5): de la peana, un aro entero (el cuerpo fuera de ella).
     const piesM = hF?.piesM
-    const podioAro = hF?.podioM !== undefined && hF.aroM !== undefined ? hF.podioM + hF.aroM : peanaGente
+    const podioAro = hF?.podioM !== undefined && hF.aroM !== undefined ? hF.podioM + hF.aroM - aroM : peanaGente
     const haloTresGente: HaloDelNodo | undefined = hF
       ? { radioM: hF.radioM, dentroM: () => podioAro, huellaM: hF.huellaTresM - aroM, huellaYoM: hF.huellaTresM, bordeM: piesM }
       : undefined
@@ -1716,7 +1730,7 @@ export class FuentePosicion {
     if (this.escalasPendientes) return true
     for (const [id, e] of this.escalas) if (Math.abs(e - this.metaDeEscala(id, this.cadenas.get(id)?.tipo)) > 0.002) return true
     for (const [id, c] of this.cadenas) if (!this.escalas.has(id) && Math.abs(1 - this.metaDeEscala(id, c.tipo)) > 0.002) return true
-    return Math.abs(this.escalaGente - escalaPorGente(this.dentroDelHalo.size)) > 0.002
+    return Math.abs(this.escalaGente - this.objetivoEscalaGente) > 0.002
   }
 
   /** Apartado en metros (0 para ti; un grupo, sólo lo que lo aparta de ti: `grupoFueraDeTi`). */

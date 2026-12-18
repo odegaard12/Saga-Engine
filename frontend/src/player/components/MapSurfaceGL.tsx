@@ -133,7 +133,8 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
   if (!cuerpos && fuente.monedas.mpp > 0)
     fuente.obstaculosFijos = fuente.postes.map((p) => ({ lat: p.lat, lon: p.lon, radioM: Math.max(0, radioDeMonedaM(p, fuente.monedas) - HOLGURA_PIES_PEANA * huella(zoom)), disco: true as const })).filter((o) => o.radioM > 0)
   // 25/11: y la peana del nodo 3D (los demás no se suben a ella; tú no te mueves).
-  fuente.peanaM = radioDePeanaM(mapa.getZoom(), lat ?? mapa.getCenter().lat)
+  // 17/12: en 2D el aro del cuerpo cuenta como antes de los cuerpos x1,3 (el retrato no cambia)
+  fuente.peanaM = radioDePeanaM(mapa.getZoom(), lat ?? mapa.getCenter().lat, cuerpos ? 1 : 1 / AMPLIACION_CUERPO)
   // 25/11: y el halo del nodo en juego: quien está dentro de su radio se dibuja dentro del halo, y quien está fuera, fuera.
   const latitud = lat ?? mapa.getCenter().lat
   const huellas = huellasDelHaloM(zoom, latitud)
