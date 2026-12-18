@@ -616,10 +616,14 @@ export function metrosPorPixel(zoom: number, latitud: number): number {
  * ~113 a z19 y ~126 a z20, entre 64 y 136 px. Con el mapa inclinado el cuerpo se ve algo más bajo (~0,88): a
  * z18-z19 un jugador mide lo que un nodo (~92 px) o algo más.
  */
-export const ALTO_AVATAR_Z16_PX = 80
+/** 17/12 (el dueño: «personajes más grandes»): todo el rango de alturas del cuerpo, x1,3 (la peana, el poste, el nodo y el halo no cambian). */
+export const AMPLIACION_CUERPO = 1.3
+/** Lo más que encoge un corro de cuerpos 3D por no caber: 0,65 (era 0,5 y con 14 ya se veían así), de modo que x1,3 se nota. */
+export const ESCALA_MINIMA_CUERPOS = 0.65
+export const ALTO_AVATAR_Z16_PX = 80 * AMPLIACION_CUERPO
 export const CRECE_AVATAR_POR_ZOOM = 0.17
-export const ALTO_AVATAR_MIN_PX = 64
-export const ALTO_AVATAR_MAX_PX = 136
+export const ALTO_AVATAR_MIN_PX = 64 * AMPLIACION_CUERPO
+export const ALTO_AVATAR_MAX_PX = 136 * AMPLIACION_CUERPO
 /** 16/12: bajo este zoom el cuerpo se encoge como el mundo (metros fijos). */
 export const ZOOM_ESCALA_DE_MUNDO = 17.5
 

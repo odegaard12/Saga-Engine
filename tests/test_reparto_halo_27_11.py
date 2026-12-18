@@ -44,8 +44,11 @@ def test_apinados_en_el_poste_se_reparten_por_todo_el_rosa(d):
         v = c[k]
         # Antes, a z19, nadie en la mitad exterior del anillo; ahora al menos un tercio, y al menos un tercio al sur.
         assert v["exterior"] >= v["sueltos"] / 3 and v["sur"] >= v["sueltos"] / 3, (k, v)
-    # A z17,5 en 3D, con los nodos 4 y 5 dentro del rosa, caben los 15 sin burbuja.
-    assert c["z17.5_3D_n15"]["burbuja"] == 0 and c["z17.5_3D_n10"]["burbuja"] == 0, c
+    # 17/12 (cuerpos x1,3 con el halo y la peana iguales): a z17,5 en 3D caben menos (6-7 sueltos y el resto en la burbuja, que cuenta a todos);
+    # nadie se pisa ni pisa la peana. De cerca (z19) siguen cabiendo todos sin burbuja.
+    for k in ("z17.5_3D_n15", "z17.5_3D_n10"):
+        assert c[k]["sueltos"] >= 6 and c[k]["sueltos"] + c[k]["burbuja"] == (14 if k.endswith("n15") else 9) and c[k]["solapes"] == 0 and c[k]["enPeana"] == 0, c[k]
+    assert all(c[f"z19_{v}_n{n}"]["burbuja"] == 0 for v in ("2D", "3D") for n in (10, 15)), c
 
 
 def test_no_depende_del_orden_de_llegada(d):
@@ -57,6 +60,8 @@ def test_cuantos_caben_a_tamano_completo(d):
     # Con 50 m: de cerca (z19) los 14 (más tú) siempre; a z17,5 en 2D, 7 sin vecinos y 5 con los nodos 4 y 5 en el rosa.
     assert all(c[f"z19_{v}"]["sinVecinos"] == 14 and c[f"z19_{v}"]["conVecinos"] == 14 for v in ("2D", "3D")), c
     assert c["z17.5_2D"]["sinVecinos"] >= 7 and c["z17.5_2D"]["conVecinos"] >= 5, c
+    # 17/12: en 3D a z17,5 (cuerpos x1,3) caben 7 y 6 (antes los 14).
+    assert c["z17.5_3D"]["sinVecinos"] >= 7 and c["z17.5_3D"]["conVecinos"] >= 6, c
 
 
 def test_el_camino_en_el_codigo():

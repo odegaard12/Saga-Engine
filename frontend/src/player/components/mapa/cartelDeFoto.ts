@@ -4,7 +4,7 @@
  * profundidad real) y los cuerpos lo esquivan como a un sólido (`separarPorFranjas`); sin cuerpos (2D o de lejos) es una MINIATURA con marco blanco
  * y un piquito cuya punta es su coordenada, por encima de los retratos. Sustituye a la chincheta de pie con tallo (9dc4ef0e).
  */
-import { AIRE_ENTRE_CUERPOS_M, ESTATURA_REAL_M, RADIO_CUERPO_M, alturaVirtualM, ladoDeRetratoPx, metrosPorPixel } from '../../avatares3d/mixamo/lodAvatares'
+import { AIRE_ENTRE_CUERPOS_M, AMPLIACION_CUERPO, ESTATURA_REAL_M, RADIO_CUERPO_M, alturaVirtualM, ladoDeRetratoPx, metrosPorPixel } from '../../avatares3d/mixamo/lodAvatares'
 import { tamanoFoto } from './capas'
 import { radioDePeanaM } from '../jugadoresEnMapa'
 
@@ -38,7 +38,7 @@ export const ALTO_CARTEL_M = 1.05
 export const ALTURA_POSTE_M = 0.72
 
 /** Lo que crece el cartel (y un cuerpo) a este zoom: metros dibujados por metro de modelo. Continuo. */
-export const escalaDeCartel = (zoom: number, lat: number): number => alturaVirtualM(zoom, lat) / ESTATURA_REAL_M
+export const escalaDeCartel = (zoom: number, lat: number): number => alturaVirtualM(zoom, lat) / ESTATURA_REAL_M / AMPLIACION_CUERPO
 /**
  * Su huella en el suelo (m), a la escala de ahora: gira de cara a la cámara, así que es un disco de medio ancho (no cambia al girar).
  */
@@ -49,7 +49,7 @@ export const radioDeCartelM = (zoom: number, lat: number): number => (ANCHO_CART
  * radio de tu retrato. La foto NO se mueve nunca (16/12: «al desampliar la foto se desplaza»): son los cuerpos los que se apartan de ella.
  */
 export const holguraCartelCuerpoM = (zoom: number, lat: number): number =>
-  Math.max(RADIO_CUERPO_M * escalaDeCartel(zoom, lat) + AIRE_ENTRE_CUERPOS_M, (ladoDeRetratoPx(zoom) / 2 + 2) * metrosPorPixel(zoom, lat))
+  Math.max(RADIO_CUERPO_M * escalaDeCartel(zoom, lat) * AMPLIACION_CUERPO + AIRE_ENTRE_CUERPOS_M, (ladoDeRetratoPx(zoom) / 2 + 2) * metrosPorPixel(zoom, lat))
 
 /**
  * 16/12 (el dueño: «un salto entre la chincheta 3D y la 2D»): la placa 3D es la MISMA tarjeta que la miniatura 2D: tamaño en pantalla
