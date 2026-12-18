@@ -48,21 +48,6 @@ def test_el_aro_lleva_la_escala_de_tu_grupo():
     assert "ladoDeRetratoPx(mapa.getZoom(), fuenteRef.current.escala(CLAVE_YO))" in m
 
 
-def test_cartel_no_atraviesa_tu_cuerpo(d):
-    c = d["cartel"]
-    assert c["holguraM"] > 1 and c["encima"] == {"este": 0, "norte": c["holguraM"]}, c
-    assert c["peorHuecoM"] >= c["holguraM"] - 0.001, c
-    for k in ("aUnLado", "delanteLejos", "sinCuerpo"):
-        assert c[k] == {"este": 0, "norte": 0}, (k, c[k])
-
-
-def test_cartel_sin_saltos(d):
-    c = d["cartel"]
-    # un grado de giro mueve como mucho un arco de 1° a una holgura; 1 cm de paso, como mucho unos 2 cm
-    assert c["saltoGiroM"] <= c["holguraM"] * 0.03, c
-    assert c["saltoPasoM"] <= 0.025, c
-
-
 def test_salida_de_grupo_lee_el_dibujo_antes_de_podar():
     m = MAPA.read_text(encoding="utf-8-sig")
     cambiar = m.index("salidasRef.current.cambiar(elementosOtrosRef.current, elementos")

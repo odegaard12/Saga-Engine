@@ -57,52 +57,5 @@ for (const escala of [1, 0.6]) {
 }
 out.aroPx = Math.round(out.aroPx * 100) / 100
 
-// cartel: tu cuerpo justo en su coordenada (el caso de la foto hecha quieto) y alrededor. Medidas en m del suelo a z18.
-const W = C.radioDeCartelM(18, 42.71)
-const H = C.holguraCartelCuerpoM(18, 42.71)
-const dist = (a, b) => Math.hypot(a.este - b.este, a.norte - b.norte)
-const ap = (c, r) => C.apartadoDelCuerpo(c, r, W, H)
-const encima = ap({ este: 0, norte: 0 }, 0)
-out.cartel = {
-  holguraM: Math.round(H * 1000) / 1000,
-  // rumbo 0: la cámara mira al norte; «detrás de ti» = más al norte
-  encima: { este: Math.round(encima.este * 1000) / 1000, norte: Math.round(encima.norte * 1000) / 1000 },
-  aUnLado: ap({ este: W + 3.2 * H, norte: 0 }, 0),
-  delanteLejos: ap({ este: 0, norte: -1.5 * H }, 0),
-  sinCuerpo: C.apartadoDelCuerpo(null, 0, W, H),
-  // peor hueco (m, en profundidad) entre la placa y tu cuerpo con éste delante, encima o detrás a una holgura o más, a cualquier rumbo
-  peorHuecoM: Infinity,
-  saltoGiroM: 0,
-  saltoPasoM: 0,
-}
-for (let r = 0; r < 2 * Math.PI; r += 0.2) {
-  const f = [Math.sin(r), Math.cos(r)]
-  const l = [Math.cos(r), -Math.sin(r)]
-  for (let fondo = -2 * H; fondo <= 2 * H; fondo += H / 20) {
-    if (fondo > 0 && fondo < H) continue // cruzando la línea del cartel por detrás: ahí se cruzan (inevitable sin saltos)
-    for (const lado of [-W, -W / 2, 0, W / 3, W]) {
-      const c = { este: f[0] * fondo + l[0] * lado, norte: f[1] * fondo + l[1] * lado }
-      const a = ap(c, r)
-      out.cartel.peorHuecoM = Math.min(out.cartel.peorHuecoM, Math.abs((a.este - c.este) * f[0] + (a.norte - c.norte) * f[1]))
-    }
-  }
-}
-// girar la cámara 360° de grado en grado con el cuerpo encima o casi; y andar por delante y a través del cartel de 1 cm en 1 cm.
-for (const c of [{ este: 0, norte: 0 }, { este: 0.3 * H, norte: -0.2 * H }]) {
-  let prev = null
-  for (let g = 0; g <= 360; g += 1) {
-    const a = ap(c, (g * Math.PI) / 180)
-    if (prev) out.cartel.saltoGiroM = Math.max(out.cartel.saltoGiroM, dist(a, prev))
-    prev = a
-  }
-}
-for (const [de, dn] of [[1, 0], [0, 1], [0.6, 0.8]]) {
-  let prev = null
-  for (let k = -3 * (W + H); k <= 3 * (W + H); k += 0.01) {
-    const a = ap({ este: de * k, norte: dn * k - 0.2 * H }, 0.5)
-    if (prev) out.cartel.saltoPasoM = Math.max(out.cartel.saltoPasoM, dist(a, prev))
-    prev = a
-  }
-}
-for (const k of ['peorHuecoM', 'saltoGiroM', 'saltoPasoM']) out.cartel[k] = Math.round(out.cartel[k] * 1000) / 1000
+// 16/12: el cartel de foto ya no se aparta de tu cuerpo (queda clavado en su coordenada; ver test_foto_orden_16_12).
 process.stdout.write(JSON.stringify(out))
