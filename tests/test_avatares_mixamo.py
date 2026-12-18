@@ -323,8 +323,23 @@ def test_el_medidor_baja_la_calidad_si_no_llega_y_nunca_la_sube(js):
 
 def test_el_tamano_en_pantalla_es_casi_constante(js):
     h = js["alturaVirtual"]
-    assert 27 < h["z17"] < 32 and 11 < h["z19"] < 14 and h["z25"] == 1.75, "nunca por debajo de su tamaño real"
+    assert 35 < h["z17"] < 42 and 14.5 < h["z19"] < 18 and h["z25"] == 1.75, "nunca por debajo de su tamaño real"
     assert abs(h["z13"] - h["z17"]) < 0.01 and h["z17"] > h["z19"], "bajo z17,5 mide lo mismo en metros (se encoge con el mapa); más cerca, baja en metros"
+
+
+def test_cuerpos_x1_3_sin_tocar_cartel_ni_corro():
+    """17/12 («personajes más grandes y peana como estaba»): el cuerpo x1,3 en todo el rango; el cartel (en px de miniatura) y el hueco del corro no encogen lo ganado."""
+    lod = leer(SRC / "avatares3d" / "mixamo" / "lodAvatares.ts")
+    assert "AMPLIACION_CUERPO = 1.3" in lod and "ALTO_AVATAR_Z16_PX = 80 * AMPLIACION_CUERPO" in lod
+    assert "ALTO_AVATAR_MIN_PX = 64 * AMPLIACION_CUERPO" in lod and "ALTO_AVATAR_MAX_PX = 136 * AMPLIACION_CUERPO" in lod
+    cartel = leer(SRC / "components" / "mapa" / "cartelDeFoto.ts")
+    assert "ESTATURA_REAL_M / AMPLIACION_CUERPO" in cartel, "la huella del cartel sigue con la ley de antes"
+    assert "RADIO_CUERPO_M * escalaDeCartel(zoom, lat) * AMPLIACION_CUERPO" in cartel, "pero lo que separa del cuerpo crece con él"
+    mapa = leer(SRC / "components" / "MapSurfaceGL.tsx")
+    assert "radioM: (cuerpos ? AMPLIACION_CUERPO : 1) * 0.5 * corto" in mapa and "minima: ESCALA_MINIMA_CUERPOS" in mapa, "el corro de cuerpos cabe en un sitio x1,3 y no baja de 0,65; el de retratos, como estaba"
+    assert "ESCALA_MINIMA_CUERPOS = 0.65" in lod
+    assert "ESCALA_MINIMA_GRUPO = 0.5" in leer(SRC / "posicion" / "fuentePosicion.ts")
+    assert "RADIO_PEANA_PX = 18.5" in leer(SRC / "components" / "jugadoresEnMapa.ts"), "la peana, como estaba"
 
 
 

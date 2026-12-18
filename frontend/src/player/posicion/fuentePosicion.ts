@@ -956,7 +956,8 @@ const VUELTAS_COMPACTAR = 30
 /** 15/12 (revisión): la escala de los corros se rehace como mucho cada tanto (ms); y lo que llega antes, del mismo fotograma. */
 const ESCALAS_CADA_MS = 300
 const MISMO_FOTOGRAMA_MS = 4
-export type CabeElCorro = { radioM: number; t: number }
+/** `minima`: lo más que encoge este corro (por defecto `ESCALA_MINIMA_GRUPO`); 17/12: los cuerpos 3D (x1,3) no bajan de 0,65. */
+export type CabeElCorro = { radioM: number; t: number; minima?: number }
 
 type Franjas = {
   m: number
@@ -1230,6 +1231,7 @@ export function escalasDeCorros(
   obstaculos: readonly ObstaculoFijo[] = [],
 ): Map<string, number> {
   const salida = new Map<string, number>()
+  const minima = cabe.minima ?? ESCALA_MINIMA_GRUPO
   const virtual = sitiosFueraDeLasPeanas(yo, gente, obstaculos, sepRefM * cabe.t)
   const f = prepararFranjas(yo, virtual.gente, sepRefM, obstaculos, 1 / cabe.t, virtual.mueveYo)
   if (!f) return salida
@@ -1241,16 +1243,16 @@ export function escalasDeCorros(
     const centro = c.includes(f.YO) ? X[f.YO] : [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length]
     return Math.max(...P.map((p) => distXY(p, centro)))
   }
-  for (let intento = 0; intento <= (1 - ESCALA_MINIMA_GRUPO) / PASO_ESCALA_GRUPO; intento += 1) {
+  for (let intento = 0; intento <= (1 - minima) / PASO_ESCALA_GRUPO; intento += 1) {
     const D = resolverFranjas(f, sep, S, f.obs)
     let cambia = false
     for (const c of f.corros) {
-      if (c.length < GENTE_PARA_ENCOGER || S[c[0]] <= ESCALA_MINIMA_GRUPO + 1e-9) continue
+      if (c.length < GENTE_PARA_ENCOGER || S[c[0]] <= minima + 1e-9) continue
       // 15/12 (revisión): encoger sólo quita lo que el reparto AÑADE a su extensión real (nadie queda más cerca que su sitio real): un
       // corro encadenado y estirado en el que nadie se pisa no encoge; sólo si lo añadido lo saca de `cabe.radioM` (5 % de holgura)
       const real = extension(c, f.R)
       if (extension(c, D) <= Math.max(cabe.radioM, real + 0.05 * cabe.radioM)) continue
-      for (const i of c) S[i] = Math.max(ESCALA_MINIMA_GRUPO, Math.round((S[i] - PASO_ESCALA_GRUPO) * 100) / 100)
+      for (const i of c) S[i] = Math.max(minima, Math.round((S[i] - PASO_ESCALA_GRUPO) * 100) / 100)
       cambia = true
     }
     if (!cambia) break

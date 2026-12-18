@@ -112,7 +112,8 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
   // mayor; con el 40-45 %, 15 en 10 m bajaban al suelo de 0,5): con la geometría de ese zoom, así la escala del grupo no cambia al hacer zoom.
   const lienzo = mapa.getCanvas()
   const corto = Math.min(lienzo.clientWidth, lienzo.clientHeight) || 390
-  fuente.cabe = { radioM: 0.5 * corto * ((78271.517 * Math.cos((latSep * Math.PI) / 180)) / 2 ** 19.5), t: huella(19.5) / sep }
+  // 17/12 (cuerpos x1,3): con cuerpos el sitio crece con ellos y no encogen por debajo de 0,65 (con 14 a ~0,65 ya se veía pequeño); los retratos, como estaban.
+  fuente.cabe = { radioM: (cuerpos ? AMPLIACION_CUERPO : 1) * 0.5 * corto * ((78271.517 * Math.cos((latSep * Math.PI) / 180)) / 2 ** 19.5), t: huella(19.5) / sep, ...(cuerpos ? { minima: ESCALA_MINIMA_CUERPOS } : {}) }
   // 15/12 (noche): los carteles de las fotos son obstáculos fijos: nadie (cuerpo ni retrato) dentro de su huella, y el cartel no se mueve.
   // 15/12 (revisión): sólo con carteles a la vista (el mismo modo); y para la escala de los corros, en la geometría fija de `cabe` (z19,5).
   // 16/12 (el dueño, 6.12.59: «los jugadores no pueden estar subidos a la peana, ni rozar con el nodo»): la PEANA de cada nodo es un obstáculo
@@ -272,7 +273,7 @@ import {
 } from './movimientoDeCamara'
 import { destelloDeMoneda, encuadrarJugador, ENCUADRE_MS, ORO_MONEDA_MS, pulsoDorado, sellarNodo, verRutaEntera, VER_RUTA_MS } from './efectosDelMapa'
 import { AvisoDeDesbloqueo } from '../avatares3d/mixamo/AvisoDeDesbloqueo'
-import { tamanoJugador, ladoDeRetratoPx, cuerpoTapaAlCartel, formaQuePermiteTresD, separacionEntreCuerposM, ZOOM_MINIMO_AVATARES, ZOOM_MINIMO_CUERPOS, INCLINACION_MINIMA_GRADOS, FUNDIDO_VISTA_MS, curvaDeMezcla } from '../avatares3d/mixamo/lodAvatares'
+import { tamanoJugador, ladoDeRetratoPx, cuerpoTapaAlCartel, formaQuePermiteTresD, separacionEntreCuerposM, ZOOM_MINIMO_AVATARES, ZOOM_MINIMO_CUERPOS, INCLINACION_MINIMA_GRADOS, FUNDIDO_VISTA_MS, curvaDeMezcla, AMPLIACION_CUERPO, ESCALA_MINIMA_CUERPOS } from '../avatares3d/mixamo/lodAvatares'
 import { huellasDeCarteles, iconoDeFoto, iconoDePila, leerIconoDeFoto, sitiosDeCarteles, type GrupoDeCarteles } from './mapa/cartelDeFoto'
 import { crearCartelesDeFotos, type CartelesDeFotos } from './mapa/cartelesDeFotos'
 import {
