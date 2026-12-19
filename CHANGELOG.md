@@ -19,6 +19,16 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.66
+
+**Reparto junto a los nodos: orden real y sin solapes**
+
+- **Orden:** cuando la peana de un nodo empuja a los jugadores, ya no se invierte el norte-sur ni el este-oeste entre ellos (antes ocurría en casi la mitad de las escenas con un nodo cerca).
+- **Peana:** nadie, tú incluido, queda dentro de una peana, tampoco entre dos peanas cercanas; los pies del cuerpo entero tampoco la pisan.
+- **Solapes:** casi desaparecen los cuerpos solapados junto a un nodo.
+
+---
+
 ## 6.12.65
 
 **Personajes más grandes, foto clavada y previsión en la carga**
