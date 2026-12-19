@@ -119,9 +119,9 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
   // 16/12 (el dueño, 6.12.59: «los jugadores no pueden estar subidos a la peana, ni rozar con el nodo»): la PEANA de cada nodo es un obstáculo
   // sólido para los demás (no para ti): su radio en metros a esa escala (la peana que se ve) y los pies de cada cuerpo (con holgura) quedan fuera, así nadie pisa peana, poste,
   // cubo ni moneda (todos caen dentro de ese disco). Igual que los carteles: sólo con cuerpos.
-  const peanas = (z: number): { lat: number; lon: number; radioM: number; disco: true }[] => {
+  const peanas = (z: number): { lat: number; lon: number; radioM: number; disco: true; piesM: number }[] => {
     const h = huellasDelHaloM(z, latSep)
-    return fuente.postes.map((p) => ({ lat: p.lat, lon: p.lon, radioM: h.podio, disco: true as const }))
+    return fuente.postes.map((p) => ({ lat: p.lat, lon: p.lon, radioM: h.podio, disco: true as const, piesM: h.pies + 0.05 * h.podio + 0.1 }))
   }
   fuente.obstaculosFijos = cuerpos ? [...peanas(Math.max(ZOOM_MINIMO_CUERPOS, zoom)), ...huellasDeCarteles(carteles, Math.max(ZOOM_MINIMO_CUERPOS, zoom), latSep)] : []
   fuente.obstaculosEscala = cuerpos ? [...peanas(19.5), ...huellasDeCarteles(carteles, 19.5, latSep)] : []

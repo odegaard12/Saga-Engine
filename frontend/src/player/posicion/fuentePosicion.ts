@@ -981,7 +981,7 @@ export type PuestoDeJugador = {
  * no un retoque posterior: quien la pisa sale por el punto más cercano fuera de todas (en radial desde su centro) y quien queda delante en cada eje se aparta lo justo
  * (cierre en dominó), así el orden norte-sur y este-oeste real se conserva; al compactar vuelven a su sitio real (en línea recta) y el corro junto a ti se queda junto a ti.
  */
-export type ObstaculoFijo = { lat: number; lon: number; radioM: number; disco?: boolean }
+export type ObstaculoFijo = { lat: number; lon: number; radioM: number; disco?: boolean; /** 19/12: lo que los pies de un cuerpo (sin encoger, y con un margen para el suavizado que llega tarde al hacer zoom) se apartan del borde de la peana, como mínimo (m) */ piesM?: number }
 /** 16/12: lo que de la separación (por la escala de cada uno) se aparta un cuerpo del borde de una peana: sus pies con holgura (~1,4 pies). */
 export const HOLGURA_PIES_PEANA = 0.35
 
@@ -1008,7 +1008,7 @@ type Franjas = {
   YO: number
   ids: string[]
   R: number[][]
-  obs: { p: number[]; r: number; disco: boolean }[]
+  obs: { p: number[]; r: number; disco: boolean; pies: number }[]
   /** quien entra (está en un corro o junto a la foto con la separación de referencia), los pares por distancia real y su eje real */
   act0: boolean[]
   pares: [number, number, number][]
@@ -1037,7 +1037,7 @@ function prepararFranjas(yo: Punto | null, gente: readonly { id: string; real: P
     const q = i === YO ? [0, 0] : [(gente[i].real.lon - ref.lon) * kLon, (gente[i].real.lat - ref.lat) * M_LAT]
     return [q[0] + ((h % 997) * m + i) * 1e-12, q[1] + ((Math.floor(h / 997) % 997) * m + i) * 1e-12]
   })
-  const obs = obstaculos.map((o) => ({ p: [(o.lon - ref.lon) * kLon, (o.lat - ref.lat) * M_LAT], r: o.radioM, disco: !!o.disco }))
+  const obs = obstaculos.map((o) => ({ p: [(o.lon - ref.lon) * kLon, (o.lat - ref.lat) * M_LAT], r: o.radioM, disco: !!o.disco, pies: o.piesM ?? 0 }))
   const padre = R.map((_, i) => i)
   const raiz = (i: number): number => (padre[i] === i ? i : (padre[i] = raiz(padre[i])))
   const pares: [number, number, number][] = []
@@ -1062,12 +1062,14 @@ function prepararFranjas(yo: Punto | null, gente: readonly { id: string; real: P
  * Abre las franjas a la separación `sepM` (la de ahora) con la escala `S` de cada uno. Cada paso es continuo y monótono en su eje y
  * nunca cierra un hueco: los pares, en orden fijo de distancia real, quedan resueltos en una vuelta; la foto, en unas pocas.
  */
-function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: readonly { p: number[]; r: number; disco: boolean }[]): number[][] {
+function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: readonly { p: number[]; r: number; disco: boolean; pies: number }[]): number[][] {
   const { m, n, YO, R } = f
   const act = [...f.act0]
   // 15/12 (revisión): sólo las fotos a las que alguien puede llegar (lo más que se abre un corro: cada par una vez, más las fotos)
   const alcance = 2 * m * sepM * Math.max(1, ...S) + todos.reduce((s, o) => s + 2 * o.r, 0)
   const obs = todos.filter((o) => R.some((q) => distXY(q, o.p) < o.r + alcance))
+  // el radio que no pisa nadie: la peana + lo que se apartan los pies (el mayor entre el de su escala y el de los pies del cuerpo entero, `piesM`)
+  const rtDe = (o: { r: number; pies: number }, i: number) => o.r + Math.max(sepM * S[i] * HOLGURA_PIES_PEANA, o.pies)
   let D = R.map((q) => [...q])
   // abre en el eje k con g monótona de la coordenada de ahora (sólo los que entran); tú quieto, y sin ti, el empuje a medias
   const abrir = (k: number, g: (c: number) => number, medio: number) => {
@@ -1135,7 +1137,7 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
           if (o.disco) {
             {
               // peanas (19/12): el punto más cercano fuera de TODAS (radial desde cada una; donde se cortan dos), no una tras otra (rebotaban)
-              const lista = obs.filter((q) => q.disco).map((q) => ({ e: q.p[0], n: q.p[1], r: q.r + sepM * S[a] * HOLGURA_PIES_PEANA }))
+              const lista = obs.filter((q) => q.disco).map((q) => ({ e: q.p[0], n: q.p[1], r: rtDe(q, a) }))
               if (fueraDeDiscos(lista, D[a][0], D[a][1])) continue
               const dir = (q: Disco) => direccionDeSalida(a, q)
               const antes = [D[a][0], D[a][1]]
@@ -1249,7 +1251,7 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
         let x = Math.min(hi, Math.max(lo, objetivo[i][k]))
         // las peanas: si volver a su sitio lo mete en una, se queda lo más cerca que se pueda sin pisarla
         if (i < n && obs.some((o) => o.disco)) {
-          const mete = (v: number) => obs.some((o) => o.disco && Math.hypot((k === 0 ? v : D[i][0]) - o.p[0], (k === 1 ? v : D[i][1]) - o.p[1]) < o.r + sepM * S[i] * HOLGURA_PIES_PEANA - 1e-9)
+          const mete = (v: number) => obs.some((o) => o.disco && Math.hypot((k === 0 ? v : D[i][0]) - o.p[0], (k === 1 ? v : D[i][1]) - o.p[1]) < rtDe(o, i) - 1e-9)
           if (mete(x)) {
             let a = D[i][k]
             let b = x
@@ -1288,7 +1290,7 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
           if (sg * ((k ? y : x) - D[j][k]) < -1e-9 && sg * (D[i][k] - D[j][k]) >= -1e-9) return false
         }
       }
-      for (const o of obs) if (o.disco && Math.hypot(x - o.p[0], y - o.p[1]) < o.r + sepM * S[i] * HOLGURA_PIES_PEANA - 1e-9) return false
+      for (const o of obs) if (o.disco && Math.hypot(x - o.p[0], y - o.p[1]) < rtDe(o, i) - 1e-9) return false
       return true
     }
     for (let vuelta = 0; vuelta < 12; vuelta += 1) {
@@ -1322,7 +1324,7 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
   }
   {
     // 19/12: la peana es sólida pase lo que pase: quien aún la pisa (varias peanas o un corro apretado) sale por el punto más cercano fuera de todas
-    const lista = (a: number) => obs.filter((q) => q.disco).map((q) => ({ e: q.p[0], n: q.p[1], r: q.r + sepM * S[a] * HOLGURA_PIES_PEANA }))
+    const lista = (a: number) => obs.filter((q) => q.disco).map((q) => ({ e: q.p[0], n: q.p[1], r: rtDe(q, a) }))
     const salir = (a: number, conDomino: boolean): boolean => {
       const l = lista(a)
       if (!l.length || fueraDeDiscos(l, D[a][0], D[a][1])) return false
