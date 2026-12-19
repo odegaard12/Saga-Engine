@@ -152,3 +152,11 @@ principio es seguro, pero un escenario que se quede colgado (Ctrl+C a medio
 correr) puede dejar SIM_XX registrados: `POST
 /api/admin/simulation/browser-session/stop` + el botón "Limpiar rastro" del
 panel lo arregla.
+
+## Nivel rápido de pruebas (19/12)
+
+La batería completa tarda 13-105 min; antes de cada commit basta `powershell scripts/pruebas_rapidas.ps1` (**~3 min**, medido 178 s: tsc 31 s, privacidad 7 s,
+propiedades del reparto 32 s, tests `rapido` 108 s). Los `rapido` (`pytest -m rapido`) son los de mapa/reparto/carga que pasan cada uno en <2 s; su lista es
+`tests/rapidos.txt` (un módulo por línea; `tests/conftest.py` pone la marca). Ojo: muchos tests comprueban TEXTO literal del código y se rompen con un reformateo;
+prettier ya no toca `frontend/src` (`frontend/.prettierignore`; lo ejecutaba el hook de parada del plugin ECC, `stop-format-typecheck`). La prueba sin cobertura
+con un móvil de verdad (offline, red lenta, cola local) es `sin_cobertura.py` (necesita `frontend/dist`).

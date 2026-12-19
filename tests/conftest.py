@@ -34,3 +34,17 @@ def _rechazos_de_avance_aislados(monkeypatch, tmp_path):
         main._RESPALDO_CACHE["hasta"] = 0.0
         main._RESPALDO_CACHE["valores"] = {}
     yield
+
+
+# 19/12: nivel RÁPIDO (`pytest -m rapido`, scripts/pruebas_rapidas.ps1). La lista tests/rapidos.txt (un módulo por línea, sin .py) son los tests de
+# mapa/reparto/carga que, medidos, pasan cada uno en <2 s: se marcan aquí en vez de tocar 118 ficheros. Para añadir uno, apúntalo en la lista.
+def pytest_collection_modifyitems(config, items):
+    from pathlib import Path
+
+    lista = Path(__file__).with_name("rapidos.txt")
+    if not lista.exists():
+        return
+    rapidos = {x.strip() for x in lista.read_text(encoding="utf-8").splitlines() if x.strip()}
+    for item in items:
+        if item.module.__name__.split(".")[-1] in rapidos:
+            item.add_marker(pytest.mark.rapido)
