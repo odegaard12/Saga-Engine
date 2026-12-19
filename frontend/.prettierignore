@@ -1,0 +1,4 @@
+# El codigo del frontend NO esta en formato prettier a proposito (lineas largas con comentarios de fecha) y ~50 tests comprueban su texto
+# literal. El hook de parada del plugin ECC (stop-format-typecheck) ejecuta `prettier --write` sobre lo editado en la sesion y lo
+# reformateaba (19/12), rompiendo esos tests. Con esto prettier se salta todo src/ aunque se le pasen los ficheros a mano.
+src/
