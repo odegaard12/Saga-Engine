@@ -19,6 +19,18 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.65
+
+**Personajes más grandes, foto clavada y previsión en la carga**
+
+- **Personajes:** los cuerpos 3D se ven un 30 % más grandes en todo el rango de zoom; la peana, el poste, el nodo y el halo no cambian. Con muchos jugadores en el halo encogen lo justo para que quepan todos, sin pisar la peana.
+- **Foto:** el cartel queda clavado en su sitio real sin desplazarse ni girar al alejar.
+- **Nodos:** los grupos lejanos se parten por mitades (sin un nodo suelto que aparezca de golpe), un cuerpo ya no se pinta delante de otro nodo más cercano y la lista de jugadores lleva la cabecera fija con el botón de cerrar.
+- **Mapa:** las teselas se funden en 450 ms también en la capa base.
+- **Carga:** la previsión muestra lluvia y viento en dos casillas y la barra nunca baja del valor ya mostrado.
+
+---
+
 ## 6.12.64
 
 **Cuerpos por detrás del nodo, fundidos coordinados y foto opaca**
