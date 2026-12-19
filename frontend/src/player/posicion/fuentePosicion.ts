@@ -1024,6 +1024,23 @@ function sitiosFueraDeLasPeanas(
       e = ce + Math.cos(a) * r2
       n = cn + Math.sin(a) * r2
     }
+    // 19/12 (batería de propiedades): con dos peanas cercanas, el anillo de la segunda empujaba hacia la primera y quedaba dentro de ella.
+    // Unas pasadas más: quien aún pisa un disco sale en radial hasta su borde (continuo: en el borde no se mueve).
+    for (let pasada = 0; pasada < 4; pasada += 1) {
+      let dentro = false
+      for (const d of discos) {
+        const ce = (d.lon - ref.lon) * kLon
+        const cn = (d.lat - ref.lat) * M_LAT
+        const rt = d.radioM + sepM * HOLGURA_PIES_PEANA
+        const r = Math.hypot(e - ce, n - cn)
+        if (r >= rt - 1e-6) continue
+        dentro = true
+        const a = r > 1e-6 ? Math.atan2(n - cn, e - ce) : (hashDeId(id) % 3600) * (Math.PI / 1800)
+        e = ce + Math.cos(a) * rt
+        n = cn + Math.sin(a) * rt
+      }
+      if (!dentro) break
+    }
     return [e, n]
   }
   // 16/12 (el dueño: «yo también estoy en el halo y NO en la peana»): tú, igual que los demás (la peana es sólida para todos); `ref` eres tú.
