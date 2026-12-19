@@ -15,8 +15,8 @@ import pytest
 RAIZ = Path(__file__).resolve().parent.parent
 JS = RAIZ / "tests" / "js" / "propiedades_reparto_19_12.cjs"
 TROZOS, POR_TROZO = 4, 500
-# techos sobre 2000 escenas (19/12: solape 34, peana 5, orden 933, ordenRumbo 642, saltoZoom 196)
-TECHO = {"solape": 40, "peana": 8, "orden": 1050, "ordenRumbo": 720, "saltoZoom": 220}
+# techos sobre 2000 escenas (19/12, peanas como obstáculo en el propio reparto: antes solape 34, peana 5, orden 933, ordenRumbo 642, saltoZoom 196)
+TECHO = {"solape": 3, "peana": 1, "orden": 5, "ordenRumbo": 415, "saltoZoom": 100}
 CERO = ["modo", "ladoLado", "saltoPitch", "giro"]
 
 
