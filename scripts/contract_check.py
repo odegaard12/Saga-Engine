@@ -115,10 +115,10 @@ def check_minigame_normalization() -> None:
             "hold_ms": 1200,
         },
     )
-    assert_equal(bearing["objective"], "single_lock", "bearing objective")
-    assert_equal(bearing["target_bearing_deg"], 270.0, "bearing target")
+    assert_equal(bearing["objective"], "bearing_sequence", "bearing objective")
+    assert_equal(bearing["targets"][0]["bearing_deg"], 270.0, "bearing target")
     assert_equal(bearing["tolerance_deg"], 12, "bearing tolerance")
-    assert_equal(bearing["hold_ms"], 1200, "bearing hold")
+    assert_equal(bearing["hold_ms"], 3000, "bearing hold")
 
     signal = normalize_minigame_config(
         "signal_hunt",
@@ -501,7 +501,7 @@ def check_stage_runtime_contract(main) -> None:
     node = main.normalize_stage(raw_bearing)
     assert_equal(node["interaction"]["type"], "bearing_hunt", "normalize_stage bearing type")
     assert_equal(
-        node["interaction"]["config"]["target_bearing_deg"],
+        node["interaction"]["config"]["targets"][0]["bearing_deg"],
         270.0,
         "normalize_stage bearing target",
     )
@@ -664,7 +664,7 @@ def check_stage_runtime_contract(main) -> None:
 
     assert_equal(
         sequence_runtime["label"],
-        "Simón Dice",
+        "Eco rítmico",
         "sequence runtime label",
     )
 

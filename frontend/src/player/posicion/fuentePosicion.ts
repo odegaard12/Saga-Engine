@@ -1148,7 +1148,6 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
               movido = true
               continue
             }
-            continue
           }
           const hace = o.r + (sepM * S[a]) / 2
           const k = Math.abs(R[a][0] - o.p[0]) >= Math.abs(R[a][1] - o.p[1]) ? 0 : 1

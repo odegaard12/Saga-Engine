@@ -23,7 +23,7 @@ import { sha256Hex } from '../utils/sha256'
 export function limpiarTecleado(valor: string | null | undefined): string {
   return String(valor || '')
     .normalize('NFKC')
-    .replace(/[​-‍⁠﻿­]/g, '')
+    .replace(/[\u200b-\u200d\u2060\ufeff\u00ad]/g, '')
     .replace(/[‐-―−]/g, '-')
 }
 
