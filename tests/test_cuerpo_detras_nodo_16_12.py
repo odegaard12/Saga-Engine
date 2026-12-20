@@ -22,3 +22,13 @@ def test_un_cuerpo_respeta_al_nodo_salvo_que_un_plano_le_cruce():
     assert d["cruzado"] is False and d["cruzadoAtras"] is False, d
     assert d["histeresis"] == [False, True], d
     assert d["cruzaConOtroDelante"] is True, d  # 16/12: si otro nodo le queda delante, respeta (no va «encima de todo»)
+
+
+def test_silueta_aplica_el_recorte_de_la_camara_20_12():
+    """20/12: con la capa recortada, la proyección de la cámara va ampliada al rectángulo; la silueta (NDC directo) debe aplicar la misma corrección o sale comprimida y corta cuerpos."""
+    raiz = Path(__file__).resolve().parents[1] / "frontend" / "src" / "player" / "components"
+    oc = (raiz / "ocultarTrasNodos.ts").read_text(encoding="utf-8")
+    capa = (raiz / "nodosTresD.ts").read_text(encoding="utf-8")
+    assert "correccionDeRecorte" in oc and "* corr.x + corr.z" in oc and "* corr.y + corr.w" in oc
+    assert "export const correccionDeRecorte" in capa and "correccionDeRecorte.set(1 / sx, 1 / sy, -cx / sx, -cy / sy)" in capa
+    assert "correccionDeRecorte.set(1, 1, 0, 0)" in capa

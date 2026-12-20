@@ -19,6 +19,15 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.67
+
+**Jugadores junto a los nodos: bien colocados por capas**
+
+- **Capas:** el nodo (cubo, poste, peana) tapa ahora exactamente a quien está detrás y no corta a nadie por donde no hay nodo; antes la silueta de profundidad salía comprimida y desplazada y se comía piernas y torsos.
+- **Giro y zoom:** los personajes ya no aparecen «por encima» del nodo ni con partes borradas al girar o alejar el mapa.
+
+---
+
 ## 6.12.66
 
 **Reparto junto a los nodos: orden real y sin solapes**
