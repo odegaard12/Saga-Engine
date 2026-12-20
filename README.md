@@ -36,6 +36,23 @@ instalable (PWA). Sirve para gymkhanas, rutas guiadas, escape rooms al aire libr
 
 <sub>Misión de demostración con datos inventados (nodos en un parque público y jugadores ficticios).</sub>
 
+## Estado (diciembre de 2026)
+
+| | |
+|---|---|
+| Versión | **6.12.73**, en producción (dos servidores con IP flotante y réplica de datos cada minuto) |
+| Estable | Juego sin red y cola de subida, panel del organizador, 24 juegos, equipos y clasificación, caja negra y antitrampas |
+| En pulido | Mapa 3D con muchos jugadores: cada uno en su sitio sin pisarse ni subirse a la peana del nodo, estable al ampliar y girar |
+| Siguiente hito | Primera partida real (~10 km, 8-15 móviles, poca cobertura), febrero de 2027 |
+
+**Pendientes**
+
+- Mapa: paso más suave entre el relieve lejano y la imagen aérea al cambiar de altura; proporción nodo/personaje
+  constante con el zoom; aspecto de los grupos de jugadores vistos de lejos.
+- Pantalla de carga: colocación del parte del tiempo y hueco bajo «Cámara» al conceder los permisos.
+- Ensayo con 5-8 móviles reales antes de la partida.
+- Dependencias: una alerta moderada de Dependabot y sus PR pendientes de revisar.
+
 ## Qué trae
 
 | Área | Qué hay |
