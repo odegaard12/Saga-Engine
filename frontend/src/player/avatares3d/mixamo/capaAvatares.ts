@@ -177,6 +177,12 @@ const LADOS_DEL_CUERPO = [
 ] as const
 /** Sólo para `compilarEnSegundoPlano`: con la capa 0, la de la primera pasada (y sus luces). */
 const camaraDeCompilar = new THREE.Camera()
+/**
+ * 20/12: un objetivo cualquiera (no XR) para compilar como pinta la capa, que pinta a su objetivo. three 0.187 mete en la clave
+ * del programa el `outputColorSpace` del RENDERER además del del objetivo: cambiarlo para compilar (como se hacía) daba otra
+ * clave, el programa no servía y se compilaba otra vez al pintar, con el mapa parado (~0,8 s por cuerpo en PC; en iPhone, bloqueo).
+ */
+let objetivoDeCompilar: THREE.WebGLRenderTarget | null = null
 /** Lo que espera como mucho un cuerpo a sus programas; luego se pinta como antes (compilándolos al pintarlo). */
 const ESPERA_DE_COMPILAR_MS = 2000
 
@@ -468,14 +474,15 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
   function compilarEnSegundoPlano(renderer: THREE.WebGLRenderer, raiz: THREE.Object3D): Entrada['compilando'] {
     const escena = grupo.parent
     if (!(escena instanceof THREE.Scene) || !renderer.extensions.has('KHR_parallel_shader_compile')) return null
-    const salida = renderer.outputColorSpace
-    renderer.outputColorSpace = THREE.LinearSRGBColorSpace
+    const previo = renderer.getRenderTarget()
+    objetivoDeCompilar ??= new THREE.WebGLRenderTarget(1, 1)
+    renderer.setRenderTarget(objetivoDeCompilar)
     try {
       return { pendientes: renderer.compile(raiz, camaraDeCompilar, escena), desde: performance.now() }
     } catch {
       return null
     } finally {
-      renderer.outputColorSpace = salida
+      renderer.setRenderTarget(previo)
     }
   }
 

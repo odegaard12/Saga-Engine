@@ -19,6 +19,14 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.72
+
+**Ampliar sobre un nodo ya no congela el mapa**
+
+- **Cuerpos 3D:** se compilaban dos veces: antes de enseñarse y otra vez al pintarse, con el mapa parado. Ahora la primera compilación sirve (la primera ampliación con 13 personas pasa de 2,3 s parada a 1 s en el banco).
+
+---
+
 ## 6.12.71
 
 **Sin servidor, la app lo dice claro**
