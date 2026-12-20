@@ -19,6 +19,14 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.69
+
+**Nadie pisa la peana, tampoco tú**
+
+- **Peana:** la zona que nadie pisa es ahora lo que se ve de la peana en el suelo; antes, quien quedaba detrás del nodo (también tú) apoyaba un pie en el aro.
+
+---
+
 ## 6.12.68
 
 **Quien está detrás de un nodo se ve como sombra, nunca cortado**

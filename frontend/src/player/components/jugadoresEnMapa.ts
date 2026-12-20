@@ -506,6 +506,9 @@ export function radioDelHaloM(zoom: number, radioM: number, lat: number): number
   return Math.max(radioM, px * metrosPorPixel(zoom, lat))
 }
 
+/** 20/12: lo que llega al suelo la peana dibujada, en medios anchos (ver `huellasDelHaloM`). */
+export const ALCANCE_DE_LA_PEANA = 1.55
+
 /** 25/11: la huella de un dibujo en el halo (m a este zoom): el aro del cuerpo 3D y el retrato 2D, con el margen. */
 export function huellasDelHaloM(zoom: number, lat: number): { tres: number; dos: number; aro: number; retrato: number; podio: number; pies: number } {
   if (!Number.isFinite(zoom)) return { tres: 0, dos: 0, aro: 0, retrato: 0, podio: 0, pies: 0 }
@@ -514,7 +517,10 @@ export function huellasDelHaloM(zoom: number, lat: number): { tres: number; dos:
   const retrato = radioDeRetratoPx(zoom) * k
   // 27/11: y el aro y el retrato sin margen (lo que encoge con mucha gente dentro del halo).
   // 27/11: y la peana sola y lo que pisan los pies de un cuerpo (medio aro): en 3D se reparten por todo el halo rosa.
-  return { tres: aro + MARGEN_MONEDA_PX * k, dos: retrato + MARGEN_MONEDA_PX * k, aro, retrato, podio: RADIO_PEANA_PX * factorDeTamanoDeNodo(zoom) * k, pies: aro / 2 }
+  // 20/12 (el dueño: «¿por qué tenemos un pie dentro de la peana?»): la peana es una imagen de pie con su propia perspectiva; llevada al suelo
+  // llega más lejos que su medio ancho: medido en el banco (sonda_peana_alcance.py), hasta 1,55 veces hacia atrás con la inclinación máxima (60°),
+  // igual a cualquier zoom. El podio es ese alcance, el mismo en todas direcciones (girar o inclinar no mueve a nadie).
+  return { tres: aro + MARGEN_MONEDA_PX * k, dos: retrato + MARGEN_MONEDA_PX * k, aro, retrato, podio: ALCANCE_DE_LA_PEANA * RADIO_PEANA_PX * factorDeTamanoDeNodo(zoom) * k, pies: aro / 2 }
 }
 
 /**
