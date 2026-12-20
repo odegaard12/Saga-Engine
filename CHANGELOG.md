@@ -19,6 +19,14 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.73
+
+**La foto ya no tapa a nadie**
+
+- **Fotos en 3D:** la tarjeta de una foto se inclinaba con la vista y cortaba los pies de quien estaba justo detrás (tú, si la foto era de tu sitio). Ahora cualquier personaje queda siempre por encima de ella.
+
+---
+
 ## 6.12.72
 
 **Ampliar sobre un nodo ya no congela el mapa**

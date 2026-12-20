@@ -116,7 +116,9 @@ export function crearCartelesDeFotos(opciones: {
   // 16/12 (el dueño, iPhone: «el punto del terreno está cortado»): el anillo, el centro y la sombra yacen a ras del suelo y comparten la profundidad del mapa:
   // la malla del relieve (más basta que la cota que se mide) los cortaba a trozos y entre sí (z-fighting). Se acercan a la cámara con `polygonOffset`
   // (factor para la pendiente, unidades para el plano) y se pintan en orden fijo: sombra, anillo, centro.
-  const SOBRE_EL_SUELO = { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -60 } as const
+  /** Antes que todo: los cuerpos que van por encima de los nodos llevan −1000 (capaAvatares, `ordenarFrenteANodos`). */
+  const ORDEN_DE_LA_PLACA = -2000
+  const SOBRE_EL_SUELO ={ polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -60 } as const
   const matAncla = new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide, ...SOBRE_EL_SUELO }) // no-tema: anclaje, como el marco de la miniatura
   const matAnclaDentro = new THREE.MeshBasicMaterial({ color: COLOR_ANCLA_DENTRO, side: THREE.DoubleSide, ...SOBRE_EL_SUELO })
   // El marco local tiene el norte invertido (escala −y): sin `DoubleSide` las caras quedarían de espaldas.
@@ -144,7 +146,10 @@ export function crearCartelesDeFotos(opciones: {
       // 16/12 (el dueño: «la tarjeta en 3D se ve translúcida»): el lienzo es sRGB; sin decirlo, three lo trata como lineal y el volcado a pantalla
       // lo vuelve a codificar: todo sale lavado, como un velo. Con sRGB la tarjeta sale con los colores de la foto.
       textura.colorSpace = THREE.SRGBColorSpace
-      const material = new THREE.MeshBasicMaterial({ map: textura, side: THREE.DoubleSide, transparent: false, alphaTest: 0.5, depthWrite: true }) // 100 % opaco: el alfa sólo recorta la forma
+      // 21/12 (el dueño, iPhone: «la foto nunca puede ponerse encima de un personaje»): la placa se inclina hacia atrás con la vista y tapaba
+      // los pies de quien estaba detrás (tú, si la foto es de donde estás). Se pinta la primera (`ORDEN_DE_LA_PLACA`) y sin escribir
+      // profundidad: cualquier cuerpo, delante o detrás, queda siempre encima de ella.
+      const material = new THREE.MeshBasicMaterial({ map: textura, side: THREE.DoubleSide, transparent: false, alphaTest: 0.5, depthWrite: false }) // 100 % opaco: el alfa sólo recorta la forma
       const raiz = new THREE.Group()
       raiz.matrixAutoUpdate = false
       const tarjeta = new THREE.Mesh(placa, material)
@@ -152,6 +157,7 @@ export function crearCartelesDeFotos(opciones: {
       raiz.children[0].renderOrder = 1
       raiz.children[1].renderOrder = 2
       raiz.children[2].renderOrder = 2
+      tarjeta.renderOrder = ORDEN_DE_LA_PLACA
       for (const m of raiz.children) m.frustumCulled = false
       grupo.add(raiz)
       p = { sitio: s, raiz, material, textura, url: undefined, cota: null, caja: null, suelo: -Infinity, sueloX: 0, tarjeta, orden: null }

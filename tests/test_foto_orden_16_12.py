@@ -36,7 +36,8 @@ def test_miniaturas_2d_aparecen_por_tamano_y_siempre_opacas():
 
 def test_el_cartel_3d_es_opaco_y_su_cota_no_se_reubica():
     t = CARTELES.read_text(encoding="utf-8-sig")
-    assert "transparent: false, alphaTest: 0.5, depthWrite: true" in t
+    # 21/12: sigue opaca, pero sin escribir profundidad (los cuerpos, siempre encima: test_cartel_bajo_cuerpos_21_12).
+    assert "transparent: false, alphaTest: 0.5, depthWrite: false" in t
     assert "(!ctx.enMovimiento && ctx.ahora - p.cota.en > 500)" in t and "p.cotaVista" in t
     assert "RADIO_ANCLA_PX" in t and "matAncla" in t
 
