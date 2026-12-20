@@ -19,6 +19,15 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.71
+
+**Sin servidor, la app lo dice claro**
+
+- **Aviso:** con datos pero sin respuesta del servidor ya no pone «Sin cobertura», sino «El servidor no responde: entras con lo guardado».
+- **Versión:** sin servidor, la etiqueta muestra la versión que lleva la app en vez de «dev».
+
+---
+
 ## 6.12.70
 
 **El fantasma sigue al cuerpo al cambiar de detalle**

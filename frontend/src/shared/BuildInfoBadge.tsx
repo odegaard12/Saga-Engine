@@ -92,9 +92,10 @@ export function BuildInfoBadge({ mode = 'floating' }: BuildInfoBadgeProps) {
         })
         .catch(() => {
           if (!cancelled) {
+            // 20/12 (el dueño: «pone dev»): sin servidor, la versión que trae la propia app (no «dev»).
             setInfo({
               status: 'error',
-              version: 'dev',
+              version: typeof __SAGA_VERSION__ === 'string' ? __SAGA_VERSION__ : 'dev',
               commit: 'unknown',
               built_at: '',
             })
