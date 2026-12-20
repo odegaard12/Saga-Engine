@@ -19,6 +19,14 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.70
+
+**El fantasma sigue al cuerpo al cambiar de detalle**
+
+- **Fantasma:** cuando un cuerpo pasa a su malla ligera (de lejos o con mucha gente), su sombra detrás del nodo pasa con él; antes podía quedarse con la otra malla.
+
+---
+
 ## 6.12.69
 
 **Nadie pisa la peana, tampoco tú**

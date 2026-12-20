@@ -47,3 +47,10 @@ def test_la_silueta_no_cuenta_la_peana_20_12():
     assert d["nodoConBorde"] == 7 / 12, d  # el borde estrecho de abajo del aro no despista: se corta donde acaba el poste
     oc = (RAIZ / "frontend" / "src" / "player" / "components" / "ocultarTrasNodos.ts").read_text(encoding="utf-8")
     assert "u.suelo.value = img.suelo" in oc and "vUv.y > suelo" in oc, "la fracción de la peana tiene que llegar al shader"
+
+
+def test_el_fantasma_lleva_la_malla_de_su_cuerpo_20_12():
+    # al pasar a malla barata (LOD) el fantasma no guarda la suya: copia la de su cuerpo
+    src = (RAIZ / 'frontend/src/player/avatares3d/mixamo/avatar.ts').read_text(encoding='utf-8')
+    assert '!m.isSkinnedMesh || o.userData.esFantasma' in src
+    assert 'if (f.userData.esFantasma) (f as THREE.Mesh).geometry = g' in src

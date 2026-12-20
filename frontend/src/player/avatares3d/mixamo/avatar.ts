@@ -259,7 +259,8 @@ const _mallaCompleta = new WeakMap<THREE.Mesh, THREE.BufferGeometry>()
 export function ponerMalla(av: AvatarMotor, malla: 'completa' | 'baja'): void {
   av.root.traverse((o) => {
     const m = o as THREE.SkinnedMesh
-    if (!m.isSkinnedMesh) return
+    // 20/12: el fantasma (ocultarTrasNodos.ts) no tiene malla propia: lleva la de su cuerpo (abajo).
+    if (!m.isSkinnedMesh || o.userData.esFantasma) return
     if (!_mallaCompleta.has(m)) _mallaCompleta.set(m, m.geometry)
     const completa = _mallaCompleta.get(m) as THREE.BufferGeometry
     const g = malla === 'baja' ? geometriaBarata(completa) : completa
@@ -270,6 +271,7 @@ export function ponerMalla(av: AvatarMotor, malla: 'completa' | 'baja'): void {
       if (completa.attributes.aEst && !g.attributes.aEst) g.setAttribute('aEst', completa.attributes.aEst)
     }
     if (m.geometry !== g) m.geometry = g
+    for (const f of m.children) if (f.userData.esFantasma) (f as THREE.Mesh).geometry = g
   })
 }
 /**
