@@ -36,6 +36,8 @@ const TEXTOS = {
     ocultar: 'Ocultar',
     nodo: 'Nodo',
     sinCoberturaTitulo: 'Sin cobertura: entras con lo guardado',
+    // 20/12 (el dueño: «estoy con cobertura y pone sin cobertura»): con red pero sin respuesta del servidor (p. ej. el bloqueo de los partidos).
+    sinServidorTitulo: 'El servidor no responde: entras con lo guardado',
     paqueteIncompleto: 'La misión guardada está incompleta (le faltan nodos o fotos).',
     paqueteViejo: (dias: number) => `La misión guardada es de hace ${dias} días.`,
     faltanArchivos: (n: number) => `Faltan partes de la app (${n}).`,
@@ -59,6 +61,7 @@ const TEXTOS = {
     ocultar: 'Agochar',
     nodo: 'Nodo',
     sinCoberturaTitulo: 'Sen cobertura: entras co gardado',
+    sinServidorTitulo: 'O servidor non responde: entras co gardado',
     paqueteIncompleto: 'A misión gardada está incompleta (faltanlle nodos ou fotos).',
     paqueteViejo: (dias: number) => `A misión gardada é de hai ${dias} días.`,
     faltanArchivos: (n: number) => `Faltan partes da app (${n}).`,
@@ -361,7 +364,7 @@ export function AvisoDeLoGuardado({ estado, mobile, onCerrar }: PropsDeGuardado)
       data-saga-aviso="lo-guardado"
     >
       <Compacta
-        texto={tx.sinCoberturaTitulo}
+        texto={navigator.onLine === false ? tx.sinCoberturaTitulo : tx.sinServidorTitulo}
         detalle={[...frases, tx.conCobertura].join(' ')}
         cerrar={tx.entendido}
         onCerrar={() => setCerrando(true)}
