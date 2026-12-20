@@ -60,6 +60,72 @@ export function cuerpoRespetaAlNodo(caja: { x0: number; y0: number; x1: number; 
   return !cruza || tapado
 }
 
+/** ¿La caja del cuerpo (px CSS) se solapa con la imagen de algún nodo? Sólo entonces hace falta su fantasma. */
+export function cajaTocaNodo(caja: { x0: number; y0: number; x1: number; y1: number }, rectas: readonly RectaDeNodo[]): boolean {
+  for (const r of rectas) if (Math.min(caja.x1, r.x1) > Math.max(caja.x0, r.x0) && Math.min(caja.y1, r.y1) > Math.max(caja.y0, r.y0)) return true
+  return false
+}
+
+/**
+ * 20/12 (el dueño eligió «fantasma» con la maqueta delante: «unos personajes se cortan en el nodo»): lo que el nodo tapa de un cuerpo no desaparece, se ve como
+ * sombra oscura translúcida encima del cubo y el poste. Cada malla del cuerpo lleva una hermana (misma geometría y esqueleto) con este material: sólo pinta donde
+ * la silueta del nodo marcó la plantilla (stencil = 1) y el cuerpo queda DETRÁS (profundidad mayor). Se pinta después de las siluetas y antes de los cuerpos, sin
+ * escribir profundidad: un cuerpo más cercano la tapa. Va en la pasada opaca (mezcla propia, no `transparent`) para respetar ese orden.
+ */
+export const ORDEN_DEL_FANTASMA = -50
+let materialFantasma: THREE.MeshBasicMaterial | null = null
+/** Creado al primer uso (y no al cargar el módulo: las pruebas en Node lo cargan con three simulado). */
+export const materialDelFantasma = (): THREE.MeshBasicMaterial => (materialFantasma ??= new THREE.MeshBasicMaterial({
+  color: 0x14281f,
+  opacity: 0.5,
+  transparent: false,
+  blending: THREE.CustomBlending,
+  blendSrc: THREE.SrcAlphaFactor,
+  blendDst: THREE.OneMinusSrcAlphaFactor,
+  depthWrite: false,
+  depthTest: true,
+  depthFunc: THREE.GreaterDepth,
+  stencilWrite: true,
+  stencilRef: 1,
+  stencilFunc: THREE.EqualStencilFunc,
+  stencilFail: THREE.KeepStencilOp,
+  stencilZFail: THREE.KeepStencilOp,
+  stencilZPass: THREE.KeepStencilOp,
+}))
+
+/** Cuelga (una vez) el fantasma de cada malla del cuerpo: hijo con transformación identidad; las pieles comparten esqueleto. Devuelve los fantasmas. */
+export function fantasmasDe(raiz: THREE.Object3D): THREE.Object3D[] {
+  const ya = raiz.userData.fantasmas as THREE.Object3D[] | undefined
+  if (ya) return ya
+  const mallas: THREE.Mesh[] = []
+  raiz.traverse((o) => {
+    const m = o as THREE.Mesh
+    const mat = m.material as THREE.Material | undefined
+    // sin la sombra del suelo ni los brillos (transparentes que no escriben profundidad)
+    if (m.isMesh && mat && !Array.isArray(mat) && !(mat.transparent && !mat.depthWrite)) mallas.push(m)
+  })
+  const fantasmas: THREE.Object3D[] = []
+  for (const m of mallas) {
+    const piel = m as THREE.SkinnedMesh
+    let f: THREE.Mesh
+    if (piel.isSkinnedMesh) {
+      const s = new THREE.SkinnedMesh(piel.geometry, materialDelFantasma())
+      s.bind(piel.skeleton, piel.bindMatrix)
+      s.bindMode = piel.bindMode
+      f = s
+    } else f = new THREE.Mesh(m.geometry, materialDelFantasma())
+    f.userData.esFantasma = true
+    f.userData.ordenBase = ORDEN_DEL_FANTASMA
+    f.renderOrder = ORDEN_DEL_FANTASMA
+    f.frustumCulled = false
+    f.visible = false
+    m.add(f)
+    fantasmas.push(f)
+  }
+  raiz.userData.fantasmas = fantasmas
+  return fantasmas
+}
+
 const VERTICES = /* glsl */ `
 uniform vec4 rect;
 uniform vec4 profundidad;
@@ -73,11 +139,42 @@ void main() {
 }`
 const FRAGMENTOS = /* glsl */ `
 uniform sampler2D imagen;
+uniform float suelo;
 varying vec2 vUv;
 void main() {
-  if (texture2D(imagen, vUv).a < 0.5) discard;
+  if (vUv.y > suelo || texture2D(imagen, vUv).a < 0.5) discard;
   gl_FragColor = vec4(0.0);
 }`
+
+/**
+ * 20/12 (el dueño, con el mosaico de 6.12.67: «unos personajes se cortan en el nodo»): la peana es un aro EN EL SUELO, pero la silueta la levantaba como una pared
+ * vertical en el centro del nodo: a quien estaba junto al aro (en él o un poco detrás) le cortaba piernas y cintura. Sólo tapan el cubo y el poste: se devuelve la
+ * fracción de alto (0 arriba, 1 abajo) donde empieza la peana — el bloque ancho de abajo con un tramo estrecho (el poste) encima —, o 1 si la imagen no tiene
+ * (la moneda). Puro, para probarlo en Node: `alfa` son los píxeles RGBA de la imagen.
+ */
+export function filaDelSuelo(alfa: ArrayLike<number>, ancho: number, alto: number): number {
+  const anchos: number[] = []
+  let maximo = 0
+  for (let y = 0; y < alto; y += 1) {
+    let c = 0
+    for (let x = 0; x < ancho; x += 1) if (alfa[(y * ancho + x) * 4 + 3] >= 128) c += 1
+    anchos.push(c)
+    if (c > maximo) maximo = c
+  }
+  if (!maximo) return 1
+  const estrecho = (c: number) => c > 0 && c < 0.25 * maximo
+  let y = alto - 1
+  while (y >= 0 && anchos[y] === 0) y -= 1
+  // el borde de abajo del aro (filas estrechas) es parte de la peana
+  while (y >= 0 && estrecho(anchos[y])) y -= 1
+  const finDelBloque = y
+  while (y >= 0 && anchos[y] > 0 && !estrecho(anchos[y])) y -= 1
+  // Un bloque ancho abajo, el poste encima y, más arriba, otra pieza ancha (el cubo): eso es la peana. Una moneda sola no tiene nada encima.
+  if (y < 0 || y === finDelBloque || !estrecho(anchos[y])) return 1
+  let hayArriba = false
+  for (let k = y - 1; k >= 0 && !hayArriba; k -= 1) if (anchos[k] >= 0.25 * maximo) hayArriba = true
+  return hayArriba ? (y + 1) / alto : 1
+}
 
 /** El tamaño del icono a este zoom, leído de la propia capa: ['interpolate', ['exponential', b], ['zoom'], z0, ['*', s0, …], z1, ['*', s1, …]]. */
 export function tamanoDelIcono(expresion: unknown, zoom: number): number {
@@ -131,6 +228,7 @@ export function crearOcultadoresDeNodos(opciones: {
   )
   geometria.setIndex([0, 1, 2, 2, 1, 3])
   const texturas = new Map<string, THREE.DataTexture>()
+  const suelos = new Map<string, number>()
   const mallas: THREE.Mesh[] = []
   const inversa = new THREE.Matrix4()
   let proyeccionActual = new THREE.Matrix4()
@@ -155,7 +253,7 @@ export function crearOcultadoresDeNodos(opciones: {
   function textura(
     mapa: maplibregl.Map,
     id: string
-  ): { t: THREE.DataTexture; ancho: number; alto: number } | null {
+  ): { t: THREE.DataTexture; ancho: number; alto: number; suelo: number } | null {
     const imagen = mapa.getImage(id) as unknown as
       | { data?: { width: number; height: number; data: Uint8Array }; pixelRatio?: number }
       | undefined
@@ -171,9 +269,10 @@ export function crearOcultadoresDeNodos(opciones: {
       )
       t.needsUpdate = true
       texturas.set(id, t)
+      suelos.set(id, filaDelSuelo(imagen.data.data, imagen.data.width, imagen.data.height))
     }
     const pr = imagen.pixelRatio || 1
-    return { t, ancho: imagen.data.width / pr, alto: imagen.data.height / pr }
+    return { t, ancho: imagen.data.width / pr, alto: imagen.data.height / pr, suelo: suelos.get(id) ?? 1 }
   }
 
   function malla(i: number): THREE.Mesh {
@@ -189,11 +288,17 @@ export function crearOcultadoresDeNodos(opciones: {
             profundidad: { value: new THREE.Vector4() },
             imagen: { value: null },
             corr: { value: correccionDeRecorte },
+            suelo: { value: 1 },
           },
           colorWrite: false,
           depthWrite: true,
           depthTest: true,
           side: THREE.DoubleSide,
+          // 20/12: marca la plantilla donde el nodo tapa (y no hay delante un cuerpo «encima»): ahí, y sólo ahí, se pinta el fantasma.
+          stencilWrite: true,
+          stencilRef: 1,
+          stencilFunc: THREE.AlwaysStencilFunc,
+          stencilZPass: THREE.ReplaceStencilOp,
         })
       )
       // Antes que cualquier cuerpo (los opacos se pintan por renderOrder).
@@ -235,7 +340,7 @@ export function crearOcultadoresDeNodos(opciones: {
     alRenderizar(ctx: ContextoDeFotograma) {
       const mapa = ctx.mapa
       // Qué pinta ahora cada capa: imagen, desplazamiento y (la moneda) cuánto ha subido.
-      const partes: { clave: string; oy: number; tx: number; ty: number; tamano: unknown }[] = []
+      const partes: { clave: string; oy: number; tx: number; ty: number; gx: number; gy: number; tamano: unknown }[] = []
       try {
         for (const [id, esMoneda] of [
           [opciones.capaIconos, false],
@@ -246,14 +351,17 @@ export function crearOcultadoresDeNodos(opciones: {
           const clave = claveDeImagen(mapa.getLayoutProperty(id, 'icon-image'))
           if (!clave) continue
           const off = mapa.getLayoutProperty(id, 'icon-offset') as number[] | undefined
-          const tr = esMoneda
-            ? (mapa.getPaintProperty(id, 'icon-translate') as number[] | undefined)
-            : undefined
+          const tr = mapa.getPaintProperty(id, 'icon-translate') as number[] | undefined
+          // 20/12: la capa de iconos va levantada (`symbol-height-offset`) y compensada con un `icon-translate` EN EL PLANO DEL MAPA (asientoDeSimbolos.ts):
+          // sin aplicarlo, la silueta quedaba unos metros por encima del nodo que se ve (medido en el banco: 15-20 px a z19,6) y cortaba a quien estaba debajo.
+          const enMapa = mapa.getPaintProperty(id, 'icon-translate-anchor') === 'map'
           partes.push({
             clave,
             oy: off?.[1] ?? 0,
-            tx: tr?.[0] ?? 0,
-            ty: tr?.[1] ?? 0,
+            tx: !enMapa ? (tr?.[0] ?? 0) : 0,
+            ty: !enMapa ? (tr?.[1] ?? 0) : 0,
+            gx: enMapa ? (tr?.[0] ?? 0) : 0,
+            gy: enMapa ? (tr?.[1] ?? 0) : 0,
             tamano: mapa.getLayoutProperty(id, 'icon-size'),
           })
         }
@@ -292,8 +400,18 @@ export function crearOcultadoresDeNodos(opciones: {
           const k = tamanoDelIcono(parte.tamano, ctx.zoom)
           const w = img.ancho * k
           const h = img.alto * k
-          const abajo = ay + parte.oy * k + parte.ty
-          const x0 = ax - w / 2 + parte.tx
+          // El desplazamiento en el plano del mapa se aplica en el suelo y DESPUÉS se levanta (como hace MapLibre): px del mundo a este zoom → Mercator.
+          let bx = ax
+          let by = ay
+          if (parte.gx || parte.gy) {
+            const mundo = 512 * Math.pow(2, ctx.zoom)
+            const q = new THREE.Vector4(p.x + parte.gx / mundo, p.y + parte.gy / mundo, p.z, 1).applyMatrix4(ctx.proyeccion)
+            if (q.w <= 0) continue
+            bx = (0.5 + q.x / q.w / 2) * ancho
+            by = (0.5 - q.y / q.w / 2) * alto
+          }
+          const abajo = by + parte.oy * k + parte.ty
+          const x0 = bx - w / 2 + parte.tx
           const ndc = (x: number, y: number) => [(x / ancho) * 2 - 1, 1 - (y / alto) * 2] as const
           const [nx0, ny0] = ndc(x0, abajo)
           const [nx1, ny1] = ndc(x0 + w, abajo - h)
@@ -305,6 +423,8 @@ export function crearOcultadoresDeNodos(opciones: {
           u.rect.value.set(nx0, ny0, nx1, ny1)
           u.profundidad.value.set(profundidadEn(nx0, ny0, plano, n), profundidadEn(nx1, ny0, plano, n), profundidadEn(nx0, ny1, plano, n), profundidadEn(nx1, ny1, plano, n))
           u.imagen.value = img.t
+          u.suelo.value = img.suelo
+          u.suelo.value = img.suelo
           m.visible = true
         }
       }

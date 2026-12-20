@@ -32,3 +32,18 @@ def test_silueta_aplica_el_recorte_de_la_camara_20_12():
     assert "correccionDeRecorte" in oc and "* corr.x + corr.z" in oc and "* corr.y + corr.w" in oc
     assert "export const correccionDeRecorte" in capa and "correccionDeRecorte.set(1 / sx, 1 / sy, -cx / sx, -cy / sy)" in capa
     assert "correccionDeRecorte.set(1, 1, 0, 0)" in capa
+
+
+def test_la_silueta_no_cuenta_la_peana_20_12():
+    """20/12: la peana es un aro en el suelo; como pared vertical cortaba las piernas a quien estaba junto a ella. La silueta acaba donde empieza la peana; la moneda sin poste, entera."""
+    node = shutil.which("node")
+    if not node or not (RAIZ / "frontend" / "node_modules" / "typescript").exists():
+        pytest.skip("sin node o sin frontend/node_modules")
+    p = subprocess.run([node, str(RAIZ / "tests" / "js" / "silueta_sin_peana_20_12.cjs")], capture_output=True, text=True, encoding="utf-8", timeout=120, cwd=str(RAIZ))
+    assert p.returncode == 0, p.stderr[-2000:]
+    d = json.loads(p.stdout)
+    assert d["nodo"] == 7 / 10, d  # filas 7-8 = peana: se corta ahí (el poste de encima sigue)
+    assert d["moneda"] == 1 and d["vacia"] == 1 and d["monedaConBordes"] == 1, d
+    assert d["nodoConBorde"] == 7 / 12, d  # el borde estrecho de abajo del aro no despista: se corta donde acaba el poste
+    oc = (RAIZ / "frontend" / "src" / "player" / "components" / "ocultarTrasNodos.ts").read_text(encoding="utf-8")
+    assert "u.suelo.value = img.suelo" in oc and "vUv.y > suelo" in oc, "la fracción de la peana tiene que llegar al shader"
