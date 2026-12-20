@@ -16,7 +16,8 @@ RAIZ = Path(__file__).resolve().parent.parent
 JS = RAIZ / "tests" / "js" / "propiedades_reparto_19_12.cjs"
 TROZOS, POR_TROZO = 4, 500
 # techos sobre 2000 escenas (19/12, peanas como obstáculo en el propio reparto: antes solape 34, peana 5, orden 933, ordenRumbo 642, saltoZoom 196)
-TECHO = {"solape": 2, "peana": 0, "orden": 2, "ordenRumbo": 410, "saltoZoom": 97}
+# 20/12: la peana ocupa lo que se ve de ella en el suelo (x1,55): empuja un poco más (ordenRumbo 426, saltoZoom 101 de 2000 escenas).
+TECHO = {"solape": 2, "peana": 0, "orden": 2, "ordenRumbo": 430, "saltoZoom": 103}
 CERO = ["modo", "ladoLado", "saltoPitch", "giro"]
 
 
