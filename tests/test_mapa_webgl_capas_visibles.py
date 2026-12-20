@@ -467,7 +467,7 @@ def test_os_nodos_son_modelos_3d_dentro_do_mapa(fonte: str) -> None:
     # basta del terreno se coma trozos al mover la cámara.
     assert "const tope = ALTURA_MAX_MUNDO / alturaTotal(p)" in capa
     assert "export const ZOOM_MINIMO_3D = 0" in capa
-    assert "renderer.clear(true, true, false)" in capa and "renderer.clearDepth()" in capa
+    assert "renderer.clear(true, true, true)" in capa and "renderer.clearDepth()" in capa  # 20/12: también la plantilla (fantasmas)
     # Cota al instante: el arrastre hacía subir y bajar el modelo al hacer zoom.
     assert "p.elevacion + (e - p.elevacion)" not in capa
     # 20/11: diseño fijo del poste (el modo 2D/3D va por opacidad: la moneda 2D tiene su capa).

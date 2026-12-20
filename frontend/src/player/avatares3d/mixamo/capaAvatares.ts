@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import * as maplibregl from 'maplibre-gl'
 import type { ComplementoDeCapa, ContextoDeFotograma, ZonaEnPantalla } from '../../components/nodosTresD'
 import { cotaDelRelieve } from '../../components/mapa/cotaDelRelieve'
-import { cuerpoRespetaAlNodo, rectasDeNodos } from '../../components/ocultarTrasNodos'
+import { cajaTocaNodo, cuerpoRespetaAlNodo, fantasmasDe, rectasDeNodos } from '../../components/ocultarTrasNodos'
 import { ahorroActivo, ahorroEnAutomatico, anotarFpsBajos, avisarCambioDeAhorro } from '../../components/conmutadoresMapa'
 import { VigilanteDeFps } from '../../components/ahorroPorFps'
 import { congelarPose, crearAvatarMapa, dibujosDe, liberarAvatar, ponerMalla, prepararCuerpoParaElMapa, simplificadorListo, type AvatarMotor } from './avatar'
@@ -565,6 +565,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     if (e.ordenNodo === firma) return
     e.ordenNodo = firma
     e.holder.traverse((o) => {
+      if (o.userData.esFantasma) return
       o.userData.ordenBase ??= o.renderOrder
       o.renderOrder = (o.userData.ordenBase as number) + (encima ? -1000 : 0)
     })
@@ -916,14 +917,22 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
         const hy = _v.w > 0 ? (0.5 - _v.y / _v.w / 2) * alto : Number.NaN
         _v.set(px0, py0, real.z, 1).applyMatrix4(ctx.proyeccion)
         let respeta = true
+        let tocaNodo = false
         if (rectasDeNodos.length && _v.w > 0 && Number.isFinite(hy)) {
           const fx = (0.5 + _v.x / _v.w / 2) * ancho
           const fy = (0.5 - _v.y / _v.w / 2) * alto
           const semi = 0.5 * Math.abs(fy - hy)
-          respeta = cuerpoRespetaAlNodo({ x0: fx - semi, x1: fx + semi, y0: Math.min(hy, fy), y1: Math.max(hy, fy) }, real.x, real.y, Math.sin(ctx.rumbo), -Math.cos(ctx.rumbo), rectasDeNodos, RADIO_CUERPO_M * tam0, e.respetaNodo)
+          const caja = { x0: fx - semi, x1: fx + semi, y0: Math.min(hy, fy), y1: Math.max(hy, fy) }
+          respeta = cuerpoRespetaAlNodo(caja, real.x, real.y, Math.sin(ctx.rumbo), -Math.cos(ctx.rumbo), rectasDeNodos, RADIO_CUERPO_M * tam0, e.respetaNodo)
+          tocaNodo = cajaTocaNodo(caja, rectasDeNodos)
         }
         e.respetaNodo = respeta
         ordenarFrenteANodos(e, !respeta)
+        // 20/12: el fantasma (lo tapado por el nodo, como sombra) sólo en quien respeta la profundidad y se solapa con un nodo.
+        if (e.avatar) {
+          const conFantasma = respeta && tocaNodo
+          for (const f of fantasmasDe(e.avatar.root)) f.visible = conFantasma
+        }
       }
       const crece = (saliendo ? factorDeSalida(ctx.ahora - e.saleEn) : factorDeEntrada(ctx.ahora - e.apareceEn)) * Math.max(0.02, curvaDeMezcla(cuerpo))
       e.crece = crece

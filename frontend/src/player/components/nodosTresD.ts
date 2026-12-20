@@ -457,7 +457,7 @@ export function crearCapaNodosTresD(id: string): CapaNodosTresD {
   const objetivoDe = (ancho: number, alto: number): THREE.WebGLRenderTarget => {
     if (!objetivo || objetivo.width !== ancho || objetivo.height !== alto) {
       objetivo?.dispose()
-      objetivo = new THREE.WebGLRenderTarget(ancho, alto, { samples: muestrasMaximas(), depthBuffer: true, stencilBuffer: false })
+      objetivo = new THREE.WebGLRenderTarget(ancho, alto, { samples: muestrasMaximas(), depthBuffer: true, stencilBuffer: true })
       materialVolcado.map = objetivo.texture
       materialVolcado.needsUpdate = true
     }
@@ -1114,7 +1114,8 @@ export function crearCapaNodosTresD(id: string): CapaNodosTresD {
         }
         renderer.setRenderTarget(recorte ? objetivoDe(recorte.w, recorte.h) : objetivoDe(anchoTotal, altoTotal))
         renderer.setClearColor(0x000000, 0)
-        renderer.clear(true, true, false)
+        // 20/12: también la plantilla (la marcan las siluetas de los nodos para los fantasmas de los cuerpos).
+        renderer.clear(true, true, true)
         camara.layers.set(0)
         renderer.render(escena, camara)
         // 14/11: la segunda pasada sólo vale si hay algún cartel visible (los nodos van como símbolos del mapa y la capa 1

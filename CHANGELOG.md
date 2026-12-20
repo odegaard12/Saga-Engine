@@ -19,6 +19,16 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.68
+
+**Quien está detrás de un nodo se ve como sombra, nunca cortado**
+
+- **Fantasma:** la parte de un jugador que tapa el cubo o el poste del nodo se ve como una sombra oscura translúcida; ya no parece cortado ni con partes borradas.
+- **Peana:** el aro del suelo ya no tapa a quien está junto a él (antes le cortaba piernas y cintura).
+- **Ajuste fino:** la zona que tapa coincide con el nodo que se ve (antes quedaba unos metros más arriba).
+
+---
+
 ## 6.12.67
 
 **Jugadores junto a los nodos: bien colocados por capas**
