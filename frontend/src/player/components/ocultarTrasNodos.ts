@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import * as maplibregl from 'maplibre-gl'
-import type { ComplementoDeCapa, ContextoDeFotograma } from './nodosTresD'
+import { correccionDeRecorte, type ComplementoDeCapa, type ContextoDeFotograma } from './nodosTresD'
 import { opacidadApagada } from './mapa/entradaDeNodos'
 import { ESTATURA_REAL_M, RADIO_CUERPO_M, alturaVirtualM } from '../avatares3d/mixamo/lodAvatares'
 
@@ -63,12 +63,13 @@ export function cuerpoRespetaAlNodo(caja: { x0: number; y0: number; x1: number; 
 const VERTICES = /* glsl */ `
 uniform vec4 rect;
 uniform vec4 profundidad;
+uniform vec4 corr;
 varying vec2 vUv;
 void main() {
   vUv = vec2(position.x, 1.0 - position.y);
   // Esquinas: 0 abajo-izquierda, 1 abajo-derecha, 2 arriba-izquierda, 3 arriba-derecha.
   float z = mix(mix(profundidad.x, profundidad.y, position.x), mix(profundidad.z, profundidad.w, position.x), position.y);
-  gl_Position = vec4(mix(rect.x, rect.z, position.x), mix(rect.y, rect.w, position.y), z, 1.0);
+  gl_Position = vec4(mix(rect.x, rect.z, position.x) * corr.x + corr.z, mix(rect.y, rect.w, position.y) * corr.y + corr.w, z, 1.0);
 }`
 const FRAGMENTOS = /* glsl */ `
 uniform sampler2D imagen;
@@ -187,6 +188,7 @@ export function crearOcultadoresDeNodos(opciones: {
             rect: { value: new THREE.Vector4() },
             profundidad: { value: new THREE.Vector4() },
             imagen: { value: null },
+            corr: { value: correccionDeRecorte },
           },
           colorWrite: false,
           depthWrite: true,

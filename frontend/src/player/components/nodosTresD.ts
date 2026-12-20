@@ -360,6 +360,26 @@ export type ComplementoDeCapa = {
 }
 export type ZonaEnPantalla = Zona
 
+/**
+ * 20/12 (el dueño: «los personajes se cortan por el nodo, partes borradas, quedan por encima»): cuando la capa pinta sólo un rectángulo (`recorte`), la cámara
+ * lleva la proyección ampliada a ese rectángulo, pero las siluetas de los nodos (ocultarTrasNodos.ts) escriben NDC directo y no pasaban por ella: la silueta
+ * salía comprimida y desplazada (medido en el banco: la mitad de alta y 60 px fuera) y cortaba los cuerpos por donde no había nodo. Aquí va esa misma
+ * transformación (x' = x·a + c, y' = y·b + d) para que la apliquen: (a, b, c, d); sin recorte, la identidad.
+ */
+export const correccionDeRecorte = {
+  x: 1,
+  y: 1,
+  z: 0,
+  w: 0,
+  /** Un objeto plano con x, y, z, w sirve de uniforme vec4 (three lo lee así); sin `THREE.Vector4` para poder cargar este módulo en pruebas con three simulado. */
+  set(x: number, y: number, z: number, w: number) {
+    this.x = x
+    this.y = y
+    this.z = z
+    this.w = w
+  },
+}
+
 export type CapaNodosTresD = {
   capa: maplibregl.CustomLayerInterface
   /** Cuelga un complemento de la escena compartida. Devuelve cómo quitarlo. */
@@ -1087,7 +1107,11 @@ export function crearCapaNodosTresD(id: string): CapaNodosTresD {
           const cy = 1 - ((recorte.y + recorte.h / 2) / altoTotal) * 2
           camara.projectionMatrix.premultiply(_recorte.set(1 / sx, 0, 0, -cx / sx, 0, 1 / sy, 0, -cy / sy, 0, 0, 1, 0, 0, 0, 0, 1))
           ultimoRecorte = recorte
-        } else ultimoRecorte = null
+          correccionDeRecorte.set(1 / sx, 1 / sy, -cx / sx, -cy / sy)
+        } else {
+          ultimoRecorte = null
+          correccionDeRecorte.set(1, 1, 0, 0)
+        }
         renderer.setRenderTarget(recorte ? objetivoDe(recorte.w, recorte.h) : objetivoDe(anchoTotal, altoTotal))
         renderer.setClearColor(0x000000, 0)
         renderer.clear(true, true, false)
