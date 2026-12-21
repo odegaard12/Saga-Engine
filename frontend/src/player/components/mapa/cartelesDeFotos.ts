@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import * as maplibregl from 'maplibre-gl'
 import type { ComplementoDeCapa, ContextoDeFotograma, ZonaEnPantalla } from '../nodosTresD'
 import { cotaDelRelieve } from './cotaDelRelieve'
-import { curvaDeMezcla, pasoDeMezcla } from '../../avatares3d/mixamo/lodAvatares'
+import { BIT_DE_FOTO, curvaDeMezcla, pasoDeMezcla } from '../../avatares3d/mixamo/lodAvatares'
 import { ALTO_TARJETA_PX, COLOR_ANCLA_DENTRO, LADO_FOTO_PX, MEDIA_BASE_PICO_PX, PICO_FOTO_PX, RADIO_ANCLA_PX, metrosPorPxDeTarjeta, radioDeCartelM, holguraCartelCuerpoM, type SitioDeCartel } from './cartelDeFoto'
 
 /**
@@ -118,6 +118,8 @@ export function crearCartelesDeFotos(opciones: {
   // (factor para la pendiente, unidades para el plano) y se pintan en orden fijo: sombra, anillo, centro.
   /** Antes que todo: los cuerpos que van por encima de los nodos llevan −1000 (capaAvatares, `ordenarFrenteANodos`). */
   const ORDEN_DE_LA_PLACA = -2000
+  // 21/12: donde hay foto se marca un bit de la plantilla: los aros de los jugadores (planos en el suelo) no se pintan encima de ella (`crearAro`).
+  const MARCA_DE_FOTO = { stencilWrite: true, stencilRef: BIT_DE_FOTO, stencilWriteMask: BIT_DE_FOTO, stencilZPass: THREE.ReplaceStencilOp }
   const SOBRE_EL_SUELO ={ polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -60 } as const
   const matAncla = new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide, ...SOBRE_EL_SUELO }) // no-tema: anclaje, como el marco de la miniatura
   const matAnclaDentro = new THREE.MeshBasicMaterial({ color: COLOR_ANCLA_DENTRO, side: THREE.DoubleSide, ...SOBRE_EL_SUELO })
@@ -149,7 +151,7 @@ export function crearCartelesDeFotos(opciones: {
       // 21/12 (el dueño, iPhone: «la foto nunca puede ponerse encima de un personaje»): la placa se inclina hacia atrás con la vista y tapaba
       // los pies de quien estaba detrás (tú, si la foto es de donde estás). Se pinta la primera (`ORDEN_DE_LA_PLACA`) y sin escribir
       // profundidad: cualquier cuerpo, delante o detrás, queda siempre encima de ella.
-      const material = new THREE.MeshBasicMaterial({ map: textura, side: THREE.DoubleSide, transparent: false, alphaTest: 0.5, depthWrite: false }) // 100 % opaco: el alfa sólo recorta la forma
+      const material = new THREE.MeshBasicMaterial({ map: textura, side: THREE.DoubleSide, transparent: false, alphaTest: 0.5, depthWrite: false, ...MARCA_DE_FOTO }) // 100 % opaco: el alfa sólo recorta la forma
       const raiz = new THREE.Group()
       raiz.matrixAutoUpdate = false
       const tarjeta = new THREE.Mesh(placa, material)

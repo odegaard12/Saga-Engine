@@ -839,7 +839,7 @@ export function apartarDeTi(de: number, dn: number, sepM: number, id: string, vi
   return { este: Math.cos(a) * k - de, norte: Math.sin(a) * k - dn }
 }
 
-type Disco = { e: number; n: number; r: number; pantalla?: boolean; eje?: readonly [number, number] }
+type Disco = { e: number; n: number; r: number; pantalla?: boolean }
 const fueraDeDiscos = (lista: readonly Disco[], e: number, n: number) => lista.every((p) => Math.hypot(e - p.e, n - p.n) >= p.r - HOLGURA_M)
 
 /**
@@ -981,7 +981,7 @@ export type PuestoDeJugador = {
  * no un retoque posterior: quien la pisa sale por el punto más cercano fuera de todas (en radial desde su centro) y quien queda delante en cada eje se aparta lo justo
  * (cierre en dominó), así el orden norte-sur y este-oeste real se conserva; al compactar vuelven a su sitio real (en línea recta) y el corro junto a ti se queda junto a ti.
  */
-export type ObstaculoFijo = { lat: number; lon: number; radioM: number; disco?: boolean; /** 21/12: disco de una franja (la de delante de una foto, hacia la cámara): se sale de lado, perpendicular a este eje [este, norte] */ eje?: readonly [number, number]; /** 19/12: lo que los pies de un cuerpo (sin encoger, y con un margen para el suavizado que llega tarde al hacer zoom) se apartan del borde de la peana, como mínimo (m) */ piesM?: number }
+export type ObstaculoFijo = { lat: number; lon: number; radioM: number; disco?: boolean; /** 19/12: lo que los pies de un cuerpo (sin encoger, y con un margen para el suavizado que llega tarde al hacer zoom) se apartan del borde de la peana, como mínimo (m) */ piesM?: number }
 /** 16/12: lo que de la separación (por la escala de cada uno) se aparta un cuerpo del borde de una peana: sus pies con holgura (~1,4 pies). */
 export const HOLGURA_PIES_PEANA = 0.35
 
@@ -1008,7 +1008,7 @@ type Franjas = {
   YO: number
   ids: string[]
   R: number[][]
-  obs: { p: number[]; r: number; disco: boolean; pies: number; eje?: readonly [number, number] }[]
+  obs: { p: number[]; r: number; disco: boolean; pies: number }[]
   /** quien entra (está en un corro o junto a la foto con la separación de referencia), los pares por distancia real y su eje real */
   act0: boolean[]
   pares: [number, number, number][]
@@ -1037,7 +1037,7 @@ function prepararFranjas(yo: Punto | null, gente: readonly { id: string; real: P
     const q = i === YO ? [0, 0] : [(gente[i].real.lon - ref.lon) * kLon, (gente[i].real.lat - ref.lat) * M_LAT]
     return [q[0] + ((h % 997) * m + i) * 1e-12, q[1] + ((Math.floor(h / 997) % 997) * m + i) * 1e-12]
   })
-  const obs = obstaculos.map((o) => ({ p: [(o.lon - ref.lon) * kLon, (o.lat - ref.lat) * M_LAT], r: o.radioM, disco: !!o.disco, pies: o.piesM ?? 0, eje: o.eje }))
+  const obs = obstaculos.map((o) => ({ p: [(o.lon - ref.lon) * kLon, (o.lat - ref.lat) * M_LAT], r: o.radioM, disco: !!o.disco, pies: o.piesM ?? 0 }))
   const padre = R.map((_, i) => i)
   const raiz = (i: number): number => (padre[i] === i ? i : (padre[i] = raiz(padre[i])))
   const pares: [number, number, number][] = []
@@ -1062,7 +1062,7 @@ function prepararFranjas(yo: Punto | null, gente: readonly { id: string; real: P
  * Abre las franjas a la separación `sepM` (la de ahora) con la escala `S` de cada uno. Cada paso es continuo y monótono en su eje y
  * nunca cierra un hueco: los pares, en orden fijo de distancia real, quedan resueltos en una vuelta; la foto, en unas pocas.
  */
-function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: readonly { p: number[]; r: number; disco: boolean; pies: number; eje?: readonly [number, number] }[]): number[][] {
+function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: readonly { p: number[]; r: number; disco: boolean; pies: number }[]): number[][] {
   const { m, n, YO, R } = f
   const act = [...f.act0]
   // 15/12 (revisión): sólo las fotos a las que alguien puede llegar (lo más que se abre un corro: cada par una vez, más las fotos)
@@ -1122,13 +1122,6 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
         const vn = Math.hypot(vx, vy)
         if (vn > 1e-9) u = [vx / vn, vy / vn]
       }
-      // 21/12: en la franja de una foto, de lado (perpendicular a su eje, al lado en que ya está): nunca hacia la cámara ni detrás de la foto
-      if (q.eje) {
-        const px = -q.eje[1]
-        const py = q.eje[0]
-        const s = Math.sign(u[0] * px + u[1] * py) || (hashDeId(f.ids[i]) % 2 ? 1 : -1)
-        u = [px * s, py * s]
-      }
       return u
     }
     return propia(a, D[a])
@@ -1144,7 +1137,7 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
           if (o.disco) {
             {
               // peanas (19/12): el punto más cercano fuera de TODAS (radial desde cada una; donde se cortan dos), no una tras otra (rebotaban)
-              const lista = obs.filter((q) => q.disco).map((q) => ({ e: q.p[0], n: q.p[1], r: rtDe(q, a), eje: q.eje }))
+              const lista = obs.filter((q) => q.disco).map((q) => ({ e: q.p[0], n: q.p[1], r: rtDe(q, a) }))
               if (fueraDeDiscos(lista, D[a][0], D[a][1])) continue
               const dir = (q: Disco) => direccionDeSalida(a, q)
               const antes = [D[a][0], D[a][1]]
@@ -1538,11 +1531,6 @@ export class FuentePosicion {
   obstaculosEscala: readonly ObstaculoFijo[] = []
   /** 15/12 (revisión): quién va dentro del icono de un grupo (lo pone el mapa con el plan): fuera de las franjas y de las escalas. */
   enGrupo: ReadonlySet<string> = new Set()
-  /**
-   * 21/12 (el dueño, iPhone: «se reubican… al desampliar se ponen en otra ubicación del mapa»; eligió «tope y grupo»): los corros que, para no
-   * pisarse a la separación de AHORA, apartarían a alguien más de un cuerpo de su sitio real. El mapa los pone en un icono de grupo (se abren
-   * al ampliar; con el zoom más cercano, nunca). Corro = unidos a menos de una separación (tú cuentas para unir, pero no vas en el grupo). Sin franjas, ninguno.
-   */
   /** 21/12: el icono de un grupo, fuera de ti (`grupoFueraDeTi`) y de las fotos y peanas (con cuerpos ya hay grupos de cerca: caía bajo la foto de tu sitio). */
   private grupoFueraDeTodo(real: Punto, yoVisto: Punto, sep: number, id: string, vista?: VistaDeCamara): Metros {
     const a = grupoFueraDeTi(real, yoVisto, sep, id, vista)
@@ -1559,23 +1547,6 @@ export class FuentePosicion {
       norte += Math.sin(ang) * r - dn
     }
     return { este, norte }
-  }
-  corrosQueNoCaben(yo: Punto | null, gente: readonly { id: string; real: Punto }[]): string[][] {
-    const sep = this.separacionM * this.escalaApartado
-    if (!this.inflar || !(sep > 0) || gente.length < 2) return []
-    const m = separarPorFranjas(yo, gente, sep, this.obstaculosFijos, { sepRefM: this.separacionM, escalas: this.sObjetivo })
-    const pts = yo ? [...gente.map((g) => g.real), yo] : gente.map((g) => g.real)
-    const padre = pts.map((_, i) => i)
-    const raiz = (i: number): number => (padre[i] === i ? i : (padre[i] = raiz(padre[i])))
-    for (let a = 0; a < pts.length; a += 1) for (let b = a + 1; b < pts.length; b += 1) if (distanciaM(pts[a], pts[b]) < sep) padre[raiz(a)] = raiz(b)
-    const corros = new Map<number, string[]>()
-    gente.forEach((g, i) => corros.set(raiz(i), [...(corros.get(raiz(i)) ?? []), g.id]))
-    // el tope: lo que se aparta con el zoom más cercano (z19,5, `cabe.t`; ahí siempre van con cuerpo) más un cuerpo de ahora
-    const sepCerca = this.cabe ? this.separacionM * this.cabe.t : sep
-    const m0 = sepCerca < sep ? separarPorFranjas(yo, gente, sepCerca, this.obstaculosFijos, { sepRefM: this.separacionM, escalas: this.sObjetivo }) : m
-    const largo = (x: Metros | undefined) => (x ? Math.hypot(x.este, x.norte) : 0)
-    const lejos = (id: string) => largo(m.get(id)) > largo(m0.get(id)) + sep
-    return [...corros.values()].filter((c) => c.length >= 2 && c.some(lejos))
   }
   /** 14/12: lo mínimo (m) a que queda cualquiera de TI (ver `apartadosDelMundo`); la pone el mapa con el zoom. */
   separacionYoM = 0

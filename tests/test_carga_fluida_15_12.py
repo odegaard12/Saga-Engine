@@ -53,8 +53,10 @@ def test_la_mision_y_lo_resuelto_se_quedan_con_su_check():
     assert "tarjetaDePermisosCon(hayGpsParaLaTarjeta, true, !prepCerrada)" in app
     assert "SALIDA_EN_SU_SITIO" not in app
     panel = leer("components", "FieldPrepPanel.tsx")
-    # Con todo dado, el botón deja su sitio (la tarjeta no encoge) y no hay botón grande que la haga crecer en la carga.
-    assert "enLaCarga && pendientes.length === 0 ? { ...botonSecundario, visibility: 'hidden' } : botonSecundario" in panel
+    # Con todo dado, la tarjeta no encoge y no hay botón grande que la haga crecer en la carga.
+    assert "enLaCarga && pendientes.length === 0 ? (" in panel and "data-saga-prep-todo-dado" in panel
+    # 21/12 («debajo de Cámara queda mucho hueco vacío»): en su sitio, del mismo alto, «Permisos dados».
+    assert "minHeight: 44" in panel[panel.index("const todoDado") :][:200]
     assert "const botonGrande = pendientes.length === 1 && !enLaCarga" in panel
 
 
@@ -78,6 +80,8 @@ def test_la_tarjeta_cabe_en_667_844_y_932():
     bajo = carga[carga.index("@media (max-height: 700px) {"):][:1600]
     assert "[data-saga-prep-antetitulo] { display: none !important; }" in bajo
     assert "[data-saga-carga-hueco] { padding-top: 6px !important; }" in bajo
+    # 21/12: con las horas del tiempo, el aire de encima del título se cede en pantallas bajas.
+    assert "clamp(12px, 100vh - 655px, max(40px, 7vh))" in leer("components", "Bienvenida.tsx")
     panel = leer("components", "FieldPrepPanel.tsx")
     fila = panel[panel.index("const filaEnLaCarga"):][:250]
     assert "minHeight: 44," in fila and "padding: '1px 0'," in fila

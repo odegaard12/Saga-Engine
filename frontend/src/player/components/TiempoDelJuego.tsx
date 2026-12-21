@@ -553,9 +553,27 @@ export function PrevisionDePartida() {
   ) : null
 
   const casillas = casillasDePrevision(tiempo, locale)
+  // 21/12 (el dueño, iPhone: «no muestra el tiempo por horas, 10, 12…, sólo choiva y vento; eso no me gusta»): vuelven las 6 columnas. Sin dato, las
+  // mismas columnas con «—»: el alto no cambia al llegar.
+  const horasDe: Hora[] = tiempo?.horas?.length
+    ? tiempo.horas
+    : Array.from({ length: 6 }, (_, i) => ({ hora: ahora + i * 3600_000, temp: null, cielo: null, prob_lluvia: null, lluvia_mm: null, racha: null }))
+  const horas = horasDe.map((hora) => {
+    const mojada = llueve(hora)
+    const cielo = hora.cielo ?? (mojada ? 'lluvia' : null)
+    return (
+      <div key={hora.hora} style={celda} data-saga-tiempo-hora>
+        <span style={horaEstilo}>{new Date(hora.hora).getHours()}h</span>
+        {cielo ? <IconoCielo cielo={cielo} size={19} /> : <span style={{ width: 19, height: 19 }} />}
+        <b style={mojada ? { ...tempEstilo, color: AGUA } : tempEstilo}>
+          {hora.temp !== null && hora.temp !== undefined ? `${Math.round(hora.temp)}°` : '—'}
+        </b>
+      </div>
+    )
+  })
   return (
     <section
-      style={{ ...tarjeta, padding: '6px 14px 20px', gap: 6, position: 'relative' }}
+      style={{ ...tarjeta, padding: '5px 14px 17px', gap: 4, position: 'relative' }}
       data-saga-tiempo="prevision"
       data-sin-dato={tiempo ? undefined : ''}
       data-llueve={resumen.llueve ? '' : undefined}
@@ -577,6 +595,7 @@ export function PrevisionDePartida() {
           <span style={textoCasilla}>{casillas.viento.texto || '\u00a0'}</span>
         </div>
       </div>
+      <div style={{ ...rejilla, gridTemplateColumns: `repeat(${horasDe.length}, 1fr)` }}>{horas}</div>
       {etiquetas}
       <span style={atribucion} data-saga-tiempo="atribucion">
         {[resumen.credito, viejo ? tx.datoDe(horaCorta(tiempo!.actualizado)) : ''].filter(Boolean).join(' · ')}
@@ -696,6 +715,13 @@ const tarjeta: CSSProperties = {
   textAlign: 'left',
 }
 
+const rejilla: CSSProperties = { display: 'grid', gap: 2, paddingTop: 4, borderTop: '1px solid var(--theme-hairline)' }
+
+const celda: CSSProperties = { display: 'grid', justifyItems: 'center', gap: 1, minWidth: 0, color: 'var(--s-texto)' }
+
+const horaEstilo: CSSProperties = { fontSize: 11, fontWeight: 700, lineHeight: '13px', color: 'rgb(var(--theme-line))', fontVariantNumeric: 'tabular-nums' }
+
+const tempEstilo: CSSProperties = { fontSize: 15, fontWeight: 900, lineHeight: '18px', color: 'var(--s-texto)', fontVariantNumeric: 'tabular-nums' }
 
 const casillasEstilo: CSSProperties = { display: 'grid', gridTemplateColumns: '1fr 1fr', alignItems: 'stretch' }
 

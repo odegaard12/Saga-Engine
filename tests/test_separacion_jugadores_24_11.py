@@ -94,7 +94,7 @@ def test_la_vista_2d_no_tiene_racimo_propio():
     assert "{ lejos, racimos: false, solape: { zoom: zGrupo, sueltos: lejos && !estaLejos(zoom) ? new Set<string>() : sueltos, cuerpo }, propio: miPosicionRef.current ?? null })" in m
     assert "forzados" not in m and "forzados" not in leer("posicion/fuentePosicion.ts")
     # La separación se pone antes de CADA cálculo de la fuente (dibujo 2D, capa 3D y depuración) y sólo con zoom y tu latitud.
-    assert m.count("ponerSeparacion(") == 5
+    assert m.count("ponerSeparacion(") == 4
     assert m.count("fuente.calcular(ahora)") == 2
     for trozo in m.split("fuente.calcular(ahora)")[:-1]:
         assert "ponerSeparacion(fuente" in trozo[-200:], "separación puesta justo antes de calcular"

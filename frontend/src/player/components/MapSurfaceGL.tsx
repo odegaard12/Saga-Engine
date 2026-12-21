@@ -50,7 +50,6 @@ import {
 import {
   claveDeGrupo,
   claveDeJugador,
-  grupoDeJugadores,
   tipoDePresencia,
   contenidoPopupGrupo,
   metrosPorPixel,
@@ -131,36 +130,14 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
   // 21/12 (el dueño, iPhone: «mi personaje se pone encima de la foto»): la huella de cada cartel es un disco sólido como la peana, también para
   // ti: la foto no se mueve y tu cuerpo se dibuja en su borde (por donde venías), no encima.
   const carteles3D = (z: number) => huellasDeCarteles(carteles, z, latSep).map((h) => ({ ...h, disco: true as const }))
-  // 21/12 (el dueño, iPhone: «la foto no puede quedar debajo de nadie; tiene que ubicarse entre personas, clicarse bien»): la tarjeta está de pie,
-  // así que la tapa quien queda DELANTE de ella hacia la cámara (hasta un cuerpo de alto) y ella pisa a quien queda justo DETRÁS (su alto).
-  // Esa franja, con la cámara de ahora, también es sólida: una fila de discos a lo largo de la vista, y quien cae en ella sale de lado (`eje`).
-  const conFranja = (z: number) => {
-    const base = carteles3D(z)
-    const p = Math.min(60, mapa?.getPitch() ?? 0)
-    if (!base.length || p < 5) return base
-    const b = ((mapa?.getBearing() ?? 0) * Math.PI) / 180
-    const eje = [-Math.sin(b), -Math.cos(b)] as const
-    const mpp = metrosPorPixel(z, latSep) / Math.cos((p * Math.PI) / 180)
-    const delante = alturaEnPantallaPx(z, latSep) * mpp
-    const detras = (ALTO_TARJETA_PX * metrosPorPxDeTarjeta(z, latSep)) / Math.cos((p * Math.PI) / 180)
-    const kLon = 111320 * Math.cos((latSep * Math.PI) / 180)
-    return base.flatMap((h) => {
-      const paso = Math.max(h.radioM, (delante + detras) / 16)
-      const fila = []
-      for (let s = -detras; s <= delante + 1e-9; s += paso) if (Math.abs(s) > 1e-9) fila.push({ ...h, lat: h.lat + (eje[1] * s) / 111320, lon: h.lon + (eje[0] * s) / kLon, eje })
-      return [h, ...fila]
-    })
-  }
-  // 21/12 (el dueño: «la foto no puede quedar debajo de nadie»): en 2D la miniatura (tarjeta de pie sobre su piquito, hacia arriba de la pantalla)
-  // también es sólida: un disco en el centro de la tarjeta, de su medio lado más el piquito; los retratos y tú salís de ella.
+  // 21/12 (el dueño: «la foto no puede quedar debajo de nadie»): en 2D la miniatura también es sólida. Un disco centrado en SU coordenada que
+  // cubre la tarjeta con cualquier rumbo. 21/12 (noche, iPhone: «mi jugador se reubica si yo giro»): el sitio de nadie depende de la cámara
+  // (ni rumbo ni inclinación), sólo de las posiciones reales y del zoom; la franja que seguía a la cámara (6.12.77) barría el suelo al girar.
   const miniaturas2D = () => {
     const m = metrosPorPxDeTarjeta(zoom, latSep)
-    const b = ((mapa.getBearing() ?? 0) * Math.PI) / 180
-    const d = (LADO_FOTO_PX / 2 + PICO_FOTO_PX) * m
-    const kLon = 111320 * Math.cos((latSep * Math.PI) / 180)
-    return sitiosDeCarteles(carteles, zoom, latSep).map((c) => ({ lat: c.lat + (Math.cos(b) * d) / 111320, lon: c.lon + (Math.sin(b) * d) / kLon, radioM: (LADO_FOTO_PX / 2 + PICO_FOTO_PX / 2) * m + (0.5 - HOLGURA_PIES_PEANA) * huella(zoom), disco: true as const }))
+    return sitiosDeCarteles(carteles, zoom, latSep).map((c) => ({ lat: c.lat, lon: c.lon, radioM: ALTO_TARJETA_PX * m + (0.5 - HOLGURA_PIES_PEANA) * huella(zoom), disco: true as const }))
   }
-  fuente.obstaculosFijos = cuerpos ? [...peanas(Math.max(ZOOM_MINIMO_CUERPOS, zoom)), ...conFranja(Math.max(ZOOM_MINIMO_CUERPOS, zoom))] : miniaturas2D()
+  fuente.obstaculosFijos = cuerpos ? [...peanas(Math.max(ZOOM_MINIMO_CUERPOS, zoom)), ...carteles3D(Math.max(ZOOM_MINIMO_CUERPOS, zoom))] : miniaturas2D()
   fuente.obstaculosEscala = cuerpos ? [...peanas(19.5), ...carteles3D(19.5)] : []
   fuente.separacionYoEnSuelo = true
   // 24/11: y las monedas de la vista 2D, con el mismo zoom y latitud (sin crear nada: se llama en cada dibujo).
@@ -255,7 +232,7 @@ import { aspectoDe, aspectoPorDefecto, GESTO_DE_LLEGADA, partsAAspecto, saludoDe
 import type { ComplementoDeAvatares, JugadorAvatar } from '../avatares3d/mixamo/capaAvatares'
 import { EVENTO_ORGANIZADOR, organizadorActivo } from '../utils/modoOrganizador'
 import { crearOcultadoresDeNodos, siluetasDeNodos } from './ocultarTrasNodos'
-import { agruparNodosA, agruparNodosLejos, repartirNodos } from './repartoDeNodos'
+import { agruparNodosA, agruparNodosLejos, repartirNodos, ZOOM_MINIMO_SIN_GRUPOS, zoomDeRepartoDeNodos } from './repartoDeNodos'
 import { pintarRadiosDeEntrada } from './mapa/radiosDeEntrada'
 import { recortarTransparente } from './mapa/recorteDeImagenes'
 import { crearPulsoDelNodo, type PulsoDelNodo } from './mapa/pulsoDelNodo'
@@ -807,6 +784,8 @@ export function MapSurfaceGL({
   const firmaDeGruposRef = useRef<() => string>(() => '')
   const firmaDeGruposVistaRef = useRef<string | null>(null)
   const pasoDeGruposRef = useRef(Number.NaN)
+  /** 21/12: ¿algún nodo se dibuja apartado de su sitio viendo la ruta entera? (lo pone `pintarNodos`). */
+  const nodosApartadosRef = useRef(false)
   /** Cuándo se rehízo por última vez tu punto del mapa (ver `dibujarMovil`). */
   const ultimoPuntoPropioRef = useRef(0)
   /** 22/11: cuándo se rehízo la fuente de los demás y con quién (ver `dibujarMovil`). */
@@ -1844,12 +1823,13 @@ export function MapSurfaceGL({
       if (gruposDeNodosActivosRef.current !== agrupados) {
         gruposDeNodosActivosRef.current = agrupados
         pintarNodosRef.current()
-      } else if (agrupados) {
+      } else if (estaLejos(mapa.getZoom())) {
         // 16/12: a vista de región los números se parten o se juntan EN el zoom en que ocurre (1/16 de nivel; el reparto es a cuartos): el repintado decide si cambió algo y lo hace con fundido
         const paso = Math.floor(mapa.getZoom() * 16)
         if (paso !== pasoDeGruposRef.current) {
           pasoDeGruposRef.current = paso
-          if (firmaDeGruposRef.current() !== firmaDeGruposVistaRef.current) pintarNodosRef.current()
+          // 21/12: y si hay nodos pegados que se apartan, su hueco sigue al zoom de forma continua
+          if (nodosApartadosRef.current || firmaDeGruposRef.current() !== firmaDeGruposVistaRef.current) pintarNodosRef.current()
         }
       }
     }
@@ -2599,18 +2579,6 @@ export function MapSurfaceGL({
           aclarado = Math.max(aclarado, t * t * (3 - 2 * t))
         }
       }
-      // 21/12: con tu cuerpo, la chapita «+N» a tu derecha EN PANTALLA (una huella de cuerpo): en tu sitio quedaba detrás de tus piernas
-      const lugarDeLaChapa = (p: { lat: number; lon: number }): [number, number] => {
-        const mapa = mapaRef.current
-        if (!mapa || !avataresRef.current?.enTresD().has(CLAVE_YO)) return [p.lon, p.lat]
-        const d = 0.7 * fuente.separacionM * fuente.escalaApartado
-        const b = (mapa.getBearing() * Math.PI) / 180
-        const kLon = 111320 * Math.cos((p.lat * Math.PI) / 180)
-        // A la derecha o a la izquierda en pantalla: el lado más lejos de fotos y peanas (la foto 3D se pinta encima y la taparía)
-        const lados = [1, -1].map((s): [number, number] => [p.lon + (s * d * Math.cos(b)) / kLon, p.lat - (s * d * Math.sin(b)) / 111320])
-        const libre = (q: [number, number]) => Math.min(Infinity, ...fuente.obstaculosFijos.map((o) => Math.hypot((o.lon - q[0]) * kLon, (o.lat - q[1]) * 111320) - o.radioM))
-        return libre(lados[0]) >= libre(lados[1]) ? lados[0] : lados[1]
-      }
       pintarFuente(FUENTE_JUGADOR, {
         type: 'FeatureCollection',
         features: [
@@ -2643,7 +2611,7 @@ export function MapSurfaceGL({
                     ...(fuente.escala(CLAVE_YO) < 0.999 ? { escala: Math.round(fuente.escala(CLAVE_YO) * 1000) / 1000 } : {}),
                     icono: `otros-mas-${grupoContigoRef.current.jugadores.length}`,
                   },
-                  geometry: { type: 'Point' as const, coordinates: lugarDeLaChapa(avataresRef.current?.enTresD().has(CLAVE_YO) ? (fuente.retratoPropio(CLAVE_YO, ahora) ?? sitioPropio) : sitioPropio) },
+                  geometry: { type: 'Point' as const, coordinates: [sitioPropio.lon, sitioPropio.lat] },
                 },
               ]
             : []),
@@ -2870,6 +2838,7 @@ export function MapSurfaceGL({
           // El retrato se funde con el cuerpo en el mismo punto (estado `tresD` 0-1 del punto, ver `sincronizarTresD`).
           // 24/11: y la moneda 2D entra o sale con el mismo fundido: que el bucle recoloque los retratos.
           conGrupo: () => lejosJugadoresRef.current !== false,
+          conGrupoContigo: () => grupoContigoRef.current !== null,
           alMezclar: () => {
             sincronizarTresDRef.current()
             movilRef.current?.arrancar()
@@ -3275,15 +3244,9 @@ export function MapSurfaceGL({
       firmaPlanRef.current = firma
     }
     const plan = planDeJugadores(otrosAnclados, lejos ? zoomDeReparto(zoom) : ZOOM_DEL_REPARTO, { lejos, racimos: false, solape: { zoom: zGrupo, sueltos: lejos && !estaLejos(zoom) ? new Set<string>() : sueltos, cuerpo }, propio: miPosicionRef.current ?? null })
-    // 21/12 (el dueño: «se reubican», eligió «tope y grupo»): con cuerpos, el corro que no cabe sin apartar a alguien más de un cuerpo de su
-    // sitio real va en un icono de grupo con su número; al ampliar, el cuerpo encoge en metros, cabe y se abre (en cuartos de zoom, con la firma).
-    // con la separación de ESTE zoom (la del fotograma anterior iba con el zoom de antes: a z19 viniendo de lejos salía en grupo)
-    if (cuerpo && !lejos) ponerSeparacion(fuente, mapaRef.current, miPosicionRef.current?.lat, tresDRef.current, gruposCartelesRef.current)
-    const noCaben = cuerpo && !lejos ? fuente.corrosQueNoCaben(miPosicionRef.current ?? null, plan.flatMap((el) => (el.tipo === 'jugador' && !sueltos.has(el.clave) ? [{ id: el.clave, real: { lat: el.lat, lon: el.lon } }] : []))) : []
-    const deCorro = new Map(noCaben.flatMap((c, i) => c.map((id) => [id, i] as const)))
-    const elementos = noCaben.length
-      ? [...plan.filter((el) => !deCorro.has(el.clave)), ...noCaben.map((c) => grupoDeJugadores(plan.filter((el) => c.includes(el.clave)).flatMap((el) => el.jugadores)))]
-      : plan
+    // 21/12 (noche, iPhone: «los jugadores tienen que aparecer en 3D a la misma altura que el mío»): con cuerpos nadie va en grupo; el «tope y grupo» de la
+    // mañana los dejaba en «+7» hasta z18,75 con tu cuerpo ya fuera. Lo que se aparta cada uno EN PANTALLA es casi igual a cualquier zoom.
+    const elementos = plan
     for (const el of elementos) {
       vivas.add(el.clave)
       // Los grupos (de lejos) son elementos con su propia cadena; los sueltos, la suya.
@@ -3941,6 +3904,12 @@ export function MapSurfaceGL({
         icono3dm: `nodo3dm-${indice + 1}-${estado(indice)}-${tipoDelNodo(nodo)}`,
       },
     }))
+    const iconoDeGrupo = (miembros: readonly string[]): string => {
+      // Arriba el que importa: el nodo en juego, luego los pendientes por orden y al final los hechos.
+      const peso = (k: string) => (base[Number(k)].actual ? -1 : base[Number(k)].pila.startsWith('hecho.') ? 1000 + Number(k) : Number(k))
+      const pila = [...miembros].sort((a, b) => peso(a) - peso(b)).slice(0, 3).reverse().map((k) => base[Number(k)].pila)
+      return `nodos-grupo-${miembros.length}-${pila.join('_')}`
+    }
     const pintarNodosYa = () => {
       const vivo = mapaRef.current
       const planos = monedasRef.current
@@ -3949,16 +3918,18 @@ export function MapSurfaceGL({
       // zoom del reparto (el nodo y el disco de suelo donde nadie se queda no se mueven al hacer zoom): una sola definición.
       const zoomVivo = vivo?.getZoom() ?? 16
       const zoomN = zoomDeReparto(zoomVivo)
+      const zoomSitios = zoomDeRepartoDeNodos(zoomVivo)
       const lejos = (lejosRef.current = estaLejos(zoomVivo))
       // 28/11 (organizador: «¿por qué no se pueden ver todos?»): viendo la ruta entera (lejos pero desde z13) cada nodo con su
       // moneda, repartidos con el tope de siempre y apartados de tu retrato (que no se mueve). Sólo se agrupa más lejos.
       const agrupar = lejos && agruparNodosA(zoomVivo)
       gruposDeNodosActivosRef.current = agruparNodosA(zoomVivo)
-      const yo = lejos && !agrupar ? sitioPulsoRef.current : null
-      const fijos = yo ? [{ clave: 'yo', lat: yo.lat, lon: yo.lon, tamano: (50 * tamanoJugador(zoomVivo) + 8) / tamanoDeNodoPx(zoomN).ancho }] : []
-      const sitios = repartirNodos(repartibles, zoomN, 0, 0, agrupar, fijos)
       // 16/11: a vista de región los nodos que se taparían forman un clúster con su número (en el centroide real).
       const clusters = agrupar ? agruparNodosLejos(repartibles, zoomN) : []
+      const yo = lejos && !clusters.length ? sitioPulsoRef.current : null
+      const fijos = yo ? [{ clave: 'yo', lat: yo.lat, lon: yo.lon, tamano: (50 * tamanoJugador(zoomVivo) + 8) / tamanoDeNodoPx(zoomSitios).ancho }] : []
+      const sitios = repartirNodos(repartibles, zoomSitios, 0, 0, clusters.length > 0, fijos)
+      nodosApartadosRef.current = lejos && repartibles.some((n) => { const s = sitios.get(n.clave); return s !== undefined && (s.lat !== n.lat || s.lon !== n.lon) })
       const enCluster = new Set(clusters.flatMap((c) => c.miembros))
       gruposDeNodosRef.current = new Map(
         clusters.map((c) => [c.clave, { puntos: c.miembros.map((k) => { const n = base.find((b) => b.clave === k) as (typeof base)[number]; return [n.lon, n.lat] as [number, number] }) }])
@@ -3969,10 +3940,7 @@ export function MapSurfaceGL({
         features: [
           ...clusters.map((c) => {
             const p0 = (base.find((b) => b.clave === c.miembros[0]) as (typeof base)[number]).props
-            // Arriba el que importa: el nodo en juego, luego los pendientes por orden y al final los hechos.
-            const peso = (k: string) => (base[Number(k)].actual ? -1 : base[Number(k)].pila.startsWith('hecho.') ? 1000 + Number(k) : Number(k))
-            const pila = [...c.miembros].sort((a, b) => peso(a) - peso(b)).slice(0, 3).reverse().map((k) => base[Number(k)].pila)
-            const icono = `nodos-grupo-${c.miembros.length}-${pila.join('_')}`
+            const icono = iconoDeGrupo(c.miembros)
             return { type: 'Feature' as const, properties: { ...p0, icono, icono3d: icono, icono3dm: icono, grupoId: c.clave, estado: 'pendiente', orden: 900 }, geometry: { type: 'Point' as const, coordinates: [c.lon, c.lat] } }
           }),
           ...base.filter((n) => !enCluster.has(n.clave)).map((n) => {
@@ -4024,7 +3992,7 @@ export function MapSurfaceGL({
         base.filter((n) => !n.mudo).map((n) => ({ clave: n.clave, lat: n.lat, lon: n.lon })),
         zoomDeReparto(z)
       ).map((c) => c.miembros)
-      return JSON.stringify(miembros)
+      return miembros.length ? JSON.stringify(miembros) : ''
     }
     let aplicandoElCambio = false
     pintarNodosRef.current = () => {
@@ -4047,6 +4015,13 @@ export function MapSurfaceGL({
     }
     firmaDeGruposVistaRef.current = null
     pintarNodosRef.current()
+    // 21/12 (iPhone: «el 2 carga mal»): los iconos de todos los grupos que pueden salir al desampliar, listos antes de hacer falta.
+    {
+      const sueltos = base.filter((n) => !n.mudo)
+      const iconos = new Set<string>()
+      for (let z = 6; z < ZOOM_MINIMO_SIN_GRUPOS; z += 0.25) for (const c of agruparNodosLejos(sueltos, z)) iconos.add(iconoDeGrupo(c.miembros))
+      precargarImagenesRef.current([...iconos])
+    }
     nodosParaHornearRef.current = nodos.map((nodo, indice) => ({
       clave: `${indice + 1}-${estado(indice)}-${tipoDelNodo(nodo)}`,
       lon: nodo.lon as number,

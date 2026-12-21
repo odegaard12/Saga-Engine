@@ -46,10 +46,24 @@ def test_las_monedas_se_apartan_de_tu_retrato_que_no_se_mueve(datos):
 def test_el_mapa_usa_el_umbral_la_pila_y_tu_retrato():
     gl = fuente_del_mapa()
     assert "const agrupar = lejos && agruparNodosA(zoomVivo)" in gl
-    assert "repartirNodos(repartibles, zoomN, 0, 0, agrupar, fijos)" in gl
+    assert "repartirNodos(repartibles, zoomSitios, 0, 0, clusters.length > 0, fijos)" in gl
     assert "const clusters = agrupar ? agruparNodosLejos(repartibles, zoomN) : []" in gl
     assert "dibujarPilaDeMonedas(Number(grupoNodos[1]), capas)" in gl
     iconos = (SRC / "mapa" / "iconos.ts").read_text(encoding="utf-8")
     assert "export function dibujarPilaDeMonedas(" in iconos
     css = (SRC / "map-surface.css").read_text(encoding="utf-8")
     assert "border: 2.5px solid currentColor;" in css and "transform: scale(" not in css.split("@keyframes saga-yo-pulso")[1].split("@media")[0]  # 14/12: late sin crecer
+
+
+def test_todos_en_grupo_o_todos_sueltos_y_sin_saltos():
+    """21/12 (iPhone): «algunos nodos se ven antes que otros» y «el 2 se reubica a veces» (saltos de 4-8 px por cuarto de zoom y de 32 px en z16)."""
+    import json
+    import subprocess
+
+    raiz = Path(__file__).resolve().parent.parent
+    if not (raiz / "frontend/node_modules/typescript").exists():
+        pytest.skip("sin frontend/node_modules")
+    p = subprocess.run(["node", str(raiz / "tests/js/nodos_lejos_21_12.cjs")], capture_output=True, text=True, encoding="utf-8", timeout=120)
+    assert p.returncode == 0, p.stderr[-2000:]
+    for nombre, d in json.loads(p.stdout).items():
+        assert d["mezclas"] == 0 and d["seCierra"] == 0 and d["saltoPx"] < 5, (nombre, d)
