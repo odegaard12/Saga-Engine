@@ -634,14 +634,36 @@ export const ZOOM_ESCALA_DE_MUNDO = 17.5
  * número para el 3D y para el retrato redondo (`TAMANO_JUGADOR` en el mapa sigue esta curva).
  */
 export function alturaEnPantallaPx(zoom: number, latitud = 42.6): number {
-  // 16/12: por debajo de `ZOOM_ESCALA_DE_MUNDO` el cuerpo se encoge con el mapa (doble por nivel de zoom): mide lo mismo en METROS y no se desliza
-  // respecto a su sitio real ni a los nodos; a z16 ya es el grupo quien lo sustituye.
-  const zc = Math.max(zoom, ZOOM_ESCALA_DE_MUNDO)
-  const objetivo = ALTO_AVATAR_Z16_PX * 2 ** (CRECE_AVATAR_POR_ZOOM * (zc - 16))
-  const base = Math.min(ALTO_AVATAR_MAX_PX, Math.max(ALTO_AVATAR_MIN_PX, objetivo))
-  const comodo = zoom >= ZOOM_ESCALA_DE_MUNDO ? base : base * 2 ** (zoom - ZOOM_ESCALA_DE_MUNDO)
+  // 21/12 (el dueño, iPhone: «al desampliar el personaje queda muy pequeño y el nodo enorme; al ampliar, el nodo más pequeño»): el cuerpo
+  // crece y mengua EXACTAMENTE como el nodo (`factorDeTamanoDeNodo`, el `icon-size` de las chinchetas), con su tamaño de z17,5 como
+  // referencia: la proporción nodo/cuerpo es la misma a cualquier zoom. Antes (16/12) bajo z17,5 medía lo mismo en metros (la mitad por
+  // nivel) mientras el nodo sólo menguaba x1,15: a z16,5 el cuerpo era un tercio del nodo y a z19,5 casi igual.
+  const comodo = (CUERPO_A_Z_REFERENCIA_PX * factorDeTamanoDeNodo(zoom)) / factorDeTamanoDeNodo(ZOOM_ESCALA_DE_MUNDO)
   const real = ESTATURA_REAL_M / metrosPorPixel(zoom, latitud)
   return Math.max(comodo, real)
+}
+
+/** El alto del cuerpo (px) en `ZOOM_ESCALA_DE_MUNDO`, el de la curva de antes en ese zoom: ~124 px. */
+const CUERPO_A_Z_REFERENCIA_PX = Math.min(ALTO_AVATAR_MAX_PX, Math.max(ALTO_AVATAR_MIN_PX, ALTO_AVATAR_Z16_PX * 2 ** (CRECE_AVATAR_POR_ZOOM * (ZOOM_ESCALA_DE_MUNDO - 16))))
+
+/**
+ * 16/11 (el organizador: «los nodos no guardan el tamaño de donde están: se amplían aunque tengamos vista de Galicia»): el
+ * `icon-size` de las chinchetas (TAMANO_NODOS de MapSurfaceGL) en función del zoom. Misma curva que el estilo (interpolación
+ * exponencial de base 1,15 entre paradas): si se toca allí, se toca aquí. 21/12: vive aquí porque el cuerpo la sigue; jugadoresEnMapa la reexporta.
+ */
+export const PARADAS_TAMANO_NODO: readonly (readonly [number, number])[] = [[8, 0.7], [12, 0.76], [19.5, 3.6]]
+export function factorDeTamanoDeNodo(zoom: number): number {
+  const p = PARADAS_TAMANO_NODO
+  if (zoom <= p[0][0]) return p[0][1]
+  for (let i = 1; i < p.length; i += 1) {
+    if (zoom <= p[i][0]) {
+      const [z0, v0] = p[i - 1]
+      const [z1, v1] = p[i]
+      const f = (1.15 ** (zoom - z0) - 1) / (1.15 ** (z1 - z0) - 1)
+      return v0 + f * (v1 - v0)
+    }
+  }
+  return p[p.length - 1][1]
 }
 
 /**
