@@ -909,6 +909,8 @@ export function MapSurfaceGL({
   const conCartelesRef = useRef(false)
   /** 21/12: la miniatura 2D ya se fue (acabó su fundido con tu cuerpo): hasta entonces sigue en el mapa aunque haya carteles 3D. */
   const fotos2DFueraRef = useRef(false)
+  /** 21/12: registra una imagen del mapa antes de que la pida una capa (lo pone el efecto del mapa). */
+  const prepararImagenRef = useRef<(id: string) => void>(() => {})
   const repintarFotosRef = useRef<() => void>(() => undefined)
   /** Lo último recibido, para resolver un toque sobre una foto sin cerrar props viejas. */
   const fotosRef = useRef<FieldProof[]>([])
@@ -1304,6 +1306,9 @@ export function MapSurfaceGL({
             : COLOR_NODO_PENDIENTE
       const imagen = dibujarChincheta(partes[1], color)
       if (imagen) mapa.addImage(evento.id, imagen, { pixelRatio: 2 })
+    }
+    prepararImagenRef.current = (id) => {
+      if (!mapa.hasImage(id)) void alFaltarImagen({ id })
     }
     mapa.on('styleimagemissing', alFaltarImagen)
     // 30/10: MapLibre 6 responde a la maquetación con las imágenes que HAY y avisa de las que faltan DESPUÉS: lo que
@@ -3303,6 +3308,17 @@ export function MapSurfaceGL({
     fuente.podar(vivas)
     salidasRef.current.podar(vivas)
     elementosOtrosRef.current = elementos
+    // 21/12 (banco: al abrir el grupo, 7 retratos con foto subidos de golpe = el atlas de iconos rehecho 14 veces en pleno zoom): los de quien va
+    // en un grupo se registran ya, con el mapa quieto, y al abrirse están.
+    for (const el of elementos) {
+      if (el.tipo !== 'grupo') continue
+      for (const j of el.jugadores) {
+        const foto = getPlayerAvatarUrl(j)
+        if (!urlDeFotoValida(foto)) continue
+        const colorCrudo = getPlayerColor(j)
+        prepararImagenRef.current(idDeRetratoConFoto(foto as string, aspectoDe(j).mx, colorCrudo && /^#[0-9a-f]{6}$/i.test(colorCrudo) ? colorCrudo.toLowerCase() : '#3b82f6')) // no-tema: el color de equipo por defecto
+      }
+    }
     // 24/11: las líneas finas del racimo de la vista 2D ya no tienen racimo que unir.
     pintarFuente(FUENTE_OTROS_LINEAS, COLECCION_VACIA)
     basesOtrosRef.current = elementos.map((el, idx) => {

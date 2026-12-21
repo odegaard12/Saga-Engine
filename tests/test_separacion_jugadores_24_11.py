@@ -110,7 +110,7 @@ def test_el_cambio_de_vista_empieza_al_pulsar_y_se_funde():
     assert "capa ? capa.mezcla(clave) : enTresD.has(clave) ? 1 : 0" in m  # (capa.mezcla ya devuelve la curva suave, 13/12)
     capa = leer("avatares3d/mixamo/capaAvatares.ts")
     assert "formaQuePermiteTresD(ctx.zoom, (ctx.inclinacion * 180) / Math.PI, opciones.vista3D?.())" in capa
-    assert "pasoDeMezcla(e.mezcla, hacia, Math.min(MS_MAX_POR_FOTOGRAMA_DE_FUNDIDO, ctx.dt * 1000), reducido || (ctx.ahora < sinFundidoHasta && !j.esYo))" in capa  # 16/12: tú siempre con fundido
+    assert "pasoDeMezcla(e.mezcla, hacia, Math.min(MS_MAX_POR_FOTOGRAMA_DE_FUNDIDO, ctx.dt * 1000), reducido || (fotogramas < sinFundidoHastaFotograma && !j.esYo))" in capa  # 16/12: tú siempre con fundido
     assert "const MS_MAX_POR_FOTOGRAMA_DE_FUNDIDO = 40" in capa, "un atasco al pulsar no se come el fundido"
     assert "* Math.max(0.02, curvaDeMezcla(cuerpo))" in capa, "el cuerpo encoge hacia sus pies (mismo punto que el retrato)"
     assert "const mc = real" in capa, "el cuerpo sigue en `dibujo`: el fundido no lo mueve"
