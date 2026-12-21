@@ -744,7 +744,8 @@ def _procesar_latido(request: Request, data: dict):
 
     main.prune_heartbeat_rate_state(now)
     last_seen_for_key = float(main.HEARTBEAT_LAST_SEEN_BY_KEY.get(rate_key) or 0)
-    if last_seen_for_key and (now - last_seen_for_key) < main.HEARTBEAT_MIN_INTERVAL_SECONDS:
+    # 22/12: con `now` por detrás de la marca (el reloj de la Pi se corrigió hacia atrás) no se rechaza: antes el jugador quedaba sin posición hasta alcanzarla.
+    if last_seen_for_key and 0 <= (now - last_seen_for_key) < main.HEARTBEAT_MIN_INTERVAL_SECONDS:
         retry_after = max(1, int(main.HEARTBEAT_MIN_INTERVAL_SECONDS - (now - last_seen_for_key)))
         return JSONResponse(
             status_code=429,
