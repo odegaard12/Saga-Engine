@@ -48,7 +48,9 @@ import {
   renderizarBola,
 } from './bolaRenderizada'
 import {
+  claveDeGrupo,
   claveDeJugador,
+  grupoDeJugadores,
   tipoDePresencia,
   contenidoPopupGrupo,
   metrosPorPixel,
@@ -107,7 +109,8 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
   // encima de tu retrato (en z16, la misma que la de referencia: continuo; los cuerpos sólo se ven desde z16).
   fuente.escalaApartado = huella(zoom) / sep
   fuente.ajusteInmediato = zoom < ZOOM_MINIMO_CUERPOS
-  fuente.separacionGrupoYoM = huella(Math.min(ZOOM_MINIMO_AVATARES, zoom))
+  // 21/12: la de ahora (antes, la de z16 como mucho: con cuerpos ya hay grupos de cerca, y a z19,5 su icono salía a 40 m de ti)
+  fuente.separacionGrupoYoM = huella(zoom)
   fuente.inflar = true
   // 15/12 (noche): el corro cabe en un radio de media pantalla (el lado corto) en el zoom más cercano (19,5, donde la huella se ve
   // mayor; con el 40-45 %, 15 en 10 m bajaban al suelo de 0,5): con la geometría de ese zoom, así la escala del grupo no cambia al hacer zoom.
@@ -3166,7 +3169,15 @@ export function MapSurfaceGL({
       firmaPlanRef.current = firma
     }
     const plan = planDeJugadores(otrosAnclados, lejos ? zoomDeReparto(zoom) : ZOOM_DEL_REPARTO, { lejos, racimos: false, solape: { zoom: zGrupo, sueltos: lejos && !estaLejos(zoom) ? new Set<string>() : sueltos, cuerpo }, propio: miPosicionRef.current ?? null })
-    const elementos = plan
+    // 21/12 (el dueño: «se reubican», eligió «tope y grupo»): con cuerpos, el corro que no cabe sin apartar a alguien más de un cuerpo de su
+    // sitio real va en un icono de grupo con su número; al ampliar, el cuerpo encoge en metros, cabe y se abre (en cuartos de zoom, con la firma).
+    // con la separación de ESTE zoom (la del fotograma anterior iba con el zoom de antes: a z19 viniendo de lejos salía en grupo)
+    if (cuerpo && !lejos) ponerSeparacion(fuente, mapaRef.current, miPosicionRef.current?.lat, tresDRef.current, gruposCartelesRef.current)
+    const noCaben = cuerpo && !lejos ? fuente.corrosQueNoCaben(miPosicionRef.current ?? null, plan.flatMap((el) => (el.tipo === 'jugador' && !sueltos.has(el.clave) ? [{ id: el.clave, real: { lat: el.lat, lon: el.lon } }] : []))) : []
+    const deCorro = new Map(noCaben.flatMap((c, i) => c.map((id) => [id, i] as const)))
+    const elementos = noCaben.length
+      ? [...plan.filter((el) => !deCorro.has(el.clave)), ...noCaben.map((c) => grupoDeJugadores(plan.filter((el) => c.includes(el.clave)).flatMap((el) => el.jugadores)))]
+      : plan
     for (const el of elementos) {
       vivas.add(el.clave)
       // Los grupos (de lejos) son elementos con su propia cadena; los sueltos, la suya.

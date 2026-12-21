@@ -200,6 +200,14 @@ export function planDeJugadores(
   return planDeRetratos(visibles, zoom, latMedia, opciones.evitar ?? [], opciones.nodosPlanos ?? false, opciones.propio ?? null)
 }
 
+/** 21/12: un icono de grupo con estos jugadores, en el centroide real de todos (como los de lejos). */
+export function grupoDeJugadores(jugadores: Jugador[]): ElementoDeMapa {
+  const miembros = [...jugadores].sort((x, y) => (claveDeJugador(x) < claveDeJugador(y) ? -1 : 1))
+  const lat = miembros.reduce((s, j) => s + Number(j.lat), 0) / miembros.length
+  const lon = miembros.reduce((s, j) => s + Number(j.lon), 0) / miembros.length
+  return { tipo: 'grupo', clave: claveDeGrupo(miembros), lat, lon, corro: { este: 0, norte: 0 }, jugadores: miembros, presencia: mejorPresencia(miembros) }
+}
+
 function elementoSuelto(j: Jugador): ElementoDeMapa {
   return { tipo: 'jugador', clave: claveDeJugador(j), lat: Number(j.lat), lon: Number(j.lon), corro: { este: 0, norte: 0 }, jugadores: [j], presencia: tipoDePresencia(j) }
 }
