@@ -275,10 +275,16 @@ def test_la_csp_deja_pasar_el_script_en_linea_de_index_html(tmp_path, monkeypatc
 
     r = glue.apply_security_headers(Response("x", media_type="text/html"), Request({"type": "http", "headers": [], "scheme": "http", "server": ("t", 80), "path": "/", "query_string": b"", "method": "GET"}))
     csp = r.headers["content-security-policy"]
-    assert f"script-src 'self' 'wasm-unsafe-eval' blob: {' '.join(huellas)};" in csp
+    assert f"script-src 'self' 'wasm-unsafe-eval' blob: https://static.cloudflareinsights.com {' '.join(huellas)};" in csp
     assert "'unsafe-inline'" not in csp.split("script-src", 1)[1].split(";", 1)[0]
     # Si el script cambia, cambia la huella (no se queda la vieja en memoria); sin frontend compilado, ninguna.
     indice.write_text(html.replace("saga_remembered_player", "otra_clave"), encoding="utf-8")
     assert huella not in build_frontend.huellas_de_scripts_en_linea()
     monkeypatch.setattr(build_frontend, "REACT_INDEX_FILE", tmp_path / "no-existe.html")
     assert build_frontend.huellas_de_scripts_en_linea() == ()
+
+
+def test_la_csp_deja_cloudflare_web_analytics():
+    """21/12: el beacon de Cloudflare Web Analytics (script y envío), y nada más de fuera en script-src."""
+    texto = (RAIZ / "backend/app/runtime/seguridad_jugador_glue.py").read_text(encoding="utf-8")
+    assert "blob: https://static.cloudflareinsights.com{" in texto and '"https://cloudflareinsights.com",' in texto

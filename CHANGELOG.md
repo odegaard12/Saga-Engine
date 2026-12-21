@@ -19,6 +19,14 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.80
+
+**Estadísticas de visitas**
+
+- La web admite Cloudflare Web Analytics (solo cuenta visitas, sin guardar IPs): la política de seguridad deja cargar su script y enviar sus datos, y nada más.
+
+---
+
 ## 6.12.79
 
 **Abrir el grupo al ampliar, sin tirones**

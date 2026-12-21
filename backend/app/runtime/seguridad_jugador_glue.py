@@ -96,6 +96,8 @@ SERVICIOS_EXTERNOS = (
     "https://overpass.kumi.systems",
     "https://api.open-meteo.com",
     "https://events.mapbox.com",
+    # 21/12: Cloudflare Web Analytics (sólo cuenta visitas, sin IPs): el beacon lo envía aquí
+    "https://cloudflareinsights.com",
 )
 
 
@@ -127,7 +129,8 @@ def apply_security_headers(response: Response, request: Request):
         # panel sin scripts en línea; el build de Vite no lleva ninguno. style-src sí lo sigue necesitando (los
         # `style=` de React y la hoja de impresión).
         # 23/11: más la huella del único script en línea de index.html (la sesión adelantada); ver build_frontend.
-        f"script-src 'self' 'wasm-unsafe-eval' blob:{''.join(' ' + h for h in _build_frontend.huellas_de_scripts_en_linea())}; "
+        # 21/12: más el beacon de Cloudflare Web Analytics, que inyecta Cloudflare (lo activa el chat de infraestructura).
+        f"script-src 'self' 'wasm-unsafe-eval' blob: https://static.cloudflareinsights.com{''.join(' ' + h for h in _build_frontend.huellas_de_scripts_en_linea())}; "
         "style-src 'self' 'unsafe-inline'; "
         # Sólo los servicios que de verdad usa el mapa (antes, cualquier https:).
         f"img-src 'self' data: blob: {' '.join(TESELAS_EXTERNAS)}; "
