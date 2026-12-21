@@ -151,7 +151,16 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
       return [h, ...fila]
     })
   }
-  fuente.obstaculosFijos = cuerpos ? [...peanas(Math.max(ZOOM_MINIMO_CUERPOS, zoom)), ...conFranja(Math.max(ZOOM_MINIMO_CUERPOS, zoom))] : []
+  // 21/12 (el dueño: «la foto no puede quedar debajo de nadie»): en 2D la miniatura (tarjeta de pie sobre su piquito, hacia arriba de la pantalla)
+  // también es sólida: un disco en el centro de la tarjeta, de su medio lado más el piquito; los retratos y tú salís de ella.
+  const miniaturas2D = () => {
+    const m = metrosPorPxDeTarjeta(zoom, latSep)
+    const b = ((mapa.getBearing() ?? 0) * Math.PI) / 180
+    const d = (LADO_FOTO_PX / 2 + PICO_FOTO_PX) * m
+    const kLon = 111320 * Math.cos((latSep * Math.PI) / 180)
+    return sitiosDeCarteles(carteles, zoom, latSep).map((c) => ({ lat: c.lat + (Math.cos(b) * d) / 111320, lon: c.lon + (Math.sin(b) * d) / kLon, radioM: (LADO_FOTO_PX / 2 + PICO_FOTO_PX / 2) * m + (0.5 - HOLGURA_PIES_PEANA) * huella(zoom), disco: true as const }))
+  }
+  fuente.obstaculosFijos = cuerpos ? [...peanas(Math.max(ZOOM_MINIMO_CUERPOS, zoom)), ...conFranja(Math.max(ZOOM_MINIMO_CUERPOS, zoom))] : miniaturas2D()
   fuente.obstaculosEscala = cuerpos ? [...peanas(19.5), ...carteles3D(19.5)] : []
   fuente.separacionYoEnSuelo = true
   // 24/11: y las monedas de la vista 2D, con el mismo zoom y latitud (sin crear nada: se llama en cada dibujo).
@@ -159,7 +168,10 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
   // 16/12 (el dueño: «en su peana no podemos subirnos»): con retratos (2D), la moneda de cada nodo es el mismo disco sólido (todos, tú incluido): el centro de un
   // retrato queda fuera de `radioDeMonedaM`; `separarPorFranjas` suma a su radio la holgura de los pies, que aquí se resta para no abrir de más.
   if (!cuerpos && fuente.monedas.mpp > 0)
-    fuente.obstaculosFijos = fuente.postes.map((p) => ({ lat: p.lat, lon: p.lon, radioM: Math.max(0, radioDeMonedaM(p, fuente.monedas) - HOLGURA_PIES_PEANA * huella(zoom)), disco: true as const })).filter((o) => o.radioM > 0)
+    fuente.obstaculosFijos = [
+      ...fuente.postes.map((p) => ({ lat: p.lat, lon: p.lon, radioM: Math.max(0, radioDeMonedaM(p, fuente.monedas) - HOLGURA_PIES_PEANA * huella(zoom)), disco: true as const })).filter((o) => o.radioM > 0),
+      ...fuente.obstaculosFijos,
+    ]
   // 25/11: y la peana del nodo 3D (los demás no se suben a ella; tú no te mueves).
   // 17/12: en 2D el aro del cuerpo cuenta como antes de los cuerpos x1,3 (el retrato no cambia)
   fuente.peanaM = radioDePeanaM(mapa.getZoom(), lat ?? mapa.getCenter().lat, cuerpos ? 1 : 1 / AMPLIACION_CUERPO)
@@ -303,7 +315,7 @@ import {
 import { destelloDeMoneda, encuadrarJugador, ENCUADRE_MS, ORO_MONEDA_MS, pulsoDorado, sellarNodo, verRutaEntera, VER_RUTA_MS } from './efectosDelMapa'
 import { AvisoDeDesbloqueo } from '../avatares3d/mixamo/AvisoDeDesbloqueo'
 import { alturaEnPantallaPx, tamanoJugador, ladoDeRetratoPx, cuerpoTapaAlCartel, formaQuePermiteTresD, separacionEntreCuerposM, ZOOM_ESCALA_DE_MUNDO, ZOOM_MINIMO_AVATARES, ZOOM_MINIMO_CUERPOS, INCLINACION_MINIMA_GRADOS, FUNDIDO_VISTA_MS, curvaDeMezcla, AMPLIACION_CUERPO, ESCALA_MINIMA_CUERPOS } from '../avatares3d/mixamo/lodAvatares'
-import { ALTO_TARJETA_PX, huellasDeCarteles, iconoDeFoto, metrosPorPxDeTarjeta, iconoDePila, leerIconoDeFoto, sitiosDeCarteles, type GrupoDeCarteles } from './mapa/cartelDeFoto'
+import { ALTO_TARJETA_PX, LADO_FOTO_PX, PICO_FOTO_PX, huellasDeCarteles, iconoDeFoto, metrosPorPxDeTarjeta, iconoDePila, leerIconoDeFoto, sitiosDeCarteles, type GrupoDeCarteles } from './mapa/cartelDeFoto'
 import { crearCartelesDeFotos, type CartelesDeFotos } from './mapa/cartelesDeFotos'
 import {
   FUENTE_RADIO,
@@ -771,6 +783,9 @@ export function MapSurfaceGL({
     // y nunca más de `TOPE_DEL_GRUPO_MS` (6.12.61: «el 13 no pasa a cuerpos»): si la capa no da el cambio por hecho, se sueltan igual, sin retrato mezclado
     // (los que falten entran solos como cuerpos cuando se montan)
     const espera = avataresRef.current?.cuerposEnsenados() !== true
+    // 21/12 (el dueño, iPhone: «de 2D a 3D aparecen de golpe»): si ya estaban sueltos (retratos de cerca), NO se juntan en el grupo para esperar:
+    // con el grupo todos caían a un «+7» y la foto se iba ~2 s, y luego salían de golpe. Cada retrato sigue en su sitio y se funde con su cuerpo.
+    if (espera && esperaDelGrupoRef.current === 0 && lejosJugadoresRef.current === false) return false
     if (!espera) {
       esperaDelGrupoRef.current = 0
       return false
@@ -892,6 +907,8 @@ export function MapSurfaceGL({
   const gruposCartelesRef = useRef<GrupoDeCarteles[]>([])
   const cartelesRef = useRef<CartelesDeFotos | null>(null)
   const conCartelesRef = useRef(false)
+  /** 21/12: la miniatura 2D ya se fue (acabó su fundido con tu cuerpo): hasta entonces sigue en el mapa aunque haya carteles 3D. */
+  const fotos2DFueraRef = useRef(false)
   const repintarFotosRef = useRef<() => void>(() => undefined)
   /** Lo último recibido, para resolver un toque sobre una foto sin cerrar props viejas. */
   const fotosRef = useRef<FieldProof[]>([])
@@ -1853,11 +1870,31 @@ export function MapSurfaceGL({
       const poner = (v: number) => {
         if (mapa.getLayer(CAPA_FOTOS)) mapa.setPaintProperty(CAPA_FOTOS, 'icon-opacity', v)
       }
-      if (hacia === 0 || prefiereMenosMovimiento(window.matchMedia?.bind(window))) {
+      if (prefiereMenosMovimiento(window.matchMedia?.bind(window))) {
         poner(hacia)
+        if (hacia === 0) {
+          fotos2DFueraRef.current = true
+          repintarFotosRef.current()
+        }
         return
       }
       const t0 = performance.now()
+      // 21/12 (iPhone: «la foto parpadea al pasar a 3D»): la miniatura se queda hasta que entra el cartel 3D, que crece con TU cuerpo: se apaga a la
+      // par (1 − tu mezcla). Sin tu cuerpo en 4 s (sin posición, modelos que no llegan), se apaga igual.
+      if (hacia === 0) {
+        const salida = () => {
+          const v = 1 - (avataresRef.current?.mezcla(CLAVE_YO) ?? 1)
+          const fin = v <= 0 || performance.now() - t0 > 4000
+          poner(fin ? 0 : v)
+          if (!fin) rafFotos = window.requestAnimationFrame(salida)
+          else if (!fotos2DFueraRef.current) {
+            fotos2DFueraRef.current = true
+            repintarFotosRef.current()
+          }
+        }
+        salida()
+        return
+      }
       const paso = () => {
         const x = Math.min(1, (performance.now() - t0) / FUNDIDO_VISTA_MS)
         poner(curvaDeMezcla(x))
@@ -1871,6 +1908,7 @@ export function MapSurfaceGL({
         return
       }
       conCartelesRef.current = con
+      fotos2DFueraRef.current = false
       fundirFotos2D(con ? 0 : 1)
       repintarFotosRef.current()
       capaNodosRef.current?.repintar()
@@ -2826,6 +2864,7 @@ export function MapSurfaceGL({
           vista3D: () => tresDRef.current,
           // El retrato se funde con el cuerpo en el mismo punto (estado `tresD` 0-1 del punto, ver `sincronizarTresD`).
           // 24/11: y la moneda 2D entra o sale con el mismo fundido: que el bucle recoloque los retratos.
+          conGrupo: () => lejosJugadoresRef.current !== false,
           alMezclar: () => {
             sincronizarTresDRef.current()
             movilRef.current?.arrancar()
@@ -4240,7 +4279,7 @@ export function MapSurfaceGL({
       fotos: grupo.fotos.map((foto) => ({ id: foto.id, url: foto.thumbnail_url || foto.image_url })),
     }))
     repintarFotosRef.current = () => {
-      pintarFuente(FUENTE_FOTOS, conCarteles(coleccion, conCartelesRef.current))
+      pintarFuente(FUENTE_FOTOS, conCarteles(coleccion, conCartelesRef.current && fotos2DFueraRef.current))
     }
     repintarFotosRef.current()
     capaNodosRef.current?.repintar()

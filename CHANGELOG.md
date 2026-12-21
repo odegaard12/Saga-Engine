@@ -19,6 +19,17 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.78
+
+**Paso de 2D a 3D sin saltos**
+
+- **Sin grupo de por medio:** al pulsar 3D de cerca ya no se juntan todos en «+N» ni desaparece la foto un par de segundos: cada retrato se queda en su sitio y se funde con su personaje.
+- **La foto no parpadea:** la miniatura sigue hasta que entra la foto 3D, a la vez que tu personaje.
+- **Más rápido:** los personajes cercanos se preparan mientras miras en 2D (o de lejos), así que el cambio a 3D ya no deja el mapa parado ~1 s.
+- **En 2D la foto tampoco queda debajo de nadie:** los retratos (y el tuyo) se colocan fuera de la miniatura.
+
+---
+
 ## 6.12.77
 
 **El grupo contigo, en tu retrato; la foto, libre**

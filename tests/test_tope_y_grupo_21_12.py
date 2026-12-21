@@ -34,3 +34,27 @@ def test_el_grupo_contigo_va_como_chapita_en_tu_retrato():
 def test_la_franja_de_la_foto_hacia_la_camara_es_solida_y_se_sale_de_lado():
     assert "fuente.obstaculosFijos = cuerpos ? [...peanas(Math.max(ZOOM_MINIMO_CUERPOS, zoom)), ...conFranja(" in M
     assert "if (q.eje) {" in F
+
+
+def test_de_2d_a_3d_sin_grupo_ni_foto_que_se_va():
+    # Sueltos en 2D: no se juntan en el grupo mientras cargan los cuerpos; cada retrato se funde con el suyo
+    assert "if (espera && esperaDelGrupoRef.current === 0 && lejosJugadoresRef.current === false) return false" in M
+    assert "conGrupo: () => lejosJugadoresRef.current !== false," in M
+    capa = (RAIZ / "frontend/src/player/avatares3d/mixamo/capaAvatares.ts").read_text(encoding="utf-8-sig")
+    assert "if (todosListos && (opciones.conGrupo?.() ?? true)) sinFundidoHasta = ctx.ahora + 300" in capa
+    # La miniatura 2D se queda hasta que entra el cartel 3D (con tu cuerpo)
+    assert "conCarteles(coleccion, conCartelesRef.current && fotos2DFueraRef.current)" in M
+    assert "const v = 1 - (avataresRef.current?.mezcla(CLAVE_YO) ?? 1)" in M
+
+
+def test_los_cuerpos_se_montan_antes_en_2d():
+    capa = (RAIZ / "frontend/src/player/avatares3d/mixamo/capaAvatares.ts").read_text(encoding="utf-8-sig")
+    assert "if (!permitido && !enAhorro && !construido && ctx.zoom >= ZOOM_MINIMO_CUERPOS - 2) {" in capa
+    i = capa.index("ctx.zoom >= ZOOM_MINIMO_CUERPOS - 2) {")
+    bloque = capa[i : i + 1500]
+    assert "e.vistaEn = ctx.ahora" in bloque, "los montados antes no se tiran a los 20 s"
+    assert "e.holder.visible = true" in bloque and "e.holder.visible = false" in bloque, "three sólo compila lo visible"
+
+
+def test_la_miniatura_2d_es_solida():
+    assert "...fuente.obstaculosFijos," in M and "const miniaturas2D = () => {" in M
