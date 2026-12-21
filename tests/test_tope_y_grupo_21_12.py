@@ -41,7 +41,7 @@ def test_de_2d_a_3d_sin_grupo_ni_foto_que_se_va():
     assert "if (espera && esperaDelGrupoRef.current === 0 && lejosJugadoresRef.current === false) return false" in M
     assert "conGrupo: () => lejosJugadoresRef.current !== false," in M
     capa = (RAIZ / "frontend/src/player/avatares3d/mixamo/capaAvatares.ts").read_text(encoding="utf-8-sig")
-    assert "if (todosListos && (opciones.conGrupo?.() ?? true)) sinFundidoHasta = ctx.ahora + 300" in capa
+    assert "if (!todosListos) esperaConGrupo = opciones.conGrupo?.() ?? true" in capa and "if (todosListos && esperaConGrupo) sinFundidoHastaFotograma = fotogramas + 30" in capa
     # La miniatura 2D se queda hasta que entra el cartel 3D (con tu cuerpo)
     assert "conCarteles(coleccion, conCartelesRef.current && fotos2DFueraRef.current)" in M
     assert "const v = 1 - (avataresRef.current?.mezcla(CLAVE_YO) ?? 1)" in M
@@ -58,3 +58,9 @@ def test_los_cuerpos_se_montan_antes_en_2d():
 
 def test_la_miniatura_2d_es_solida():
     assert "...fuente.obstaculosFijos," in M and "const miniaturas2D = () => {" in M
+
+
+def test_los_retratos_del_grupo_se_registran_antes_de_abrirlo():
+    assert "prepararImagenRef.current = (id) => {" in M and "if (!mapa.hasImage(id)) void alFaltarImagen({ id })" in M
+    i = M.index("elementosOtrosRef.current = elementos")
+    assert "prepararImagenRef.current(idDeRetratoConFoto(" in M[i : i + 1200]

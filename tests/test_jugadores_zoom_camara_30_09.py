@@ -212,7 +212,7 @@ def test_las_imagenes_de_companeros_se_dibujan_al_pedirlas_y_el_grupo_lleva_nume
     # foto de perfil (`pf-…`, sólo del endpoint de retratos). El grupo lleva su número.
     assert "leerIdDeRetrato(evento.id)" in gl and "dibujarRetratoDeMapa(" in gl
     assert "otros-grupo-" in gl and "urlDeFotoValida(getPlayerAvatarUrl(j))" in gl
-    assert gl.count("getPlayerAvatarUrl(") == 3, "la foto de perfil se lee en tres sitios y no en más (tú, los demás y su precarga)"
+    assert gl.count("getPlayerAvatarUrl(") == 4, "la foto de perfil se lee en cuatro sitios y no en más (tú, los demás, su precarga y la de quien va en un grupo)"
     assert "!tresDRef.current" in gl, "nunca en la vista 3D"
     assert "function dibujarGrupo(" in gl and "fillText(String(Math.min(cuantos, 99))" in gl
 

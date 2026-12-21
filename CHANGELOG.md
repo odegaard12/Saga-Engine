@@ -19,6 +19,16 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.79
+
+**Abrir el grupo al ampliar, sin tirones**
+
+- **De lejos a cerca en 3D:** el «+N» se abre directamente en los personajes, sin un paso intermedio de retratos, aunque el móvil vaya justo.
+- **Menos parones al ampliar:** las fotos de perfil de quien va en el grupo y sus personajes se preparan antes, con el mapa quieto.
+- **Reparto comprobado con el mapa real:** en 3D nadie queda sobre la peana de un nodo ni pisa a otro, de z16,5 a z20, con 10 y 15 jugadores.
+
+---
+
 ## 6.12.78
 
 **Paso de 2D a 3D sin saltos**

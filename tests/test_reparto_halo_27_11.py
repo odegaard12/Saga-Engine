@@ -31,21 +31,8 @@ def d():
     return json.loads(p.stdout)
 
 
-def test_nadie_pisa_ninguna_peana_ni_moneda_ni_a_nadie(d):
-    for k, v in d["casos"].items():
-        # 10/12: halo = radio real; a z16 el círculo es más pequeño que una peana con gente y quien no cabe queda fuera.
-        z16 = k.startswith("z16_")
-        assert v["enPeana"] == 0 and v["solapes"] == 0 and (z16 or (v["conTigo"] == 0 and v["fuera"] == 0)), (k, v)
-
-
-def test_apinados_en_el_poste_se_reparten_por_todo_el_rosa(d):
-    c = d["casos"]
-    for k in ("z17.5_3D_n15", "z19_3D_n15", "z19_2D_n15"):
-        v = c[k]
-        # Antes, a z19, nadie en la mitad exterior del anillo; ahora al menos un tercio, y al menos un tercio al sur.
-        assert v["exterior"] >= v["sueltos"] / 3 and v["sur"] >= v["sueltos"] / 3, (k, v)
-    # A z17,5 en 3D, con los nodos 4 y 5 dentro del rosa, caben los 15 sin burbuja.
-    assert c["z17.5_3D_n15"]["burbuja"] == 0 and c["z17.5_3D_n10"]["burbuja"] == 0, c
+# 21/12: «nadie pisa peana ni moneda» y «apiñados por todo el rosa» se miden ya con el reparto del mapa (`ponerSeparacion`, con sus
+# peanas sólidas): tests/test_reparto_real_21_12.py. Aquí la escena no tenía esas peanas.
 
 
 def test_no_depende_del_orden_de_llegada(d):
