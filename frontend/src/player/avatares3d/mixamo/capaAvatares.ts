@@ -248,6 +248,8 @@ export type OpcionesDeAvatares = {
   vista3D?: () => boolean
   /** 24/11: cambió la mezcla cuerpo/retrato de alguien (fundido de `FUNDIDO_VISTA_MS`): el mapa ajusta sus retratos (`mezcla`). */
   alMezclar?: () => void
+  /** 21/12: ¿el mapa enseña ahora el icono de grupo en vez de los retratos? Sólo entonces el cambio a cuerpos va sin fundido con el retrato. */
+  conGrupo?: () => boolean
 }
 
 export interface ComplementoDeAvatares extends ComplementoDeCapa {
@@ -788,6 +790,33 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       e.compilando = yaConCuerpo ? null : compilarEnSegundoPlano(ctx.renderer, e.holder)
       construido = true
     }
+    // 21/12 (el dueño, iPhone: «de 2D a 3D aparecen de golpe»; en el banco, ~1 s parado al pulsar 3D montando 8 cuerpos): en 2D de cerca se montan
+    // ANTES, sin pintarlos, los cuerpos de los más cercanos (hasta el tope, uno cada 0,4 s, con sus programas en segundo plano). Al pulsar 3D ya están.
+    // (desde dos niveles antes de los cuerpos: al ampliar desde el grupo de lejos tampoco se espera)
+    if (!permitido && !enAhorro && !construido && ctx.zoom >= ZOOM_MINIMO_CUERPOS - 2) {
+      const kLon = Math.cos((centro.lat * Math.PI) / 180)
+      const cerca = lista
+        .filter((j) => !ocultos.has(j.clave))
+        .sort((a, b) => Math.hypot((a.lon - centro.lng) * kLon, a.lat - centro.lat) - Math.hypot((b.lon - centro.lng) * kLon, b.lat - centro.lat))
+        .slice(0, TOPE_DE_AVATARES[calidad])
+      let falta = false
+      for (const j of cerca) {
+        const e = entradas.get(j.clave)
+        if (!e) continue
+        e.vistaEn = ctx.ahora
+        if (e.avatar && e.claveAspecto === claveDeAspecto(j.aspecto)) continue
+        if (!disponible(j.aspecto.mx)) continue
+        falta = true
+        if (construido || ctx.ahora - ultimaConstruccion < 400) continue
+        construir(e)
+        // three compila sólo lo visible: visible un instante para pedir sus programas, y otra vez oculto
+        e.holder.visible = true
+        e.compilando = compilarEnSegundoPlano(ctx.renderer, e.holder)
+        e.holder.visible = false
+        construido = true
+      }
+      if (falta) pendienteConstruir = true
+    }
     // 7/11: las imágenes fijas de los que se quedan fuera del tope (una horneada por fotograma, y no a la vez que un cuerpo).
     let horneada = construido
     for (const clave of sel.porTope) {
@@ -1090,7 +1119,8 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     if (cuerposEnsenados !== todosListos) {
       cuerposEnsenados = todosListos
       // 16/12: el cambio grupo -> cuerpos es de una vez y sin retratos a medias: en ese momento no hay fundido cuerpo/retrato
-      if (todosListos) sinFundidoHasta = ctx.ahora + 300
+      // 21/12: sólo si el mapa enseñaba el grupo; desde retratos sueltos (2D -> 3D de cerca) cada retrato se funde con su cuerpo
+      if (todosListos && (opciones.conGrupo?.() ?? true)) sinFundidoHasta = ctx.ahora + 300
       mezclaCambio = true
       hayMovimiento = true
     }
