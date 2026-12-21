@@ -11,11 +11,16 @@ const C = ent.cargar('src/player/components/mapa/cartelDeFoto.ts')
 
 // Evalúa la expresión de MapLibre del retrato (interpolate exponencial, '*', number/get) con la propiedad `escala` del punto.
 function evaluar(e, zoom, props) {
-  if (typeof e === 'number') return e
+  if (!Array.isArray(e)) return e
   const [op, ...a] = e
   if (op === 'zoom') return zoom
   if (op === 'get') return props[a[0]]
   if (op === 'number') return typeof evaluar(a[0], zoom, props) === 'number' ? evaluar(a[0], zoom, props) : a[1]
+  if (op === '==') return evaluar(a[0], zoom, props) === evaluar(a[1], zoom, props)
+  if (op === 'case') {
+    for (let i = 0; i + 1 < a.length; i += 2) if (evaluar(a[i], zoom, props)) return evaluar(a[i + 1], zoom, props)
+    return evaluar(a[a.length - 1], zoom, props)
+  }
   if (op === '*') return a.reduce((m, x) => m * evaluar(x, zoom, props), 1)
   if (op === 'interpolate') {
     const base = a[0][0] === 'exponential' ? a[0][1] : 1

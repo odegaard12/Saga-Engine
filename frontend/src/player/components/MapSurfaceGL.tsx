@@ -110,7 +110,8 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
   fuente.escalaApartado = huella(zoom) / sep
   fuente.ajusteInmediato = zoom < ZOOM_MINIMO_CUERPOS
   // 21/12: la de ahora (antes, la de z16 como mucho: con cuerpos ya hay grupos de cerca, y a z19,5 su icono salía a 40 m de ti)
-  fuente.separacionGrupoYoM = huella(zoom)
+  // y de lejos x1,9 como mucho (z14 o menos): su icono es mayor que un retrato (TAMANO_JUGADOR) y quedaba medio debajo del tuyo
+  fuente.separacionGrupoYoM = huella(zoom) * (1 + 0.9 * Math.min(1, Math.max(0, (ZOOM_MINIMO_AVATARES - zoom) / 2)))
   fuente.inflar = true
   // 15/12 (noche): el corro cabe en un radio de media pantalla (el lado corto) en el zoom más cercano (19,5, donde la huella se ve
   // mayor; con el 40-45 %, 15 en 10 m bajaban al suelo de 0,5): con la geometría de ese zoom, así la escala del grupo no cambia al hacer zoom.
@@ -130,7 +131,27 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
   // 21/12 (el dueño, iPhone: «mi personaje se pone encima de la foto»): la huella de cada cartel es un disco sólido como la peana, también para
   // ti: la foto no se mueve y tu cuerpo se dibuja en su borde (por donde venías), no encima.
   const carteles3D = (z: number) => huellasDeCarteles(carteles, z, latSep).map((h) => ({ ...h, disco: true as const }))
-  fuente.obstaculosFijos = cuerpos ? [...peanas(Math.max(ZOOM_MINIMO_CUERPOS, zoom)), ...carteles3D(Math.max(ZOOM_MINIMO_CUERPOS, zoom))] : []
+  // 21/12 (el dueño, iPhone: «la foto no puede quedar debajo de nadie; tiene que ubicarse entre personas, clicarse bien»): la tarjeta está de pie,
+  // así que la tapa quien queda DELANTE de ella hacia la cámara (hasta un cuerpo de alto) y ella pisa a quien queda justo DETRÁS (su alto).
+  // Esa franja, con la cámara de ahora, también es sólida: una fila de discos a lo largo de la vista, y quien cae en ella sale de lado (`eje`).
+  const conFranja = (z: number) => {
+    const base = carteles3D(z)
+    const p = Math.min(60, mapa?.getPitch() ?? 0)
+    if (!base.length || p < 5) return base
+    const b = ((mapa?.getBearing() ?? 0) * Math.PI) / 180
+    const eje = [-Math.sin(b), -Math.cos(b)] as const
+    const mpp = metrosPorPixel(z, latSep) / Math.cos((p * Math.PI) / 180)
+    const delante = alturaEnPantallaPx(z, latSep) * mpp
+    const detras = (ALTO_TARJETA_PX * metrosPorPxDeTarjeta(z, latSep)) / Math.cos((p * Math.PI) / 180)
+    const kLon = 111320 * Math.cos((latSep * Math.PI) / 180)
+    return base.flatMap((h) => {
+      const paso = Math.max(h.radioM, (delante + detras) / 16)
+      const fila = []
+      for (let s = -detras; s <= delante + 1e-9; s += paso) if (Math.abs(s) > 1e-9) fila.push({ ...h, lat: h.lat + (eje[1] * s) / 111320, lon: h.lon + (eje[0] * s) / kLon, eje })
+      return [h, ...fila]
+    })
+  }
+  fuente.obstaculosFijos = cuerpos ? [...peanas(Math.max(ZOOM_MINIMO_CUERPOS, zoom)), ...conFranja(Math.max(ZOOM_MINIMO_CUERPOS, zoom))] : []
   fuente.obstaculosEscala = cuerpos ? [...peanas(19.5), ...carteles3D(19.5)] : []
   fuente.separacionYoEnSuelo = true
   // 24/11: y las monedas de la vista 2D, con el mismo zoom y latitud (sin crear nada: se llama en cada dibujo).
@@ -281,8 +302,8 @@ import {
 } from './movimientoDeCamara'
 import { destelloDeMoneda, encuadrarJugador, ENCUADRE_MS, ORO_MONEDA_MS, pulsoDorado, sellarNodo, verRutaEntera, VER_RUTA_MS } from './efectosDelMapa'
 import { AvisoDeDesbloqueo } from '../avatares3d/mixamo/AvisoDeDesbloqueo'
-import { tamanoJugador, ladoDeRetratoPx, cuerpoTapaAlCartel, formaQuePermiteTresD, separacionEntreCuerposM, ZOOM_ESCALA_DE_MUNDO, ZOOM_MINIMO_AVATARES, ZOOM_MINIMO_CUERPOS, INCLINACION_MINIMA_GRADOS, FUNDIDO_VISTA_MS, curvaDeMezcla, AMPLIACION_CUERPO, ESCALA_MINIMA_CUERPOS } from '../avatares3d/mixamo/lodAvatares'
-import { huellasDeCarteles, iconoDeFoto, iconoDePila, leerIconoDeFoto, sitiosDeCarteles, type GrupoDeCarteles } from './mapa/cartelDeFoto'
+import { alturaEnPantallaPx, tamanoJugador, ladoDeRetratoPx, cuerpoTapaAlCartel, formaQuePermiteTresD, separacionEntreCuerposM, ZOOM_ESCALA_DE_MUNDO, ZOOM_MINIMO_AVATARES, ZOOM_MINIMO_CUERPOS, INCLINACION_MINIMA_GRADOS, FUNDIDO_VISTA_MS, curvaDeMezcla, AMPLIACION_CUERPO, ESCALA_MINIMA_CUERPOS } from '../avatares3d/mixamo/lodAvatares'
+import { ALTO_TARJETA_PX, huellasDeCarteles, iconoDeFoto, metrosPorPxDeTarjeta, iconoDePila, leerIconoDeFoto, sitiosDeCarteles, type GrupoDeCarteles } from './mapa/cartelDeFoto'
 import { crearCartelesDeFotos, type CartelesDeFotos } from './mapa/cartelesDeFotos'
 import {
   FUENTE_RADIO,
@@ -381,6 +402,7 @@ import {
   dibujarGrupoDeFotos,
   registrarIconoDeFoto,
   dibujarGrupo,
+  dibujarMasEnRetrato,
   dibujarPilaDeMonedas,
 } from './mapa/iconos'
 import { estiloBase } from './mapa/estilo'
@@ -589,6 +611,8 @@ export function MapSurfaceGL({
   const fotoTocadaRef = useRef(false)
   /** Lo que hay en cada punto de la capa de compañeros (índice = propiedad `idx`). */
   const elementosOtrosRef = useRef<ElementoDeMapa[]>([])
+  /** 21/12: el grupo que está contigo (va como «+N» en tu retrato, no como icono aparte). */
+  const grupoContigoRef = useRef<ElementoDeMapa | null>(null)
   const popupOtrosRef = useRef<maplibregl.Popup | null>(null)
   /** La ficha abierta: la clave del compañero tocado (se busca en cada render: se actualiza sola). */
   const [fichaDe, setFichaDe] = useState<string | null>(null)
@@ -1117,6 +1141,13 @@ export function MapSurfaceGL({
           return { estado, tipo: tipo as TipoDeNodo }
         })
         const imagen = dibujarPilaDeMonedas(Number(grupoNodos[1]), capas)
+        if (imagen) mapa.addImage(evento.id, imagen, { pixelRatio: 3 })
+        return
+      }
+      const mas = /^otros-mas-(\d+)$/.exec(evento.id)
+      if (mas) {
+        if (mapa.hasImage(evento.id)) return
+        const imagen = dibujarMasEnRetrato(Number(mas[1]))
         if (imagen) mapa.addImage(evento.id, imagen, { pixelRatio: 3 })
         return
       }
@@ -2118,6 +2149,12 @@ export function MapSurfaceGL({
       if (toqueDeAvatar !== null && toqueDeAvatar === evento.originalEvent) return
       if (toqueDeFoto !== null && toqueDeFoto === evento.originalEvent) return
       fotoTocadaRef.current = true
+      // 21/12: la chapita «+N» de tu retrato abre el grupo que está contigo
+      const contigo = grupoContigoRef.current
+      if (contigo && evento.features?.some((f) => (f.properties as { fid?: string })?.fid === 'mas')) {
+        abrirPopupDe(contigo)
+        return
+      }
       // Con tu avatar 3D a la vista, el menú de gestos; si no, directo a la tienda de ropa.
       window.dispatchEvent(
         new CustomEvent(avataresRef.current?.enTresD().has(CLAVE_YO) ? EVENTO_MENU_DE_GESTOS : EVENTO_ELEGIR_PERSONAJE)
@@ -2164,7 +2201,7 @@ export function MapSurfaceGL({
     mapa.on('click', CAPA_OTROS, (evento) => {
       if (toqueDeAvatar !== null && toqueDeAvatar === evento.originalEvent) return
       if (toqueDeFoto !== null && toqueDeFoto === evento.originalEvent) return
-      const props = evento.features?.[0]?.properties as { idx?: number } | undefined
+      const props = evento.features?.find((f) => !(f.properties as { oculto?: boolean })?.oculto)?.properties as { idx?: number } | undefined
       const el = props && typeof props.idx === 'number' ? elementosOtrosRef.current[props.idx] : undefined
       if (!el) return
       abrirPopupDe(el)
@@ -2519,6 +2556,18 @@ export function MapSurfaceGL({
           aclarado = Math.max(aclarado, t * t * (3 - 2 * t))
         }
       }
+      // 21/12: con tu cuerpo, la chapita «+N» a tu derecha EN PANTALLA (una huella de cuerpo): en tu sitio quedaba detrás de tus piernas
+      const lugarDeLaChapa = (p: { lat: number; lon: number }): [number, number] => {
+        const mapa = mapaRef.current
+        if (!mapa || !avataresRef.current?.enTresD().has(CLAVE_YO)) return [p.lon, p.lat]
+        const d = 0.7 * fuente.separacionM * fuente.escalaApartado
+        const b = (mapa.getBearing() * Math.PI) / 180
+        const kLon = 111320 * Math.cos((p.lat * Math.PI) / 180)
+        // A la derecha o a la izquierda en pantalla: el lado más lejos de fotos y peanas (la foto 3D se pinta encima y la taparía)
+        const lados = [1, -1].map((s): [number, number] => [p.lon + (s * d * Math.cos(b)) / kLon, p.lat - (s * d * Math.sin(b)) / 111320])
+        const libre = (q: [number, number]) => Math.min(Infinity, ...fuente.obstaculosFijos.map((o) => Math.hypot((o.lon - q[0]) * kLon, (o.lat - q[1]) * 111320) - o.radioM))
+        return libre(lados[0]) >= libre(lados[1]) ? lados[0] : lados[1]
+      }
       pintarFuente(FUENTE_JUGADOR, {
         type: 'FeatureCollection',
         features: [
@@ -2542,6 +2591,19 @@ export function MapSurfaceGL({
             geometry: { type: 'Point', coordinates: [sitioPropio.lon, sitioPropio.lat] },
           },
           // 25/11 (el organizador): sin el punto de tu sitio real al apartarte de la moneda; molestaba.
+          ...(grupoContigoRef.current
+            ? [
+                {
+                  type: 'Feature' as const,
+                  properties: {
+                    fid: 'mas',
+                    ...(fuente.escala(CLAVE_YO) < 0.999 ? { escala: Math.round(fuente.escala(CLAVE_YO) * 1000) / 1000 } : {}),
+                    icono: `otros-mas-${grupoContigoRef.current.jugadores.length}`,
+                  },
+                  geometry: { type: 'Point' as const, coordinates: lugarDeLaChapa(avataresRef.current?.enTresD().has(CLAVE_YO) ? (fuente.retratoPropio(CLAVE_YO, ahora) ?? sitioPropio) : sitioPropio) },
+                },
+              ]
+            : []),
         ],
       })
     }
@@ -3183,6 +3245,13 @@ export function MapSurfaceGL({
       // Los grupos (de lejos) son elementos con su propia cadena; los sueltos, la suya.
       if (el.tipo === 'grupo') fuente.fijar(el.clave, 'grupo', { lat: el.lat, lon: el.lon }, ahora)
     }
+    // 21/12 (el dueño: «+7 en mi retrato»): el grupo más cercano a ti a menos de lo que se apartaría su icono va como chapita «+N» en tu retrato
+    {
+      const yoReal = miPosicionRef.current
+      let mejor: { el: ElementoDeMapa; d: number } | null = null
+      if (yoReal) for (const el of elementos) if (el.tipo === 'grupo') { const d = metrosEntre(el as Punto, yoReal); if (d < fuente.separacionGrupoYoM && (!mejor || d < mejor.d)) mejor = { el, d } }
+      grupoContigoRef.current = mejor?.el ?? null
+    }
     // 15/12 (revisión): quien va dentro de un grupo, fuera de las franjas y de las escalas de la fuente
     fuente.enGrupo = new Set(elementos.flatMap((el) => (el.tipo === 'grupo' ? el.jugadores.map(claveDeJugador) : [])))
     // 15/12: antes de podar (si no, el grupo que se abre ya no tiene dibujo y la salida arrancaba de su sitio crudo, no del icono). Y los
@@ -3215,11 +3284,14 @@ export function MapSurfaceGL({
         props: {
           idx,
           icono: grupo ? `otros-grupo-${el.jugadores.length}` : idDeRetrato(aspectoDe(j).mx, color ?? '#3b82f6'),
+          grupo,
+          // 21/12: el grupo contigo no se pinta aparte (va en tu retrato) ni se toca aquí
+          ...(el === grupoContigoRef.current ? { oculto: true } : {}),
           // Tú siempre encima (otra capa); entre ellos, los conectados encima.
           orden: (grupo ? 3 : 0) + ordenDePresencia(el.presencia),
           // 15/11: sin conexión se ve algo apagado (también su cuerpo 3D, por `tenue`). 14/12 (iPhone: «el suyo, a mi lado, se ve
           // degradado y queda feo»): quien sólo lleva un rato sin señal («visto hace poco», un móvil en el bolsillo) ya no: igual que el tuyo.
-          opacidad: el.presencia === 'offline' ? 0.7 : 1,
+          opacidad: el === grupoContigoRef.current ? 0 : el.presencia === 'offline' ? 0.7 : 1,
         },
       }
     })
