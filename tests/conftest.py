@@ -5,9 +5,56 @@
 datos, que comparten las pruebas de un mismo proceso. Un rechazo de «PLAYER 1» en una prueba hacía que, en otra, los
 avances de «PLAYER 1» por detrás llegasen como `after_rejected_node` en vez de `behind`: fallos según el orden.
 """
+import os
+import shutil
 import sys
+import tempfile
 
 import pytest
+
+# Antes de que nadie importe `main`: sin esto, un fichero de pruebas que no pone SAGA_DATA_DIR usaba la carpeta `data/` del repositorio.
+os.environ.setdefault("SAGA_DATA_DIR", tempfile.mkdtemp(prefix="saga-test-"))
+os.environ.setdefault("ADMIN_PASS", "pytest_admin_password")  # sin ella `main` no arranca: dependía de qué fichero se cargaba antes
+
+
+def _modulos_del_servidor():
+    return [m for n, m in list(sys.modules.items()) if m is not None and (n == "main" or n.startswith("backend."))]
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _datos_por_modulo(tmp_path_factory):
+    """22/12: cada fichero de pruebas, con SU carpeta de datos (copia de la que dejó el arranque, que ya nadie toca).
+
+    `main` se importa una vez por proceso, así que la primera carpeta la heredaban todos: los nodos, la clave de misión o los PIN que dejaba un fichero
+    cambiaban el resultado de otro según el orden (con `-n 3`, tres fallos que solos no salían).
+    """
+    main = sys.modules.get("main")
+    if main is None or not hasattr(main, "DATA_DIR"):
+        yield
+        return
+    original = os.path.normpath(main.DATA_DIR)
+    nueva = str(tmp_path_factory.mktemp("datos"))
+    shutil.copytree(original, nueva, dirs_exist_ok=True, ignore=shutil.ignore_patterns("logs", "*.lock"))
+    mp = pytest.MonkeyPatch()
+    mp.setenv("SAGA_DATA_DIR", nueva)
+    for modulo in _modulos_del_servidor():
+        for nombre, valor in list(vars(modulo).items()):
+            if isinstance(valor, (str, os.PathLike)) and not nombre.startswith("__"):
+                ruta = os.path.normpath(str(valor))
+                if ruta == original or ruta.startswith(original + os.sep):
+                    mp.setattr(modulo, nombre, type(valor)(nueva + ruta[len(original):]))
+    yield
+    mp.undo()
+
+
+@pytest.fixture(autouse=True)
+def _limites_a_cero():
+    """22/12: un latido o un intento de otra prueba no cuenta en ésta (una prueba con el reloj en el pasado los veía «en el futuro»: 429)."""
+    main = sys.modules.get("main")
+    if main is not None and hasattr(main, "HEARTBEAT_LAST_SEEN_BY_KEY"):
+        main.HEARTBEAT_LAST_SEEN_BY_KEY.clear()
+        main.clear_player_rate_limits()
+    yield
 
 
 @pytest.fixture(autouse=True)

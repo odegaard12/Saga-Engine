@@ -135,3 +135,19 @@ def test_heartbeat_preserves_existing_sqlite_coordinates_when_omitted(tmp_path: 
     assert state["PLAYER 1"]["lon"] == -8.8601
     assert state["PLAYER 1"]["gps_status"] == "searching"
     assert state["PLAYER 1"]["source"] == "player"
+
+
+def test_el_latido_no_se_rechaza_si_el_reloj_va_hacia_atras(tmp_path: Path, monkeypatch):
+    """22/12: la Pi corrige su hora hacia atrás y la marca del último latido queda en el futuro: daba 429 hasta alcanzarla."""
+    import time
+
+    monkeypatch.setattr(main, "POSITIONS_DB", str(tmp_path / "positions.json"))
+    reset_heartbeat_rate_state()
+    client = make_client(monkeypatch)
+    cuerpo = {"user": "PLAYER 1", "gps_status": "ok"}
+    assert client.post("/api/heartbeat", json=cuerpo).status_code == 200
+    antes = time.time() - 3600
+    monkeypatch.setattr(time, "time", lambda: antes)
+    assert client.post("/api/heartbeat", json=cuerpo).status_code == 200
+    # Y el límite sigue: otro seguido, rechazado.
+    assert client.post("/api/heartbeat", json=cuerpo).status_code == 429
