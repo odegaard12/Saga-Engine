@@ -1,7 +1,7 @@
 {
   "name": "saga-engine-frontend",
   "private": true,
-  "version": "6.12.80",
+  "version": "6.12.81",
   "type": "module",
   "scripts": {
     "dev": "vite",

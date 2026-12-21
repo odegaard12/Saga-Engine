@@ -700,10 +700,17 @@ export function alturaVirtualM(zoom: number, latitud = 42.6): number {
  */
 export const RADIO_CUERPO_M = 0.5
 export const AIRE_ENTRE_CUERPOS_M = 0.2
+/**
+ * 21/12 (lámina con el sitio real y el dibujado de cada uno): con dos radios de 0,5 entre dos personas cabía casi otra y el corro salía lanzado lejos
+ * de su sitio. Lo que ocupa cada uno para repartirse es lo medido de un cuerpo de pie (0,32-0,42): hombro con hombro, sin meterse uno en otro.
+ */
+export const MEDIO_SITIO_DE_CUERPO_M = 0.38
+/** 21/12: el bit de la plantilla que marca dónde hay una foto (las siluetas de los nodos usan el 1). */
+export const BIT_DE_FOTO = 0x80
 
-/** La distancia mínima (m del suelo) entre dos cuerpos a este zoom: dos radios a la escala a la que se dibujan, más el aire. Continua. */
+/** La distancia mínima (m del suelo) entre dos cuerpos a este zoom: dos medios sitios a la escala a la que se dibujan, más el aire. Continua. */
 export function separacionEntreCuerposM(zoom: number, latitud = 42.6): number {
-  return (2 * RADIO_CUERPO_M * alturaVirtualM(zoom, latitud)) / ESTATURA_REAL_M + AIRE_ENTRE_CUERPOS_M
+  return (2 * MEDIO_SITIO_DE_CUERPO_M * alturaVirtualM(zoom, latitud)) / ESTATURA_REAL_M + AIRE_ENTRE_CUERPOS_M
 }
 
 /**

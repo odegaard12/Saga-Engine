@@ -19,6 +19,22 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.81
+
+**El mapa, cada uno en su sitio**
+
+- Girar o inclinar la vista ya no mueve a nadie: el sitio de cada jugador depende solo de dónde está y del zoom.
+- Los demás jugadores pasan a 3D a la misma altura que tú, y salen más juntos y más cerca de su sitio real.
+- El aro del suelo ya no se pinta encima de las fotos.
+- Al alejar el mapa, los nodos están todos sueltos o todos en grupo, y los que están pegados se abren sin saltos.
+
+**Pantalla de carga**
+
+- Vuelve el tiempo por horas, debajo de la lluvia y el viento.
+- Con todos los permisos dados, el hueco de abajo dice que ya está y cuándo se entra. Todo cabe también en pantallas bajas.
+
+---
+
 ## 6.12.80
 
 **Estadísticas de visitas**

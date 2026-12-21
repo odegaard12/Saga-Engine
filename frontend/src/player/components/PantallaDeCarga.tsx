@@ -777,9 +777,9 @@ export function PantallaDeCarga({
              del borde. El hueco reservado para «Entrar igualmente» se aprieta (su nota, una línea reservada en vez de
              dos) y lo de arriba va algo más junto: ~35 px. */
           @media (max-height: 700px) {
-            [data-saga-anim='pantalla-de-carga'][data-con-permisos] [data-saga-carga-centro] { gap: 12px !important; }
+            [data-saga-anim='pantalla-de-carga'][data-con-permisos] [data-saga-carga-centro] { gap: 9px !important; }
             /* 14/12: y en toda la entrada, no sólo con la tarjeta: al salir los permisos la barra subía 8 px. */
-            [data-saga-anim='pantalla-de-carga'][data-modo='entrada'] [data-saga-carga-centro] { gap: 12px !important; }
+            [data-saga-anim='pantalla-de-carga'][data-modo='entrada'] [data-saga-carga-centro] { gap: 9px !important; }
             [data-saga-anim='pantalla-de-carga'][data-con-permisos] [data-saga-carga-entrar] { gap: 2px !important; }
             [data-saga-anim='pantalla-de-carga'][data-con-permisos] [data-saga-carga-nota] { min-height: 1.4em !important; }
             /* 15/12: y la tarjeta de permisos entera dentro (en 667 la Cámara quedaba 14 px bajo el borde): sin el antetítulo

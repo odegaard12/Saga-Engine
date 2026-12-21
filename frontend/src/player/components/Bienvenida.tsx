@@ -121,7 +121,8 @@ export function CabeceraDeBienvenida({
   const [portada] = useState(textosDePortada)
   return (
     <div style={cabeceraEstilo}>
-      <div style={{ marginTop: 'max(40px, 7vh)', textAlign: 'center' }}>
+      {/* 21/12: por debajo de ~700 px de alto el aire de arriba se cede (en 667, 12 px): con las horas del tiempo, la tarjeta de permisos se salía 33 px */}
+      <div style={{ marginTop: 'clamp(12px, 100vh - 655px, max(40px, 7vh))', textAlign: 'center' }}>
         <div
           style={
             portada.titulo.length > 8

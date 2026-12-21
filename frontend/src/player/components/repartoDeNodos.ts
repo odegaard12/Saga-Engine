@@ -1,4 +1,4 @@
-import { metrosPorPixel, tamanoDeNodoPx, ZOOM_SEPARAR } from './jugadoresEnMapa'
+import { metrosPorPixel, tamanoDeNodoPx, ZOOM_DEL_REPARTO, ZOOM_SEPARAR } from './jugadoresEnMapa'
 
 type Punto = { lat: number; lon: number }
 /** `tamano`: el diámetro de su moneda respecto a la normal (la del nodo en juego es mayor, la de un pendiente menor). */
@@ -72,9 +72,13 @@ export function repartirNodos(
     if (pila.length < 2) return
     const medio = pila.reduce((s, c) => s + lado[c], 0) / pila.length
     const r = (0.95 * medio) / (2 * Math.sin(Math.PI / pila.length))
+    // 21/12: dos pegados se abren hacia donde está cada uno de verdad (en vertical, al dejar de contar como apilados saltaban 17 px)
+    const dx = real[pila[0]].x - real[pila[1]].x
+    const dy = real[pila[0]].y - real[pila[1]].y
+    const inicio = pila.length === 2 && Math.hypot(dx, dy) > 0.01 ? Math.atan2(dy, dx) : -Math.PI / 2
     pila.forEach((c, i) => {
       usados.add(c)
-      const ang = -Math.PI / 2 + (i * 2 * Math.PI) / pila.length
+      const ang = inicio + (i * 2 * Math.PI) / pila.length
       sitio[c] = { x: q.x + Math.cos(ang) * r, y: q.y + Math.sin(ang) * r }
       tope[c] = Math.max(lado[c], r * 1.1)
     })
@@ -140,6 +144,19 @@ export function agruparNodosA(zoom: number): boolean {
   return zoom < ZOOM_MINIMO_SIN_GRUPOS
 }
 
+/**
+ * 21/12 (iPhone: «el número 2 se reubica a veces»): el zoom con que se reparten los nodos pegados viendo la ruta entera. En pasos de 1/16 (a cuartos daban
+ * un salto de 4-8 px en cada uno) y entre z13 y z16 se acerca al fijo de cerca (`ZOOM_DEL_REPARTO`; en z16 había un salto de 32 px).
+ */
+export function zoomDeRepartoDeNodos(zoom: number): number {
+  if (zoom >= ZOOM_SEPARAR) return ZOOM_DEL_REPARTO
+  const z = Math.floor(zoom * 16) / 16
+  const t = Math.min(1, Math.max(0, (z - ZOOM_MINIMO_SIN_GRUPOS) / (ZOOM_SEPARAR - ZOOM_MINIMO_SIN_GRUPOS)))
+  return z + (ZOOM_DEL_REPARTO - ZOOM_SEPARAR) * t * t
+}
+
+/** 21/12: a más de esto (m) de todos los demás, un nodo es de otra comarca: puede salir suelto aunque haya grupos. */
+const NODO_AISLADO_M = 15_000
 /** Diámetro (px) del icono con número de un clúster de nodos. */
 export const UMBRAL_CLUSTER_NODOS_PX = 30
 export type ClusterDeNodos = { clave: string; lat: number; lon: number; miembros: string[] }
@@ -149,6 +166,8 @@ export type ClusterDeNodos = { clave: string; lat: number; lon: number; miembros
  * cuyo icono se taparía (a menos de UMBRAL_CLUSTER_NODOS_PX en pantalla) forman un único clúster con su número, en el
  * centroide GEOGRÁFICO real de sus miembros; nunca se mueve un nodo. Determinista (orden por clave) y sin estado.
  * Devuelve sólo los grupos de 2 o más.
+ * 21/12 (iPhone: «al desampliar, algunos nodos se ven antes que otros»): o todos en grupo o todos sueltos. Si alguno saldría suelto con otros aún en grupo,
+ * se juntan un nivel más; y cuando ya sólo quedan parejas, se abren todos a la vez (los pegados los separa `repartirNodos`). Al ampliar sólo se abre.
  */
 export function agruparNodosLejos(
   nodos: readonly (Punto & { clave: string })[],
@@ -165,20 +184,28 @@ export function agruparNodosLejos(
   // ya no suelta el último de la cadena de uno en uno, sino que se parte por mitades; cada grupo cabe en un icono de grupo.
   const dist = (a: number, c: number) => Math.hypot(px[a].x - px[c].x, px[a].y - px[c].y)
   const cl: number[][] = lista.map((_, i) => [i])
-  for (;;) {
-    let mejor = UMBRAL_CLUSTER_NODOS_PX
+  const aislado = px.map((_, i) => px.every((_, k) => k === i || dist(i, k) * mpp > NODO_AISLADO_M))
+  /** Junta el par más cercano por debajo de `umbral` (sin contar los aislados si `forzado`); false si no hay ninguno. */
+  const juntar = (umbral: number, forzado: boolean): boolean => {
+    let mejor = umbral
     let ma = -1
     let mc = -1
     for (let a = 0; a < cl.length; a += 1)
       for (let c = a + 1; c < cl.length; c += 1) {
+        if (forzado && (aislado[cl[a][0]] || aislado[cl[c][0]])) continue
         let d = 0
         for (const i of cl[a]) for (const j of cl[c]) d = Math.max(d, dist(i, j))
         if (d < mejor) { mejor = d; ma = a; mc = c }
       }
-    if (ma < 0) break
+    if (ma < 0) return false
     cl[ma] = cl[ma].concat(cl[mc]).sort((x, y) => x - y)
     cl.splice(mc, 1)
+    return true
   }
+  while (juntar(UMBRAL_CLUSTER_NODOS_PX, false));
+  const mezclados = () => cl.some((g) => g.length > 1) && cl.some((g) => g.length === 1 && !aislado[g[0]])
+  if (mezclados() && cl.every((g) => g.length <= 2)) return []
+  while (mezclados() && juntar(Infinity, true));
   const grupos = new Map<number, number[]>(cl.map((g, k) => [k, g]))
   const salida: ClusterDeNodos[] = []
   for (const g of grupos.values()) {

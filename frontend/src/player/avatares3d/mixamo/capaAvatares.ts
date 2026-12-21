@@ -59,6 +59,7 @@ import {
   estadoDeMarcha,
   orientacionDelCartel,
   RADIO_CUERPO_M,
+  BIT_DE_FOTO,
   type Calidad,
   type MuestraDePosicion,
 } from './lodAvatares'
@@ -222,6 +223,12 @@ function crearAro(hex: string, esYo = false): THREE.Group {
       // marcaba su material como cambiado dos veces por fotograma y three.js volvía a buscar su programa (getProgram).
       forceSinglePass: true,
       opacity: esYo ? OPACIDAD_ARO.yo : OPACIDAD_ARO.otros,
+      // 21/12: nunca encima de una foto (cartelesDeFotos.ts la marca con este bit de la plantilla y no escribe profundidad)
+      stencilWrite: true,
+      stencilRef: BIT_DE_FOTO,
+      stencilFuncMask: BIT_DE_FOTO,
+      stencilFunc: THREE.NotEqualStencilFunc,
+      stencilWriteMask: 0,
     })
   )
   // Pegado al suelo y por debajo de los pies en el orden de pintado (los pies siempre ganan).
@@ -250,6 +257,8 @@ export type OpcionesDeAvatares = {
   alMezclar?: () => void
   /** 21/12: ¿el mapa enseña ahora el icono de grupo en vez de los retratos? Sólo entonces el cambio a cuerpos va sin fundido con el retrato. */
   conGrupo?: () => boolean
+  /** 21/12 (iPhone: «no puede ser que el mío aparezca antes que ellos»): hay un grupo «+N» en tu retrato: tu cuerpo espera y salís todos a la vez. */
+  conGrupoContigo?: () => boolean
 }
 
 export interface ComplementoDeAvatares extends ComplementoDeCapa {
@@ -923,7 +932,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       // 24/11: el fundido con su retrato: el cuerpo crece desde sus pies (o encoge hacia ellos) en `FUNDIDO_VISTA_MS`.
       // Avanza con el fotograma, como mucho 40 ms por fotograma: si el móvil se atasca al cambiar de vista (el mapa monta los
       // retratos), el fundido sigue después del atasco en vez de acabarse de golpe durante él.
-      const hacia = saliendo || quiere ? 1 : 0
+      const hacia = saliendo || (quiere && !(j.esYo && opciones.conGrupoContigo?.())) ? 1 : 0
       const mezcla = saliendo ? 1 : pasoDeMezcla(e.mezcla, hacia, Math.min(MS_MAX_POR_FOTOGRAMA_DE_FUNDIDO, ctx.dt * 1000), reducido || (fotogramas < sinFundidoHastaFotograma && !j.esYo))
       if (mezcla !== e.mezcla) {
         e.mezcla = mezcla

@@ -109,6 +109,7 @@ const TEXTOS_PANEL = {
     denegadoIos: 'Lo denegaste. Ajustes › Safari › permisos del sitio.',
     denegadoOtro: 'Lo denegaste. Toca el candado de la barra de direcciones › Permisos.',
     seguirSinEso: 'Seguir sin eso',
+    todoDado: 'Permisos dados: entras al acabar la carga',
     microfono: 'Micrófono',
     paraMicrofono: 'Los retos que escuchan',
     microfonoNoHaceFalta: 'No hace falta en esta ruta',
@@ -156,6 +157,7 @@ const TEXTOS_PANEL = {
     denegadoIos: 'Denegáchelo. Axustes › Safari › permisos do sitio.',
     denegadoOtro: 'Denegáchelo. Toca o cadeado da barra de enderezos › Permisos.',
     seguirSinEso: 'Seguir sen iso',
+    todoDado: 'Permisos dados: entras ao rematar a carga',
     microfono: 'Micrófono',
     paraMicrofono: 'Os retos que escoitan',
     microfonoNoHaceFalta: 'Non fai falta nesta ruta',
@@ -631,17 +633,17 @@ export function FieldPrepPanel({
         {/* Salida explicita. La X de arriba ya cerraba, pero era el unico
             camino y no todo el mundo la busca: con permisos denegados desde
             los ajustes del movil, esta pantalla era un callejon aparente. */}
-        {/* 15/12: en la carga, con todo dado, el botón se apaga pero deja su sitio: la tarjeta se queda con sus ✓ y del
-            mismo alto (quitarlo la encogía de golpe con la carga delante). */}
-        <button
-          type="button"
-          style={enLaCarga && pendientes.length === 0 ? { ...botonSecundario, visibility: 'hidden' } : botonSecundario}
-          onClick={preparacion ? preparacion.onCerrar : onDismiss}
-          aria-hidden={enLaCarga && pendientes.length === 0 ? true : undefined}
-          tabIndex={enLaCarga && pendientes.length === 0 ? -1 : undefined}
-        >
-          {tx.seguirSinEso}
-        </button>
+        {/* 15/12: en la carga, con todo dado, la tarjeta se queda con sus ✓ y del mismo alto (encogía de golpe con la carga delante).
+            21/12 (el dueño: «debajo de Cámara, con los permisos dados, queda mucho hueco vacío»): en el sitio del botón, «Todo listo». */}
+        {enLaCarga && pendientes.length === 0 ? (
+          <div style={todoDado} role="status" data-saga-prep-todo-dado>
+            {tx.todoDado}
+          </div>
+        ) : (
+          <button type="button" style={botonSecundario} onClick={preparacion ? preparacion.onCerrar : onDismiss}>
+            {tx.seguirSinEso}
+          </button>
+        )}
     </>
   )
 
@@ -935,6 +937,22 @@ const chipLista: CSSProperties = { fontSize: 12.5, fontWeight: 900, letterSpacin
  * resumido aparte al final.
  */
 const VERDE_HECHO = '#7ecb8f'
+
+// 21/12: del alto del botón al que sustituye: conceder el último permiso no mueve nada.
+const todoDado: CSSProperties = {
+  boxSizing: 'border-box',
+  width: '100%',
+  minHeight: 44,
+  padding: '0 10px',
+  display: 'grid',
+  placeItems: 'center',
+  textAlign: 'center',
+  borderRadius: 12,
+  background: `color-mix(in srgb, ${VERDE_HECHO} 14%, transparent)`,
+  color: VERDE_HECHO,
+  fontSize: 12.5,
+  fontWeight: 900,
+}
 
 // Ocupa el mismo sitio que el boton al que sustituye, para que conceder un
 // permiso no mueva nada de la tarjeta.

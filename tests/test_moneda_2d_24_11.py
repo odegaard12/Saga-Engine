@@ -73,7 +73,7 @@ def test_la_moneda_se_mide_con_la_separacion_y_cuenta_solo_en_2d():
     m = leer("components/MapSurfaceGL.tsx")
     # Medida en el mismo sitio que la separación (antes de cada cálculo de la fuente) y sin crear nada.
     assert "medirMonedas(mapa.getZoom(), lat ?? mapa.getCenter().lat, fuente.monedas)" in m
-    assert m.count("ponerSeparacion(") == 5
+    assert m.count("ponerSeparacion(") == 4
     # Peso: sólo con las monedas puestas y con el retrato a la vista (1 − mezcla del cuerpo).
     # 24/11: también tu retrato ('al-lado'); con las alternativas, tú no cuentas (10/12: ahora 'translucido').
     assert "if (!monedasRef.current || (id === CLAVE_YO && TU_SOBRE_LA_MONEDA !== 'al-lado')) return 0" in m
