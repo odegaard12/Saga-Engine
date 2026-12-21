@@ -1531,6 +1531,45 @@ export class FuentePosicion {
   obstaculosEscala: readonly ObstaculoFijo[] = []
   /** 15/12 (revisión): quién va dentro del icono de un grupo (lo pone el mapa con el plan): fuera de las franjas y de las escalas. */
   enGrupo: ReadonlySet<string> = new Set()
+  /**
+   * 21/12 (el dueño, iPhone: «se reubican… al desampliar se ponen en otra ubicación del mapa»; eligió «tope y grupo»): los corros que, para no
+   * pisarse a la separación de AHORA, apartarían a alguien más de un cuerpo de su sitio real. El mapa los pone en un icono de grupo (se abren
+   * al ampliar; con el zoom más cercano, nunca). Corro = unidos a menos de una separación (tú cuentas para unir, pero no vas en el grupo). Sin franjas, ninguno.
+   */
+  /** 21/12: el icono de un grupo, fuera de ti (`grupoFueraDeTi`) y de las fotos y peanas (con cuerpos ya hay grupos de cerca: caía bajo la foto de tu sitio). */
+  private grupoFueraDeTodo(real: Punto, yoVisto: Punto, sep: number, id: string, vista?: VistaDeCamara): Metros {
+    const a = grupoFueraDeTi(real, yoVisto, sep, id, vista)
+    const k = mLon(real.lat)
+    let { este, norte } = a
+    for (const o of this.obstaculosFijos) {
+      const de = (real.lon - o.lon) * k + este
+      const dn = (real.lat - o.lat) * M_LAT + norte
+      const r = o.radioM + sep / 2
+      const d = Math.hypot(de, dn)
+      if (d >= r) continue
+      const ang = d > 1e-6 ? Math.atan2(dn, de) : (hashDeId(id) % 3600) * (Math.PI / 1800)
+      este += Math.cos(ang) * r - de
+      norte += Math.sin(ang) * r - dn
+    }
+    return { este, norte }
+  }
+  corrosQueNoCaben(yo: Punto | null, gente: readonly { id: string; real: Punto }[]): string[][] {
+    const sep = this.separacionM * this.escalaApartado
+    if (!this.inflar || !(sep > 0) || gente.length < 2) return []
+    const m = separarPorFranjas(yo, gente, sep, this.obstaculosFijos, { sepRefM: this.separacionM, escalas: this.sObjetivo })
+    const pts = yo ? [...gente.map((g) => g.real), yo] : gente.map((g) => g.real)
+    const padre = pts.map((_, i) => i)
+    const raiz = (i: number): number => (padre[i] === i ? i : (padre[i] = raiz(padre[i])))
+    for (let a = 0; a < pts.length; a += 1) for (let b = a + 1; b < pts.length; b += 1) if (distanciaM(pts[a], pts[b]) < sep) padre[raiz(a)] = raiz(b)
+    const corros = new Map<number, string[]>()
+    gente.forEach((g, i) => corros.set(raiz(i), [...(corros.get(raiz(i)) ?? []), g.id]))
+    // el tope: lo que se aparta con el zoom más cercano (z19,5, `cabe.t`; ahí siempre van con cuerpo) más un cuerpo de ahora
+    const sepCerca = this.cabe ? this.separacionM * this.cabe.t : sep
+    const m0 = sepCerca < sep ? separarPorFranjas(yo, gente, sepCerca, this.obstaculosFijos, { sepRefM: this.separacionM, escalas: this.sObjetivo }) : m
+    const largo = (x: Metros | undefined) => (x ? Math.hypot(x.este, x.norte) : 0)
+    const lejos = (id: string) => largo(m.get(id)) > largo(m0.get(id)) + sep
+    return [...corros.values()].filter((c) => c.length >= 2 && c.some(lejos))
+  }
   /** 14/12: lo mínimo (m) a que queda cualquiera de TI (ver `apartadosDelMundo`); la pone el mapa con el zoom. */
   separacionYoM = 0
   /** 14/12: lo mínimo (m) a que queda de TI el icono de un grupo (su retrato y el tuyo, borde con borde); 0 = separacionYoM. */
@@ -1829,7 +1868,7 @@ export class FuentePosicion {
         c.tipo === 'yo'
           ? { ...tuyo, abanico: null }
           : real && yoVisto
-            ? { ...grupoFueraDeTi(real, yoVisto, sepGrupo, id, vistaYo), abanico: null }
+            ? { ...this.grupoFueraDeTodo(real, yoVisto, sepGrupo, id, vistaYo), abanico: null }
             : (objetivos?.get(id) ?? { este: 0, norte: 0, abanico: null })
       const sc = cuerpos?.get(id)
       if (sc) o = { este: sc.este, norte: sc.norte, abanico: o.abanico }

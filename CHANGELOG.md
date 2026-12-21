@@ -19,6 +19,15 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.76
+
+**La gente junta ya no se recoloca al desampliar**
+
+- **Tope y grupo:** con cuerpos, si para no pisarse alguien tendría que dibujarse más lejos de su sitio que de cerca (más un cuerpo), el corro pasa al icono con su número, junto a ti. Al ampliar se abre en cuerpos.
+- **Icono del grupo:** ya no cae debajo de una foto ni sale a decenas de metros de ti.
+
+---
+
 ## 6.12.75
 
 **Tu personaje ya no se pone encima de la foto**

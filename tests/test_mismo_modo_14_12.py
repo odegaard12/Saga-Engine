@@ -91,7 +91,7 @@ def test_la_capa_y_el_mapa_usan_la_regla():
     assert "separacionesContigo" not in m and "camaraDistanciaM" not in m and "parConCamara" not in m, "nada de la cámara"
     assert "el.presencia === 'offline' ? 0.7 : 1," in m, "quien lleva un rato sin señal no se apaga"
     f = leer("posicion/fuentePosicion.ts")
-    assert "grupoFueraDeTi(real, yoVisto, sepGrupo, id, vistaYo)" in f
+    assert "this.grupoFueraDeTodo(real, yoVisto, sepGrupo, id, vistaYo)" in f and "const a = grupoFueraDeTi(real, yoVisto, sep, id, vista)" in f
     assert "if (opciones.solape) return visibles.map((j) => elementoSuelto(j))" in leer("components/jugadoresEnMapa.ts")
     assert "export const SEPARACION_FIJA_M = 1.5" in f
     assert "vistaGente ? vistaGente.inclinacion" in f, "la memoria recalcula al cambiar la cámara"

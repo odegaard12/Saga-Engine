@@ -90,6 +90,8 @@ ESCENARIOS.nodo13 = Array.from({ length: 13 }, (_, i) => {
   return [r * Math.cos(a), r * Math.sin(a)] as [number, number]
 })
 ESCENARIOS.nodo4 = ESCENARIOS.nodo13.slice(0, 4)
+// 21/12: `esc=siembra7`: la siembra de la prueba real (semilla 21) a 2-12 m de ti; 3 de ellos al sur (iPhone: «todos hacia el norte»).
+ESCENARIOS.siembra7 = [[7.7, 4.5], [-5.1, -4.5], [9.7, 2.1], [-6.7, 2.5], [-0.1, -4.4], [0.1, 5.7], [-1.4, -2.3]]
 // 16/12: `esc=nodo0`: ajenos a 0-3 m del nodo en juego (con tú en él): dos EXACTAMENTE en su punto y uno a 1 mm; ninguno debe quedar sobre la peana.
 ESCENARIOS.nodo0 = [[0, 0], [0, 0], [0.001, 0], [1, 0], [0, -1.5], [-2, 1], [2.5, 2], [-1, -3], [0.5, 0.5]]
 const mkOtro =(i: number, lat: number, lon: number) =>
