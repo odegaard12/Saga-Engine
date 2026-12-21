@@ -638,7 +638,11 @@ export function alturaEnPantallaPx(zoom: number, latitud = 42.6): number {
   // crece y mengua EXACTAMENTE como el nodo (`factorDeTamanoDeNodo`, el `icon-size` de las chinchetas), con su tamaño de z17,5 como
   // referencia: la proporción nodo/cuerpo es la misma a cualquier zoom. Antes (16/12) bajo z17,5 medía lo mismo en metros (la mitad por
   // nivel) mientras el nodo sólo menguaba x1,15: a z16,5 el cuerpo era un tercio del nodo y a z19,5 casi igual.
-  const comodo = (CUERPO_A_Z_REFERENCIA_PX * factorDeTamanoDeNodo(zoom)) / factorDeTamanoDeNodo(ZOOM_ESCALA_DE_MUNDO)
+  // De cerca (z17,5+), la curva de siempre: crece como el nodo casi igual (x1,27 frente a x1,42 hasta z19,5) y con más los corros se apretaban.
+  const comodo =
+    zoom >= ZOOM_ESCALA_DE_MUNDO
+      ? Math.min(ALTO_AVATAR_MAX_PX, Math.max(ALTO_AVATAR_MIN_PX, ALTO_AVATAR_Z16_PX * 2 ** (CRECE_AVATAR_POR_ZOOM * (zoom - 16))))
+      : (CUERPO_A_Z_REFERENCIA_PX * factorDeTamanoDeNodo(zoom)) / factorDeTamanoDeNodo(ZOOM_ESCALA_DE_MUNDO)
   const real = ESTATURA_REAL_M / metrosPorPixel(zoom, latitud)
   return Math.max(comodo, real)
 }

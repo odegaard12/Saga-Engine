@@ -19,6 +19,15 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.75
+
+**Tu personaje ya no se pone encima de la foto**
+
+- **Fotos en 3D:** si estás donde se hizo una foto, tu personaje se dibuja a su lado (por donde venías), no encima. La foto no se mueve.
+- **Corros:** la 6.12.74 apretaba a los personajes entre sí a media y corta distancia del nodo. Vuelven a su separación de siempre; al desampliar, el corro se abre a la vez que crecen.
+
+---
+
 ## 6.12.74
 
 **El nodo y los personajes guardan la proporción con el zoom**

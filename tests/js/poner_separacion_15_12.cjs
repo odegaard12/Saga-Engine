@@ -38,6 +38,8 @@ process.stdout.write(JSON.stringify({
   en2D: poner(17, 0, false),
   inclinado: poner(17, 50, undefined),
   cuerpoZ16: L.separacionEntreCuerposM(16, lat),
+  // 21/12: con cuerpos, la referencia es la de z17,5 (bajo z17,5 el cuerpo crece en metros al desampliar, como el nodo)
+  cuerpoRef: L.separacionEntreCuerposM(17.5, lat),
   retratoZ14: J.separacionEntreRetratosM(14, lat),
   z14: poner(14, 0, false),
   z16menos: poner(15.999, 0, false),

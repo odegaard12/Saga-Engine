@@ -51,7 +51,8 @@ def test_el_avatar_mide_lo_que_un_nodo_a_z18_z19(js):
     t = js["tamano"]
     # 5.48: claramente más grandes (en el iPhone seguían siendo pequeños): 80 a z16, ~90 a z17, ~101 a z18, ~126 a z20.
     # 17/12: x1,3 en todo el rango (el dueño: «personajes más grandes»): 104 px a z16 sobre la base de 80, ~44 a z16 en pantalla, ~88 a z17, ~132 a z18, ~167 a z20.
-    assert 43 < t["z16"] < 45 and 86 < t["z17"] < 89 and 129 < t["z18"] < 134 and 163 < t["z20"] < 170
+    # 21/12: bajo z17,5 crece y mengua como el nodo: ~94 a z16, ~113 a z17.
+    assert 88 < t["z16"] < 100 and 105 < t["z17"] < 120 and 129 < t["z18"] < 134 and 163 < t["z20"] < 170
     assert t["min"] > 0 and t["max"] <= 177, "de z17,5 a z20 entre 83 y 177 px (más lejos se encoge con el mapa)"
     assert t["z18"] > 92, "a z18 ya mide lo que un nodo (~92 px) o algo más"
     for z in ("z18", "z20"):

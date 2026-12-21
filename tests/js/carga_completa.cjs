@@ -2111,7 +2111,7 @@ async function renderizado() {
     }
     const html = pintar(av.AvisoDeLoGuardado, { estado, mobile: true, onCerrar: ruido })
     res.avisoDeLoGuardado = {
-      titulo: html.includes('Sin cobertura: entras con lo guardado'),
+      titulo: html.includes(': entras con lo guardado'), // 6.12.71: «Sin cobertura» u «El servidor no responde», según la red
       viejo: html.includes('hace 4 días'),
       archivos: html.includes('Faltan partes de la app (2)'),
       mapa: html.includes('mapa guardado no está completo'),

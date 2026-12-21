@@ -28,7 +28,7 @@ def test_sin_carteles_a_la_vista_no_hay_obstaculos(d):
 
 
 def test_cuerpo_o_retrato_por_el_modo_de_la_vista(d):
-    assert abs(d["inclinado"]["sep"] - d["cuerpoZ16"]) < 1e-9, d
+    assert abs(d["inclinado"]["sep"] - d["cuerpoRef"]) < 1e-9, d  # 21/12: la de z17,5
 
 
 def test_por_debajo_de_z16_contigo_crece_con_el_zoom_y_es_continua(d):
