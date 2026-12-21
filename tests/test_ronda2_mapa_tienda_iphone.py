@@ -92,7 +92,7 @@ def test_ningun_material_del_avatar_es_translucido():
     assert stage.count("m.transparent = false") == 2, "pelo (recorte por alfa) y resto: opacos"
     assert "m.depthWrite = true" in stage
     mapa = fuente_del_mapa()
-    assert "opacidad: el.presencia === 'offline' ? 0.7 : 1," in mapa, "se apaga quien está sin conexión (15/11); quien lleva un rato sin señal, ya no (14/12)"
+    assert "opacidad: el === grupoContigoRef.current ? 0 : el.presencia === 'offline' ? 0.7 : 1," in mapa, "se apaga quien está sin conexión (15/11); quien lleva un rato sin señal, ya no (14/12)"
 
 
 # ---------------------------------------------------------------- 8. fotos en el mapa 2D

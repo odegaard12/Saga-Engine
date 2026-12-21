@@ -19,6 +19,16 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.77
+
+**El grupo contigo, en tu retrato; la foto, libre**
+
+- **«+N» en tu retrato:** el grupo que está contigo ya no es un icono aparte que roza tu imagen: va como una chapita «+N» en el borde de tu retrato (o junto a tu personaje). Al tocarla se abre la lista.
+- **Número legible de lejos:** el icono de un grupo que no está contigo es mayor al desampliar mucho y se aparta más de ti.
+- **La foto no queda debajo de nadie:** nadie se coloca delante de la foto (hacia la cámara) ni justo detrás: los personajes se ponen a sus lados y la foto se toca bien con cualquier giro.
+
+---
+
 ## 6.12.76
 
 **La gente junta ya no se recoloca al desampliar**

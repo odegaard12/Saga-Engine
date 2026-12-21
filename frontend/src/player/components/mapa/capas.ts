@@ -233,7 +233,8 @@ export const LADO_TARJETA_FOTO_PX = 46
 // (retrato de 58 px: 56 a z16, 69 a z18,5, 77 a z19,5 y 81 a z20; antes 65/88/102/110). Ya no hace falta casar con el cuerpo: la vista es TODA 3D o TODA 2D.
 export const TAMANO_JUGADOR: maplibregl.ExpressionSpecification = [
   'interpolate', ['exponential', 1.25], ['zoom'],
-  12, ['*', 0.8, SIN_ESCALON],
+  // 21/12 (el dueño: «al desampliar mucho, ese 7 es muy pequeño»): el icono de un grupo (`grupo` en el punto), x1,6 de lejos (~1,5 veces un retrato en z13) y como un retrato de cerca
+  12, ['*', 0.8, SIN_ESCALON, ['case', ['==', ['get', 'grupo'], true], 1.6, 1]],
   20, ['*', 1.4, SIN_ESCALON],
 ]
 

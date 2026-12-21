@@ -22,3 +22,15 @@ def test_el_mapa_agrupa_con_la_separacion_de_este_zoom():
 def test_el_icono_del_grupo_sale_de_ti_y_de_las_fotos():
     assert "fuente.separacionGrupoYoM = huella(zoom)" in M
     assert "for (const o of this.obstaculosFijos) {" in F[F.index("private grupoFueraDeTodo(") :]
+
+
+def test_el_grupo_contigo_va_como_chapita_en_tu_retrato():
+    assert "...(el === grupoContigoRef.current ? { oculto: true } : {})," in M
+    assert "icono: `otros-mas-${grupoContigoRef.current.jugadores.length}`," in M
+    assert "if (contigo && evento.features?.some((f) => (f.properties as { fid?: string })?.fid === 'mas')) {" in M
+    assert "/^otros-mas-(\\d+)$/" in M
+
+
+def test_la_franja_de_la_foto_hacia_la_camara_es_solida_y_se_sale_de_lado():
+    assert "fuente.obstaculosFijos = cuerpos ? [...peanas(Math.max(ZOOM_MINIMO_CUERPOS, zoom)), ...conFranja(" in M
+    assert "if (q.eje) {" in F

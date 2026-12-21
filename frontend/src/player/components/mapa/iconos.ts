@@ -645,6 +645,43 @@ export function registrarIconoDeFoto(mapa: maplibregl.Map, nombre: string, url: 
  * mismo lienzo (64 × 84) y con los pies en el mismo sitio que los muñecos, para
  * que compartan ancla y desplazamiento en la capa.
  */
+/**
+ * 21/12 (el dueño: «sale el 7 y mi imagen, feo»; eligió «+7 en mi retrato»): el grupo que está contigo, como una chapita «+N» en la esquina
+ * de arriba a la derecha de tu retrato. Mismo lienzo (64 × 84) y mismo punto que el retrato: se pinta en tu capa, encima de él.
+ */
+export function dibujarMasEnRetrato(cuantos: number): ImageData | null {
+  const escala = 3
+  const lienzo = document.createElement('canvas')
+  lienzo.width = 64 * escala
+  lienzo.height = 84 * escala
+  const ctx = lienzo.getContext('2d')
+  if (!ctx) return null
+  ctx.scale(escala, escala)
+  const cy = 84 - DESPLAZAMIENTO_PIES_PX
+  const texto = `+${Math.min(cuantos, 99)}`
+  const w = texto.length > 2 ? 37 : 30
+  const x0 = 63 - w
+  const y0 = cy - 42
+  ctx.beginPath()
+  ctx.roundRect(x0, y0, w, 23, 11.5)
+  ctx.fillStyle = '#ffffff'
+  ctx.shadowColor = 'rgba(0,0,0,.45)'
+  ctx.shadowBlur = 4
+  ctx.shadowOffsetY = 1.5
+  ctx.fill()
+  ctx.shadowColor = 'transparent'
+  ctx.beginPath()
+  ctx.roundRect(x0 + 2, y0 + 2, w - 4, 19, 9.5)
+  ctx.fillStyle = '#1f302b'
+  ctx.fill()
+  ctx.fillStyle = '#ffffff'
+  ctx.font = '900 15px system-ui, -apple-system, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(texto, x0 + w / 2, y0 + 12)
+  return ctx.getImageData(0, 0, lienzo.width, lienzo.height)
+}
+
 export function dibujarGrupo(cuantos: number): ImageData | null {
   const escala = 3
   const lienzo = document.createElement('canvas')
