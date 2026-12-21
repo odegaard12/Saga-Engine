@@ -18,7 +18,8 @@ TROZOS, POR_TROZO = 4, 500
 # techos sobre 2000 escenas (19/12, peanas como obstáculo en el propio reparto: antes solape 34, peana 5, orden 933, ordenRumbo 642, saltoZoom 196)
 # 20/12: la peana ocupa lo que se ve de ella en el suelo (x1,55): empuja un poco más (ordenRumbo 426, saltoZoom 101 de 2000 escenas).
 # 21/12: el cuerpo mengua como el nodo al desampliar (mayor en metros bajo z17,5): ordenRumbo 434.
-TECHO = {"solape": 2, "peana": 0, "orden": 2, "ordenRumbo": 436, "saltoZoom": 103}
+# 21/12 (2): separación de referencia a z17,5 con cuerpos; saltoZoom 109 (tu salida de la peana, que bajo z17,5 crece con el cuerpo).
+TECHO = {"solape": 2, "peana": 0, "orden": 2, "ordenRumbo": 436, "saltoZoom": 110}
 CERO = ["modo", "ladoLado", "saltoPitch", "giro"]
 
 

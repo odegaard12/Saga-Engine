@@ -99,7 +99,8 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
   // de `SEPARACION_FIJA_M`.
   const latSep = lat ?? mapa.getCenter().lat
   const huella = (z: number) => (cuerpos ? separacionEntreCuerposM(z, latSep) : Math.max(SEPARACION_FIJA_M, separacionEntreRetratosM(z, latSep)))
-  const sep = huella(ZOOM_MINIMO_AVATARES)
+  // 21/12: con cuerpos, la de z17,5 (desde la 6.12.74 el cuerpo crece en metros al desampliar, como el nodo; la de z16 ya no es la de siempre).
+  const sep = huella(cuerpos ? ZOOM_ESCALA_DE_MUNDO : ZOOM_MINIMO_AVATARES)
   fuente.separacionM = sep
   fuente.separacionYoM = sep
   // 15/12 (revisión): por debajo de z16 (sólo retratos) la huella sigue creciendo con el zoom: ni los sueltos ni el icono de un grupo caen
@@ -123,8 +124,11 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
     const h = huellasDelHaloM(z, latSep)
     return fuente.postes.map((p) => ({ lat: p.lat, lon: p.lon, radioM: h.podio, disco: true as const, piesM: h.pies + 0.05 * h.podio + 0.1 }))
   }
-  fuente.obstaculosFijos = cuerpos ? [...peanas(Math.max(ZOOM_MINIMO_CUERPOS, zoom)), ...huellasDeCarteles(carteles, Math.max(ZOOM_MINIMO_CUERPOS, zoom), latSep)] : []
-  fuente.obstaculosEscala = cuerpos ? [...peanas(19.5), ...huellasDeCarteles(carteles, 19.5, latSep)] : []
+  // 21/12 (el dueño, iPhone: «mi personaje se pone encima de la foto»): la huella de cada cartel es un disco sólido como la peana, también para
+  // ti: la foto no se mueve y tu cuerpo se dibuja en su borde (por donde venías), no encima.
+  const carteles3D = (z: number) => huellasDeCarteles(carteles, z, latSep).map((h) => ({ ...h, disco: true as const }))
+  fuente.obstaculosFijos = cuerpos ? [...peanas(Math.max(ZOOM_MINIMO_CUERPOS, zoom)), ...carteles3D(Math.max(ZOOM_MINIMO_CUERPOS, zoom))] : []
+  fuente.obstaculosEscala = cuerpos ? [...peanas(19.5), ...carteles3D(19.5)] : []
   fuente.separacionYoEnSuelo = true
   // 24/11: y las monedas de la vista 2D, con el mismo zoom y latitud (sin crear nada: se llama en cada dibujo).
   medirMonedas(mapa.getZoom(), lat ?? mapa.getCenter().lat, fuente.monedas)
@@ -274,7 +278,7 @@ import {
 } from './movimientoDeCamara'
 import { destelloDeMoneda, encuadrarJugador, ENCUADRE_MS, ORO_MONEDA_MS, pulsoDorado, sellarNodo, verRutaEntera, VER_RUTA_MS } from './efectosDelMapa'
 import { AvisoDeDesbloqueo } from '../avatares3d/mixamo/AvisoDeDesbloqueo'
-import { tamanoJugador, ladoDeRetratoPx, cuerpoTapaAlCartel, formaQuePermiteTresD, separacionEntreCuerposM, ZOOM_MINIMO_AVATARES, ZOOM_MINIMO_CUERPOS, INCLINACION_MINIMA_GRADOS, FUNDIDO_VISTA_MS, curvaDeMezcla, AMPLIACION_CUERPO, ESCALA_MINIMA_CUERPOS } from '../avatares3d/mixamo/lodAvatares'
+import { tamanoJugador, ladoDeRetratoPx, cuerpoTapaAlCartel, formaQuePermiteTresD, separacionEntreCuerposM, ZOOM_ESCALA_DE_MUNDO, ZOOM_MINIMO_AVATARES, ZOOM_MINIMO_CUERPOS, INCLINACION_MINIMA_GRADOS, FUNDIDO_VISTA_MS, curvaDeMezcla, AMPLIACION_CUERPO, ESCALA_MINIMA_CUERPOS } from '../avatares3d/mixamo/lodAvatares'
 import { huellasDeCarteles, iconoDeFoto, iconoDePila, leerIconoDeFoto, sitiosDeCarteles, type GrupoDeCarteles } from './mapa/cartelDeFoto'
 import { crearCartelesDeFotos, type CartelesDeFotos } from './mapa/cartelesDeFotos'
 import {
