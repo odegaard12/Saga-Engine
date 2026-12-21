@@ -80,7 +80,8 @@ def test_el_avatar_es_tan_grande_como_un_nodo_a_z18_z19(js):
     # 5.48: la 5.47 (44 px a z16) seguía siendo pequeña en el iPhone.
     t = js["tamano"]
     # 17/12: x1,3 (el dueño: «personajes más grandes»).
-    assert 43 < t["16"] < 45 and t["18"] > 120 and t["19"] > 130
+    # 21/12 (el dueño: «al desampliar el personaje queda muy pequeño»): sigue al nodo; a z16, ~94 px (antes 44).
+    assert 88 < t["16"] < 100 and t["18"] > 120 and t["19"] > 130
     assert max(t.values()) <= 177, "con tope: con quince jugadores juntos no se comen la ruta"
 
 

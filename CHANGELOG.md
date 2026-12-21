@@ -19,6 +19,14 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.74
+
+**El nodo y los personajes guardan la proporción con el zoom**
+
+- **Tamaño:** al desampliar, los personajes menguaban mucho más deprisa que los nodos (a media distancia eran un tercio del nodo). Ahora crecen y menguan exactamente como el nodo, a cualquier zoom.
+
+---
+
 ## 6.12.73
 
 **La foto ya no tapa a nadie**

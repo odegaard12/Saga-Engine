@@ -323,8 +323,10 @@ def test_el_medidor_baja_la_calidad_si_no_llega_y_nunca_la_sube(js):
 
 def test_el_tamano_en_pantalla_es_casi_constante(js):
     h = js["alturaVirtual"]
-    assert 35 < h["z17"] < 42 and 14.5 < h["z19"] < 18 and h["z25"] == 1.75, "nunca por debajo de su tamaño real"
-    assert abs(h["z13"] - h["z17"]) < 0.01 and h["z17"] > h["z19"], "bajo z17,5 mide lo mismo en metros (se encoge con el mapa); más cerca, baja en metros"
+    # 21/12 (el dueño: «al desampliar el personaje queda muy pequeño y el nodo enorme»): el cuerpo crece y mengua como el nodo
+    # (`factorDeTamanoDeNodo`); ya no mide lo mismo en metros bajo z17,5, crece en metros al alejarse como la chincheta.
+    assert 45 < h["z17"] < 55 and 14.5 < h["z19"] < 19 and h["z25"] == 1.75, "nunca por debajo de su tamaño real"
+    assert h["z13"] > h["z17"] > h["z19"], "en metros, mayor cuanto más lejos (en pantalla, como el nodo)"
 
 
 def test_cuerpos_x1_3_sin_tocar_cartel_ni_corro():

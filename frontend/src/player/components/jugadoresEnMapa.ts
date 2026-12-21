@@ -3,7 +3,7 @@ import type { TeamProfileLiveStatus } from '../../types/player'
 import { getLocale } from '../../i18n'
 import { textosDePantallasDe } from './textosDePantallas'
 import { desplazar, type MedidaDeMonedas } from '../posicion/fuentePosicion'
-import { ARO_EN_ALTOS, ZOOM_MINIMO_AVATARES, alturaEnPantallaPx } from '../avatares3d/mixamo/lodAvatares'
+import { ARO_EN_ALTOS, PARADAS_TAMANO_NODO, ZOOM_MINIMO_AVATARES, alturaEnPantallaPx, factorDeTamanoDeNodo } from '../avatares3d/mixamo/lodAvatares'
 
 /** Los textos del popup, en el idioma de ESTE momento (se construye al tocar). */
 function textosDelPopup() {
@@ -312,26 +312,8 @@ export function tamanoDeNodoPx(zoom: number): { alto: number; ancho: number } {
   return { alto: 78 * tamano, ancho: 36 * tamano }
 }
 
-/**
- * 16/11 (el organizador: «los nodos no guardan el tamaño de donde están: se amplían aunque tengamos vista de Galicia»): el
- * `icon-size` de las chinchetas (TAMANO_NODOS de MapSurfaceGL) en función del zoom. Antes valía 0,6 por debajo de z12 y
- * el nodo medía lo mismo a z12 que a z8; ahora sigue encogiéndose hasta un punto (0,1 a z8). Misma curva que el estilo
- * (interpolación exponencial de base 1,15 entre paradas): si se toca allí, se toca aquí.
- */
-export const PARADAS_TAMANO_NODO: readonly (readonly [number, number])[] = [[8, 0.7], [12, 0.76], [19.5, 3.6]]
-export function factorDeTamanoDeNodo(zoom: number): number {
-  const p = PARADAS_TAMANO_NODO
-  if (zoom <= p[0][0]) return p[0][1]
-  for (let i = 1; i < p.length; i += 1) {
-    if (zoom <= p[i][0]) {
-      const [z0, v0] = p[i - 1]
-      const [z1, v1] = p[i]
-      const f = (1.15 ** (zoom - z0) - 1) / (1.15 ** (z1 - z0) - 1)
-      return v0 + f * (v1 - v0)
-    }
-  }
-  return p[p.length - 1][1]
-}
+/** 21/12: el tamaño de las chinchetas vive en lodAvatares (el cuerpo lo sigue). */
+export { PARADAS_TAMANO_NODO, factorDeTamanoDeNodo }
 
 /**
  * 16/11: tamaño del nodo 3D (bola con mástil) en función del zoom: completo (1) desde z16, y por debajo se encoge de
