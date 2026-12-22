@@ -59,6 +59,11 @@ export type HaloDelNodo = {
 }
 type ZonaDelHalo = Metros & { centro: Punto; min: number; max: number; huella: number; huellaYo: number }
 
+/** 22/12: sin `Math.hypot`, varias veces más lento que la raíz: se llama cientos de miles de veces por reparto. */
+function largoDe(x: number, y: number): number {
+  return Math.sqrt(x * x + y * y)
+}
+
 /**
  * 25/11: a qué distancia del centro del halo se dibuja quien está REALMENTE a `d` m (radio real `r`, halo dibujado `h`, anillo
  * desde `a`, huella `f`). Dentro (d ≤ r): en el anillo, de `a` a `h − f`, en proporción. Fuera: más allá de `h + f`, y cada vez
@@ -80,7 +85,7 @@ function zonaDelHalo(p: Punto, clave: string, postes: readonly Poste[], halo: Ha
     const f = halo.bordeM ?? halo.huellaM
     const e = (p.lon - c.lon) * mLon(c.lat)
     const n = (p.lat - c.lat) * M_LAT
-    const d = Math.hypot(e, n)
+    const d = largoDe(e, n)
     const dentro = d <= r
     const g = distanciaEnElHalo(d, r, h, a, f)
     if (!dentro && g - d < 0.01) return null
@@ -256,7 +261,7 @@ export function apartadosDelMundo(entrada: {
     postes.forEach((p, i) => {
       const e = (o.real.lon - p.lon) * mLon(p.lat)
       const n = (o.real.lat - p.lat) * M_LAT
-      const d = Math.hypot(e, n)
+      const d = largoDe(e, n)
       if (d < dMejor) {
         dMejor = d
         mejor = i
@@ -286,7 +291,7 @@ export function apartadosDelMundo(entrada: {
     const gente = dentro.map(([k]) => {
       const q = enC(reales.get(k) as Punto)
       const s = salida.get(k) as ApartadoDe
-      return { id: k, e: q.e + s.este, n: q.n + s.norte, d: Math.hypot(q.e, q.n) }
+      return { id: k, e: q.e + s.este, n: q.n + s.norte, d: largoDe(q.e, q.n) }
     })
     repartirPorElHalo(
       gente,
@@ -323,10 +328,10 @@ export function apartadosDelMundo(entrada: {
     }
     for (const q of lista) {
       const libre = (c: { e: number; n: number }) =>
-        Math.hypot(c.e - q.e, c.n - q.n) <= TOPE_APARTADO_M && colocados.every((o) => Math.hypot(o.e - c.e, o.n - c.n) >= SEPARACION_M)
+        largoDe(c.e - q.e, c.n - q.n) <= TOPE_APARTADO_M && colocados.every((o) => largoDe(o.e - c.e, o.n - c.n) >= SEPARACION_M)
       const candidatos: { e: number; n: number }[] = []
       // 1) Hacia fuera desde donde está (lo mínimo que se mueve); sin dirección (encima del poste), por su hash.
-      const a0 = Math.hypot(q.e, q.n) >= 1 ? Math.atan2(q.n, q.e) : (hashDeId(q.id) % 3600) * (Math.PI / 1800)
+      const a0 = largoDe(q.e, q.n) >= 1 ? Math.atan2(q.n, q.e) : (hashDeId(q.id) % 3600) * (Math.PI / 1800)
       candidatos.push({ e: Math.cos(a0) * R_DISCO_M, n: Math.sin(a0) * R_DISCO_M })
       // 2) Su ranura por hash en anillos cada vez más anchos (hasta el tope); si choca, la contigua.
       const h = hashDeId(q.id)
@@ -387,8 +392,8 @@ function repartirPorElHalo(
   const cI = vista ? Math.max(COS_INCLINACION_MIN, Math.cos(vista.inclinacion)) : 1
   const sR = vista ? Math.sin(vista.rumbo) : 0
   const cR = vista ? Math.cos(vista.rumbo) : 1
-  const enPantalla = (e: number, n: number) => (vista ? Math.hypot(e * cR - n * sR, (e * sR + n * cR) * cI) : Math.hypot(e, n))
-  const deDisco = (e: number, n: number, o: Disco) => (o.pantalla ? enPantalla(e - o.e, n - o.n) : Math.hypot(e - o.e, n - o.n))
+  const enPantalla = (e: number, n: number) => (vista ? largoDe(e * cR - n * sR, (e * sR + n * cR) * cI) : largoDe(e, n))
+  const deDisco = (e: number, n: number, o: Disco) => (o.pantalla ? enPantalla(e - o.e, n - o.n) : largoDe(e - o.e, n - o.n))
   const lo = z.min
   const hi = Math.max(z.min, z.max)
   const par = (2 * z.huella + 2 * HOLGURA_M) * (vista ? FACTOR_PAR_EN_PANTALLA : 1)
@@ -520,7 +525,7 @@ function repartirPorElHalo(
   const D = Math.max(par, par + w * (0.85 * malla - par))
   const puesto = new Map([...lista].sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : 1)).map((g, i) => [g.id, (i + 0.5) / n]))
   let p: Sitio[] = lista.map((g) => {
-    const d0 = Math.hypot(g.e, g.n)
+    const d0 = largoDe(g.e, g.n)
     const a = d0 > 1e-6 ? Math.atan2(g.n, g.e) : anguloHash(g.id)
     const rLin = Math.min(hi, Math.max(lo, d0))
     const r = rLin + w * (Math.sqrt(lo * lo + (puesto.get(g.id) as number) * (hi * hi - lo * lo)) - rLin)
@@ -535,7 +540,7 @@ function repartirPorElHalo(
   const abrirBurbuja = (q: Sitio, fuera: Set<string>) => {
     let mejor = { d: Infinity, e: q.e, n: q.n }
     for (const s of muestras) {
-      const d = Math.hypot(s.e - q.e, s.n - q.n)
+      const d = largoDe(s.e - q.e, s.n - q.n)
       if (d < mejor.d && libreDe(s, obstaculos)) mejor = { d, ...s }
     }
     const b = { e: mejor.e, n: mejor.n, r: z.huella + z.huellaYo + HOLGURA_M }
@@ -544,7 +549,7 @@ function repartirPorElHalo(
     const puestos: { e: number; n: number }[] = []
     for (const s of muestras) if (libreDe(s, obst) && puestos.every((x) => (x.e - s.e) ** 2 + (x.n - s.n) ** 2 >= par * par)) puestos.push(s)
     const caben = Math.ceil(puestos.length * 1.5) + 1
-    const cerca = p.filter((x) => x !== q).sort((x, y) => Math.hypot(x.e - b.e, x.n - b.n) - Math.hypot(y.e - b.e, y.n - b.n))
+    const cerca = p.filter((x) => x !== q).sort((x, y) => largoDe(x.e - b.e, x.n - b.n) - largoDe(y.e - b.e, y.n - b.n))
     for (const x of cerca.slice(0, Math.max(1, p.length - caben - 1))) fuera.add(x.id)
   }
   const sacar = (fuera: Set<string>) => {
@@ -611,13 +616,13 @@ function llevarALaBurbuja(
     let mover: string | null = null
     let donde: { e: number; n: number } | null = null
     for (let i = 0; i < libres.length && !mover; i += 1) {
-      if (burbuja && Math.hypot(libres[i].e - burbuja.e, libres[i].n - burbuja.n) < burbuja.r - 0.05) mover = libres[i].k
-      if (!mover && tuyo && Math.hypot(libres[i].e - tuyo.e, libres[i].n - tuyo.n) < tuyo.r - 0.05) {
+      if (burbuja && largoDe(libres[i].e - burbuja.e, libres[i].n - burbuja.n) < burbuja.r - 0.05) mover = libres[i].k
+      if (!mover && tuyo && largoDe(libres[i].e - tuyo.e, libres[i].n - tuyo.n) < tuyo.r - 0.05) {
         mover = libres[i].k
         donde = { e: libres[i].e, n: libres[i].n }
       }
       for (let j = i + 1; j < libres.length && !mover; j += 1)
-        if (Math.hypot(libres[i].e - libres[j].e, libres[i].n - libres[j].n) < 2 * f - 0.05) {
+        if (largoDe(libres[i].e - libres[j].e, libres[i].n - libres[j].n) < 2 * f - 0.05) {
           mover = libres[j].k
           donde = { e: (libres[i].e + libres[j].e) / 2, n: (libres[i].n + libres[j].n) / 2 }
         }
@@ -680,7 +685,7 @@ function separarPersonas(
   const cI = vista ? Math.max(COS_INCLINACION_MIN, Math.cos(vista.inclinacion)) : 1
   const sR = vista ? Math.sin(vista.rumbo) : 0
   const cR = vista ? Math.cos(vista.rumbo) : 1
-  const enPantalla = (e: number, n: number) => Math.hypot(e * cR - n * sR, (e * sR + n * cR) * cI)
+  const enPantalla = (e: number, n: number) => largoDe(e * cR - n * sR, (e * sR + n * cR) * cI)
   // 14/12 (noche): y la perspectiva (con `distanciaM`): lo que está más al fondo que tú se ve más pequeño, lo de delante, más grande.
   // Cuánto aumenta la pantalla en el punto medio de dos (desde ti, que estás en el centro de la pantalla).
   const sI = vista && vista.distanciaM ? Math.sin(vista.inclinacion) / vista.distanciaM : 0
@@ -694,7 +699,7 @@ function separarPersonas(
     const de = g.e - f.e
     const dn = g.n - f.n
     if (de >= dMin || de <= -dMin || dn >= dMin || dn <= -dMin) return false
-    const d = Math.hypot(de, dn)
+    const d = largoDe(de, dn)
     if (d >= dMin - HOLGURA_M) return false
     if (d < 1e-6) {
       const a = anguloHash(g.id)
@@ -711,7 +716,7 @@ function separarPersonas(
     const de = g.e - f.e
     const dn = g.n - f.n
     if (enPantalla(de, dn) >= dMin - HOLGURA_M) return false
-    const d = Math.hypot(de, dn)
+    const d = largoDe(de, dn)
     const a = d < 1e-6 ? anguloHash(g.id) : Math.atan2(dn, de)
     const k = dMin / enPantalla(Math.cos(a), Math.sin(a))
     g.e = f.e + Math.cos(a) * k
@@ -733,7 +738,7 @@ function separarPersonas(
     if (!z) return false
     const de = g.e - z.e
     const dn = g.n - z.n
-    const d = Math.hypot(de, dn)
+    const d = largoDe(de, dn)
     const t = Math.min(z.max, Math.max(z.min, d))
     if (Math.abs(t - d) < HOLGURA_M) return false
     const a = d < 1e-6 ? anguloHash(g.id) : Math.atan2(dn, de)
@@ -756,7 +761,7 @@ function separarPersonas(
         const q = aumento((a.e + b.e) / 2, (a.n + b.n) / 2)
         const s = vista ? sep / cI / q : sep
         if (ue >= s || ue <= -s || un >= s || un <= -s) continue
-        const d = Math.hypot(ue, un)
+        const d = largoDe(ue, un)
         // Lo que hay que separarse EN EL SUELO para quedar a `sep` en pantalla, yendo en la dirección en que ya están.
         let falta: number
         if (d < 1e-6) {
@@ -794,7 +799,7 @@ function separarPersonas(
   for (const g of gente) {
     const de = g.e - g.e0
     const dn = g.n - g.n0
-    const d = Math.hypot(de, dn)
+    const d = largoDe(de, dn)
     const k = d > tope ? tope / d : 1
     g.e = g.e0 + de * k
     g.n = g.n0 + dn * k
@@ -829,10 +834,10 @@ export function apartarDeTi(de: number, dn: number, sepM: number, id: string, vi
   const cR = vista ? Math.cos(vista.rumbo) : 1
   const enPantalla = (e: number, n: number) => {
     const fondo = e * sR + n * cR
-    return Math.hypot(e * cR - n * sR, fondo * cI) / Math.max(0.2, 1 + fondo * sI)
+    return largoDe(e * cR - n * sR, fondo * cI) / Math.max(0.2, 1 + fondo * sI)
   }
   if (enPantalla(de, dn) >= sepM - HOLGURA_M) return { este: 0, norte: 0 }
-  const a = Math.hypot(de, dn) < 1e-6 ? (hashDeId(id) % 3600) * (Math.PI / 1800) : Math.atan2(dn, de)
+  const a = largoDe(de, dn) < 1e-6 ? (hashDeId(id) % 3600) * (Math.PI / 1800) : Math.atan2(dn, de)
   // Con perspectiva no es lineal: unas vueltas de punto fijo (converge en 3-4: el encogimiento es de unos %).
   let k = sepM
   for (let i = 0; i < 6; i += 1) k *= sepM / enPantalla(Math.cos(a) * k, Math.sin(a) * k)
@@ -840,7 +845,7 @@ export function apartarDeTi(de: number, dn: number, sepM: number, id: string, vi
 }
 
 type Disco = { e: number; n: number; r: number; pantalla?: boolean }
-const fueraDeDiscos = (lista: readonly Disco[], e: number, n: number) => lista.every((p) => Math.hypot(e - p.e, n - p.n) >= p.r - HOLGURA_M)
+const fueraDeDiscos = (lista: readonly Disco[], e: number, n: number) => lista.every((p) => largoDe(e - p.e, n - p.n) >= p.r - HOLGURA_M)
 
 /**
  * 24/11: el punto más cercano a `g` fuera de TODOS los discos (la moneda manda): o hacia fuera de uno desde donde está, o donde
@@ -850,14 +855,14 @@ function salidaDeDiscos(g: { e: number; n: number }, lista: readonly Disco[], ce
   let mejor = Infinity
   let sitio: { e: number; n: number } | null = null
   const probar = (e: number, n: number) => {
-    const d = Math.hypot(e - g.e, n - g.n)
+    const d = largoDe(e - g.e, n - g.n)
     if (d < mejor && fueraDeDiscos(lista, e, n)) {
       mejor = d
       sitio = { e, n }
     }
   }
   for (const p of lista) {
-    const d = Math.hypot(g.e - p.e, g.n - p.n)
+    const d = largoDe(g.e - p.e, g.n - p.n)
     const a = d < cerca ? anguloCerca : Math.atan2(g.n - p.n, g.e - p.e)
     probar(p.e + Math.cos(a) * (p.r + HOLGURA_M), p.n + Math.sin(a) * (p.r + HOLGURA_M))
   }
@@ -865,7 +870,7 @@ function salidaDeDiscos(g: { e: number; n: number }, lista: readonly Disco[], ce
     for (let j = i + 1; j < lista.length; j += 1) {
       const p = lista[i]
       const q = lista[j]
-      const d = Math.hypot(q.e - p.e, q.n - p.n)
+      const d = largoDe(q.e - p.e, q.n - p.n)
       if (d < 1e-6 || d >= p.r + q.r || d <= Math.abs(p.r - q.r)) continue
       const x = (d * d + p.r * p.r - q.r * q.r) / (2 * d)
       const h = Math.sqrt(Math.max(0, p.r * p.r - x * x)) + HOLGURA_M
@@ -882,7 +887,7 @@ function salidaConDireccion(g: { e: number; n: number }, lista: readonly Disco[]
   let mejor = Infinity
   let sitio: { e: number; n: number } | null = null
   const probar = (e: number, n: number) => {
-    const d = Math.hypot(e - g.e, n - g.n)
+    const d = largoDe(e - g.e, n - g.n)
     if (d < mejor && fueraDeDiscos(lista, e, n)) {
       mejor = d
       sitio = { e, n }
@@ -903,7 +908,7 @@ function salidaConDireccion(g: { e: number; n: number }, lista: readonly Disco[]
     for (let j = i + 1; j < lista.length; j += 1) {
       const p = lista[i]
       const q = lista[j]
-      const d = Math.hypot(q.e - p.e, q.n - p.n)
+      const d = largoDe(q.e - p.e, q.n - p.n)
       if (d < 1e-6 || d >= p.r + q.r || d <= Math.abs(p.r - q.r)) continue
       const x = (d * d + p.r * p.r - q.r * q.r) / (2 * d)
       const h = Math.sqrt(Math.max(0, p.r * p.r - x * x)) + HOLGURA_M
@@ -1019,7 +1024,7 @@ type Franjas = {
   venias?: number | null
 }
 
-const distXY = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[1] - b[1])
+const distXY = (a: readonly number[], b: readonly number[]) => largoDe(a[0] - b[0], a[1] - b[1])
 
 /** Lo que no cambia con el zoom: posiciones reales (con desempate), quién entra, el orden de los pares y los corros. */
 function prepararFranjas(yo: Punto | null, gente: readonly { id: string; real: Punto }[], sepRefM: number, obstaculos: readonly ObstaculoFijo[], aRef: number): Franjas | null {
@@ -1059,6 +1064,154 @@ function prepararFranjas(yo: Punto | null, gente: readonly { id: string; real: P
 }
 
 /**
+ * 22/12: el reparto junto a obstáculos: vueltas (las que tiran al sitio real, las que ordenan y el resto, sólo separar: así acaba separado y sin saltos al
+ * hacer zoom; con 60 en total se quedaba a medias en 4 de cada 10), tirón al sitio y al rumbo reales por vuelta, y lo que cedes tú frente a otro.
+ */
+const CERCANO = { tira: 50, ordena: 160, vueltas: 200, sitio: 0.04, rumbo: 0.2, tuMasa: 0.3 }
+/** 22/12: hasta aquí (m reales) de un obstáculo cuentas tú para decidir por dónde salen los demás; se apaga al doble. */
+const TU_CUENTAS_HASTA_M = 12
+/**
+ * Desde dónde se mira la dirección real de cada uno: a menos de `[0]` m de ti (amigos a tu lado), desde tu cuerpo DIBUJADO, que va con ellos; a más de
+ * `[1]` m, desde tu sitio real en el mapa; en medio, a partes. Sólo lo primero torcía el mapa; sólo lo segundo ponía detrás a quien tienes al lado.
+ */
+const CONTIGO_M = [4, 10]
+
+/** Lo más cerca de lo que hay en `X` (un eje) que respeta el orden `ord` (regresión isótona; `masa`, lo que cede cada uno). */
+function enOrden(ord: readonly number[], X: Float64Array, masa: Float64Array): void {
+  const m = ord.length
+  let mal = false
+  for (let q = 1; q < m && !mal; q += 1) mal = X[ord[q - 1]] > X[ord[q]]
+  if (!mal) return
+  const v: number[] = []
+  const w: number[] = []
+  const n: number[] = []
+  for (const i of ord) {
+    let vb = X[i]
+    let wb = 1 / masa[i]
+    let nb = 1
+    while (v.length && v[v.length - 1] > vb) {
+      const va = v.pop() as number
+      const wa = w.pop() as number
+      vb = (va * wa + vb * wb) / (wa + wb)
+      wb += wa
+      nb += n.pop() as number
+    }
+    v.push(vb)
+    w.push(wb)
+    n.push(nb)
+  }
+  let q = 0
+  for (let b = 0; b < v.length; b += 1) for (let r = 0; r < n[b]; r += 1) X[ord[q++]] = v[b]
+}
+
+/**
+ * 22/12 (el dueño: «lo más crítico es el posicionamiento de los jugadores y los nodos en el mapa»): con una foto o un nodo al lado, el reparto en dominó
+ * dejaba tu cuerpo a 12-30 m de tu sitio y a los demás arrastrados con él, todos a un lado. Desde ese reparto se relaja: cada
+ * uno vuelve hacia su sitio real y hacia su dirección real (ver `CONTIGO_M`; con menos peso si está a menos de 5 m: eso es el error del GPS), sin pisarse
+ * (empujes a medias entre los dos, sin favorecer ningún lado), en orden y fuera de los obstáculos. Sólo mundo y zoom, nada de la cámara.
+ */
+function repartoCercano(
+  f: Franjas,
+  sepM: number,
+  S: readonly number[],
+  obs: readonly { p: number[] }[],
+  radioDe: (o: number, i: number) => number,
+  ord: readonly (readonly number[])[],
+  desde: readonly number[][],
+): number[][] {
+  const { m, YO, R } = f
+  const masa = Float64Array.from(R, (_, i) => (i === YO ? CERCANO.tuMasa : 1))
+  const X = Float64Array.from(desde, (q) => q[0])
+  const Y = Float64Array.from(desde, (q) => q[1])
+  // la dirección real desde ti y su peso
+  const ux = new Float64Array(m)
+  const uy = new Float64Array(m)
+  const peso = new Float64Array(m)
+  const contigo = new Float64Array(m)
+  if (YO >= 0)
+    for (let i = 0; i < m; i += 1) {
+      const rd = distXY(R[i], R[YO])
+      if (i === YO || rd < 1e-6) continue
+      ux[i] = (R[i][0] - R[YO][0]) / rd
+      uy[i] = (R[i][1] - R[YO][1]) / rd
+      peso[i] = CERCANO.rumbo * Math.min(1, rd / 5)
+      contigo[i] = Math.max(0, Math.min(1, (CONTIGO_M[1] - rd) / (CONTIGO_M[1] - CONTIGO_M[0])))
+    }
+  const radios = obs.map((_, q) => Float64Array.from(R, (_x, i) => radioDe(q, i)))
+  const Ex = new Float64Array(m)
+  const Ey = new Float64Array(m)
+  const toca = new Float64Array(m)
+  for (let v = 0; v < CERCANO.vueltas; v += 1) {
+    if (v < CERCANO.tira) {
+      const vuelve = CERCANO.sitio * (1 - v / CERCANO.tira)
+      for (let i = 0; i < m; i += 1) {
+        X[i] += (R[i][0] - X[i]) * vuelve
+        Y[i] += (R[i][1] - Y[i]) * vuelve
+        if (!peso[i]) continue
+        const x0 = R[YO][0] + (X[YO] - R[YO][0]) * contigo[i]
+        const y0 = R[YO][1] + (Y[YO] - R[YO][1]) * contigo[i]
+        const largo = Math.max(0, (X[i] - x0) * ux[i] + (Y[i] - y0) * uy[i])
+        X[i] += (x0 + ux[i] * largo - X[i]) * peso[i]
+        Y[i] += (y0 + uy[i] * largo - Y[i]) * peso[i]
+      }
+    }
+    Ex.fill(0)
+    Ey.fill(0)
+    toca.fill(0)
+    let peor = 0
+    for (let a = 0; a < m; a += 1)
+      for (let b = a + 1; b < m; b += 1) {
+        const sp = (sepM * (S[a] + S[b])) / 2
+        let dx = X[a] - X[b]
+        let dy = Y[a] - Y[b]
+        const d2 = dx * dx + dy * dy
+        if (d2 >= sp * sp) continue
+        const d = Math.sqrt(d2)
+        let n = d
+        if (d < 1e-9) {
+          dx = R[a][0] - R[b][0]
+          dy = R[a][1] - R[b][1]
+          n = Math.max(1e-12, largoDe(dx, dy))
+        }
+        const e = (sp - d) / n
+        const parteA = masa[a] / (masa[a] + masa[b])
+        if (sp - d > peor) peor = sp - d
+        Ex[a] += dx * e * parteA
+        Ey[a] += dy * e * parteA
+        Ex[b] -= dx * e * (1 - parteA)
+        Ey[b] -= dy * e * (1 - parteA)
+        toca[a] += 1
+        toca[b] += 1
+      }
+    // ya nadie pisa a nadie (y ya no se tira de nadie): lo que quede, milímetros
+    if (v >= CERCANO.tira && peor < 1e-4 * sepM) break
+    for (let i = 0; i < m; i += 1) {
+      const c = Math.max(1, toca[i] * 0.6)
+      X[i] += Ex[i] / c
+      Y[i] += Ey[i] / c
+    }
+    if (v < CERCANO.ordena) {
+      enOrden(ord[0], X, masa)
+      enOrden(ord[1], Y, masa)
+    }
+    for (let q = 0; q < obs.length; q += 1) {
+      const [ox, oy] = obs[q].p
+      const rs = radios[q]
+      for (let i = 0; i < m; i += 1) {
+        const dx = X[i] - ox
+        const dy = Y[i] - oy
+        const d2 = dx * dx + dy * dy
+        if (d2 >= rs[i] * rs[i]) continue
+        const d = Math.sqrt(d2)
+        X[i] = d > 1e-9 ? ox + (dx / d) * rs[i] : ox + rs[i]
+        Y[i] = d > 1e-9 ? oy + (dy / d) * rs[i] : oy
+      }
+    }
+  }
+  return R.map((_, i) => [X[i], Y[i]])
+}
+
+/**
  * Abre las franjas a la separación `sepM` (la de ahora) con la escala `S` de cada uno. Cada paso es continuo y monótono en su eje y
  * nunca cierra un hueco: los pares, en orden fijo de distancia real, quedan resueltos en una vuelta; la foto, en unas pocas.
  */
@@ -1070,6 +1223,9 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
   const obs = todos.filter((o) => R.some((q) => distXY(q, o.p) < o.r + alcance))
   // el radio que no pisa nadie: la peana + lo que se apartan los pies (el mayor entre el de su escala y el de los pies del cuerpo entero, `piesM`)
   const rtDe = (o: { r: number; pies: number }, i: number) => o.r + Math.max(sepM * S[i] * HOLGURA_PIES_PEANA, o.pies)
+  // las peanas y fotos vistas por cada uno (no cambian durante el reparto)
+  const porCada = R.map((_, i) => obs.filter((q) => q.disco).map((q) => ({ e: q.p[0], n: q.p[1], r: rtDe(q, i) })))
+  const discosDe = (a: number) => porCada[a]
   let D = R.map((q) => [...q])
   // abre en el eje k con g monótona de la coordenada de ahora (sólo los que entran); tú quieto, y sin ti, el empuje a medias
   const abrir = (k: number, g: (c: number) => number, medio: number) => {
@@ -1109,17 +1265,26 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
     const propia = (i: number, X: readonly number[]): [number, number] => {
       const ex = X[0] - q.e
       const ey = X[1] - q.n
-      const d = Math.hypot(ex, ey)
+      const d = largoDe(ex, ey)
       const rx = R[i][0] - q.e
       const ry = R[i][1] - q.n
-      const dr = Math.hypot(rx, ry)
+      const dr = largoDe(rx, ry)
+      // 22/12: los demás, desde el punto medio entre tu sitio y el centro: quien está entre tú y la foto pero más cerca de ella sale por el otro lado
+      // (sigue en su dirección real), no hacia ti empujándote. Sólo metros reales: no cambia con el zoom.
+      if (i !== YO && YO >= 0) {
+        const w = 0.5 * Math.max(0, Math.min(1, 2 - largoDe(R[YO][0] - q.e, R[YO][1] - q.n) / TU_CUENTAS_HASTA_M))
+        const mx = rx - (R[YO][0] - q.e) * w
+        const my = ry - (R[YO][1] - q.n) * w
+        const mn = largoDe(mx, my)
+        if (mn > 1e-6) return [mx / mn, my / mn]
+      }
       let u: [number, number] = d > 1e-6 ? [ex / d, ey / d] : dr > 1e-6 ? [rx / dr, ry / dr] : [Math.cos((hashDeId(f.ids[i]) % 3600) * (Math.PI / 1800)), Math.sin((hashDeId(f.ids[i]) % 3600) * (Math.PI / 1800))]
       if (i === YO && f.venias !== null && f.venias !== undefined) {
         const w = Math.min(1, dr / TU_CERCA_DEL_POSTE_M)
         const v = f.venias
         const vx = (dr > 1e-9 ? (rx / dr) * w : 0) + Math.cos(v) * (1 - w)
         const vy = (dr > 1e-9 ? (ry / dr) * w : 0) + Math.sin(v) * (1 - w)
-        const vn = Math.hypot(vx, vy)
+        const vn = largoDe(vx, vy)
         if (vn > 1e-9) u = [vx / vn, vy / vn]
       }
       return u
@@ -1137,7 +1302,7 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
           if (o.disco) {
             {
               // peanas (19/12): el punto más cercano fuera de TODAS (radial desde cada una; donde se cortan dos), no una tras otra (rebotaban)
-              const lista = obs.filter((q) => q.disco).map((q) => ({ e: q.p[0], n: q.p[1], r: rtDe(q, a) }))
+              const lista = discosDe(a)
               if (fueraDeDiscos(lista, D[a][0], D[a][1])) continue
               const dir = (q: Disco) => direccionDeSalida(a, q)
               const antes = [D[a][0], D[a][1]]
@@ -1211,8 +1376,8 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
           const ay = R[i][1] - o.p[1]
           const bx = R[YO][0] - o.p[0]
           const by = R[YO][1] - o.p[1]
-          const na = Math.hypot(ax, ay)
-          const nb = Math.hypot(bx, by)
+          const na = largoDe(ax, ay)
+          const nb = largoDe(bx, by)
           if (na < 1e-6 || nb < 1e-6) continue
           const c = (ax * bx + ay * by) / (na * nb)
           w *= Math.max(0, Math.min(1, (c - 0.2) / 0.6))
@@ -1250,7 +1415,7 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
         let x = Math.min(hi, Math.max(lo, objetivo[i][k]))
         // las peanas: si volver a su sitio lo mete en una, se queda lo más cerca que se pueda sin pisarla
         if (i < n && obs.some((o) => o.disco)) {
-          const mete = (v: number) => obs.some((o) => o.disco && Math.hypot((k === 0 ? v : D[i][0]) - o.p[0], (k === 1 ? v : D[i][1]) - o.p[1]) < rtDe(o, i) - 1e-9)
+          const mete = (v: number) => obs.some((o) => o.disco && largoDe((k === 0 ? v : D[i][0]) - o.p[0], (k === 1 ? v : D[i][1]) - o.p[1]) < rtDe(o, i) - 1e-9)
           if (mete(x)) {
             let a = D[i][k]
             let b = x
@@ -1282,14 +1447,14 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
       for (let j = 0; j < m; j += 1) {
         if (j === i) continue
         const sp = (sepM * (S[i] + S[j])) / 2
-        const dj = Math.hypot(x - D[j][0], y - D[j][1])
-        if (dj < sp - 1e-9 && dj < Math.hypot(D[i][0] - D[j][0], D[i][1] - D[j][1]) - 1e-12) return false
+        const dj = largoDe(x - D[j][0], y - D[j][1])
+        if (dj < sp - 1e-9 && dj < largoDe(D[i][0] - D[j][0], D[i][1] - D[j][1]) - 1e-12) return false
         for (let k = 0; k < 2; k += 1) {
           const sg = R[i][k] > R[j][k] ? 1 : -1
           if (sg * ((k ? y : x) - D[j][k]) < -1e-9 && sg * (D[i][k] - D[j][k]) >= -1e-9) return false
         }
       }
-      for (const o of obs) if (o.disco && Math.hypot(x - o.p[0], y - o.p[1]) < rtDe(o, i) - 1e-9) return false
+      for (const o of obs) if (o.disco && largoDe(x - o.p[0], y - o.p[1]) < rtDe(o, i) - 1e-9) return false
       return true
     }
     for (let vuelta = 0; vuelta < 12; vuelta += 1) {
@@ -1298,7 +1463,7 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
         if (i === YO || !act[i]) continue
         const dx = objetivo[i][0] - D[i][0]
         const dy = objetivo[i][1] - D[i][1]
-        if (Math.hypot(dx, dy) < 1e-4) continue
+        if (largoDe(dx, dy) < 1e-4) continue
         let ok = 0
         let mal = -1
         for (let t = 1; t <= 16; t += 1) {
@@ -1314,16 +1479,17 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
           else mal = c
         }
         if (ok > 0) {
-          mov = Math.max(mov, ok * Math.hypot(dx, dy))
+          mov = Math.max(mov, ok * largoDe(dx, dy))
           D[i] = [D[i][0] + dx * ok, D[i][1] + dy * ok]
         }
       }
       if (mov < 1e-4) break
     }
   }
-  {
+  /** Lo que falte tras el reparto: `true` si nadie pisa a nadie ni un obstáculo. */
+  const rematar = (): boolean => {
     // 19/12: la peana es sólida pase lo que pase: quien aún la pisa (varias peanas o un corro apretado) sale por el punto más cercano fuera de todas
-    const lista = (a: number) => obs.filter((q) => q.disco).map((q) => ({ e: q.p[0], n: q.p[1], r: rtDe(q, a) }))
+    const lista = discosDe
     const salir = (a: number, conDomino: boolean): boolean => {
       const l = lista(a)
       if (!l.length || fueraDeDiscos(l, D[a][0], D[a][1])) return false
@@ -1341,9 +1507,9 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
     }
     // si aun así no cabe (varias peanas juntas y un corro apretado: no hay sitio para todos sin pisarse o pisar una peana), la peana y no pisarse mandan sobre el
     // orden: se separan por la línea que los une y salen de la peana, vuelta a vuelta (el orden real se pierde sólo en estas escenas)
-    const pisa = (): boolean => {
+    const pisa = (holgura = 1e-6): boolean => {
       for (let a = 0; a < m; a += 1) if (!fueraDeDiscos(lista(a), D[a][0], D[a][1])) return true
-      for (let a = 0; a < m; a += 1) for (let b = a + 1; b < m; b += 1) if (distXY(D[a], D[b]) < (sepM * (S[a] + S[b])) / 2 - 1e-6) return true
+      for (let a = 0; a < m; a += 1) for (let b = a + 1; b < m; b += 1) if (distXY(D[a], D[b]) < (sepM * (S[a] + S[b])) / 2 - holgura) return true
       return false
     }
     for (let vuelta = 0; vuelta < 40 && pisa(); vuelta += 1) {
@@ -1353,7 +1519,7 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
           const d = distXY(D[a], D[b])
           if (d >= sp - 1e-6) continue
           const [ux, uy] = d > 1e-6 ? [(D[a][0] - D[b][0]) / d, (D[a][1] - D[b][1]) / d] : [R[a][0] - R[b][0] || 1, R[a][1] - R[b][1]]
-          const nn = Math.hypot(ux, uy) || 1
+          const nn = largoDe(ux, uy) || 1
           const mueve = (sp - d) / 2 + 1e-6
           D[a] = [D[a][0] + (ux / nn) * mueve, D[a][1] + (uy / nn) * mueve]
           D[b] = [D[b][0] - (ux / nn) * mueve, D[b][1] - (uy / nn) * mueve]
@@ -1361,7 +1527,24 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
       for (let a = 0; a < m; a += 1) salir(a, false)
     }
     for (let a = 0; a < m; a += 1) salir(a, false)
+    // 22/12: dos que salen siempre a la misma esquina entre dos peanas: quien pisa a otro sale al hueco libre más cercano, con los demás también como discos
+    for (let a = 0; a < m && pisa(0.01 * sepM); a += 1) {
+      if (a === YO) continue
+      const todosFijos = [...lista(a), ...D.flatMap((q, b) => (b === a ? [] : [{ e: q[0], n: q[1], r: (sepM * (S[a] + S[b])) / 2 }]))]
+      if (fueraDeDiscos(todosFijos, D[a][0], D[a][1])) continue
+      const hueco = salidaDeDiscos({ e: D[a][0], n: D[a][1] }, todosFijos, 1e-6, Math.atan2(R[a][1] - D[a][1], R[a][0] - D[a][0])).sitio
+      if (hueco) D[a] = [hueco.e, hueco.n]
+    }
+    return !pisa(0.01 * sepM)
   }
+  // 22/12: el reparto cercano; donde no quepa (varias peanas juntas: dos en la misma esquina), el de siempre
+  if (obs.every((o) => o.disco)) {
+    const deSiempre = D.map((q) => [...q])
+    D = repartoCercano(f, sepM, S, obs, (o, i) => rtDe(obs[o], i), ord, D)
+    if (rematar()) return D
+    D = deSiempre
+  }
+  rematar()
   return D
 }
 
@@ -1540,7 +1723,7 @@ export class FuentePosicion {
       const de = (real.lon - o.lon) * k + este
       const dn = (real.lat - o.lat) * M_LAT + norte
       const r = o.radioM + sep / 2
-      const d = Math.hypot(de, dn)
+      const d = largoDe(de, dn)
       if (d >= r) continue
       const ang = d > 1e-6 ? Math.atan2(dn, de) : (hashDeId(id) % 3600) * (Math.PI / 1800)
       este += Math.cos(ang) * r - de
@@ -1624,7 +1807,7 @@ export class FuentePosicion {
   /** ¿Este id se está deslizando o apartando ahora mismo? */
   moviendose(id: string, ahora: number): boolean {
     const c = this.cadenas.get(id)
-    return Boolean(c && (c.d.enMovimiento(ahora) || this.desvanecer(id, ahora) < 1 || Math.hypot(c.objetivo.este - c.ap.este, c.objetivo.norte - c.ap.norte) > 0.01 || Math.abs(this.escala(id) - this.metaDeEscala(id, c.tipo)) > 0.002))
+    return Boolean(c && (c.d.enMovimiento(ahora) || this.desvanecer(id, ahora) < 1 || largoDe(c.objetivo.este - c.ap.este, c.objetivo.norte - c.ap.norte) > 0.01 || Math.abs(this.escala(id) - this.metaDeEscala(id, c.tipo)) > 0.002))
   }
 
   /** Quita a quien no está en `vivas` (y a quien se fue). */
@@ -1699,7 +1882,7 @@ export class FuentePosicion {
     for (const p of this.postes) {
       const c = p.entrada
       if (!c || !(c.m > 0)) continue
-      for (const o of otros) if (Math.hypot((o.real.lon - c.lon) * mLon(c.lat), (o.real.lat - c.lat) * M_LAT) <= c.m) dentroAhora.add(o.id)
+      for (const o of otros) if (largoDe((o.real.lon - c.lon) * mLon(c.lat), (o.real.lat - c.lat) * M_LAT) <= c.m) dentroAhora.add(o.id)
     }
     this.dentroDelHalo = dentroAhora
     const aEscala = this.reducido ? 1 : 1 - Math.exp(-dt / TAU_ESCALA_MS)
@@ -1864,7 +2047,7 @@ export class FuentePosicion {
       if (conZoom && sc && !c.nuevo) {
         const dE = o.este - c.objetivo.este
         const dN = o.norte - c.objetivo.norte
-        const salto = Math.hypot(dE, dN)
+        const salto = largoDe(dE, dN)
         const k = salto > TOPE_SALTO_POR_FOTOGRAMA * this.separacionM ? (TOPE_SALTO_POR_FOTOGRAMA * this.separacionM) / salto : 1
         c.ap = { este: c.ap.este + dE * k, norte: c.ap.norte + dN * k }
       }
@@ -1874,7 +2057,7 @@ export class FuentePosicion {
         c.nuevo = false
       } else {
         c.ap = { este: c.ap.este + (o.este - c.ap.este) * alfa, norte: c.ap.norte + (o.norte - c.ap.norte) * alfa }
-        if (Math.hypot(o.este - c.ap.este, o.norte - c.ap.norte) < 0.01) c.ap = { este: o.este, norte: o.norte }
+        if (largoDe(o.este - c.ap.este, o.norte - c.ap.norte) < 0.01) c.ap = { este: o.este, norte: o.norte }
       }
       // 16/12: bajo el zoom de los cuerpos nadie se ve (grupo): el reparto ya está en su sitio cuando salen, sin cruzar la peana al deslizarse
       if (this.ajusteInmediato) c.ap = { este: o.este, norte: o.norte }
@@ -1885,7 +2068,7 @@ export class FuentePosicion {
   animando(ahora: number): boolean {
     for (const c of this.cadenas.values()) {
       if (c.d.enMovimiento(ahora)) return true
-      if (Math.hypot(c.objetivo.este - c.ap.este, c.objetivo.norte - c.ap.norte) > 0.01) return true
+      if (largoDe(c.objetivo.este - c.ap.este, c.objetivo.norte - c.ap.norte) > 0.01) return true
     }
     if (this.escalasPendientes) return true
     for (const [id, e] of this.escalas) if (Math.abs(e - this.metaDeEscala(id, this.cadenas.get(id)?.tipo)) > 0.002) return true

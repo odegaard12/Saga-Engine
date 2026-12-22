@@ -36,8 +36,7 @@ def test_en_3d_nadie_pisa_una_peana_ni_a_otro(d):
 def test_en_2d_nadie_dentro_de_una_moneda(d):
     for k, v in d.items():
         if "_2D_" in k:
-            # (dos retratos pueden pisarse un poco contigo: gente junta; nunca más de 2 a la vez)
-            assert v["enPeana"] == 0 and v["solapes"] <= 2, (k, v)
+            assert v["enPeana"] == 0 and v["solapes"] == 0, (k, v)
 
 
 def test_de_cerca_todos_en_el_rosa_y_sin_grupo(d):

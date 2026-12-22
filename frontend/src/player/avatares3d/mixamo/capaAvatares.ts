@@ -200,7 +200,60 @@ const ESPERA_DE_COMPILAR_MS = 2000
 const R_ARO_M = { dentro: 0.4, fuera: 0.47, fueraYo: 0.52 }
 const OPACIDAD_ARO = { otros: 0.55, yo: 0.9, tenue: 0.22 }
 const geometriaAroColor = new THREE.RingGeometry(R_ARO_M.dentro, R_ARO_M.fuera, 40).rotateX(-Math.PI / 2)
-const geometriaAroYo = new THREE.RingGeometry(R_ARO_M.dentro, R_ARO_M.fueraYo, 40).rotateX(-Math.PI / 2)
+const geometriaAroYo = new THREE.PlaneGeometry(2 * R_ARO_M.fueraYo, 2 * R_ARO_M.fueraYo).rotateX(-Math.PI / 2)
+
+/** Un degradado redondo en blanco o negro (`paradas`: [radio 0-1, opacidad]), para tumbarlo en el suelo. */
+function manchaRedonda(px: number, tono: 0 | 255, paradas: readonly (readonly [number, number])[]): THREE.CanvasTexture {
+  const cv = document.createElement('canvas')
+  cv.width = cv.height = px
+  const g = cv.getContext('2d')
+  if (g) {
+    const c = px / 2
+    const d = g.createRadialGradient(c, c, 0, c, c, c)
+    for (const [r, a] of paradas) d.addColorStop(r, `rgba(${tono},${tono},${tono},${a})`) // no-tema: máscara
+    g.fillStyle = d
+    g.fillRect(0, 0, px, px)
+  }
+  return new THREE.CanvasTexture(cv)
+}
+/**
+ * 22/12 (el dueño: «nuestro halo queda un poquito raro»): el tuyo era un anillo ancho, plano y de borde duro. Ahora, un borde fino y suavizado con
+ * su color cayendo hacia dentro: se lee como luz en el suelo y deja ver el mapa bajo los pies. Mismo radio y una sola malla.
+ */
+let mascaraDelAro: THREE.CanvasTexture | null = null
+const elAroSuave = () =>
+  (mascaraDelAro ??= manchaRedonda(256, 255, [[0, 0], [0.45, 0.06], [0.84, 0.42], [0.87, 1], [0.94, 1], [0.97, 0.25], [1, 0]]))
+
+/**
+ * 22/12: la sombra bajo los pies, de cuerpo y de imagen fija. La del motor (`blob`) nunca se vio en el mapa: es de una cara y aquí todo va
+ * en espejo, así que se descartaba, y los personajes parecían pegados encima (el nodo y la foto sí la tienen). Una malla y un material para todos.
+ */
+let mallaDeSombra: THREE.Mesh | null = null
+function crearSombra(): THREE.Mesh {
+  if (!mallaDeSombra) {
+    mallaDeSombra = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.85, 0.85).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({
+        map: manchaRedonda(64, 0, [[0, 0.46], [0.35, 0.28], [0.7, 0.07], [1, 0]]),
+        side: THREE.DoubleSide,
+        forceSinglePass: true,
+        transparent: true,
+        depthWrite: false,
+        // como el aro: nunca encima de una foto
+        stencilWrite: true,
+        stencilRef: BIT_DE_FOTO,
+        stencilFuncMask: BIT_DE_FOTO,
+        stencilFunc: THREE.NotEqualStencilFunc,
+        stencilWriteMask: 0,
+      })
+    )
+  }
+  const m = mallaDeSombra.clone()
+  m.name = 'sombra-suelo'
+  m.position.y = 0.01
+  m.renderOrder = -3 // debajo del aro
+  return m
+}
 
 /** El color tal como se ve en pantalla: el objetivo de la escena no convierte a sRGB, así que se escribe tal cual. */
 function colorDeAro(hex: string): THREE.Color {
@@ -216,6 +269,7 @@ function crearAro(hex: string, esYo = false): THREE.Group {
     esYo ? geometriaAroYo : geometriaAroColor,
     new THREE.MeshBasicMaterial({
       color: colorDeAro(hex),
+      map: esYo ? elAroSuave() : null,
       side: THREE.DoubleSide,
       depthWrite: false,
       transparent: true,
@@ -432,6 +486,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     const holder = new THREE.Group()
     holder.matrixAutoUpdate = false
     holder.visible = false
+    holder.add(crearSombra())
     grupo.add(holder)
     return {
       clave: j.clave,
@@ -560,6 +615,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     av.desfasarReposo(desfaseDeReposo(e.clave))
     // 25/10: tú también en la primera pasada, con profundidad. En la segunda (encima de todo) se te veía de pie
     // sobre el cubo o el poste de un nodo que tenías DELANTE (el organizador: «personajes encima de nodo... mal»).
+    if (av.blob) av.blob.visible = false // la del mapa es la de `crearSombra`
     e.holder.add(av.root)
     if (!e.aro && e.jugador.esYo) {
       e.aro = crearAro(e.jugador.color, true)

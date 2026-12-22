@@ -426,6 +426,19 @@ export type CapaNodosTresD = {
   interno: () => { escena: THREE.Scene; piezas: unknown[]; renderer: THREE.WebGLRenderer | null }
 }
 
+/**
+ * 22/12: la cámara de PINTAR, con el ojo en su sitio. MapLibre da una sola matriz (proyección y vista juntas) y three.js creía que la cámara estaba en
+ * el origen (el centro del mapa, a ras de suelo): los sitios salían bien, pero el brillo se calculaba desde ahí y la ropa y el pelo quedaban en dos
+ * tonos planos con un corte duro. El ojo es el punto que la matriz manda a (0, 0, z, 0); se lo quitamos a la proyección y se lo damos a la vista.
+ */
+export function ponerOjo(camara: THREE.Camera, proyeccion: THREE.Matrix4): void {
+  const e = new THREE.Vector4(0, 0, 1, 0).applyMatrix4(camara.projectionMatrixInverse.copy(proyeccion).invert())
+  if (Number.isFinite(e.x / e.w)) camara.position.set(e.x / e.w, e.y / e.w, e.z / e.w)
+  else camara.position.set(0, 0, 0)
+  camara.projectionMatrix.makeTranslation(camara.position.x, camara.position.y, camara.position.z).premultiply(proyeccion)
+  camara.projectionMatrixInverse.copy(camara.projectionMatrix).invert()
+}
+
 export function crearCapaNodosTresD(id: string): CapaNodosTresD {
   // Como el resto del modo ahorro (conmutadoresMapa.ts): se lee al crear el mapa.
   const enAhorro = typeof window !== 'undefined' && ahorroActivo(window.localStorage)
@@ -433,6 +446,7 @@ export function crearCapaNodosTresD(id: string): CapaNodosTresD {
   let renderer: THREE.WebGLRenderer | null = null
   const escena = new THREE.Scene()
   const camara = new THREE.Camera()
+  const ojo = new THREE.Camera()
 
   /**
    * Antialiasing PROPIO, sin depender del lienzo del mapa.
@@ -1116,16 +1130,16 @@ export function crearCapaNodosTresD(id: string): CapaNodosTresD {
         renderer.setClearColor(0x000000, 0)
         // 20/12: también la plantilla (la marcan las siluetas de los nodos para los fantasmas de los cuerpos).
         renderer.clear(true, true, true)
-        camara.layers.set(0)
-        renderer.render(escena, camara)
+        ponerOjo(ojo, camara.projectionMatrix)
+        ojo.layers.set(0)
+        renderer.render(escena, ojo)
         // 14/11: la segunda pasada sólo vale si hay algún cartel visible (los nodos van como símbolos del mapa y la capa 1
         // suele estar vacía): en three 0.160 cada `render()` a un objetivo multimuestreado vuelve a resolver todo el objetivo.
         if (piezas.some((p) => p.grupo.visible && p.carteles.length > 0)) {
           renderer.clearDepth()
-          camara.layers.set(1)
-          renderer.render(escena, camara)
+          ojo.layers.set(1)
+          renderer.render(escena, ojo)
         }
-        camara.layers.set(0)
         // Y el volcado, ya suavizado, al lienzo del mapa.
         renderer.setRenderTarget(null)
         if (aparte && objetivo) {

@@ -107,7 +107,7 @@ def test_un_lote_de_dobles_y_relieve_webp_sale_del_disco_sin_el_camino_largo(con
     for i in range(20):
         _escribir(base / "tile_cache_2x", 15, 100, 200 + i, b"J%d" % i * 50, "image/jpeg")
         rutas.append(f"/map-tiles/2x/15/100/{200 + i}.png")
-    _escribir(base / "dem_webp", 12, 50, 60, b"W" * 40, "image/webp")
+    _escribir(base / public._teselas.CARPETA_RELIEVE_WEBP, 12, 50, 60, b"W" * 40, "image/webp")
     rutas.append("/dem-tiles/12/50/60.png?v=abc")
     r = c.get("/api/teselas/lote/p1abc", params={"t": ",".join(rutas), "f": "webp"})
     assert r.status_code == 200 and r.headers["x-saga-lote"] == "completo"
@@ -131,7 +131,7 @@ def test_lo_que_no_esta_en_el_disco_sigue_su_camino_de_siempre(con_disco):
 
 def test_sin_webp_pedido_el_relieve_no_toma_el_atajo(con_disco):
     c, base, llamadas = con_disco
-    _escribir(base / "dem_webp", 12, 50, 60, b"W", "image/webp")
+    _escribir(base / public._teselas.CARPETA_RELIEVE_WEBP, 12, 50, 60, b"W", "image/webp")
     c.get("/api/teselas/lote/p1abc", params={"t": "/dem-tiles/12/50/60.png"})  # móviles de antes: PNG
     assert llamadas == [("dem-tiles", 12, 50, 60)]
 

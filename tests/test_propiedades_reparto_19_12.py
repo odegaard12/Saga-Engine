@@ -19,7 +19,10 @@ TROZOS, POR_TROZO = 4, 500
 # 20/12: la peana ocupa lo que se ve de ella en el suelo (x1,55): empuja un poco más (ordenRumbo 426, saltoZoom 101 de 2000 escenas).
 # 21/12: el cuerpo mengua como el nodo al desampliar (mayor en metros bajo z17,5): ordenRumbo 434.
 # 21/12 (2): separación de referencia a z17,5 con cuerpos; saltoZoom 109 (tu salida de la peana, que bajo z17,5 crece con el cuerpo).
-TECHO = {"solape": 2, "peana": 0, "orden": 2, "ordenRumbo": 436, "saltoZoom": 110}
+# 22/12: junto a un nodo cada uno queda más cerca de su sitio (1,47 -> 1,29 separaciones de media) y por su lado real; a cambio cede el orden por ejes:
+# "orden" cuenta ahí las inversiones que se ven (>4 m reales y >1 m dibujadas; antes >0,5 m y >1 cm, y daba 0-2), ordenRumbo 436 -> 470 y saltoZoom 110 -> 118
+# (su umbral baja con lo apartado que está cada uno; lo que se mueve la gente de media al hacer zoom baja un 13 %). Sin nodos, el orden sigue exacto.
+TECHO = {"solape": 2, "peana": 0, "orden": 34, "ordenRumbo": 472, "saltoZoom": 119}
 CERO = ["modo", "ladoLado", "saltoPitch", "giro"]
 
 

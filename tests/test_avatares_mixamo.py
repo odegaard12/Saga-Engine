@@ -357,6 +357,8 @@ def test_la_capa_pinta_solo_el_rectangulo_donde_hay_alguien(js):
     # Con el mapa poco inclinado el aro es más ancho que el cuerpo alto: manda el ancho medido.
     a = js["zonaAroAncho"]
     assert a["x0"] <= 140 and a["x1"] >= 260 and a["y1"] >= 560
+    # 22/12: visto desde arriba, también hacia arriba (salían cortados en recto).
+    assert js["zonaDesdeArriba"]["y0"] <= 440 and js["zonaDesdeArriba"]["y1"] >= 560
     r = js["recorteUno"]
     assert r["w"] % 128 == 0 and r["h"] % 128 == 0, "crece de paso en paso: no se rehace con cada zancada"
     assert r["x"] <= 2 * z["x0"] and r["x"] + r["w"] >= 2 * z["x1"] and r["y"] <= 2 * z["y0"] and r["y"] + r["h"] >= 2 * z["y1"]
@@ -484,7 +486,7 @@ def test_los_avatares_comparten_la_escena_y_el_renderizador_de_los_nodos():
     assert "anadirComplemento" in capa and "escena.add(complemento.grupo)" in capa
     assert "dibujarNodos(si)" in capa and "nodosEnCapa" in capa
     # Las dos pasadas siguen siendo las de siempre (la segunda, sólo el número de los nodos).
-    assert "camara.layers.set(1)" in capa and "renderer.clearDepth()" in capa
+    assert "ojo.layers.set(1)" in capa and "renderer.clearDepth()" in capa
     # Sin nada que pintar no se hace el fotograma, y el ritmo de los nodos (33 ms) no cambia.
     assert "if (dibujar) try {" in capa and "enAhorro ? MS_ENTRE_FOTOGRAMAS_AHORRO : 33" in capa and "}, 50)" not in capa
     av = leer(MIXAMO / "capaAvatares.ts")

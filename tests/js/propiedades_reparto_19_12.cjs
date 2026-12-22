@@ -127,6 +127,9 @@ for (let i = 0; i < N; i += 1) {
   const w = new Set(ids.map((id) => `${fu.pesoCuerpo(id)}/${fu.pesoMoneda(id)}`))
   if (w.size !== 1 || fu.obstaculosFijos.length !== (s.nodos.length)) anota('modo', s, { pesos: [...w], obstaculos: fu.obstaculosFijos.length, nodos: s.nodos.length })
   // 4) orden real: norte-sur y este-oeste (pares a más de 0,5 m) y a lo largo del rumbo (a más de 1,5 m)
+  // 22/12: junto a un nodo, sólo la inversión que se ve (a más de 4 m reales, más que el error del GPS, y dibujada a más de 1 m): el reparto cerca del
+  // sitio real y en su rumbo cede el orden por ejes de quien está casi a la par. Sin nodos, exacto.
+  const [deReal, deDibujo] = s.nodos.length ? [4, 1] : [0.5, 0.01]
   let om = null
   let omr = null
   const ux = Math.sin(s.rumbo); const uy = Math.cos(s.rumbo)
@@ -134,7 +137,7 @@ for (let i = 0; i < N; i += 1) {
     const A = ids[a]; const B = ids[b]
     for (const k of [0, 1]) {
       const rr = real[A][k] - real[B][k]; const dd = d[A][k] - d[B][k]
-      if (Math.abs(rr) > 0.5 && Math.sign(rr) !== Math.sign(dd) && Math.abs(dd) > 0.01) om ??= { par: [A, B], eje: k ? 'N' : 'E', real: r2(rr), dib: r2(dd) }
+      if (Math.abs(rr) > deReal && Math.sign(rr) !== Math.sign(dd) && Math.abs(dd) > deDibujo) om ??= { par: [A, B], eje: k ? 'N' : 'E', real: r2(rr), dib: r2(dd) }
     }
     const pr = (real[A][0] - real[B][0]) * ux + (real[A][1] - real[B][1]) * uy
     const pd = (d[A][0] - d[B][0]) * ux + (d[A][1] - d[B][1]) * uy

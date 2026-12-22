@@ -157,7 +157,8 @@ def prune_player_rate_limit_bucket(bucket_name: str, now=None):
         bucket = main.PLAYER_RATE_LIMITS.setdefault(bucket_name, {})
         stale = []
         for key, timestamps in list(bucket.items()):
-            fresh = [ts for ts in timestamps if now - ts <= main.PLAYER_RATE_LIMIT_WINDOW_SECONDS]
+            # 22/12: una marca «del futuro» (el reloj se corrigió hacia atrás) no cuenta: dejaba fuera al jugador hasta alcanzarla.
+            fresh = [ts for ts in timestamps if 0 <= now - ts <= main.PLAYER_RATE_LIMIT_WINDOW_SECONDS]
             if fresh:
                 bucket[key] = fresh
             else:

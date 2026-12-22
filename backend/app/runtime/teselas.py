@@ -280,6 +280,8 @@ def carpeta_satelite(origen: str) -> str:
         return "tile_cache_compuesta"
     if origen == "2x":
         return "tile_cache_2x"
+    if origen == "2x-avif":
+        return "tile_cache_2x_avif"
     return "tile_cache_pnoa" if origen == "pnoa" else "tile_cache"
 
 
@@ -387,13 +389,19 @@ def leer_varias_de_cache(pares: list) -> list:
 RELIEVE_IGN_EN_EL_MAPA = False
 #: Cómo se recodifica el relieve (ver `relieve_a_webp`). Entra en la versión de las teselas (public.version_de_teselas).
 PARAMETROS_WEBP_RELIEVE = {"lossless": True, "method": 2, "quality": 50, "exact": True}
+#: 22/12: bits del canal azul (1/256 m) que se conservan: los cuatro altos, pasos de 6 cm. Los otros son ruido (el modelo
+#: de elevaciones no llega ni al medio metro) y, sin pérdida, eran casi la mitad del peso. Medido en la ruta: 62 -> 33 MB.
+MASCARA_FINA_RELIEVE = 0xF0
+#: Con el paso en el nombre: si cambia, no se sirve lo guardado con el de antes.
+CARPETA_RELIEVE_WEBP = "dem_webp_%02x" % MASCARA_FINA_RELIEVE
 
 
 def relieve_a_webp(png: bytes) -> bytes | None:
-    """La misma tesela de relieve (terrain-RGB) en WebP SIN pérdida, o None si no compensa o no se puede.
+    """La misma tesela de relieve (terrain-RGB) en WebP sin pérdida, o None si no compensa o no se puede.
 
     22/11 (cargas): el relieve era el 60 % de los ~70 MB de la primera carga (unas 440 teselas de ~95 KB). En WebP sin
-    pérdida los píxeles son idénticos (la altura no cambia ni un octavo de metro) y pesa un tercio menos. `method=2`:
+    pérdida pesa un tercio menos. 22/12: antes se quitan los milímetros (`MASCARA_FINA_RELIEVE`): la altura baja 6 cm como
+    mucho, el mar (0) sigue en 0 y pesa casi la mitad que sin quitarlos. `method=2`:
     ~80 ms por tesela en un PC (64 % del PNG); `method=6` ahorra un 1 % más y tarda 100 veces más. `exact=True`
     conserva el RGB de los píxeles transparentes. MapLibre decodifica la imagen por su contenido, no por el tipo (las
     teselas de satélite ya son JPEG aunque se llamen .png).
@@ -406,12 +414,42 @@ def relieve_a_webp(png: bytes) -> bytes | None:
         imagen = Image.open(io.BytesIO(png))
         if imagen.format != "PNG" or imagen.mode not in ("RGB", "RGBA"):
             return None
+        bandas = list(imagen.split())
+        bandas[2] = bandas[2].point(lambda v: v & MASCARA_FINA_RELIEVE)
+        imagen = Image.merge(imagen.mode, bandas)
         salida = io.BytesIO()
         imagen.save(salida, format="WEBP", **PARAMETROS_WEBP_RELIEVE)
         webp = salida.getvalue()
     except Exception:  # sin soporte de WebP en Pillow, PNG roto…: se sirve el PNG
         return None
     return webp if 0 < len(webp) < len(png) else None
+
+
+#: Cómo se recodifica la foto aérea del paquete (ver `foto_a_avif`). Entra en la versión de las teselas.
+PARAMETROS_AVIF_FOTO = {"quality": 55, "speed": 8}
+
+
+def foto_a_avif(jpeg: bytes) -> bytes | None:
+    """La tesela DOBLE en AVIF, o None si no compensa o no se puede (se sirve el JPEG).
+
+    22/12: la doble se monta en JPEG al 88 sobre originales más comprimidos: bytes sin detalle nuevo. Medido en 24 teselas
+    de la ruta: el AVIF al 55 pesa la MITAD y ampliado al doble no se distingue; WebP al 80 sólo bajaba un 15 %. ~0,1 s
+    por tesela en la Raspberry, una vez. Sólo la de 512 px: la sencilla que sale mientras falta alguna hija es provisional.
+    """
+    try:
+        import io
+
+        from PIL import Image
+
+        imagen = Image.open(io.BytesIO(jpeg))
+        if imagen.format != "JPEG" or imagen.size != (512, 512):
+            return None
+        salida = io.BytesIO()
+        imagen.convert("RGB").save(salida, format="AVIF", **PARAMETROS_AVIF_FOTO)
+        avif = salida.getvalue()
+    except Exception:  # sin soporte de AVIF en Pillow, JPEG roto…: se sirve el JPEG
+        return None
+    return avif if 0 < len(avif) < len(jpeg) else None
 
 
 def leer_relieve_propio(ruta: Path) -> bytes | None:

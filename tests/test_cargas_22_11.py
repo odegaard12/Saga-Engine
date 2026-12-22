@@ -50,11 +50,25 @@ def _pixeles(contenido: bytes):
     return imagen.tobytes()
 
 
-def test_el_relieve_en_webp_es_identico_y_pesa_menos():
+def _sin_milimetros(contenido: bytes):
+    """22/12: los píxeles del original con el canal azul (1/256 m) a pasos de 6 cm, que es lo que lleva el WebP."""
+    p = bytearray(_pixeles(contenido))
+    p[2::3] = bytes(v & teselas.MASCARA_FINA_RELIEVE for v in p[2::3])
+    return bytes(p)
+
+
+def test_el_relieve_en_webp_pesa_menos_y_la_altura_no_cambia_ni_7_cm():
     webp = teselas.relieve_a_webp(PNG)
     assert webp is not None and webp[:4] == b"RIFF" and webp[8:12] == b"WEBP"
     assert len(webp) < len(PNG)
-    assert _pixeles(webp) == _pixeles(PNG), "sin pérdida: la altura de cada píxel es la misma"
+    assert _pixeles(webp) == _sin_milimetros(PNG), "sin pérdida salvo los milímetros"
+    a, b = _pixeles(PNG), _pixeles(webp)
+    bajada = [(a[i] - b[i]) * 256 + a[i + 1] - b[i + 1] + (a[i + 2] - b[i + 2]) / 256 for i in range(0, len(a), 3)]
+    assert 0 <= min(bajada) and max(bajada) < 0.0626
+    # El mar sigue en 0 justo: un 0 es «sin tesela o mar» para el móvil.
+    mar = io.BytesIO()
+    Image.new("RGB", (256, 256), (128, 0, 0)).save(mar, format="PNG")
+    assert set(_pixeles(teselas.relieve_a_webp(mar.getvalue()) or mar.getvalue())) == {128, 0}
     # Lo que no es un PNG de relieve no se toca.
     assert teselas.relieve_a_webp(b"no es una imagen") is None
     jpeg = io.BytesIO()
@@ -105,9 +119,9 @@ def test_el_lote_con_f_webp_trae_el_relieve_en_webp_y_el_satelite_igual(cliente)
     lote = _leer_lote(r.content)
     assert lote["/map-tiles/15/100/200.png"] == ("image/jpeg", b"\xff\xd8JPEG")
     tipo, cuerpo = lote["/dem-tiles/12/50/60.png"]
-    assert tipo == "image/webp" and _pixeles(cuerpo) == _pixeles(PNG)
+    assert tipo == "image/webp" and _pixeles(cuerpo) == _sin_milimetros(PNG)
     # Se guarda la primera vez: la siguiente no se recodifica.
-    assert (datos / "dem_webp" / "12" / "50" / "60.bin").read_bytes() == cuerpo
+    assert (datos / teselas.CARPETA_RELIEVE_WEBP / "12" / "50" / "60.bin").read_bytes() == cuerpo
 
 
 def test_sin_f_webp_el_lote_sigue_en_png(cliente):
@@ -120,7 +134,7 @@ def test_sin_f_webp_el_lote_sigue_en_png(cliente):
 
 def test_el_movil_pide_el_relieve_en_webp_por_el_lote_get():
     fuente = (RAIZ / "frontend/src/player/offline/mapTileCache.ts").read_text(encoding="utf-8")
-    assert "?t=${encodeURIComponent(lista.join(','))}&f=webp`" in fuente
+    assert "?t=${encodeURIComponent(lista.join(','))}&f=${avif ? 'avif' : 'webp'}`" in fuente
     # Se guarda con el tipo que trae el lote (image/webp), no con uno fijo.
     assert "'Content-Type': tipo || 'image/png'" in fuente
 

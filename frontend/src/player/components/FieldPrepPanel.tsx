@@ -39,6 +39,8 @@ export interface PropsDePreparacion {
   onCerrar: () => void
 }
 
+export type MisionEnLaCarga = 'comprobando' | 'bajando' | 'lista' | 'incompleta'
+
 interface FieldPrepPanelProps {
   /** Sólo en «Prepararse». */
   preparacion?: PropsDePreparacion
@@ -52,6 +54,11 @@ interface FieldPrepPanelProps {
    */
   incrustado?: boolean
   hasOfflineMission: boolean
+  /**
+   * 22/12: en la pantalla de carga, cómo va de verdad la descarga. Antes la fila salía con ✓ desde el 0 % (y también
+   * entrando sin cobertura con el mapa a medias). Sin este dato, manda `hasOfflineMission`.
+   */
+  misionEnLaCarga?: MisionEnLaCarga
   hasBrowserGps: boolean
   offlinePrepState: 'idle' | 'saving' | 'saved' | 'error'
   browserGpsStatus: PlayerGpsStatus
@@ -110,6 +117,9 @@ const TEXTOS_PANEL = {
     denegadoOtro: 'Lo denegaste. Toca el candado de la barra de direcciones › Permisos.',
     seguirSinEso: 'Seguir sin eso',
     todoDado: 'Permisos dados: entras al acabar la carga',
+    casiListo: 'Casi listo',
+    enLaCarga: { comprobando: 'Comprobando…', bajando: 'Bajando…', incompleta: 'A medias' },
+    paraIncompleta: 'Se completa al abrir con cobertura',
     microfono: 'Micrófono',
     paraMicrofono: 'Los retos que escuchan',
     microfonoNoHaceFalta: 'No hace falta en esta ruta',
@@ -158,6 +168,9 @@ const TEXTOS_PANEL = {
     denegadoOtro: 'Denegáchelo. Toca o cadeado da barra de enderezos › Permisos.',
     seguirSinEso: 'Seguir sen iso',
     todoDado: 'Permisos dados: entras ao rematar a carga',
+    casiListo: 'Case listo',
+    enLaCarga: { comprobando: 'Comprobando…', bajando: 'Baixando…', incompleta: 'A medias' },
+    paraIncompleta: 'Complétase ao abrir con cobertura',
     microfono: 'Micrófono',
     paraMicrofono: 'Os retos que escoitan',
     microfonoNoHaceFalta: 'Non fai falta nesta ruta',
@@ -226,6 +239,7 @@ export function FieldPrepPanel({
   incrustado = false,
   preparacion,
   hasOfflineMission,
+  misionEnLaCarga,
   hasBrowserGps,
   offlinePrepState,
   browserGpsStatus,
@@ -297,6 +311,8 @@ export function FieldPrepPanel({
     textoHecho?: string
     /** Lo que se lee cuando falló, si no es el «lo denegaste» de los permisos. */
     textoFallo?: string
+    /** Ni hecha ni pendiente del jugador: va sola (o quedó a medias) y se dice así, sin botón. */
+    enMarcha?: string
   }
 
   const filas: Fila[] = []
@@ -304,16 +320,18 @@ export function FieldPrepPanel({
   // En «Prepararse» la descarga de la misión es la pantalla de carga de arriba,
   // con sus tres barras: la fila «Misión offline» sobraría y diría lo mismo dos veces.
   if (!preparacion) {
+    const sinAcabar = misionEnLaCarga && misionEnLaCarga !== 'lista' ? misionEnLaCarga : null
     filas.push({
-      hecho: hasOfflineMission,
+      hecho: misionEnLaCarga ? !sinAcabar : hasOfflineMission,
+      enMarcha: sinAcabar ? tx.enLaCarga[sinAcabar] : undefined,
       clave: 'mision',
       icono: <IconoDescarga />,
       que: tx.misionOffline,
-      para: tx.paraJugarSinCobertura,
+      para: sinAcabar === 'incompleta' ? tx.paraIncompleta : tx.paraJugarSinCobertura,
       etiqueta: offlinePrepState === 'saving' ? tx.descargando : tx.descargar,
       accion: onPrepareOfflinePack,
       ocupado: offlinePrepState === 'saving',
-      fallo: offlinePrepState === 'error',
+      fallo: !sinAcabar && offlinePrepState === 'error',
     })
   }
 
@@ -416,7 +434,7 @@ export function FieldPrepPanel({
     })
   }
 
-  const pendientes = filas.filter((f) => !f.hecho)
+  const pendientes = filas.filter((f) => !f.hecho && !f.enMarcha)
   const listos = filas.filter((f) => f.hecho)
   // 08/12: un solo aviso del sistema a la vez: con una fila esperando respuesta, las demás no se pueden pulsar.
   const algunoOcupado = filas.some((f) => f.ocupado)
@@ -470,7 +488,7 @@ export function FieldPrepPanel({
             <div style={antetitulo} data-saga-prep-antetitulo>{tx.antetitulo}</div>
             <strong style={enLaCarga ? { ...titulo, fontSize: 18, margin: '1px 0 5px' } : titulo}>
               {pendientes.length === 0
-                ? tx.todoListo
+                ? listos.length < filas.length ? tx.casiListo : tx.todoListo
                 : pendientes.length === 1
                   ? `${tx.falta} ${pendientes[0].que.toLowerCase()}`
                   : tx.faltan(pendientes.length)}
@@ -533,7 +551,11 @@ export function FieldPrepPanel({
              * mueve nada de sitio. Antes la fila entera desaparecia y la
              * tarjeta encogia de golpe con el dedo todavia encima.
              */}
-            {f.hecho ? (
+            {f.enMarcha ? (
+              <span style={enMarchaFila} data-saga-prep-en-marcha>
+                {f.enMarcha}
+              </span>
+            ) : f.hecho ? (
               <span style={enLaCarga ? { ...vistoFila, color: 'var(--s-ok)' } : vistoFila} aria-label={tx.listo}>
                 ✓
               </span>
@@ -956,6 +978,14 @@ const todoDado: CSSProperties = {
 
 // Ocupa el mismo sitio que el boton al que sustituye, para que conceder un
 // permiso no mueva nada de la tarjeta.
+/** En el sitio del ✓, mientras la descarga va sola. */
+const enMarchaFila: CSSProperties = {
+  flex: '0 0 auto',
+  fontSize: 13,
+  fontWeight: 700,
+  color: 'var(--s-texto-3)',
+}
+
 const vistoFila: CSSProperties = {
   flex: '0 0 auto',
   minWidth: 44,

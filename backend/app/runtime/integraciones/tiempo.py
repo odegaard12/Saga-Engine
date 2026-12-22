@@ -122,11 +122,11 @@ def de_open_meteo(datos: Any, ahora: float) -> dict | None:
 
     tiempos_h = [t for t in (horario.get("time") or []) if _num(t) is not None]
     n = len(tiempos_h)
-    temps, codigos, lluvias, probs, rachas, vientos, dirs = (
+    temps, codigos, lluvias, probs, rachas, vientos, dirs, de_dia = (
         _serie(horario, k, n)
         for k in (
             "temperature_2m", "weather_code", "precipitation", "precipitation_probability", "wind_gusts_10m",
-            "wind_speed_10m", "wind_direction_10m",
+            "wind_speed_10m", "wind_direction_10m", "is_day",
         )
     )
     horas = []
@@ -144,6 +144,8 @@ def de_open_meteo(datos: Any, ahora: float) -> dict | None:
             # 15/12: viento medio y de dónde viene, para «Viento SO 12, rachas 30» (los clientes viejos no los miran).
             "viento": _num(vientos[i]),
             "dir": _num(dirs[i]),
+            # 22/12: de noche, despejado es una luna (salía un sol a las 23h).
+            "noche": _num(de_dia[i]) == 0,
         })
 
     ahora_modelo = None
@@ -155,6 +157,7 @@ def de_open_meteo(datos: Any, ahora: float) -> dict | None:
             "dir": _num(actual.get("wind_direction_10m")),
             "lluvia_mm_h": None,
             "cielo": cielo(actual.get("weather_code")),
+            "noche": _num(actual.get("is_day")) == 0,
         }
 
     tiempos_q = [t for t in (cuartos.get("time") or []) if _num(t) is not None]
@@ -250,10 +253,10 @@ def consultar(lat: float, lon: float, cliente=None, ahora: float | None = None) 
                     {
                         "latitude": round(lat, 3),
                         "longitude": round(lon, 3),
-                        "current": "temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m",
+                        "current": "temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day",
                         "hourly": (
                             "temperature_2m,weather_code,precipitation,precipitation_probability,"
-                            "wind_gusts_10m,wind_speed_10m,wind_direction_10m"
+                            "wind_gusts_10m,wind_speed_10m,wind_direction_10m,is_day"
                         ),
                         "minutely_15": "precipitation",
                         "forecast_hours": HORAS_DE_PREVISION + 1,

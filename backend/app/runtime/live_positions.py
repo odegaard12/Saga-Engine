@@ -171,7 +171,7 @@ def anotar_reaccion(profile_id, gesto, mensaje, now, gestos_validos):
     clave = _as_str(profile_id)
     with _REACCION_LOCK:
         previa = REACCIONES.get(clave)
-        if previa and now - previa["ts"] < REACCION_MIN_INTERVALO_S:
+        if previa and 0 <= now - previa["ts"] < REACCION_MIN_INTERVALO_S:
             return None
         n = (previa["n"] + 1) if previa else 1
         reaccion = {"id": f"{int(now * 1000)}-{n}", "n": n, "gesto": gesto, "mensaje": mensaje, "ts": float(now)}

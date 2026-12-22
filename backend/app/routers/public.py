@@ -296,6 +296,8 @@ def version_de_teselas() -> str:
         _teselas.PNOA_VACIA_BYTES,
         _BASE_RELIEVE,
         _teselas.PARAMETROS_WEBP_RELIEVE,
+        _teselas.MASCARA_FINA_RELIEVE,
+        _teselas.PARAMETROS_AVIF_FOTO,
     ]
     return hashlib.sha1(json.dumps(datos, sort_keys=True).encode("utf-8")).hexdigest()[:10]
 
@@ -652,6 +654,8 @@ async def _servir_satelite(z: int, x: int, y: int, request: Request, origen: str
     try:
         if doble:
             tesela = await _tesela_doble(main, cliente, z, x, y)
+            if request.query_params.get("f") == "avif":  # la vuelta de una en una del móvil con poca cobertura
+                tesela = await _foto_en_avif(z, x, y, tesela[0]) or tesela
         else:
             tesela = await _tesela_satelite(main, cliente, z, x, y, origen)
     except main._httpx.RequestError as exc:
@@ -925,7 +929,7 @@ _RE_TESELA_LOTE = re.compile(r"^/(map-tiles/2x|map-tiles|dem-tiles)/(\d{1,2})/(\
 _MAX_TESELAS_LOTE = 200
 
 
-def _ruta_de_lote_en_disco(tipo: str, z: int, x: int, y: int, relieve_webp: bool):
+def _ruta_de_lote_en_disco(tipo: str, z: int, x: int, y: int, relieve_webp: bool, foto_avif: bool = False):
     """(binario, None, tipo) donde el lote mira PRIMERO en el disco, o None si ese tipo no tiene atajo.
 
     Las dobles: su carpeta (`tile_cache_2x`), como `_tesela_doble`. El relieve en WebP: `dem_webp`, como
@@ -933,6 +937,8 @@ def _ruta_de_lote_en_disco(tipo: str, z: int, x: int, y: int, relieve_webp: bool
     convierte cada vez, ver allí).
     """
     if tipo == "map-tiles/2x" and 0 <= z <= _teselas.ZOOM_MAXIMO_2X:
+        if foto_avif:
+            return _tile_cache_paths(z, x, y, "2x-avif")[0], None, "image/avif"  # sólo AVIF (ver `_convertir_foto_a_avif`)
         binario, _ = _tile_cache_paths(z, x, y, "2x")
         return binario, None, "image/jpeg"  # `tile_cache_2x` sólo guarda JPEG (ver `_tesela_doble`)
     if tipo == "dem-tiles" and relieve_webp and not _teselas.RELIEVE_IGN_EN_EL_MAPA and 0 <= z <= 15:
@@ -1062,29 +1068,34 @@ async def teselas_en_lote_cacheable(request: Request, version: str):
     # 23/11 (M1): aquí el panel NO se salta la zona. «Precalentar mapa» pide ya con su sesión de admin (la ruta exige
     # la clave de misión o esa sesión) y su lote tiene que salir igual que el de un móvil: completo y con el mismo
     # filtro de zona, que es lo que Cloudflare guarda por esta URL.
-    contenido, completo = await _lote_una_vez(request, lista, request.query_params.get("f") == "webp")
+    # 22/12: `f=avif` = eso y además la foto aérea en AVIF (la mitad de bytes, ver `teselas.foto_a_avif`): lo pide el
+    # móvil que sabe leerlo. Los demás siguen con `f=webp`.
+    formato = request.query_params.get("f")
+    contenido, completo = await _lote_una_vez(request, lista, formato in ("webp", "avif"), formato == "avif")
     cabeceras = CABECERAS_LOTE_COMPLETO if completo else CABECERAS_LOTE_INCOMPLETO
     return Response(content=contenido, media_type="application/octet-stream", headers=dict(cabeceras))
 
 
-#: 02/12 (descarga): lotes del GET cacheable que se están armando ahora mismo, por (rutas, relieve en WebP).
+#: 02/12 (descarga): lotes del GET cacheable que se están armando ahora mismo, por (rutas, relieve en WebP, foto en AVIF).
 #: Quince móviles que salen a la vez piden los MISMOS lotes en el mismo orden: antes de que Cloudflare tenga el primero (o con
 #: la regla de caché sin poner) cada uno lo armaba por su cuenta (quince lecturas de las mismas treinta teselas). Quien llega
 #: mientras otro lo arma espera ese. No guarda nada: en cuanto acaba, se olvida (lo que se repite después lo guarda Cloudflare).
 _LOTES_EN_CURSO: dict = {}
 
 
-async def _lote_una_vez(request: Request, lista, relieve_webp: bool) -> tuple[bytes, bool]:
+async def _lote_una_vez(request: Request, lista, relieve_webp: bool, foto_avif: bool = False) -> tuple[bytes, bool]:
     """`_lote_de_teselas` del GET cacheable, una sola vez a la vez por lote (ver `_LOTES_EN_CURSO`).
 
     Sólo vale para este GET: su resultado no depende de quién pide (el panel no se salta la zona, ver más arriba), así
     que lo que sale es idéntico para todos y se puede compartir sin mirar la cookie.
     """
-    clave = (tuple(lista), relieve_webp)
+    clave = (tuple(lista), relieve_webp, foto_avif)
     tarea = _LOTES_EN_CURSO.get(clave)
     if tarea is None or tarea.get_loop() is not asyncio.get_running_loop():
         tarea = asyncio.ensure_future(
-            _lote_de_teselas(request, lista, relieve_webp=relieve_webp, el_panel_sale_de_la_zona=False)
+            _lote_de_teselas(
+                request, lista, relieve_webp=relieve_webp, el_panel_sale_de_la_zona=False, **({"foto_avif": True} if foto_avif else {})
+            )
         )
         _LOTES_EN_CURSO[clave] = tarea
         tarea.add_done_callback(lambda t: _LOTES_EN_CURSO.pop(clave, None) if _LOTES_EN_CURSO.get(clave) is t else None)
@@ -1095,11 +1106,11 @@ async def _lote_una_vez(request: Request, lista, relieve_webp: bool) -> tuple[by
 def _ruta_relieve_webp(z: int, x: int, y: int) -> tuple[Path, Path]:
     import main
 
-    carpeta = Path(main.DATA_DIR) / "dem_webp" / str(z) / str(x)
+    carpeta = Path(main.DATA_DIR) / _teselas.CARPETA_RELIEVE_WEBP / str(z) / str(x)
     return carpeta / f"{y}.bin", carpeta / f"{y}.ct"
 
 
-#: 22/11: conversiones a WebP en marcha por z/x/y. En el punto de encuentro 15 móviles piden el mismo lote a la vez
+#: 22/11: conversiones de formato en marcha por (tipo, z, x, y). En el punto de encuentro 15 móviles piden el mismo lote a la vez
 #: (antes de que Cloudflare lo tenga): sin esto, 15 conversiones de la misma tesela en paralelo.
 _WEBP_EN_CURSO: dict = {}
 #: 22/11 (auditoría): el fallo de la conversión se apunta una vez, no en cada tesela de cada lote.
@@ -1107,16 +1118,26 @@ _WEBP_FALLO_AVISADO = False
 
 
 async def _relieve_en_webp(z: int, x: int, y: int, png: bytes):
-    """`_convertir_relieve_a_webp`, una sola vez a la vez por tesela: quien llega mientras otro convierte, espera ese.
+    """El relieve en WebP (ver `_convertir_relieve_a_webp` y `_convertir_una_vez`)."""
+    return await _convertir_una_vez(_convertir_relieve_a_webp, "relieve", z, x, y, png)
 
-    22/11 (auditoría): cualquier fallo al convertir o guardar (disco lleno en `dem_webp`, error de Pillow) da None y el
-    lote lleva el PNG; antes subía hasta `una()` y la tesela quedaba como hueco (lote incompleto).
+
+async def _foto_en_avif(z: int, x: int, y: int, jpeg: bytes):
+    """La tesela doble en AVIF (ver `_convertir_foto_a_avif` y `_convertir_una_vez`)."""
+    return await _convertir_una_vez(_convertir_foto_a_avif, "foto", z, x, y, jpeg)
+
+
+async def _convertir_una_vez(convertir, clase: str, z: int, x: int, y: int, original: bytes):
+    """`convertir`, una sola vez a la vez por tesela: quien llega mientras otro convierte, espera ese.
+
+    22/11 (auditoría): cualquier fallo al convertir o guardar (disco lleno, error de Pillow) da None y el lote lleva el
+    original; antes subía hasta `una()` y la tesela quedaba como hueco (lote incompleto).
     """
     global _WEBP_FALLO_AVISADO
-    clave = (z, x, y)
+    clave = (clase, z, x, y)
     tarea = _WEBP_EN_CURSO.get(clave)
     if tarea is None or tarea.get_loop() is not asyncio.get_running_loop():
-        tarea = asyncio.ensure_future(_convertir_relieve_a_webp(z, x, y, png))
+        tarea = asyncio.ensure_future(convertir(z, x, y, original))
         _WEBP_EN_CURSO[clave] = tarea
         tarea.add_done_callback(lambda t: _WEBP_EN_CURSO.pop(clave, None) if _WEBP_EN_CURSO.get(clave) is t else None)
     try:
@@ -1126,7 +1147,7 @@ async def _relieve_en_webp(z: int, x: int, y: int, png: bytes):
     except Exception:
         if not _WEBP_FALLO_AVISADO:
             _WEBP_FALLO_AVISADO = True
-            logging.getLogger("saga.teselas").exception("relieve a WebP: falló, se sirve el PNG")
+            logging.getLogger("saga.teselas").exception("%s: falló al cambiar de formato, se sirve el original", clase)
         return None
 
 
@@ -1153,8 +1174,23 @@ async def _convertir_relieve_a_webp(z: int, x: int, y: int, png: bytes):
     return webp, "image/webp"
 
 
+async def _convertir_foto_a_avif(z: int, x: int, y: int, jpeg: bytes):
+    """(bytes, tipo) de la tesela doble en AVIF, guardada en disco la primera vez; None = se sirve el JPEG."""
+    ruta_binario, ruta_tipo = _tile_cache_paths(z, x, y, "2x-avif")
+    en_cache = await _leer_de_cache(ruta_binario, ruta_tipo, "image/avif")
+    if en_cache:
+        return en_cache
+    avif = await _en_hilo_de_teselas(_teselas.foto_a_avif, jpeg)
+    if avif is None:
+        return None
+    await _en_hilo_de_teselas(
+        _teselas.guardar_en_cache, ruta_binario, ruta_tipo, avif, "image/avif", _teselas.limite_cache_mapa()
+    )
+    return avif, "image/avif"
+
+
 async def _lote_de_teselas(
-    request: Request, lista, relieve_webp: bool = False, el_panel_sale_de_la_zona: bool = True
+    request: Request, lista, relieve_webp: bool = False, el_panel_sale_de_la_zona: bool = True, foto_avif: bool = False
 ) -> tuple[bytes, bool]:
     """Las teselas de `lista` en el formato del lote, y si salieron todas (ver arriba).
 
@@ -1193,7 +1229,7 @@ async def _lote_de_teselas(
     # conversión y guardado. Sin el atajo el relieve leía ADEMÁS su PNG entero (más bytes que el propio WebP) sólo para
     # ver que el WebP ya existía.
     del_disco: dict[str, tuple] = {}
-    candidatas = [(p, _ruta_de_lote_en_disco(p[1], p[2], p[3], p[4], relieve_webp)) for p in pedidas if p[1] is not None]
+    candidatas = [(p, _ruta_de_lote_en_disco(p[1], p[2], p[3], p[4], relieve_webp, foto_avif)) for p in pedidas if p[1] is not None]
     candidatas = [(p, r) for p, r in candidatas if r is not None]
     if candidatas:
         leidas = await _leer_varias_de_cache([r for _, r in candidatas])
@@ -1221,6 +1257,8 @@ async def _lote_de_teselas(
                     tesela = None
                 if relieve_webp and tesela and pedida[1] == "dem-tiles" and "png" in str(tesela[1]).lower():
                     tesela = await _relieve_en_webp(*pedida[2:], tesela[0]) or tesela
+                if foto_avif and tesela and pedida[1] == "map-tiles/2x":
+                    tesela = await _foto_en_avif(*pedida[2:], tesela[0]) or tesela
                 return pedida[0], tesela
             except Exception:
                 return pedida[0], None

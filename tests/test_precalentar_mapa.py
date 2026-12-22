@@ -56,7 +56,7 @@ def test_sin_sesion_del_panel_no_responde(monkeypatch):
 
 def test_da_disco_libre_dem_webp_y_los_nodos_del_nivel_cero(panel):
     _, datos = panel
-    carpeta = datos / "dem_webp" / "14" / "1"
+    carpeta = datos / "dem_webp_f0" / "14" / "1"
     carpeta.mkdir(parents=True)
     (carpeta / "2.bin").write_bytes(b"x" * 3 * 1048576)
     (carpeta / "2.ct").write_bytes(b"image/webp")
@@ -116,7 +116,7 @@ def test_el_panel_usa_la_misma_funcion_que_el_movil():
     assert "fijarVersionDelMapa3d(datos.mapa3d_version, { relieve: datos.relieve_version, teselas: datos.teselas_version })" in panel
     # Ni una URL de lote escrita a mano en el panel: sale de urlDeLote, la misma que usa el móvil.
     assert "/api/teselas/lote/" not in panel
-    assert "urlDeLote(opciones.versionLotes ?? '', lista)" in mapa
+    assert "urlDeLote(opciones.versionLotes ?? '', lista, await leeAvif())" in mapa
     # 02/12: el móvil parte el plan ENTERO en los mismos lotes que el panel y los recorta a lo que falta (`lotesQueFaltan`):
     # con nada guardado salen idénticos; tras una carga a medias siguen siendo los de Cloudflare.
     assert "const lotes = lotesQueFaltan(urls, new Set(faltan))" in mapa
@@ -143,4 +143,4 @@ def test_las_urls_del_panel_son_las_que_pide_un_movil_nuevo():
     salida = json.loads(proceso.stdout)
     assert len(salida["panel"]) > 3
     assert salida["panel"] == salida["movil"]
-    assert all(u.endswith("&f=webp") for u in salida["panel"])
+    assert all(u.endswith("&f=avif") for u in salida["panel"])

@@ -57,7 +57,7 @@ def test_el_reloj_de_la_hoja_se_alinea_con_el_segundo():
 
 def test_la_segunda_pasada_de_three_solo_con_carteles_visibles():
     t = leer("player", "components", "nodosTresD.ts")
-    assert re.search(r"if \(piezas\.some\(\(p\) => p\.grupo\.visible && p\.carteles\.length > 0\)\) \{\s+renderer\.clearDepth\(\)\s+camara\.layers\.set\(1\)", t)
+    assert re.search(r"if \(piezas\.some\(\(p\) => p\.grupo\.visible && p\.carteles\.length > 0\)\) \{\s+renderer\.clearDepth\(\)\s+ojo\.layers\.set\(1\)", t)
 
 
 def test_la_portada_ya_no_anima_la_sombra():

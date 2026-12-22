@@ -320,6 +320,8 @@ function AvisoDeRechazos({ user, stages, level, mobile }: PropsDeRechazos) {
  * ------------------------------------------------------------------ */
 
 interface PropsDeGuardado {
+  /** `false` con la pantalla de carga aún encima: el rato que se ve no ha empezado. */
+  aLaVista?: boolean
   estado: EstadoDeLoGuardado
   mobile: boolean
   onCerrar: () => void
@@ -339,7 +341,10 @@ export function frasesDeLoGuardado(
   return frases
 }
 
-export function AvisoDeLoGuardado({ estado, mobile, onCerrar }: PropsDeGuardado) {
+/** 22/12: el aviso se queda leído y se va solo: se quedaba puesto encima del nodo de delante hasta tocar la ✕. */
+const LO_GUARDADO_SE_VE_MS = 12_000
+
+export function AvisoDeLoGuardado({ estado, mobile, aLaVista = true, onCerrar }: PropsDeGuardado) {
   const { locale } = useI18n()
   const idioma = locale === 'gl' ? 'gl' : 'es'
   const tx = idioma === 'gl' ? TEXTOS.gl : TEXTOS.es
@@ -347,6 +352,11 @@ export function AvisoDeLoGuardado({ estado, mobile, onCerrar }: PropsDeGuardado)
   // «Entendido» pide salir; el padre lo quita cuando ya se ha ido (como el prólogo).
   const [cerrando, setCerrando] = useState(false)
   const presencia = usePresencia(!cerrando)
+  useEffect(() => {
+    if (!aLaVista) return undefined
+    const id = window.setTimeout(() => setCerrando(true), LO_GUARDADO_SE_VE_MS)
+    return () => window.clearTimeout(id)
+  }, [aLaVista])
   useEffect(() => {
     if (cerrando && !presencia.montada) onCerrar()
   }, [cerrando, presencia.montada, onCerrar])

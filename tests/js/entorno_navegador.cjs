@@ -281,6 +281,8 @@ function crearEntorno() {
     Headers,
     ReadableStream,
     Blob,
+    atob,
+    createImageBitmap: globalThis.createImageBitmap, // sin él (node), el móvil simulado no lee AVIF: `f=webp`
     CustomEvent,
     Buffer,
     structuredClone,

@@ -54,7 +54,7 @@ recuentos. No toca los JSON ni cambia el modo de la aplicación.
 |---|---|
 | `proofs/` | Fotos de campo y sus miniaturas |
 | `avatares/` | Activos privados de los personajes 3D, si se montan aquí |
-| `dem_ign/`, `dem_cache/`, `dem_webp/` | Relieve preparado y caché de relieve |
+| `dem_ign/`, `dem_cache/`, `dem_webp_f0/` | Relieve preparado y caché de relieve |
 | `edificios.geojson`, `catastro/` | Edificios 3D de la zona |
 | `osm/` | Extracto de OpenStreetMap para la red de caminos |
 | Cachés de teselas | Imagen aérea servida por el proxy, con tope de disco |

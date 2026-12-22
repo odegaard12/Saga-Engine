@@ -83,8 +83,9 @@ function medir(nombre, z, pitch, tu, dos = false) {
     peorAng = Math.max(peorAng, grados(difAng(aR, aD)))
     pisaPeana = Math.min(pisaPeana, Math.hypot(...d) - podio)
   }
+  // 22/12: sólo la inversión que se ve (más de 1 m dibujado): dos en la misma fila quedan a centímetros una de otra
   for (const a of dib) for (const b of dib) if (a.id < b.id)
-    for (const k of [0, 1]) if (Math.abs(a.r[k] - b.r[k]) > 0.5 && Math.sign(a.r[k] - b.r[k]) !== Math.sign(a.d[k] - b.d[k])) ordenMal += 1
+    for (const k of [0, 1]) if (Math.abs(a.r[k] - b.r[k]) > 0.5 && Math.abs(a.d[k] - b.d[k]) > 1 && Math.sign(a.r[k] - b.r[k]) !== Math.sign(a.d[k] - b.d[k])) ordenMal += 1
   if (process.env.POS === nombre + z) console.error(nombre, z, dib.map((q) => `${q.id} real(${q.r.map(r2)}) dib(${q.d.map(r2)})`).join(' | '))
   let minPar = Infinity
   for (const a of dib) for (const b of dib) if (a.id < b.id) minPar = Math.min(minPar, Math.hypot(a.d[0] - b.d[0], a.d[1] - b.d[1]))
