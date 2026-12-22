@@ -2,6 +2,7 @@
 // la cuenta de lo ya guardado de la comprobación se reutiliza en la descarga que viene detrás (una sola pasada de consultas,
 // no dos). Imprime un JSON que comprueba tests/test_descarga_02_12.py.
 'use strict'
+globalThis.createImageBitmap = async () => ({ width: 2, height: 2, close() {} }) // 22/12: un móvil que lee AVIF (ver `leeAvif`)
 const { crearEntorno } = require('./entorno_navegador.cjs')
 const { ServidorFalso, PNG } = require('./servidor_falso.cjs')
 

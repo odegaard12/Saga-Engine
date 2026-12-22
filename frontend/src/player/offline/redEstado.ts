@@ -178,7 +178,7 @@ export function conexionAhorradora(): boolean {
 
 /**
  * ¿Con datos móviles (o «ahorro de datos»)? Sólo Chrome/Android da `connection.type`; Safari no, y allí no se avisa.
- * La primera descarga de la ruta (mapa + modelos) ronda los 300 MB.
+ * La primera descarga de la ruta (mapa + modelos) ronda los 170 MB.
  */
 export function conDatosMoviles(): boolean {
   if (typeof navigator === 'undefined') return false

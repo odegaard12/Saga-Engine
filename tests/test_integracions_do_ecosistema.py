@@ -81,6 +81,17 @@ def _open_meteo(lluvia_cuartos=(0, 0, 0, 0, 0, 0, 0, 0), racha_h=20, codigo_h=3)
     }
 
 
+def test_de_noche_el_cielo_despejado_se_marca():
+    datos = _open_meteo(codigo_h=0)
+    datos["hourly"]["is_day"] = [1, 1, 0, 0, 0, 0, 0]
+    datos["current"]["is_day"] = 0
+    r = tiempo.de_open_meteo(datos, AHORA)
+    assert [h["noche"] for h in r["horas"]] == [False, False, True, True, True, True]
+    assert r["ahora"]["noche"] is True
+    # Sin el dato (respuesta vieja), de día.
+    assert tiempo.de_open_meteo(_open_meteo(), AHORA)["horas"][0]["noche"] is False
+
+
 ESTACION = {"temp": 16.3, "wind": 4.7, "gust": 7.2, "wind_deg": 58, "rain_rate": 0.0, "data_age_sec": 32}
 
 

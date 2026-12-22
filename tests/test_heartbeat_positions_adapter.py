@@ -151,3 +151,13 @@ def test_el_latido_no_se_rechaza_si_el_reloj_va_hacia_atras(tmp_path: Path, monk
     assert client.post("/api/heartbeat", json=cuerpo).status_code == 200
     # Y el límite sigue: otro seguido, rechazado.
     assert client.post("/api/heartbeat", json=cuerpo).status_code == 429
+
+
+def test_una_marca_del_futuro_no_cuenta_en_el_limite_del_jugador(monkeypatch):
+    """22/12: con el reloj del servidor corregido hacia atrás, las peticiones «del futuro» dejaban al jugador fuera hasta alcanzarlas."""
+    import main
+
+    ahora = 1_800_000_000.0
+    monkeypatch.setitem(main.PLAYER_RATE_LIMITS, "prueba", {"k": [ahora + 5000, ahora - 1]})
+    main.prune_player_rate_limit_bucket("prueba", now=ahora)
+    assert main.PLAYER_RATE_LIMITS["prueba"] == {"k": [ahora - 1]}

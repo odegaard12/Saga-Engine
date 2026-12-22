@@ -288,6 +288,7 @@ out.alturaVirtual = { z13: L.alturaVirtualM(13), z17: L.alturaVirtualM(17), z19:
   const z = L.zonaDelCuerpo({ x: 200, pies: 500, cabeza: 400, ancho: 30 })
   out.zonaCuerpo = z
   out.zonaAroAncho = L.zonaDelCuerpo({ x: 200, pies: 500, cabeza: 480, ancho: 60 })
+  out.zonaDesdeArriba = L.zonaDelCuerpo({ x: 200, pies: 500, cabeza: 495, ancho: 60 })
   const W = 824
   const H = 1720
   out.recorteUno = L.recorteDelObjetivo(z, W, H, 2, null)

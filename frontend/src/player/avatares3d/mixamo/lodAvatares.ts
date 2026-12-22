@@ -810,7 +810,8 @@ export function zonaDelCuerpo(p: { x: number; pies: number; cabeza: number; anch
   const alto = Math.max(0, p.pies - p.cabeza)
   // Brazos en alto, un gorro o un objeto por encima de la cabeza; brazos abiertos o el aro del suelo a los lados.
   const lado = Math.max(alto * 0.8, p.ancho)
-  return { x0: p.x - lado, x1: p.x + lado, y0: p.cabeza - alto * 0.45 - 4, y1: p.pies + Math.max(alto * 0.35, p.ancho) + 4 }
+  // 22/12: visto desde arriba (cabeza y pies casi en el mismo punto) hacia arriba también hace falta el ancho: salían cortados en recto.
+  return { x0: p.x - lado, x1: p.x + lado, y0: Math.min(p.cabeza - alto * 0.45, p.pies - p.ancho) - 4, y1: p.pies + Math.max(alto * 0.35, p.ancho) + 4 }
 }
 
 /** El objetivo crece de 128 en 128 px: con gente andando no se rehace en cada fotograma. */

@@ -131,7 +131,7 @@ def main():
             m = Movil(pw, "ENS01")
             try:
                 print("\n== 1. con red ==")
-                ok = m.entrar(90)
+                ok = m.entrar(int(os.environ.get("SC_LIMITE_S", "90")))
                 check(ok, "entra y llega al mapa")
                 m.estable(3)
                 latidos_otros(pw, d, ["ENS02", "ENS03", "ENS04"], e0["lat"] - 0.0003, e0["lon"] - 0.0002)

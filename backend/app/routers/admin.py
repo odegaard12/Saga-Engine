@@ -3403,7 +3403,7 @@ async def mapa_precalentar(request: Request):
         libre_mb = int(shutil.disk_usage(main.DATA_DIR).free // 1048576)
     except OSError:
         libre_mb = None
-    dem_webp = await run_in_threadpool(_bytes_de_carpeta, Path(main.DATA_DIR) / "dem_webp")
+    dem_webp = await run_in_threadpool(_bytes_de_carpeta, Path(main.DATA_DIR) / _teselas.CARPETA_RELIEVE_WEBP)
     from backend.app.routers import public as _public_router
 
     nodos = []

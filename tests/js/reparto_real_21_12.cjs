@@ -57,7 +57,7 @@ function medir(z, vista, n) {
     if (fu.abanico(id)) grupo += 1
     else pts.push([id, em(fu.dibujo(id, t)), fu.escala(id)])
   }
-  pts.push(['yo', em(fu.retratoPropio('yo', t)), 1])
+  pts.push(['yo', em(fu.retratoPropio('yo', t)), fu.escala('yo')])
   const H = J.radioDelHaloM(z, R, base.lat)
   let enPeana = 0, solapes = 0, fuera = 0, minPeana = Infinity
   // cuerpos: se pisan si se tocan los pies (`h.pies` a su escala); retratos: su huella en pantalla (la de `ponerSeparacion`)

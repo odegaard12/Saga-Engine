@@ -244,7 +244,7 @@ def version_de_lotes(firma_ruta: str, mapa3d_version: str, teselas_version: str)
 
 def url_de_lote(version: str, lista: list[str]) -> str:
     """`urlDeLote` del cliente (misma dirección byte a byte: Cloudflare guarda por URL)."""
-    return "/api/teselas/lote/%s?t=%s&f=webp" % (version, quote(",".join(lista), safe="-_.!~*'()"))
+    return "/api/teselas/lote/%s?t=%s&f=avif" % (version, quote(",".join(lista), safe="-_.!~*'()"))
 
 
 def urls_de_lotes(nodos: Iterable[Any], mapa3d_version: str, relieve_version: str, teselas_version: str) -> list[str]:

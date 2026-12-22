@@ -19,6 +19,40 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.82
+
+**El mapa, cada uno por su lado**
+
+- Con una foto al lado, los demás ya no se van todos al mismo lado, y tu personaje se queda a la mitad de distancia de tu sitio.
+- Junto a un nodo, quien está pegado a ti sigue a tu lado y quien está más lejos se acerca a su sitio real del mapa.
+- Con varios nodos juntos y mucha gente, nadie queda encima de nadie.
+
+**Personajes en el mapa**
+
+- La ropa, la piel y el pelo se ven con su textura: antes salían en dos tonos planos con un corte duro, sobre todo de cerca.
+- Todos tienen sombra bajo los pies: ya no parecen pegados encima del mapa.
+- Vistos desde arriba, ya no salen cortados por la cabeza.
+- Tu halo es un borde fino con luz suave hacia dentro, en vez de un aro plano.
+
+**Descarga del mapa: la mitad de datos**
+
+- El mapa completo de una ruta baja de unos 320 MB a unos 165, con el mismo detalle: la foto aérea va en AVIF y el relieve sin los milímetros.
+- Menos espera en el punto de encuentro, menos sitio ocupado en el móvil y menos riesgo de que el sistema lo borre.
+- Un móvil que no sepa leer AVIF recibe la foto en JPEG, como siempre. Quien ya tiene el mapa no lo vuelve a bajar.
+
+**Pantalla de carga**
+
+- «Misión offline» dice la verdad: comprobando, bajando, lista o a medias. Antes salía en verde desde el principio.
+- Al reabrir con parte del mapa ya bajado, la barra sigue donde iba en vez de volver a empezar.
+- El aviso de los datos guardados se quita solo.
+- De noche, el tiempo por horas enseña la luna y no el sol.
+
+**Posiciones**
+
+- Un móvil al que se le corrige la hora hacia atrás ya no deja de enviar su posición.
+
+---
+
 ## 6.12.81
 
 **El mapa, cada uno en su sitio**

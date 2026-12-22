@@ -98,7 +98,7 @@ import {
   UseItemOverlay,
 } from './components/panelesDiferidos'
 
-import { FieldPrepPanel } from './components/FieldPrepPanel'
+import { FieldPrepPanel, type MisionEnLaCarga } from './components/FieldPrepPanel'
 import {
   IconoCamara,
   IconoCamiseta,
@@ -1300,9 +1300,9 @@ export default function PlayerApp() {
     transition: 'grid-template-rows var(--saga-dur-larga) var(--saga-curva-sale), margin-top var(--saga-dur-larga) var(--saga-curva-sale)',
   })
   // 5.59: una función (y aquí arriba) para poder enseñarla YA en la pantalla de carga al llegar al 100 %.
-  // `enCarga`: la pantalla de carga YA está bajando la misión; la fila «Misión offline» no se ofrece como pendiente.
+  // `misionEnLaCarga`: la pantalla de carga YA está bajando la misión: la fila dice cómo va (22/12: salía con ✓ desde el 0 %).
   // `visible`: la tarjeta que sigue en el velo un instante, ya resuelta, para apagarse en su sitio.
-  const tarjetaDePermisosCon = (hayGps: boolean, enCarga = false, visible = permisosPendientes) => (
+  const tarjetaDePermisosCon = (hayGps: boolean, misionEnLaCarga: MisionEnLaCarga, visible = permisosPendientes) => (
     <div style={{ ...COLUMNA_DE_LA_CARGA, pointerEvents: 'auto' }}>
       <FieldPrepPanel
         incrustado
@@ -1321,7 +1321,8 @@ export default function PlayerApp() {
          */
         visible={visible}
         mobile={isPhone}
-        hasOfflineMission={enCarga || hasOfflineMission}
+        hasOfflineMission={hasOfflineMission}
+        misionEnLaCarga={misionEnLaCarga}
         hasBrowserGps={hayGps}
         offlinePrepState={offlinePrepState}
         browserGpsStatus={browserGpsStatus}
@@ -1377,7 +1378,7 @@ export default function PlayerApp() {
                 // 20/11: la ubicación cuenta como dada si ya hubo posición (la «fresca» caducaba a mitad de carga y la fila
                 // volvía a «Permitir»).
                 Boolean(browserGpsPosition) || gpsConcedido,
-                true,
+                state.status !== 'loading' || !state.carga ? 'comprobando' : todoListo(state.carga) ? 'lista' : 'bajando',
                 !prepCerrada
               )}
             </div>
@@ -2827,7 +2828,7 @@ export default function PlayerApp() {
                           // aquí era otra, con «Descargar» en vez del ✓, o se apagaba al estar todo dado). Se queda hasta entrar.
                           <div style={celdaDeLaTarjeta(!prepCerrada)} data-saga-sin-entrada>
                             <div style={{ ...COLUMNA_DE_LA_CARGA, minHeight: 0, overflow: prepCerrada ? 'hidden' : undefined }}>
-                              {tarjetaDePermisosCon(hayGpsParaLaTarjeta, true, !prepCerrada)}
+                              {tarjetaDePermisosCon(hayGpsParaLaTarjeta, offlineListo === false ? 'incompleta' : 'lista', !prepCerrada)}
                             </div>
                           </div>
                         ) : null}
@@ -3038,6 +3039,7 @@ export default function PlayerApp() {
         <AvisoDeLoGuardado
           estado={avisoGuardado}
           mobile={isPhone}
+          aLaVista={!velo}
           onCerrar={() => setAvisoGuardadoCerrado(true)}
         />
       ) : null}

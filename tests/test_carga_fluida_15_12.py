@@ -50,7 +50,8 @@ def test_la_tarjeta_esta_desde_el_primer_fotograma_y_solo_se_pliega_despacio():
 def test_la_mision_y_lo_resuelto_se_quedan_con_su_check():
     app = leer("PlayerApp.tsx")
     # El velo sigue con la MISMA tarjeta (la misión con su ✓, no «Descargar») y sin apagarla al estar todo dado.
-    assert "tarjetaDePermisosCon(hayGpsParaLaTarjeta, true, !prepCerrada)" in app
+    # 22/12: la misión con su estado de verdad (salía con ✓ desde el 0 %).
+    assert "tarjetaDePermisosCon(hayGpsParaLaTarjeta, offlineListo === false ? 'incompleta' : 'lista', !prepCerrada)" in app
     assert "SALIDA_EN_SU_SITIO" not in app
     panel = leer("components", "FieldPrepPanel.tsx")
     # Con todo dado, la tarjeta no encoge y no hay botón grande que la haga crecer en la carga.

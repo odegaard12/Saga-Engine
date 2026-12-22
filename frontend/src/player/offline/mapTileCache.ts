@@ -208,6 +208,8 @@ export type OfflineMapTileProgress = {
   done: number
   total: number
   detail?: string
+  /** 22/12: teselas del plan que ya estaban en el móvil al empezar; `done`/`total` son sólo las que faltaban. */
+  yaEstaban?: number
   /** Bytes de teselas bajados en esta vuelta. */
   bytes?: number
   /** Ya está guardado lo imprescindible (corredor y nodos): se puede entrar a jugar (16/10). */
@@ -246,7 +248,10 @@ export function crearAvanceDelMapa(): (progreso: OfflineMapTileProgress) => Avan
   return (progreso) => {
     let ahora = 0
     if (progreso.label === 'Mapa offline' && progreso.total > 0) {
-      ahora = (850 * progreso.done) / progreso.total
+      // 22/12: lo ya guardado cuenta como hecho (como la app y la misión, 27/11): al reabrir con un cuarto del mapa bajado la
+      // barra salía otra vez del 2 %, como si se hubiera perdido.
+      const ya = progreso.yaEstaban ?? 0
+      ahora = (850 * (ya + progreso.done)) / (ya + progreso.total)
       bytesTeselas = progreso.bytes ?? bytesTeselas
     } else if (progreso.label === 'Red de caminos') {
       bytesCaminos = progreso.bytes ?? bytesCaminos
@@ -842,10 +847,36 @@ export const TESELAS_POR_LOTE = 30
 
 /**
  * 22/11: la URL GET de un lote. La usan el móvil y «Precalentar mapa» del panel: Cloudflare guarda por URL, así que
- * tiene que salir idéntica byte a byte (rutas, orden, `t=` y `f=webp`). No duplicarla en otro sitio.
+ * tiene que salir idéntica byte a byte (rutas, orden, `t=` y `f=`). No duplicarla en otro sitio.
+ * 22/12: `f=avif`: el relieve en WebP y la foto aérea en AVIF, la mitad de bytes. Con un móvil que no sabe leerlo
+ * (`leeAvif`), `f=webp`: sólo el relieve, la foto en JPEG.
  */
-export function urlDeLote(version: string, lista: string[]): string {
-  return `/api/teselas/lote/${version}?t=${encodeURIComponent(lista.join(','))}&f=webp`
+export function urlDeLote(version: string, lista: string[], avif = true): string {
+  return `/api/teselas/lote/${version}?t=${encodeURIComponent(lista.join(','))}&f=${avif ? 'avif' : 'webp'}`
+}
+
+/** Un AVIF de 2×2, para `leeAvif`. */
+const AVIF_DE_PRUEBA =
+  'AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADrbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAB5pbG9jAAAAAEQAAAEAAQAAAAEAAAETAAAAJAAAAChpaW5mAAAAAAABAAAAGmluZmUCAAAAAAEAAGF2MDFDb2xvcgAAAABqaXBycAAAAEtpcGNvAAAAFGlzcGUAAAAAAAAAAgAAAAIAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBAAwAAAAAE2NvbHJuY2x4AAEADQAGgAAAABdpcG1hAAAAAAAAAAEAAQQBAoMEAAAALG1kYXQSAAoIGAA2iAhoNCAyFhlHh4Yhh5555oAAAJBAyRxhZQaoi7I='
+
+let avifLeido: Promise<boolean> | null = null
+/**
+ * 22/12: ¿sabe este móvil pintar AVIF en el mapa? Se prueba igual que lo hace MapLibre (los bytes como `image/png`, con
+ * `createImageBitmap`): iOS 16.4 y Android de 2021 para arriba. Lo guardado aquí tiene que verse sin red: ante la duda, no.
+ */
+export function leeAvif(): Promise<boolean> {
+  avifLeido ??= (async () => {
+    try {
+      const bytes = Uint8Array.from(atob(AVIF_DE_PRUEBA), (c) => c.charCodeAt(0))
+      const imagen = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
+      const bien = imagen.width === 2 && imagen.height === 2
+      imagen.close()
+      return bien
+    } catch {
+      return false
+    }
+  })()
+  return avifLeido
 }
 
 /** Parte la lista de teselas en lotes, en su orden. */
@@ -1077,6 +1108,7 @@ async function fetchAndCacheUrls(
       label: 'Mapa offline',
       done: hecho,
       total: totalPorBajar,
+      yaEstaban,
       bytes: Math.max(bytes, recibidoTotal),
       detail: `${Math.min(resueltas, totalPorBajar).toLocaleString('es')} de ${totalPorBajar.toLocaleString('es')} teselas`,
       esencialListo: esencialesQueFaltan >= 0 && resueltas >= esencialesQueFaltan,
@@ -1105,6 +1137,7 @@ async function fetchAndCacheUrls(
     label: 'Mapa offline',
     done: 0,
     total: totalPorBajar,
+    yaEstaban,
     detail: `Descargando ${totalPorBajar} teselas`,
   })
 
@@ -1137,7 +1170,8 @@ async function fetchAndCacheUrls(
         try {
           // 23/11: el relieve, también suelto, en WebP (un tercio menos; el PNG de ~100 KB no llegaba en 15 s con
           // poca cobertura), y aborto por parón, no a los 15 s. Se guarda bajo su dirección `.png` de siempre.
-          const pedir = url.startsWith('/dem-tiles/') ? `${url}${url.includes('?') ? '&' : '?'}f=webp` : url
+          const formato = url.startsWith('/dem-tiles/') ? 'webp' : (await leeAvif()) ? 'avif' : ''
+          const pedir = formato ? `${url}${url.includes('?') ? '&' : '?'}f=${formato}` : url
           const { respuesta, cuerpo } = await fetchSinParon(
             pedir,
             // 30/11: directa a la red (ver `X-Saga-Carga` en sw.js): por la cola del service worker, con la red lenta,
@@ -1202,6 +1236,7 @@ async function fetchAndCacheUrls(
   // 06/11: primero por GET versionado (lo guarda Cloudflare); si el servidor es viejo (404/405), por POST como siempre.
   // 22/11: `f=webp`: el relieve llega en WebP sin pérdida (mismos píxeles, un tercio menos; era el 60 % del paquete).
   // Se guarda con su tipo (`image/webp`) bajo la misma dirección `.png`: MapLibre decodifica por el contenido.
+  // 22/12: y la foto aérea en AVIF si el móvil sabe leerla (ver `leeAvif`).
   let loteGet = Boolean(opciones.versionLotes)
   // 23/11: `cortado` = el cuerpo se paró o se cortó; `faltan` son entonces las que no llegaron ENTERAS (las enteras ya
   // están guardadas: se piden sólo las demás). Sin cortar, `faltan` son las que el lote no trajo. `null`: nada útil.
@@ -1237,7 +1272,7 @@ async function fetchAndCacheUrls(
     try {
       if (loteGet) {
         const r = await fetchSinParon(
-          urlDeLote(opciones.versionLotes ?? '', lista),
+          urlDeLote(opciones.versionLotes ?? '', lista, await leeAvif()),
           { method: 'GET', signal: corte.signal },
           tiempos
         )

@@ -40,6 +40,8 @@ interface Hora {
   /** 15/12: viento medio y dirección de cada hora (un servidor viejo no los manda). */
   viento?: number | null
   dir?: number | null
+  /** 22/12: es de noche a esa hora: despejado es una luna. */
+  noche?: boolean
 }
 
 interface AvisoDelTiempo {
@@ -60,6 +62,7 @@ interface Tiempo {
     racha: number | null
     dir: number | null
     cielo: Cielo | null
+    noche?: boolean
   } | null
   horas: Hora[]
   avisos: AvisoDelTiempo[]
@@ -169,10 +172,14 @@ function Svg({ size, children }: { size: number; children: ReactNode }) {
   )
 }
 
-function IconoCielo({ cielo, size = 20 }: { cielo: Cielo | null; size?: number }) {
+function IconoCielo({ cielo, noche = false, size = 20 }: { cielo: Cielo | null; noche?: boolean; size?: number }) {
   switch (cielo) {
     case 'despejado':
-      return (
+      return noche ? (
+        <Svg size={size}>
+          <path stroke={AMBAR} d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z" />
+        </Svg>
+      ) : (
         <Svg size={size}>
           <g stroke={AMBAR}>
             <circle cx="12" cy="12" r="4.2" />
@@ -377,7 +384,7 @@ export function TiempoDelJuego({ mobile }: { mobile: boolean }) {
     actual && actual.temp !== null ? (
       <div style={estiloChip(mobile)} role="status" aria-label={tx.chip} data-saga-tiempo="chip">
         <span style={{ color: CIELO_MC, display: 'inline-flex' }}>
-          <IconoCielo cielo={actual.cielo} size={15} />
+          <IconoCielo cielo={actual.cielo} noche={actual.noche} size={15} />
         </span>
         <b style={chipTemp}>{Math.round(actual.temp)}°</b>
         {actual.viento !== null ? (
@@ -564,7 +571,7 @@ export function PrevisionDePartida() {
     return (
       <div key={hora.hora} style={celda} data-saga-tiempo-hora>
         <span style={horaEstilo}>{new Date(hora.hora).getHours()}h</span>
-        {cielo ? <IconoCielo cielo={cielo} size={19} /> : <span style={{ width: 19, height: 19 }} />}
+        {cielo ? <IconoCielo cielo={cielo} noche={hora.noche} size={19} /> : <span style={{ width: 19, height: 19 }} />}
         <b style={mojada ? { ...tempEstilo, color: AGUA } : tempEstilo}>
           {hora.temp !== null && hora.temp !== undefined ? `${Math.round(hora.temp)}°` : '—'}
         </b>

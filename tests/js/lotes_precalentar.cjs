@@ -3,6 +3,7 @@
 // piden las del panel (urlsDeLotesDelPlan) en el mismo mundo. Imprime las dos listas: tests/test_precalentar_mapa.py
 // comprueba que son la misma, en el mismo orden y byte a byte (Cloudflare guarda por URL).
 'use strict'
+globalThis.createImageBitmap = async () => ({ width: 2, height: 2, close() {} }) // 22/12: un móvil que lee AVIF (ver `leeAvif`)
 const { crearEntorno } = require('./entorno_navegador.cjs')
 
 const nodos = JSON.parse(require('fs').readFileSync(0, 'utf8'))

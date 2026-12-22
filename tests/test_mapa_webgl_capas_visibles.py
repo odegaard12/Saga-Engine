@@ -440,7 +440,7 @@ def test_os_nodos_son_modelos_3d_dentro_do_mapa(fonte: str) -> None:
     # Viewport entero y sin recorte; la profundidad se limpia SOLO para la
     # segunda pasada: el cuerpo lo tapa el monte, el cartel no.
     assert "renderer.setScissorTest(false)" in capa
-    assert "camara.layers.set(1)" in capa and "numero.layers.set(1)" in capa
+    assert "ojo.layers.set(1)" in capa and "numero.layers.set(1)" in capa
     # El icono del tipo va dentro del cartel: suelto era de 1,2 m y no se leía.
     assert "g.drawImage(lienzoIcono(tipo)" in capa
     # Tamaño de pantalla constante, medido con la matriz: con el mapa
