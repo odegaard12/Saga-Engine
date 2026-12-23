@@ -43,7 +43,6 @@ instalable (PWA). Sirve para gymkhanas, rutas guiadas, escape rooms al aire libr
 | Versión | **6.12.82**, en producción (dos servidores con IP flotante y réplica de datos cada minuto) |
 | Estable | Juego sin red y cola de subida, panel del organizador, 24 juegos, equipos y clasificación, caja negra y antitrampas |
 | En pulido | Mapa 3D con muchos jugadores: cada uno en su sitio sin pisarse ni subirse a la peana del nodo, estable al ampliar y girar |
-| Siguiente hito | Primera partida real (~10 km, 8-15 móviles, poca cobertura), febrero de 2027 |
 
 **Pendientes**
 
