@@ -163,7 +163,7 @@ async function motor() {
       [
         parte('app', async (av) => {
           for (let i = 1; i <= 10; i += 1) {
-            await pausa(40)
+            await pausa(150)
             av({ hecho: i, total: 10, detalle: `archivo ${i}` })
           }
           return { ok: true }
@@ -172,7 +172,7 @@ async function motor() {
         parte('mapa', async () => ({ ok: true })),
       ],
       inicial(),
-      { paronMs: 120 }
+      { paronMs: 1000 } // 23/12: con 120 ms, un temporizador retrasado por el PC cargado contaba como atasco (en la app son 30 s)
     )
     res.avanzando = { ms: Date.now() - t0, app: final.app.estado, atascada: final.app.atascada === true }
   }
@@ -182,9 +182,9 @@ async function motor() {
     let vivo = Date.now()
     const ticker = setInterval(() => (vivo = Date.now()), 20)
     const tardona = (ms) => parte('app', async () => { await pausa(ms); return { ok: true } })
-    const conVida = await m.descargarPartes([tardona(400), parte('mision', async () => ({ ok: true })), parte('mapa', async () => ({ ok: true }))], inicial(), { paronMs: 120, vida: () => vivo })
+    const conVida = await m.descargarPartes([tardona(1500), parte('mision', async () => ({ ok: true })), parte('mapa', async () => ({ ok: true }))], inicial(), { paronMs: 1000, vida: () => vivo })
     clearInterval(ticker)
-    const enPausa = await m.descargarPartes([tardona(400), parte('mision', async () => ({ ok: true })), parte('mapa', async () => ({ ok: true }))], inicial(), { paronMs: 120, enPausa: () => true })
+    const enPausa = await m.descargarPartes([tardona(1500), parte('mision', async () => ({ ok: true })), parte('mapa', async () => ({ ok: true }))], inicial(), { paronMs: 1000, enPausa: () => true })
     res.conVida = { app: conVida.app.estado }
     res.enPausa = { app: enPausa.app.estado }
   }
