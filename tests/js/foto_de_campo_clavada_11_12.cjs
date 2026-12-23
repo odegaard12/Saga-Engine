@@ -36,7 +36,7 @@ const mpp = (z) => (capas.METROS_POR_PX_Z0 / 2 ** z) * Math.cos(grados(LAT))
 const C = ent.cargar('src/player/components/mapa/cartelDeFoto.ts')
 // 15/12: la miniatura con su piquito, centrada en su imagen y desplazada icon-offset = [0, CENTRO_TARJETA_PX] (lo que se lee de estilo.ts): la
 // punta del piquito queda a LADO/2 + PICO px bajo el centro de la tarjeta. Desplazamiento en pantalla (px) de la PUNTA respecto a la coordenada:
-const off = /'icon-offset': \[0, CENTRO_TARJETA_PX\]/.test(capa) ? [0, C.CENTRO_TARJETA_PX] : [NaN, NaN]
+const off = /0, \['literal', \[0, CENTRO_TARJETA_PX\]\]/.test(capa) ? [0, C.CENTRO_TARJETA_PX] : [NaN, NaN]
 function pantalla(z) {
   const s = size(z)
   return [off[0] * s, (off[1] + C.LADO_FOTO_PX / 2 + C.PICO_FOTO_PX) * s]

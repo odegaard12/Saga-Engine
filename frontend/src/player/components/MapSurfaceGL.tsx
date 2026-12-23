@@ -73,7 +73,7 @@ import {
 } from './jugadoresEnMapa'
 import { crearCapaNodosTresD, type CapaNodosTresD, type TipoDeNodo } from './nodosTresD'
 import { alCambiarCoberturaDelMapa, mapaCubierto } from '../hooks/useCubreElMapa'
-import { intervaloDeDibujoMs } from '../avatares/movimientoSuave'
+import { INTERVALO_DEL_CRUCE_MS, intervaloDeDibujoMs } from '../avatares/movimientoSuave'
 import { FuentePosicion, HOLGURA_PIES_PEANA, radioDeMonedaM, SEPARACION_FIJA_M, type Poste } from '../posicion/fuentePosicion'
 
 /**
@@ -394,7 +394,7 @@ import {
   dibujarMasEnRetrato,
   dibujarPilaDeMonedas,
 } from './mapa/iconos'
-import { estiloBase } from './mapa/estilo'
+import { estiloBase, FUNDIDO_TESELAS_MS, OPACIDAD_DE_CERCA } from './mapa/estilo'
 import { crearAsientoDeSimbolos } from './mapa/asientoDeSimbolos'
 import { aligerarMientrasSeMueve, type LigeroDelMapa } from './mapa/movimientoLigero'
 
@@ -1417,8 +1417,19 @@ export function MapSurfaceGL({
         // 7/11: postes 3D sólo con el mapa inclinado; si no, la moneda (sin poste, sin peana, sin disco de suelo).
         const enTresD = !monedasRef.current
         // 28/11: el satélite de cerca (otro vuelo) sólo con el mapa plano: inclinado haría costura con la PNOA.
+        // 23/12: se funde al inclinar, y sólo después se quita (antes, de golpe).
         if (vivo.getLayer(CAPA_TESELAS_CERCA)) {
-          ponerDiseno(vivo, CAPA_TESELAS_CERCA, 'visibility', enTresD ? 'none' : 'visible')
+          const apagada = vivo.getPaintProperty(CAPA_TESELAS_CERCA, 'raster-opacity') === 0
+          if (!enTresD) {
+            ponerDiseno(vivo, CAPA_TESELAS_CERCA, 'visibility', 'visible')
+            if (apagada) vivo.setPaintProperty(CAPA_TESELAS_CERCA, 'raster-opacity', OPACIDAD_DE_CERCA)
+          } else if (!apagada) {
+            vivo.setPaintProperty(CAPA_TESELAS_CERCA, 'raster-opacity', 0)
+            window.setTimeout(() => {
+              if (mapaRef.current !== vivo || !vivo.getLayer(CAPA_TESELAS_CERCA)) return
+              if (vivo.getPaintProperty(CAPA_TESELAS_CERCA, 'raster-opacity') === 0) ponerDiseno(vivo, CAPA_TESELAS_CERCA, 'visibility', 'none')
+            }, FUNDIDO_TESELAS_MS)
+          }
         }
         if (vivo.getLayer(CAPA_NODOS_VOLUMEN)) {
           ponerDiseno(vivo, CAPA_NODOS_VOLUMEN, 'visibility', 'none')
@@ -2728,7 +2739,7 @@ export function MapSurfaceGL({
   }, [pintarFuente, sincronizarTresD, alzarMiniaturas])
 
   /**
-   * El bucle del deslizamiento: a ~15 dibujos por segundo y SÓLO mientras
+   * El bucle del deslizamiento: a ~15 dibujos por segundo (30 en el cruce entre cuerpos e iconos) y SÓLO mientras
    * alguien se está moviendo. Quieto, no hay bucle ni `setData`. Sólo toca
    * fuentes de símbolos (no se dibujan sobre el terreno), nunca una
    * `setPaintProperty`, y se para con la pestaña oculta o con algo tapando el
@@ -2743,7 +2754,8 @@ export function MapSurfaceGL({
         bucleActivoRef.current = false
         return
       }
-      if (t - ultimo >= intervaloDeDibujoMs(mapaRef.current.getZoom())) {
+      const cruzando = fundidoOtrosRef.current.activo(t) || salidasRef.current.activo(t) || t - contigoDesdeRef.current < DURACION_FUNDIDO_JUGADORES_MS
+      if (t - ultimo >= (cruzando ? INTERVALO_DEL_CRUCE_MS : intervaloDeDibujoMs(mapaRef.current.getZoom()))) {
         ultimo = t
         if (!dibujarMovil()) {
           bucleActivoRef.current = false

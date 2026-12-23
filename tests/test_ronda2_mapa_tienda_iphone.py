@@ -70,8 +70,8 @@ def test_el_aro_del_equipo_esta_tumbado_en_el_suelo_dentro_de_la_escena_3d():
     # Se pinta con el color del equipo de cada jugador (tú y los demás).
     mapa = fuente_del_mapa()
     # 15/12: tu cuerpo también lleva la escala de tu grupo (corro de 4 o más).
-    assert "esYo: true, color: miColorRef.current, velocidad: fuente.velocidadReal(CLAVE_YO, ahora), escala: fuente.escala(CLAVE_YO) })" in mapa
-    assert "esYo: false, color: base.color ?? '#3b82f6', tenue: Number(base.props.opacidad) < 1, velocidad: fuente.velocidadReal(base.clave, ahora), escala: fuente.escala(base.clave) })" in mapa
+    assert "esYo: true, color: miColorRef.current, velocidad: fuente.velocidadReal(CLAVE_YO, ahora), escala: fuente.escala(CLAVE_YO) * fuente.recogida })" in mapa
+    assert "esYo: false, color: base.color ?? '#3b82f6', tenue: Number(base.props.opacidad) < 1, velocidad: fuente.velocidadReal(base.clave, ahora), escala: fuente.escala(base.clave) * fuente.recogida })" in mapa
 
 
 # ---------------------------------------------------------------- 2. tamaño

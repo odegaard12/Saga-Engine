@@ -25,6 +25,9 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 - Al alejar, el corro se recoge con el dedo: los personajes encogen y se acercan poco a poco hasta el tamaño del icono, y ahí pasan a «+7». Antes seguían casi igual de grandes, resbalando por el mapa, y desaparecían de golpe. Al acercar, salen del icono.
 - La gente de un nodo es un solo grupo, puesto en su nodo: «4» y «2» desde lejos, sin el «6» grande en medio de los dos. El icono es más pequeño y no tapa los números.
+- El cruce entre personajes e iconos se dibuja seguido: iba a cuatro dibujos por segundo y se veía en dos saltos, con un instante sin nadie.
+- El «+7» de tu retrato es un tercio más grande.
+- Al alejar deprisa ya no quedan cuadros oscuros: debajo hay siempre una foto lejana que se va afinando. Al inclinar muy cerca, la foto de detalle se funde en vez de cambiar de golpe.
 
 **Las fotos del mapa**
 

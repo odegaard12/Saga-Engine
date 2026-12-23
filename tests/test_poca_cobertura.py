@@ -74,6 +74,24 @@ def test_el_mapa_tiene_debajo_el_mismo_satelite_a_zoom_bajo():
     assert "minzoom: ZOOM_TESELAS_BASE + 1" in capas, "sólo donde la capa de siempre pide más zoom: nada dos veces"
 
 
+def test_al_alejar_hay_siempre_una_foto_debajo():
+    """23/12 («cuando se desamplía mucho y cargan calidades diferentes»): con 250 ms por tesela, al alejar de z17,5 a z13 se quedaba sin foto el 98 % de
+    la pantalla (sim/playwright-bench/harness/mapa-jugador/huecos_foto.py); con la lejana debajo, el 0 %. Que va en el paquete: mapa_offline_total.cjs."""
+    estilo = (FRONT / "src" / "player" / "components" / "mapa" / "estilo.ts").read_text(encoding="utf-8")
+    assert "const ZOOM_TESELAS_LEJOS = 11" in estilo
+    assert "[FUENTE_TESELAS_LEJOS]: { type: 'raster', tiles: teselasDobles, tileSize: 256, maxzoom: ZOOM_TESELAS_LEJOS }" in estilo
+    capas = estilo[estilo.index("layers: ["):]
+    lejos = capas.index("id: CAPA_TESELAS_LEJOS")
+    assert capas.index("id: CAPA_FONDO") < lejos < capas.index("id: CAPA_TESELAS_BASE")
+    assert "maxzoom: 17," in capas[lejos : lejos + 200], "cargada un nivel antes de hacer falta (la otra reserva acaba en z16)"
+
+
+def test_la_foto_de_cerca_se_funde_al_inclinar():
+    mapa = (FRONT / "src" / "player" / "components" / "MapSurfaceGL.tsx").read_text(encoding="utf-8-sig")
+    i = mapa.index("vivo.setPaintProperty(CAPA_TESELAS_CERCA, 'raster-opacity', 0)")
+    assert "ponerDiseno(vivo, CAPA_TESELAS_CERCA, 'visibility', 'none')" in mapa[i : i + 500], "se quita cuando ya no se ve"
+
+
 def test_entrar_igualmente_corta_la_descarga_del_mapa():
     pet = (FRONT / "src" / "player" / "offline" / "peticiones.ts").read_text(encoding="utf-8")
     assert "init.signal?.addEventListener('abort', () => control.abort(), { once: true })" in pet
