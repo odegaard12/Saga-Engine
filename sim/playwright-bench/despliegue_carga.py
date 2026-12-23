@@ -50,7 +50,7 @@ JUGADOR = "ENS01"
 INIT = r"""
 (() => {
   try { localStorage.setItem('saga:personaje:ENS01', 'explorador') } catch (e) {}
-  const pos = { coords: { latitude: 42.6, longitude: -8.7, accuracy: 12 }, timestamp: Date.now() }
+  const pos = { coords: { latitude: 42.6, longitude: -3.7, accuracy: 12 }, timestamp: Date.now() }
   Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
     getCurrentPosition() {}, watchPosition() { return 1 }, clearWatch() {} } })
   if (navigator.permissions) {

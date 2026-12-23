@@ -17,10 +17,10 @@ const desplazamientos = []
 const vecinoApartado = []
 for (const dist of [0, 3, 12]) {
   for (const zoom of [13, 14, 15, 16, 17, 17.5, 18, 19, 19.5]) {
-    const actual = { clave: 'a', lat: lat0, lon: -8.7, tamano: 21 / 18, inmovil: true }
-    const vecino = { clave: 'v', lat: lat0, lon: -8.7 + dist / mLon, tamano: 1 }
-    const otro = { clave: 'o', lat: lat0 + 5 / 111320, lon: -8.7, tamano: 1 }
-    const fijos = [{ clave: 'yo', lat: lat0, lon: -8.7, tamano: 1 }]
+    const actual = { clave: 'a', lat: lat0, lon: -3.7, tamano: 21 / 18, inmovil: true }
+    const vecino = { clave: 'v', lat: lat0, lon: -3.7 + dist / mLon, tamano: 1 }
+    const otro = { clave: 'o', lat: lat0 + 5 / 111320, lon: -3.7, tamano: 1 }
+    const fijos = [{ clave: 'yo', lat: lat0, lon: -3.7, tamano: 1 }]
     for (const lejos of [false, true]) {
       const s = R.repartirNodos([actual, vecino, otro], zoom, 0, 0, lejos, lejos ? fijos : [])
       const p = s.get('a') ?? { lat: actual.lat, lon: actual.lon }
@@ -31,7 +31,7 @@ for (const dist of [0, 3, 12]) {
   }
 }
 // 2) el nodo en juego, sin la marca, SÍ se aparta (la marca es la que lo ancla, no un cambio general)
-const sinMarca = R.repartirNodos([{ clave: 'a', lat: lat0, lon: -8.7, tamano: 1 }, { clave: 'v', lat: lat0, lon: -8.7 + 3 / mLon, tamano: 1 }], 18, 0, 0, false, [])
+const sinMarca = R.repartirNodos([{ clave: 'a', lat: lat0, lon: -3.7, tamano: 1 }, { clave: 'v', lat: lat0, lon: -3.7 + 3 / mLon, tamano: 1 }], 18, 0, 0, false, [])
 const sinMarcaMovidos = [...sinMarca.values()].filter((p) => Math.hypot((p.lat - lat0) * 111320, (p.lon + 8.7) * mLon) > 1).length
 
 // 3) la opacidad del radio de entrada: expresión evaluada con el estado global del mapa

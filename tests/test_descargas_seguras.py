@@ -106,7 +106,7 @@ def test_descargar_las_fotos_en_zip_devuelve_el_manifiesto_y_no_un_500(monkeypat
              media_type, created_at, visibility, status)
             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
             """,
-            ("proof_zip", USUARIO, USUARIO, "6", "el monte", 42.26, -8.59, "", "2026/09/proof_zip.jpg",
+            ("proof_zip", USUARIO, USUARIO, "6", "el monte", 42.26, -3.59, "", "2026/09/proof_zip.jpg",
              "image/jpeg", 1770000000, "team", "active"),
         )
         conn.commit()

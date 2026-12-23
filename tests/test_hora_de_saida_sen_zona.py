@@ -15,7 +15,7 @@ from backend.app.runtime.mission_schedule import mission_is_locked, parse_launch
 def test_sen_zona_e_hora_de_espana() -> None:
     momento = parse_launch_at("2026-02-14T09:00")
     assert momento is not None
-    # 09:00 en Madrid en febrero es 08:00 UTC.
+    # 09:00 en Madrid en invierno es 08:00 UTC.
     assert momento.astimezone(timezone.utc).hour == 8
 
 

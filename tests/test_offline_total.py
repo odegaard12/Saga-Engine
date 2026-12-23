@@ -61,7 +61,7 @@ def _recta(lat0: float, lon0: float, km: float, nodos: int) -> list[dict]:
 RUTAS = {
     "corta": _recta(40.5, -3.5, 2, 19),
     "lazo_9km": _lazo(40.5012, -3.4987, 1400, 20),
-    "larga_14km": _recta(42.1, -7.9, 14, 25),
+    "larga_14km": _recta(42.1, -2.275, 14, 25),
 }
 
 

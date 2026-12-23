@@ -108,15 +108,16 @@ def test_el_editor_del_laberinto_tiene_vista_del_jugador_y_tamanos_de_los_nivele
 def test_el_menu_de_ajustes_trae_todas_las_secciones_y_en_orden():
     s = leer("components/SettingsPanel.tsx")
     lista = re.findall(r"\['([a-z0-9]+)', '[^']+'\],", s.split("export const SECCIONES", 1)[1].split("]\n\n", 1)[0])
-    assert lista == ["identidad", "prologo", "inicio", "proximidad", "mapa", "mapa3d", "red", "precalentar", "clave",
+    assert lista == ["identidad", "prologo", "inicio", "proximidad", "mapa", "mapa3d", "red", "precalentar", "panel", "clave",
                      "acceso", "fotos"]
     cuerpo = s.split("export default function SettingsPanel", 1)[1].split("\ntype EstadoRed", 1)[0]
     # Los tres componentes aparte llevan su `data-seccion` dentro; se ponen en su sitio en el orden de la página.
-    propios = {"<MapaTresDeLaZona />": "mapa3d", "<RedDeCaminos />": "red", "<PrecalentarMapa />": "precalentar"}
+    propios = {"<MapaTresDeLaZona />": "mapa3d", "<RedDeCaminos />": "red", "<PrecalentarMapa />": "precalentar",
+               "<ContrasenaDelPanel />": "panel"}
     orden = [m.group(1) or propios[m.group(2)] for m in
-             re.finditer(r'data-seccion="([a-z0-9]+)"|(<MapaTresDeLaZona />|<RedDeCaminos />|<PrecalentarMapa />)', cuerpo)]
+             re.finditer(r'data-seccion="([a-z0-9]+)"|(<MapaTresDeLaZona />|<RedDeCaminos />|<PrecalentarMapa />|<ContrasenaDelPanel />)', cuerpo)]
     assert orden == lista
-    todo = s + leer("components/PrecalentarMapa.tsx")
+    todo = s + leer("components/PrecalentarMapa.tsx") + leer("components/ContrasenaDelPanel.tsx")
     assert sorted(re.findall(r'data-seccion="([a-z0-9]+)"', todo)) == sorted(lista)
     assert todo.count('className="admin-settings-section-modern">') == 0, "una sección sin `data-seccion` no sale en el menú"
     assert "irASeccion(0)" not in s and "SECCIONES.map(([id, etiqueta])" in s
@@ -149,7 +150,7 @@ def test_un_valor_de_serie_viejo_en_ingles_no_llega_al_panel():
     assert texto_o_defecto({"admin_subtitle": "Map-first control panel"}, "admin_subtitle") == TEXTOS_POR_DEFECTO["admin_subtitle"]
     assert texto_o_defecto({"admin_title": "  "}, "admin_title") == TEXTOS_POR_DEFECTO["admin_title"]
     # Lo que el organizador escribió no se toca, aunque esté en inglés.
-    assert texto_o_defecto({"admin_title": "Mission Norte 2027"}, "admin_title") == "Mission Norte 2027"
+    assert texto_o_defecto({"admin_title": "Mission Norte 7"}, "admin_title") == "Mission Norte 7"
     admin = (RAIZ / "backend" / "app" / "routers" / "admin.py").read_text(encoding="utf-8")
     assert '"admin_title": texto_o_defecto(cfg, "admin_title"),' in admin
     assert '"admin_subtitle": texto_o_defecto(cfg, "admin_subtitle"),' in admin

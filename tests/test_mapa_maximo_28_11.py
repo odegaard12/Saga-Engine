@@ -24,8 +24,8 @@ import main  # noqa: E402
 from backend.app.routers import public  # noqa: E402
 from backend.app.runtime import mapa3d, plan_teselas, teselas  # noqa: E402
 
-CAJA = (41.9, 42.1, -7.6, -7.4)  # inventada, dentro de España
-LAT, LON = 42.0, -7.5
+CAJA = (41.9, 42.1, -2.6, -2.4)  # inventada, dentro de España
+LAT, LON = 42.0, -2.5
 COLORES = [(200, 40, 40), (40, 180, 40), (40, 40, 200), (230, 230, 230)]
 
 

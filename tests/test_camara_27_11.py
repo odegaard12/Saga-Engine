@@ -34,11 +34,11 @@ def js():
 def test_seguirte_no_pisa_un_vuelo_en_curso(js):
     assert js["enVuelo"] == {"movio": False, "llamadas": []}
     assert js["quieto"]["movio"] is True
-    assert js["quieto"]["llamadas"] == [{"center": [-8.6, 42.6], "duration": 600}]
+    assert js["quieto"]["llamadas"] == [{"center": [-3.6, 42.6], "duration": 600}]
 
 
 def test_con_reducir_movimiento_seguirte_salta(js):
-    assert js["reducido"]["llamadas"] == [{"center": [-8.6, 42.6], "duration": 0}]
+    assert js["reducido"]["llamadas"] == [{"center": [-3.6, 42.6], "duration": 0}]
     assert js["duracion"] == {"normal": 800, "reducido": 0}
 
 

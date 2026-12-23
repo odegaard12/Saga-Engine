@@ -2541,7 +2541,9 @@ async def admin_change_password(request: Request):
             },
         )
 
-    if main.is_weak_admin_password(new_password, _contexto_de_claves(main.load_config())):
+    if main.admin_auth_security.una_sola_palabra(new_password) or main.is_weak_admin_password(
+        new_password, _contexto_de_claves(main.load_config())
+    ):
         return JSONResponse(
             status_code=400,
             content={

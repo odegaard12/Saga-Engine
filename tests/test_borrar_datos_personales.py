@@ -48,7 +48,7 @@ def _una_foto():
             """,
             (
                 "proof_prueba", "Bidueira", "Bidueira", "6", "el monte",
-                42.2635, -8.5912, "", "proof_prueba.jpg", "image/jpeg",
+                42.2635, -3.5912, "", "proof_prueba.jpg", "image/jpeg",
                 1770000000, "team", "active",
             ),
         )
@@ -63,7 +63,7 @@ def _una_foto():
 
 def test_sen_confirmacion_so_conta(cliente):
     _una_foto()
-    main.upsert_live_position_for_user("Bidueira", {"lat": 42.26, "lon": -8.59, "last_seen": 1})
+    main.upsert_live_position_for_user("Bidueira", {"lat": 42.26, "lon": -3.59, "last_seen": 1})
 
     corpo = cliente.post("/api/admin/datos-personales", json={}).json()
 
@@ -100,7 +100,7 @@ def test_borra_as_fotos_a_fila_e_o_ficheiro(cliente):
 
 
 def test_borra_os_rastros_gps(cliente):
-    main.upsert_live_position_for_user("Bidueira", {"lat": 42.26, "lon": -8.59, "last_seen": 1})
+    main.upsert_live_position_for_user("Bidueira", {"lat": 42.26, "lon": -3.59, "last_seen": 1})
     assert main.load_live_positions()
 
     cliente.post("/api/admin/datos-personales", json={"confirmacion": "BORRAR"})

@@ -3,7 +3,7 @@
 'use strict'
 const { crearEntorno } = require('./entorno_navegador.cjs')
 const F = crearEntorno().cargar('src/player/posicion/fuentePosicion.ts')
-const yo = { lat: 42.71, lon: -8.69 }
+const yo = { lat: 42.71, lon: -3.69 }
 const kLon = 111320 * Math.cos((yo.lat * Math.PI) / 180)
 const en = (e, n) => ({ lat: yo.lat + n / 111320, lon: yo.lon + e / kLon })
 const escenas = {
@@ -33,7 +33,7 @@ for (const [z, sep] of [['z17', 23], ['z18', 12.7], ['z19', 7.1]]) {
 const M = crearEntorno().cargar('src/player/avatares/movimientoSuave.ts')
 const tele = (dm, ms) => {
   const d = new M.Deslizador()
-  d.poner({ lat: 42.71, lon: -8.69 }, 0)
+  d.poner({ lat: 42.71, lon: -3.69 }, 0)
   d.poner(en(0, dm), ms)
   const p = d.posicion(ms + 1)
   return { metrosDelDestino: Math.round(Math.hypot((p.lon - yo.lon) * kLon, (p.lat - yo.lat) * 111320) - dm), enMovimiento: d.enMovimiento(ms + 1), saltoEn: d.saltoEn }

@@ -7,8 +7,8 @@ const { crearEntorno } = require('./entorno_navegador.cjs')
 const ent = crearEntorno()
 const A = ent.cargar('src/player/components/mapa/asientoDeSimbolos.ts')
 const FOV = (2 * Math.atan(0.5)) // 36,87°: el campo de visión vertical por defecto de MapLibre
-const vista = (zoom, inclinacion, rumbo = 0) => ({ zoom, inclinacion, rumbo, alto: 664, fov: FOV, centro: { lon: -8.7, lat: 42.6, cotaM: 0 } })
-const punto = (dE = 0, dN = 0) => ({ lon: -8.7 + dE / (111320 * Math.cos((42.6 * Math.PI) / 180)), lat: 42.6 + dN / 111320, cotaM: 0 })
+const vista = (zoom, inclinacion, rumbo = 0) => ({ zoom, inclinacion, rumbo, alto: 664, fov: FOV, centro: { lon: -3.7, lat: 42.6, cotaM: 0 } })
+const punto = (dE = 0, dN = 0) => ({ lon: -3.7 + dE / (111320 * Math.cos((42.6 * Math.PI) / 180)), lat: 42.6 + dN / 111320, cotaM: 0 })
 const r3 = (x) => Math.round(x * 1000) / 1000
 const pxPorM = (z) => (512 * 2 ** z) / (40075016.686 * Math.cos((42.6 * Math.PI) / 180))
 const out = {}

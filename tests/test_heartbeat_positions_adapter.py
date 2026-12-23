@@ -36,7 +36,7 @@ def test_heartbeat_defaults_to_json_positions_backend(tmp_path: Path, monkeypatc
         json={
             "user": "PLAYER 1",
             "lat": 42.2708,
-            "lon": -8.8601,
+            "lon": -3.8601,
             "gps_status": "ok",
             "source": "pwa",
         },
@@ -49,7 +49,7 @@ def test_heartbeat_defaults_to_json_positions_backend(tmp_path: Path, monkeypatc
     state = main.load_live_positions()
     assert state["PLAYER 1"]["gps_status"] == "ok"
     assert state["PLAYER 1"]["lat"] == 42.2708
-    assert state["PLAYER 1"]["lon"] == -8.8601
+    assert state["PLAYER 1"]["lon"] == -3.8601
     assert state["PLAYER 1"]["source"] == "pwa"
 
 
@@ -68,7 +68,7 @@ def test_heartbeat_uses_sqlite_positions_adapter_when_enabled(tmp_path: Path, mo
         json={
             "user": "PLAYER 1",
             "lat": 42.2708,
-            "lon": -8.8601,
+            "lon": -3.8601,
             "gps_status": "ok",
             "source": "pwa",
         },
@@ -83,7 +83,7 @@ def test_heartbeat_uses_sqlite_positions_adapter_when_enabled(tmp_path: Path, mo
     state = load_sqlite_positions(str(sqlite_db))
     assert state["PLAYER 1"]["gps_status"] == "ok"
     assert state["PLAYER 1"]["lat"] == 42.2708
-    assert state["PLAYER 1"]["lon"] == -8.8601
+    assert state["PLAYER 1"]["lon"] == -3.8601
     assert state["PLAYER 1"]["source"] == "pwa"
 
     team_response = client.get("/api/team/PLAYER%201")
@@ -93,7 +93,7 @@ def test_heartbeat_uses_sqlite_positions_adapter_when_enabled(tmp_path: Path, mo
     assert player["presence"] == "live"
     assert player["gps_status"] == "ok"
     assert player["lat"] == 42.2708
-    assert player["lon"] == -8.8601
+    assert player["lon"] == -3.8601
 
 
 def test_heartbeat_preserves_existing_sqlite_coordinates_when_omitted(tmp_path: Path, monkeypatch):
@@ -111,7 +111,7 @@ def test_heartbeat_preserves_existing_sqlite_coordinates_when_omitted(tmp_path: 
         json={
             "user": "PLAYER 1",
             "lat": 42.2708,
-            "lon": -8.8601,
+            "lon": -3.8601,
             "gps_status": "ok",
             "source": "pwa",
         },
@@ -132,7 +132,7 @@ def test_heartbeat_preserves_existing_sqlite_coordinates_when_omitted(tmp_path: 
 
     state = load_sqlite_positions(str(sqlite_db))
     assert state["PLAYER 1"]["lat"] == 42.2708
-    assert state["PLAYER 1"]["lon"] == -8.8601
+    assert state["PLAYER 1"]["lon"] == -3.8601
     assert state["PLAYER 1"]["gps_status"] == "searching"
     assert state["PLAYER 1"]["source"] == "player"
 

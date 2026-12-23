@@ -17,7 +17,7 @@ function azar() {
 function normal() {
   return Math.sqrt(-2 * Math.log(azar() + 1e-12)) * Math.cos(2 * Math.PI * azar())
 }
-const BASE = { lat: 42.16, lon: -8.52 }
+const BASE = { lat: 42.16, lon: -3.52 }
 const M_LAT = 1 / 111320
 const M_LON = 1 / (111320 * Math.cos((BASE.lat * Math.PI) / 180))
 const punto = (este, norte) => ({ lat: BASE.lat + norte * M_LAT, lon: BASE.lon + este * M_LON })

@@ -84,7 +84,7 @@ def test_sqlite_positions_roundtrip(tmp_path: Path):
         {
             "last_seen": "123",
             "lat": "42.1",
-            "lon": "-8.2",
+            "lon": "-3.2",
             "gps_status": "OK",
             "source": "PWA",
             "debug_enabled": "true",
@@ -96,7 +96,7 @@ def test_sqlite_positions_roundtrip(tmp_path: Path):
             "last_seen": 123,
             "gps_status": "ok",
             "lat": 42.1,
-            "lon": -8.2,
+            "lon": -3.2,
             "source": "pwa",
             "debug_enabled": True,
         }

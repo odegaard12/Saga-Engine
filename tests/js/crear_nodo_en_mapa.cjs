@@ -12,7 +12,7 @@ function caso(pasos) {
   const crear = (lat, lon, tipo) => creados.push({ lat, lon, tipo })
   let pendiente = null
   for (const paso of pasos) {
-    if (paso === 'abrir') pendiente = { lat: 42.6, lon: -8.7, clientX: 300, clientY: 400, tipo: null }
+    if (paso === 'abrir') pendiente = { lat: 42.6, lon: -3.7, clientX: 300, clientY: 400, tipo: null }
     else if (paso === 'cancelar') pendiente = null // X, Escape, pulsar fuera y «Descartar»: cancelPendingCreateNode
     else if (paso === 'confirmar') {
       m.confirmarNodoPorCrear(pendiente, crear)

@@ -72,7 +72,7 @@ export default function MapaDeCampo({ stages, pines, elegido, pocos, onElegir, r
     const m = L.map(raiz.current, { zoomControl: false, attributionControl: false, doubleClickZoom: true })
     capaRuta.current = L.layerGroup().addTo(m)
     capaJugadores.current = L.layerGroup().addTo(m)
-    m.setView([42.6, -8.7], 14)
+    m.setView([42.6, -3.7], 14)
     m.on('zoomend', () => setZoom(m.getZoom()))
     mapa.current = m
     return () => {

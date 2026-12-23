@@ -80,7 +80,7 @@ function cuerpoLento(esperas, señal) {
         return new Response(PNG, { status: 200, headers: { 'content-type': 'image/png' } })
       return null
     }
-    const resumen = await mapa.prefetchMissionMapTiles([{ id: 1, lat: 42.5, lon: -8.7 }], undefined, { redDeCaminos: false })
+    const resumen = await mapa.prefetchMissionMapTiles([{ id: 1, lat: 42.5, lon: -3.7 }], undefined, { redDeCaminos: false })
     const guardadas = []
     for (const nombre of await e.caches.keys()) guardadas.push(...e.caches.contenido(nombre))
     const relieve = guardadas.filter((k) => k.includes('/dem-tiles/'))
@@ -125,7 +125,7 @@ function cuerpoLento(esperas, señal) {
       }
       return srv.manejar(url, init)
     }
-    const resumen = await mapa.prefetchMissionMapTiles([{ id: 1, lat: 42.5, lon: -8.7 }], undefined, { redDeCaminos: false })
+    const resumen = await mapa.prefetchMissionMapTiles([{ id: 1, lat: 42.5, lon: -3.7 }], undefined, { redDeCaminos: false })
     const primero = pedidos[0]
     const otraVez = pedidos.slice(1).find((l) => l.some((r) => primero.includes(r))) || []
     res.aMedias = {

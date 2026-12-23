@@ -153,7 +153,7 @@ def test_alias_resolve_via_normalize_stage_tipo_segue_sendo_bearing_hunt():
             "id": "n1",
             "title": "Nodo de prueba",
             "lat": 42.0,
-            "lon": -8.0,
+            "lon": -3.0,
             "minigame": {
                 "type": "bearing_hunt",
                 "config": {

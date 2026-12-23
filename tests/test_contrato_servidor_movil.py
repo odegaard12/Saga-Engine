@@ -150,7 +150,7 @@ def test_o_latido_di_o_mesmo_nos_dous_lados(cliente):
     user = _un_jugador()
     respuesta = cliente.post(
         "/api/heartbeat",
-        json={"user": user, "lat": 42.4, "lon": -8.6, "gps_status": "ok", "equipo": True},
+        json={"user": user, "lat": 42.4, "lon": -3.6, "gps_status": "ok", "equipo": True},
     ).json()
 
     comparar(respuesta, campos_declarados(TIPOS_API, "HeartbeatResponse"), "/api/heartbeat")

@@ -40,7 +40,7 @@ def test_el_latido_lleva_el_rumbo_y_la_tabla_del_equipo_lo_devuelve():
     from backend.app.runtime import live_positions as lp
 
     lp.anotar_rumbo("r12-c", 123.4, time.time())
-    estado = main.project_live_profile_status({"id": "r12-c"}, {"lat": 42.6, "lon": -8.8, "last_seen": int(time.time())},
+    estado = main.project_live_profile_status({"id": "r12-c"}, {"lat": 42.6, "lon": -3.8, "last_seen": int(time.time())},
                                               total_nodes=0, timers={}, progress={})
     assert estado["heading"] == 123.4
     juego = leer(RAIZ / "backend" / "app" / "routers" / "game.py")

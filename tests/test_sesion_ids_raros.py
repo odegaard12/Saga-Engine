@@ -37,7 +37,7 @@ def cliente(monkeypatch, tmp_path):
 @pytest.mark.parametrize("jugador", ["Ana.G", "O'Neill", "Luis"])
 def test_con_cualquier_id_la_sesion_vale_para_el_latido(cliente, jugador):
     assert cliente.get(f"/api/game/{jugador}").status_code == 200
-    r = cliente.post("/api/heartbeat", json={"user": jugador, "lat": 42.6, "lon": -8.7})
+    r = cliente.post("/api/heartbeat", json={"user": jugador, "lat": 42.6, "lon": -3.7})
     assert r.status_code == 200, r.text
 
 

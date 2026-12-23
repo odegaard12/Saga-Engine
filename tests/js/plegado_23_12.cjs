@@ -8,7 +8,7 @@ const J = ent.cargar('src/player/components/jugadoresEnMapa.ts')
 const L = ent.cargar('src/player/avatares3d/mixamo/lodAvatares.ts')
 const F = ent.cargar('src/player/posicion/fuentePosicion.ts')
 
-const base = { lat: 42.5, lon: -8.6 }
+const base = { lat: 42.5, lon: -3.6 }
 const kLon = 111320 * Math.cos((base.lat * Math.PI) / 180)
 const en = (e, n) => ({ lat: base.lat + n / 111320, lon: base.lon + e / kLon })
 const m = (a, b) => Math.hypot((a.lon - b.lon) * kLon, (a.lat - b.lat) * 111320)

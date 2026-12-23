@@ -11,7 +11,7 @@ const b = m.racimo(5, 20, 24)
 out.escala = a.every((q, i) => Math.abs(b[i].x - 2 * q.x) < 1e-9 && Math.abs(b[i].y - 2 * q.y) < 1e-9)
 out.repetible = JSON.stringify(m.racimo(5, 10, 12)) === JSON.stringify(a)
 // Retratos juntos (2D): siguen sin solaparse con el racimo girado, y el giro es el mismo plan tras plan.
-const base = { lat: 42.6, lon: -8.7 }
+const base = { lat: 42.6, lon: -3.7 }
 const mLat = 111320
 const mLon = 111320 * Math.cos((base.lat * Math.PI) / 180)
 const otros = Array.from({ length: 4 }, (_, i) => ({ user: 'PRUEBA0' + (i + 1), display_name: 'x', presence: 'live', lat: base.lat, lon: base.lon }))

@@ -39,7 +39,7 @@ FOTO = "data:image/webp;base64," + base64.b64encode(CRUDO).decode()
 
 def _preparar():
     save_stages(main.STAGES_DB, [{
-        "id": 0, "title": "Final", "lat": 42.27, "lon": -8.60, "radius": 50,
+        "id": 0, "title": "Final", "lat": 42.27, "lon": -3.60, "radius": 50,
         "type": "minigame",
         "config": {"game_id": "place_mosaic", "image_data_url": FOTO},
         "minigame": {"type": "place_mosaic", "config": {"game_id": "place_mosaic", "image_data_url": FOTO}},

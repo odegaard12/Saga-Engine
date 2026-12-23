@@ -23,7 +23,7 @@ def nodo(id_):
         "id": id_,
         "title": f"Nodo {id_}",
         "lat": 42.27,
-        "lon": -8.60,
+        "lon": -3.60,
         "radius": 50,
         "type": "checkpoint",
         "config": {"game_id": "simple_checkpoint"},

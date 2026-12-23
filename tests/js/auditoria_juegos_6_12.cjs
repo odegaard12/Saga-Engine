@@ -1,4 +1,4 @@
-// 6/12/2026: auditoría de minijuegos antes de la ruta de febrero. Pinta con react-dom/server lo que sale al montar (sin
+// 6/12/2026: auditoría de minijuegos antes de una partida. Pinta con react-dom/server lo que sale al montar (sin
 // efectos). Entrada (SAGA_AUDITORIA_6_12): el nodo «Mapa mudo» proyectado por el servidor y el punto de verdad.
 // Lo comprueba tests/test_auditoria_juegos_6_12.py.
 'use strict'

@@ -40,7 +40,7 @@ INIT = """
     setTimeout(ok, modo === 'tarde' ? 12000 : 50);
   };
   const g = caso.geo || 'ok';
-  const pos = { coords: { latitude: 42.6, longitude: -8.7, accuracy: 12, altitude: null, altitudeAccuracy: null, heading: null, speed: null }, timestamp: Date.now() };
+  const pos = { coords: { latitude: 42.6, longitude: -3.7, accuracy: 12, altitude: null, altitudeAccuracy: null, heading: null, speed: null }, timestamp: Date.now() };
   const err = () => ({ code: 1, PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3, message: 'denied' });
   let concedidaGeo = g === 'ok';
   const geo = {

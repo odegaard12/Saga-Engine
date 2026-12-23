@@ -24,6 +24,7 @@ import PrecalentarMapa from './PrecalentarMapa'
 import { TEXTO_EXIGIR_CERCA, encendidoApagado } from '../lib/textosDeAjustes'
 import AccionesDeMision, { puertaDe } from './AccionesDeMision'
 import CongelarMision from './CongelarMision'
+import ContrasenaDelPanel from './ContrasenaDelPanel'
 import { MOTIVO_CONGELADA, useCongelada } from '../lib/congelacion'
 import '../styles/congelar.css'
 
@@ -87,7 +88,8 @@ export const SECCIONES: ReadonlyArray<readonly [id: string, etiqueta: string]> =
   ['mapa3d', 'Mapa 3D'],
   ['red', 'Red de caminos'],
   ['precalentar', 'Precalentar mapa'],
-  ['clave', 'Contraseña'],
+  ['panel', 'Contraseña del panel'],
+  ['clave', 'Clave de los jugadores'],
   ['acceso', 'Pantalla de acceso'],
   ['fotos', 'Fotos de las pruebas'],
 ]
@@ -413,6 +415,8 @@ export default function SettingsPanel({
 
       {/* 04/12: congelar la misión (bloquea la edición, también en el servidor). */}
       <CongelarMision />
+
+      <ContrasenaDelPanel />
 
       <section className="admin-settings-section-modern" data-seccion="clave">
         <div className="admin-settings-section-head">

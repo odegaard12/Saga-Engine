@@ -37,8 +37,8 @@ class ServidorFalso {
     this.revision = 'R1'
     this.conRevision = true
     this.nodos = [
-      { id: 1, lat: 42.5, lon: -8.7 },
-      { id: 2, lat: 42.512, lon: -8.712 },
+      { id: 1, lat: 42.5, lon: -3.7 },
+      { id: 2, lat: 42.512, lon: -3.712 },
     ]
     this.nivel = 0
     this.archivos = ['/assets/index-aaa.js', '/assets/MapSurfaceGL-bbb.js', '/assets/index-ccc.css']

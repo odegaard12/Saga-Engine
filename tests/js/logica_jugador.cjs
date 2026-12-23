@@ -705,7 +705,7 @@ function analizarTextos(todos) {
   const m = e.modulo('player/components/jugadoresEnMapa.ts')
   const motor = e.modulo('player/offline/motorDeCarga.ts')
   // Compañeros como símbolos del mapa: posición REAL siempre; los solapados, hueco en pantalla.
-  const yo = { lat: 42.4333, lon: -8.65 }
+  const yo = { lat: 42.4333, lon: -3.65 }
   const j = (user, lat, lon, extra = {}) => ({ user, display_name: user, lat, lon, presence: 'live', ...extra })
   const encima = j('a', yo.lat, yo.lon)
   const otroEncima = j('b', yo.lat, yo.lon)
@@ -716,22 +716,22 @@ function analizarTextos(todos) {
   const plan19 = m.planDeJugadores([encima, otroEncima, casi, lejos, propio], 19)
   const por = (plan, user) => plan.find((x) => x.jugadores.some((q) => q.user === user))
   const plan14 = m.planDeJugadores([j('e', yo.lat + 0.01, yo.lon), j('f', yo.lat + 0.0101, yo.lon)], 14)
-  const plan18 = m.planDeJugadores([j('g', 42.5, -8.6), j('h', 42.5, -8.6)], 18)
+  const plan18 = m.planDeJugadores([j('g', 42.5, -3.6), j('h', 42.5, -3.6)], 18)
   const corro = (plan, user) => por(plan, user).corro
   const largo = (c) => Math.hypot(c.este, c.norte)
   // 5.52, el «arrastre»: un compañero QUIETO mientras tú andas 50 m (sin estar a su lado). Su sitio dibujado (punto
   // real + corro) es el mismo en cada paso tuyo.
-  const quieto = j('q', 42.5, -8.6)
+  const quieto = j('q', 42.5, -3.6)
   const sitioDe = (plan, user) => m.desplazar(por(plan, user), corro(plan, user))
   const pasos = [0, 10, 20, 30, 40, 50].map((metros) => {
-    const tu = j('yo', 42.5 + metros / 111320, -8.6, { is_self: true })
+    const tu = j('yo', 42.5 + metros / 111320, -3.6, { is_self: true })
     const plan = m.planDeJugadores([quieto, tu], 19.5)
     return sitioDe(plan, 'q')
   })
   // Dos que coinciden: lado a lado, simétricos; igual aunque cambie el orden de la lista o llegue otro lejos.
-  const par = [j('k1', 42.5, -8.6), j('k2', 42.5 + 0.000005, -8.6)]
+  const par = [j('k1', 42.5, -3.6), j('k2', 42.5 + 0.000005, -3.6)]
   const parA = m.planDeJugadores(par, 18)
-  const parB = m.planDeJugadores([...par].reverse().concat([j('z', 42.51, -8.6)]), 18)
+  const parB = m.planDeJugadores([...par].reverse().concat([j('z', 42.51, -3.6)]), 18)
   // En anchos de retrato (lo que mide el plan): cuánto se aparta cada uno a este zoom.
   const enRetratos = (c, zoom, lat) => Math.round((largo(c) / (m.anchoDeRetratoPx(zoom) * m.metrosPorPixel(zoom, lat))) * 100) / 100
   salida.mapaSolape = {
@@ -758,9 +758,9 @@ function analizarTextos(todos) {
     parSimetrico: Math.abs(corro(parA, 'k1').este + corro(parA, 'k2').este) < 1e-3 && Math.abs(corro(parA, 'k1').norte + corro(parA, 'k2').norte) < 1e-3,
     loLejanoNoTocaElCorro: largo(corro(parB, 'z')),
     // Se juntan los que se TAPARÍAN en pantalla: a ~700 m, sí a zoom 11 (un retrato son ~2,6 km) y no a zoom 13.
-    a700mZ11: m.planDeJugadores([j('p', 42.5, -8.6), j('q', 42.5 + 0.0063, -8.6)], 11).map((x) => [x.tipo, x.jugadores.length, largo(x.corro) > 0]),
-    a700mZ13: m.planDeJugadores([j('p', 42.5, -8.6), j('q', 42.5 + 0.0063, -8.6)], 13).map((x) => [x.tipo, x.jugadores.length, largo(x.corro) > 0]),
-    a50mZ16: m.planDeJugadores([j('p', 42.5, -8.6), j('q', 42.5 + 0.00045, -8.6)], 17).map((x) => [x.tipo, x.jugadores.length, largo(x.corro) > 0]),
+    a700mZ11: m.planDeJugadores([j('p', 42.5, -3.6), j('q', 42.5 + 0.0063, -3.6)], 11).map((x) => [x.tipo, x.jugadores.length, largo(x.corro) > 0]),
+    a700mZ13: m.planDeJugadores([j('p', 42.5, -3.6), j('q', 42.5 + 0.0063, -3.6)], 13).map((x) => [x.tipo, x.jugadores.length, largo(x.corro) > 0]),
+    a50mZ16: m.planDeJugadores([j('p', 42.5, -3.6), j('q', 42.5 + 0.00045, -3.6)], 17).map((x) => [x.tipo, x.jugadores.length, largo(x.corro) > 0]),
     metrosPorPixelZ19: m.metrosPorPixel(19, 0),
     ordenPresencia: [m.ordenDePresencia('offline'), m.ordenDePresencia('recent'), m.ordenDePresencia('live')],
     metros: [m.distanciaLegible(3), m.distanciaLegible(47), m.distanciaLegible(1234)],

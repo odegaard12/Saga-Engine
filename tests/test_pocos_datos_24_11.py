@@ -49,8 +49,8 @@ def panel(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "load_player_progress", lambda *a, **k: dict(niveles))
     ahora = int(main.time.time())
     posiciones = {
-        "PD_A": {"last_seen": ahora, "lat": 42.12346, "lon": -8.65432, "gps_status": "ok", "pos_at": ahora},
-        "PD_B": {"last_seen": ahora, "lat": 42.124, "lon": -8.655, "gps_status": "ok", "pos_at": ahora},
+        "PD_A": {"last_seen": ahora, "lat": 42.12346, "lon": -3.65432, "gps_status": "ok", "pos_at": ahora},
+        "PD_B": {"last_seen": ahora, "lat": 42.124, "lon": -3.655, "gps_status": "ok", "pos_at": ahora},
     }
     monkeypatch.setattr(main, "load_live_positions", lambda *a, **k: {k2: dict(v) for k2, v in posiciones.items()})
     sospechas = {"PD_A": [{"reason": "x", "severity": "suspicion", "at": 1}, {"reason": "y", "severity": "info", "at": 2}]}
@@ -74,8 +74,8 @@ def test_la_primera_vez_trae_las_fichas_y_las_posiciones_relativas(panel):
     # Ni coordenadas ni la hora del latido en la ficha: eso va en `p`.
     assert all("lat" not in f and "last_seen" not in f for f in j["f"])
     base_lat, base_lon = j["o"]
-    assert (base_lat, base_lon) == (4212346, -865432)
-    assert j["p"][0] == [0, 0, 0, 0] and j["p"][1][:3] == [1, 4212400 - base_lat, -865500 - base_lon]
+    assert (base_lat, base_lon) == (4212346, -365432)
+    assert j["p"][0] == [0, 0, 0, 0] and j["p"][1][:3] == [1, 4212400 - base_lat, -365500 - base_lon]
 
 
 def test_sin_cambios_solo_viaja_la_hora_y_andando_solo_las_posiciones(panel):
@@ -155,7 +155,7 @@ def datos():
 
 def test_el_compacto_se_convierte_en_la_lista_de_siempre(datos):
     c = datos["compacto"]
-    assert c["r1"] == [["A", 2, "live", 42.0001, -8.6002, 996], ["B", 1, "offline", 42, -8.6, 900]]
+    assert c["r1"] == [["A", 2, "live", 42.0001, -3.6002, 996], ["B", 1, "offline", 42, -3.6, 900]]
     assert c["r2"][0][3] == 42.0003 and c["r2"][0][5] == 1013  # la señal de A es la de su posición nueva
     assert c["r3"][0][5] == 1030 and c["r3"][1][5] == 900  # en vivo según el servidor: ahora; sin conexión: la suya
     assert [x[:3] for x in c["r4"]] == [["A", 2, "live"], ["B", 2, "live"], ["C", 0, "live"]]

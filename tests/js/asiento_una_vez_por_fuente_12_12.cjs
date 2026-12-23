@@ -3,7 +3,7 @@
 const { crearEntorno } = require('./entorno_navegador.cjs')
 
 const A = crearEntorno().cargar('src/player/components/mapa/asientoDeSimbolos.ts')
-const puntos = Array.from({ length: 30 }, (_, i) => [-8.7 + i * 1e-5, 42.6 + i * 1e-5])
+const puntos = Array.from({ length: 30 }, (_, i) => [-3.7 + i * 1e-5, 42.6 + i * 1e-5])
 const dato = { features: puntos.map((c) => ({ geometry: { type: 'Point', coordinates: c } })) }
 const capas = []
 for (const [fuente, n] of [['nodos', 9], ['jugadores', 4]]) {
@@ -15,7 +15,7 @@ const puestos = {}
 const mapa = {
   getStyle: () => ({ layers: capas }),
   setPaintProperty: (id, prop, v) => { if (prop === 'icon-translate') puestos[id] = v },
-  getCenter: () => ({ lng: -8.7, lat: 42.6 }),
+  getCenter: () => ({ lng: -3.7, lat: 42.6 }),
   getZoom: () => 18,
   getPitch: () => 60,
   getBearing: () => 0,

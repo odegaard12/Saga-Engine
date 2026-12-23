@@ -327,8 +327,8 @@ def test_a6_un_cambio_en_el_cajon_conserva_lo_que_movio_el_mapa(js):
     editado = a6["tras_editar_el_titulo"]
 
     assert editado["title"] == "Fuente nueva"
-    assert (editado["lat"], editado["lon"]) == (42.5, -8.5)
-    assert editado["route_via"] == [[42.2, -8.2], [42.3, -8.3]]
+    assert (editado["lat"], editado["lon"]) == (42.5, -3.5)
+    assert editado["route_via"] == [[42.2, -3.2], [42.3, -3.3]]
     assert editado["route_track"] == [[1, 2], [3, 4]]
     # Lo que la persona teclea manda.
     assert a6["con_coordenadas_tecleadas"]["lat"] == 41
@@ -669,7 +669,7 @@ def test_a18_centro_y_zoom_vacios_no_se_guardan_como_cero(js):
     mapa = js["A18"]["mapa"]
 
     assert mapa["vacio"] == {}
-    assert mapa["valido"] == {"center": [42.5, -8.6], "zoom": 13}
+    assert mapa["valido"] == {"center": [42.5, -3.6], "zoom": 13}
     assert "latitud Y longitud" in mapa["solo_la_latitud"]["error"]
     assert "-90 y 90" in mapa["latitud_absurda"]["error"]
     assert "entre 1 y 22" in mapa["zoom_absurdo"]["error"]

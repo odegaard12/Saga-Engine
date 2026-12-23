@@ -14,9 +14,9 @@ function compacto() {
     { user: 'A', display_name: 'Ana', presence: 'live', level: 2 },
     { user: 'B', display_name: 'Beto', presence: 'offline', level: 1, last_seen: 900 },
   ]
-  const r1 = m.aplicarCompacto(vacio, { status: 'ok', v: 2, server_ts: 1000, f, o: [4200000, -860000], p: [[0, 10, -20, 4], [1, 0, 0, 100]] })
+  const r1 = m.aplicarCompacto(vacio, { status: 'ok', v: 2, server_ts: 1000, f, o: [4200000, -360000], p: [[0, 10, -20, 4], [1, 0, 0, 100]] })
   // Andando: sólo posiciones (A se movió); la hora de su señal es la de la posición.
-  const r2 = m.aplicarCompacto(r1, { status: 'ok', v: 2, server_ts: 1015, o: [4200000, -860000], p: [[0, 30, -20, 2], [1, 0, 0, 115]] })
+  const r2 = m.aplicarCompacto(r1, { status: 'ok', v: 2, server_ts: 1015, o: [4200000, -360000], p: [[0, 30, -20, 2], [1, 0, 0, 115]] })
   // Nada cambió: A sigue «en vivo» según el servidor → su señal es de ahora; B (sin conexión) conserva la suya.
   const r3 = m.aplicarCompacto(r2, { status: 'ok', v: 2, server_ts: 1030 })
   // Sólo la ficha de B (pasa de nodo) y C entra nuevo: llegan `fd` e `ids`.

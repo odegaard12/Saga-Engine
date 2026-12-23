@@ -161,3 +161,16 @@ def test_sin_la_marca_todo_sigue_respondiendo(sitio):
 
     for ruta in ("/api/admin/mission-status", "/api/admin/events", "/api/admin/match-log", "/api/admin/anti-cheat-flags"):
         assert cliente.post(ruta, json={}).status_code == 200, ruta
+
+
+def test_con_una_clave_de_una_sola_palabra_solo_se_puede_poner_otra(sitio):
+    """23/12: la que se puso antes de esta regla deja entrar, pero sólo a cambiarla."""
+    main.set_admin_password("Paragüero77")
+    cliente = TestClient(main.app)
+    r = cliente.post("/api/admin/login", json={"password": "Paragüero77", "arranque": True}).json()
+    assert r["status"] == "ok" and r["must_change"] is True and "arranque" not in r
+    assert cliente.post("/api/admin/stages", json={}).json().get("status") != "ok", "el panel no deja hacer nada más"
+    assert _cambiar(cliente, "Paragüero77", "Descapotable").status_code == 400, "otra palabra suelta tampoco vale"
+    assert _cambiar(cliente, "Paragüero77").status_code == 200
+    r = TestClient(main.app).post("/api/admin/login", json={"password": CLAVE_DOS}).json()
+    assert r["status"] == "ok" and r["must_change"] is False

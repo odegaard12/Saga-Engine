@@ -5,8 +5,8 @@ const { crearEntorno } = require('./entorno_navegador.cjs')
 
 const S = crearEntorno().cargar('src/player/components/mapa/salidaDeGrupo.ts')
 const clave = (j) => j.user
-const icono = { lat: 42.71, lon: -8.69 }
-const sitio = { a: { lat: 42.7101, lon: -8.69 }, b: { lat: 42.71, lon: -8.6898 } }
+const icono = { lat: 42.71, lon: -3.69 }
+const sitio = { a: { lat: 42.7101, lon: -3.69 }, b: { lat: 42.71, lon: -3.6898 } }
 const jugadores = [{ user: 'a' }, { user: 'b' }]
 const grupo = [{ tipo: 'grupo', clave: 'grupo:a|b', ...icono, jugadores }]
 const sueltos = jugadores.map((j) => ({ tipo: 'jugador', clave: j.user, ...sitio[j.user], jugadores: [j] }))

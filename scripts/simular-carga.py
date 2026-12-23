@@ -184,7 +184,7 @@ def modo_escritura(args, jugadores: list[str], medidas: Medidas) -> None:
                 estado, _ = pedir(
                     abridor,
                     f"{args.base}/api/heartbeat",
-                    {"user": nombre, "lat": 42.27 + indice * 1e-4, "lon": -8.60, "accuracy": 12},
+                    {"user": nombre, "lat": 42.27 + indice * 1e-4, "lon": -3.60, "accuracy": 12},
                 )
                 medidas.apunta("latido", time.perf_counter() - t0, estado)
             except Exception as e:  # noqa: BLE001

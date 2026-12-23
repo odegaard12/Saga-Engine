@@ -53,7 +53,7 @@ def _preparar_nodos():
                 "id": i,
                 "title": f"Nodo {i}",
                 "lat": 42.27 + i * 0.001,
-                "lon": -8.60,
+                "lon": -3.60,
                 "radius": 50,
                 "type": "checkpoint",
                 "config": {"game_id": "simple_checkpoint", "success_code": "OK"},

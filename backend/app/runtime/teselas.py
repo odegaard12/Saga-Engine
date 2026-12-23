@@ -211,7 +211,7 @@ PNOA_VACIA_BYTES = 1500
 #: todo lo que no es España (el mar abierto, Portugal, Francia).
 ZOOM_MINIMO_PNOA = 11
 #: (lat_min, lat_max, lon_min, lon_max): península con Baleares, y Canarias.
-_ESPANA = ((35.8, 43.9, -9.5, 4.4), (27.5, 29.5, -18.3, -13.3))
+_ESPANA = ((35.8, 43.9, -9.5, 4.4), (27.5, 29.5, -18.3, -13.3))  # zona-de-ejemplo
 
 
 def origen_satelite(z: int, x: int, y: int) -> str:

@@ -19,6 +19,21 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.83
+
+**Panel**
+
+- La contraseña del panel se cambia cuando quieras en Ajustes → «Contraseña del panel». Antes solo salía si el servidor la exigía.
+- El panel es más exigente con la contraseña.
+
+**Motor**
+
+- La foto de la entrada la pone cada misión (`data/login-fondo.jpg`); el motor trae un paisaje dibujado.
+- El control de privacidad corre en cada subida y busca también fechas de partidas, coordenadas de la zona y fotos sin mirar.
+- Imagen base de Python al día, con sus parches de seguridad.
+
+---
+
 ## 6.12.82
 
 **Alejar y acercar el mapa**
@@ -1954,7 +1969,7 @@ Auditoría externa del 15/10/2026, **fase 4: el resto.** Probado en Chromium y e
 - **CSP más estricta:** fuera `'unsafe-eval'` (sólo `'wasm-unsafe-eval'`, que deja compilar el WebAssembly de los personajes 3D y nada más), e imágenes y conexiones limitadas a los servicios que de verdad usa el mapa (antes, cualquier `https:` y `ws:`).
 - `/robots.txt` con `Disallow: /`, cabecera `X-Robots-Tag: noindex, nofollow` y `<meta name="robots">`.
 - `/login-fondo.jpg` ya se sirve (daba 404): la portada sale con su foto.
-- `<html lang>` y `<title>` salen de la misión («gl», «O Eco do Vixía · SAGA GIA»).
+- `<html lang>` y `<title>` salen de la misión (su idioma y su título).
 - El zoom de página sigue bloqueado sólo en el juego, a propósito (pellizcar es del mapa); el panel sí deja ampliar.
 - `/api/version`: la versión exacta sólo para quien tiene la clave, el panel y la propia red; un anónimo desde internet ve `status: ok`.
 - El centro del mapa, si sigue el de fábrica (Madrid), sale de la caja de los nodos.
@@ -5953,8 +5968,7 @@ Ahora son 0.
 
 ## 4.0.0 — en curso
 
-Reconstrucción posterior a la primera ruta de campo real («O Eco do Vixía»,
-el monte). El motor aguantó y la gente terminó; lo que no aguantó fue la
+Reconstrucción posterior a la primera prueba de campo (en el monte). El motor aguantó y la gente terminó; lo que no aguantó fue la
 cobertura mala del monte. Esta versión ataca eso.
 
 ### Que la mala cobertura no mande a repetir juegos

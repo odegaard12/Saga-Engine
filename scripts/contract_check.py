@@ -476,7 +476,7 @@ def check_stage_runtime_contract(main) -> None:
         "title": "Bearing contract node",
         "type": "bearing_hunt",
         "lat": 42.0,
-        "lon": -8.0,
+        "lon": -3.0,
         "radius": 50,
         "content": "Point the device to the target bearing.",
         "config": {
@@ -523,7 +523,7 @@ def check_stage_runtime_contract(main) -> None:
         "title": "Mosaic contract node",
         "type": "circuit_matrix",
         "lat": 42.0,
-        "lon": -8.0,
+        "lon": -3.0,
         "radius": 50,
         "content": (
             "Reconstruye la fotografía."
@@ -614,7 +614,7 @@ def check_stage_runtime_contract(main) -> None:
         "title": "Sequence contract node",
         "type": "circuit_matrix",
         "lat": 42.0,
-        "lon": -8.0,
+        "lon": -3.0,
         "radius": 50,
         "content": "Order the clues.",
         "config": {

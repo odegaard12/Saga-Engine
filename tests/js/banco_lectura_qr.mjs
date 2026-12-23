@@ -237,7 +237,7 @@ function leeFoto(base, p, payload, azar) {
 }
 
 // --- Escenarios ---------------------------------------------------------------------------------------------------
-// Cada uno devuelve los parámetros de UNA prueba (con azar). `d` en mm; el sol de febrero y la lluvia mandan.
+// Cada uno devuelve los parámetros de UNA prueba (con azar). `d` en mm; el sol bajo y la lluvia mandan.
 const rango = (az, a, b) => az.entre(a, b)
 const signo = (az) => (az.u() < 0.5 ? -1 : 1)
 const ESCENARIOS = {

@@ -37,7 +37,7 @@ def test_diez_segundos_de_latido_no_tocan_el_estilo_del_mapa(datos):
     assert d["alEmpezar"] == ["late"] and d["alAcabar"] == [], d  # late despierto y se queda quieto al acabar
     assert d["llamadas"] == dict.fromkeys(d["llamadas"], 0), d  # ni setPaintProperty, ni setData, ni setFeatureState, ni repintado
     assert d["temporizadores"] == 0 and d["marcadores"] == 1, d  # sin bucle: ni un temporizador vivo tras el latido
-    assert d["lado"] == "100px" and d["pos"] == [-8.7, 42.6], d
+    assert d["lado"] == "100px" and d["pos"] == [-3.7, 42.6], d
 
 
 def test_se_pausa_con_la_pestana_oculta_con_algo_encima_o_moviendo_el_mapa(datos):
@@ -56,7 +56,7 @@ def test_con_menos_movimiento_no_late_y_el_ahorro_marca_la_clase(datos):
 
 def test_poner_lo_mismo_no_duplica_y_destruir_lo_suelta_todo(datos):
     c = datos["ciclo"]
-    assert c["marcadores"] == 1 and c["pos"] == [-8.7, 42.7], c
+    assert c["marcadores"] == 1 and c["pos"] == [-3.7, 42.7], c
     assert c["oculto"] == "none" and c["visibleOtraVez"] == "", c
     assert c["quitado"] is True and c["oyentesDoc"] == 0 and c["oyentesMapa"] == 0 and c["temporizadores"] == 0, c
 

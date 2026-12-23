@@ -58,7 +58,7 @@ out.entrada = { cero: L.factorDeEntrada(0), neg: L.factorDeEntrada(-5), nan: L.f
 // --- deslizamiento ---
 function rutaAndada(intervaloMs, pasoM, fixes, dLonPorM = 1 / (111320 * Math.cos((LAT * Math.PI) / 180))) {
   const d = new D.Deslizador()
-  let lon = -8.8
+  let lon = -3.8
   d.poner({ lat: LAT, lon }, 0)
   const trazas = []
   for (let n = 1; n <= fixes; n += 1) {
@@ -74,7 +74,7 @@ function rutaAndada(intervaloMs, pasoM, fixes, dLonPorM = 1 / (111320 * Math.cos
   const m = (a, b) => D.distanciaM(a, b)
   // Un fix cada 4 s a 1,4 m/s (5,6 m por fix): velocidad de dibujo, paso a paso (como los fotogramas).
   const vivo = new D.Deslizador()
-  let lon = -8.8
+  let lon = -3.8
   const dLon = 1 / (111320 * Math.cos((LAT * Math.PI) / 180))
   vivo.poner({ lat: LAT, lon }, 0)
   const vs = []
@@ -117,7 +117,7 @@ function rutaAndada(intervaloMs, pasoM, fixes, dLonPorM = 1 / (111320 * Math.cos
   // Un compañero manda un fix cada 4 s, pero la pantalla repite sus datos cada segundo (al moverte tú): no cuenta como ritmo.
   {
     const d = new D.Deslizador()
-    let lon = -8.8
+    let lon = -3.8
     d.poner({ lat: LAT, lon }, 0)
     let dur = 0
     for (let t = 1000; t <= 24000; t += 1000) {
@@ -127,8 +127,8 @@ function rutaAndada(intervaloMs, pasoM, fixes, dLonPorM = 1 / (111320 * Math.cos
   }
   // Salto grande: sin deslizar
   const j = new D.Deslizador()
-  j.poner({ lat: LAT, lon: -8.8 }, 0)
-  j.poner({ lat: LAT, lon: -8.7 }, 1000)
+  j.poner({ lat: LAT, lon: -3.8 }, 0)
+  j.poner({ lat: LAT, lon: -3.7 }, 1000)
   out.salto = { enMov: j.enMovimiento(1001) }
   out.duracionDeTramo = { corto: D.duracionDeTramo(1, 1000), largo: D.duracionDeTramo(100, 1000), tope: D.duracionDeTramo(5000, 20000), lento: D.duracionDeTramo(5, 4000) }
 }

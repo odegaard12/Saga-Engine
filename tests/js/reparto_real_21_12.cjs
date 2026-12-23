@@ -21,7 +21,7 @@ const deps = { ...J, ...L, ...C, ...F, ZOOM_DE_REFERENCIA: 17.5 }
 const nombres = Object.keys(deps).filter((k) => /^[A-Za-z_$][\w$]*$/.test(k))
 const ponerSeparacion = new Function(...nombres, `${js}\nreturn ponerSeparacion`)(...nombres.map((k) => deps[k]))
 
-const base = { lat: 42.6903, lon: -8.69 }
+const base = { lat: 42.6903, lon: -3.69 }
 const mLat = 111320
 const mLon = 111320 * Math.cos((base.lat * Math.PI) / 180)
 const en = (e, n) => ({ lat: base.lat + n / mLat, lon: base.lon + e / mLon })

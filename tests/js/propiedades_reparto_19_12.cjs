@@ -25,7 +25,7 @@ const ponerSeparacion = new Function(...nombres, `${js}\nreturn ponerSeparacion`
 
 const N = Number(process.env.N || 2000)
 const lat = 42.7
-const lon0 = -8.7
+const lon0 = -3.7
 const M = 111320
 const kLon = M * Math.cos((lat * Math.PI) / 180)
 const en = (e, n) => ({ lat: lat + n / M, lon: lon0 + e / kLon })

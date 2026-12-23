@@ -46,7 +46,7 @@ def test_o_latido_devolve_o_equipo_cando_se_pide(monkeypatch):
 
     resposta = cliente.post(
         "/api/heartbeat",
-        json={"user": user, "lat": 42.4, "lon": -8.6, "gps_status": "ok", "equipo": True},
+        json={"user": user, "lat": 42.4, "lon": -3.6, "gps_status": "ok", "equipo": True},
     )
 
     corpo = resposta.json()
@@ -64,7 +64,7 @@ def test_o_latido_de_sempre_segue_igual(monkeypatch):
 
     corpo = cliente.post(
         "/api/heartbeat",
-        json={"user": user, "lat": 42.4, "lon": -8.6, "gps_status": "ok"},
+        json={"user": user, "lat": 42.4, "lon": -3.6, "gps_status": "ok"},
     ).json()
 
     assert corpo["status"] == "ok"
@@ -79,7 +79,7 @@ def test_a_tabla_do_latido_e_a_mesma_que_a_do_endpoint(monkeypatch):
 
     do_latido = cliente.post(
         "/api/heartbeat",
-        json={"user": user, "lat": 42.4, "lon": -8.6, "gps_status": "ok", "equipo": True},
+        json={"user": user, "lat": 42.4, "lon": -3.6, "gps_status": "ok", "equipo": True},
     ).json()["team"]
 
     do_endpoint = cliente.get("/api/team/%s" % user).json()
@@ -97,7 +97,7 @@ def test_as_fotos_non_viaxan_no_latido(monkeypatch):
 
     corpo = cliente.post(
         "/api/heartbeat",
-        json={"user": user, "lat": 42.4, "lon": -8.6, "gps_status": "ok", "equipo": True},
+        json={"user": user, "lat": 42.4, "lon": -3.6, "gps_status": "ok", "equipo": True},
     ).json()
 
     for perfil in corpo["team"]["profiles"]:

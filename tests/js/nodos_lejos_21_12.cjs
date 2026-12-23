@@ -5,7 +5,7 @@ const { crearEntorno } = require('./entorno_navegador.cjs')
 const e = crearEntorno()
 const N = e.cargar('src/player/components/repartoDeNodos.ts')
 const J = e.cargar('src/player/components/jugadoresEnMapa.ts')
-const b = { lat: 42.6, lon: -8.8 }
+const b = { lat: 42.6, lon: -3.8 }
 const mLon = 111320 * Math.cos((b.lat * Math.PI) / 180)
 const RUTAS = {
   seis: [[0, 0], [180, 60], [420, -80], [650, 300], [2600, 1900], [2900, 2050]],

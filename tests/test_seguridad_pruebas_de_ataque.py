@@ -29,7 +29,7 @@ def test_una_clave_de_panel_de_diccionario_se_rechaza(clave):
 
 def test_quitar_metadatos_quita_tambien_el_comentario_del_jpeg():
     origen = io.BytesIO()
-    Image.new("RGB", (32, 32), (10, 20, 30)).save(origen, "JPEG", comment=b"MARCA lat=41.5 lon=-7.5")
+    Image.new("RGB", (32, 32), (10, 20, 30)).save(origen, "JPEG", comment=b"MARCA lat=41.5 lon=-2.5")
     limpia = field_proofs.quitar_metadatos(origen.getvalue(), "image/jpeg")
     assert b"MARCA" not in limpia
 

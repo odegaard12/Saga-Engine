@@ -97,7 +97,7 @@ def _leer_lote(cuerpo: bytes):
 def cliente(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "enforce_player_rate_limit", lambda *a, **k: None)
     monkeypatch.setattr(main, "DATA_DIR", str(tmp_path))
-    monkeypatch.setattr(public._teselas, "caja_de_la_mision", lambda: (42.0, 43.0, -9.0, -8.0))
+    monkeypatch.setattr(public._teselas, "caja_de_la_mision", lambda: (42.0, 43.0, -4.0, -3.0))
     monkeypatch.setattr(public._teselas, "tesela_permitida", lambda z, x, y, caja: True)
     pedidas = []
 

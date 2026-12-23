@@ -11,7 +11,7 @@ try {
   const L = ent.cargar('src/player/avatares3d/mixamo/lodAvatares.ts')
   const M = ent.cargar('src/player/avatares/movimientoSuave.ts')
   const R = ent.cargar('src/player/offline/revisiones.ts')
-  const base = { lat: 42.66, lon: -8.69 }
+  const base = { lat: 42.66, lon: -3.69 }
   const norte = (m) => ({ lat: base.lat + m / 111320, lon: base.lon })
 
   // 1. Iba rápido 3 s (sin llegar a correr), la app pasó 10 min en segundo plano y vuelve también rápido: no corre de golpe.

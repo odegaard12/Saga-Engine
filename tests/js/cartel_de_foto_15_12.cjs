@@ -13,7 +13,7 @@ const L = ent.cargar('src/player/avatares3d/mixamo/lodAvatares.ts')
 const capas = ent.cargar('src/player/components/mapa/capas.ts')
 
 const LAT = 42.71
-const foto = { lat: LAT, lon: -8.69 }
+const foto = { lat: LAT, lon: -3.69 }
 const kLon = 111320 * Math.cos((LAT * Math.PI) / 180)
 const en = (e, n) => ({ lat: foto.lat + n / 111320, lon: foto.lon + e / kLon })
 const em = (p) => [(p.lon - foto.lon) * kLon, (p.lat - foto.lat) * 111320]

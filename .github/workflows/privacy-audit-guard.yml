@@ -1,6 +1,9 @@
 name: Privacy audit guard
 
 on:
+  # 23/12: también cada subida directa a main; antes sólo miraba los PR y casi todo entra sin PR.
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 

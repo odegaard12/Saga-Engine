@@ -23,7 +23,7 @@ def test_un_nombre_con_tilde_valida_su_propia_sesion():
 
 def test_un_nombre_con_tilde_no_vale_para_otro_jugador():
     token = create_player_session_token("Ameneiro", secret=SECRETO, ttl_seconds=600)
-    assert verify_player_session_token(token, user="Alvaro", secret=SECRETO) is False
+    assert verify_player_session_token(token, user="Martin", secret=SECRETO) is False
     assert verify_player_session_token(token, user="Silveira", secret=SECRETO) is False
 
 

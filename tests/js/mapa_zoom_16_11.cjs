@@ -6,7 +6,7 @@ const { crearEntorno } = require('./entorno_navegador.cjs')
 const e = crearEntorno()
 const j = e.cargar('src/player/components/jugadoresEnMapa.ts')
 const r = e.cargar('src/player/components/repartoDeNodos.ts')
-const yo = { lat: 42.19, lon: -8.52 }
+const yo = { lat: 42.19, lon: -3.52 }
 const mLat = 111320
 const mLon = 111320 * Math.cos((yo.lat * Math.PI) / 180)
 const metros = (a, b) => Math.hypot((a.lon - b.lon) * mLon, (a.lat - b.lat) * mLat)
@@ -16,8 +16,8 @@ const comp = [
   { user: 'B', display_name: 'b', presence: 'live', lat: yo.lat + 0.0004, lon: yo.lon + 0.0003 },
 ]
 const nodos = [
-  { clave: '0', lat: 41.89, lon: -8.5 }, { clave: '1', lat: 42.1903, lon: -8.52 },
-  { clave: '2', lat: 42.1905, lon: -8.5201 }, { clave: '3', lat: 42.19, lon: -8.24 }, { clave: '4', lat: 42.45, lon: -8.75 },
+  { clave: '0', lat: 41.89, lon: -3.5 }, { clave: '1', lat: 42.1903, lon: -3.52 },
+  { clave: '2', lat: 42.1905, lon: -3.5201 }, { clave: '3', lat: 42.19, lon: -3.24 }, { clave: '4', lat: 42.45, lon: -3.75 },
 ]
 for (const zoom of [6, 8, 11, 14, 14.9]) {
   const plan = j.planDeJugadores(comp, zoom, { propio: yo, evitar: nodos })

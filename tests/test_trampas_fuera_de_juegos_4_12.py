@@ -39,7 +39,7 @@ def test_latido_manual_sin_panel_no_es_modo_prueba(monkeypatch):
     cliente = _cliente(monkeypatch)
     user = _jugador()
     game_router._MANUAL_SIN_PANEL.discard(user)
-    r = cliente.post("/api/heartbeat", json={"user": user, "lat": 42.6, "lon": -8.7, "source": "manual"})
+    r = cliente.post("/api/heartbeat", json={"user": user, "lat": 42.6, "lon": -3.7, "source": "manual"})
     assert r.status_code == 200
     assert not main.es_modo_prueba(user)
     assert main.get_live_position(user).get("source") != "manual"
@@ -51,12 +51,12 @@ def test_latido_manual_con_la_sesion_del_panel_si_es_modo_prueba(monkeypatch):
     cliente = _cliente(monkeypatch)
     user = _jugador()
     monkeypatch.setattr(main, "verify_admin_session_token", lambda token: True)
-    r = cliente.post("/api/heartbeat", json={"user": user, "lat": 42.6, "lon": -8.7, "source": "manual"})
+    r = cliente.post("/api/heartbeat", json={"user": user, "lat": 42.6, "lon": -3.7, "source": "manual"})
     assert r.status_code == 200
     assert main.es_modo_prueba(user)
     # Vuelta a GPS real para no dejar el modo prueba puesto a los demás tests.
     main.HEARTBEAT_LAST_SEEN_BY_KEY.clear()
-    cliente.post("/api/heartbeat", json={"user": user, "lat": 42.6, "lon": -8.7, "source": "player"})
+    cliente.post("/api/heartbeat", json={"user": user, "lat": 42.6, "lon": -3.7, "source": "player"})
 
 
 def test_el_movil_no_sube_la_marca_de_reinicio():

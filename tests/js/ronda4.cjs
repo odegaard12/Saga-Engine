@@ -120,7 +120,7 @@ out.defecto = {
 
 // --- el progreso llega hasta el mapa (la ficha lo necesita) ---
 out.marcadores = T.teamProfilesToMapMarkers([
-  { user: 'a', display_name: 'A', lat: 42, lon: -8, presence: 'live', level: 4, finished: false, total_nodes: 6, total_time_ms: 1234, members: ['a', 'b'] },
+  { user: 'a', display_name: 'A', lat: 42, lon: -3, presence: 'live', level: 4, finished: false, total_nodes: 6, total_time_ms: 1234, members: ['a', 'b'] },
 ])
 
 process.stdout.write(JSON.stringify(out))

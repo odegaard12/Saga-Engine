@@ -4,7 +4,7 @@ const { crearEntorno } = require('./entorno_navegador.cjs')
 
 const ent = crearEntorno()
 const m = ent.cargar('src/player/components/mapa/agruparFotos.ts')
-const base = { lat: 42.7, lon: -8.7 }
+const base = { lat: 42.7, lon: -3.7 }
 const mLat = 111320
 const mLon = 111320 * Math.cos((base.lat * Math.PI) / 180)
 const en = (x, y, fotos) => ({ lat: base.lat + y / mLat, lon: base.lon + x / mLon, fotos })

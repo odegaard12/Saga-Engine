@@ -54,7 +54,7 @@ RUTAS = [
     ("GET", "/apple-touch-icon-precomposed.png"),
     ("GET", "/saga-brand-final.svg"),
     ("GET", "/saga-header-mark.svg"),
-    ("GET", "/map-tiles/16/31188/24244.png"),
+    ("GET", "/map-tiles/16/32096/24704.png"),
     ("POST", "/api/advance"),
     ("POST", "/api/heartbeat"),
     ("POST", "/api/events/sync"),
