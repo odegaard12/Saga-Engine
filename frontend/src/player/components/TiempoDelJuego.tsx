@@ -72,9 +72,11 @@ const CLAVE = 'saga_tiempo_v1'
 const CADA_MS = 20 * 60_000
 /** Pasado esto el chip enseña la hora del dato: puede no ser lo que hace ahora. */
 const VIEJO_MS = 30 * 60_000
+/** Pasado esto no queda ninguna hora de su previsión (son seis). */
+const CADUCA_MS = 6 * 3600_000
 /** Un aviso de hace más de hora y media ya no dice nada útil. */
 const AVISOS_CADUCAN_MS = 90 * 60_000
-/** Una hora «llueve» en la previsión con esta probabilidad o con algo de agua (mm). */
+/** Una hora «llueve» en la previsión si moja al menos la mitad de los modelos y su mediana cuenta (mm); si falta uno de los dos datos, vale el otro. */
 const PROB_DE_LLUVIA = 50
 const MM_DE_LLUVIA = 0.2
 
@@ -266,6 +268,16 @@ function leerGuardado(): Tiempo | null {
 /** 11/12: lo último que llegó, en memoria: una tarjeta que se monta de nuevo (la carga, el velo) sale ya con el tiempo puesto. */
 let ultimoTiempo: Tiempo | null = null
 
+/**
+ * 23/12: de lo guardado, sólo lo que queda por venir. La previsión de ayer salía entera al abrir («Choiva ás 18h», sin decir que eran las de ayer)
+ * hasta que contestaba la red, y sin cobertura se quedaba. A las 6 h ya no queda ninguna hora suya: nada.
+ */
+export function loVigente(tiempo: Tiempo | null, ahora = Date.now()): Tiempo | null {
+  if (!tiempo || ahora - tiempo.actualizado > CADUCA_MS) return null
+  const horas = tiempo.horas?.filter((h) => h.hora + 3600_000 > ahora)
+  return horas?.length === tiempo.horas?.length ? tiempo : { ...tiempo, horas }
+}
+
 function useTiempo(): Tiempo | null {
   const [tiempo, setTiempo] = useState<Tiempo | null>(() => ultimoTiempo ?? leerGuardado())
 
@@ -320,7 +332,7 @@ function useTiempo(): Tiempo | null {
     }
   }, [])
 
-  return tiempo
+  return loVigente(tiempo)
 }
 
 function useTextos() {
@@ -452,9 +464,10 @@ export function TiempoDelJuego({ mobile }: { mobile: boolean }) {
   )
 }
 
-/** ¿Llueve en esta hora? Con agua o con probabilidad alta. */
+/** ¿Llueve en esta hora? 23/12 («pone choiva ás 18 y no va a llover»): la mitad de los modelos moja y con agua que se note (la regla de la web de la estación). */
 function llueve(h: Pick<Hora, 'lluvia_mm' | 'prob_lluvia'>) {
-  return (h.lluvia_mm ?? 0) >= MM_DE_LLUVIA || (h.prob_lluvia ?? 0) >= PROB_DE_LLUVIA
+  if (h.prob_lluvia == null && h.lluvia_mm == null) return false
+  return (h.prob_lluvia ?? 100) >= PROB_DE_LLUVIA && (h.lluvia_mm ?? MM_DE_LLUVIA) >= MM_DE_LLUVIA
 }
 
 function mm(valor: number) {
@@ -512,11 +525,11 @@ export function casillasDePrevision(tiempo: Tiempo | null, locale: keyof typeof 
   const horas = tiempo?.horas ?? []
   let lluvia = { cifra: '—', unidad: '', texto: '', llueve: false }
   if (horas.length) {
-    const i = horas.reduce((m, h, k) => ((h.lluvia_mm ?? 0) > (horas[m].lluvia_mm ?? 0) ? k : m), 0)
     const mojada = horas.findIndex(llueve)
     const cuando = (k: number) => (k === 0 ? tx.lluviaAhora : tx.lluviaA(new Date(horas[k].hora).getHours()))
-    const agua = horas[i].lluvia_mm ?? 0
-    if (agua >= 0.1) lluvia = { cifra: agua.toFixed(1).replace('.', ','), unidad: 'mm/h', texto: cuando(i), llueve: true }
+    // La hora es la de la primera gota y la cifra, lo que más cae en una hora de las que llueve.
+    const agua = Math.max(0, ...horas.filter(llueve).map((h) => h.lluvia_mm ?? 0))
+    if (agua >= 0.1) lluvia = { cifra: agua.toFixed(1).replace('.', ','), unidad: 'mm/h', texto: cuando(mojada), llueve: true }
     else if (mojada >= 0) lluvia = { cifra: `${Math.round(Math.max(...horas.map((h) => h.prob_lluvia ?? 0)))}`, unidad: '%', texto: tx.probLluvia, llueve: true }
     else lluvia = { cifra: '0', unidad: 'mm/h', texto: tx.sinLluviaHasta((new Date(horas[horas.length - 1].hora).getHours() + 1) % 24), llueve: false }
   }

@@ -23,6 +23,17 @@ export const ZOOM_MINIMO_AVATARES = 16
 /** 16/12: el zoom desde el que hay cuerpos con la vista 3D (el cambio de grupo a cuerpos es único, para todos); por debajo, grupos enteros. */
 /** 16/12: bajo z16,15 con 14 en un nodo ya no caben en el anillo de su peana (el reparto salta de 40 a 130 m): ahí manda el grupo. */
 export const ZOOM_MINIMO_CUERPOS = 16.15
+/**
+ * 23/12 (iPhone: «desamplío y van todos en grupo moviéndose hasta que de repente pasan a la vista de +7»): de z17 a `ZOOM_MINIMO_CUERPOS` el corro se
+ * recoge con el dedo: cada cuerpo encoge y se acerca al icono que los va a juntar en la MISMA proporción (nadie se mete en otro), y al cruzar vuelan a él
+ * los últimos píxeles (`salidaDeGrupo`). Antes medían casi lo mismo hasta el umbral y ahí desaparecían. 1 = suelto; `RECOGIDO_AL_AGRUPAR` = a punto de agruparse.
+ */
+export const RECOGIDO_AL_AGRUPAR = 0.55
+const ZOOM_EMPIEZA_A_RECOGERSE = 17
+export function recogidaAlAgrupar(zoom: number): number {
+  const t = Math.min(1, Math.max(0, (zoom - ZOOM_MINIMO_CUERPOS) / (ZOOM_EMPIEZA_A_RECOGERSE - ZOOM_MINIMO_CUERPOS)))
+  return RECOGIDO_AL_AGRUPAR + (1 - RECOGIDO_AL_AGRUPAR) * t * t * (3 - 2 * t)
+}
 /** Con el mapa casi cenital un cuerpo de pie sólo enseñaría la coronilla: retrato. */
 export const INCLINACION_MINIMA_GRADOS = 20
 

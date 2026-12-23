@@ -86,7 +86,7 @@ def test_las_fotos_cuelgan_bajo_los_pies(js):
     assert f["bajo"] == 4
     assert f["sola"] == [0, 4] and f["grupoFuera"][0] == [0, 4] and all(h == [0, 4] for h in f["grupoFuera"][1:]) and f["enNodo"][1] == 72  # 12/12: el abanico de campo va en metros de suelo (huecoDeFotoEnSuelo), no en px
     estilo = _leer("mapa/estilo.ts")
-    assert "'icon-offset': [0, CENTRO_TARJETA_PX]" in estilo and "'icon-anchor': 'center'" in estilo  # 15/12: miniatura con piquito
+    assert "'icon-offset': ['interpolate', ['linear'], ['coalesce', ['get', 'alza'], 0], 0, ['literal', [0, CENTRO_TARJETA_PX]]" in estilo and "'icon-anchor': 'center'" in estilo  # 15/12: miniatura con piquito
 
 
 def test_la_pila_de_fotos_de_un_nodo_no_tapa_al_jugador_de_lejos():

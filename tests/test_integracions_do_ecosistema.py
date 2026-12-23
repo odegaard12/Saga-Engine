@@ -7,6 +7,7 @@ ntfy inventados y jugadores de ficción.
 """
 import os
 import tempfile
+from datetime import datetime, timezone
 
 os.environ.setdefault("ADMIN_PASS", "pytest_admin_password")
 os.environ.setdefault("SAGA_DATA_DIR", tempfile.mkdtemp(prefix="saga-test-integracions-"))
@@ -196,6 +197,64 @@ def test_fuentes_reales_y_viento_por_hora(entorno_tiempo):
     assert tiempo.consultar(40.0, -3.0, cliente=_Cliente(ESTACION, None), ahora=AHORA)["fuentes"] == ["estacion"]
     # Un Open-Meteo sin viento por horas (o viejo): None, sin romper.
     assert tiempo.consultar(40.0, -3.0, cliente=_Cliente(None, _open_meteo()), ahora=AHORA)["horas"][0]["viento"] is None
+
+
+def test_la_lluvia_la_decide_la_mayoria_de_los_modelos():
+    """23/12 (iPhone: «pone choiva ás 18 y no va a llover»): uno solo con unas décimas no moja la hora."""
+    datos = _open_meteo(codigo_h=61)
+    t0 = datos["hourly"]["time"][0]
+    datos["hourly"]["precipitation"] = [0, 0, 0.1, 0, 0, 0, 0]
+    horas = tiempo.de_open_meteo(datos, AHORA)["horas"]
+    assert [h["lluvia_mm"] for h in horas][:2] == [0, 0.1], "la lluvia de la hora ANTERIOR a las t+2 cae desde las t+1"
+    assert horas[0]["prob_lluvia"] == 20
+
+    def modelos(*filas):
+        return {"hourly": {"time": [t0 + 3600 * i for i in range(7)], **{f"precipitation_m{k}": f for k, f in enumerate(filas)}}}
+
+    seco = [0] * 7
+    tiempo.lluvia_por_mayoria(horas, modelos([0, 0, 0.1, 0, 0, 0, 0], *[seco] * 6))
+    assert horas[1]["prob_lluvia"] == 14 and horas[1]["lluvia_mm"] == 0 and horas[1]["cielo"] == "nubes"
+
+    mojado = [0, 0, 1.2, 0, 0, 0, 0]
+    tiempo.lluvia_por_mayoria(horas, modelos(*[mojado] * 5, seco, seco))
+    assert horas[1]["prob_lluvia"] == 71 and horas[1]["lluvia_mm"] == 1.2 and horas[1]["cielo"] == "lluvia"
+    assert horas[0]["prob_lluvia"] == 0 and horas[2]["prob_lluvia"] == 0
+
+    # La temperatura, la media de los globales (con cuatro o más), a su hora.
+    con_temp = modelos(*[mojado] * 5, seco, seco)
+    for m, grados in zip(tiempo.MODELOS_GLOBALES, (10, 11, 12, 13, 14)):
+        con_temp["hourly"][f"temperature_2m_{m}"] = [grados] * 7
+    tiempo.lluvia_por_mayoria(horas, con_temp)
+    assert horas[1]["temp"] == 12 and horas[1]["prob_lluvia"] == 71
+
+    # Con dos modelos (o sin respuesta) no hay mayoría: se queda lo que había.
+    antes = [dict(h) for h in horas]
+    tiempo.lluvia_por_mayoria(horas, modelos(seco, seco))
+    tiempo.lluvia_por_mayoria(horas, None)
+    assert horas == antes
+
+
+def test_en_galicia_cuenta_tambien_el_wrf():
+    """23/12 («que siga la lógica de la web, pero con el tiempo para esa zona»): doce modelos de Open-Meteo y el WRF, en el sitio de la misión."""
+    hora0 = int(AHORA // 3600 * 3600)
+    iso = [datetime.fromtimestamp(hora0 + 3600 * i, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") for i in range(3)]
+
+    class Cliente(_Cliente):
+        def get(self, url, params=None):
+            if "meteogalicia" in url:
+                self.llamadas.append(url)
+                r = _Resp(None)
+                r.text = 'time,station,prec[unit="kg m-2"]\n' + "\n".join(f"{t},x,{mm}" for t, mm in zip(iso, (0, 0.4, 1.5)))
+                return r
+            return super().get(url, params)
+
+    cliente = Cliente(None, _open_meteo())
+    horario = tiempo._los_modelos(cliente, "https://modelo", 42.88, -8.54, AHORA)["hourly"]
+    assert horario["precipitation_wrf"][:4] == [0, 0.4, 1.5, None]
+    assert len(tiempo.MODELOS_GLOBALES + tiempo.MODELOS_REGIONALES) == 12
+    fuera = Cliente(None, _open_meteo())
+    assert set(tiempo._los_modelos(fuera, "https://modelo", 40.4, -3.7, AHORA)["hourly"]["precipitation_wrf"]) == {None}
+    assert not any("meteogalicia" in u for u in fuera.llamadas), "fuera de Galicia ni se le pregunta"
 
 
 def test_sin_fuentes_no_hay_tiempo(entorno_tiempo):

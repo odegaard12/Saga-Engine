@@ -52,7 +52,7 @@ def test_los_corros_que_se_tapan_se_juntan_y_se_vuelven_a_colocar():
 def test_el_mapa_pasa_los_nodos_a_evitar():
     m = (RAIZ / "frontend" / "src" / "player" / "components" / "MapSurfaceGL.tsx").read_text(encoding="utf-8-sig")
     # 24/11: el mapa ya no usa el racimo (evitaba las monedas en 2D); manda la fuente de posición en las dos vistas.
-    assert "{ lejos, racimos: false, solape: { zoom: zGrupo, sueltos: lejos && !estaLejos(zoom) ? new Set<string>() : sueltos, cuerpo }, propio: miPosicionRef.current ?? null })" in m
+    assert "{ lejos, racimos: false, solape: { zoom: zSolape, cuerpo }, propio: miPosicionRef.current })" in m
 
 
 def test_la_corona_se_recoloca_al_girar_o_inclinar_el_mapa():

@@ -91,7 +91,7 @@ def test_el_fundido_de_vista_es_corto_y_respeta_reducir_movimiento(d):
 
 def test_la_vista_2d_no_tiene_racimo_propio():
     m = leer("components/MapSurfaceGL.tsx")
-    assert "{ lejos, racimos: false, solape: { zoom: zGrupo, sueltos: lejos && !estaLejos(zoom) ? new Set<string>() : sueltos, cuerpo }, propio: miPosicionRef.current ?? null })" in m
+    assert "{ lejos, racimos: false, solape: { zoom: zSolape, cuerpo }, propio: miPosicionRef.current })" in m
     assert "forzados" not in m and "forzados" not in leer("posicion/fuentePosicion.ts")
     # La separación se pone antes de CADA cálculo de la fuente (dibujo 2D, capa 3D y depuración) y sólo con zoom y tu latitud.
     assert m.count("ponerSeparacion(") == 4

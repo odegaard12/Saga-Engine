@@ -3,12 +3,14 @@
 //   exacta: cuánto se aparta de su coordenada el cartel de una foto de campo sola (m), z16-20;
 //   pisados: pares de carteles de un mismo sitio (8 de campo, 8 de un nodo) a menos de dos huellas, z16-20;
 //   peana: carteles de un nodo dentro de su peana, z16-20;
-//   huellaMal: huellas (para el reparto de cuerpos) fuera del sitio de su cartel o con otro radio.
+//   alto, alza: cuánto sube la foto por encima de quien está en su sitio (3D, en cuerpos; 2D, px de miniatura).
 'use strict'
 const { crearEntorno } = require('./entorno_navegador.cjs')
 const ent = crearEntorno()
 const C = ent.cargar('src/player/components/mapa/cartelDeFoto.ts')
 const J = ent.cargar('src/player/components/jugadoresEnMapa.ts')
+const L = ent.cargar('src/player/avatares3d/mixamo/lodAvatares.ts')
+const capas = ent.cargar('src/player/components/mapa/capas.ts')
 
 const LAT = 42.71
 const foto = { lat: LAT, lon: -8.69 }
@@ -17,7 +19,7 @@ const en = (e, n) => ({ lat: foto.lat + n / 111320, lon: foto.lon + e / kLon })
 const em = (p) => [(p.lon - foto.lon) * kLon, (p.lat - foto.lat) * 111320]
 const ZOOMS = [16, 16.5, 17, 17.5, 18, 18.5, 19, 19.5, 20]
 const fotos = (n) => Array.from({ length: n }, (_, i) => ({ id: 'f' + i, url: 'u' + i }))
-const out = { exacta: 0, pisados: 0, peana: 0, huellaMal: 0 }
+const out = { exacta: 0, pisados: 0, peana: 0 }
 
 for (const z of ZOOMS) {
   const r = C.radioDeCartelM(z, LAT)
@@ -32,15 +34,18 @@ for (const z of ZOOMS) {
   }
 }
 
-// La huella para el reparto (obstáculo fijo): en el sitio del cartel y con su radio.
-for (const z of ZOOMS) {
-  const g = [{ ...foto, nodo: true, grupo: 0, fotos: fotos(3) }]
-  const h = C.huellasDeCarteles(g, z, LAT)
-  const s = C.sitiosDeCarteles(g, z, LAT)
-  if (h.length !== s.length || h.some((x, i) => x.lat !== s[i].lat || x.lon !== s[i].lon || x.radioM !== C.radioDeCartelM(z, LAT))) out.huellaMal += 1
+// 23/12: la foto en alto por encima de quien está en su sitio, y la miniatura apoyada en tu retrato.
+const H = 10 // la altura dibujada de un cuerpo (m)
+const alto = (...d) => C.alturaDeCartelM(d, H) / H
+out.alto = { nadie: alto(), encima: alto(0), alLado: alto(4.5), lejos: alto(20), corro: alto(0, 4.5, 20) }
+out.altoSalto = 0
+for (let d = 0; d < 20; d += 0.1) out.altoSalto = Math.max(out.altoSalto, Math.abs(alto(d + 0.1) - alto(d)))
+out.alza = {}
+for (const z of [17, 18.5, 20]) {
+  const px = (d) => C.alzaDeMiniaturaPx(z, d, LAT)
+  out.alza[`z${z}`] = { encima: px(0), retrato: L.ladoDeRetratoPx(z) / 2 / capas.tamanoFoto(z), lejos: px(200 * L.metrosPorPixel(z, LAT)) }
 }
 out.nombres = { foto: C.leerIconoDeFoto('foto-a-b'), pila: C.leerIconoDeFoto('pila-a-b-3'), mala: C.leerIconoDeFoto('tallo-16') }
 out.tamano = {}
-const capas = ent.cargar('src/player/components/mapa/capas.ts')
 for (const z of [12, 15, 17, 18.5, 20]) out.tamano[`z${z}`] = Math.round(capas.tamanoFoto(z) * C.LADO_FOTO_PX)
 process.stdout.write(JSON.stringify(out))

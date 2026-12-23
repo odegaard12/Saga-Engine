@@ -65,7 +65,8 @@ const CAPA_DE_FOTOS = {
     'icon-pitch-alignment': 'viewport' as const,
     'icon-rotation-alignment': 'viewport' as const,
     'icon-size': TAMANO_FOTOS,
-    'icon-offset': [0, CENTRO_TARJETA_PX],
+    // 23/12: `alza` = lo que sube la tarjeta para apoyarse en tu retrato si estás en su sitio (`alzaDeMiniaturaPx`).
+    'icon-offset': ['interpolate', ['linear'], ['coalesce', ['get', 'alza'], 0], 0, ['literal', [0, CENTRO_TARJETA_PX]], 200, ['literal', [0, CENTRO_TARJETA_PX - 200]]],
     'symbol-sort-key': ['get', 'orden'],
   },
   paint: {

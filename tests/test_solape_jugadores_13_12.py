@@ -46,13 +46,13 @@ def test_sin_pares_que_se_pisen_entre_los_demas_y_menos_con_tu_cuerpo(d):
     assert all(v["yoCuerpo"] for v in b.values())
 
 
-def test_el_umbral_de_agrupado_es_continuo_en_z16_y_los_del_halo_quedan_sueltos(d):
+def test_el_umbral_de_agrupado_es_continuo_en_z16(d):
     u = d["umbral"]
     assert abs(u["z15_99"] - u["z16"]) / u["z16"] < 0.01 and abs(u["z16_01"] - u["z16"]) / u["z16"] < 0.01, u
     assert u["sinSolapeZ16"] == 0, "sin la opción, como antes: de z16 nadie se agrupa"
     g = d["grupos"]
     # 15/12 (tarde, «en 2D todos se ven»): de cerca (z17,5) nadie en grupo, con solape o sin él
-    assert g["sin"] == ["jugador"] * 3 and g["con"] == [["jugador", 1]] * 3 and g["sueltos"] == [["jugador", 1]] * 3, g
+    assert g["sin"] == ["jugador"] * 3 and g["con"] == [["jugador", 1]] * 3, g
 
 
 def test_el_cruce_entre_grupo_y_retratos_dura_600_ms_con_curva_suave(d):
@@ -79,7 +79,7 @@ def test_el_mapa_y_la_capa_usan_lo_nuevo():
     assert "cuerposQueCeden" not in capa, "14/12: nadie cede su cuerpo"
     assert "curvaDeMezcla" in capa and "curvaDeMezcla(cuerpo)" in capa and "curvaDeMezcla(entradas.get(clave)?.mezcla ?? 0)" in capa
     m = leer("components/MapSurfaceGL.tsx")
-    assert "solape: { zoom: zGrupo, sueltos: lejos && !estaLejos(zoom) ? new Set<string>() : sueltos, cuerpo }" in m and "fundidoOtrosRef.current.cambiar(" in m
+    assert "solape: { zoom: zSolape, cuerpo }" in m and "fundidoOtrosRef.current.cambiar(" in m
     assert "fundidoOtrosRef.current.salientes(ahora)" in m and "fundidoOtrosRef.current.entrada(base.clave, ahora)" in m
     assert "Math.floor(mapa.getZoom() * 4)" in m, "se rehace quién se pisa cada cuarto de nivel de zoom"
     # no se toca el halo de entrada, ni las fotos de campo, ni la separación fija entre personas

@@ -2,8 +2,8 @@ import * as THREE from 'three'
 import * as maplibregl from 'maplibre-gl'
 import type { ComplementoDeCapa, ContextoDeFotograma, ZonaEnPantalla } from '../nodosTresD'
 import { cotaDelRelieve } from './cotaDelRelieve'
-import { BIT_DE_FOTO, curvaDeMezcla, pasoDeMezcla } from '../../avatares3d/mixamo/lodAvatares'
-import { ALTO_TARJETA_PX, COLOR_ANCLA_DENTRO, LADO_FOTO_PX, MEDIA_BASE_PICO_PX, PICO_FOTO_PX, RADIO_ANCLA_PX, metrosPorPxDeTarjeta, radioDeCartelM, holguraCartelCuerpoM, type SitioDeCartel } from './cartelDeFoto'
+import { BIT_DE_FOTO, alturaVirtualM, curvaDeMezcla, pasoDeMezcla, recogidaAlAgrupar } from '../../avatares3d/mixamo/lodAvatares'
+import { ALTO_TARJETA_PX, COLOR_ANCLA_DENTRO, LADO_FOTO_PX, MEDIA_BASE_PICO_PX, PICO_FOTO_PX, RADIO_ANCLA_PX, metrosPorPxDeTarjeta, alturaDeCartelM, radioDeCartelM, holguraCartelCuerpoM, type SitioDeCartel } from './cartelDeFoto'
 
 /**
  * 15/12 (propuesta A): los carteles de las fotos con cuerpos 3D, en la MISMA escena three.js que los cuerpos (la profundidad es la de
@@ -11,7 +11,7 @@ import { ALTO_TARJETA_PX, COLOR_ANCLA_DENTRO, LADO_FOTO_PX, MEDIA_BASE_PICO_PX, 
  * redondeadas con su piquito, mismo tamaño en pantalla y misma ancla: sin salto al cambiar de vista; sin poste ni marco grueso), de cara a la
  * cámara (se inclina con la vista), con su sombrita en el suelo, en su sitio (`sitiosDeCarteles`).
  * `tocado(x, y)` dice qué cartel hay bajo un toque (px CSS) para abrir su foto, y dónde apoya en pantalla (`suelo`, px CSS) para compararlo con
- * un cuerpo (`cuerpoTapaAlCartel`). Nunca se mueve de su coordenada: tu cuerpo y los demás se apartan de ella (`huellasDeCarteles`).
+ * un cuerpo (`cuerpoTapaAlCartel`). Nunca se mueve de su coordenada: con gente en su sitio sube por encima de ella (`alturaDeCartelM`).
  */
 export type CartelesDeFotos = ComplementoDeCapa & {
   tocado: (x: number, y: number) => { sitio: SitioDeCartel; suelo: number } | null
@@ -79,6 +79,11 @@ type Pieza = {
   /** Desde cuándo el relieve da 0 en su sitio (ver `cotaDelRelieve`). */
   ceroDesde?: number
   caja: ZonaEnPantalla | null
+  /** 23/12: el poste y lo que sube la tarjeta por encima de la gente (px de tarjeta; sigue a su objetivo con un suavizado). */
+  poste: THREE.Mesh
+  alto: number
+  /** La tarjeta sola en pantalla (sin el poste): lo que se toca. */
+  toque: ZonaEnPantalla | null
   /** Dónde apoya el piquito en pantalla (px CSS, y). */
   suelo: number
   /** Dónde apoya el piquito en pantalla (px CSS, x). */
@@ -96,6 +101,8 @@ export function crearCartelesDeFotos(opciones: {
   repintar: () => void
   /** Dónde se dibuja TU cuerpo (lat/lon), o null si no se dibuja. */
   tuCuerpo?: () => { lat: number; lon: number } | null
+  /** 23/12: dónde se dibuja cada cuerpo (tú incluido): la foto sube por encima de quien está en su sitio (`alturaDeCartelM`). */
+  gente?: () => readonly { lat: number; lon: number }[]
   /** 16/12: cuánto ha entrado la vista 3D (0-1): la MISMA mezcla que hace crecer a los cuerpos (`mezcla` de la capa de avatares): el cartel crece con ellos. */
   entrada?: () => number
 }): CartelesDeFotos {
@@ -105,6 +112,10 @@ export function crearCartelesDeFotos(opciones: {
   const placa = new THREE.PlaneGeometry(LADO_FOTO_PX, ALTO_TARJETA_PX)
   placa.rotateX(Math.PI / 2) // de pie, de cara al sur del marco local (ver la colocación)
   placa.translate(0, 0, ALTO_TARJETA_PX / 2)
+  /** 23/12: el poste, de 1 px de alto (se estira a lo que suba la tarjeta), del color del marco. */
+  const vara = new THREE.PlaneGeometry(2.4, 1)
+  vara.rotateX(Math.PI / 2)
+  vara.translate(0, 0, 0.5)
   const sombra = new THREE.CircleGeometry(0.5, 24)
   sombra.scale(RADIO_ANCLA_PX * 4.4, RADIO_ANCLA_PX * 3, 1)
   sombra.translate(0, 0, 0.02)
@@ -122,6 +133,7 @@ export function crearCartelesDeFotos(opciones: {
   const MARCA_DE_FOTO = { stencilWrite: true, stencilRef: BIT_DE_FOTO, stencilWriteMask: BIT_DE_FOTO, stencilZPass: THREE.ReplaceStencilOp }
   const SOBRE_EL_SUELO ={ polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -60 } as const
   const matAncla = new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide, ...SOBRE_EL_SUELO }) // no-tema: anclaje, como el marco de la miniatura
+  const matVara = new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide, depthWrite: false }) // no-tema: poste, como el marco de la miniatura
   const matAnclaDentro = new THREE.MeshBasicMaterial({ color: COLOR_ANCLA_DENTRO, side: THREE.DoubleSide, ...SOBRE_EL_SUELO })
   // El marco local tiene el norte invertido (escala −y): sin `DoubleSide` las caras quedarían de espaldas.
   const matSombra = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, ...SOBRE_EL_SUELO }) // no-tema: sombra
@@ -155,14 +167,16 @@ export function crearCartelesDeFotos(opciones: {
       const raiz = new THREE.Group()
       raiz.matrixAutoUpdate = false
       const tarjeta = new THREE.Mesh(placa, material)
-      raiz.add(new THREE.Mesh(sombra, matSombra), new THREE.Mesh(anclaDentro, matAnclaDentro), new THREE.Mesh(ancla, matAncla), tarjeta)
+      const poste = new THREE.Mesh(vara, matVara)
+      raiz.add(new THREE.Mesh(sombra, matSombra), new THREE.Mesh(anclaDentro, matAnclaDentro), new THREE.Mesh(ancla, matAncla), tarjeta, poste)
       raiz.children[0].renderOrder = 1
       raiz.children[1].renderOrder = 2
       raiz.children[2].renderOrder = 2
       tarjeta.renderOrder = ORDEN_DE_LA_PLACA
+      poste.renderOrder = ORDEN_DE_LA_PLACA - 1 // detrás de todos: asoma sólo por encima de las cabezas
       for (const m of raiz.children) m.frustumCulled = false
       grupo.add(raiz)
-      p = { sitio: s, raiz, material, textura, url: undefined, cota: null, caja: null, suelo: -Infinity, sueloX: 0, tarjeta, orden: null }
+      p = { sitio: s, raiz, material, textura, url: undefined, cota: null, caja: null, suelo: -Infinity, sueloX: 0, tarjeta, orden: null, poste, alto: 0, toque: null }
       piezas.set(s.clave, p)
     }
     p.sitio = s
@@ -219,7 +233,8 @@ export function crearCartelesDeFotos(opciones: {
       const kCentro = 111320 * Math.cos((centro.lat * Math.PI) / 180)
       const cerca = (s: SitioDeCartel) => Math.hypot((s.lon - centro.lng) * kCentro, (s.lat - centro.lat) * 111320) <= CARTEL_LEJOS_M
       const quiere = !liberado && opciones.visibles()
-      vis = pasoDeMezcla(vis, quiere ? 1 : 0, Math.min(40, Math.max(0, ctx.ahora - visT)))
+      const dt = Math.min(40, Math.max(0, ctx.ahora - visT))
+      vis = pasoDeMezcla(vis, quiere ? 1 : 0, dt)
       visT = ctx.ahora
       const sitios = liberado || (!quiere && vis <= 0) ? [] : opciones.sitios().filter(cerca)
       const vivos = new Set(sitios.map((s) => s.clave))
@@ -231,6 +246,8 @@ export function crearCartelesDeFotos(opciones: {
       const ancho = lienzo.clientWidth || 1
       const alto = lienzo.clientHeight || 1
       const yo = opciones.tuCuerpo?.() ?? null
+      const gente = opciones.gente?.() ?? []
+      const cuerpoM = alturaVirtualM(ctx.zoom, centro.lat) * recogidaAlAgrupar(ctx.zoom)
       for (const s of sitios) {
         const p = pieza(s)
         // La cota del suelo: al instante si no se conoce y luego sólo en reposo (cada medio segundo): moviendo la vista el relieve se afina y
@@ -269,6 +286,12 @@ export function crearCartelesDeFotos(opciones: {
         // De cara a la cámara como la miniatura (viewport): la tarjeta se inclina hacia atrás lo que se inclina la vista.
         const inclin = (mapa.getPitch() * Math.PI) / 180
         p.tarjeta.rotation.x = -inclin
+        const hasta = alturaDeCartelM(gente.map((g) => Math.hypot((g.lon - s.lon) * kLon, (g.lat - s.lat) * 111320)), cuerpoM) / mPx
+        // Al aparecer (aún sin tamaño) nace ya en su altura; luego la sigue en ~0,2 s.
+        p.alto = p.raiz.visible ? p.alto + (hasta - p.alto) * (1 - Math.exp(-dt / 120)) : hasta
+        p.tarjeta.position.z = p.alto
+        p.poste.scale.z = Math.max(0.01, p.alto)
+        p.poste.visible = p.alto > 1
         // Marco local: x al este, y al norte, z arriba (de ahí la escala −y en Mercator). De cara a la cámara: gira −rumbo.
         // Entra con los cuerpos: crece desde su piquito con la misma curva y a la vez (si los modelos tardan, espera con ellos).
         // Con la del fundido propio: al salir de la vista 3D se va encogiendo aunque la mezcla de los cuerpos ya no esté.
@@ -288,13 +311,15 @@ export function crearCartelesDeFotos(opciones: {
         hay = true
         // Su rectángulo en pantalla (para tocarlo y para pintar sólo ese trozo): las esquinas de la placa y de la sombra.
         let caja: ZonaEnPantalla | null = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }
+        const toque: ZonaEnPantalla = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }
         p.suelo = -Infinity
         const sen = Math.sin(inclin)
         const cos = Math.cos(inclin)
         for (const [x, y, z] of [
           [0, 0, 0],
-          [-LADO_FOTO_PX / 2, ALTO_TARJETA_PX * sen, ALTO_TARJETA_PX * cos],
-          [LADO_FOTO_PX / 2, ALTO_TARJETA_PX * sen, ALTO_TARJETA_PX * cos],
+          [0, 0, p.alto],
+          [-LADO_FOTO_PX / 2, ALTO_TARJETA_PX * sen, p.alto + ALTO_TARJETA_PX * cos],
+          [LADO_FOTO_PX / 2, ALTO_TARJETA_PX * sen, p.alto + ALTO_TARJETA_PX * cos],
           [-LADO_FOTO_PX / 2, LADO_FOTO_PX * 0.2, 0],
           [LADO_FOTO_PX / 2, -LADO_FOTO_PX * 0.2, 0],
           [LADO_FOTO_PX / 2, LADO_FOTO_PX * 0.2, 0],
@@ -312,27 +337,32 @@ export function crearCartelesDeFotos(opciones: {
             p.suelo = sy
             p.sueloX = sx
           }
+          // Se toca la tarjeta; el poste no (pasa por delante de quien esté ahí).
+          if (z > 0 || p.alto < 1) (toque.x0 = Math.min(toque.x0, sx)), (toque.y0 = Math.min(toque.y0, sy)), (toque.x1 = Math.max(toque.x1, sx)), (toque.y1 = Math.max(toque.y1, sy))
           caja = { x0: Math.min(caja.x0, sx), y0: Math.min(caja.y0, sy), x1: Math.max(caja.x1, sx), y1: Math.max(caja.y1, sy) }
         }
         p.caja = caja
+        p.toque = caja && toque
       }
     },
     tocado(x, y) {
       // El más cercano a la cámara primero (el que apoya más abajo en pantalla).
       let mejor: Pieza | null = null
       for (const p of piezas.values()) {
-        const c = p.caja
+        const c = p.toque
         if (!p.raiz.visible || !c || x < c.x0 || x > c.x1 || y < c.y0 || y > c.y1) continue
         if (!mejor || p.suelo > mejor.suelo) mejor = p
       }
-      return mejor ? { sitio: mejor.sitio, suelo: mejor.suelo } : null
+      // En alto no la tapa nadie: gana el toque aunque sus pies queden detrás.
+      return mejor ? { sitio: mejor.sitio, suelo: mejor.alto > 1 ? Infinity : mejor.suelo } : null
     },
     liberar() {
       liberado = true
       for (const clave of [...piezas.keys()]) quitar(clave)
-      for (const g of [placa, sombra, ancla, anclaDentro]) g.dispose()
+      for (const g of [placa, vara, sombra, ancla, anclaDentro]) g.dispose()
       matAncla.dispose()
       matAnclaDentro.dispose()
+      matVara.dispose()
       matSombra.dispose()
       imagenes.clear()
       hay = false

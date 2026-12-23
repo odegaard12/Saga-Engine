@@ -61,12 +61,30 @@ export const metrosPorPxDeTarjeta = (zoom: number, lat: number): number => taman
 /** La tarjeta de la miniatura (px a tamaño 1): su ancho y el alto total con el piquito. */
 export const ALTO_TARJETA_PX = LADO_FOTO_PX + PICO_FOTO_PX
 /**
- * La huella de cada cartel para el reparto de cuerpos/retratos (obstáculo FIJO que nadie pisa): su sitio (el de `sitiosDeCarteles`) y su radio
- * en metros a este zoom: `obstaculosFijos` de fuentePosicion.ts (lo pone `ponerSeparacion`).
+ * 23/12 (iPhone: «la foto puesta en mi ubicación gira a mi alrededor y queda debajo de mis pies»): la foto y quien está en su sitio compartían el suelo, así
+ * que uno de los dos se apartaba, y al girar el mapa se veía como que uno daba vueltas al otro. Ahora comparten sitio: la foto sube por su poste hasta quedar por
+ * encima de las cabezas. Depende sólo de lo cerca que está la gente (`distanciasM`, desde la coordenada) y de su altura dibujada: nunca de la cámara. Continuo.
+ * Quien está al lado (a `d`) asoma más arriba en pantalla cuando queda detrás: por eso sube también con la distancia.
  */
-export function huellasDeCarteles(grupos: readonly GrupoDeCarteles[], zoom: number, lat: number): { lon: number; lat: number; radioM: number }[] {
-  const radioM = radioDeCartelM(zoom, lat)
-  return sitiosDeCarteles(grupos, zoom, lat).map((s) => ({ lon: s.lon, lat: s.lat, radioM }))
+export function alturaDeCartelM(distanciasM: readonly number[], cuerpoM: number): number {
+  let alto = 0
+  for (const d of distanciasM) {
+    const r = d / cuerpoM
+    const t = Math.min(1, Math.max(0, (0.95 - r) / 0.45))
+    alto = Math.max(alto, t * t * (3 - 2 * t) * (1.1 + 0.4 * r) * cuerpoM)
+  }
+  return alto
+}
+
+/**
+ * 23/12: lo mismo con la miniatura (2D): px de imagen que sube para apoyarse en el borde de arriba de tu retrato cuando estás en su sitio (`dM`, de ti a la
+ * foto). Continuo; antes te apartaba a ti y al girar dabas vueltas a su alrededor.
+ */
+export function alzaDeMiniaturaPx(zoom: number, dM: number, lat: number): number {
+  const s = Math.max(0.4, tamanoFoto(zoom))
+  const r = ladoDeRetratoPx(zoom) / 2 / s + 3
+  const t = Math.min(1, Math.max(0, (2.2 * r - dM / metrosPorPixel(zoom, lat) / s) / (1.2 * r)))
+  return t * t * (3 - 2 * t) * r
 }
 
 export type GrupoDeCarteles = { lat: number; lon: number; nodo: boolean; grupo: number; fotos: readonly { id: string | number; url?: string }[] }

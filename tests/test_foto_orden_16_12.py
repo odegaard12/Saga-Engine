@@ -12,7 +12,7 @@ MAPA = RAIZ / "frontend/src/player/components/MapSurfaceGL.tsx"
 
 def test_la_foto_no_se_mueve_nunca_de_su_coordenada():
     """16/12 (6.12.64: «al desampliar la foto se desplaza y gira alrededor de mi personaje»): el apartado respecto de tu cuerpo movía la foto con el
-    zoom (hasta 17 m medidos en el banco). Ya no hay: la foto se dibuja en su sitio y son los cuerpos los que se apartan (`huellasDeCarteles`)."""
+    zoom (hasta 17 m medidos en el banco). Ya no hay: la foto se dibuja en su sitio (23/12: y en alto si hay gente en él, `alturaDeCartelM`; nadie se aparta)."""
     t = CARTELES.read_text(encoding="utf-8-sig")
     assert "p.dibujado = [s.lon, s.lat]" in t and "apartado" not in t.replace("apartan", "")
     assert "apartarMiniaturas" not in MAPA.read_text(encoding="utf-8-sig")
@@ -22,7 +22,7 @@ def test_la_foto_no_se_mueve_nunca_de_su_coordenada():
 def test_la_tarjeta_3d_es_la_miniatura_sin_poste_ni_marco_grueso():
     t = CARTELES.read_text(encoding="utf-8-sig")
     assert "roundRect(0, 0, lado, lado, RADIO_ESQUINA_PX)" in t and "MARCO_PX = 3" in t
-    assert "poste" not in t.replace("sin poste", "")
+    assert "p.poste.visible = p.alto > 1" in t, "23/12: sólo hay poste cuando sube por encima de alguien"
     assert "p.tarjeta.rotation.x = -inclin" in t
 
 
@@ -31,7 +31,8 @@ def test_miniaturas_2d_aparecen_por_tamano_y_siempre_opacas():
     e = (RAIZ / "frontend/src/player/components/mapa/estilo.ts").read_text(encoding="utf-8-sig")
     assert "'icon-opacity': 1," in e and "'icon-opacity': [\n      'interpolate'" not in e.replace("\r\n", "\n")
     c = (RAIZ / "frontend/src/player/components/mapa/capas.ts").read_text(encoding="utf-8-sig")
-    assert "[16, 0]," in c and "['case', ['==', ['get', 'orden'], 0], TAM_Z17, 0]" in c and "ZOOM_FOTOS_REPARTIDAS = 18" in c
+    # 23/12: con los cuerpos que se recogen, la foto acaba en z16,15 (antes quedaba en un puntito suelto)
+    assert "[16.15, 0]," in c and "['case', ['==', ['get', 'orden'], 0], v, 0]" in c and "ZOOM_FOTOS_REPARTIDAS = 18" in c
 
 
 def test_el_cartel_3d_es_opaco_y_su_cota_no_se_reubica():

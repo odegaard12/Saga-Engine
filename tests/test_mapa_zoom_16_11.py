@@ -87,7 +87,7 @@ def test_principios_p1_p6_en_el_codigo():
     # 23/11 (fuente única): el plan y los nodos usan UNA definición del zoom del reparto (`zoomDeReparto`), de cerca siempre el
     # de jugar; el apartado del poste lo da la fuente de posición en metros, sin mirar el zoom ni la cámara.
     assert "const zoomN = zoomDeReparto(zoomVivo)" in mapa
-    assert "planDeJugadores(otrosAnclados, lejos ? zoomDeReparto(zoom) : ZOOM_DEL_REPARTO, {" in mapa
+    assert "planDeJugadores(otrosAnclados, zoomDeReparto(z), { lejos: true," in mapa and "planDeJugadores(otrosAnclados, ZOOM_DEL_REPARTO, { lejos," in mapa
     # Mover, inclinar o girar no cambia a nadie (el plan ya no recibe ni giro ni inclinación ni proyección ni vista).
     assert "cuadranteDeLaCamara" not in mapa and "getBearing() ?? 0, rumbo" not in mapa
     assert "proyeccion" not in mapa.split("pintarNodosRef.current = () => {", 1)[1][:900]

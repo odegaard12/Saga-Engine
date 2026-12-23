@@ -652,7 +652,7 @@ def test_o_mapa_queda_en_memoria_e_os_botons_non_piden_gps_de_mais(fonte: str) -
     # Fotos repartidas por sitio y encima del halo, debajo del nodo.
     # ...pero sólo de muy cerca: de lejos, juntas y se ve una.
     # 15/12: el abanico va en metros de suelo y la miniatura se apoya en su piquito (test_foto_cartel_15_12.py).
-    assert "'icon-offset': [0, CENTRO_TARJETA_PX]," in fonte
+    assert "'icon-offset': ['interpolate', ['linear'], ['coalesce', ['get', 'alza'], 0], 0, ['literal', [0, CENTRO_TARJETA_PX]]" in fonte
     # Las de un nodo: un montón con cuántas hay, al lado de la base, a cualquier
     # zoom; al tocarlo se abren todas. Ocultas hasta z18 "no se veían".
     assert "icono: iconoDePila(String(grupo.fotos[0].id), grupo.fotos.length)" in fonte and "if (pila > 1) detras(9, 4, 0)" in fonte

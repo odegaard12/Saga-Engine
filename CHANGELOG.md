@@ -21,9 +21,24 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ## 6.12.82
 
+**Alejar y acercar el mapa**
+
+- Al alejar, el corro se recoge con el dedo: los personajes encogen y se acercan poco a poco hasta el tamaño del icono, y ahí pasan a «+7». Antes seguían casi igual de grandes, resbalando por el mapa, y desaparecían de golpe. Al acercar, salen del icono.
+- La gente de un nodo es un solo grupo, puesto en su nodo: «4» y «2» desde lejos, sin el «6» grande en medio de los dos. El icono es más pequeño y no tapa los números.
+
+**Las fotos del mapa**
+
+- La foto se queda clavada en su sitio y tú en el tuyo: ya no giráis el uno alrededor del otro al girar el mapa.
+- Si hay gente donde se hizo la foto, sube por un poste por encima de las cabezas: ni debajo de los pies ni tapada. En la vista plana se apoya en tu retrato.
+- Al alejar desaparece con los personajes, sin quedarse en un puntito.
+
+**El tiempo en la pantalla de carga**
+
+- La lluvia de cada hora la deciden trece modelos por mayoría en el sitio de la ruta (siete globales, cinco regionales y, en Galicia, el WRF de MeteoGalicia), con la misma regla que la web de la estación. Antes bastaba una décima de uno solo.
+- La lluvia sale en su hora (iba corrida una) y ya no aparecen horas que han pasado.
+
 **El mapa, cada uno por su lado**
 
-- Con una foto al lado, los demás ya no se van todos al mismo lado, y tu personaje se queda a la mitad de distancia de tu sitio.
 - Junto a un nodo, quien está pegado a ti sigue a tu lado y quien está más lejos se acerca a su sitio real del mapa.
 - Con varios nodos juntos y mucha gente, nadie queda encima de nadie.
 
