@@ -27,7 +27,7 @@ def write_test_stages(path: Path, count: int = 3):
                 "title": f"Test Node {index + 1}",
                 "content": "Test node for route-level storage adapter checks.",
                 "lat": 42.2708,
-                "lon": -8.8601,
+                "lon": -3.8601,
                 "radius": 50,
                 "type": "signal_hunt",
                 "answer": "OMEGA",

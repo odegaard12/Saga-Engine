@@ -926,7 +926,7 @@ export function MapSurfaceGL({
       initialCenter ||
       (currentStage?.lat != null && currentStage?.lon != null
         ? { lat: currentStage.lat, lon: currentStage.lon }
-        : { lat: 42.4333, lon: -8.65 })
+        : { lat: 42.4333, lon: -3.65 })
 
     // Sin WebGL, MapLibre lanza al construirse. Se mira antes -sin dejar un
     // contexto vivo- y también se atrapa el lanzamiento, por si el

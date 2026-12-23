@@ -46,7 +46,7 @@ def _insertar_foto(proof_id, nombre_fichero, con_miniatura=True, contenido=b"\xf
              image_filename, media_type, created_at, visibility, status)
             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
             """,
-            (proof_id, USUARIO, USUARIO, "6", "el monte", 42.26, -8.59, "", nombre_fichero,
+            (proof_id, USUARIO, USUARIO, "6", "el monte", 42.26, -3.59, "", nombre_fichero,
              "image/jpeg", 1770000000, "team", "active"),
         )
         conn.commit()

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Auditoría de minijuegos antes de la ruta de febrero (6/12). Un test por fallo arreglado.
+"""Auditoría de minijuegos antes de una partida (6/12). Un test por fallo arreglado.
 
 - Mapa mudo: «He llegado» mira las celdas de llegada, no el círculo difuso (150-400 m) del nodo.
 - Cuenta las señales: la pista «te pasas / te quedas corto» se guarda; cerrar y abrir la hoja no la vuelve a dar.

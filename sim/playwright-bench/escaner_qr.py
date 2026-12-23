@@ -5,7 +5,7 @@ frontend/scripts/video-qr-falso.mjs). Contra un servidor local con datos de
 prueba (nunca producción), con el jugador ya en un nodo de pegatina:
 
     python sim/playwright-bench/escaner_qr.py --base http://127.0.0.1:8796 \
-        --video qr.y4m --modo bueno --lat 42.6 --lon -8.8 --vista carpeta
+        --video qr.y4m --modo bueno --lat 42.6 --lon -3.8 --vista carpeta
 
 Modos:
   bueno    la pegatina del nodo activo: tiene que salir «PEGATINA VALIDADA»,

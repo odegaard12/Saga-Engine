@@ -13,6 +13,6 @@ console.log(JSON.stringify({
   colaPendiente: F.debeBajarCalidadCompleta({ ...ok, pendientesEnCola: 2 }),
   bateriaBaja: F.debeBajarCalidadCompleta({ ...ok, bateria: { level: 0.1, charging: false } }),
   bateriaBajaCargando: F.debeBajarCalidadCompleta({ ...ok, bateria: { level: 0.1, charging: true } }),
-  orden: F.ordenarPorCercania([p('lejos', 42.30, -8.60), p('cerca', 42.2701, -8.6), p('media', 42.28, -8.6), p('sinsitio')], { lat: 42.27, lon: -8.6 }).map((x) => x.id),
+  orden: F.ordenarPorCercania([p('lejos', 42.30, -3.60), p('cerca', 42.2701, -3.6), p('media', 42.28, -3.6), p('sinsitio')], { lat: 42.27, lon: -3.6 }).map((x) => x.id),
   sinPosicion: F.ordenarPorCercania([p('a', 1, 1), p('b', 2, 2)], null).map((x) => x.id),
 }))

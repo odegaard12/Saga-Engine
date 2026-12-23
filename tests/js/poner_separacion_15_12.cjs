@@ -25,10 +25,10 @@ const mapa = (zoom, pitch) => ({
   getZoom: () => zoom,
   getPitch: () => pitch,
   getBearing: () => 0,
-  getCenter: () => ({ lat, lng: -8.69 }),
+  getCenter: () => ({ lat, lng: -3.69 }),
   getCanvas: () => ({ clientWidth: 390, clientHeight: 800 }),
 })
-const carteles = [{ lat, lon: -8.69, nodo: false, grupo: 0, fotos: [{ id: 'f1' }] }]
+const carteles = [{ lat, lon: -3.69, nodo: false, grupo: 0, fotos: [{ id: 'f1' }] }]
 const poner = (zoom, pitch, vista3D) => {
   const f = new F.FuentePosicion()
   ponerSeparacion(f, mapa(zoom, pitch), lat, vista3D, carteles)

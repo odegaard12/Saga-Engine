@@ -29,7 +29,7 @@ DURACION = int(sys.argv[2]) if len(sys.argv) > 2 else 120
 INIT = """
 (() => {
   try { localStorage.setItem('saga:personaje:%s', 'explorador'); } catch (e) {}
-  const pos = { coords: { latitude: 42.6, longitude: -8.7, accuracy: 12 }, timestamp: Date.now() };
+  const pos = { coords: { latitude: 42.6, longitude: -3.7, accuracy: 12 }, timestamp: Date.now() };
   Object.defineProperty(navigator, 'geolocation', { value: {
     getCurrentPosition(ok) { setTimeout(() => ok({ ...pos, timestamp: Date.now() }), 50); },
     watchPosition(ok) { setTimeout(() => ok({ ...pos, timestamp: Date.now() }), 50); return 1; },

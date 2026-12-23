@@ -145,14 +145,14 @@ async function revisiones() {
   }
 
   const puntos = [
-    { lat: 42.5, lon: -8.7 },
-    { lat: 42.512, lon: -8.712 },
+    { lat: 42.5, lon: -3.7 },
+    { lat: 42.512, lon: -3.712 },
   ]
   const firmas = {
     base: rev.firmaDePuntos(puntos),
     igual: rev.firmaDePuntos(puntos.map((p) => ({ ...p }))),
     movido10m: rev.firmaDePuntos([puntos[0], { lat: puntos[1].lat + 0.0001, lon: puntos[1].lon }]),
-    anadido: rev.firmaDePuntos([...puntos, { lat: 42.52, lon: -8.72 }]),
+    anadido: rev.firmaDePuntos([...puntos, { lat: 42.52, lon: -3.72 }]),
     ruidoDeComa: rev.firmaDePuntos([puntos[0], { lat: puntos[1].lat + 1e-9, lon: puntos[1].lon }]),
   }
 
@@ -523,7 +523,7 @@ async function cargaEntera() {
 
   /* 4. Se mueve un nodo (y con él cambia la revisión): baja las teselas NUEVAS. */
   srv.revision = 'R3'
-  srv.nodos[1] = { id: 2, lat: 42.6, lon: -8.6 } // ~15 km
+  srv.nodos[1] = { id: 2, lat: 42.6, lon: -3.6 } // ~15 km
   marca = e.peticiones.length
   ;({ opts, vistas } = opciones('entrada'))
   r = await carga.cargarTodo('TEST', opts)
@@ -542,7 +542,7 @@ async function cargaEntera() {
 
   /* 5. Un nodo NUEVO en la ruta. */
   srv.revision = 'R4'
-  srv.nodos.push({ id: 3, lat: 42.7, lon: -8.5 })
+  srv.nodos.push({ id: 3, lat: 42.7, lon: -3.5 })
   marca = e.peticiones.length
   ;({ opts, vistas } = opciones('entrada'))
   r = await carga.cargarTodo('TEST', opts)
@@ -679,8 +679,8 @@ async function teselas() {
   const { e, srv, mapa } = mundo()
   const res = {}
   const stages = [
-    { id: 1, lat: 42.5, lon: -8.7 },
-    { id: 2, lat: 42.512, lon: -8.712 },
+    { id: 1, lat: 42.5, lon: -3.7 },
+    { id: 2, lat: 42.512, lon: -3.712 },
   ]
 
   res.validacion = {
@@ -1266,7 +1266,7 @@ async function otrosJugadores() {
     user: 'OTRO',
     level: 1,
     finished: false,
-    stages: [{ id: 1, success: {}, title: 'viejo', lat: 42.5, lon: -8.7 }],
+    stages: [{ id: 1, success: {}, title: 'viejo', lat: 42.5, lon: -3.7 }],
     stages_rev: 'H-R0',
     offline_pack: true,
     current_stage: null,
@@ -2138,8 +2138,8 @@ async function renderizado() {
 async function mapa3d() {
   const res = {}
   const stages = [
-    { id: 1, lat: 42.5, lon: -8.7 },
-    { id: 2, lat: 42.512, lon: -8.712 },
+    { id: 1, lat: 42.5, lon: -3.7 },
+    { id: 2, lat: 42.512, lon: -3.712 },
   ]
   const { e, mapa } = mundo()
   const NOMBRE = 'saga-route-tile-coverage-v5.55-terrarium'
@@ -2437,9 +2437,9 @@ async function misionEnCuantoLlega() {
     // El organizador cambia la misión: otros nodos, otra revisión.
     m.srv.revision = 'R2'
     m.srv.nodos = [
-      { id: 11, lat: 42.6, lon: -8.6 },
-      { id: 12, lat: 42.61, lon: -8.61 },
-      { id: 13, lat: 42.62, lon: -8.62 },
+      { id: 11, lat: 42.6, lon: -3.6 },
+      { id: 12, lat: 42.61, lon: -3.61 },
+      { id: 13, lat: 42.62, lon: -3.62 },
     ]
     const otra = opciones('entrada')
     await m.carga.cargarTodo('TEST', otra.opts)

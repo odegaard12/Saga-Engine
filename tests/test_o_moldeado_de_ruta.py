@@ -25,7 +25,7 @@ from backend.app.runtime.mision import validate_stages  # noqa: E402
 
 def nodo(route_via):
     return {
-        "id": 0, "title": "N", "lat": 42.27, "lon": -8.60, "radius": 50,
+        "id": 0, "title": "N", "lat": 42.27, "lon": -3.60, "radius": 50,
         "type": "checkpoint",
         "config": {"game_id": "simple_checkpoint"},
         "success": {"code": "OK"},
@@ -48,7 +48,7 @@ def test_texto_no_sitio_dun_par_rexeitase():
 
 def test_un_moldeado_bo_gardase():
     """La guardia no puede pasarse de lista: esto es un tramo legítimo."""
-    assert validate_stages([nodo([[42.271, -8.601], [42.272, -8.602]])]) == []
+    assert validate_stages([nodo([[42.271, -3.601], [42.272, -3.602]])]) == []
 
 
 def test_sen_moldeado_tamen_vale():

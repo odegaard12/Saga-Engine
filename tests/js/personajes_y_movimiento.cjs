@@ -20,25 +20,25 @@ out.lista = [...P.PERSONAJES]
 // Deslizador
 {
   const d = new D.Deslizador()
-  d.poner({ lat: 42.0, lon: -8.0 }, 0)
-  d.poner({ lat: 42.0, lon: -7.9998 }, 1000)
+  d.poner({ lat: 42.0, lon: -3.0 }, 0)
+  d.poner({ lat: 42.0, lon: -2.9998 }, 1000)
   const dur = d.duracionMs()
   const mitad = d.posicion(1000 + dur / 2)
   const fin = d.posicion(1000 + dur)
   out.desliz = {
-    mitadEntre: mitad.lon > -8.0 && mitad.lon < -7.9998,
-    finExacto: fin.lon === -7.9998,
+    mitadEntre: mitad.lon > -3.0 && mitad.lon < -2.9998,
+    finExacto: fin.lon === -2.9998,
     moviendoAl: d.enMovimiento(1100),
     quietoDespues: d.enMovimiento(1000 + dur + 1),
     rumbo: d.rumbo(1100),
   }
   const s = new D.Deslizador()
-  s.poner({ lat: 42.0, lon: -8.0 }, 0)
-  s.poner({ lat: 42.1, lon: -8.0 }, 10) // >150 m: salto, sin deslizar
+  s.poner({ lat: 42.0, lon: -3.0 }, 0)
+  s.poner({ lat: 42.1, lon: -3.0 }, 10) // >150 m: salto, sin deslizar
   out.desliz.saltoSinDeslizar = s.posicion(10).lat === 42.1
   const r = new D.Deslizador()
-  r.poner({ lat: 42.0, lon: -8.0 }, 0)
-  r.poner({ lat: 42.0, lon: -8.0 - 1e-7 }, 10) // ruido
+  r.poner({ lat: 42.0, lon: -3.0 }, 0)
+  r.poner({ lat: 42.0, lon: -3.0 - 1e-7 }, 10) // ruido
   out.desliz.ruidoSinRumbo = r.rumbo(20)
 }
 
@@ -75,14 +75,14 @@ out.lista = [...P.PERSONAJES]
 
 // Ruta andada
 {
-  const track = [0, 1, 2, 3].map((i) => ({ lat: 42.0, lon: -8.0 + i * 0.001 })) // ~83 m por tramo
+  const track = [0, 1, 2, 3].map((i) => ({ lat: 42.0, lon: -3.0 + i * 0.001 })) // ~83 m por tramo
   const corte = R.cortarTrazado(track, 100)
   out.ruta = {
     puntos: [corte.andado.length, corte.resto.length],
     unidos: corte.andado[corte.andado.length - 1].lon === corte.resto[0].lon,
     cero: R.cortarTrazado(track, 0).andado.length,
     todo: R.cortarTrazado(track, 1e6).resto.length,
-    lejos: R.proyectarEnTrazado(track, { lat: 42.01, lon: -8.0 }),
+    lejos: R.proyectarEnTrazado(track, { lat: 42.01, lon: -3.0 }),
   }
 }
 // Avatar como configuración, unicidad y decisión de cuándo enseñar el selector.

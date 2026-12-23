@@ -153,7 +153,7 @@ def test_sin_el_nodo_original_la_ficha_es_la_de_siempre():
     normalizado = {
         "id": "n1", "version": 2,
         "presentation": {"title": "Faro", "content": ""},
-        "location": {"lat": 42.1, "lon": -8.8, "radius_m": 30},
+        "location": {"lat": 42.1, "lon": -3.8, "radius_m": 30},
         "interaction": {"type": "signal_hunt", "config": {}},
     }
 

@@ -23,7 +23,7 @@ export async function run() {
   try {
     const ctx = await browser.newContext({
       viewport: { width: 390, height: 844 },
-      geolocation: { latitude: 42.2708, longitude: -8.6012 },
+      geolocation: { latitude: 42.2708, longitude: -3.6012 },
       permissions: ['geolocation'],
     })
     await ctx.addCookies([{ name: sesion.cookie_name, value: jugador.token, url: BASE_URL }])

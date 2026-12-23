@@ -84,7 +84,7 @@ def correr(pw, d):
     disp = dict(pw.devices["iPhone 14"])
     disp.pop("default_browser_type", None)
     ctx = pw.chromium.launch_persistent_context(perfil, args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"], **disp,
-                                                geolocation={"latitude": 42.6, "longitude": -8.7, "accuracy": 12}, permissions=["geolocation"], locale="es-ES", timezone_id="Europe/Madrid")
+                                                geolocation={"latitude": 42.6, "longitude": -3.7, "accuracy": 12}, permissions=["geolocation"], locale="es-ES", timezone_id="Europe/Madrid")
     ctx.add_cookies([{"name": d["cookie"], "value": d["tokens"][JUGADOR], "url": BASE}])
     return ctx, ctx
 

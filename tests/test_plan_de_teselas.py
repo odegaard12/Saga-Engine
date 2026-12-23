@@ -28,8 +28,8 @@ TRAZADO_RECTO = [[41.5 + i * 0.001, -5.5 + i * 0.0013] for i in range(31)]
 TRAZADO_CORTO = [{"lat": 41.53, "lng": -5.46}, {"lat": 41.545, "lon": -5.44}, {"lat": 41.55, "lon": -5.42}]
 CLAVE_TRAZADO = "route_track"
 # 02/12: una ruta larga (~7 km) en la que lo imprescindible de cerca (z17-z18) se parte en tramos.
-TRAZADO_LARGO_1 = [[42.600 + i * 0.0004, -8.700 + i * 0.0005 + 0.0006 * (i % 7)] for i in range(100)]
-TRAZADO_LARGO_2 = [[42.640 + i * 0.0003, -8.650 + i * 0.0007 - 0.0004 * (i % 5)] for i in range(100)]
+TRAZADO_LARGO_1 = [[42.600 + i * 0.0004, -3.700 + i * 0.0005 + 0.0006 * (i % 7)] for i in range(100)]
+TRAZADO_LARGO_2 = [[42.640 + i * 0.0003, -3.650 + i * 0.0007 - 0.0004 * (i % 5)] for i in range(100)]
 RUTAS = {
     "dos_nodos": [{"id": 1, "lat": 40.0, "lon": -3.0}, {"id": 2, "lat": 40.012, "lon": -3.014}],
     "con_trazado": [
@@ -38,11 +38,11 @@ RUTAS = {
         {"id": 3, "lat": 41.55, "lon": -5.42, CLAVE_TRAZADO: TRAZADO_CORTO},
         {"id": 4, "lat": "41.6", "lon": -5.4},
     ],
-    "un_nodo": [{"id": 1, "lat": 37.2, "lon": -6.9}],
+    "un_nodo": [{"id": 1, "lat": 37.2, "lon": -1.9}],
     "larga_por_tramos": [
-        {"id": 1, "lat": 42.600, "lon": -8.700, CLAVE_TRAZADO: TRAZADO_LARGO_1},
-        {"id": 2, "lat": 42.640, "lon": -8.650, CLAVE_TRAZADO: TRAZADO_LARGO_2},
-        {"id": 3, "lat": 42.670, "lon": -8.580},
+        {"id": 1, "lat": 42.600, "lon": -3.700, CLAVE_TRAZADO: TRAZADO_LARGO_1},
+        {"id": 2, "lat": 42.640, "lon": -3.650, CLAVE_TRAZADO: TRAZADO_LARGO_2},
+        {"id": 3, "lat": 42.670, "lon": -3.580},
     ],
     "vacia": [],
 }

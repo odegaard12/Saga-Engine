@@ -64,7 +64,7 @@ def test_el_umbral_tiene_suelo_y_techo():
 
 def test_un_hueco_de_dos_minutos_ya_no_sale_en_linea():
     """Latido de 30 s, el móvil calla 100 s: antes «en línea» (180 s fijos), ahora «visto hace poco»."""
-    raw = {"last_seen": AHORA - 100, "lat": 42.6, "lon": -8.7, "pos_at": AHORA - 100, "gps_status": "ok"}
+    raw = {"last_seen": AHORA - 100, "lat": 42.6, "lon": -3.7, "pos_at": AHORA - 100, "gps_status": "ok"}
     assert _estado("a", raw)["presence"] == "live"  # sin el intervalo declarado: igual que antes
     lp.anotar_intervalo("a", 30, AHORA)
     est = _estado("a", raw)
@@ -79,14 +79,14 @@ def test_un_hueco_de_dos_minutos_ya_no_sale_en_linea():
 
 def test_sin_conexion_sigue_a_los_diez_minutos():
     lp.anotar_intervalo("a", 30, AHORA)
-    raw = {"last_seen": AHORA - 601, "lat": 42.6, "lon": -8.7, "pos_at": AHORA - 601}
+    raw = {"last_seen": AHORA - 601, "lat": 42.6, "lon": -3.7, "pos_at": AHORA - 601}
     assert _estado("a", raw)["presence"] == "offline"
     assert _estado("a", {"last_seen": 0})["presence"] == "offline"
 
 
 def test_un_gps_parado_deja_la_posicion_vieja_como_visto_hace_poco():
     """Latidos sin coordenadas: `last_seen` sube pero la posición es de hace 4 min. No se ve «en línea» ahí."""
-    raw = {"last_seen": AHORA - 5, "lat": 42.6, "lon": -8.7, "pos_at": AHORA - 240, "gps_status": "unavailable"}
+    raw = {"last_seen": AHORA - 5, "lat": 42.6, "lon": -3.7, "pos_at": AHORA - 240, "gps_status": "unavailable"}
     est = _estado("a", raw)
     assert est["presence"] == "stale"
     assert est["pos_at"] == AHORA - 240

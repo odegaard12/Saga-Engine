@@ -194,7 +194,7 @@ def _nodo_cuenta_senales():
         "id": "n1",
         "title": "Nodo de prueba",
         "lat": 42.0,
-        "lon": -8.0,
+        "lon": -3.0,
         "require_proximity": True,
         "minigame": {
             "type": "signal_hunt",

@@ -25,7 +25,7 @@ from backend.app.routers import public  # noqa: E402
 from backend.app.security import client_ip  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parents[1]
-CAJA = (42.0, 43.0, -9.0, -8.0)
+CAJA = (42.0, 43.0, -4.0, -3.0)
 RUTAS = "/map-tiles/15/100/200.png,/dem-tiles/12/50/60.png"
 CLAVE = "KX3TQ7DM"
 

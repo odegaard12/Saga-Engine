@@ -11,8 +11,8 @@ Implementación: `backend/app/security/admin_auth.py`.
   petición.
 - La contraseña en el cuerpo de la petición (campos `password`, `admin_pass`, `key`…) está desactivada. Sólo se
   reactiva con `SAGA_ALLOW_LEGACY_ADMIN_PASSWORD_PAYLOAD=1`, y no debe usarse en un despliegue público.
-- La contraseña inicial sale de `ADMIN_PASS`; después se cambia desde el panel (`POST /api/admin/change-password`).
-  Una contraseña débil obliga a cambiarla al entrar.
+- La contraseña inicial sale de `ADMIN_PASS`; después se cambia en Ajustes → «Contraseña del panel»
+  (`POST /api/admin/change-password`). Una contraseña débil obliga a cambiarla al entrar.
 
 ### Bloqueo por intentos
 

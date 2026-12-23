@@ -1,0 +1,5 @@
+#!/bin/sh
+# El repositorio es público: nada sale sin pasar el control de privacidad (docs/privacidad.md).
+# Se activa una vez por clon: git config core.hooksPath .githooks
+PY=$(command -v python || command -v python3) || { echo "pre-push: falta python para el control de privacidad" >&2; exit 1; }
+exec "$PY" scripts/check_repo_privacy.py

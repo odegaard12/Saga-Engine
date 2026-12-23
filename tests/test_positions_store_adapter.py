@@ -25,7 +25,7 @@ def test_positions_store_defaults_to_json_backend(monkeypatch, tmp_path: Path):
             "last_seen": 100,
             "gps_status": "ok",
             "lat": 42.1,
-            "lon": -8.6,
+            "lon": -3.6,
             "source": "react",
             "debug_enabled": True,
         },
@@ -80,7 +80,7 @@ def test_positions_store_uses_sqlite_backend_when_enabled(monkeypatch, tmp_path:
             "last_seen": 300,
             "gps_status": "ok",
             "lat": 42.2,
-            "lon": -8.7,
+            "lon": -3.7,
             "source": "pwa",
             "debug_enabled": False,
         },
@@ -93,7 +93,7 @@ def test_positions_store_uses_sqlite_backend_when_enabled(monkeypatch, tmp_path:
     assert state["TEAM A"]["last_seen"] == 300
     assert state["TEAM A"]["gps_status"] == "ok"
     assert state["TEAM A"]["lat"] == 42.2
-    assert state["TEAM A"]["lon"] == -8.7
+    assert state["TEAM A"]["lon"] == -3.7
     assert state["TEAM A"]["source"] == "pwa"
     assert state["TEAM A"]["debug_enabled"] is False
 

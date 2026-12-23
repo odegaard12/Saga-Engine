@@ -22,7 +22,7 @@ declare global {
 }
 const q = new URLSearchParams(location.search)
 const LAT = 42.6
-const LON = -8.7
+const LON = -3.7
 const tipos = ['checkpoint', 'qr', 'minijuego', 'coleccionable']
 const etapas = Array.from({ length: 12 }, (_, i) => ({
   id: i + 1,

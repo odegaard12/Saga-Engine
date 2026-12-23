@@ -45,7 +45,7 @@ def mundo(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "save_config", lambda nuevo: (cfg.clear(), cfg.update(nuevo)))
     monkeypatch.setattr(main, "admin_password_change_required", lambda: False)
     nodos = [
-        {"id": i, "title": f"Nodo {i}", "content": "", "lat": 42.6 + i / 1000, "lon": -8.7 - i / 1000, "radius": 25,
+        {"id": i, "title": f"Nodo {i}", "content": "", "lat": 42.6 + i / 1000, "lon": -3.7 - i / 1000, "radius": 25,
          "answer": f"CODIGO{i}", "minigame": {"type": "signal_hunt", "config": {}}, "config": {}}
         for i in (1, 2, 3)
     ]
@@ -69,7 +69,7 @@ def test_antes_de_la_salida_el_movil_se_baja_la_mision_entera_con_coordenadas(mu
 
 def test_antes_de_la_salida_no_se_guarda_la_posicion(mundo):
     main.clear_player_rate_limits()
-    mundo["jugador"].post("/api/heartbeat", json={"user": "PLAYER 1", "lat": 42.6, "lon": -8.7, "accuracy": 5})
+    mundo["jugador"].post("/api/heartbeat", json={"user": "PLAYER 1", "lat": 42.6, "lon": -3.7, "accuracy": 5})
     pos = main.get_live_position("PLAYER 1") or {}
     assert pos.get("lat") is None and pos.get("lon") is None
 

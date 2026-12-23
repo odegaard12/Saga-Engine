@@ -66,7 +66,7 @@ function respuestaLenta(buf, msPorTrozo) {
     e.sandbox.setTimeout = (fn, ms, ...resto) => setTimeout(fn, ms, ...resto)
     const mapa = e.cargar('src/player/offline/mapTileCache.ts')
     const srv = new ServidorFalso()
-    const stages = [{ id: 1, lat: 42.5, lon: -8.7 }, { id: 2, lat: 42.512, lon: -8.712 }]
+    const stages = [{ id: 1, lat: 42.5, lon: -3.7 }, { id: 2, lat: 42.512, lon: -3.712 }]
     let lotesPedidos = 0
     e.servidor = (url, init) => {
       if (url.pathname.startsWith('/api/teselas/lote/')) {

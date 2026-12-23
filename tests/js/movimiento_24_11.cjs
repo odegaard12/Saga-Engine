@@ -8,7 +8,7 @@ const { crearEntorno } = require('./entorno_navegador.cjs')
 const ent = crearEntorno()
 const L = ent.cargar('src/player/avatares3d/mixamo/lodAvatares.ts')
 const F = ent.cargar('src/player/posicion/fuentePosicion.ts')
-const base = { lat: 42.66, lon: -8.69 }
+const base = { lat: 42.66, lon: -3.69 }
 const mLat = 111320
 const mLon = 111320 * Math.cos((base.lat * Math.PI) / 180)
 const en = (e, n) => ({ lat: base.lat + n / mLat, lon: base.lon + e / mLon })

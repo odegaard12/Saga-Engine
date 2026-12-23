@@ -61,7 +61,7 @@ def test_sin_clave_el_enlace_es_la_entrada_y_el_mensaje_dice_que_hacer(js):
     assert js["sinClave"] == "https://saga.example.org/"
     t = js["texto"]
     assert "https://saga.example.org/#clave=KX3TQ7DMAA" in t and "Clave, por si la pide: KX3TQ7DMAA" in t
-    assert "navegador del móvil" in t and "app" in t and "días antes" in t and "Ruta de febrero" in t
+    assert "navegador del móvil" in t and "app" in t and "días antes" in t and "Ruta de prueba" in t
     assert len(t) < 400, "breve: cabe en un mensaje"
 
 

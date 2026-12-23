@@ -136,7 +136,7 @@ def test_dos_juntos_son_dos_retratos_lado_a_lado_a_cualquier_zoom(js):
     # A zoom 18 dos en el mismo punto son dos símbolos sobre su sitio real, cada uno a medio retrato.
     assert [x[0] for x in m["porSeparadoZoom18"]] == ["jugador", "jugador"]
     assert all(0.45 <= x[1] <= 0.55 for x in m["porSeparadoZoom18"])
-    assert all((x[2], x[3]) == (42.5, -8.6) for x in m["porSeparadoZoom18"])
+    assert all((x[2], x[3]) == (42.5, -3.6) for x in m["porSeparadoZoom18"])
 
 
 def test_presencia_y_metros_por_pixel(js):

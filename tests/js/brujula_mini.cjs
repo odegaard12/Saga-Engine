@@ -12,6 +12,6 @@ console.log(JSON.stringify({
   corto: [giroCorto(350, 10), giroCorto(10, 350), giroCorto(0, 180), giroCorto(720, 90), giroCorto(-10, 0)],
   // El nodo al este (90°) con el mapa girado 90°: arriba en pantalla. Con el mapa a 0, a la derecha.
   flecha: [giroDeLaFlecha(90, 90), giroDeLaFlecha(90, 0), giroDeLaFlecha(10, 30)],
-  rumbo: [r(rumboEntre({ lat: 42, lon: -8 }, { lat: 42.01, lon: -8 })), r(rumboEntre({ lat: 42, lon: -8 }, { lat: 42, lon: -7.99 }))],
+  rumbo: [r(rumboEntre({ lat: 42, lon: -3 }, { lat: 42.01, lon: -3 })), r(rumboEntre({ lat: 42, lon: -3 }, { lat: 42, lon: -2.99 }))],
   distancia: [formatoDistancia(253, 'es'), formatoDistancia(1234, 'gl'), formatoDistancia(999.6, 'es')],
 }))

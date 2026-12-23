@@ -8,8 +8,8 @@ const { ServidorFalso, PNG } = require('./servidor_falso.cjs')
 
 const CACHE = 'saga-route-tile-coverage-v5.55-terrarium'
 const stages = [
-  { id: 1, lat: 42.5, lon: -8.7 },
-  { id: 2, lat: 42.512, lon: -8.712 },
+  { id: 1, lat: 42.5, lon: -3.7 },
+  { id: 2, lat: 42.512, lon: -3.712 },
 ]
 
 async function correr(conComprobacion) {

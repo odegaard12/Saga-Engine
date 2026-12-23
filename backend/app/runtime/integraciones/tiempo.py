@@ -278,7 +278,7 @@ def estacion_en_zona(lat: float, lon: float) -> bool:
 
 def _wrf(cliente, lat: float, lon: float, ahora: float) -> dict[int, float]:
     """{hora: mm caídos en la hora anterior} del WRF de MeteoGalicia; {} fuera de Galicia o si no contesta (se sigue con los demás)."""
-    if not (41.5 <= lat <= 44.0 and -9.6 <= lon <= -6.6):
+    if not (41.5 <= lat <= 44.0 and -9.6 <= lon <= -6.6):  # zona-de-ejemplo
         return {}
     iso = "%Y-%m-%dT%H:00:00Z"
     try:

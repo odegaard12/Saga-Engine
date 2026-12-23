@@ -35,7 +35,7 @@ RUTAS = "/map-tiles/2x/15/100/200.png,/map-tiles/2x/15/101/200.png,/dem-tiles/12
 def cliente(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "enforce_player_rate_limit", lambda *a, **k: None)
     monkeypatch.setattr(main, "DATA_DIR", str(tmp_path))
-    monkeypatch.setattr(teselas, "caja_de_la_mision", lambda: (42.0, 43.0, -9.0, -8.0))
+    monkeypatch.setattr(teselas, "caja_de_la_mision", lambda: (42.0, 43.0, -4.0, -3.0))
     monkeypatch.setattr(teselas, "tesela_permitida", lambda z, x, y, caja: True)
 
     async def falsa(cliente, tipo, z, x, y):

@@ -10,7 +10,7 @@ const J = ent.cargar('src/player/components/jugadoresEnMapa.ts')
 const L = ent.cargar('src/player/avatares3d/mixamo/lodAvatares.ts')
 const F = ent.cargar('src/player/components/mapa/fundidoDeJugadores.ts')
 
-const base = { lat: 42.71, lon: -8.69 }
+const base = { lat: 42.71, lon: -3.69 }
 const mLat = 111320
 const mLon = 111320 * Math.cos((base.lat * Math.PI) / 180)
 const COS_INCL = 0.5 // 60°

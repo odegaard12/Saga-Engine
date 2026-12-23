@@ -242,7 +242,7 @@ export async function run() {
         const [w, h] = (process.env.SAGA_VIEWPORT || '390x844').split('x').map(Number)
         return { width: w, height: h }
       })(),
-      geolocation: { latitude: 42.2708, longitude: -8.6012 },
+      geolocation: { latitude: 42.2708, longitude: -3.6012 },
       permissions: ['geolocation'],
     })
     await ctx.addCookies([{ name: sesion.cookie_name, value: jugador.token, url: BASE_URL }])

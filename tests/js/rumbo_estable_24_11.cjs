@@ -5,7 +5,7 @@ const { crearEntorno } = require('./entorno_navegador.cjs')
 const e = crearEntorno()
 const F = e.cargar('src/player/posicion/fuentePosicion.ts')
 const L = e.cargar('src/player/avatares3d/mixamo/lodAvatares.ts')
-const p = { lat: 42.6915, lon: -8.7182 }
+const p = { lat: 42.6915, lon: -3.7182 }
 const out = {}
 // 1. Quieto: llega con rumbo 90 y después el servidor lo manda sin rumbo (caducado) una y otra vez.
 {

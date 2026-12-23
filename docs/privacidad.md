@@ -39,8 +39,14 @@ El repositorio es público y el motor no lleva datos de ninguna partida real. No
 
 `python scripts/check_repo_privacy.py` revisa los ficheros rastreados y bloquea lo más habitual: ficheros de entorno,
 bases SQLite, registros y copias, claves privadas y certificados, formatos de token conocidos y ficheros de estado
-(`gamestate.json`, `positions.json`, `events.json`, `admin_auth.json`). Pásalo antes de cada push; también lo ejecuta
-la integración continua (`scripts/check_audit_guards.py`, que además pasa la guarda de ficheros protegidos).
+(`gamestate.json`, `positions.json`, `events.json`, `admin_auth.json`). Corre solo antes
+de cada push (`git config core.hooksPath .githooks`, una vez por clon) y en la integración continua, en cada subida a
+`main` y en cada PR (`scripts/check_audit_guards.py`, que además pasa la guarda de ficheros protegidos).
+
+**Fechas, rutas, textos y códigos de una misión van sólo en el panel, nunca en el repositorio.** Por eso marca también la
+fecha de una partida («la ruta de» y un mes), las coordenadas y teselas de la zona donde se juega (los ejemplos usan
+longitudes -3.x) y cualquier foto que nadie haya mirado (`FOTOS_MIRADAS`). La foto de la entrada de una misión va en
+`data/login-fondo.jpg` del servidor.
 
 También marca la infraestructura de un despliegue concreto, que no pinta nada en un repositorio público: direcciones de máquinas acabadas en 101-108 o 200-206 (enteras o en la forma corta de una nota), la IP flotante y su demonio de conmutación, el nombre del ordenador de alguien, rutas personales de Windows (`C:` + `Users`) y el topónimo del despliegue (permitido sólo en `LICENSE`). El propio guardián guarda esas palabras en rot13 para no llevarlas escritas en claro.
 

@@ -5,7 +5,7 @@ const { crearEntorno } = require('./entorno_navegador.cjs')
 
 const ent = crearEntorno()
 const F = ent.cargar('src/player/posicion/fuentePosicion.ts')
-const yo = { lat: 42.71, lon: -8.69 }
+const yo = { lat: 42.71, lon: -3.69 }
 const kLon = 111320 * Math.cos((yo.lat * Math.PI) / 180)
 const en = (e, n) => ({ lat: yo.lat + n / 111320, lon: yo.lon + e / kLon })
 const mayor = (m) => Math.max(0, ...[...m.values()].map((a) => Math.hypot(a.este, a.norte)))

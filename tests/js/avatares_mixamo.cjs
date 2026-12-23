@@ -271,8 +271,8 @@ out.textos = {
       getZoom: () => 16,
     }
     const mm = () => ({ matches: reducir })
-    K.volarA(mapa, [-8.6, 42.6], false, mm)
-    K.volarA(mapa, [-8.6, 42.6], true, mm)
+    K.volarA(mapa, [-3.6, 42.6], false, mm)
+    K.volarA(mapa, [-3.6, 42.6], true, mm)
     K.inclinar(mapa, 60, K.ZOOM_AL_INCLINAR, mm)
     K.inclinar(mapa, 0, 0, mm)
     return llamadas.map(([f, o]) => ({ f, duration: o.duration, maxDuration: o.maxDuration, zoom: o.zoom, pitch: o.pitch, curva: typeof o.easing }))

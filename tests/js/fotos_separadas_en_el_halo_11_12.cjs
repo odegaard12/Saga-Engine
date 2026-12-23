@@ -10,7 +10,7 @@ const ent = crearEntorno()
 const F = ent.cargar('src/player/posicion/fuentePosicion.ts')
 const J = ent.cargar('src/player/components/jugadoresEnMapa.ts')
 const LAT = 42.6
-const LON = -8.7
+const LON = -3.7
 const mLat = 111320
 const mLon = (lat) => 111320 * Math.cos((lat * Math.PI) / 180)
 const grados = (g) => (g * Math.PI) / 180

@@ -33,7 +33,7 @@ for (const clave of claves) {
   })
 }
 salida.sinClave = inv.enlaceDeInvitacion('https://saga.example.org', '')
-salida.texto = inv.textoDeInvitacion(inv.enlaceDeInvitacion(ORIGEN, 'KX3TQ7DMAA'), 'KX3TQ7DMAA', 'Ruta de febrero')
+salida.texto = inv.textoDeInvitacion(inv.enlaceDeInvitacion(ORIGEN, 'KX3TQ7DMAA'), 'KX3TQ7DMAA', 'Ruta de prueba')
 
 const a = almacen()
 salida.estados = {}

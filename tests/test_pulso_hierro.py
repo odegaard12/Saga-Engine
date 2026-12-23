@@ -33,7 +33,7 @@ def _nodo_guardado(**config):
         "id": "n1",
         "title": "Pulso",
         "lat": 42.0,
-        "lon": -8.0,
+        "lon": -3.0,
         "minigame": {"type": "motion_challenge", "config": {"game_id": "pulso_hierro", **config}},
     }
 

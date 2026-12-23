@@ -32,7 +32,7 @@ from backend.app.runtime.mision import (  # noqa: E402
 )
 
 
-def _stage_mapa_mudo(lat=42.9, lon=-8.9, radius=20, search_radius_m=250, hot_cold=False):
+def _stage_mapa_mudo(lat=42.9, lon=-3.9, radius=20, search_radius_m=250, hot_cold=False):
     return {
         "id": "nodo-mapa-mudo-1",
         "version": 2,
@@ -62,7 +62,7 @@ def _stage_mapa_mudo(lat=42.9, lon=-8.9, radius=20, search_radius_m=250, hot_col
 
 
 def test_alias_legacy_resolve_mapa_mudo_cara_a_signal_hunt():
-    crudo = {"type": "mapa_mudo", "lat": 42.9, "lon": -8.9, "radius": 20}
+    crudo = {"type": "mapa_mudo", "lat": 42.9, "lon": -3.9, "radius": 20}
     node = normalize_stage(crudo)
     assert node["interaction"]["type"] == "signal_hunt"
     assert node["interaction"]["config"]["game_id"] == "mapa_mudo"
@@ -77,7 +77,7 @@ def test_kind_do_nodo_e_mapa_mudo_non_minixogo_nin_checkpoint():
 
 
 def test_project_stage_oculta_o_punto_real_mentres_non_esta_completado():
-    node = _stage_mapa_mudo(lat=42.9, lon=-8.9, radius=20, search_radius_m=250)
+    node = _stage_mapa_mudo(lat=42.9, lon=-3.9, radius=20, search_radius_m=250)
     proxectado = project_stage_for_player(node, include_runtime=True, completed=False)
 
     assert proxectado["kind"] == "mapa_mudo"
@@ -88,7 +88,7 @@ def test_project_stage_oculta_o_punto_real_mentres_non_esta_completado():
 
 
 def test_project_stage_amosa_o_punto_real_en_canto_se_completa():
-    node = _stage_mapa_mudo(lat=42.9, lon=-8.9, radius=20, search_radius_m=250)
+    node = _stage_mapa_mudo(lat=42.9, lon=-3.9, radius=20, search_radius_m=250)
     proxectado = project_stage_for_player(node, include_runtime=True, completed=True)
 
     assert proxectado["kind"] == "checkpoint"
@@ -99,12 +99,12 @@ def test_project_stage_amosa_o_punto_real_en_canto_se_completa():
 
 def test_project_stage_quita_route_via_mentres_o_nodo_esta_oculto():
     node = _stage_mapa_mudo()
-    node["route_via"] = [[42.901, -8.901]]
+    node["route_via"] = [[42.901, -3.901]]
     proxectado = project_stage_for_player(node, include_runtime=True, completed=False)
     assert "route_via" not in proxectado
 
     proxectado_completado = project_stage_for_player(node, include_runtime=True, completed=True)
-    assert proxectado_completado.get("route_via") == [[42.901, -8.901]]
+    assert proxectado_completado.get("route_via") == [[42.901, -3.901]]
 
 
 def _distancia_haversine_m(lat1, lon1, lat2, lon2):
@@ -118,10 +118,10 @@ def _distancia_haversine_m(lat1, lon1, lat2, lon2):
 
 def test_fuzzy_search_circle_e_deterministico_e_contem_sempre_o_punto_real():
     casos = [
-        ("nodo-1", 42.9034, -8.8963, 250),
+        ("nodo-1", 42.9034, -3.8963, 250),
         ("nodo-2", 40.4168, -3.7038, 150),
         ("nodo-3", 60.1699, 24.9384, 400),
-        ("outro-nodo-distinto", 42.9034, -8.8963, 200),
+        ("outro-nodo-distinto", 42.9034, -3.8963, 200),
         ("nodo-radio-pequeno", 0.0, 0.0, 10),
     ]
     for node_id, lat, lon, radio in casos:
@@ -135,8 +135,8 @@ def test_fuzzy_search_circle_e_deterministico_e_contem_sempre_o_punto_real():
 
 
 def test_fuzzy_search_circle_non_pon_o_centro_enriba_do_punto_real():
-    circulo = fuzzy_search_circle("nodo-cualquera", 42.9, -8.9, 250)
-    distancia = _distancia_haversine_m(circulo["lat"], circulo["lon"], 42.9, -8.9)
+    circulo = fuzzy_search_circle("nodo-cualquera", 42.9, -3.9, 250)
+    distancia = _distancia_haversine_m(circulo["lat"], circulo["lon"], 42.9, -3.9)
     assert distancia > 1.0  # non está pegado ao centro real
 
 

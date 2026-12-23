@@ -52,7 +52,7 @@ function entorno({ reducido = false, ahorro = false } = {}) {
   }
   const disparar = (t) => { for (const f of [...(oyentesMapa.get(t) ?? [])]) f() }
   const cambiarVisibilidad = (v) => { document.visibilityState = v; for (const [t, f] of [...oyentesDoc]) if (t === 'visibilitychange') f() }
-  const nodo = { lat: 42.6, lon: -8.7, color: '#38bdf8', ladoPx: (z) => 100 + (z - 17) * 50 }
+  const nodo = { lat: 42.6, lon: -3.7, color: '#38bdf8', ladoPx: (z) => 100 + (z - 17) * 50 }
   return { p, mapa, nodo, llamadasAlMapa, marcadores, temporizadores, oyentesDoc, oyentesMapa, avanzar, disparar, cambiarVisibilidad, despertar: (ms) => { hasta = ahora + ms; p.refrescar() } }
 }
 

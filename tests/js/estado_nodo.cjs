@@ -38,7 +38,7 @@ const lib = (nombre) => cargar(path.join(FRONT, 'src/admin/lib', nombre))
 const estado = lib('estadoNodo.ts')
 const plano = (v) => JSON.parse(JSON.stringify(v === undefined ? null : v))
 
-const buenos = (n) => ({ index: n, id: n + 1, title: 'Nodo de prueba ' + (n + 1), lat: 42.6, lon: -8.8, type: 'signal_hunt', config: {} })
+const buenos = (n) => ({ index: n, id: n + 1, title: 'Nodo de prueba ' + (n + 1), lat: 42.6, lon: -3.8, type: 'signal_hunt', config: {} })
 const salida = {}
 
 // 1) Un nodo normal está completo.

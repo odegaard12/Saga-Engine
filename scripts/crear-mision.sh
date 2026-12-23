@@ -11,8 +11,8 @@
 # aislamiento es por construcción —procesos y ficheros distintos— y no depende
 # de que ningún código acierte a filtrar por cliente.
 #
-# Comprobado en el servidor el 2026-08-09: dos misiones a la vez, la ruta real
-# con sus 14 jugadores y 10 nodos, y otra recién creada vacía, sin verse la una
+# Comprobado en el servidor el 2026-08-09: dos misiones a la vez, una con
+# jugadores y nodos, y otra recién creada vacía, sin verse la una
 # a la otra. Cuesta ~60 MB de memoria cada una.
 #
 set -e

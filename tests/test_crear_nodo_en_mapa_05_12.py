@@ -50,7 +50,7 @@ def test_sin_tipo_crear_no_hace_nada(js):
 
 
 def test_crear_crea_uno_con_su_tipo_y_cierra(js):
-    assert js["confirmarConTipo"] == {"creados": [{"lat": 42.6, "lon": -8.7, "tipo": "llegada"}], "abierta": False}
+    assert js["confirmarConTipo"] == {"creados": [{"lat": 42.6, "lon": -3.7, "tipo": "llegada"}], "abierta": False}
     assert js["tipos"] == ["llegada", "minijuego", "coleccionable", "qr"]
 
 

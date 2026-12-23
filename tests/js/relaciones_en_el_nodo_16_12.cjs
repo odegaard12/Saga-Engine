@@ -22,7 +22,7 @@ const nombres = Object.keys(deps).filter((k) => /^[A-Za-z_$][\w$]*$/.test(k))
 const ponerSeparacion = new Function(...nombres, `${js}\nreturn ponerSeparacion`)(...nombres.map((k) => deps[k]))
 
 const lat = 42.71
-const lon0 = -8.69
+const lon0 = -3.69
 const kLon = 111320 * Math.cos((lat * Math.PI) / 180)
 const M = 111320
 const en = (e, n) => ({ lat: lat + n / M, lon: lon0 + e / kLon })

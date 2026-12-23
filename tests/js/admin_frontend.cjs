@@ -87,7 +87,7 @@ const ficha = (id, extra = {}) => ({
   title: 'Nodo ' + id,
   type: 'signal_hunt',
   lat: 42.27 + Number(id) * 0.001 || 42.27,
-  lon: -8.60,
+  lon: -3.60,
   radius: 50,
   entry_mode: 'gps',
   require_proximity: true,
@@ -104,7 +104,7 @@ const resumen = (id, index, extra = {}) => ({
   title: 'Nodo ' + id,
   type: 'signal_hunt',
   lat: 42.27,
-  lon: -8.60,
+  lon: -3.60,
   radius: 50,
   entry_mode: 'gps',
   require_proximity: true,
@@ -233,8 +233,8 @@ async function a3() {
   casos.verificacion = {
     todo_igual: plano(
       verificacion.verifyMissionSettingsSaved(
-        { site_name: 'Misión', map_zoom: 13, map_center: [42.3, -8.6] },
-        { site_name: 'Misión', map_zoom: 13, map_center: [42.3, -8.6] }
+        { site_name: 'Misión', map_zoom: 13, map_center: [42.3, -3.6] },
+        { site_name: 'Misión', map_zoom: 13, map_center: [42.3, -3.6] }
       )
     ),
     nombre_distinto: plano(
@@ -420,8 +420,8 @@ function a5() {
 // A6 · el cajón no devuelve coordenadas viejas
 // ---------------------------------------------------------------------------
 function a6() {
-  const borradorViejo = { id: 1, title: 'Fuente', lat: 42.0, lon: -8.0, route_via: [[42.0, -8.0]], radius: 50 }
-  const vivo = { id: 1, title: 'Fuente', lat: 42.5, lon: -8.5, route_via: [[42.2, -8.2], [42.3, -8.3]], route_track: [[1, 2], [3, 4]], radius: 50 }
+  const borradorViejo = { id: 1, title: 'Fuente', lat: 42.0, lon: -3.0, route_via: [[42.0, -3.0]], radius: 50 }
+  const vivo = { id: 1, title: 'Fuente', lat: 42.5, lon: -3.5, route_via: [[42.2, -3.2], [42.3, -3.3]], route_track: [[1, 2], [3, 4]], radius: 50 }
 
   const tras = borrador.applyDraftPatch(borradorViejo, vivo, { title: 'Fuente nueva' })
   const tecleadas = borrador.applyDraftPatch(borradorViejo, vivo, { lat: 41.0 })
@@ -802,10 +802,10 @@ function a18() {
     mision_completa_pasa: comprobaciones.validateStagesBeforeSave([nodoTrampa(completas)]),
     mapa: {
       vacio: plano(verificacion.readMapSettings({ map_center_lat: '', map_center_lon: '', map_zoom: '' })),
-      valido: plano(verificacion.readMapSettings({ map_center_lat: '42,5', map_center_lon: '-8.6', map_zoom: '13.4' })),
+      valido: plano(verificacion.readMapSettings({ map_center_lat: '42,5', map_center_lon: '-3.6', map_zoom: '13.4' })),
       solo_la_latitud: plano(verificacion.readMapSettings({ map_center_lat: '42', map_center_lon: '', map_zoom: '13' })),
       latitud_absurda: plano(verificacion.readMapSettings({ map_center_lat: '400', map_center_lon: '0', map_zoom: '13' })),
-      zoom_absurdo: plano(verificacion.readMapSettings({ map_center_lat: '42', map_center_lon: '-8', map_zoom: '99' })),
+      zoom_absurdo: plano(verificacion.readMapSettings({ map_center_lat: '42', map_center_lon: '-3', map_zoom: '99' })),
       cero_legitimo: plano(verificacion.readMapSettings({ map_center_lat: '0', map_center_lon: '0', map_zoom: '5' })),
     },
     escapado: escapado.escapeHtml('<img src=x onerror="alert(1)">&\'"'),

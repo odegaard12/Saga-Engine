@@ -184,10 +184,15 @@ async def robots():
 
 @router.api_route("/login-fondo.jpg", methods=["GET", "HEAD"], include_in_schema=False)
 async def fondo_del_login():
-    """La foto de la portada: estaba en el build pero ninguna ruta la servía (404)."""
+    """La foto de la portada: la de la misión si está en `data/login-fondo.jpg`; si no, la genérica del motor."""
     import main
 
-    respuesta = main.saga_asset_file_response("login-fondo.jpg", "image/jpeg")
+    propia = Path(main.DATA_DIR) / "login-fondo.jpg"
+    respuesta = (
+        FileResponse(propia, media_type="image/jpeg")
+        if propia.is_file()
+        else main.saga_asset_file_response("login-fondo.jpg", "image/jpeg")
+    )
     if respuesta.status_code == 200:
         respuesta.headers["Cache-Control"] = "public, max-age=86400"
     return respuesta

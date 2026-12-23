@@ -47,9 +47,9 @@ def test_idioma_y_titulo_de_la_mision(monkeypatch):
 
 
 def test_centro_del_mapa_desde_los_nodos(monkeypatch):
-    monkeypatch.setattr(public._teselas, "caja_de_la_mision", lambda: (42.0, 42.2, -8.8, -8.6))
-    assert public._centro_del_mapa({"map_center": [40.4168, -3.7038]}) == [42.1, -8.7]
-    assert public._centro_del_mapa({"map_center": [43.0, -8.0]}) == [43.0, -8.0]
+    monkeypatch.setattr(public._teselas, "caja_de_la_mision", lambda: (42.0, 42.2, -3.8, -3.6))
+    assert public._centro_del_mapa({"map_center": [40.4168, -3.7038]}) == [42.1, -3.7]
+    assert public._centro_del_mapa({"map_center": [43.0, -3.0]}) == [43.0, -3.0]
 
 
 def test_index_con_noindex():

@@ -23,7 +23,7 @@ al servidor aunque tarde unos minutos en el servidor.
 Uso por línea de comandos (en el servidor, dentro del contenedor):
 
     python -m backend.app.runtime.mapa3d                 # caja de la misión guardada
-    python -m backend.app.runtime.mapa3d --caja 42.14,42.19,-8.56,-8.48
+    python -m backend.app.runtime.mapa3d --caja 42.14,42.19,-3.56,-3.48
     python -m backend.app.runtime.mapa3d --solo relieve  # o --solo edificios
 """
 from __future__ import annotations

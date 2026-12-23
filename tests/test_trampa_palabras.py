@@ -141,7 +141,7 @@ def test_alias_resolve_via_normalize_stage_tipo_e_word_trap():
             "id": "n1",
             "title": "Nodo de prueba",
             "lat": 42.0,
-            "lon": -8.0,
+            "lon": -3.0,
             "minigame": {
                 "type": "word_trap",
                 "config": {"questions": _banco_preguntas(), "n_rounds": 6, "time_limit_s": 12},

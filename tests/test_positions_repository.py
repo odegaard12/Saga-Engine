@@ -23,7 +23,7 @@ def test_positions_repository_roundtrip(tmp_path: Path):
             "PLAYER 1": {
                 "last_seen": "123",
                 "lat": "42.1",
-                "lon": "-8.2",
+                "lon": "-3.2",
                 "gps_status": "OK",
                 "source": "PWA",
                 "debug_enabled": "true",
@@ -35,7 +35,7 @@ def test_positions_repository_roundtrip(tmp_path: Path):
         "PLAYER 1": {
             "last_seen": 123,
             "lat": 42.1,
-            "lon": -8.2,
+            "lon": -3.2,
             "gps_status": "ok",
             "source": "pwa",
             "debug_enabled": True,
@@ -54,7 +54,7 @@ def test_positions_repository_upsert_and_remove(tmp_path: Path):
         {
             "last_seen": 10,
             "lat": 42.0,
-            "lon": -8.0,
+            "lon": -3.0,
             "gps_status": "searching",
             "source": "react",
             "debug_enabled": False,

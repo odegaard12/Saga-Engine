@@ -93,7 +93,17 @@ def verify_admin_password(path: str, password: str | None) -> bool:
         iterations,
     ).hex()
 
-    return hmac.compare_digest(dk, str(expected))
+    vale = hmac.compare_digest(dk, str(expected))
+    if vale and una_sola_palabra(password) and not auth.get("must_change"):
+        # Puesta antes de esta regla: se entra, pero sólo para poner otra.
+        save_admin_auth(path, {**auth, "must_change": True})
+    return vale
+
+
+def una_sola_palabra(password: str | None) -> bool:
+    """Letras seguidas, con o sin números en las puntas, y corta: se adivina con un diccionario. Sólo para el panel."""
+    p = str(password or "").strip()
+    return len(p) < 16 and p.strip(_RELLENO).isalpha()
 
 
 #: 24/11 (pruebas de ataque, H4): las palabras base de las contraseñas más usadas (listas públicas de filtraciones,

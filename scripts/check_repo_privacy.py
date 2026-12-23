@@ -15,6 +15,7 @@ Blocks common accidental leaks:
 from __future__ import annotations
 
 import codecs
+import math
 import os
 import re
 import subprocess
@@ -65,7 +66,48 @@ MISSION_CONTENT_PATTERNS = [
         re.compile(r'"route_track"\s*:\s*\[\s*\['),
         "trazado de ruta capturado",
     ),
+    (
+        # 23/12: «la ruta de <mes>», «salida el 3 de <mes>»: la fecha de una partida va en el panel, nunca aqui.
+        re.compile(
+            r"\b(?:ruta|partida|salida|quedada|evento|hito)\b[^.\n]{0,40}?\b(?:de|en|del|d[eo])\s+"
+            r"(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre"
+            r"|xaneiro|febreiro|marzo|abril|maio|xu[nñ]o|xullo|agosto|setembro|outubro|novembro|decembro)\b",
+            re.IGNORECASE,
+        ),
+        "fecha de una partida",
+    ),
 ]
+
+# 23/12: la comarca donde se juega. Los ejemplos van en longitud -3.x (misma latitud, mismas distancias).
+ZONA = (41.6, 44, -9.5, -6.6)  # zona-de-ejemplo
+_NUMERO = re.compile(r"(?<![\w.])-?\d{1,3}\.\d+(?![\w.])")
+_TESELA = re.compile(r"(?<!\d)(1[0-9])[/,_ -]+(\d{3,7})[/,_ -]+(\d{3,7})(?!\d)")
+_PISTA_ZONA = re.compile(r"-[6-9]\.\d|\d{3}[/,_ -]+\d{4,7}(?!\d)")  # filtro previo, barato: sin esto no hay nada que calcular
+ZONA_EXENTAS = {"tests/test_integracions_do_ecosistema.py"}  # la rejilla publica del modelo del tiempo
+
+
+def en_la_zona(line: str) -> bool:
+    """Hay en la linea una longitud de la zona junto a una latitud o a la palabra «lon», o una tesela z/x/y de alli."""
+    if not _PISTA_ZONA.search(line) or "zona-de-ejemplo" in line:
+        return False
+    sur, norte, oeste, este = ZONA
+    numeros = [float(n) for n in _NUMERO.findall(line)]
+    if any(oeste <= n <= este for n in numeros) and (
+        any(sur <= n <= norte for n in numeros) or re.search(r"(?i)\b(?:lon|lng|longitude)\b", line)
+    ):
+        return True
+    for z, x, y in _TESELA.findall(line):
+        lados = 2 ** int(z)
+        lon = int(x) / lados * 360 - 180
+        lat = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * int(y) / lados))))
+        if sur <= lat <= norte and oeste <= lon <= este:
+            return True
+    return False
+
+
+# 23/12: una foto de verdad delata el sitio. Cada JPG nuevo se mira y se apunta aqui a mano (o va en `data/`).
+FOTOS_MIRADAS = re.compile(r"^(?:docs/capturas/|sim/playwright-bench/harness/)|^frontend/public/login-fondo\.jpg$")
+_ES_FOTO = re.compile(r"\.(?:jpg|jpeg|heic|heif|avif|tiff?|dng|mp4|mov)$", re.IGNORECASE)
 
 # Infraestructura propia de un despliegue: no tiene sitio en el repositorio publico
 # (ver docs/privacidad.md). Las palabras van en rot13 para que el propio guardian
@@ -233,6 +275,8 @@ def scan_filename(path: Path) -> list[str]:
     for pattern, label in FORBIDDEN_FILENAME_PATTERNS:
         if pattern.search(normalized):
             findings.append(f"{normalized}: forbidden filename ({label})")
+    if _ES_FOTO.search(normalized) and not FOTOS_MIRADAS.search(normalized):
+        findings.append(f"{normalized}: foto sin mirar (si no delata un sitio, apuntala en FOTOS_MIRADAS)")
     return findings
 
 
@@ -270,20 +314,28 @@ def scan_content(path: Path) -> list[str]:
     palabras = [p for p in palabras if _literal(p) in plegado]
     exentas = INFRA_EXEMPT.get(path.as_posix(), set())
     infra = [(p, label) for p, label in INFRA_CONTENT_PATTERNS if label not in exentas]
-    todos = [p for p, _ in SECRET_CONTENT_PATTERNS] + [p for p, _ in MISSION_CONTENT_PATTERNS] + [p for p, _ in infra] + palabras
-    if not any(p.search(text) for p in todos):
+    # Sólo las reglas que casan en algún sitio del texto se miran línea a línea.
+    secretos, mision, infra, palabras = (
+        [r for r in reglas if (r[0] if isinstance(r, tuple) else r).search(text)]
+        for reglas in (SECRET_CONTENT_PATTERNS, MISSION_CONTENT_PATTERNS, infra, palabras)
+    )
+    mirar_zona = path.as_posix() not in ZONA_EXENTAS and bool(_PISTA_ZONA.search(text))
+    if not (secretos or mision or infra or palabras or mirar_zona):
         return findings
 
     for line_no, line in enumerate(text.splitlines(), start=1):
-        for pattern, label in SECRET_CONTENT_PATTERNS:
+        for pattern, label in secretos:
             if pattern.search(line):
                 findings.append(f"{path.as_posix()}:{line_no}: possible secret ({label})")
 
-        for pattern, label in MISSION_CONTENT_PATTERNS:
+        for pattern, label in mision:
             if pattern.search(line):
                 findings.append(
                     f"{path.as_posix()}:{line_no}: contenido de una mision concreta ({label})"
                 )
+
+        if mirar_zona and en_la_zona(line):
+            findings.append(f"{path.as_posix()}:{line_no}: contenido de una mision concreta (coordenada de la zona)")
 
         for pattern, label in infra:
             if pattern.search(line):

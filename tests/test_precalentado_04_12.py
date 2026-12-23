@@ -27,14 +27,14 @@ from backend.app.runtime import plan_lotes, precalentado, teselas  # noqa: E402
 RAIZ = Path(__file__).resolve().parents[1]
 SECRETO = "secreto-de-prueba"
 CLAVE_TRAZADO = "route_track"
-TRAZADO_A = [[42.600 + i * 0.0004, -8.700 + i * 0.0005 + 0.0006 * (i % 7)] for i in range(100)]
-TRAZADO_B = [[42.640 + i * 0.0003, -8.650 + i * 0.0007 - 0.0004 * (i % 5)] for i in range(100)]
+TRAZADO_A = [[42.600 + i * 0.0004, -3.700 + i * 0.0005 + 0.0006 * (i % 7)] for i in range(100)]
+TRAZADO_B = [[42.640 + i * 0.0003, -3.650 + i * 0.0007 - 0.0004 * (i % 5)] for i in range(100)]
 RUTAS = {
-    "un_nodo": [{"id": 1, "lat": 37.2, "lon": -6.9}],
+    "un_nodo": [{"id": 1, "lat": 37.2, "lon": -1.9}],
     "larga": [
-        {"id": 1, "lat": 42.600, "lon": -8.700, CLAVE_TRAZADO: TRAZADO_A},
-        {"id": 2, "lat": 42.640, "lon": -8.650, CLAVE_TRAZADO: TRAZADO_B},
-        {"id": 3, "lat": 42.670, "lon": -8.580},
+        {"id": 1, "lat": 42.600, "lon": -3.700, CLAVE_TRAZADO: TRAZADO_A},
+        {"id": 2, "lat": 42.640, "lon": -3.650, CLAVE_TRAZADO: TRAZADO_B},
+        {"id": 3, "lat": 42.670, "lon": -3.580},
     ],
 }
 VERSIONES = [("", "", ""), ("m3dabc", "", "tv1"), ("m3d", "ign1", "tv2")]
@@ -91,7 +91,7 @@ def con_clave(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "enforce_player_rate_limit", lambda *a, **k: None)
     monkeypatch.setattr(main, "MISSION_AUTH_DB", str(tmp_path / "mission_auth.json"))
     monkeypatch.setattr(main, "MISSION_UNLOCK_ATTEMPTS", {})
-    monkeypatch.setattr(teselas, "caja_de_la_mision", lambda: (42.0, 43.0, -9.0, -8.0))
+    monkeypatch.setattr(teselas, "caja_de_la_mision", lambda: (42.0, 43.0, -4.0, -3.0))
     monkeypatch.setattr(teselas, "tesela_permitida", lambda z, x, y, caja: True)
     monkeypatch.setattr(main, "get_session_signing_secret", lambda: SECRETO)
 
@@ -252,9 +252,9 @@ def test_el_servicio_de_teselas_manda_cdn_cache_solo_en_las_de_verdad(monkeypatc
     from backend.app.runtime import teselas as _t
 
     monkeypatch.setattr(main, "DATA_DIR", str(tmp_path))
-    monkeypatch.setattr(_t, "caja_de_la_mision", lambda: (42.0, 43.0, -9.0, -8.0))
+    monkeypatch.setattr(_t, "caja_de_la_mision", lambda: (42.0, 43.0, -4.0, -3.0))
     monkeypatch.setattr(public, "_RITMO_TESELAS", {})
-    z, (x, y) = 15, _t.tesela_de(42.5, -8.5, 15)
+    z, (x, y) = 15, _t.tesela_de(42.5, -3.5, 15)
     carpeta = tmp_path / "tile_cache_pnoa" / str(z) / str(x)
     carpeta.mkdir(parents=True)
     (carpeta / ("%d.bin" % y)).write_bytes(b"\xff\xd8JPEG" + b"x" * 3000)

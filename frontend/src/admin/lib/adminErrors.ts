@@ -260,3 +260,12 @@ export function describeAdminError(err: unknown, context: AdminErrorContext = 'a
   const mensaje = err instanceof Error ? err.message : typeof err === 'string' ? err : ''
   return mensaje.trim() || 'Error desconocido.'
 }
+
+/** Lo que contesta el servidor al cambiar la contraseña del panel, en claro. */
+export function motivoDelCambioDeClave(detalle = ''): string {
+  if (/at least 10/i.test(detalle)) return 'Tiene que tener al menos 10 caracteres.'
+  if (/weak/i.test(detalle)) return 'Es demasiado fácil. Mejor varias palabras con algún número o símbolo.'
+  if (/match/i.test(detalle)) return 'Las dos contraseñas nuevas no coinciden.'
+  if (/bad password/i.test(detalle)) return 'La contraseña actual no es correcta.'
+  return `No se pudo cambiar (${detalle}).`
+}

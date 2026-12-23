@@ -31,6 +31,7 @@ import {
   isAdminHttpError,
   isPasswordChangeRequired,
   lockoutSeconds,
+  motivoDelCambioDeClave,
 } from './lib/adminErrors'
 import {
   getSessionClock,
@@ -2362,18 +2363,7 @@ export default function AdminApp() {
     try {
       const resultado = await changeAdminPassword(actual, claveNueva.trim(), claveRepetida.trim())
       if (!resultado.ok) {
-        const detalle = resultado.detalle || ''
-        setCambioClaveError(
-          /at least 10/i.test(detalle)
-            ? 'Tiene que tener al menos 10 caracteres.'
-            : /weak/i.test(detalle)
-              ? 'Es demasiado fácil. Evita palabras comunes y patrones simples.'
-              : /match/i.test(detalle)
-                ? 'Las dos contraseñas nuevas no coinciden.'
-                : /bad password/i.test(detalle)
-                  ? 'La contraseña actual no es correcta.'
-                  : `No se pudo cambiar (${detalle}).`
-        )
+        setCambioClaveError(motivoDelCambioDeClave(resultado.detalle))
         return
       }
       // Hecho: se entra ya con la nueva.

@@ -52,7 +52,7 @@ def test_o_resumo_dun_nodo_conserva_a_forma_de_antes():
         "id": "n1",
         "version": 2,
         "presentation": {"title": "Faro", "content": "Busca el faro"},
-        "location": {"lat": 42.1, "lon": -8.8, "radius_m": 30},
+        "location": {"lat": 42.1, "lon": -3.8, "radius_m": 30},
         "entry": {"mode": "gps", "require_proximity": True},
         "interaction": {"type": "checkpoint", "config": {}},
         "messages": {"hint": "Mira al mar"},
@@ -70,7 +70,7 @@ def test_o_resumo_dun_xogador_conserva_a_forma_de_antes():
 
     perfil = {"id": "ALFA", "display_name": "ALFA", "mode": "solo", "status": "active"}
     gamestate = {"ALFA": {"level": 3, "finished": False}}
-    positions = {"ALFA": {"lat": 42.0, "lon": -8.7, "presence": "here", "gps_status": "ok"}}
+    positions = {"ALFA": {"lat": 42.0, "lon": -3.7, "presence": "here", "gps_status": "ok"}}
 
     resumo = admin_profile_summary(perfil, gamestate, positions)
     assert resumo["id"] == "ALFA"

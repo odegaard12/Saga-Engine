@@ -61,16 +61,16 @@ function lote(entradas, cuantas = entradas.length) {
   mapa.fijarVersionDelMapa3d('m3d', { relieve: 'ign1', teselas: 't2' })
   res.relieveIgn = mapa.sufijoDelRelieve()
   res.versiones = { cambiaConTeselas: v1 !== v2, cambiaConServidorNuevo: v0 !== v1, formato: /^p[0-9a-z]+$/.test(v2) }
-  res.planIgnConV = mapa.planificarTeselas([{ id: 1, lat: 42.5, lon: -8.7 }]).urls.some((u) => u.includes('?v='))
+  res.planIgnConV = mapa.planificarTeselas([{ id: 1, lat: 42.5, lon: -3.7 }]).urls.some((u) => u.includes('?v='))
   mapa.fijarVersionDelMapa3d('m3d', { relieve: '', teselas: 't2' })
-  res.planTerrariumSinV = !mapa.planificarTeselas([{ id: 1, lat: 42.5, lon: -8.7 }]).urls.some((u) => u.startsWith('/dem-tiles/') && u.includes('?v='))
+  res.planTerrariumSinV = !mapa.planificarTeselas([{ id: 1, lat: 42.5, lon: -3.7 }]).urls.some((u) => u.startsWith('/dem-tiles/') && u.includes('?v='))
 
   // 3. La carga entera: un lote se cuelga a mitad del cuerpo (se aborta y se reintenta), otro llega cortado, y una
   //    tesela suelta llega en blanco de fuera de la zona (no se guarda).
   const srv = new ServidorFalso()
   const stages = [
-    { id: 1, lat: 42.5, lon: -8.7 },
-    { id: 2, lat: 42.512, lon: -8.712 },
+    { id: 1, lat: 42.5, lon: -3.7 },
+    { id: 2, lat: 42.512, lon: -3.712 },
   ]
   let colgados = 0
   let cortados = 0

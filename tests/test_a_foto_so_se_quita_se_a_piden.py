@@ -25,7 +25,7 @@ FOTO = "data:image/webp;base64," + base64.b64encode(b"x" * 3000).decode()
 def nodo():
     cfg = {"game_id": "place_mosaic", "image_data_url": FOTO}
     return {
-        "id": 7, "title": "Final", "lat": 42.27, "lon": -8.60, "radius": 50,
+        "id": 7, "title": "Final", "lat": 42.27, "lon": -3.60, "radius": 50,
         "type": "minigame", "config": dict(cfg),
         "minigame": {"type": "place_mosaic", "config": dict(cfg)},
         "success": {"code": "OK"},

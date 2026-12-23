@@ -121,8 +121,8 @@ export async function run() {
   // separación típica caminando a paso ligero con el GPS actualizando cada
   // pocos segundos-. Esto es justo lo que se veía saltar.
   {
-    const origen = { lat: 42.2708, lng: -8.6012 }
-    const destino = { lat: 42.27087, lng: -8.6012 } // ~8.1m al norte
+    const origen = { lat: 42.2708, lng: -3.6012 }
+    const destino = { lat: 42.27087, lng: -3.6012 } // ~8.1m al norte
     const marcador = marcadorFalso(origen)
     const animRef = { current: null }
 
@@ -167,8 +167,8 @@ export async function run() {
   // PLANTARSE, no deslizarse: deslizar despacio 300m del mapa confunde más
   // que un salto limpio.
   {
-    const origen = { lat: 42.2708, lng: -8.6012 }
-    const destino = { lat: 42.27354, lng: -8.6012 } // ~300m al norte
+    const origen = { lat: 42.2708, lng: -3.6012 }
+    const destino = { lat: 42.27354, lng: -3.6012 } // ~300m al norte
     const marcador = marcadorFalso(origen)
     const animRef = { current: null }
 
@@ -185,8 +185,8 @@ export async function run() {
   // Caso 3: ruido de GPS quieto -menos de 30cm entre dos fijas, típico
   // estando parado-. No debería animar nada: sería movimiento fantasma.
   {
-    const origen = { lat: 42.2708, lng: -8.6012 }
-    const destino = { lat: 42.2708 + 0.0000005, lng: -8.6012 } // ~5.5cm
+    const origen = { lat: 42.2708, lng: -3.6012 }
+    const destino = { lat: 42.2708 + 0.0000005, lng: -3.6012 } // ~5.5cm
     const marcador = marcadorFalso(origen)
     const animRef = { current: null }
 

@@ -12,7 +12,7 @@ salida.grupos = ['sin_conexion', 'atascado', 'senal_floja', 'normal', 'terminado
 salida.cuenta = m.contarGrupos([{ grupo: 'ruta' }, { grupo: 'ruta' }, { grupo: 'atencion' }, { grupo: 'fin' }])
 
 // Agrupar por nodo con el mapa alejado; de cerca, todos sueltos.
-const p = (id, nivel, extra = {}) => ({ id, lat: 42 + nivel / 1000, lon: -8, nivel, terminado: false, atencion: 'normal', ...extra })
+const p = (id, nivel, extra = {}) => ({ id, lat: 42 + nivel / 1000, lon: -3, nivel, terminado: false, atencion: 'normal', ...extra })
 const puntos = [p('A', 3), p('B', 3, { atencion: 'sin_conexion' }), p('C', 4), p('D', 9, { terminado: true }), p('E', 9, { terminado: true })]
 const lejos = m.agruparPorNodo(puntos, m.ZOOM_PARA_AGRUPAR - 1)
 const cerca = m.agruparPorNodo(puntos, m.ZOOM_PARA_AGRUPAR)

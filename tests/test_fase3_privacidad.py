@@ -42,7 +42,7 @@ def _foto(proof_id, creada):
             """INSERT OR REPLACE INTO field_proofs
             (id, user, display_name, stage_id, stage_title, lat, lon, note, image_filename, media_type, created_at,
              visibility, status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-            (proof_id, USUARIO, USUARIO, "1", "nodo", 42.26, -8.59, "nota", f"{proof_id}.jpg", "image/jpeg", creada,
+            (proof_id, USUARIO, USUARIO, "1", "nodo", 42.26, -3.59, "nota", f"{proof_id}.jpg", "image/jpeg", creada,
              "team", "active"),
         )
         conn.commit()
@@ -89,7 +89,7 @@ def test_el_panel_borra_una_prueba(cliente, monkeypatch):
 
 
 def test_al_terminar_no_queda_posicion(cliente, monkeypatch):
-    latido = {"user": USUARIO, "lat": 42.26, "lon": -8.59, "accuracy": 5}
+    latido = {"user": USUARIO, "lat": 42.26, "lon": -3.59, "accuracy": 5}
     assert cliente.post("/api/heartbeat", json=latido).status_code == 200
     assert main.get_live_position(USUARIO).get("lat") == 42.26
 
@@ -105,5 +105,5 @@ def test_al_terminar_no_queda_posicion(cliente, monkeypatch):
 
 def test_el_latido_trae_la_huella_de_la_mision(cliente):
     # 16/10 (ahorro de datos): con ella el móvil sólo pide la partida entera cuando algo cambió.
-    datos = cliente.post("/api/heartbeat", json={"user": USUARIO, "lat": 42.26, "lon": -8.59}).json()
+    datos = cliente.post("/api/heartbeat", json={"user": USUARIO, "lat": 42.26, "lon": -3.59}).json()
     assert datos["mission_revision"] == main.mission_revision()

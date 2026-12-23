@@ -26,7 +26,7 @@ def test_sqlite_migration_dry_run_imports_runtime_json(tmp_path: Path):
                     "last_seen": 123,
                     "gps_status": "ok",
                     "lat": 42.2708,
-                    "lon": -8.8601,
+                    "lon": -3.8601,
                     "source": "pwa",
                     "debug_enabled": True,
                 }

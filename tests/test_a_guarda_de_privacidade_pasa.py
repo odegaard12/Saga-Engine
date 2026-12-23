@@ -66,6 +66,46 @@ def test_a_lista_tamen_chega_por_variable_de_entorno_e_a_palabra_non_se_imprime(
     assert "SAGA_PRIVACIDAD_PALABRAS: ${{ secrets.SAGA_PRIVACIDAD_PALABRAS }}" in flujo
 
 
+def test_la_guarda_corre_en_cada_subida_y_antes_de_subir():
+    """23/12: corría sólo en los PR y casi todo entra en main sin PR; lo de una partida real llegó así."""
+    flujo = (RAIZ / ".github" / "workflows" / "privacy-audit-guard.yml").read_text(encoding="utf-8")
+    assert "  push:\n    branches: [main]\n" in flujo and "\n  pull_request:\n" in flujo
+    assert "check_repo_privacy.py" in (RAIZ / "scripts" / "check_audit_guards.py").read_text(encoding="utf-8")
+    assert "exec \"$PY\" scripts/check_repo_privacy.py" in (RAIZ / ".githooks" / "pre-push").read_text(encoding="utf-8")
+
+
+def test_la_guarda_caza_la_fecha_la_zona_y_las_fotos_de_una_partida(tmp_path):
+    """Las muestras se arman por trozos: escritas enteras, este mismo fichero haría saltar la guarda."""
+    def git(*args):
+        subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q")
+    lon = "-8" + ".61"
+    malos = {
+        "hito.md": "La próxima ruta es el 3 de " + "marzo",
+        "fecha.py": "# así saldría en la partida de " + "abril",
+        "par.py": "BASE = (42.31, " + lon + ")",
+        "clave.ts": "const p = { lat: BASE, lon: " + lon + " }",
+        "constante.cjs": "const LON = " + lon,
+        "tesela.py": "URL = '/map-tiles/16/311" + "88/24244.png'",
+    }
+    buenos = {
+        "ejemplo.py": "BASE = (42.31, -3.61); URL = '/map-tiles/16/32096/24704.png'",
+        "otra.py": "CASA = (37.2, -1.9)  # y un margen de " + lon + " px",
+        "nota.md": "La ruta se parte en tramos. Publicado en " + "abril" + " de 2026.",
+    }
+    for nombre, texto in {**malos, **buenos}.items():
+        (tmp_path / nombre).write_text(texto + "\n", encoding="utf-8")
+    (tmp_path / "torre.jpg").write_bytes(b"\xff\xd8\xff\xe0")
+    git("add", ".")
+    salida = subprocess.run([sys.executable, str(GUARDA)], cwd=tmp_path, capture_output=True, text=True).stdout
+    for nombre in malos:
+        assert f"- {nombre}:1: contenido de una mision concreta" in salida, (nombre, salida)
+    for nombre in buenos:
+        assert f"- {nombre}:" not in salida, (nombre, salida)
+    assert "- torre.jpg: foto sin mirar" in salida
+
+
 def test_a_lista_de_palabras_non_entra_no_repositorio():
     """Meterla aquí sería filtrarlas igual, sólo que en un fichero con nombre."""
     seguimiento = subprocess.run(

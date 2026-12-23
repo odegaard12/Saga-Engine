@@ -26,15 +26,15 @@ const mm = (reducir) => () => ({ matches: reducir })
 const out = {}
 {
   const m = mapa(false)
-  out.quieto = { movio: K.seguirA(m, [-8.6, 42.6], mm(false)), llamadas: m.llamadas }
+  out.quieto = { movio: K.seguirA(m, [-3.6, 42.6], mm(false)), llamadas: m.llamadas }
 }
 {
   const m = mapa(true)
-  out.enVuelo = { movio: K.seguirA(m, [-8.6, 42.6], mm(false)), llamadas: m.llamadas }
+  out.enVuelo = { movio: K.seguirA(m, [-3.6, 42.6], mm(false)), llamadas: m.llamadas }
 }
 {
   const m = mapa(false)
-  out.reducido = { movio: K.seguirA(m, [-8.6, 42.6], mm(true)), llamadas: m.llamadas }
+  out.reducido = { movio: K.seguirA(m, [-3.6, 42.6], mm(true)), llamadas: m.llamadas }
 }
 out.duracion = { normal: K.duracionDeCamara(800, mm(false)), reducido: K.duracionDeCamara(800, mm(true)) }
 process.stdout.write(JSON.stringify(out))
