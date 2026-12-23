@@ -115,7 +115,8 @@ const mkOtro =(i: number, lat: number, lon: number) =>
     avatar_url: `/api/player-avatar/otro${i}.svg`,
     character: 'Ch0' + ((i % 4) + 1),
     // 15/12: `mx=1`, todos con su personaje 3D elegido (`parts.mx`); sin él, el de serie por su id (sin elegir).
-    ...(q.get('mx') === '1' ? { avatar: { parts: { mx: MX[i % MX.length], top: i % 5, pants: i % 3 } } } : {}),
+    // 23/12: `mxs=Ch08,Ch37`: sólo esos cuerpos, cada uno de un color.
+    ...(q.get('mxs') ? { avatar: { parts: { mx: q.get('mxs')!.split(',')[i % q.get('mxs')!.split(',').length], top: [9, 18, 3, 19, 12, 17, 4, 1][i % 8], pants: [10, 6, 2, 11][i % 4], hair: [0, 1, 0, 3][i % 4] } } } : q.get('mx') === '1' ? { avatar: { parts: { mx: MX[i % MX.length], top: i % 5, pants: i % 3 } } } : {}),
   }) as any
 const MX = ['Ch02', 'Ch08', 'Ch21', 'Ch22', 'Ch26', 'Ch28', 'Ch31', 'Ch37', 'Ch01', 'Ch23']
 
