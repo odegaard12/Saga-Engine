@@ -27,7 +27,7 @@ de inclinación y movimiento. Porcentaje de pegatinas leídas en menos de dos se
 El lector necesita unos 3 píxeles por módulo en la foto: a 45 mm eso es unos 40 cm. Lo que más pesa es el tamaño,
 no el algoritmo.
 
-Recomendación para la ruta de febrero (campo, lluvia, guantes, móviles de gama baja): imprimir a **60 mm**, y a 75 mm
+Recomendación para una ruta en el campo (lluvia, guantes, móviles de gama baja): imprimir a **60 mm**, y a 75 mm
 los nodos donde el jugador no pueda acercarse (verja, pared alta, sitio con barro) o donde haya poca luz. La hoja de impresión del panel tiene los tres
 tamaños (45, 60 y 75 mm). Por debajo de 40 mm no se recomienda.
 
