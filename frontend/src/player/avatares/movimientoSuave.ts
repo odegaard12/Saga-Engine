@@ -434,6 +434,8 @@ export const PASO_MAXIMO_PX = 1
 export const INTERVALO_DIBUJO_MS = 66
 /** Y como poco: con el mapa lejos un jugador casi no se mueve en pantalla. */
 export const INTERVALO_DIBUJO_MAX_MS = 250
+/** 23/12 (iPhone: «el paso no está bien realizado»): mientras algo se funde o vuela a su icono (medio segundo). Con el ritmo de lejos (250 ms) el cruce se veía en dos saltos. */
+export const INTERVALO_DEL_CRUCE_MS = 33
 
 /**
  * Cada cuánto se redibuja el icono de quien se desliza, según el zoom (26/10, consumo).

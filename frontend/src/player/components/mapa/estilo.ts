@@ -37,6 +37,16 @@ export const ZOOM_MAXIMO_GEOJSON = 16
 export const FUENTE_TESELAS_BASE = 'saga-raster-base'
 export const CAPA_TESELAS_BASE = 'saga-raster-base-capa'
 export const ZOOM_TESELAS_BASE = 15
+/**
+ * 23/12 (el dueño: «cuando se desamplía mucho y cargan calidades diferentes»): por debajo de z16 no había nada bajo la foto y, al alejar deprisa, lo que
+ * aún no había llegado salía como un cuadro oscuro. Una foto lejana (una o dos teselas para toda la pantalla, y van en el paquete sin cobertura) debajo de
+ * todo: primero se ve borroso y se afina, nunca un hueco. Se carga desde z17, antes de hacer falta.
+ */
+const FUENTE_TESELAS_LEJOS = 'saga-raster-lejos'
+const CAPA_TESELAS_LEJOS = 'saga-raster-lejos-capa'
+const ZOOM_TESELAS_LEJOS = 11
+/** La foto de cerca (otro vuelo) entra con el zoom. */
+export const OPACIDAD_DE_CERCA = ['interpolate', ['linear'], ['zoom'], 18.5, 0, 19.3, 1] as unknown as maplibregl.ExpressionSpecification
 
 /**
  * 07/12 (Óscar: «amplío y el terreno no está bien renderizado: se va renderizando»): con `raster-fade-duration: 0` cada
@@ -96,6 +106,7 @@ export function estiloBase(): maplibregl.StyleSpecification {
           tileSize: 256,
           maxzoom: ZOOM_TESELAS_BASE,
         },
+        [FUENTE_TESELAS_LEJOS]: { type: 'raster', tiles: teselasDobles, tileSize: 256, maxzoom: ZOOM_TESELAS_LEJOS },
         /**
          * 28/11: teselas DOBLES (512 px en una tesela de 256: dos píxeles de foto por píxel de pantalla) de la PNOA
          * hasta z18, que lleva el detalle de z19. Un solo vuelo en todos los zooms: inclinado, la banda cercana y la
@@ -213,6 +224,13 @@ export function estiloBase(): maplibregl.StyleSpecification {
       layers: [
         { id: CAPA_FONDO, type: 'background', paint: { 'background-color': COLOR_FONDO_SIN_TESELA } },
         {
+          id: CAPA_TESELAS_LEJOS,
+          type: 'raster',
+          source: FUENTE_TESELAS_LEJOS,
+          maxzoom: 17,
+          paint: { 'raster-fade-duration': 0, 'raster-saturation': 0.12 },
+        },
+        {
           id: CAPA_TESELAS_BASE,
           type: 'raster',
           source: FUENTE_TESELAS_BASE,
@@ -245,7 +263,7 @@ export function estiloBase(): maplibregl.StyleSpecification {
                 source: FUENTE_TESELAS_CERCA,
                 minzoom: 18.4,
                 layout: { visibility: 'none' as const },
-                paint: { 'raster-fade-duration': fundidoDeTeselas(), 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 18.5, 0, 19.3, 1] as unknown as maplibregl.ExpressionSpecification },
+                paint: { 'raster-fade-duration': fundidoDeTeselas(), 'raster-opacity': OPACIDAD_DE_CERCA, 'raster-opacity-transition': { duration: FUNDIDO_TESELAS_MS } },
               },
             ]
           : []),

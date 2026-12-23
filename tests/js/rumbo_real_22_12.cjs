@@ -56,8 +56,9 @@ function medir(gente, z, vista, foto, nodo) {
   let junto = Infinity
   const P = [yo, ...D], E = [1, ...S]
   for (let i = 0; i < P.length; i += 1) for (let j = i + 1; j < P.length; j += 1) junto = Math.min(junto, Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]) / ((sep * (E[i] + E[j])) / 2))
-  const obs = fu.obstaculosFijos.map((o) => ({ p: em(o), r: o.radioM }))
-  const encima = obs.length ? Math.min(...P.flatMap((q) => obs.map((o) => Math.hypot(q[0] - o.p[0], q[1] - o.p[1]) - o.r))) : null
+  const obs = fu.obstaculosFijos.map((o) => ({ p: em(o), r: o.radioM, salvoYo: o.salvoYo }))
+  // 23/12: a ti (P[0]) la foto no te aparta en 2D: se apoya en tu retrato
+  const encima = obs.length ? Math.min(...P.flatMap((q, i) => obs.map((o) => (i === 0 && o.salvoYo ? Infinity : Math.hypot(q[0] - o.p[0], q[1] - o.p[1]) - o.r)))) : null
   // el rumbo que ves: de TU cuerpo dibujado al suyo, contra el real
   const tuerce = gente.map((q, i) => Math.abs(giro(q, [D[i][0] - yo[0], D[i][1] - yo[1]])))
   const real = gente.map((q, i) => Math.abs(giro(q, D[i])))
