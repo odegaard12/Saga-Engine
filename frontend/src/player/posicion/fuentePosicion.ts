@@ -986,7 +986,7 @@ export type PuestoDeJugador = {
  * no un retoque posterior: quien la pisa sale por el punto más cercano fuera de todas (en radial desde su centro) y quien queda delante en cada eje se aparta lo justo
  * (cierre en dominó), así el orden norte-sur y este-oeste real se conserva; al compactar vuelven a su sitio real (en línea recta) y el corro junto a ti se queda junto a ti.
  */
-export type ObstaculoFijo = { lat: number; lon: number; radioM: number; disco?: boolean; /** 19/12: lo que los pies de un cuerpo (sin encoger, y con un margen para el suavizado que llega tarde al hacer zoom) se apartan del borde de la peana, como mínimo (m) */ piesM?: number }
+export type ObstaculoFijo = { lat: number; lon: number; radioM: number; disco?: boolean; /** 23/12: a ti no te aparta (la foto de tu sitio en 2D: va por encima de tu retrato). */ salvoYo?: boolean; /** 19/12: lo que los pies de un cuerpo (sin encoger, y con un margen para el suavizado que llega tarde al hacer zoom) se apartan del borde de la peana, como mínimo (m) */ piesM?: number }
 /** 16/12: lo que de la separación (por la escala de cada uno) se aparta un cuerpo del borde de una peana: sus pies con holgura (~1,4 pies). */
 export const HOLGURA_PIES_PEANA = 0.35
 
@@ -1013,7 +1013,7 @@ type Franjas = {
   YO: number
   ids: string[]
   R: number[][]
-  obs: { p: number[]; r: number; disco: boolean; pies: number }[]
+  obs: { p: number[]; r: number; disco: boolean; pies: number; salvoYo: boolean }[]
   /** quien entra (está en un corro o junto a la foto con la separación de referencia), los pares por distancia real y su eje real */
   act0: boolean[]
   pares: [number, number, number][]
@@ -1042,7 +1042,7 @@ function prepararFranjas(yo: Punto | null, gente: readonly { id: string; real: P
     const q = i === YO ? [0, 0] : [(gente[i].real.lon - ref.lon) * kLon, (gente[i].real.lat - ref.lat) * M_LAT]
     return [q[0] + ((h % 997) * m + i) * 1e-12, q[1] + ((Math.floor(h / 997) % 997) * m + i) * 1e-12]
   })
-  const obs = obstaculos.map((o) => ({ p: [(o.lon - ref.lon) * kLon, (o.lat - ref.lat) * M_LAT], r: o.radioM, disco: !!o.disco, pies: o.piesM ?? 0 }))
+  const obs = obstaculos.map((o) => ({ p: [(o.lon - ref.lon) * kLon, (o.lat - ref.lat) * M_LAT], r: o.radioM, disco: !!o.disco, pies: o.piesM ?? 0, salvoYo: !!o.salvoYo }))
   const padre = R.map((_, i) => i)
   const raiz = (i: number): number => (padre[i] === i ? i : (padre[i] = raiz(padre[i])))
   const pares: [number, number, number][] = []
@@ -1215,16 +1215,16 @@ function repartoCercano(
  * Abre las franjas a la separación `sepM` (la de ahora) con la escala `S` de cada uno. Cada paso es continuo y monótono en su eje y
  * nunca cierra un hueco: los pares, en orden fijo de distancia real, quedan resueltos en una vuelta; la foto, en unas pocas.
  */
-function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: readonly { p: number[]; r: number; disco: boolean; pies: number }[]): number[][] {
+function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: Franjas['obs']): number[][] {
   const { m, n, YO, R } = f
   const act = [...f.act0]
   // 15/12 (revisión): sólo las fotos a las que alguien puede llegar (lo más que se abre un corro: cada par una vez, más las fotos)
   const alcance = 2 * m * sepM * Math.max(1, ...S) + todos.reduce((s, o) => s + 2 * o.r, 0)
   const obs = todos.filter((o) => R.some((q) => distXY(q, o.p) < o.r + alcance))
   // el radio que no pisa nadie: la peana + lo que se apartan los pies (el mayor entre el de su escala y el de los pies del cuerpo entero, `piesM`)
-  const rtDe = (o: { r: number; pies: number }, i: number) => o.r + Math.max(sepM * S[i] * HOLGURA_PIES_PEANA, o.pies)
+  const rtDe = (o: { r: number; pies: number; salvoYo: boolean }, i: number) => o.salvoYo && i === YO ? -1 : o.r + Math.max(sepM * S[i] * HOLGURA_PIES_PEANA, o.pies)
   // las peanas y fotos vistas por cada uno (no cambian durante el reparto)
-  const porCada = R.map((_, i) => obs.filter((q) => q.disco).map((q) => ({ e: q.p[0], n: q.p[1], r: rtDe(q, i) })))
+  const porCada = R.map((_, i) => obs.filter((q) => q.disco).map((q) => ({ e: q.p[0], n: q.p[1], r: rtDe(q, i) })).filter((q) => q.r > 0))
   const discosDe = (a: number) => porCada[a]
   let D = R.map((q) => [...q])
   // abre en el eje k con g monótona de la coordenada de ahora (sólo los que entran); tú quieto, y sin ti, el empuje a medias
@@ -1690,6 +1690,9 @@ export class FuentePosicion {
   escalaApartado = 1
   /** 16/12: el apartado salta a su objetivo sin suavizar (el mapa lo pone con el zoom por debajo del de los cuerpos). */
   ajusteInmediato = false
+  /** 23/12: cuánto conserva cada uno de su distancia al icono que lo va a juntar (1 = suelto; ver `recogidaAlAgrupar`) y qué icono es: un punto fijo o tú (`'yo'`). */
+  recogida = 1
+  iconoFuturo: ReadonlyMap<string, Punto | 'yo'> = new Map()
   /** 15/12 (noche): los demás, por franjas (`separarPorFranjas`, a `separacionM`, escalado por `escalaApartado`); lo pone el mapa. */
   inflar = false
   /** 15/12 (noche): dónde debe caber un corro (a z19,5); lo pone el mapa con la pantalla. null = no encoge. */
@@ -2096,7 +2099,11 @@ export class FuentePosicion {
   /** Dónde se dibuja (retrato, cuerpo, imagen fija, aro, pulso): real + apartado. Tú, siempre tu real filtrado. */
   dibujo(id: string, ahora: number): Punto | null {
     const real = this.real(id, ahora)
-    return real ? desplazar(real, this.apartado(id)) : null
+    if (!real) return null
+    const sitio = desplazar(real, this.apartado(id))
+    const ancla = this.recogida < 1 ? this.iconoFuturo.get(id) : undefined
+    const hacia = ancla === 'yo' ? this.retratoPropio('yo', ahora) : ancla
+    return hacia ? { lat: hacia.lat + (sitio.lat - hacia.lat) * this.recogida, lon: hacia.lon + (sitio.lon - hacia.lon) * this.recogida } : sitio
   }
 
   abanico(id: string): { id: string; lat: number; lon: number } | null {

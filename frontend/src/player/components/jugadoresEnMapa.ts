@@ -143,6 +143,10 @@ export type ElementoDeMapa = {
   corro: { este: number; norte: number }
   jugadores: Jugador[]
   presencia: TipoDePresencia
+  /** 23/12: el grupo en el que también estás tú: va como «+N» en tu retrato. */
+  contigo?: boolean
+  /** 23/12: el grupo está en un nodo: su sitio es el del nodo, no el centro de su gente. */
+  enNodo?: boolean
 }
 
 const ORDEN_PRESENCIA: Record<TipoDePresencia, number> = { offline: 0, recent: 1, live: 2 }
@@ -177,17 +181,18 @@ export function planDeJugadores(
     nodosPlanos?: boolean
     propio?: Punto | null
     racimos?: boolean
-    /**
-     * 13/12: de cerca también se agrupan los que se taparían tal y como se ven a este zoom (`umbralDeSolapeM`), salvo `sueltos` (los del
-     * halo del nodo en juego, que la fuente ya reparte sin pisarse). `zoom` es el de ahora (el plan se pide con el de reparto).
-     */
-    solape?: { zoom: number; sueltos?: ReadonlySet<string>; cuerpo?: boolean }
+    /** De cerca nadie va en grupo (quien reparte es la fuente de posición). `zoom` es el de ahora (el plan se pide con el de reparto). */
+    solape?: { zoom: number; cuerpo?: boolean }
+    /** 23/12: los nodos tal como se dibujan: de lejos, la gente de un nodo forma UN grupo, en su nodo. */
+    nodos?: readonly Punto[]
+    /** 23/12: tú también cuentas para agrupar (`propio`): quien se taparía contigo va en tu «+N». */
+    conmigo?: boolean
   } = {}
 ): ElementoDeMapa[] {
   const visibles = jugadores.filter(
     (j) => !j.is_self && typeof j.lat === 'number' && typeof j.lon === 'number'
   )
-  if (opciones.lejos ?? zoom < ZOOM_SEPARAR) return planLejano(visibles, opciones.solape?.zoom ?? zoom, opciones.propio ?? null, opciones.solape)
+  if (opciones.lejos ?? zoom < ZOOM_SEPARAR) return planLejano(visibles, opciones.solape?.zoom ?? zoom, opciones.propio ?? null, Boolean(opciones.solape), opciones.nodos ?? [], opciones.conmigo ?? false)
   // 15/12 (el dueño, 13 jugadores a 2-12 m, al entrar en 3D a z17: «me sale un icono de 13; los personajes no se ponen»): con la vista de
   // cuerpos (`cuerpo`: tu cuerpo se dibuja a este zoom) NADIE va en grupo (un grupo no tiene cuerpo): cada uno en su sitio real, y que se
   // pisen un poco en pantalla vale, como gente junta.
@@ -234,11 +239,16 @@ export function umbralDeAgrupadoM(zoom: number, lat: number, solape: boolean): n
   return solape ? Math.max(lejos, umbralDeSolapeM(zoom, lat)) : lejos
 }
 
+/** 23/12: hasta aquí (m) alguien está «en el nodo» para el grupo de lejos: su radio de entrada normal (30 m) y el error del GPS. */
+export const GENTE_EN_EL_NODO_M = 36
+
 function planLejano(
   visibles: Jugador[],
   zoom: number,
   propio: Punto | null,
-  solape?: { zoom: number; sueltos?: ReadonlySet<string> }
+  solape: boolean,
+  nodos: readonly Punto[],
+  conmigo: boolean
 ): ElementoDeMapa[] {
   const n = visibles.length
   const lat = n ? visibles.reduce((s, j) => s + Number(j.lat), 0) / n : (propio?.lat ?? 42.5)
@@ -246,48 +256,72 @@ function planLejano(
   // y el resultado no depende de la cámara (nada cambia al soltar un gesto).
   // 23/11: y el umbral se funde a 0 entre z15 y z16 (`fundidoDelGrupo`): en z16 nadie se agrupa, así que cruzarlo ya no hace
   // saltar a quien estaba en un grupo (antes, de golpe, hasta ~115 m del centroide a su sitio): se deshace poco a poco.
-  const tapanM = umbralDeAgrupadoM(zoom, lat, Boolean(solape))
-  const suelto = (j: Jugador) => Boolean(solape?.sueltos?.has(claveDeJugador(j)))
-  const padre = visibles.map((_, i) => i)
-  const raiz = (i: number): number => (padre[i] === i ? i : (padre[i] = raiz(padre[i])))
-  for (let a = 0; a < n; a += 1)
-    for (let c = a + 1; c < n; c += 1)
-      if (!suelto(visibles[a]) && !suelto(visibles[c]) && metrosEntre(visibles[a] as Punto, visibles[c] as Punto) < tapanM) padre[raiz(a)] = raiz(c)
-  // Un grupo se dibuja en su centroide: dos grupos cuyos centroides quedan a menos de un retrato también se juntan (repetido
-  // hasta que ya no haya ninguno; determinista).
-  for (let vuelta = 0; vuelta < 12; vuelta += 1) {
-    const cs = new Map<number, { la: number; lo: number; k: number }>()
-    visibles.forEach((j, i) => {
-      const c = cs.get(raiz(i)) ?? { la: 0, lo: 0, k: 0 }
-      cs.set(raiz(i), { la: c.la + Number(j.lat), lo: c.lo + Number(j.lon), k: c.k + 1 })
+  const tapanM = umbralDeAgrupadoM(zoom, lat, solape)
+  // 23/12 (iPhone: «en el nodo un +6 grandísimo; amplío y se dividen en 4 y 2»): una sola regla para todos. Antes los del nodo en juego iban sueltos
+  // (tapando los números) hasta z16 y ahí se fundían con los del nodo de al lado en un icono en medio de los dos, donde no hay nadie.
+  // Ahora: la gente de un nodo es UN grupo, puesto en su nodo; dos nodos sólo se juntan cuando sus iconos se taparían.
+  const puntos: Punto[] = visibles.map((j) => ({ lat: Number(j.lat), lon: Number(j.lon) }))
+  const nodoDe = puntos.map((p) => {
+    let mejor = -1
+    let d = GENTE_EN_EL_NODO_M
+    nodos.forEach((q, k) => {
+      const m = metrosEntre(p, q)
+      if (m < d) (d = m), (mejor = k)
     })
-    const claves = [...cs.keys()]
+    return mejor
+  })
+  const padre = puntos.map((_, i) => i)
+  const raiz = (i: number): number => (padre[i] === i ? i : (padre[i] = raiz(padre[i])))
+  for (let a = 0; a < puntos.length; a += 1)
+    for (let c = a + 1; c < puntos.length; c += 1) {
+      const enDos = nodoDe[a] >= 0 && nodoDe[c] >= 0
+      if (enDos ? nodoDe[a] === nodoDe[c] : metrosEntre(puntos[a], puntos[c]) < tapanM) padre[raiz(a)] = raiz(c)
+    }
+  /** Cada grupo con su sitio: el nodo con más gente suya o, sin nodo, el centro de los suyos. */
+  const grupos = () => {
+    const m = new Map<number, number[]>()
+    puntos.forEach((_, i) => m.set(raiz(i), [...(m.get(raiz(i)) ?? []), i]))
+    return [...m.values()].map((miembros) => {
+      const cuenta = new Map<number, number>()
+      for (const i of miembros) if (nodoDe[i] >= 0) cuenta.set(nodoDe[i], (cuenta.get(nodoDe[i]) ?? 0) + 1)
+      const nodo = [...cuenta].sort((x, y) => y[1] - x[1] || x[0] - y[0])[0]?.[0] ?? -1
+      const media = (de: (p: Punto) => number) => miembros.reduce((s, i) => s + de(puntos[i]), 0) / miembros.length
+      const sitio = nodo >= 0 && miembros.length > 1 ? nodos[nodo] : { lat: media((p) => p.lat), lon: media((p) => p.lon) }
+      return { miembros, enNodo: nodo >= 0, lat: sitio.lat, lon: sitio.lon }
+    })
+  }
+  // Un grupo se dibuja en su sitio: dos grupos cuyos sitios quedan a menos de un retrato también se juntan (repetido
+  // hasta que ya no haya ninguno; determinista).
+  let finales = grupos()
+  for (let vuelta = 0; vuelta < 12; vuelta += 1) {
     let unido = false
-    for (let a = 0; a < claves.length && !unido; a += 1)
-      for (let c = a + 1; c < claves.length && !unido; c += 1) {
-        const x = cs.get(claves[a])!
-        const y = cs.get(claves[c])!
-        if (visibles.some((j, i) => suelto(j) && (raiz(i) === claves[a] || raiz(i) === claves[c]))) continue
-        if (metrosEntre({ lat: x.la / x.k, lon: x.lo / x.k }, { lat: y.la / y.k, lon: y.lo / y.k }) < tapanM) {
-          padre[raiz(claves[a])] = raiz(claves[c])
+    for (let a = 0; a < finales.length && !unido; a += 1)
+      for (let c = a + 1; c < finales.length && !unido; c += 1)
+        if (metrosEntre(finales[a], finales[c]) < tapanM) {
+          padre[raiz(finales[a].miembros[0])] = raiz(finales[c].miembros[0])
           unido = true
         }
-      }
     if (!unido) break
+    finales = grupos()
   }
-  const grupos = new Map<number, Jugador[]>()
-  visibles.forEach((j, i) => grupos.set(raiz(i), [...(grupos.get(raiz(i)) ?? []), j]))
+  // Y tú, al final: los grupos cuyo icono taparías van en tu «+N». Contándote desde el principio, partías en dos el grupo de tu lado (6 → 4+2 → 6 al ampliar).
+  const conTigo = conmigo && propio ? finales.filter((g) => metrosEntre(g, propio) < tapanM) : []
+  if (propio && conTigo.length)
+    finales = [
+      { miembros: conTigo.flatMap((g) => g.miembros), enNodo: conTigo.some((g) => g.enNodo), lat: propio.lat, lon: propio.lon },
+      ...finales.filter((g) => !conTigo.includes(g)),
+    ]
   const sin = { este: 0, norte: 0 }
   const salida: ElementoDeMapa[] = []
-  for (const miembros of grupos.values()) {
+  for (const g of finales) {
+    const miembros = g.miembros.map((i) => visibles[i])
     miembros.sort((x, y) => (claveDeJugador(x) < claveDeJugador(y) ? -1 : 1))
-    if (miembros.length === 1) {
-      salida.push(elementoSuelto(miembros[0]))
-    } else {
-      const lat0 = miembros.reduce((s, j) => s + Number(j.lat), 0) / miembros.length
-      const lon0 = miembros.reduce((s, j) => s + Number(j.lon), 0) / miembros.length
-      salida.push({ tipo: 'grupo', clave: claveDeGrupo(miembros), lat: lat0, lon: lon0, corro: sin, jugadores: miembros, presencia: mejorPresencia(miembros) })
-    }
+    if (miembros.length === 1) salida.push(elementoSuelto(miembros[0]))
+    else
+      salida.push({
+        tipo: 'grupo', clave: claveDeGrupo(miembros), lat: g.lat, lon: g.lon, corro: sin, jugadores: miembros, presencia: mejorPresencia(miembros),
+        ...(conTigo.length && g === finales[0] ? { contigo: true } : {}), ...(g.enNodo ? { enNodo: true } : {}),
+      })
   }
   return salida
 }

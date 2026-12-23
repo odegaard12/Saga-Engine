@@ -94,6 +94,13 @@ ESCENARIOS.nodo4 = ESCENARIOS.nodo13.slice(0, 4)
 ESCENARIOS.siembra7 = [[7.7, 4.5], [-5.1, -4.5], [9.7, 2.1], [-6.7, 2.5], [-0.1, -4.4], [0.1, 5.7], [-1.4, -2.3]]
 // 16/12: `esc=nodo0`: ajenos a 0-3 m del nodo en juego (con tú en él): dos EXACTAMENTE en su punto y uno a 1 mm; ninguno debe quedar sobre la peana.
 ESCENARIOS.nodo0 = [[0, 0], [0, 0], [0.001, 0], [1, 0], [0, -1.5], [-2, 1], [2.5, 2], [-1, -3], [0.5, 0.5]]
+// 23/12: `esc=seis&campo=1`: tú en el campo, 4 en el nodo en juego y 2 en el siguiente (iPhone: «un +6 grandísimo, se dividen en 4 y 2»).
+{
+  const n = Number(q.get('nivel') || 4)
+  const k = 111320 * Math.cos((LAT * Math.PI) / 180)
+  const en = (i: number, e: number, m: number): [number, number] => [(etapas[i].lon - (LON - 0.003)) * k + e, (etapas[i].lat - (LAT - 0.003)) * 111320 + m]
+  ESCENARIOS.seis = [en(n, 5, 3), en(n, -4, 6), en(n, 2, -7), en(n, -8, -3), en(n + 1, 4, 4), en(n + 1, -6, 2)]
+}
 const mkOtro =(i: number, lat: number, lon: number) =>
   ({
     user: `otro${i}`,

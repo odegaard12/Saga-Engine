@@ -16,6 +16,9 @@ def test_frase_de_lluvia_o_seco_viento_y_credito_por_fuente():
     assert r["lluvia"] == "Lluvia a las 14h · 3 mm" and r["lluviaGl"] == "Choiva ás 14h · 3 mm" and r["llueve"]
     assert r["seco"] == "Sin lluvia hasta las 17h" and r["secoGl"] == "Sen choiva ata as 17h"
     assert r["ahora"] == "Lluvia ahora · 0,4 mm"
+    # 23/12: décimas con probabilidad baja no son lluvia; de lo guardado, lo que queda por venir (la de ayer no sale).
+    assert r["decimas"] == [False, "0"]
+    assert r["vigente"] == {"recien": 6, "a4h": [1, 0], "ayer": None, "nada": None}
     # La hora con más rachas manda.
     assert r["viento"] == "Viento SO 12 km/h, rachas 30" and r["vientoGl"] == "Vento SO 12 km/h, refachos 30"
     assert r["sinDato"] == {"lluvia": "", "llueve": False, "viento": "", "credito": ""}
@@ -47,6 +50,7 @@ def test_opcion_b_dos_casillas_con_cifra_grande_y_texto_debajo():
     assert c["lluvia"] == {"cifra": "2,0", "unidad": "mm/h", "texto": "Lluvia a las 14h", "llueve": True}
     assert c["lluviaGl"]["texto"] == "Choiva ás 14h"
     assert c["prob"] == {"cifra": "70", "unidad": "%", "texto": "Prob. de lluvia", "llueve": True}
+    assert c["probSinAgua"] is False, "23/12: probabilidad alta pero sin agua que se note (menos de 0,2 mm): no se anuncia, como en la web"
     assert c["seco"] == {"cifra": "0", "unidad": "mm/h", "texto": "Sin lluvia hasta las 17h", "llueve": False}
     assert c["viento"] == {"cifra": "12", "unidad": "km/h", "texto": "Viento SO"} and c["vientoGl"]["texto"] == "Vento SO"
     assert c["rachas"]["texto"] == "Viento SO, rachas 30"

@@ -2,8 +2,8 @@
 «la foto gira alrededor y va a saltos», «no parece que este en 3D, sino posada en el terreno»).
 
 La foto es un CARTEL clavado en su coordenada. Con cuerpos 3D: marco blanco de la altura de un cuerpo a la escala de ahora, poste corto y sombra,
-en la misma escena que los cuerpos (profundidad real), de cara a la camara (cartelesDeFotos.ts); su huella (`huellasDeCarteles`) es el obstaculo fijo
-que el reparto de cuerpos/retratos no pisa (se enchufa a `obstaculosFijos` de fuentePosicion.ts). Sin cuerpos (2D o de lejos):
+en la misma escena que los cuerpos (profundidad real), de cara a la camara (cartelesDeFotos.ts). Con gente en su sitio sube por su
+poste por encima de las cabezas (23/12, `alturaDeCartelM`). Sin cuerpos (2D o de lejos):
 miniatura con marco blanco y piquito cuya punta es la coordenada, por ENCIMA de los retratos. Bancos reales (GPU=1): foto_visible.py y
 foto_quieta.py en sim/playwright-bench/harness/mapa-jugador.
 """
@@ -36,9 +36,16 @@ def test_varios_carteles_de_un_sitio_o_de_un_nodo_no_se_pisan_ni_entran_en_la_pe
     assert d["pisados"] == 0 and d["peana"] == 0, d
 
 
-def test_la_huella_del_cartel_para_el_reparto_es_su_sitio_y_su_radio():
-    # Obstaculo fijo para el reparto de cuerpos/retratos (pendiente de enchufar a `obstaculosFijos`).
-    assert medir()["huellaMal"] == 0
+def test_la_foto_sube_por_encima_de_quien_esta_en_su_sitio():
+    """23/12 (iPhone: «la foto puesta en mi ubicación gira a mi alrededor y queda debajo de mis pies»): foto y persona comparten sitio; la foto, en alto."""
+    d = medir()
+    a = d["alto"]
+    assert a["nadie"] == 0 and a["lejos"] == 0, a
+    assert 1.05 <= a["encima"] <= 1.2, "justo por encima de tu cabeza"
+    assert a["encima"] < a["alLado"] == a["corro"] <= 1.5, "y de los que tienes al lado, sin salirse de la pantalla"
+    assert d["altoSalto"] < 0.05, "sin saltos al acercarse o alejarse alguien"
+    for z, m in d["alza"].items():
+        assert m["lejos"] == 0 and m["retrato"] <= m["encima"] <= m["retrato"] + 4, (z, m)
 
 
 def test_la_miniatura_es_legible_y_sus_nombres_se_leen():
@@ -52,7 +59,7 @@ def test_la_miniatura_es_legible_y_sus_nombres_se_leen():
 def test_la_miniatura_va_encima_de_los_retratos_y_sin_cuerpos():
     e = (MAPA / "estilo.ts").read_text(encoding="utf-8")
     comun = e[e.index("const CAPA_DE_FOTOS = {"):e.index("export const FUNDIDO_TESELAS_MS")]
-    assert "'icon-offset': [0, CENTRO_TARJETA_PX]" in comun and "'icon-size': TAMANO_FOTOS" in comun
+    assert "'icon-offset': ['interpolate', ['linear'], ['coalesce', ['get', 'alza'], 0], 0, ['literal', [0, CENTRO_TARJETA_PX]]" in comun and "'icon-size': TAMANO_FOTOS" in comun
     # Encima de los retratos y de la celebracion; escondida con cuerpos a la vista (`cartel`).
     assert e.index("id: CAPA_JUGADOR") < e.index("id: CAPA_CELEB_INSIGNIA") < e.index("id: CAPA_FOTOS,")
     assert "['!=', ['get', 'cartel'], true]" in e

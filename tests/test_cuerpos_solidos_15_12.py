@@ -44,9 +44,8 @@ def test_el_mapa_y_la_fuente_lo_usan():
     m = (SRC / "components/MapSurfaceGL.tsx").read_text(encoding="utf-8-sig")
     assert m.count("tresDRef.current, gruposCartelesRef.current)") >= 3, "con la vista de cuerpos (el modo, no tu cuerpo), la separación de los cuerpos"
     f = (SRC / "posicion/fuentePosicion.ts").read_text(encoding="utf-8-sig")
-    # 21/12: y discos sólidos también para ti («mi personaje se pone encima de la foto»)
-    assert "fuente.obstaculosFijos = cuerpos ? [...peanas(Math.max(ZOOM_MINIMO_CUERPOS, zoom)), ...carteles3D(Math.max(ZOOM_MINIMO_CUERPOS, zoom))] : miniaturas2D()" in m, "los carteles, obstáculos fijos"
-    assert "huellasDeCarteles(carteles, z, latSep).map((h) => ({ ...h, disco: true as const }))" in m
+    # 23/12: con cuerpos la foto no aparta a nadie: va en alto (`alturaDeCartelM`); sólidas, las peanas
+    assert "fuente.obstaculosFijos = cuerpos ? [...peanas(Math.max(ZOOM_MINIMO_CUERPOS, zoom))] : miniaturas2D()" in m
     assert "fuente.inflar = true" in m and "separarPorFranjas(" in f and "inflarGrupos" not in f and "separarCuerpos" not in f
     # y los cuerpos se tapan por profundidad (opacos, escriben profundidad; el objetivo de la capa tiene búfer de profundidad)
     assert "m.depthWrite = true" in (SRC / "avatares3d/mixamo/motor/stage.ts").read_text(encoding="utf-8-sig")

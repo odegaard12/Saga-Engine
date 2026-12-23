@@ -18,8 +18,14 @@ console.log(JSON.stringify({
   // 16/12 (opción B): dos casillas, cifra grande y texto pequeño
   casillas: {
     lluvia: c(conLluvia).lluvia, lluviaGl: c(conLluvia, 'gl').lluvia, ahora: c(tiempo(horas([0.7, 0, 0, 0, 0, 0]))).lluvia,
-    prob: c(tiempo(horas([0, 0, 0, 0, 0, 0], { prob_lluvia: 70 }))).lluvia, seco: c(seco).lluvia, viento: c(tiempo(horas([0, 0, 0, 0, 0, 0], { racha: 14 }))).viento, vientoGl: c(tiempo(horas([0], { racha: 14 })), 'gl').viento,
+    prob: c(tiempo(horas([null, null, null, null, null, null], { prob_lluvia: 70 }))).lluvia, probSinAgua: c(tiempo(horas([0, 0, 0, 0, 0, 0], { prob_lluvia: 70 }))).lluvia.llueve, seco: c(seco).lluvia, viento: c(tiempo(horas([0, 0, 0, 0, 0, 0], { racha: 14 }))).viento, vientoGl: c(tiempo(horas([0], { racha: 14 })), 'gl').viento,
     rachas: c(seco).viento, sinDato: c(null),
+  },
+  // 23/12: unas décimas con probabilidad baja no son lluvia; de lo guardado, sólo lo que queda por venir
+  decimas: [r(tiempo(horas([0, 0.3, 0, 0, 0, 0], { prob_lluvia: 14 }))).llueve, c(tiempo(horas([0, 0.3, 0, 0, 0, 0], { prob_lluvia: 14 }))).lluvia.cifra],
+  vigente: {
+    recien: t.loVigente(conLluvia, base + 60_000).horas.length, a4h: t.loVigente(conLluvia, base + 4.5 * 3600_000).horas.map((h) => h.lluvia_mm),
+    ayer: t.loVigente(conLluvia, base + 19 * 3600_000), nada: t.loVigente(null),
   },
   lluvia: r(conLluvia).lluvia,
   lluviaGl: r(conLluvia, 'gl').lluvia,

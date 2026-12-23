@@ -41,7 +41,7 @@ def test_la_capa_de_fotos_de_campo_es_una_miniatura_con_piquito_sin_desplazamien
     e = (MAPA / "estilo.ts").read_text(encoding="utf-8")
     capa = e[e.index("const CAPA_DE_FOTOS = {"):e.index("export const FUNDIDO_TESELAS_MS")]
     assert "'icon-anchor': 'center'" in capa and "'icon-anchor': 'top'" not in capa and "'icon-anchor': 'bottom'" not in capa
-    assert "'icon-offset': [0, CENTRO_TARJETA_PX]" in capa  # escala con el icono; nada en metros de suelo ni por zoom
+    assert "'icon-offset': ['interpolate', ['linear'], ['coalesce', ['get', 'alza'], 0], 0, ['literal', [0, CENTRO_TARJETA_PX]]" in capa  # escala con el icono; nada en metros de suelo ni por zoom
     c = (MAPA / "capas.ts").read_text(encoding="utf-8")
     assert "export const PUNTA_FOTO_PX = 4" in c
     assert "if (!enNodo) return [0, PUNTA_FOTO_PX]" in c  # 12/12: el abanico va en suelo

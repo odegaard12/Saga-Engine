@@ -133,7 +133,7 @@ out.fundido = {
   curva: [0, 0.25, 0.5, 0.75, 1].map((x) => Math.round(L.curvaDeMezcla(x) * 1000) / 1000),
   duracionFundidoJugadoresMs: F.DURACION_FUNDIDO_JUGADORES_MS,
 }
-// Continuidad del umbral de agrupado en z16 y grupos «sueltos» (los del halo del nodo en juego).
+// Continuidad del umbral de agrupado en z16.
 {
   const u = (z, solape) => J.umbralDeAgrupadoM(z, base.lat, solape)
   out.umbral = { z15_99: Math.round(u(15.99, true) * 100) / 100, z16: Math.round(u(16, true) * 100) / 100, z16_01: Math.round(u(16.01, true) * 100) / 100, sinSolapeZ16: u(16, false) }
@@ -141,8 +141,7 @@ out.fundido = {
   const tres = [j('a', 0), j('b', 3), j('c', 6)]
   const sin = J.planDeJugadores(tres, 17.5, { lejos: false, racimos: false })
   const con = J.planDeJugadores(tres, 17.5, { lejos: false, racimos: false, solape: { zoom: 17.25 } })
-  const sueltos = J.planDeJugadores(tres, 17.5, { lejos: false, racimos: false, solape: { zoom: 17.25, sueltos: new Set(['b']) } })
-  out.grupos = { sin: sin.map((e) => e.tipo), con: con.map((e) => [e.tipo, e.jugadores.length]), sueltos: sueltos.map((e) => [e.tipo, e.jugadores.length]).sort() }
+  out.grupos = { sin: sin.map((e) => e.tipo), con: con.map((e) => [e.tipo, e.jugadores.length]) }
 }
 
 // El fundido de los iconos: entra de 0 a 1, lo que se va queda y se desvanece, y con «reducir movimiento» nada.

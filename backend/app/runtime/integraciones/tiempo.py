@@ -1,6 +1,6 @@
 """El tiempo en la zona de la misión: lo que hace ahora, las próximas horas y avisos.
 
-Dos fuentes, las dos opcionales:
+Tres fuentes, todas opcionales:
 
 - **Estación propia** (`SAGA_TIEMPO_URL`): un `/api/weather` con el formato
   habitual de una estación propia. Es lo MEDIDO (temperatura, viento, racha, intensidad de lluvia).
@@ -9,6 +9,8 @@ Dos fuentes, las dos opcionales:
   cuando la misión cae a más de `ESTACION_ALCANCE_KM`. Fuera de su zona (otra
   provincia, fuera de Galicia) el servicio sigue: la previsión del modelo para
   la zona de la misión, servida igual por el servicio propio.
+- **Trece modelos** para la lluvia de cada hora en el sitio de la misión: siete globales, cinco regionales (AROME, ARPEGE, HARMONIE) y, en Galicia, el WRF
+  de MeteoGalicia. Manda la mayoría (23/12: la misma regla que la web de la estación propia).
 - **Open-Meteo** (encendido salvo `SAGA_TIEMPO_OPENMETEO=0`): previsión por horas
   y por cuartos de hora en el centro de la misión. Es lo que da «lluvia en 30 min».
 
@@ -21,8 +23,11 @@ quince móviles pidiendo, al servicio de fuera le llega una petición, no quince
 """
 from __future__ import annotations
 
+import calendar
+import csv
 import math
 import os
+import statistics
 import threading
 import time
 from typing import Any
@@ -31,7 +36,7 @@ import httpx
 
 TTL_S = 12 * 60
 REINTENTO_S = 120
-TIMEOUT_S = 4.0
+TIMEOUT_S = 8.0  # 23/12: pedir los doce modelos a la vez ha llegado a tardar 3,8 s
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 
 #: Una estación que lleva más de media hora sin dato no dice lo que hace ahora.
@@ -47,6 +52,15 @@ HORIZONTE_VIENTO_S = 3600
 HORAS_DE_PREVISION = 6
 #: Más allá de esto lo que mide la estación no es el tiempo de la misión.
 ESTACION_ALCANCE_KM = 25.0
+
+#: 23/12: la lluvia de cada hora la dicen estos modelos y manda la mayoría. Con uno solo, 0,1 mm suyos ya eran «Lluvia a las 18h» en un día seco.
+MODELOS_GLOBALES = "ecmwf_ifs025 gfs_seamless icon_seamless meteofrance_seamless metno_seamless ukmo_seamless gem_seamless".split()
+MODELOS_REGIONALES = "meteofrance_arome_france meteofrance_arome_france_hd meteofrance_arpege_europe knmi_harmonie_arome_europe dmi_harmonie_arome_europe".split()
+MM_QUE_MOJA = 0.1
+#: Y se dice que llueve si la mitad de ellos da al menos esto.
+MM_QUE_CUENTA = 0.2
+#: El de MeteoGalicia, a 1 km. La pasada de cada día se archiva hacia las 07:35.
+WRF_URL = "https://thredds.meteogalicia.gal/thredds/ncss/grid/modelos/WRF_ARW_1KM_HIST/{dia}/wrf_arw_det_history_d02_{dia}_0000.nc4"
 
 _TORMENTA = {95, 96, 99}
 
@@ -129,17 +143,19 @@ def de_open_meteo(datos: Any, ahora: float) -> dict | None:
             "wind_speed_10m", "wind_direction_10m", "is_day",
         )
     )
+    # La lluvia horaria de Open-Meteo es la de la hora ANTERIOR a `t`: la que cae desde `t` está en la siguiente (23/12: salía una hora tarde).
+    llueve_desde = lluvias[1:] + [None]
+    prob_desde = probs[1:] + [None]
     horas = []
     for i, t in enumerate(tiempos_h):
-        # La lluvia horaria de Open-Meteo es la de la hora ANTERIOR a `t`.
         if t + 3600 <= ahora:
             continue
         horas.append({
             "hora": int(t) * 1000,
             "temp": _num(temps[i]),
             "cielo": cielo(codigos[i]),
-            "prob_lluvia": _num(probs[i]),
-            "lluvia_mm": _num(lluvias[i]),
+            "prob_lluvia": _num(prob_desde[i]),
+            "lluvia_mm": _num(llueve_desde[i]),
             "racha": _num(rachas[i]),
             # 15/12: viento medio y de dónde viene, para «Viento SO 12, rachas 30» (los clientes viejos no los miran).
             "viento": _num(vientos[i]),
@@ -170,6 +186,34 @@ def de_open_meteo(datos: Any, ahora: float) -> dict | None:
             (int(t), _num(codigos[i]), _num(lluvias[i]), _num(rachas[i])) for i, t in enumerate(tiempos_h)
         ],
     }
+
+
+def lluvia_por_mayoria(horas: list[dict], datos: Any) -> None:
+    """Pone en `horas` la probabilidad (qué parte de los modelos moja esa hora), los mm (la mediana) y la temperatura (la media de los globales).
+    Con pocos modelos no toca nada."""
+    horario = datos.get("hourly") if isinstance(datos, dict) and isinstance(datos.get("hourly"), dict) else {}
+    posicion = {int(t): i for i, t in enumerate(horario.get("time") or []) if _num(t) is not None}
+
+    def de_los_modelos(claves: list[str], t: int) -> list[float]:
+        i = posicion.get(t)
+        series = [horario[k] for k in claves if isinstance(horario.get(k), list)]
+        return [v for v in (_num(s[i]) for s in series if i is not None and i < len(s)) if v is not None]
+
+    for hora in horas:
+        t = hora["hora"] // 1000
+        temps = de_los_modelos([f"temperature_2m_{m}" for m in MODELOS_GLOBALES], t)
+        if len(temps) >= 4:
+            hora["temp"] = round(statistics.fmean(temps), 1)
+        mms = de_los_modelos([k for k in horario if k.startswith("precipitation_")], t + 3600)
+        if len(mms) < 3:
+            continue
+        prob = round(100 * sum(mm >= MM_QUE_MOJA for mm in mms) / len(mms))
+        hora.update(prob_lluvia=prob, lluvia_mm=round(statistics.median(mms), 1))
+        # El dibujo de la hora, de acuerdo con la mayoría (la tormenta se queda: es un aviso).
+        if prob < 50 and hora["cielo"] in ("lluvia", "llovizna"):
+            hora["cielo"] = "nubes"
+        elif hora["lluvia_mm"] >= MM_QUE_CUENTA and hora["cielo"] in ("despejado", "nubes", None):
+            hora["cielo"] = "lluvia" if hora["lluvia_mm"] >= 0.5 else "llovizna"
 
 
 def calcular_avisos(medido: dict | None, modelo: dict | None, ahora: float) -> list[dict]:
@@ -232,6 +276,55 @@ def estacion_en_zona(lat: float, lon: float) -> bool:
     return 6371.0 * math.hypot(x, y) <= ESTACION_ALCANCE_KM
 
 
+def _wrf(cliente, lat: float, lon: float, ahora: float) -> dict[int, float]:
+    """{hora: mm caídos en la hora anterior} del WRF de MeteoGalicia; {} fuera de Galicia o si no contesta (se sigue con los demás)."""
+    if not (41.5 <= lat <= 44.0 and -9.6 <= lon <= -6.6):
+        return {}
+    iso = "%Y-%m-%dT%H:00:00Z"
+    try:
+        r = cliente.get(
+            WRF_URL.format(dia=time.strftime("%Y%m%d", time.gmtime(ahora - 7 * 3600))),
+            params={
+                "var": "prec",
+                "latitude": round(lat, 2),
+                "longitude": round(lon, 2),
+                "time_start": time.strftime(iso, time.gmtime(ahora)),
+                "time_end": time.strftime(iso, time.gmtime(ahora + (HORAS_DE_PREVISION + 1) * 3600)),
+                "accept": "csv",
+            },
+        )
+        if r.status_code != 200:
+            return {}
+        filas = csv.DictReader(r.text.splitlines())
+        return {
+            calendar.timegm(time.strptime(f["time"], "%Y-%m-%dT%H:%M:%SZ")): float(next(v for k, v in f.items() if k.startswith("prec[")))
+            for f in filas
+        }
+    except (httpx.HTTPError, ValueError, KeyError, StopIteration):
+        return {}
+
+
+def _los_modelos(cliente, url: str, lat: float, lon: float, ahora: float) -> Any:
+    """La respuesta de Open-Meteo con los doce modelos y, como uno más, el WRF."""
+    datos = _pedir_json(
+        cliente,
+        url,
+        {
+            "latitude": round(lat, 3),
+            "longitude": round(lon, 3),
+            "hourly": "precipitation,temperature_2m",
+            "models": ",".join(MODELOS_GLOBALES + MODELOS_REGIONALES),
+            "forecast_hours": HORAS_DE_PREVISION + 1,
+            "timeformat": "unixtime",
+        },
+    )
+    horario = datos.get("hourly") if isinstance(datos, dict) else None
+    if isinstance(horario, dict):
+        wrf = _wrf(cliente, lat, lon, ahora)
+        horario["precipitation_wrf"] = [wrf.get(int(t)) for t in horario.get("time") or [] if _num(t) is not None]
+    return datos
+
+
 def consultar(lat: float, lon: float, cliente=None, ahora: float | None = None) -> dict | None:
     """Pide a las fuentes configuradas y junta lo que haya. None si no contesta ninguna."""
     ahora = time.time() if ahora is None else ahora
@@ -266,6 +359,8 @@ def consultar(lat: float, lon: float, cliente=None, ahora: float | None = None) 
                 ),
                 ahora,
             )
+            if modelo and modelo["horas"]:
+                lluvia_por_mayoria(modelo["horas"], _los_modelos(cliente, url_modelo, lat, lon, ahora))
     finally:
         if propio:
             cliente.close()

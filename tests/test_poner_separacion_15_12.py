@@ -25,7 +25,7 @@ def d():
 
 def test_la_foto_es_un_solo_disco_en_2d_y_en_3d(d):
     # 21/12 (noche): un disco en su coordenada en las dos vistas; la franja hacia la cámara movía a la gente al girar
-    assert d["en2D"]["obstaculos"] == 1 and d["inclinado"]["obstaculos"] == 1, d
+    assert d["en2D"]["obstaculos"] == 1 and d["inclinado"]["obstaculos"] == 0, "23/12: con cuerpos la foto va en alto y no aparta a nadie"
 
 
 def test_cuerpo_o_retrato_por_el_modo_de_la_vista(d):
