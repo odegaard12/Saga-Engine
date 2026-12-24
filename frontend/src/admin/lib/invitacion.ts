@@ -42,7 +42,9 @@ export function textoDeInvitacion(enlace: string, clave: string, nombre = ''): s
   ]
   if (clave.trim()) lineas.push(`Clave, por si la pide: ${clave.trim()}`)
   lineas.push(
-    'Ábrelo unos días antes con buena cobertura o wifi y deja que se descargue entero: el día de la ruta funciona sin red.'
+    'Ábrelo unos días antes con buena cobertura o wifi y deja que se descargue entero: el día de la ruta funciona sin red.',
+    // 24/12: Safari borra a los 7 días lo de una web sin instalar, y la app del icono guarda lo suyo aparte.
+    'En iPhone: en Safari, Compartir › Añadir a pantalla de inicio, y descárgalo desde el icono.'
   )
   return lineas.join('\n')
 }

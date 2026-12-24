@@ -1,4 +1,4 @@
-import { fetchConLimite } from '../player/offline/peticiones'
+import { CABECERA_DE_CARGA, fetchConLimite } from '../player/offline/peticiones'
 import {
   esperarRutaConocida,
   malMomentoParaActualizar,
@@ -84,7 +84,11 @@ export async function prepararVersionNueva({ deCero = false } = {}): Promise<
   if (typeof caches === 'undefined') return { listo: false }
 
   try {
-    const pagina = await fetchConLimite('/', { cache: 'reload', credentials: 'same-origin' }, 8000)
+    const pagina = await fetchConLimite(
+      '/',
+      { cache: 'reload', credentials: 'same-origin', headers: CABECERA_DE_CARGA },
+      8000
+    )
     if (!pagina.ok) return { listo: false }
     if (!(pagina.headers.get('content-type') || '').toLowerCase().includes('text/html')) {
       return { listo: false }
@@ -103,7 +107,7 @@ export async function prepararVersionNueva({ deCero = false } = {}): Promise<
     // Los modelos de los avatares no: son opcionales y pesan.
     const lista = await fetchConLimite(
       '/player-precache.json',
-      { cache: 'no-store', credentials: 'same-origin' },
+      { cache: 'no-store', credentials: 'same-origin', headers: CABECERA_DE_CARGA },
       8000
     )
       .then((r) => (r.ok ? r.json() : null))
@@ -126,7 +130,8 @@ export async function prepararVersionNueva({ deCero = false } = {}): Promise<
 
       const respuesta = await fetchConLimite(
         ruta,
-        { cache: 'reload', credentials: 'same-origin' },
+        // Directa a la red: por el service worker volvía la misma copia guardada, y si estaba rota seguía rota.
+        { cache: 'reload', credentials: 'same-origin', headers: CABECERA_DE_CARGA },
         20000
       )
       if (!respuesta.ok || !tipoCuadra(ruta, respuesta.headers.get('content-type') || '')) {

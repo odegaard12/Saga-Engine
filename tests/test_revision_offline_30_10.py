@@ -74,6 +74,14 @@ def test_actualizar_no_borra_los_trozos_de_la_pagina_vieja_que_aun_esta_abierta(
     # 24/12: los cuerpos de los personajes llevan su huella en el nombre: al cambiarlos, los viejos (7 MB) no se quedan.
     assert datos["personajesNuevos"] == ["/assets/avatares/Ch01.nueva.glb", "/assets/index-n.js"]
     assert "/assets/avatares/Ch01.vieja.glb" in datos["listaSinPersonajes"], "una lista sin personajes no borra ninguno"
+    # 24/12: la página guardada es la de antes y la que corre, la nueva. O queda la nueva entera o la vieja entera: con
+    # el HTML viejo ya sin sus paquetes, sin red la app abría en blanco.
+    nueva_entera = {"completo": True, "raiz": "nueva", "jugador": "nueva", "paquetesViejos": 0, "paquetesNuevos": 2}
+    vieja_entera = {"completo": False, "raiz": "vieja", "jugador": "vieja", "paquetesViejos": 2, "paquetesNuevos": 2}
+    assert datos["cargaConPaginaVieja"] == nueva_entera
+    assert datos["cargaConVariante"] == nueva_entera, "guardada con otra dirección (?x=1)"
+    assert datos["cargaSinPagina"] == vieja_entera, "la página no llega: no se poda nada"
+    assert datos["cargaEnPlenoDespliegue"] == vieja_entera, "llega la página de una versión aún posterior: no se guarda"
 
 
 _ACTIVAR = r"""

@@ -100,6 +100,12 @@ export function estaInstalada(): boolean {
   }
 }
 
+/** iPhone o iPad (el iPad se presenta como un Mac con pantalla táctil). */
+export function esIos(): boolean {
+  if (typeof navigator === 'undefined') return false
+  return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+}
+
 /** Menos de esto libre y la descarga del mapa puede no caber. */
 export const ESPACIO_LIBRE_MINIMO_BYTES = 700 * 1024 * 1024
 

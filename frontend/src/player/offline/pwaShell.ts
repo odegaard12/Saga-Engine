@@ -635,10 +635,25 @@ export async function descargarPaquetesDelJugador(
   const arranque = paquetesDeArranque()
   const enArranque = new Set(arranque)
 
+  // 25/10 (auditoría): las páginas (HTML) se guardan las ÚLTIMAS y sólo con todos sus paquetes ya guardados. Iban las
+  // primeras: con «Entrar igualmente» o la pestaña muerta a medias quedaba un HTML nuevo sin sus paquetes, y sin red
+  // la app abría en blanco. La ronda de más es para ellas.
+  const paginas = new Set(['/', sameOriginPath(playerUrl) || '/'])
+  // 24/12: una página guardada de OTRA versión cuenta como que falta. El service worker ya no guarda una página hasta
+  // tener sus paquetes, y aquí se daba por buena con sólo existir: se podaban los paquetes viejos y quedaba el HTML
+  // viejo sin ellos (sin red, en blanco). Con la lista de copia no se mira: puede ser de otra versión.
+  const listados = lista && !leida?.deCopia ? new Set(lista.map((r) => r.split('?')[0])) : null
+  const esDeEstaVersion = async (pagina: Response) =>
+    !listados || paquetesDelHtml(await pagina.clone().text()).every((r) => listados.has(r))
+
   const quedanPorGuardar = async (): Promise<string[]> => {
     // 01/11: en paralelo (ver verificarPaquetesDelJugador).
     const estan = await Promise.all(
-      esperados.map((ruta) => cache.match(ruta, { ignoreSearch: true }).then(Boolean))
+      esperados.map(async (ruta) => {
+        if (!paginas.has(ruta)) return Boolean(await cache.match(ruta, { ignoreSearch: true }))
+        const copia = (await cache.match(ruta)) || (await cache.match(ruta, { ignoreSearch: true }))
+        return Boolean(copia) && (await esDeEstaVersion(copia!))
+      })
     )
     return esperados.filter((_, i) => !estan[i])
   }
@@ -675,10 +690,6 @@ export async function descargarPaquetesDelJugador(
   obligatoriosFaltan = pendientesDe(faltan).filter((r) => !esDeAvatar(r)).length
   avisar(faltan.length)
 
-  // 25/10 (auditoría): las páginas (HTML) se guardan las ÚLTIMAS y sólo con todos sus paquetes ya guardados. Iban las
-  // primeras: con «Entrar igualmente» o la pestaña muerta a medias quedaba un HTML nuevo sin sus paquetes, y sin red
-  // la app abría en blanco. La ronda de más es para ellas.
-  const paginas = new Set(['/', sameOriginPath(playerUrl) || '/'])
   const faltaAlgoNoPagina = () => faltan.some((r) => !paginas.has(r) && !esDeAvatar(r))
   for (
     let ronda = 0;
@@ -710,6 +721,8 @@ export async function descargarPaquetesDelJugador(
             esDeAvatar(ruta) ? 90000 : 20000
           )
           if (respuesta.ok && contentTypeCuadra(ruta, respuesta.headers.get('content-type'))) {
+            // En pleno despliegue llega la página de la versión siguiente: sin sus paquetes no se guarda.
+            if (paginas.has(ruta) && !(await esDeEstaVersion(respuesta))) continue
             await cache.put(ruta, respuesta.clone())
             bytes += Number(respuesta.headers.get('content-length')) || 0
             restantes -= 1

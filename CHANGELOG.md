@@ -28,6 +28,18 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 - «Limpiar caché», en la pantalla de error, baja la app otra vez sin borrar lo guardado: si no hay internet o se corta, lo que había sigue sirviendo.
 - Si falta una parte y no hay señal, se dice en el momento, en vez de dejar un hueco vacío.
 
+**Antes de la ruta**
+
+- En iPhone, la pantalla de espera y la invitación piden prepararse desde el icono de la pantalla de inicio: lo descargado en Safari se borra a los 7 días sin abrirla.
+- La pantalla no se apaga mientras se descarga. En iPhone, al apagarse, la descarga se quedaba parada.
+- Si el organizador cambia la hora de salida, quien espera la ve al momento, y si la retrasa, la pantalla de espera vuelve.
+- La hora de salida es la misma en todos los móviles, aunque uno esté cogiendo una antena de otro país con otra hora.
+- «Dar la salida» sin cobertura cuenta desde que se pulsa, no desde que por fin llega. Antes, lo jugado hasta entonces quedaba como anterior a la salida.
+- Lo que el móvil apunta de dónde está antes de la salida, en casa y sin red, ya no se guarda en la partida.
+- El aviso de que el acceso caduca a los 30 días sale aunque falte algo por descargar.
+- Durante la espera, el mapa de debajo no trabaja: menos batería.
+- Cerrar «Prepararse» y volver a abrirlo enseguida ya no lo deja parado en cero.
+
 **El panel**
 
 - Al cambiar la contraseña, dice qué le falta a la que has escrito y ya no rechaza algunas que eran buenas.

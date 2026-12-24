@@ -1314,6 +1314,11 @@ async def save_config_endpoint(request: Request):
         for perfil in perfiles:
             if fichas_antes.get(perfil["id"]) != perfil:
                 _cambios_del_jugador.marcar(perfil["id"])
+    if _as_str(updated.get("mission_launch_at")) != _as_str(cfg.get("mission_launch_at")):
+        # 24/12: como en «Dar la salida»: quien espera con la cortina puesta se entera ya de la hora nueva.
+        for perfil in main.get_player_profiles(updated):
+            if perfil.get("id"):
+                _cambios_del_jugador.marcar(str(perfil["id"]))
 
     # La clave de misión NO va en config.json: se guarda cifrada aparte. Sólo
     # se toca si el panel manda la llave `mission_pass` de forma explícita.
@@ -1356,7 +1361,7 @@ _ACCIONES_DE_MISION = ("quitar_clave", "salida", "congelar", "descongelar")
 PALABRA_PARA_DESCONGELAR = "CAMBIAR"
 
 
-def _aplicar_accion_de_mision(main, accion, op_id):
+def _aplicar_accion_de_mision(main, accion, op_id, hace_ms=0):
     """Aplica `accion` UNA vez por `op_id` y devuelve el estado de la puerta y de la salida (unas decenas de bytes).
 
     Idempotente: un reintento con el mismo `op_id` (respuesta perdida con poca cobertura) contesta lo que ya se hizo y NO
@@ -1394,7 +1399,9 @@ def _aplicar_accion_de_mision(main, accion, op_id):
         else:
             # La hora la pone el servidor: un móvil con el reloj mal no deja la salida en el futuro.
             cfg = main.load_config()
-            cfg["mission_launch_at"] = _ahora_en_madrid().isoformat(timespec="seconds")
+            cfg["mission_launch_at"] = _mission_schedule.hora_de_la_salida(
+                cfg.get("mission_launch_at"), _ahora_en_madrid(), hace_ms
+            ).isoformat(timespec="seconds")
             main.save_config(cfg)
             # 04/12: los móviles con algo de red esperan la escucha de cambios: se despiertan ya y piden la config.
             for perfil in main.get_player_profiles(cfg):
@@ -1427,7 +1434,9 @@ async def admin_accion_de_mision(request: Request):
         return _error(400, "palabra", f"Para desbloquear la misión hay que escribir {PALABRA_PARA_DESCONGELAR}.")
     op_id = _operaciones.id_valido(data.get("op_id"))
     try:
-        resultado = await run_in_threadpool(_aplicar_accion_de_mision, main, accion, op_id)
+        resultado = await run_in_threadpool(
+            _aplicar_accion_de_mision, main, accion, op_id, _entradas.entero_seguro(data.get("hace_ms"), 0)
+        )
     except _operaciones.OperacionReutilizada:
         return _error(409, "op_id reused", "Esa operación ya se había enviado con otros datos.")
     if not resultado.get("repetida"):

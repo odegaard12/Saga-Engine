@@ -408,13 +408,14 @@ async function motor() {
 
   // Cancelar (entrar igualmente) no espera a una descarga larga.
   llamadas.length = 0
-  partes = [parte('app', true, { tarda: 400 }), parte('mision', false), parte('mapa', false)]
+  // Sin cronómetro justo: con el PC cargado 200 ms no eran prueba de nada. La descarga dura un minuto; volver antes es no esperarla.
+  partes = [parte('app', true, { tarda: 60000 }), parte('mision', false), parte('mapa', false)]
   estado = await m.comprobarPartes(partes)
   let cancelar = false
   setTimeout(() => (cancelar = true), 20)
   const t0 = Date.now()
   await m.descargarPartes(partes, estado, { cancelado: () => cancelar, cadaMs: 5 })
-  resultado.cancelar = { esperoMenosDe200ms: Date.now() - t0 < 200 }
+  resultado.cancelar = { noEsperaALaDescarga: Date.now() - t0 < 30000 }
 
   // El porcentaje solo existe si se sabe cuánto queda.
   resultado.porcentaje = {
@@ -1880,6 +1881,43 @@ async function espacioDeLaLista() {
 }
 
 
+/** 24/12: cerrar «Prepararse» y volver a abrirlo con la comprobación anterior aún acabando: se quedaba parado en 0. */
+async function prepararseDeNuevo() {
+  const e = crearEntorno()
+  e.conReact = true
+  const puestos = {}
+  const React = require(require.resolve('react', { paths: [FRONT] }))
+  const { useState, useCallback, useEffect, useRef } = React
+  let n = 0
+  Object.assign(React, {
+    useState: (i) => { const k = n++; return [i, (v) => { puestos[k] = v }] },
+    useCallback: (f) => f,
+    useEffect: () => undefined,
+    useRef: (current) => ({ current }),
+  })
+  try {
+    const pendientes = []
+    e.cargar('src/player/offline/cargaCompleta.ts').cargarTodo = () => new Promise((r) => pendientes.push(r))
+    const p = e.cargar('src/player/offline/usePreparacion.ts').usePreparacion({ user: 'ANA', playerUrl: '/player/ANA', payloadEnPantalla: () => null, alTerminar: () => undefined })
+    const bien = { cobertura: true, partes: null, faltan: [] }
+    p.abrir()
+    p.abrir() // dos toques seguidos: una sola comprobación
+    const alAbrir = pendientes.length
+    p.cerrar()
+    p.abrir()
+    const conLaAnteriorEnMarcha = pendientes.length
+    pendientes[0](bien)
+    await pausa(5)
+    const alAcabarLaAnterior = pendientes.length
+    p.cerrar()
+    pendientes[1](bien)
+    await pausa(5)
+    return { alAbrir, conLaAnteriorEnMarcha, alAcabarLaAnterior, trasCerrar: pendientes.length }
+  } finally {
+    Object.assign(React, { useState, useCallback, useEffect, useRef })
+  }
+}
+
 /* ------------------------------------------------------------------ *
  * Las pantallas se pintan: sin excepciones y diciendo lo que tienen que decir
  * ------------------------------------------------------------------ */
@@ -1920,6 +1958,24 @@ async function renderizado() {
       sinExplicacion: !html.includes('Se guarda todo en el móvil'),
       creditos: html.includes('data-saga-creditos-mapa'),
     }
+  }
+
+  // --- 24/12: la pantalla encendida mientras se baja (apagada, el iPhone congela la página y la descarga se para) ---
+  {
+    const { e, pintar, motor } = mundoReact()
+    const pedidas = []
+    e.cargar('src/player/hooks/useWakeLock.ts').useWakeLock = (activo) => pedidas.push(activo)
+    const carga = e.cargar('src/player/components/PantallaDeCarga.tsx')
+    const con = (estado) => {
+      const partes = motor.cargaInicial()
+      for (const id of ['app', 'mision', 'mapa']) partes[id] = { ...motor.parteVacia(id), estado: 'listo' }
+      partes.mapa.estado = estado
+      pintar(carga.PantallaDeCarga, { partes, modo: 'preparacion' })
+      return pedidas.at(-1)
+    }
+    res.pantallaEncendida = { bajando: con('descargando'), listo: con('listo'), fallo: con('error') }
+    pintar(carga.PantallaDeCarga, { partes: motor.cargaInicial(), modo: 'entrada' })
+    res.pantallaEncendida.comprobando = pedidas.at(-1)
   }
 
   // --- La pantalla de carga con un fallo ---
@@ -2099,6 +2155,26 @@ async function renderizado() {
 
     // Sin fecha: no hay cortina.
     res.cortina.sinFecha = cortina(undefined, { launchAtRaw: '' }) === ''
+
+    // 24/12: en iPhone hay que prepararse desde el icono (Safari borra lo suyo a los 7 días). Instalada o en Android, no se dice.
+    const pideInstalar = (userAgent, standalone) =>
+      cortina((e) => Object.assign(e.sandbox.navigator, { userAgent, standalone })).includes('Añadir a pantalla de inicio')
+    res.cortina.instalar = [pideInstalar('iPhone', false), pideInstalar('iPhone', true), pideInstalar('Android', false)]
+    // La caducidad del acceso (30 días) se avisa aunque aún no esté todo listo.
+    res.cortina.accesoCaduca = [10, 45].map((d) => cortina(undefined, { launchAtRaw: new Date(Date.now() + d * DIA).toISOString() }).includes('caduca a los 30 días'))
+    // Debajo no se ve nada: el mapa no trabaja mientras dura la espera.
+    const tapado = (ajustes) => {
+      const vistos = []
+      cortina((e) => { e.cargar('src/player/hooks/useCubreElMapa.ts').useCubreElMapa = (v) => vistos.push(v) }, ajustes)
+      return vistos
+    }
+    res.cortina.tapaElMapa = [tapado(), tapado({ launchAtRaw: '' })]
+    // La hora, la de la misión: con una antena de otro país el móvil va una hora atrás y ponía «9:00».
+    const zona = process.env.TZ
+    process.env.TZ = 'Europe/Lisbon'
+    res.cortina.horaConOtraZona = /(\d+):00/.exec(cortina(undefined, { launchAtRaw: '2099-02-14T10:00:00+01:00' }))?.[1]
+    if (zona === undefined) delete process.env.TZ
+    else process.env.TZ = zona
   }
 
   // --- Los avisos ---
@@ -2482,6 +2558,7 @@ const ESCENARIOS = {
   serviceWorker,
   avisos,
   espacioDeLaLista,
+  prepararseDeNuevo,
   renderizado,
   cortesAlBajar,
 }

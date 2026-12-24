@@ -155,3 +155,8 @@ def test_sin_colores_nuevos_a_mano_en_lo_nuevo():
         import re
 
         assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", texto), fichero
+
+
+def test_dar_la_salida_dice_cuanto_lleva_esperando(datos):
+    """24/12: el servidor pone la salida cuando se pulsó, no cuando le llega (ver `hora_de_la_salida`)."""
+    assert datos["esperaDeLaSalida"] == {"primera": 0, "alVolver": 40 * 60_000, "otras": None}

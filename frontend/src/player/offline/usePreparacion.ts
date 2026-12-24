@@ -80,6 +80,8 @@ export function usePreparacion(args: {
 
   const corriendoRef = useRef(false)
   const canceladoRef = useRef(false)
+  /** 24/12: se reabrió con la comprobación anterior aún en marcha (ya cancelada): al acabar ésa, empieza otra. */
+  const reabiertaRef = useRef(false)
   const argsRef = useRef(args)
   argsRef.current = args
 
@@ -154,11 +156,16 @@ export function usePreparacion(args: {
       if (!canceladoRef.current) setFase('fallo')
     } finally {
       corriendoRef.current = false
+      if (reabiertaRef.current) {
+        reabiertaRef.current = false
+        void ejecutar()
+      }
     }
   }, [medirEspacio])
 
   const abrir = useCallback(() => {
     setAbierta(true)
+    reabiertaRef.current = corriendoRef.current && canceladoRef.current
     void ejecutar()
     // Si el micrófono ya estaba concedido no hace falta volver a pedirlo.
     void (async () => {
@@ -173,6 +180,7 @@ export function usePreparacion(args: {
 
   const cerrar = useCallback(() => {
     canceladoRef.current = true
+    reabiertaRef.current = false
     setAbierta(false)
     setFase('idle')
   }, [])

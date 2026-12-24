@@ -27,6 +27,12 @@ const CLAVE = 'saga:reloj-del-servidor'
 /** Cuánto vale una muestra de la hora del servidor antes de fiarse del móvil. */
 export const VIGENCIA_DE_LA_HORA_MS = 30 * 60 * 1000
 
+/**
+ * 24/12: la hora de salida se enseña en la de la misión (la que dice el organizador), no en la del móvil: con una
+ * antena de otro país el teléfono va una hora atrás y ponía «9:00» para una salida a las 10:00.
+ */
+export const ZONA_DE_LA_MISION = 'Europe/Madrid'
+
 export interface MuestraDeReloj {
   /** `server_time_ms` tal y como lo dio el servidor. */
   serverTimeMs: number

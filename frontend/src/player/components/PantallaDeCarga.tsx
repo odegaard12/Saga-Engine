@@ -28,6 +28,7 @@ import {
 import { creditosDelMapa } from './creditosMapa'
 import { conDatosMoviles } from '../offline/redEstado'
 import { useResumenDeDescarga } from './ResumenDeDescarga'
+import { useWakeLock } from '../hooks/useWakeLock'
 import { ANIMACION_DE_ENTRADA_DE_PANTALLA, consumirEntradaSuave } from '../ui/entradaDePantalla'
 import { getPlayerNameFromLocation } from '../../shared/playerRoute'
 import { OpcionesDeEntrada } from './OpcionesDeEntrada'
@@ -407,6 +408,8 @@ export function PantallaDeCarga({
   const cerrando = continuar && !mapaEnCurso
   // 15/12: bajando de verdad (no comprobando ni preparando el mapa), entre tanda y tanda la cifra sigue sola (`pasoConAvance`).
   const bajando = !comprobando && !continuar && enCurso !== null && !listo && !fallo
+  // 24/12: con la pantalla apagada el iPhone congela la página y la descarga se para. Son unos minutos, una vez.
+  useWakeLock(comprobando || bajando)
   useEffect(() => {
     if (pctBruto === null) return undefined
     ultimoPasoRef.current = Date.now()

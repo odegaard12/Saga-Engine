@@ -93,7 +93,7 @@ def test_o_config_publico_leva_a_hora_do_servidor_e_a_data_de_inicio(monkeypatch
     respuesta = client.get("/api/config")
     assert respuesta.status_code == 200
     datos = respuesta.json()
-    assert datos["mission_launch_at"] == "2099-01-01T10:00"
+    assert datos["mission_launch_at"] == "2099-01-01T10:00:00+01:00"  # coa súa zona (24/12)
     assert isinstance(datos["server_time_ms"], int)
     assert datos["server_time_ms"] > 1_700_000_000_000  # una fecha real, no un cero
 
@@ -120,7 +120,8 @@ def test_o_panel_garda_a_data_de_inicio(monkeypatch):
         assert main.load_config().get("mission_launch_at") == "2099-06-15T09:00"
 
         publico = client.get("/api/config").json()
-        assert publico["mission_launch_at"] == "2099-06-15T09:00"
+        # 24/12: sale con a súa zona (gardada sen ela, cada móbil líaa na SÚA).
+        assert publico["mission_launch_at"] == "2099-06-15T09:00:00+02:00"
     finally:
         # save_config mezcla con lo guardado: sin la clave explícita, la fecha de 2099 se quedaba y dejaba la
         # misión «sin empezar» para los demás tests del mismo proceso (con xdist fallaban en bloque).

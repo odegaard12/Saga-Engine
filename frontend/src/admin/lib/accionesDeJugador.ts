@@ -224,7 +224,12 @@ async function unIntento(op: Operacion): Promise<Intento> {
       credentials: 'same-origin',
       signal: control.signal,
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...op.cuerpo, op_id: op.opId }),
+      body: JSON.stringify({
+        ...op.cuerpo,
+        op_id: op.opId,
+        // 24/12: lo que lleva esperando. «Dar la salida» sin cobertura vale desde que se pulsó, no desde que llega.
+        ...(op.tipo === 'mision' ? { hace_ms: Math.max(0, entorno.ahora() - op.creadaMs) } : {}),
+      }),
     })
     if (res.ok) {
       try {

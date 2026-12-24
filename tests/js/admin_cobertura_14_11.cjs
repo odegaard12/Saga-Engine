@@ -146,6 +146,19 @@ const salida = {}
     salida.recarga = { leidas, trasEnviar: nuevo.mod.operacionesPendientes().length, nivel: nuevo.niveles.ANA, eventos: nuevo.eventos }
   }
 
+  // 24/12: «Dar la salida» sin cobertura dice cuánto lleva esperando; las demás acciones no.
+  {
+    const s = montar({ plan: ['red', 'red', 'red', 'red'] })
+    let ahora = 1_000_000
+    s.mod.entorno.ahora = () => ahora
+    await s.mod.lanzarOperacion({ tipo: 'mision', profileId: '*mision*', accion: 'salida', cuerpo: { accion: 'salida' }, etiqueta: 'salida' })
+    ahora += 40 * 60000
+    await s.mod.procesarCola()
+    const p = montar()
+    await p.mod.lanzarOperacion(perfil('level_next'))
+    salida.esperaDeLaSalida = { primera: s.llamadas[0].cuerpo.hace_ms, alVolver: s.llamadas.at(-1).cuerpo.hace_ms, otras: p.llamadas[0].cuerpo.hace_ms ?? null }
+  }
+
   // 7. Sin red desde el principio: pendiente al momento, SIN ninguna petición.
   {
     const s = montar({ onLine: false })

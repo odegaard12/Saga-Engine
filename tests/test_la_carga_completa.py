@@ -327,7 +327,7 @@ def test_una_comprobacion_rota_no_da_la_parte_por_buena(r):
 
 
 def test_entrar_igualmente_no_espera_a_una_descarga_larga(r):
-    assert r["motor"]["cancelar"]["esperoMenosDe200ms"] is True
+    assert r["motor"]["cancelar"]["noEsperaALaDescarga"] is True
 
 
 def test_el_porcentaje_solo_existe_si_se_sabe_cuanto_queda(r):
@@ -1041,6 +1041,26 @@ def test_la_cortina_cuenta_con_la_hora_del_servidor_y_no_se_atrasa(r):
     assert c["muestraVieja"] == {"cuenta": True, "conAvisoDeMovil": True}
     assert c["gallego"] == {"titulo": True, "boton": True}
     assert c["sinFecha"] is True
+
+
+def test_la_cortina_en_iphone_pide_prepararse_desde_el_icono(r):
+    # [iPhone en Safari, iPhone desde el icono, Android]
+    assert r["renderizado"]["cortina"]["instalar"] == [True, False, False]
+    # A 10 días no hace falta; a 45 sí: el acceso caduca a los 30 (se dice aunque no esté todo listo).
+    assert r["renderizado"]["cortina"]["accesoCaduca"] == [False, True]
+
+
+def test_la_cortina_dice_la_hora_de_la_mision_y_para_el_mapa(r):
+    assert r["renderizado"]["cortina"]["horaConOtraZona"] == "10"
+    assert r["renderizado"]["cortina"]["tapaElMapa"] == [[True], [False]]
+
+
+def test_la_pantalla_no_se_apaga_mientras_se_baja(r):
+    assert r["renderizado"]["pantallaEncendida"] == {"comprobando": True, "bajando": True, "listo": False, "fallo": False}
+
+
+def test_cerrar_y_reabrir_prepararse_empieza_otra_comprobacion(r):
+    assert r["prepararseDeNuevo"] == {"alAbrir": 1, "conLaAnteriorEnMarcha": 1, "alAcabarLaAnterior": 2, "trasCerrar": 2}
 
 
 def test_el_aviso_de_lo_guardado_se_pinta(r):

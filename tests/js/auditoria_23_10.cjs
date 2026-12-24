@@ -83,14 +83,16 @@ async function pulsarLimpiar() {
       avisa: estados.length > 0,
     }
   }
-  const conInternet = (url) => {
+  // Como el service worker de verdad: sin `X-Saga-Carga` contesta con la copia guardada, que es la rota.
+  const conInternet = (url, init) => {
     if (url.pathname === '/player-precache.json') return Response.json({ files: ['/assets/index-v1.js', '/assets/PlayerApp-v1.js'] })
-    return url.pathname.startsWith('/assets/') ? new Response('NUEVO', JS) : new Response(pagina, HTML)
+    const directa = new Headers((init && init.headers) || {}).get('X-Saga-Carga') === '1'
+    return url.pathname.startsWith('/assets/') ? new Response(directa ? 'NUEVO' : 'ROTO', JS) : new Response(pagina, HTML)
   }
   return {
     sinInternet: await caso(() => null),
     conInternet: await caso(conInternet),
-    seCortaAMedias: await caso((url) => (url.pathname.includes('PlayerApp') ? null : conInternet(url))),
+    seCortaAMedias: await caso((url, init) => (url.pathname.includes('PlayerApp') ? null : conInternet(url, init))),
   }
 }
 

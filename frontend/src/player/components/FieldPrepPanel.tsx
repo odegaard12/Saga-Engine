@@ -8,7 +8,7 @@ import {
 import { createPortal } from 'react-dom'
 import { useI18n } from '../../i18n/useI18n'
 import type { PlayerGpsStatus } from '../../types/player'
-import { formatearBytes } from '../offline/almacenamiento'
+import { esIos, formatearBytes } from '../offline/almacenamiento'
 import type { ElementoDeLista } from '../offline/motorDeCarga'
 import type { EstadoDeEspacio, FaseDePreparacion } from '../offline/usePreparacion'
 import { textosDePantallasDe } from './textosDePantallas'
@@ -195,12 +195,6 @@ const TEXTOS_PANEL = {
     reintentarDescarga: 'Tentar de novo a descarga',
     todoListoCerrar: 'Listo',
   },
-}
-
-/** iPhone o iPad (también el iPad que se presenta como Mac). */
-function esIos(): boolean {
-  if (typeof navigator === 'undefined') return false
-  return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 }
 
 // Iconos de trazo, como los de PlayerIcons: aquí solo hacen falta dos más.

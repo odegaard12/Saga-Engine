@@ -110,6 +110,7 @@ import {
   IconoDiana,
 } from './components/PlayerIcons'
 import { MissionLockScreen } from './components/MissionLockScreen'
+import { ZONA_DE_LA_MISION } from './offline/relojDelServidor'
 import { COLUMNA_DE_LA_CARGA, PantallaDeCarga } from './components/PantallaDeCarga'
 import { AvisoDeLoGuardado, AvisoDeNodosNoAceptados } from './components/AvisosDeDatos'
 import { PrevisionDePartida, TiempoDelJuego } from './components/TiempoDelJuego'
@@ -335,10 +336,13 @@ export default function PlayerApp() {
   const dentroDelNodoRef = useRef<string | null>(null)
   // 'inicio': se abre solo al entrar; 'historia': lo reabre el botón del mapa y se puede cerrar con su × (21/11).
   const [showPrologue, setShowPrologue] = useState<false | 'inicio' | 'historia'>(false)
-  // Empieza en false: si hay mission_launch_at, la cortina se ve desde el
+  // Empieza cerrada: si hay mission_launch_at, la cortina se ve desde el
   // primer render y MissionLockScreen decide en su propio efecto si ya tocaba
   // o no -sin eso habría un parpadeo con el mapa de fondo antes de taparlo.
-  const [missionUnlocked, setMissionUnlocked] = useState(false)
+  // 24/12: se apunta PARA QUÉ hora se abrió, no un sí/no: si el organizador la retrasa, la cortina vuelve.
+  const horaDeSalida = state.status === 'ready' ? state.config?.mission_launch_at || '' : ''
+  const [abiertaPara, setAbiertaPara] = useState<string | null>(null)
+  const missionUnlocked = abiertaPara === horaDeSalida
 
   /**
    * El prólogo se enseña SIEMPRE que se entra estando en el primer nodo.
@@ -354,6 +358,8 @@ export default function PlayerApp() {
   useEffect(() => {
     if (state.status !== 'ready') return
     if (prologoLanzadoRef.current) return
+    // 24/12: con la cortina puesta se abría a escondidas debajo: frenaba la versión nueva y «Atrás» lo cerraba sin verlo.
+    if (horaDeSalida && !missionUnlocked) return
 
     const level = Number(state.payload.level ?? 0)
     if (level !== 0 || state.payload.finished) return
@@ -361,7 +367,7 @@ export default function PlayerApp() {
 
     prologoLanzadoRef.current = true
     setShowPrologue('inicio')
-  }, [state])
+  }, [state, horaDeSalida, missionUnlocked])
 
   /**
    * El tema, en cuanto la partida está cargada.
@@ -1792,7 +1798,7 @@ export default function PlayerApp() {
     terminada: payload.finished,
     horaDeInicio:
       fechaDeInicio && !Number.isNaN(fechaDeInicio.getTime())
-        ? fechaDeInicio.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+        ? fechaDeInicio.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', timeZone: ZONA_DE_LA_MISION })
         : null,
     motivo: gpsActionRequired ? 'gps_unavailable' : runtime.reason,
     distancia: distanceMeters,
@@ -3535,7 +3541,7 @@ export default function PlayerApp() {
           serverTimeRecibidoEnMs={configRecibidaEn}
           mobile={isPhone}
           displayName={payload.display_name || payload.user}
-          onUnlocked={() => setMissionUnlocked(true)}
+          onUnlocked={() => setAbiertaPara(horaDeSalida)}
           salidaClave={state.config.salida_clave}
           listo={state.config.aviso_listo_para_el_dia === true && offlineListo === true}
           onOpenDownload={() => {

@@ -5,7 +5,10 @@ import {
   horaDelServidorAhora,
   leerMuestraDeReloj,
   registrarHoraDelServidor,
+  ZONA_DE_LA_MISION,
 } from '../offline/relojDelServidor'
+import { esIos, estaInstalada } from '../offline/almacenamiento'
+import { useCubreElMapa } from '../hooks/useCubreElMapa'
 import {
   comprobarCodigoDeSalida,
   limpiarCodigo,
@@ -70,6 +73,8 @@ const TEXTOS = {
     listo: 'Listo para el día: todo está en el móvil',
     listoExplicacion: 'Ese día ábrela aunque no haya cobertura: el mapa, los retos y tu personaje ya están guardados.',
     abrirAntes: 'Ábrela al menos una vez al mes hasta el día: el acceso caduca a los 30 días sin usarla.',
+    instalar:
+      'En iPhone, prepárate desde el icono: en Safari toca Compartir › Añadir a pantalla de inicio y ábrela desde ahí. Lo descargado en Safari se borra a los 7 días sin abrirla.',
     repasar: 'Volver a comprobar',
     codigoPregunta: '¿El organizador ha dado la salida? Escribe el código que dice en voz alta:',
     codigoBoton: 'Empezar',
@@ -88,6 +93,8 @@ const TEXTOS = {
     listo: 'Listo para o día: todo está no móbil',
     listoExplicacion: 'Ese día ábrea aínda que non haxa cobertura: o mapa, os retos e o teu personaxe xa están gardados.',
     abrirAntes: 'Ábrea polo menos unha vez ao mes ata o día: o acceso caduca aos 30 días sen usala.',
+    instalar:
+      'No iPhone, prepárate desde a icona: en Safari toca Compartir › Engadir á pantalla de inicio e ábrea desde aí. O descargado en Safari bórrase aos 7 días sen abrila.',
     repasar: 'Volver a comprobar',
     codigoPregunta: 'O organizador deu a saída? Escribe o código que di en voz alta:',
     codigoBoton: 'Comezar',
@@ -102,8 +109,8 @@ export function parseLaunchAt(raw: string): number | null {
   if (!texto) return null
   // <input type="datetime-local"> manda "2026-12-25T10:00", sin segundos ni
   // zona. Date.parse lo entiende igual sin añadir nada, en la hora LOCAL del
-  // navegador -coherente con cómo lo trata el servidor: ver
-  // backend/app/runtime/mission_schedule.py-.
+  // navegador. 24/12: el servidor ya manda la hora con su zona (ver `con_zona`
+  // en backend/app/runtime/mission_schedule.py); esto queda para una copia vieja.
   const ms = Date.parse(texto)
   return Number.isFinite(ms) ? ms : null
 }
@@ -177,6 +184,8 @@ export function MissionLockScreen({
   const [codigo, setCodigo] = useState('')
   const [codigoEstado, setCodigoEstado] = useState<'' | 'comprobando' | 'mal'>('')
   const desbloqueada = launchAtMs === null || faltan <= 0 || conCodigo
+  // 24/12: tapa la pantalla entera; sin decirlo, el mapa seguía latiendo debajo toda la espera (batería).
+  useCubreElMapa(!desbloqueada)
 
   async function probarCodigo() {
     if (!salidaClave) return
@@ -207,6 +216,7 @@ export function MissionLockScreen({
     month: 'long',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: ZONA_DE_LA_MISION,
   })
 
   const panel = (
@@ -222,11 +232,12 @@ export function MissionLockScreen({
           <>
             <strong style={titulo}>{tx.listo}</strong>
             <p style={explicacion}>{tx.listoExplicacion}</p>
-            {avisarDeAbrirAntes(launchAtMs as number, hora.ms) ? <p style={explicacion}>{tx.abrirAntes}</p> : null}
           </>
         ) : (
           <p style={explicacion}>{tx.explicacion}</p>
         )}
+        {avisarDeAbrirAntes(launchAtMs as number, hora.ms) ? <p style={explicacion}>{tx.abrirAntes}</p> : null}
+        {esIos() && !estaInstalada() ? <p style={explicacion}>{tx.instalar}</p> : null}
         <button type="button" className="saga-toque" style={boton} onClick={onOpenDownload}>
           {listo ? tx.repasar : tx.prepararse}
         </button>

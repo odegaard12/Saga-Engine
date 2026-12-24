@@ -255,6 +255,18 @@ def apply_synced_player_event(normalized_event, user, profile, active=None):
             # Vestuario: un QR aceptado puede cerrar una regla (ver runtime/desbloqueos.py).
             main.desbloqueos_tras_evento(profile_id_evento, main._as_str(event.get("client_event_id")) or "qr")
         if event.get("type") == "position_track":
+            # 24/12: lo apuntado ANTES de la salida (en casa, preparando el móvil en modo avión) no se guarda aunque suba
+            # con la partida ya en marcha. La `t` de cada muestra llega corregida (ver reloj_del_movil.py).
+            salida_ms = main._salida_de_la_mision_ms()
+            if salida_ms and isinstance(payload.get("samples"), list):
+                payload = {
+                    **payload,
+                    "samples": [
+                        m for m in payload["samples"]
+                        if isinstance(m, dict) and _entradas.entero_seguro(m.get("t"), 0) >= salida_ms
+                    ],
+                }
+                event["payload"] = payload
             # Los metros andados sin cobertura cuentan para las reglas de km,
             # con las mismas condiciones que el latido (GPS real, a paso de persona).
             _desbloqueos_glue.sumar_track(profile_id_evento, payload.get("samples"))

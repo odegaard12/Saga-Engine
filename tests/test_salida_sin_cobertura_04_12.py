@@ -34,6 +34,7 @@ def mundo(monkeypatch, tmp_path):
     monkeypatch.setenv("SAGA_STORAGE_BACKEND", "sqlite")
     monkeypatch.setenv("SAGA_SQLITE_DB", str(tmp_path / "saga.sqlite3"))
     monkeypatch.setenv("SECRET_KEY", "test-secret-key")
+    monkeypatch.setattr(main, "MATCH_LOG_DB", str(tmp_path / "match_log.sqlite3"))
     for nombre, fichero in (("GAME_DB", "gamestate.json"), ("STAGES_DB", "stages.json"), ("EVENT_LOG_DB", "events.json"),
                             ("POSITIONS_DB", "positions.json"), ("INVENTORY_DB", "inventory.json"),
                             ("ADMIN_OPS_DB", "admin_ops.json"), ("MISSION_AUTH_DB", "mission_auth.json")):
@@ -119,3 +120,82 @@ def test_lo_jugado_sin_red_entra_solo_cuando_el_servidor_sabe_la_salida(mundo):
 
 def test_huella_del_modulo_es_estable():
     assert codigo_de_salida.huella("123456", "00" * 16, 1000) == hashlib.pbkdf2_hmac("sha256", b"123456", bytes(16), 1000).hex()
+
+
+# ---------------------------------------------------------------- 24/12: la hora de verdad de la salida
+
+
+def _dar_la_salida(mundo, **mas):
+    cuerpo = {"accion": "salida", "op_id": "op-" + uuid.uuid4().hex[:20], **mas}
+    r = mundo["panel"].post("/api/admin/accion-de-mision", json=cuerpo)
+    assert r.status_code == 200, r.text
+    return datetime.fromisoformat(mundo["cfg"]["mission_launch_at"])
+
+
+def _hace(**t):
+    return datetime.now(timezone.utc) - timedelta(**t)
+
+
+def _cerca(a, b):
+    return abs((a - b).total_seconds()) < 20
+
+
+def test_dada_sin_cobertura_cuenta_desde_que_se_pulso_y_no_desde_que_llego(mundo):
+    assert _cerca(_dar_la_salida(mundo, hace_ms=40 * 60_000), _hace(minutes=40))
+
+
+@pytest.mark.parametrize("hace_ms", [None, "x", -5000, {}, 0])
+def test_sin_espera_o_con_un_valor_raro_la_salida_es_ahora(mundo, hace_ms):
+    assert _cerca(_dar_la_salida(mundo, hace_ms=hace_ms), _hace())
+
+
+def test_la_espera_tiene_tope(mundo):
+    assert _cerca(_dar_la_salida(mundo, hace_ms=10**18), _hace(hours=12))
+
+
+def test_una_salida_que_ya_paso_hoy_no_se_retrasa(mundo):
+    """Estaba puesta para las 10:00; a las 9:50 se pulsa sin red, o se pulsa a las 10:20: lo jugado desde antes vale."""
+    mundo["cfg"]["mission_launch_at"] = _hace(minutes=30).isoformat()
+    assert _cerca(_dar_la_salida(mundo, hace_ms=10 * 60_000), _hace(minutes=30))
+    assert _cerca(_dar_la_salida(mundo, hace_ms=45 * 60_000), _hace(minutes=45))
+
+
+def test_la_salida_de_otro_dia_no_vale_para_hoy(mundo):
+    mundo["cfg"]["mission_launch_at"] = _hace(days=2).isoformat()
+    assert _cerca(_dar_la_salida(mundo), _hace())
+
+
+def test_el_movil_recibe_la_hora_con_su_zona(mundo):
+    """Sin zona cada móvil la leía en la SUYA: con una antena de otro país la cortina se abría a otra hora."""
+    pide = lambda: mundo["jugador"].get("/api/config").json()["mission_launch_at"]  # noqa: E731
+    for puesta, sale in (("2027-02-14T10:00", "2027-02-14T10:00:00+01:00"), ("2027-07-14T10:00", "2027-07-14T10:00:00+02:00"),
+                         ("2027-02-14T10:00+01:00", "2027-02-14T10:00+01:00"), ("2027-02-14T09:00:00Z", "2027-02-14T09:00:00Z"),
+                         ("", ""), (None, "")):
+        mundo["cfg"]["mission_launch_at"] = puesta
+        assert pide() == sale, puesta
+
+
+def test_lo_apuntado_en_casa_antes_de_la_salida_no_se_guarda(mundo):
+    """La víspera, en modo avión, el móvil apunta dónde está; si la cola sube con la partida en marcha, eso no se guarda."""
+    mundo["cfg"]["mission_launch_at"] = _hace(hours=1).isoformat()
+    ms = lambda **t: int(_hace(**t).timestamp() * 1000)  # noqa: E731
+    muestras = [{"t": ms(days=2, minutes=i), "lat": 41.1111, "lon": -4.1111, "acc": 8, "src": "real"} for i in range(5)]
+    muestras.append({"t": ms(minutes=10), "lat": 42.6011, "lon": -3.7011, "acc": 8, "src": "real"})
+    cid = "track-" + uuid.uuid4().hex
+    main.clear_player_rate_limits()
+    r = mundo["jugador"].post("/api/events/sync", json={"user": "PLAYER 1", "events": [
+        {"client_event_id": cid, "type": "position_track", "payload": {"samples": muestras, "sample_count": 6}}]})
+    assert r.json()["accepted"] == 1, r.text
+    guardado = str(main.list_events(main.EVENT_LOG_DB)) + str(main.match_log_list_timeline(user="PLAYER 1"))
+    assert "42.6011" in guardado and "41.1111" not in guardado
+
+
+def test_cambiar_la_hora_en_ajustes_despierta_a_quien_espera(mundo):
+    clave = cambios_del_jugador._clave("PLAYER 1")
+    antes = cambios_del_jugador._revisiones.get(clave, 0)
+    r = mundo["panel"].post("/api/admin/save-config", json={"config": {"mission_launch_at": "2099-01-01T10:00:00+01:00"}})
+    assert r.status_code == 200, r.text
+    assert cambios_del_jugador._revisiones.get(clave, 0) > antes
+    antes = cambios_del_jugador._revisiones.get(clave, 0)
+    mundo["panel"].post("/api/admin/save-config", json={"config": {"mission_launch_at": "2099-01-01T10:00:00+01:00"}})
+    assert cambios_del_jugador._revisiones.get(clave, 0) == antes, "sin cambio de hora no se despierta a nadie"

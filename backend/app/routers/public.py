@@ -19,6 +19,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 
 from backend.app.runtime import mapa3d as _mapa3d
+from backend.app.runtime.mission_schedule import con_zona as _con_zona
 from backend.app.runtime import teselas as _teselas
 from backend.app.runtime import entradas as _entradas
 from backend.app.runtime.textos_por_defecto import TEXTOS_POR_DEFECTO
@@ -216,7 +217,7 @@ def get_config(request: Request):
         "relieve_version": _version_del_relieve(main.DATA_DIR),
         # 22/11: huella de lo que cambia los BYTES de las teselas (orígenes, PNOA, WebP…): va en la versión de los lotes.
         "teselas_version": version_de_teselas(),
-        "mission_launch_at": cfg.get("mission_launch_at", ""),
+        "mission_launch_at": _con_zona(cfg.get("mission_launch_at")),
         # 27/11: «Listo para el día X» en la cortina de antes de la salida (apagado por defecto; se enciende en config.json).
         "aviso_listo_para_el_dia": cfg.get("aviso_listo_para_el_dia") is True,
         # 04/12: sal y huella del código de salida que dicta el organizador (nunca el código): abre la cortina sin red.
