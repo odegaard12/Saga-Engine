@@ -36,14 +36,14 @@ def test_sin_clave_todo_sigue_abierto(monkeypatch, tmp_path):
 
 def test_con_clave_cierra_hasta_desbloquear(monkeypatch, tmp_path):
     client = _client(monkeypatch, tmp_path)
-    main.set_mission_password("clave-retirada")
+    main.set_mission_password("Faro-de-cabo26")
 
     # Auditoría 15/10/2026: con clave puesta, sin cookie TODA la API da 401 (antes /api/config salía recortada).
     assert client.get("/api/config").status_code == 401
     assert client.get("/api/game/PLAYER 1").status_code == 401
     assert client.post("/api/mission/unlock", json={"password": "mal"}).status_code == 403
 
-    ok = client.post("/api/mission/unlock", json={"password": "clave-retirada"})
+    ok = client.post("/api/mission/unlock", json={"password": "Faro-de-cabo26"})
     assert ok.status_code == 200
     assert "saga_mission" in ok.headers.get("set-cookie", "")
 
@@ -55,8 +55,8 @@ def test_con_clave_cierra_hasta_desbloquear(monkeypatch, tmp_path):
 
 def test_cambiar_a_clave_invalida_a_cookie_vella(monkeypatch, tmp_path):
     client = _client(monkeypatch, tmp_path)
-    main.set_mission_password("clave-retirada")
-    client.post("/api/mission/unlock", json={"password": "clave-retirada"})
+    main.set_mission_password("Faro-de-cabo26")
+    client.post("/api/mission/unlock", json={"password": "Faro-de-cabo26"})
     assert client.get("/api/game/PLAYER 1").status_code == 200
 
     main.set_mission_password("OutraClave99")
@@ -65,7 +65,7 @@ def test_cambiar_a_clave_invalida_a_cookie_vella(monkeypatch, tmp_path):
 
 def test_quitar_a_clave_reabre(monkeypatch, tmp_path):
     client = _client(monkeypatch, tmp_path)
-    main.set_mission_password("clave-retirada")
+    main.set_mission_password("Faro-de-cabo26")
     assert client.get("/api/game/PLAYER 1").status_code == 401  # 15/10: la puerta de toda la API
 
     assert main.set_mission_password("") is False
@@ -76,12 +76,12 @@ def test_quitar_a_clave_reabre(monkeypatch, tmp_path):
 @pytest.mark.slow
 def test_o_freo_de_forza_bruta_do_unlock(monkeypatch, tmp_path):
     client = _client(monkeypatch, tmp_path)
-    main.set_mission_password("clave-retirada")
+    main.set_mission_password("Faro-de-cabo26")
 
     for _ in range(main.MISSION_UNLOCK_MAX_ATTEMPTS):
         assert client.post("/api/mission/unlock", json={"password": "mal"}).status_code == 403
 
-    bloqueado = client.post("/api/mission/unlock", json={"password": "clave-retirada"})
+    bloqueado = client.post("/api/mission/unlock", json={"password": "Faro-de-cabo26"})
     assert bloqueado.status_code == 429
 
 
@@ -94,7 +94,7 @@ def test_admin_save_config_edita_a_clave(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "save_config", lambda *a, **k: None)
     client = TestClient(main.app)
 
-    r = client.post("/api/admin/save-config", json={"config": {"mission_pass": "clave-retirada"}})
+    r = client.post("/api/admin/save-config", json={"config": {"mission_pass": "Faro-de-cabo26"}})
     assert r.status_code == 200
     assert r.json()["mission_pass_enabled"] is True
     assert main.mission_gate_enabled() is True
@@ -103,7 +103,7 @@ def test_admin_save_config_edita_a_clave(monkeypatch, tmp_path):
     corta = client.post("/api/admin/save-config", json={"config": {"mission_pass": "abc123456", "site_name": "Otra"}})
     assert corta.status_code == 400 and corta.json()["reason"] == "mission_pass_too_short"
     assert "at least 10 characters" in corta.json()["detail"]
-    assert main.check_mission_password("clave-retirada") and not main.check_mission_password("abc123456")
+    assert main.check_mission_password("Faro-de-cabo26") and not main.check_mission_password("abc123456")
     assert client.post("/api/admin/save-config", json={"config": {"mission_pass": "lobofaro42"}}).status_code == 200
     assert main.check_mission_password("lobofaro42")
     panel = open("frontend/src/admin/components/SettingsPanel.tsx", encoding="utf-8").read()

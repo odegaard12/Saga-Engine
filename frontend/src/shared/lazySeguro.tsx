@@ -90,19 +90,25 @@ function AvisoDePiezaPerdida() {
   )
 }
 
+const sinSenal = () => typeof navigator !== 'undefined' && navigator.onLine === false
+
 function piezaQueReintenta(cargar: Cargador<ComponentType<any>>): ComponentType<any> {
   let cargada: ComponentType<any> | null = null
 
   return function PiezaPendiente(props: any) {
     const [Pieza, setPieza] = useState<ComponentType<any> | null>(() => cargada)
-    // El primer fallo ya ocurrió (por eso existe esta pieza).
-    const [fallos, setFallos] = useState(1)
+    // El primer fallo ya ocurrió (por eso existe esta pieza). 24/12: sin ninguna señal, el aviso YA: no se intentaba nada, los
+    // fallos no sumaban y el hueco se quedaba vacío para siempre. Al volver la red se sigue intentando solo.
+    const [fallos, setFallos] = useState(() => (sinSenal() ? MAX_FALLOS : 1))
 
     useEffect(() => {
       if (Pieza) return undefined
       let viva = true
       const intentar = () => {
-        if (typeof navigator !== 'undefined' && navigator.onLine === false) return
+        if (sinSenal()) {
+          setFallos(MAX_FALLOS)
+          return
+        }
         cargar()
           .then((m) => {
             cargada = m.default

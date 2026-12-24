@@ -2541,9 +2541,17 @@ async def admin_change_password(request: Request):
             },
         )
 
-    if main.admin_auth_security.una_sola_palabra(new_password) or main.is_weak_admin_password(
-        new_password, _contexto_de_claves(main.load_config())
-    ):
+    if main.admin_auth_security.una_sola_palabra(new_password):
+        # Aparte de «débil»: sin decir por qué, quien la cambia no sabe qué arreglar (24/12).
+        return JSONResponse(
+            status_code=400,
+            content={
+                "status": "error",
+                "detail": "Password is a single word. Add a separator, number or symbol in the middle, or use 16 characters.",
+            },
+        )
+
+    if main.is_weak_admin_password(new_password, _contexto_de_claves(main.load_config())):
         return JSONResponse(
             status_code=400,
             content={

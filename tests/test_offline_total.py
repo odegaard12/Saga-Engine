@@ -126,6 +126,17 @@ def test_sin_red_abre_la_pagina_que_arranca_con_lo_guardado(sw):
     assert sw["paginaQueArranca"] == "nueva"
 
 
+def test_un_despliegue_a_medias_no_quita_la_version_que_ya_estaba_entera(sw):
+    """24/12: con la red justa se guardaba la página nueva con sólo su arranque y, sin red, no abría ninguna.
+    Cada caso: versión que se ve con red, la que abre después sin red, y si su pantalla de juego está."""
+    r = sw["despliegueAMedias"]
+    assert r["desdeElIcono"] == r["desdeLaPartida"] == "v1 v1 200"
+    assert r["conRedRapida"] == "v2 v1 200", "se ve la nueva, pero sin red vuelve la entera"
+    assert r["yaBajada"] == "v1 v2 200", "con todo lo nuevo ya en el móvil sí se cambia"
+    assert r["viejaAMedias"].startswith("v1 v2"), "si la guardada tampoco estaba entera, mejor la que tiene el servidor"
+    assert r["sinLista"] == "v1 v1 200"
+
+
 def test_la_descarga_de_la_pantalla_de_carga_va_directa_a_la_red(sw):
     d = sw["descargaDirecta"]
     assert not d["teselaDoble"] and not d["relieve"] and not d["edificios"] and not d["caminos"]

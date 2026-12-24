@@ -51,8 +51,12 @@ def test_el_vigilante_de_version_no_baja_nada_con_la_ruta_a_medias():
     r = subprocess.run([node, str(RAIZ / "tests" / "js" / "version_en_ruta.cjs")], capture_output=True, text=True, timeout=120, cwd=RAIZ)
     assert r.returncode == 0, r.stderr
     datos = __import__("json").loads(r.stdout.strip().splitlines()[-1])
-    assert datos["enRuta"] == ["/api/version"], "con la ruta empezada no se baja nada de la versión nueva"
-    assert "/player-precache.json" in datos["sinEmpezar"], "sin ruta empezada se sigue preparando la versión nueva"
+    assert datos["enRuta"]["pide"] == ["/api/version"], "con la ruta empezada no se baja nada de la versión nueva"
+    assert "/player-precache.json" in datos["sinEmpezar"]["pide"], "sin ruta empezada se sigue preparando la versión nueva"
+    # 24/12: el icono instalado abre en '/': el vigilante no lo tomaba por la pantalla del jugador y bajaba 5 MB en el monte.
+    assert datos["desdeElIconoEnRuta"] == {"pide": ["/api/version"], "recargas": 0}
+    assert "/player-precache.json" in datos["desdeElIconoSinEmpezar"]["pide"]
+    assert datos["desdeElIconoSinEmpezar"]["recargas"] == 0, "ni se recarga a la vista"
 
 
 def test_actualizar_no_borra_los_trozos_de_la_pagina_vieja_que_aun_esta_abierta():

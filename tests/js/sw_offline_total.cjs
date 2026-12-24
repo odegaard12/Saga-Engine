@@ -1,6 +1,6 @@
 // 30/11 (offline total): el service worker con el mapa bajado y la red cortada, rota (52x) o sin medir, y tras un
 // despliegue (plan o versión nuevos), con el arnés de sw_22_11.cjs. Comprobaciones en tests/test_offline_total.py.
-const { arrancar, peticion, ok, TESELAS } = require('./sw_22_11.cjs')
+const { arrancar, peticion, ok, SHELL, TESELAS } = require('./sw_22_11.cjs')
 
 const tesela = (cuerpo = 'T', tipo = 'image/jpeg') =>
   new Response(cuerpo, { status: 200, headers: { 'content-type': tipo, 'content-length': String(cuerpo.length) } })
@@ -94,6 +94,49 @@ async function paginaQueArranca() {
   return p.cuerpo.includes('index-nuevo') ? 'nueva' : p.cuerpo.includes('index-viejo') ? 'vieja' : p.cuerpo.slice(0, 60)
 }
 
+/**
+ * 24/12: tras un despliegue, abrir con la red justa cambiaba la página guardada por la nueva con sólo sus paquetes de
+ * arranque (los que nombra el HTML). La siguiente apertura sin red no tenía la pantalla de juego de ninguna de las dos.
+ * `retraso`: lo que tarda la página en llegar. `sinPantalla`: la carga de la v1 tampoco terminó.
+ */
+async function despliegueAMedias() {
+  const JS = 'application/javascript'
+  const html = (v) => `<!doctype html><script type="module" src="/assets/index-${v}.js"></script>`
+  const lista = (v) => JSON.stringify({ files: ['/', `/assets/index-${v}.js`, `/assets/PlayerApp-${v}.js`, '/assets/avatares/a.glb'] })
+  const caso = async ({ ruta = '/', retraso = 900, v2Bajada = false, sinPantalla = false, sinLista = false }) => {
+    const sw = arrancar()
+    for (const r of ['/', '/player/ANA']) await sw.guardar(SHELL, r, html('v1'), 'text/html')
+    await sw.guardar(SHELL, '/player-precache.json', lista('v1'), 'application/json')
+    await sw.guardar(SHELL, '/assets/index-v1.js', 'V1', JS)
+    if (!sinPantalla) await sw.guardar(SHELL, '/assets/PlayerApp-v1.js', 'V1', JS)
+    if (v2Bajada) for (const n of ['index', 'PlayerApp']) await sw.guardar(SHELL, `/assets/${n}-v2.js`, 'V2', JS)
+    sw.estado.red = async (req) => {
+      const { pathname } = new URL(typeof req === 'string' ? req : req.url, 'https://saga.test')
+      if (pathname === '/player-precache.json') return sinLista ? new Response('', { status: 404 }) : ok(lista('v2'), 'application/json')
+      // El servidor sólo tiene los ficheros de la versión de ahora.
+      if (pathname.startsWith('/assets/')) return pathname.includes('-v2') ? ok('V2', JS) : new Response('', { status: 404 })
+      await new Promise((r) => setTimeout(r, retraso))
+      return ok(html('v2'), 'text/html')
+    }
+    const conRed = await sw.pedir(ruta, { mode: 'navigate' })
+    await new Promise((r) => setTimeout(r, retraso + 150))
+    sw.estado.sinRed = true
+    const sinRed = await sw.pedir(ruta, { mode: 'navigate' })
+    const v = /index-(v\d)/.exec(sinRed.cuerpo)[1]
+    const pantalla = await sw.pedir(`/assets/PlayerApp-${v}.js`)
+    return `${/index-(v\d)/.exec(conRed.cuerpo)[1]} ${v} ${pantalla.error ? 'rota' : pantalla.estado}`
+  }
+  const [desdeElIcono, desdeLaPartida, conRedRapida, yaBajada, viejaAMedias, sinLista] = await Promise.all([
+    caso({}),
+    caso({ ruta: '/player/ANA' }),
+    caso({ retraso: 20 }),
+    caso({ v2Bajada: true }),
+    caso({ sinPantalla: true }),
+    caso({ sinLista: true }),
+  ])
+  return { desdeElIcono, desdeLaPartida, conRedRapida, yaBajada, viejaAMedias, sinLista }
+}
+
 ;(async () => {
   console.log(
     JSON.stringify({
@@ -102,6 +145,7 @@ async function paginaQueArranca() {
       descargaDirecta: await descargaDirecta(),
       sinNadaConRed: await sinNadaConRed(),
       paginaQueArranca: await paginaQueArranca(),
+      despliegueAMedias: await despliegueAMedias(),
     })
   )
 })().catch((e) => {

@@ -2,6 +2,7 @@ import React from 'react'
 import './error-boundary.css'
 import { reportarError } from './reportarErrores'
 import { t } from '../i18n'
+import { prepararVersionNueva } from './versionGuard'
 
 type ErrorBoundaryProps = {
   children: React.ReactNode
@@ -12,6 +13,8 @@ type ErrorBoundaryState = {
   hasError: boolean
   message: string
   stack?: string
+  /** Volviendo a bajar la app (el botón de limpiar la caché). */
+  bajando?: boolean
 }
 
 /**
@@ -28,28 +31,7 @@ export function mostrarDetallesTecnicos(): boolean {
   }
 }
 
-/** Igual que en public/sw.js, pwaShell.ts y versionGuard.ts. */
-const PREFIJO_DEL_ARMAZON = 'saga-player-shell'
-
-/**
- * Borra SÓLO la caché del armazón (la página y los paquetes de la app).
- *
- * Antes se borraba TODO y se desregistraba el service worker: teselas de la ruta (`saga-route-tile-coverage-*`), red
- * de caminos, fotos... Sin cobertura, el jugador que pulsaba el botón se quedaba sin app y sin mapa en mitad del monte
- * (auditoría 23/10). Lo que puede venir de una versión vieja es el armazón; lo demás son datos que no se recuperan sin
- * red. El service worker se queda: es quien sirve la app sin cobertura.
- */
-export async function limpiarCacheDelArmazon(): Promise<void> {
-  if (typeof caches === 'undefined') return
-  const nombres = await caches.keys()
-  await Promise.all(
-    nombres
-      .filter((nombre) => nombre.startsWith(PREFIJO_DEL_ARMAZON))
-      .map((nombre) => caches.delete(nombre))
-  )
-}
-
-/** Sin red, limpiar el armazón no deja nada con qué volver a arrancar: entonces sólo se ofrece recargar. */
+/** Sin red no se puede volver a bajar la app: entonces sólo se ofrece recargar. */
 export function puedeLimpiarCache(): boolean {
   return typeof navigator === 'undefined' || navigator.onLine !== false
 }
@@ -91,14 +73,15 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     window.location.href = '/'
   }
 
+  /**
+   * Baja la app otra vez ENCIMA de la guardada y recarga. No borra nada: ni el mapa ni las fotos (23/10), ni la propia app
+   * (24/12: `navigator.onLine` dice que sí con una barra que no da datos; se borraba todo y la recarga no tenía qué abrir).
+   * Si no llega entera, se recarga con lo que había.
+   */
   private clearCacheAndReload = async () => {
-    // Se vuelve a mirar al pulsar: la red pudo irse con la pantalla ya pintada.
-    if (!puedeLimpiarCache()) {
-      window.location.reload()
-      return
-    }
+    this.setState({ bajando: true })
     try {
-      await limpiarCacheDelArmazon()
+      if (puedeLimpiarCache()) await prepararVersionNueva({ deCero: true })
     } finally {
       window.location.reload()
     }
@@ -129,8 +112,8 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
               {t('common.errorApp.recargar')}
             </button>
             {conRed ? (
-              <button type="button" onClick={this.clearCacheAndReload}>
-                {t('common.errorApp.limpiar')}
+              <button type="button" onClick={this.clearCacheAndReload} disabled={this.state.bajando}>
+                {this.state.bajando ? t('common.errorApp.bajando') : t('common.errorApp.limpiar')}
               </button>
             ) : null}
             <button type="button" onClick={this.goHome}>

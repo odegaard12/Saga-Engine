@@ -19,6 +19,19 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.85
+
+**Abrir la app con mala cobertura**
+
+- Tras una actualización, abrir con poca cobertura ya no puede dejar el móvil con la página nueva y el resto a medio bajar: sigue la versión de antes, entera, hasta que la nueva esté completa. Antes, la siguiente vez sin red podía no arrancar.
+- Con la ruta empezada, abrir desde el icono tampoco recarga para poner una versión nueva. Hasta ahora solo se respetaba entrando por la dirección del jugador.
+- «Limpiar caché», en la pantalla de error, baja la app otra vez sin borrar lo guardado: si no hay internet o se corta, lo que había sigue sirviendo.
+- Si falta una parte y no hay señal, se dice en el momento, en vez de dejar un hueco vacío.
+
+**El panel**
+
+- Al cambiar la contraseña, dice qué le falta a la que has escrito y ya no rechaza algunas que eran buenas.
+
 ## 6.12.84
 
 **Los personajes**

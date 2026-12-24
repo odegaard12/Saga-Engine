@@ -163,6 +163,27 @@ def test_sin_la_marca_todo_sigue_respondiendo(sitio):
         assert cliente.post(ruta, json={}).status_code == 200, ruta
 
 
+@pytest.mark.parametrize("clave", ["Paragüero77", "Descapotable", "descapotable!!", "mariposa2026", "¡Paragüero!", "DESCAPOTABLE1"])
+def test_una_palabra_suelta_no_vale(clave):
+    assert main.admin_auth_security.una_sola_palabra(clave)
+
+
+@pytest.mark.parametrize(
+    "clave", ["mariposa#2026", "LoboGrisFaro", "lobo-gris-faro", "mari7posa#", "kd#fjwq!mzt", "descapotablenaranja", "!?mariposa*#"]
+)
+def test_una_buena_no_se_rechaza_por_parecer_una_palabra(sitio, clave):
+    """24/12: «es muy fácil» con una contraseña buena. Se prueba por la puerta de verdad, no solo la función."""
+    cliente, _ = _con_sesion()
+    r = _cambiar(cliente, nueva=clave)
+    assert r.status_code == 200, r.json()
+
+
+def test_el_rechazo_dice_por_que(sitio):
+    cliente, _ = _con_sesion()
+    assert "single word" in _cambiar(cliente, nueva="Descapotable").json()["detail"]
+    assert "weak" in _cambiar(cliente, nueva="password-123").json()["detail"]
+
+
 def test_con_una_clave_de_una_sola_palabra_solo_se_puede_poner_otra(sitio):
     """23/12: la que se puso antes de esta regla deja entrar, pero sólo a cambiarla."""
     main.set_admin_password("Paragüero77")

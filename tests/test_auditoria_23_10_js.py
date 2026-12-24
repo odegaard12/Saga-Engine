@@ -2,8 +2,8 @@
 """Auditoría del 23/10/2026, app del jugador.
 
 Se EJECUTA la lógica TS (tests/js/auditoria_23_10.cjs) para:
-- La pantalla de error: «Limpiar caché» sólo borra el armazón y no desregistra el service worker; sin red no se
-  ofrece (sólo «Recargar», explicando que hace falta cobertura); la pila sólo con ?debug=1.
+- La pantalla de error: «Limpiar caché» baja la app otra vez encima de la guardada, sin borrar nada ni desregistrar el
+  service worker; sin red no se ofrece (sólo «Recargar», explicando que hace falta cobertura); la pila sólo con ?debug=1.
 - IndexedDB: una apertura que no contesta se corta, se reintenta una vez y suelta el candado de la cola.
 
 Y sobre el código fuente lo que vive dentro de componentes:
@@ -51,10 +51,28 @@ def leer(relativo: str) -> str:
 # 1 -----------------------------------------------------------------------------------------------------------------
 
 
-def test_limpiar_cache_solo_borra_el_armazon(js):
-    r = js["pantallaDeError"]
-    assert sorted(r["quedan"]) == ["saga-fotos", "saga-route-tile-coverage-1"], "teselas y fotos se quedan"
+TODAS = ["saga-fotos", "saga-player-shell", "saga-player-shell-previa", "saga-route-tile-coverage-1"]
+
+
+def test_limpiar_cache_baja_la_app_de_nuevo_sin_borrar_nada(js):
+    r = js["pulsarLimpiar"]["conInternet"]
+    assert r["index"] == r["pantalla"] == "NUEVO", "también lo que ya estaba guardado: puede ser lo que está roto"
+    assert r["pagina"] and r["quedan"] == TODAS, "app, teselas y fotos se quedan"
+    assert r["recargas"] == 1 and r["avisa"], "dice que está bajando y recarga una vez"
     assert r["desregistros"] == 0, "el service worker es quien sirve la app sin red: no se desregistra"
+
+
+def test_limpiar_cache_con_antena_pero_sin_internet_no_deja_al_jugador_sin_app(js):
+    """24/12: `navigator.onLine` dice que sí con una barra que no da datos: se borraba la app entera, copia previa incluida."""
+    r = js["pulsarLimpiar"]["sinInternet"]
+    assert r["pagina"] and r["pantalla"] == "BUENO" and r["quedan"] == TODAS and r["recargas"] == 1
+    m = js["pulsarLimpiar"]["seCortaAMedias"]
+    assert m["pagina"] and m["pantalla"] == "BUENO" and m["recargas"] == 1
+
+
+def test_una_pieza_que_falta_sin_senal_avisa_en_vez_de_dejar_un_hueco(js):
+    """24/12: sin ninguna señal no se intentaba nada, los fallos no sumaban y el hueco se quedaba vacío para siempre."""
+    assert js["piezaSinSenal"] == {"sinSenal": True, "conSenal": False}
 
 
 def test_sin_red_solo_se_ofrece_recargar(js):

@@ -101,9 +101,19 @@ def verify_admin_password(path: str, password: str | None) -> bool:
 
 
 def una_sola_palabra(password: str | None) -> bool:
-    """Letras seguidas, con o sin números en las puntas, y corta: se adivina con un diccionario. Sólo para el panel."""
+    """Una palabra seguida, con poco o nada en las puntas, y corta: se adivina con un diccionario. Sólo para el panel.
+
+    24/12: la regla del 23/12 echaba atrás contraseñas buenas. `LoboGrisFaro` son varias palabras y `mariposa#2026`
+    lleva bastante relleno (cuatro o más, variado y con algún símbolo): las dos valen.
+    """
     p = str(password or "").strip()
-    return len(p) < 16 and p.strip(_RELLENO).isalpha()
+    palabra = p.strip(_RELLENO)
+    if len(p) >= 16 or not palabra.isalpha():
+        return False
+    if any(palabra[i].isupper() and palabra[i - 1].islower() and palabra[i + 1 : i + 3].islower() for i in range(1, len(palabra) - 2)):
+        return False
+    relleno = p.replace(palabra, "", 1)
+    return not (len(relleno) >= 4 and len(set(relleno)) >= 3 and any(not c.isalnum() for c in relleno))
 
 
 #: 24/11 (pruebas de ataque, H4): las palabras base de las contraseñas más usadas (listas públicas de filtraciones,

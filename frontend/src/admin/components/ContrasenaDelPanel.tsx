@@ -43,7 +43,7 @@ export default function ContrasenaDelPanel() {
     <section className="admin-settings-section-modern" data-seccion="panel">
       <div className="admin-settings-section-head">
         <strong>Contraseña del panel</strong>
-        <span>La que usas tú para entrar aquí. Al cambiarla se cierran las demás sesiones abiertas.</span>
+        <span>La que usas tú para entrar aquí. Tres palabras con guiones valen y se recuerdan bien. Al cambiarla se cierran las demás sesiones abiertas.</span>
       </div>
       <form className="admin-settings-grid-modern" style={{ gridTemplateColumns: '1fr' }} onSubmit={(e) => void cambiar(e)}>
         {campos.map(([etiqueta, valor, poner, autocompletar]) => (

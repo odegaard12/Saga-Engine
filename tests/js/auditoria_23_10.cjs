@@ -14,23 +14,15 @@ const conTope = (promesa, ms) =>
     new Promise((r) => setTimeout(() => r('colgada'), ms)),
   ])
 
-/* 1. «Limpiar caché» sólo toca el armazón; sin red no se ofrece; la pila sólo con ?debug=1. */
+/* 1. «Limpiar caché» no se ofrece sin red; la pila sólo con ?debug=1. */
 async function pantallaDeError() {
   const e = crearEntorno()
   e.conReact = true
-  let desregistros = 0
-  e.sandbox.navigator.serviceWorker.getRegistrations = async () => [{ unregister: async () => (desregistros += 1) }]
-  for (const nombre of ['saga-player-shell', 'saga-player-shell-v9', 'saga-route-tile-coverage-1', 'saga-fotos']) {
-    await e.caches.open(nombre)
-  }
   e.sandbox.location.href = 'https://saga.test/player/TEST'
   const eb = e.cargar('src/shared/ErrorBoundary.tsx')
   const { renderToStaticMarkup } = require(require.resolve('react-dom/server', {
     paths: [require('./entorno_navegador.cjs').FRONT],
   }))
-
-  await eb.limpiarCacheDelArmazon()
-  const quedan = await e.caches.keys()
 
   const pintar = () => {
     const b = new eb.ErrorBoundary({ surface: 'Prueba', children: null })
@@ -46,8 +38,6 @@ async function pantallaDeError() {
   const conDebug = pintar()
 
   return {
-    quedan,
-    desregistros,
     puedeSinRed,
     conRedOfreceLimpiar: conRed.includes('Limpiar caché'),
     sinRedOfreceLimpiar: sinRed.includes('Limpiar caché'),
@@ -56,6 +46,78 @@ async function pantallaDeError() {
     pilaSinDebug: conRed.includes('secreto.tsx'),
     pilaConDebug: conDebug.includes('secreto.tsx'),
   }
+}
+
+/*
+ * 24/12. Pulsar «Limpiar caché y recargar». Con antena pero sin internet se borraba la app y la recarga acababa en «SAGA
+ * aún no está guardada en este móvil»: ahora se baja todo otra vez ENCIMA de lo guardado y no se borra nada.
+ */
+async function pulsarLimpiar() {
+  const JS = { headers: { 'content-type': 'text/javascript' } }
+  const HTML = { headers: { 'content-type': 'text/html' } }
+  const pagina = '<script type="module" src="/assets/index-v1.js"></script>'
+  const caso = async (servidor) => {
+    const e = crearEntorno()
+    e.conReact = true
+    e.servidor = servidor
+    let desregistros = 0
+    e.sandbox.navigator.serviceWorker.getRegistrations = async () => [{ unregister: async () => (desregistros += 1) }]
+    const app = await e.caches.open('saga-player-shell')
+    await app.put('/', new Response(pagina, HTML))
+    await app.put('/assets/index-v1.js', new Response('ROTO', JS))
+    await app.put('/assets/PlayerApp-v1.js', new Response('BUENO', JS))
+    for (const nombre of ['saga-player-shell-previa', 'saga-route-tile-coverage-1', 'saga-fotos']) await e.caches.open(nombre)
+    const { ErrorBoundary } = e.cargar('src/shared/ErrorBoundary.tsx')
+    const b = new ErrorBoundary({ children: null })
+    const estados = []
+    b.setState = (s) => estados.push(s)
+    await b.clearCacheAndReload()
+    const leer = async (r) => (await (await app.match(r))?.text()) ?? null
+    return {
+      quedan: (await e.caches.keys()).sort(),
+      index: await leer('/assets/index-v1.js'),
+      pantalla: await leer('/assets/PlayerApp-v1.js'),
+      pagina: Boolean(await leer('/')),
+      recargas: e.recargas,
+      desregistros,
+      avisa: estados.length > 0,
+    }
+  }
+  const conInternet = (url) => {
+    if (url.pathname === '/player-precache.json') return Response.json({ files: ['/assets/index-v1.js', '/assets/PlayerApp-v1.js'] })
+    return url.pathname.startsWith('/assets/') ? new Response('NUEVO', JS) : new Response(pagina, HTML)
+  }
+  return {
+    sinInternet: await caso(() => null),
+    conInternet: await caso(conInternet),
+    seCortaAMedias: await caso((url) => (url.pathname.includes('PlayerApp') ? null : conInternet(url))),
+  }
+}
+
+/* 24/12. Una pieza que falta, sin ninguna señal: el aviso con «Recargar», no un hueco vacío para siempre. */
+async function piezaSinSenal() {
+  const { Writable } = require('stream')
+  const pintar = async (onLine) => {
+    const e = crearEntorno()
+    e.conReact = true
+    e.sandbox.navigator.onLine = onLine
+    const React = require(require.resolve('react', { paths: [require('./entorno_navegador.cjs').FRONT] }))
+    const { renderToPipeableStream } = require(require.resolve('react-dom/server', {
+      paths: [require('./entorno_navegador.cjs').FRONT],
+    }))
+    const Pieza = e.cargar('src/shared/lazySeguro.tsx').lazySeguro(async () => {
+      throw new Error('Failed to fetch dynamically imported module')
+    })
+    return new Promise((resolver, rechazar) => {
+      let html = ''
+      const salida = new Writable({ write: (t, _, listo) => ((html += t), listo()), final: (listo) => (listo(), resolver(html)) })
+      const flujo = renderToPipeableStream(React.createElement(React.Suspense, { fallback: 'cargando' }, React.createElement(Pieza)), {
+        onAllReady: () => flujo.pipe(salida),
+        onError: rechazar,
+      })
+    })
+  }
+  return { sinSenal: (await pintar(false)).includes('No se pudo cargar esta parte'), conSenal: (await pintar(true)).includes('No se pudo cargar') }
 }
 
 /* 6. Una apertura que no contesta se corta, se reintenta una vez y suelta el candado `sincronizando`. */
@@ -112,7 +174,7 @@ async function aperturaColgada() {
 
 async function main() {
   const salida = {}
-  const casos = { pantallaDeError, aperturaColgada }
+  const casos = { pantallaDeError, pulsarLimpiar, piezaSinSenal, aperturaColgada }
   for (const [nombre, fn] of Object.entries(casos)) {
     try {
       salida[nombre] = await fn()

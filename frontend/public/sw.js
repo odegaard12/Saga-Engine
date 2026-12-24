@@ -668,6 +668,35 @@ async function bajarPaquetesDeArranque(html) {
 }
 
 /**
+ * 24/12 (revisión): ¿se puede cambiar ya la página guardada por esta? El HTML sólo nombra los paquetes de arranque: la
+ * pantalla de juego, el mapa y los minijuegos se cargan después y no salen en él. Tras un despliegue, abrir con la red
+ * justa guardaba la página nueva con sólo el arranque, y la siguiente apertura sin red no tenía con qué seguir teniendo la
+ * versión anterior ENTERA en el móvil. Una versión entera sólo se cambia por otra entera (toda su lista de
+ * `player-precache.json` en la caché); si aún no lo está, la guarda la pantalla de carga al terminar de bajarla.
+ */
+async function sePuedeCambiarLaPagina(request, html) {
+  const copia = await copiaQueArranca(request)
+  if (!copia) return true
+  const paquetesDe = (h) => [...h.matchAll(/(?:src|href)\s*=\s*["'](\/assets\/[^"'?#]+\.(?:mjs|js|css))/gi)].map((m) => m[1])
+  const estanTodos = async (rutas) => (await Promise.all(rutas.map((r) => buscarRapido(r)))).every(Boolean)
+  const codigoDe = async (lista) =>
+    JSON.parse(await leerCuerpoConTope(lista, 5000)).files.filter((f) => /^\/assets\/[^/]+\.(?:mjs|js|css)$/.test(f))
+  try {
+    const antes = paquetesDe(await copia.text())
+    if (antes.join() === paquetesDe(html).join() || !(await estanTodos(antes))) return true
+    // La guardada tampoco está entera (su carga no terminó): mejor la que el servidor sí puede completar.
+    const listaDeAntes = await buscarRapido('/player-precache.json')
+    if (!listaDeAntes) return true
+    const codigoDeAntes = await codigoDe(listaDeAntes)
+    if (antes.every((r) => codigoDeAntes.includes(r)) && !(await estanTodos(codigoDeAntes))) return true
+    const codigoNuevo = await codigoDe(await fetchWithTimeout('/player-precache.json', 5000))
+    return codigoNuevo.length > 0 && (await estanTodos(codigoNuevo))
+  } catch {
+    return false
+  }
+}
+
+/**
  * 23/11 («al abrir SAGA aparece 5 s en blanco»): la página se pedía a la red con 5 s de tope ANTES de enseñar nada. Con la
  * conexión recién despertada (o el proxy dormido) la petición se quedaba colgada y el iPhone pintaba blanco hasta que
  * saltaba el tope y entraba la copia guardada (medido: 5,1 s hasta la primera imagen, igual en 6.12.14).
@@ -675,7 +704,8 @@ async function bajarPaquetesDeArranque(html) {
  * Ahora, si hay copia de la página, la red tiene `ESPERA_DE_LA_PAGINA_MS` para contestar: si llega antes, manda la red
  * (las versiones nuevas siguen entrando solas); si no, se enseña ya la copia y la red sigue por detrás, guardando la
  * página nueva para la próxima apertura (`event.waitUntil`). Sin copia (primera visita) se espera a la red como antes.
- * La copia sólo se guarda con sus paquetes de arranque ya en la caché (`paquetesQueFaltan`), así que arranca siempre.
+ * La copia sólo se guarda con sus paquetes de arranque ya en la caché (`paquetesQueFaltan`), así que arranca siempre, y
+ * nunca en lugar de una versión entera si ella no lo está (`sePuedeCambiarLaPagina`).
  */
 const ESPERA_DE_LA_PAGINA_MS = 800
 
@@ -748,6 +778,7 @@ async function navigationNetworkFirst(request) {
         if (guardada) return guardada
         return response
       }
+      if (!(await sePuedeCambiarLaPagina(request, html))) return response
     }
     await putCache(request, response)
     if (response && response.ok) await quitarOtrasVariantes(request)

@@ -75,8 +75,10 @@ function rutasEnUso(): Set<string> {
  * Devuelve `hayNovedad`: si la página nueva trae ficheros que esta no tiene
  * cargados. Sin novedad, recargar no cambiaría nada (el servidor dice otra
  * versión pero sirve lo mismo, por ejemplo una caché de por medio).
+ *
+ * `deCero`: baja también lo que ya está guardado, por si es eso lo que está roto (pantalla de error).
  */
-export async function prepararVersionNueva(): Promise<
+export async function prepararVersionNueva({ deCero = false } = {}): Promise<
   { listo: false } | { listo: true; hayNovedad: boolean }
 > {
   if (typeof caches === 'undefined') return { listo: false }
@@ -120,7 +122,7 @@ export async function prepararVersionNueva(): Promise<
       )
 
     for (const ruta of new Set([...arranque, ...dinamicos])) {
-      if (await cache.match(ruta, { ignoreSearch: true })) continue
+      if (!deCero && (await cache.match(ruta, { ignoreSearch: true }))) continue
 
       const respuesta = await fetchConLimite(
         ruta,
@@ -197,7 +199,10 @@ export async function vixiarVersion(): Promise<void> {
   // 25/10 (auditoría): en mitad de la ruta o con mala red, ni se baja ni se recarga (eran ~5,5 MB y una recarga en
   // el monte). Se deja para la próxima apertura, que pasa por la pantalla de carga.
   // 30/10: en la página del jugador, antes hay que saber si la ruta está empezada (se carga después que esto).
-  const enElJugador = window.location.pathname.startsWith('/player/')
+  // 24/12: y en '/', que es donde abre el icono instalado (la entrada directa cambia la dirección a /player/… sin recargar):
+  // mirando sólo '/player/' se saltaba estas esperas, y con la ruta empezada bajaba la versión nueva en el monte.
+  const ruta = window.location.pathname
+  const enElJugador = ruta === '/' || ruta.startsWith('/player/')
   if (enElJugador) await esperarRutaConocida(15000)
   if (malMomentoParaActualizar()) return
   // 13/12: ni se baja ni se recarga con la pantalla de carga delante (competía con la descarga del mapa y cortaba la barra).
