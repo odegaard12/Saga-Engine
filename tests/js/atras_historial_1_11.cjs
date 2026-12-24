@@ -4,7 +4,10 @@
 // que esté el historial entonces) y el módulo TS tal cual. Lo comprueba tests/test_revision_1_11.py.
 'use strict'
 const { crearEntorno } = require('./entorno_navegador.cjs')
-const esperar = (ms) => new Promise((r) => setTimeout(r, ms))
+const pausa = (ms) => new Promise((r) => setTimeout(r, ms))
+// Tras la espera, unas vueltas más: con el PC cargado vencían a la vez el temporizador del módulo y éste, y el salto que
+// el primero deja encargado aún no había corrido.
+const esperar = async (ms) => { await pausa(ms); for (let i = 0; i < 5; i += 1) await pausa(5) }
 
 async function caso(nombre, guion) {
   const e = crearEntorno()

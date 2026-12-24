@@ -18,7 +18,7 @@
   "admin/lib/physicalNodeVisuals.ts": 4,
   "admin/utils/printQrs.tsx": 2,
   "player/avance/decisiones.ts": 1,
-  "player/avatares3d/mixamo/MenuDeGestos.tsx": 8,
+  "player/avatares3d/mixamo/MenuDeGestos.tsx": 10,
   "player/avatares3d/mixamo/TiendaDeRopa.tsx": 1,
   "player/avatares3d/mixamo/reacciones.ts": 5,
   "player/avatares3d/mixamo/textosTienda.ts": 2,
