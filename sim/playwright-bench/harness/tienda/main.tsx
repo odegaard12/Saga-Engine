@@ -1,8 +1,8 @@
 /**
- * Arnés de la TIENDA de ropa real (TiendaDeRopa + escenaTienda) sin backend: personaje y accesorios por la dirección
+ * ArnÃ©s de la TIENDA de ropa real (TiendaDeRopa + escenaTienda) sin backend: personaje y accesorios por la direcciÃ³n
  * (`mx=Ch01&manoD=paraguas&cabeza=sueste&espalda=mochila`).
  */
-import '@frontend/mobile-themes.css' // .saga-toque (capa de 44 px) vive aqu�: sin esto el banco med�a el dibujo, no el toque
+import '@frontend/mobile-themes.css' // .saga-toque (capa de 44 px) vive aquí: sin esto el banco medía el dibujo, no el toque
 import { createRoot } from 'react-dom/client'
 import { TiendaDeRopa } from '@frontend/player/avatares3d/mixamo/TiendaDeRopa'
 import { ASPECTO_BASE, type Aspecto, type MxId } from '@frontend/player/avatares3d/mixamo/catalogo'

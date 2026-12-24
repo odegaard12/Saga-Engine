@@ -36,6 +36,10 @@ GESTOS: tuple[str, ...] = (
     "ge__being_cocky",
     "ge__head_nod_yes",
     "ge__shaking_head_no",
+    # 24/12: sin animación descargada (RATOS de motor.js).
+    "ge__otear",
+    "ge__reloj",
+    "ge__pensar",
 )
 
 #: Gestos QUITADOS del menú (r16: tan sutiles que a la distancia del mapa no se distinguían de estar quieto) y el
@@ -96,6 +100,7 @@ NOMBRES_GESTOS = {
     "ge__salute": "Saludar", "ge__clapping": "Aplaudir", "ge__happy_hand_gesture": "¡Bien!",
     "ge__dismissing_gesture": "Por ahí", "ge__being_cocky": "Encoger los hombros",
     "ge__head_nod_yes": "Asentir", "ge__shaking_head_no": "Negar",
+    "ge__otear": "Otear", "ge__reloj": "Mirar la hora", "ge__pensar": "Pensar",
 }
 
 #: Hueco de cada complemento (sale de personajes.py: no se duplica).
@@ -119,7 +124,9 @@ ITEMS_LIBRES = (
     "capa_agua", "cantimplora", "panuelo_cuello", "farol",
 )
 # r16: quitados los gestos sutiles; encoger los hombros pasa a libre para que sigan siendo cuatro.
-GESTOS_LIBRES = ("ge__salute", "ge__being_cocky", "ge__head_nod_yes", "ge__shaking_head_no")
+GESTOS_LIBRES = (
+    "ge__salute", "ge__being_cocky", "ge__head_nod_yes", "ge__shaking_head_no", "ge__otear", "ge__reloj", "ge__pensar",
+)
 
 #: El color de serie de un personaje 3D (ASPECTO_BASE): tiene que ser libre.
 BASE = {"top": 0, "pants": 10, "hair": 4}

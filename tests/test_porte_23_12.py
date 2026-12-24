@@ -1,0 +1,87 @@
+"""23/12/2026: cada personaje con su porte (motor.ts) y el detalle de cerca de tela, piel y pelo (realismo.ts).
+
+Los diez estaban plantados con el mismo reposo. Comportamiento en tests/js/porte_23_12.cjs.
+"""
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+RAIZ = Path(__file__).resolve().parents[1]
+MIXAMO = RAIZ / "frontend" / "src" / "player" / "avatares3d" / "mixamo"
+pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node no está disponible")
+
+
+@pytest.fixture(scope="module")
+def porte():
+    p = subprocess.run(["node", str(RAIZ / "tests" / "js" / "porte_23_12.cjs")], capture_output=True, text=True,
+                       encoding="utf-8", timeout=120, cwd=str(RAIZ))
+    assert p.returncode == 0, p.stderr[-2000:]
+    return json.loads(p.stdout.strip().splitlines()[-1])
+
+
+def test_cada_mano_llega_a_su_sitio_y_no_se_acumula(porte):
+    poses = {"cadera", "bolsillo", "espalda", "tirante", "visera", "barbilla", "reloj", "cruzado"}
+    # «mapa:» es el mismo cuerpo con la colocación en espejo del mapa: allí salían los brazos estirados.
+    assert set(porte["sitios"]) == poses | {f"mapa:{p}" for p in poses}
+    for nombre, s in porte["sitios"].items():
+        assert s["lejos"] < 0.001, f"{nombre}: la mano no llega"
+        assert s["palma"] < 0.02, f"{nombre}: los dedos no apuntan a donde deben"
+        assert s["giro"] < 1e-4, f"{nombre}: los dedos siguen girando fotograma a fotograma"
+        assert s["vuelve"] < 1e-4, f"{nombre}: al soltar no vuelve la animación"
+        assert s["espejo"] < 1e-4, f"{nombre}: los dos brazos no son simétricos"
+        assert s["codoFuera"] > (0.13 if "barbilla" in nombre else 0.18), f"{nombre}: el codo se mete en el cuerpo"
+
+
+def test_los_gestos_sin_clip_usan_la_mano_libre_y_no_dejan_rastro(porte):
+    r = porte["ratos"]
+    assert {k.split(":")[0] for k in r} == {"ge__otear", "ge__reloj", "ge__pensar"}
+    for k, v in r.items():
+        gesto, libres = k.split(":")
+        if not libres:
+            assert v is None, f"{k}: con las dos manos ocupadas no se hace"
+            continue
+        assert v["cuantos"] == 1 and v["vuelve"] < 1e-4, k
+        assert v["mano"] == (libres if len(libres) == 1 else ("L" if gesto == "ge__reloj" else "R")), k
+        assert v["dos"] == (gesto == "ge__pensar" and libres == "LR"), k
+    assert r["ge__otear:LR"]["alto"] > 1.6 and abs(r["ge__otear:LR"]["giroCabeza"]) > 0.3, "la mano en la frente y la cabeza barre"
+    assert r["ge__reloj:LR"]["abajo"] > 0.35 and r["ge__reloj:LR"]["delante"] > 0.2, "mira hacia abajo, a la muñeca"
+    assert 1.35 < r["ge__pensar:LR"]["alto"] < 1.6, "la mano, bajo la barbilla"
+
+
+def test_lo_que_lleva_puesto_decide_el_porte(porte):
+    e = porte["elegido"]
+    assert e["Ch02:"] == ["espalda", "espalda"]
+    assert e["Ch02:mochila"] == ["tirante", "tirante"], "con mochila, las manos no la atraviesan: van a los tirantes"
+    assert e["Ch37:mochila_dia"] == ["tirante", None]
+    assert e["Ch02:mochila_vikinga"] == [None, None]
+    assert e["Ch01:cantimplora"] == [None, "cadera"] and e["Ch01:cabaza"] == ["cadera", None]
+    assert e["Ch01:capa_agua,mochila"] == [None, None], "bajo la capa, los brazos caídos"
+    assert e["Ch99:"] == [None, None]
+
+
+def test_los_diez_tienen_porte_y_casi_todos_distinto(porte):
+    assert len(porte["todos"]) == 10 and porte["distintos"] >= 8
+
+
+def test_el_detalle_de_cerca_encaja_con_los_programas_de_three():
+    """Si three.js cambia el nombre de un trozo, el reemplazo no haría nada y nadie se enteraría."""
+    texto = (MIXAMO / "realismo.ts").read_text(encoding="utf-8")
+    trozos = RAIZ / "frontend" / "node_modules" / "three" / "src" / "renderers" / "shaders"
+    if not trozos.exists():
+        pytest.skip("faltan las dependencias del frontend")
+    fisico = (trozos / "ShaderLib" / "meshphysical.glsl.js").read_text(encoding="utf-8")
+    usados = set(re.findall(r"'(#include <\w+>)'", texto))
+    assert {"#include <map_fragment>", "#include <normal_fragment_maps>", "#include <opaque_fragment>"} <= usados
+    assert all(t in fisico for t in usados), usados
+    luces = (trozos / "ShaderChunk" / "lights_fragment_begin.glsl.js").read_text(encoding="utf-8")
+    assert "geometryViewDir" in luces and "vRcE" in (MIXAMO / "motor" / "look.ts").read_text(encoding="utf-8")
+
+
+def test_el_detalle_solo_va_en_la_tienda_y_la_ficha():
+    """En el mapa un cuerpo mide 60 px: allí sólo gastaría batería."""
+    usan = [f.name for f in MIXAMO.rglob("*.ts") if "detalleDeCerca(" in f.read_text(encoding="utf-8")]
+    assert sorted(usan) == ["escenaTienda.ts", "realismo.ts"]

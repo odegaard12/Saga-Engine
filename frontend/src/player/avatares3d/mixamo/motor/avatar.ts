@@ -10,7 +10,7 @@
 // reutilizan; lo que se construye de cada complemento (geometria y materiales) tambien se guarda
 // y cada avatar recibe una copia que lo comparte. Lo compartido no se libera nunca.
 import { THREE, V3 } from './stage'
-import { Motor, HOLD_COVER } from './motor'
+import { Motor, HOLD_COVER, POSES, porteCon, sitioDelPorte } from './motor'
 import { look, lookDoble, recortar, suavizar } from './look'
 import { ITEMS } from './acc'
 import { fusionar } from './fusion'
@@ -145,6 +145,8 @@ export class Avatar extends Motor {
     Lm.foot = {}; for (const [s, side] of [[1, 'L'], [-1, 'R']]) { const sb = box(s > 0 ? 0 : -1, s > 0 ? 1 : 0, -1, .3, -.5, .8, 's'), kb = box(s > 0 ? 0 : -1, s > 0 ? 1 : 0, -1, .13, sb.n ? sb.minz : -.1, sb.n ? sb.maxz : .2, 'k')
       const fb = sb.n ? sb : { minx: s * .06, maxx: s * .15, minz: -.04, maxz: .22, maxy: .08, n: 0 }
       Lm.foot[side] = { len: fb.maxz - fb.minz + .012, w: fb.maxx - fb.minx + .008, cx: (fb.minx + fb.maxx) / 2, z0: fb.minz - .014, top: kb.n ? Math.max(.02, kb.miny) : .04, hasShoe: sb.n > 0, hasFoot: kb.n > 0 } }
+    { const a = b => this.snap.bones[b].clone().invert().multiply(this.snap.lean), aCadera = a('mixamorigHips'), aCabeza = a('mixamorigHead'), hechos = {}   // los sitios de las manos (porte y ratos), medidos una vez
+      Lm.sitio = (nm, i) => nm ? (hechos[nm + i] = hechos[nm + i] || sitioDelPorte(nm, i, Lm, POSES[nm].cabeza ? aCabeza : aCadera)) : null }
     this.lm = Lm
     CUERPOS[this.id] = { snap: this.snap, lm: Lm }
   }
@@ -255,6 +257,7 @@ export class Avatar extends Motor {
     const mano = list.filter(n => OBJETOS_DE_MANO.has(n)), resto = list.filter(n => !OBJETOS_DE_MANO.has(n))
     // un objeto que se estaba guardando y se vuelve a pedir: se queda
     this.equip(mano)
+    this.ponerPorte(porteCon(this.id, list).map((nm, i) => this.lm.sitio(nm, i)))
     const quiero = resto.map(n => n + JSON.stringify(opts[n] || {})).join(',')
     if (quiero !== this.quieroAcc) {
       this.quitarAcc(); this.quieroAcc = quiero

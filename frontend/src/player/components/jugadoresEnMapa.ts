@@ -266,7 +266,10 @@ function planLejano(
     let d = GENTE_EN_EL_NODO_M
     nodos.forEach((q, k) => {
       const m = metrosEntre(p, q)
-      if (m < d) (d = m), (mejor = k)
+      if (m < d) {
+        d = m
+        mejor = k
+      }
     })
     return mejor
   })

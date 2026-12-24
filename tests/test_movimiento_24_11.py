@@ -58,6 +58,20 @@ def test_el_paso_nunca_mezcla_correr_andando(d):
     assert p["andarDeCercaRapido"] == 1.7 and p["correrDeLejos"] == 3.2 and p["correrDeCerca"] == 4, p
 
 
+def test_al_pararse_cada_uno_hace_algo_una_vez_y_nadie_despierta_el_mapa(d):
+    """24/12: otear, mirar la hora o pensar. Con el mapa dormido, nada: no puede gastar batería por su cuenta."""
+    r = d["ratos"]
+    assert r["uno"], "una parada, un gesto"
+    assert 1 <= r["mio"][0] and r["mio"][1] <= 4.5, "el mío, dentro de los 5 s que el mapa sigue despierto"
+    assert 6 <= r["suyo"][0] and r["suyo"][1] <= 9.5, "a un compañero, sin confundir la espera entre dos posiciones con una parada"
+    assert min(r["cuales"]) >= 5 and not r["repite"], "ni todos el mismo ni dos veces seguidas el mismo"
+    assert r["pasoCorto"] == r["dormido"] == r["andando"] == 0
+    assert 8 <= r["despiertoEn10Min"][0] and r["despiertoEn10Min"][1] <= 17
+    capa = (RAIZ / "frontend/src/player/avatares3d/mixamo/capaAvatares.ts").read_text(encoding="utf-8")
+    trozo = capa[capa.index("const rato ="):capa.index("e.acumulado += ctx.dt")]
+    assert "reducido || calidad === 'baja'" in trozo and "!baratos.has(e.clave)" in trozo and "ocupados < 2" in trozo
+
+
 def test_echa_a_andar_desde_medio_metro_por_segundo(d):
     v = d["ventana"]
     assert v["a06"] == 0.6 and v["a02"] == 0 and v["a13"] == 1.3, v

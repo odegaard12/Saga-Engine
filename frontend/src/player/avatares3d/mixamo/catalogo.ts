@@ -529,7 +529,14 @@ export const GESTOS: readonly { clip: string; es: string; gl: string }[] = [
   { clip: 'ge__being_cocky', es: 'Encoger los hombros', gl: 'Encoller os ombros' },
   { clip: 'ge__head_nod_yes', es: 'Asentir', gl: 'Asentir' },
   { clip: 'ge__shaking_head_no', es: 'Negar', gl: 'Negar' },
+  // 24/12: sin animación descargada (`RATOS` de motor.js).
+  { clip: 'ge__otear', es: 'Otear', gl: 'Outear' },
+  { clip: 'ge__reloj', es: 'Mirar la hora', gl: 'Mirar a hora' },
+  { clip: 'ge__pensar', es: 'Pensar', gl: 'Pensar' },
 ]
+
+/** Lo que hace cada uno por su cuenta al pararse: cada vez uno distinto, y dos jugadores no empiezan por el mismo. */
+export const GESTOS_AL_PARARSE = ['ge__otear', 'ge__reloj', 'ge__pensar'] as const
 
 /**
  * Gestos QUITADOS (r16: tan sutiles que de lejos no se distinguían de estar quieto) y el que los sustituye. Espejo de

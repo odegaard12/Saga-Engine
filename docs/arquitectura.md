@@ -123,7 +123,8 @@ Con `SAGA_ENABLE_API_DOCS=1` FastAPI publica la referencia completa en `/docs`.
 
 Los modelos y animaciones de los personajes **no están en el repositorio ni en la imagen Docker**: su licencia no
 permite redistribuirlos. Viven fuera (`assets_privados/`, ignorado por git), se preparan con
-`scripts/hornear_avatares_mixamo.py` y `frontend/scripts/preparar-avatares.mjs`, y el servidor los sirve desde la
+`scripts/hornear_avatares_mixamo.py`, `frontend/scripts/preparar-avatares.mjs` y `frontend/scripts/aligerar-cuerpos.mjs`
+(menos triángulos y normales de 8 bits; los originales, aparte en `assets_privados/avatares_originales/`), y el servidor los sirve desde la
 carpeta que indique `SAGA_AVATAR_DIR` (o un volumen montado en `/app/avatares`). En el repo sólo está el manifiesto
 con sus nombres. Sin ellos la aplicación funciona igual: cada jugador sale con su retrato redondo.
 

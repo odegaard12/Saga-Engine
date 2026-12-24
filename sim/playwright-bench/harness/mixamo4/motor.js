@@ -90,6 +90,65 @@ export function armActivity(c) {
   return r
 }
 
+/**
+ * 23/12, el PORTE: los diez estaban plantados igual (el mismo reposo). Cada personaje tiene el suyo, sin descargar nada:
+ * que hace cada brazo [izquierdo, derecho] y si carga el peso en la otra pierna (`espejo`: el reposo, del reves).
+ * Solo manda quieto y con el brazo libre: andando, con un gesto o con algo en esa mano, se deshace solo.
+ */
+export const PORTE = {
+  Ch01: { brazos: ['cadera', 'cadera'] }, Ch02: { brazos: ['espalda', 'espalda'], espejo: true }, Ch08: { brazos: ['bolsillo', 'bolsillo'] },
+  Ch21: { brazos: [null, 'cadera'] }, Ch22: { brazos: ['cadera', null], espejo: true }, Ch23: { brazos: ['espalda', 'espalda'], espejo: true },
+  Ch26: { brazos: ['cadera', 'cadera'], espejo: true }, Ch28: { brazos: ['bolsillo', null] }, Ch31: { brazos: [null, 'bolsillo'] },
+  Ch37: { brazos: [null, null], espejo: true } }
+/**
+ * Donde va cada mano, para la IZQUIERDA (la derecha, en espejo): altura sobre el hueso de la cadera (m), `lado` = hueco
+ * por fuera del contorno del cuerpo a esa altura (en la espalda, desde el centro), `z` (en la espalda, hueco por detras),
+ * y hacia donde apuntan los dedos, la palma y el codo (x hacia fuera, y arriba, z adelante). `pecho`: medido desde el
+ * pecho y no desde la cadera; `puno`: cuanto cierra cada falange (rad).
+ */
+export const POSES = {
+  cadera: { y: 0.075, lado: 0.035, z: -0.045, dedos: [-0.3, -0.45, 0.85], palma: [-1, -0.1, -0.3], codo: [1, 0, -0.45] },
+  bolsillo: { y: -0.02, lado: -0.034, z: 0.03, dedos: [-0.1, -1, -0.06], palma: [-1, 0.1, -0.2], codo: [0.5, 0, -1] },
+  espalda: { y: -0.02, lado: 0.045, z: 0.05, dedos: [-0.9, -0.45, 0], palma: [0, 0, -1], codo: [1, 0, -0.5], detras: true },
+  tirante: { y: -0.1, lado: 0.025, z: 0.035, dedos: [-0.35, 0.95, 0.12], palma: [-0.25, 0, -1], codo: [0.75, -1, -0.35], pecho: true, puno: 0.95 },
+  // 24/12, los de los RATOS. `cabeza`: medido en la cara (`y` desde lo alto de la cabeza) y va con ella
+  visera: { y: -0.075, lado: 0.075, z: -0.005, dedos: [-0.94, 0.04, 0.34], palma: [0, -1, -0.3], codo: [1, -0.2, 0.3], cabeza: true },
+  barbilla: { y: -0.3, lado: 0.03, z: 0.05, dedos: [-0.25, 0.92, -0.3], palma: [-0.35, -0.2, -1], codo: [0.5, -1, 0.2], cabeza: true, puno: 1 },
+  reloj: { y: -0.05, lado: -0.045, z: 0.17, dedos: [-1, 0.1, 0.12], palma: [0, -1, -0.3], codo: [0.9, -0.6, 0.1], pecho: true, puno: 0.5 },
+  cruzado: { y: -0.17, lado: -0.15, z: 0.05, dedos: [-1, 0.12, -0.1], palma: [0, -0.25, -1], codo: [1, -0.7, 0], pecho: true, puno: 0.35 } }
+/**
+ * 24/12, los RATOS: lo que hace uno parado (otear con la mano de visera, mirar el reloj, pensar), sin descargar ninguna
+ * animacion: las manos van a su sitio como en el porte y la cabeza acompana. `manos`: la que hace el gesto y la otra (null:
+ * sigue a lo suyo); `zurdo`: mejor con la izquierda; `mira`: cabeceo (abajo, +), giro hacia esa mano y vaiven del giro (rad).
+ */
+export const RATOS = {
+  ge__otear: { manos: ['visera', null], dur: 4, mira: [-0.05, 0, 0.42] },
+  ge__reloj: { manos: ['reloj', null], zurdo: true, dur: 2.9, mira: [0.45, 0.12, 0] },
+  ge__pensar: { manos: ['barbilla', 'cruzado'], dur: 4.2, mira: [-0.1, -0.18, 0.06] } }
+/**
+ * El porte segun lo que lleva: con mochila, las manos van a los tirantes en vez de a la espalda (la atravesarian); bajo
+ * una capa o la coroza, los brazos caidos; y la cantimplora (izquierda) o la cabaza (derecha) dejan libre su cadera.
+ */
+export function porteCon(id, lista = []) {
+  const de = (PORTE[id] || { brazos: [null, null] }).brazos, hay = (...n) => n.some(x => lista.includes(x))
+  if (hay('capa_agua', 'coroza')) return [null, null]
+  const mochila = hay('mochila', 'mochila_dia', 'mochilaP')
+  return de.map((nm, i) => nm === 'espalda' ? (mochila ? 'tirante' : hay('mochila_vikinga') ? null : nm)
+    : nm === null && mochila && !i && !de[1] ? 'tirante' : (nm === 'cadera' || nm === 'bolsillo') && hay(i ? 'cabaza' : 'cantimplora') ? null : nm)
+}
+/** El sitio de una mano (`i`: 0 izquierda, 1 derecha) en el marco del hueso de la cadera (`aCadera`; con `cabeza`, el de la cabeza), con las medidas de ese cuerpo (`Lm`): cada mano toca SU cuerpo. */
+export function sitioDelPorte(nm, i, Lm, aCadera) {
+  const D = POSES[nm]; if (!D) return null
+  const s = i ? -1 : 1, dir = v => new V3(v[0] * s, v[1], v[2]).transformDirection(aCadera), p = new V3()
+  if (D.cabeza) { const y = Lm.topB + D.y, q = Lm.box(-.03, .03, y - .02, y + .02, -9, 9, 'k'); p.set(s * (D.y > -.2 ? Lm.headRb + D.lado : D.lado), y, (q.n ? q.maxz : Lm.headZ + .09) + D.z) }
+  else if (D.pecho) { const x = s * Math.min(.105, Lm.shW * .55), y = Lm.c.y + D.y; p.set(x + s * D.lado, y, Lm.frontZ(x - .03, x + .03, y - .03, y + .06) + D.z) }
+  else { const y = Lm.hips.y + D.y, E = Lm.anillo(y - .03, y + .03)
+    if (D.detras) p.set(E.cx + s * D.lado, y, E.cz - E.rz - D.z); else p.set(E.cx + s * (E.rx + D.lado), y, E.cz + D.z) }
+  return { p: p.applyMatrix4(aCadera), dedos: dir(D.dedos), palma: dir(D.palma), codo: dir(D.codo), puno: D.puno || 0, hueso: D.cabeza ? 'mixamorigHead' : 'mixamorigHips' }
+}
+const giroDe = (m, q) => { const e = m.elements; _M.makeBasis(_a.setFromMatrixColumn(m, 0).normalize(), _b.setFromMatrixColumn(m, 1).normalize(), _c.setFromMatrixColumn(m, 2).normalize()); return e && q.setFromRotationMatrix(_M) }
+const _q = new Q4(), _M = new THREE.Matrix4(), _a = new V3(), _b = new V3(), _c = new V3()
+
 let SHARED = null
 export async function loadShared(urls = {}) {
   if (SHARED) return SHARED
@@ -121,8 +180,10 @@ export class Motor {
     this.items = {}          // nombre -> {parts:[{wrapper,node}], t:0..1, target}
     this.gest = []           // gestos activos
     this.turn = null
+    this.movidos = new Map()   // hueso -> su giro segun la animacion (los que mueve el porte)
     const L = shared.clips
-    for (const [k, nm] of [['idle', 'lo__idle'], ['walk', 'lo__walking'], ['run', 'lo__running']]) this.addSrc('loco.' + k, prep(L[nm], this.hips), GROUP_NAMES, { sync: k === 'idle' ? null : k })
+    for (const [k, nm] of [['idle', 'lo__idle'], ['walk', 'lo__walking'], ['run', 'lo__running']]) { const c = prep(L[nm], this.hips)
+      this.addSrc('loco.' + k, k === 'idle' && PORTE[id] && PORTE[id].espejo ? mirrorClip(c) : c, GROUP_NAMES, { sync: k === 'idle' ? null : k }) }
     this.measurePhase()
     this.snap()
   }
@@ -181,6 +242,7 @@ export class Motor {
   gesture(name, o = {}) {
     const free = this.freeSides()
     if (free.length < 2 && this.shared.clips[CON_UNA_MANO[name]]) name = CON_UNA_MANO[name]
+    if (RATOS[name]) return this.rato(name, free, o)
     const raw = this.shared.clips[name]; if (!raw) return
     let c = relajarDedos(prep(raw, this.hips), this.shared.clips.lo__idle, DEDOS_RECTOS[name]), key = 'ges.' + name
     if (AMPLIFICAR[name]) c = amplificar(c, AMPLIFICAR[name])
@@ -198,6 +260,14 @@ export class Motor {
     for (const a of Object.values(s.acts)) { a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.enabled = true; a.play(); a.setEffectiveWeight(0) }
     this.gest.push({ s, t0: this.time, dur: s.dur, fi: o.fi ?? 0.4, fo: o.fo ?? 0.55, w: 0 })
     return { groups, mirrored: key.includes(':m'), main }
+  }
+  /** Un gesto sin clip (RATOS): entra en la misma cola que los demas, sin acciones del mezclador. */
+  rato(name, free, o) {
+    const R = RATOS[name]; if (!free.length || !this.lm || this.gest.some(G => G.R === R)) return
+    const i = free.includes(R.zurdo ? 'L' : 'R') === !R.zurdo ? 1 : 0, sitios = [null, null]
+    sitios[i] = this.lm.sitio(R.manos[0], i); if (R.manos[1] && free.length === 2) sitios[1 - i] = this.lm.sitio(R.manos[1], 1 - i)
+    this.gest.push({ s: { acts: {} }, t0: this.time, dur: R.dur, fi: o.fi ?? 0.5, fo: o.fo ?? 0.55, w: 0, R, sitios, lado: i ? -1 : 1 })
+    return { groups: [], mirrored: false, main: i ? 'R' : 'L' }
   }
   walkTo(h) { this.goal = h }
   // en que punto del reposo empieza (0-1): cada cuerpo respira a su aire
@@ -217,6 +287,47 @@ export class Motor {
     const key = 'turn.' + nm, s = this.addSrc(key, raw, ['lower', 'spine'], { once: true })
     for (const a of Object.values(s.acts)) { a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.enabled = true; a.play(); a.setEffectiveWeight(0) }
     this.turn = { s, t0: this.time, dur: s.dur, from: this.heading, d, w: 0 }
+  }
+
+  // ---------- porte ----------
+  /** El porte que toca (sitios de las dos manos, o null). El primero, puesto ya; los siguientes, con su transicion. */
+  ponerPorte(sitios) { this.porteQ = sitios; if (!this.porte) { this.porte = sitios.slice(); this.pw = [1, 1] } }
+  /** Lleva la mano `i` (0 izquierda, 1 derecha) a su sitio (`P`; el del porte, si no se dice otro) con el peso `w`, doblando hombro y codo (dos huesos). Las matrices ya estan al dia. */
+  brazoDelPorte(i, w, P = this.porte[i]) {
+    if (!P || w < 0.004) return
+    const n = 'mixamorig' + (i ? 'Right' : 'Left'), A = this.bones[n + 'Arm'], F = this.bones[n + 'ForeArm'], H = this.bones[n + 'Hand']
+    // en el marco del cuerpo y no en el del mundo: en el mapa la colocacion lleva un espejo (y hacia el sur) y ahi los giros salian al reves
+    const R = this.lean.matrixWorld.clone().invert(), mt = o => new THREE.Matrix4().multiplyMatrices(R, o.matrixWorld)
+    const C = mt(this.bones[P.hueso]), pos = o => new V3().setFromMatrixPosition(mt(o)), en = v => v.clone().transformDirection(C)
+    const S = pos(A), E = pos(F), M = pos(H), T = P.p.clone().applyMatrix4(C), a = S.distanceTo(E), b = E.distanceTo(M)
+    const d = Math.min(S.distanceTo(T), (a + b) * 0.995), dir = T.sub(S).normalize(), polo = en(P.codo); polo.addScaledVector(dir, -polo.dot(dir)).normalize()
+    const co = Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d))), E2 = S.clone().addScaledVector(dir, a * co).addScaledVector(polo, a * Math.sqrt(1 - co * co)), T2 = S.clone().addScaledVector(dir, d)
+    const [qA, qF, qH, qP] = [A, F, H, A.parent].map(o => giroDe(mt(o), new Q4()))
+    const g1 = new Q4().setFromUnitVectors(E.clone().sub(S).normalize(), E2.clone().sub(S).normalize())
+    const g2 = new Q4().setFromUnitVectors(M.clone().sub(E).normalize().applyQuaternion(g1), T2.clone().sub(E2).normalize()).multiply(g1)
+    qA.premultiply(g1); qF.premultiply(g2)
+    // la mano: de sus ejes de ahora (dedos, canto, palma, por los nudillos) a los que pide el porte
+    const eje = (dedos, palma) => { const y = dedos.clone().normalize(), z = palma.clone().addScaledVector(y, -palma.dot(y)).normalize(); return new THREE.Matrix4().makeBasis(new V3().crossVectors(y, z), y, z) }
+    const K = k => pos(this.bones[n + 'Hand' + k + '1']), canto = K('Index').sub(K('Pinky')), dedos = K('Middle').sub(M), palma = new V3().crossVectors(dedos, canto).multiplyScalar(i ? -1 : 1)
+    const qH2 = new Q4().setFromRotationMatrix(eje(en(P.dedos), en(P.palma)).multiply(eje(dedos, palma).transpose())).multiply(qH)
+    // la torsion de la muneca la hace el antebrazo (cubito y radio): si no, la piel se estrangula
+    const rel = qF.clone().invert().multiply(qH2).multiply(H.quaternion.clone().invert()), tor = new Q4(0, rel.y, 0, rel.w).normalize(); if (tor.w < 0) tor.set(0, -tor.y, 0, -tor.w)
+    qF.multiply(new Q4().slerp(tor, 0.7))
+    const guarda = o => this.movidos.has(o) || this.movidos.set(o, o.quaternion.clone())
+    const pon = (o, padre, q) => { guarda(o); o.quaternion.slerp(padre.clone().invert().multiply(q), w) }
+    pon(A, qP, qA); pon(F, qA, qF); pon(H, qF, qH2)
+    if (P.puno) for (const k of ['Index', 'Middle', 'Ring', 'Pinky']) for (const f of [1, 2, 3]) { const D = this.bones[n + 'Hand' + k + f]; if (D) guarda(D), D.quaternion.multiply(_q.setFromAxisAngle(_a.set(1, 0, 0), P.puno * w)) }
+    A.updateMatrixWorld(true)
+  }
+
+  /** La cabeza del rato: cuello y cabeza se reparten el giro (en los ejes del cuerpo), encima de su animacion. */
+  cabezaDelRato(G, w) {
+    const [abajo, giro, vaiven] = G.R.mira, t = (this.time - G.t0) / G.dur, R = this.lean.matrixWorld.clone().invert()
+    const y = (giro * G.lado + vaiven * Math.sin(t * Math.PI * 2)) * w, x = abajo * w
+    for (const [n, k] of [['Neck', 0.45], ['Head', 0.55]]) { const o = this.bones['mixamorig' + n]; if (!o) continue
+      const q = m => giroDe(new THREE.Matrix4().multiplyMatrices(R, m.matrixWorld), new Q4()), dq = new Q4().setFromEuler(new THREE.Euler(x * k, y * k, 0, 'YXZ'))
+      const nuevo = q(o.parent).invert().multiply(dq).multiply(q(o)); if (!this.movidos.has(o)) this.movidos.set(o, o.quaternion.clone())
+      o.quaternion.copy(nuevo); o.updateMatrixWorld(true) }
   }
 
   // ---------- paso de simulacion ----------
@@ -280,6 +391,9 @@ export class Motor {
       else tm = ((this.phase % 1) * s.dur)           // hold: fase 0 = pie izquierdo adelante
       for (const a of Object.values(s.acts)) a.time = tm
     }
+    // el mezclador solo escribe el hueso que CAMBIA: lo que movio el porte vuelve antes a su animacion, o se acumularia
+    for (const [o, q] of this.movidos) o.quaternion.copy(q)
+    this.movidos.clear()
     this.mixer.update(dt)
     // alta/baja de objetos
     for (const [n, it] of Object.entries(this.items)) {
@@ -298,6 +412,13 @@ export class Motor {
     const M = AJUSTES.inclinaMax, lean = Math.max(-M, Math.min(M, -this.yawRate * AJUSTES.inclinaK * Math.min(1, v / 2))), kr = Math.min(1, dt * AJUSTES.inclinaRitmo); this.lean.rotation.z += (lean - this.lean.rotation.z) * kr
     if (AJUSTES.avance || this.lean.rotation.x) this.lean.rotation.x += (AJUSTES.avance * Math.min(1, v / 3) - this.lean.rotation.x) * kr
     this.root.updateMatrixWorld(true)
+    // cambiar de porte (se pone o se quita algo): el brazo cae, y de ahi va al sitio nuevo
+    if (this.porte) for (const i of [0, 1]) { const otro = this.porteQ[i] !== this.porte[i]
+      this.pw[i] = Math.max(0, Math.min(1, this.pw[i] + (otro ? -dt : dt) / 0.35)); if (otro && !this.pw[i]) this.porte[i] = this.porteQ[i]
+      const g = i ? 'armR' : 'armL', H = Object.keys(this.items).reduce((a, n) => a + (HOLD_COVER[n].includes(g) ? kk[n] || 0 : 0), 0)
+      const rato = this.gest.reduce((a, G) => a + (G.R && G.sitios[i] ? G.w : 0), 0)
+      this.brazoDelPorte(i, smoother(this.pw[i]) * WS.idle * (1 - (gw[g] || 0)) * (1 - Math.min(1, H)) * (1 - Math.min(1, rato))) }
+    for (const G of this.gest) if (G.R) { this.cabezaDelRato(G, G.w * (1 - this.hw.head)); for (const i of [0, 1]) if (G.sitios[i]) this.brazoDelPorte(i, G.w * (1 - this.hw[i ? 'armR' : 'armL']), G.sitios[i]) }
     if (this.post) this.post(dt)
   }
 }

@@ -338,8 +338,9 @@ function paquetesDelHtml(html: string): string[] {
 /**
  * Tira de la caché del shell los paquetes de versiones viejas (22/10). El nombre es fijo y los ficheros llevan su
  * hash, así que cada despliegue sumaba la versión nueva sin quitar ninguna: unos 5,5 MB más cada vez. Sólo tras una
- * carga completa con la lista de AHORA (no la copia: ésa puede ser de otra versión), y nunca lo que usa esta página
- * ni los avatares (se bajan aparte, con su propio aviso).
+ * carga completa con la lista de AHORA (no la copia: ésa puede ser de otra versión), y nunca lo que usa esta página.
+ * 24/12: los personajes también (su nombre lleva la huella: al cambiarlos, los 7 MB viejos se quedaban para siempre);
+ * si la lista no trae ninguno, no dice nada de ellos y no se tocan.
  */
 export async function podarPaquetesViejos(cache: Cache, lista: string[]): Promise<void> {
   const enLista = new Set(lista.map((r) => r.split('?')[0]))
@@ -350,10 +351,11 @@ export async function podarPaquetesViejos(cache: Cache, lista: string[]): Promis
   // nueva, no se poda: se hará en la primera carga completa con la página ya nueva.
   if (paquetesDeEstaPagina().some((r) => !enLista.has(r.split('?')[0]))) return
   const vigentes = new Set([...enLista, ...paquetesDeEstaPagina().map((r) => r.split('?')[0])])
+  const traePersonajes = lista.some((r) => r.startsWith(RUTA_DE_AVATARES))
   for (const peticion of await cache.keys()) {
     const ruta = sameOriginPath(peticion.url)?.split('?')[0]
-    if (!ruta?.startsWith('/assets/') || ruta.startsWith(RUTA_DE_AVATARES) || vigentes.has(ruta))
-      continue
+    if (!ruta?.startsWith('/assets/') || vigentes.has(ruta)) continue
+    if (ruta.startsWith(RUTA_DE_AVATARES) && !traePersonajes) continue
     await cache.delete(peticion).catch(() => false)
   }
 }

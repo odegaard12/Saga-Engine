@@ -266,14 +266,17 @@ function App() {
   const [seguir, setSeguir] = useState(q.get('seguir') !== '0')
   const [foco, setFoco] = useState<{ target: 'player' | 'route'; token: number } | null>(null)
   useEffect(() => {
-    if (q.get('mover') !== '1') return
+    if (!q.get('mover')) return
     const t0 = performance.now()
-    const reloj = window.setInterval(() => setT((performance.now() - t0) / 1000), 250)
+    // `mover=2`: el reloj empieza cuando el guion pone `window.__anda` (la carga tarda lo que quiere).
+    const desde = () => (q.get('mover') === '2' ? ((window as any).__anda ?? performance.now()) : t0)
+    const reloj = window.setInterval(() => setT((performance.now() - desde()) / 1000), 250)
     return () => window.clearInterval(reloj)
   }, [])
   const otros = esc.map(([e, n], i) => {
     const rumbo = (i * 2.4) % (2 * Math.PI)
-    const d = 5 * Math.sin(0.1 * t + i) // 5 m x 0,1 rad/s = 0,5 m/s de pico
+    // 5 m x 0,1 rad/s = 0,5 m/s de pico. 24/12, `mover=2`: andan 30 m (más que los 12 de la banda muerta) y se paran, para ver los gestos de al pararse.
+    const d = q.get('mover') === '2' ? Math.min(30, Math.max(0, 1.7 * t)) : 5 * Math.sin(0.1 * t + i)
     return mkOtro(i + 1, yo.lat + (n + d * Math.cos(rumbo)) / 111320, yo.lon + (e + d * Math.sin(rumbo)) / kLon)
   })
   const fotos =

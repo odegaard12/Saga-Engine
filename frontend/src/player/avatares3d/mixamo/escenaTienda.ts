@@ -8,6 +8,7 @@ import {
   type AvatarMotor,
 } from './avatar'
 import { mirarA, ponerCorneas } from './cara'
+import { detalleDeCerca, sombraDeEstudio } from './realismo'
 import { hayMovimiento, hayQueDibujar, VIGILIA_MS } from './reposoDeEscena'
 import { cargarPersonaje, personajeCargado, recursosDeAvatar } from './cargador'
 import { gestoVigente, type Aspecto, type Complemento, type MxId } from './catalogo'
@@ -182,7 +183,9 @@ export function crearEscenaDeTienda(
   const pmrem = new THREE.PMREMGenerator(r)
   const entorno = pmrem.fromScene(salaDeEstudio(), 0.04)
   escena.environment = entorno.texture
-  escena.add(...lucesDeEstudio())
+  const luces = lucesDeEstudio()
+  sombraDeEstudio(r, luces[0] as THREE.DirectionalLight)
+  escena.add(...luces, (luces[0] as THREE.DirectionalLight).target)
   const peana = new THREE.Mesh(
     // 5.58: más pequeña y gris azulado; la crema clara se veía como un foco blanco cortado bajo la hoja.
     new THREE.CircleGeometry(0.8, 48),
@@ -278,6 +281,7 @@ export function crearEscenaDeTienda(
       liberarAvatar(av)
     }
     av = crearAvatarTienda(a, r.getContextAttributes()?.antialias !== false)
+    detalleDeCerca(av)
     ponerCorneas(av)
     entornoPorMaterial(av.root, entorno.texture)
     escena.add(av.root)

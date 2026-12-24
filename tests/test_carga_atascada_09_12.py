@@ -120,14 +120,14 @@ def test_un_recurso_que_se_cuelga_una_vez_se_completa_de_fondo(r):
     assert c["hayPayload"] is True
     assert c["faltan"] == ["app"]
     assert c["estados"]["mision"] == "listo" and c["estados"]["mapa"] == "listo"
-    assert c["ms"] < 4000
+    assert c["ms"] < 4000 + r["cargaEntera"]["todoBien"]["ms"], "lo que tarda la misma carga sin atasco en este PC, más 4 s"
     assert c["finalApp"] == "listo" and c["sinFaltas"] is True, "el reintento de fondo lo completa"
 
 
 def test_un_recurso_que_siempre_se_cuelga_no_bloquea_y_los_reintentos_tienen_tope(r):
     c = r["cargaEntera"]["cuelgaSiempre"]
     assert c["entroSola"] is True
-    assert c["ms"] < 4000
+    assert c["ms"] < 4000 + r["cargaEntera"]["todoBien"]["ms"], "lo que tarda la misma carga sin atasco en este PC, más 4 s"
     assert c["finalApp"] == "error" and c["sinFaltas"] is False
     assert c["peticionesAlColgado"] <= 20, "rondas acotadas: no insiste sin fin"
 

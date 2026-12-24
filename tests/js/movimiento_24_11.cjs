@@ -52,6 +52,37 @@ const repetir = (v, segundos) => Array.from({ length: Math.round(segundos * 10) 
   }
 }
 
+// ---- 1 bis (24/12). Los ratos: al pararse, cada uno hace algo una vez; después, sólo con el mapa despierto por otra cosa.
+{
+  const nuevo = () => ({ andaDesde: NaN, en: 0, vez: 0, alPararse: false })
+  // Anda `andaS` y se para `paradoS` (el mapa pinta cada 250 ms): cuándo (s desde la parada) y qué hace.
+  const parada = (clave, esYo, andaS, paradoS, despierto = false) => {
+    const s = nuevo()
+    const hechos = []
+    for (let t = 1000; t <= 1000 + (andaS + paradoS) * 1000; t += 250) {
+      const andando = t < 1000 + andaS * 1000
+      const n = L.ratoAlPararse(s, { clave, esYo, andando, despierto, ahora: t })
+      if (n !== null) hechos.push([(t - 1000) / 1000 - andaS, n % 3])
+    }
+    return hechos
+  }
+  const claves = Array.from({ length: 30 }, (_, i) => `jugador-${i}`)
+  const mios = claves.map((k) => parada(k, true, 10, 60))
+  const suyos = claves.map((k) => parada(k, false, 10, 60))
+  const enCorro = claves.map((k) => parada(k, false, 0, 600, true))
+  out.ratos = {
+    uno: [...mios, ...suyos].every((h) => h.length === 1),
+    mio: [Math.min(...mios.map((h) => h[0][0])), Math.max(...mios.map((h) => h[0][0]))],
+    suyo: [Math.min(...suyos.map((h) => h[0][0])), Math.max(...suyos.map((h) => h[0][0]))],
+    cuales: [0, 1, 2].map((c) => mios.filter((h) => h[0][1] === c).length),
+    pasoCorto: claves.flatMap((k) => parada(k, true, 3, 600)).length,
+    dormido: claves.flatMap((k) => parada(k, false, 0, 600)).length,
+    andando: claves.flatMap((k) => parada(k, true, 600, 0, true)).length,
+    despiertoEn10Min: [Math.min(...enCorro.map((h) => h.length)), Math.max(...enCorro.map((h) => h.length))],
+    repite: enCorro.some((h) => h.some((x, i) => i > 0 && x[1] === h[i - 1][1])),
+  }
+}
+
 // ---- 2. La ventana: a 0,6 m/s anda (antes hacía falta 0,9 y patinaba quieto); a 0,2 m/s, quieto.
 {
   const v = (mps) => {

@@ -19,6 +19,22 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.84
+
+**Los personajes**
+
+- Cada uno tiene su porte: brazos en jarras, manos en los bolsillos, a la espalda, una mano en la cadera. Antes los diez esperaban plantados igual. Se ve en la tienda, en la ficha y en el mapa.
+- La ropa que llevan cuenta: con mochila se cogen los tirantes, bajo la capa dejan caer los brazos y la cantimplora no se atraviesa con la mano.
+- De cerca, en la tienda y en la ficha, la tela tiene grano y pliegues, la piel poro y calor, y el pelo brillo por mechones, con la sombra de la luz sobre el cuerpo. Sin descargar nada más y sin gasto en el mapa.
+- Tres gestos nuevos al tocarte: otear con la mano de visera, mirar la hora y pensar. No se descarga nada, las manos y la cabeza se calculan. En el mapa, al pararse después de andar, cada uno hace alguno por su cuenta; con el mapa en reposo, ninguno, para no gastar batería.
+- Pesan un tercio menos (de 7,1 a 4,7 MB los diez) y se ven igual: menos triángulos donde no se notaba. En el mapa se dibujan con el mismo detalle que antes.
+
+**Descargas**
+
+- Al cambiar los personajes, los modelos viejos se borran del móvil. Antes se quedaban ahí para siempre (7 MB cada vez).
+
+---
+
 ## 6.12.83
 
 **Panel**

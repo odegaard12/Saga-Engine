@@ -535,6 +535,37 @@ export function desfaseDeReposo(clave: string): number {
 }
 
 /**
+ * 24/12, los ratos muertos: al pararse tras andar de verdad, cada uno hace algo suyo (`GESTOS_AL_PARARSE`), y no todos a la vez. El primero
+ * cabe en los 5 s que el mapa sigue despierto tras la parada; los de después, sólo si ya lo está por otra cosa (`despierto`: se mueve el
+ * mapa o anda alguien): nunca lo despiertan ni lo tienen encendido. A un compañero se le esperan 5 s más: entre dos posiciones suyas
+ * también se para. Devuelve el número del rato que toca ahora, o null.
+ */
+export type RatosDelCuerpo = { andaDesde: number; en: number; vez: number; alPararse: boolean }
+export const ANDAR_ANTES_DEL_RATO_MS = 6000
+export const ENTRE_RATOS_MS = 35000
+export function ratoAlPararse(
+  s: RatosDelCuerpo,
+  o: { clave: string; esYo: boolean; andando: boolean; despierto: boolean; ahora: number }
+): number | null {
+  if (o.andando) {
+    if (!(s.andaDesde <= o.ahora)) s.andaDesde = o.ahora
+    return null
+  }
+  const azar = desfaseDeReposo(o.clave + s.vez)
+  const siguiente = o.ahora + ENTRE_RATOS_MS * (1 + azar)
+  if (s.andaDesde <= o.ahora) {
+    s.alPararse = o.ahora - s.andaDesde >= ANDAR_ANTES_DEL_RATO_MS
+    s.en = s.alPararse ? o.ahora + 1200 + azar * 2600 + (o.esYo ? 0 : 5000) : siguiente
+    s.andaDesde = Number.NaN
+  } else if (s.en === 0) s.en = siguiente
+  if (o.ahora < s.en || !(s.alPararse || o.despierto)) return null
+  s.alPararse = false
+  s.en = siguiente
+  s.vez += 1
+  return Math.floor(desfaseDeReposo(o.clave) * 1000) + s.vez
+}
+
+/**
  * Lo más lento que se anima el paso de quien anda. 5.48: con los muñecos más grandes, 0,9 hacía que los pies
  * fueran 3-7 veces más deprisa que el suelo; con 0,6 (y el motor decidiendo andar/quieto por la velocidad REAL,
  * no por la del paso) el paso es más pausado y patina la mitad. 27/11 (noche): 0,45, con la zancada mínima de 0,8.
