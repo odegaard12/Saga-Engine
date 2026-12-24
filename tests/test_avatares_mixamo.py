@@ -429,11 +429,11 @@ def test_si_estan_los_activos_cada_huella_cuadra_con_el_nombre():
 
 
 def test_el_peso_de_la_descarga_es_el_esperado_para_un_movil():
-    """~12 MB una sola vez (después, de la caché). Si se dispara, algo no está optimizado."""
+    """~7 MB una sola vez (después, de la caché). Si se dispara, algo no está optimizado (ver aligerar-cuerpos.mjs)."""
     if not MODELOS.is_dir() or not all((MODELOS / n).is_file() for n in _nombres()):
         pytest.skip("sin assets_privados/avatares (no están en git)")
     total = sum((MODELOS / n).stat().st_size for n in _nombres())
-    assert 9_000_000 < total < 15_000_000, total
+    assert 5_000_000 < total < 8_000_000, total
     assert max((MODELOS / n).stat().st_size for n in _nombres() if n.endswith(".glb")) < 2_000_000
     assert all((MODELOS / n).stat().st_size < 12_000 for n in _nombres() if n.endswith(".webp"))
 

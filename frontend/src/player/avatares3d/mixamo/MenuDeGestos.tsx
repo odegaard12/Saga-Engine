@@ -32,6 +32,9 @@ export const PRESENTACION_DE_GESTOS: Record<
   ge__shaking_head_no: { grupo: 'responder', icono: '🙅' },
   ge__dismissing_gesture: { grupo: 'expresar', icono: '👉' },
   ge__being_cocky: { grupo: 'expresar', icono: '🤷' },
+  ge__otear: { grupo: 'expresar', icono: '🔭' },
+  ge__reloj: { grupo: 'expresar', icono: '⌚' },
+  ge__pensar: { grupo: 'expresar', icono: '🤔' },
 }
 const GRUPOS = ['saludar', 'responder', 'expresar'] as const
 /** Lo que se marca la ficha del gesto que suena (un gesto de Mixamo dura 2-4 s). */

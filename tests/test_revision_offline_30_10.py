@@ -67,6 +67,9 @@ def test_actualizar_no_borra_los_trozos_de_la_pagina_vieja_que_aun_esta_abierta(
     datos = __import__("json").loads(r.stdout.strip().splitlines()[-1])
     assert "/assets/Mapa-viejo.js" in datos["paginaVieja"] and "/assets/Ranking-viejo.js" in datos["paginaVieja"], "no se poda con la página vieja en marcha"
     assert datos["paginaNueva"] == ["/assets/Mapa-nuevo.js", "/assets/index-nueva.js"], "con la página ya nueva, sí se poda"
+    # 24/12: los cuerpos de los personajes llevan su huella en el nombre: al cambiarlos, los viejos (7 MB) no se quedan.
+    assert datos["personajesNuevos"] == ["/assets/avatares/Ch01.nueva.glb", "/assets/index-n.js"]
+    assert "/assets/avatares/Ch01.vieja.glb" in datos["listaSinPersonajes"], "una lista sin personajes no borra ninguno"
 
 
 _ACTIVAR = r"""

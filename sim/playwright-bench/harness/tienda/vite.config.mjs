@@ -18,10 +18,19 @@ function servirAvatares(peticion, respuesta, siguiente) {
   fs.createReadStream(fichero).pipe(respuesta)
 }
 const nm = (p) => path.join(frontend, 'node_modules', p)
+// `?antes=1`: sin el detalle de cerca (realismo.ts), para comparar.
+const antes = {
+  name: 'antes',
+  enforce: 'pre',
+  transform: (codigo, id) =>
+    /escenaTienda\.ts/.test(id)
+      ? codigo.replace(/^( *)(detalleDeCerca\(|sombraDeEstudio\()/gm, "$1if (!/antes=1/.test(location.search)) $2")
+      : null,
+}
 export default {
   root: aqui,
   base: './',
-  plugins: [{ name: 'avatares-privados', configureServer: (s) => void s.middlewares.use('/assets/avatares', servirAvatares) }],
+  plugins: [antes, { name: 'avatares-privados', configureServer: (s) => void s.middlewares.use('/assets/avatares', servirAvatares) }],
   esbuild: { jsx: 'automatic' },
   resolve: {
     alias: { '@frontend': path.join(frontend, 'src'), react: nm('react'), 'react-dom': nm('react-dom') },

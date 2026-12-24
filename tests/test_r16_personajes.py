@@ -38,7 +38,7 @@ def test_los_sutiles_ya_no_estan_y_cada_uno_tiene_sustituto_vigente(js):
     assert all(nuevo in cat.GESTOS for nuevo in cat.GESTOS_RETIRADOS.values())
     # El móvil y el servidor dicen lo mismo.
     assert js["gestos"] == list(cat.GESTOS) and js["retirados"] == cat.GESTOS_RETIRADOS
-    assert len(cat.GESTOS) == 7
+    assert len(cat.GESTOS) == 10
 
 
 def test_un_gesto_quitado_pedido_por_nombre_hace_su_sustituto(js):

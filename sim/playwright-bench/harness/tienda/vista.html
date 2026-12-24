@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="es">
   <head>
     <meta charset="utf-8" />
@@ -10,6 +10,40 @@
   </head>
   <body>
     <div id="raiz"></div>
-    <script type="module" src="./vista.tsx"></script>
+    <script>
+      // `?esc=2`: el doble de píxeles por lado (lo que da un móvil de densidad 2). `?hoja=Ch01,Ch02…`: varias vistas en una lámina.
+      const q = new URLSearchParams(location.search), esc = Number(q.get('esc') || 1), hoja = q.get('hoja')
+      const raiz = document.getElementById('raiz')
+      raiz.style.width = 430 * esc + 'px'; raiz.style.height = 560 * esc + 'px'
+      if (hoja) {
+        raiz.style.cssText = 'width:auto;height:auto;display:flex;flex-wrap:wrap'
+        const ancho = Number(q.get('ancho') || 240)
+        // De una en una: diez escenas a la vez agotan los contextos de WebGL.
+        const lista = hoja.split(','); let k = 0
+        const otra = () => {
+          if (k >= lista.length) { window.__listo = true; return }
+          // `Ch01-`: ese personaje, como antes.
+          const mx = lista[k++], p = new URLSearchParams(q); p.delete('hoja'); p.set('mx', mx.replace('-', '')); if (mx.endsWith('-')) p.set('antes', '1')
+          const f = document.createElement('iframe'); f.style.cssText = `border:0;width:${430 * esc}px;height:${560 * esc}px;position:fixed;left:0;top:0;opacity:0.01`
+          f.src = 'vista.html?' + p; document.body.append(f)
+          const mira = setInterval(() => {
+            if (!f.contentWindow.__listo) return
+            clearInterval(mira)
+            const c = f.contentDocument.querySelector('canvas')
+            f.contentWindow.requestAnimationFrame(() => {
+              // `?recorte=x,y,ancho,alto` (de 0 a 1): sólo esa parte (la cara, las manos).
+              const [rx, ry, rw, rh] = (q.get('recorte') || '0,0,1,1').split(',').map(Number)
+              const d = document.createElement('canvas'); d.width = c.width * rw; d.height = c.height * rh
+              d.style.cssText = `width:${ancho}px;margin:2px`; d.getContext('2d').drawImage(f.contentWindow.__foto(), -c.width * rx, -c.height * ry)
+              raiz.append(d); f.remove(); otra()
+            })
+          }, 200)
+        }
+        otra()
+      }
+    </script>
+    <script type="module">
+      if (!new URLSearchParams(location.search).get('hoja')) await import('./vista.tsx')
+    </script>
   </body>
 </html>

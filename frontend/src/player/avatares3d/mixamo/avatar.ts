@@ -159,11 +159,11 @@ export function crearAvatarTienda(a: Aspecto, multimuestreo = true): AvatarMotor
   return av
 }
 
-/** Cuántos triángulos conserva el cuerpo en el mapa (el modelo tiene ~55 000; el avatar mide 30-60 px de alto en el mapa: con una quinta parte sobra). */
-export const FRACCION_DE_TRIANGULOS_EN_EL_MAPA = 0.2
+/** Cuántos triángulos conserva el cuerpo en el mapa: ~11 000 (era un 20 % de ~55 000; 24/12: el 30 % de los cuerpos ligeros, ~34 000). */
+export const FRACCION_DE_TRIANGULOS_EN_EL_MAPA = 0.3
 const MINIMO_PARA_SIMPLIFICAR = 3000
-/** 23/11: la malla BARATA de los cuerpos 3D que no entran en el tope de cuerpos completos (ver `tratoDelCuerpo`): 6 % y no menos de 700 triángulos por malla. */
-export const FRACCION_DE_TRIANGULOS_BARATA = 0.06
+/** 23/11: la malla BARATA de los cuerpos 3D que no entran en el tope de cuerpos completos (ver `tratoDelCuerpo`): ~4 000 triángulos, como con los cuerpos de antes (el 6 % de aquellos es el 9 % de los ligeros). */
+export const FRACCION_DE_TRIANGULOS_BARATA = 0.09
 
 /** `?sin-fusion=1` (sólo para comparar): cada malla del cuerpo en su propia llamada de dibujo, como antes del 23/11. */
 const SIN_FUSION = typeof location !== 'undefined' && /[?&]sin-fusion=1/.test(location.search)

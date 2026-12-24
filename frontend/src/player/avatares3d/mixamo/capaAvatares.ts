@@ -8,7 +8,7 @@ import { ahorroActivo, ahorroEnAutomatico, anotarFpsBajos, avisarCambioDeAhorro 
 import { VigilanteDeFps } from '../../components/ahorroPorFps'
 import { congelarPose, crearAvatarMapa, dibujosDe, liberarAvatar, ponerMalla, prepararCuerpoParaElMapa, simplificadorListo, type AvatarMotor } from './avatar'
 import { cargarPersonaje, olvidarFallos, personajeCargado, resumenDeCarga, seIntentoCargar } from './cargador'
-import { claveDeAspecto, GESTO_AL_TOCARLO, GESTOS_DE_FESTEJO, gestoVigente, type Aspecto } from './catalogo'
+import { claveDeAspecto, GESTO_AL_TOCARLO, GESTOS_AL_PARARSE, GESTOS_DE_FESTEJO, gestoVigente, type Aspecto } from './catalogo'
 import { motivoDeRetrato, type EstadoDelModelo, type MotivoDeRetrato } from './diagnosticoMapa'
 import {
   cargarFotosGuardadas,
@@ -54,6 +54,8 @@ import {
   amplitudDelPaso,
   rumboConMargen,
   desfaseDeReposo,
+  ratoAlPararse,
+  type RatosDelCuerpo,
   type MarchaDelCuerpo,
   giroDelMotor,
   estadoDeMarcha,
@@ -122,6 +124,8 @@ type Entrada = {
   andando: boolean
   /** 24/11: el clip que lleva (quieto/andar/correr) y desde cuándo va rápido (`elegirMarcha`). */
   marcha: MarchaDelCuerpo
+  /** 24/12: cuándo le toca hacer algo por su cuenta (`ratoAlPararse`). */
+  ratos: RatosDelCuerpo
   /** Se estaba pintando en el fotograma anterior, y desde cuándo (ms): la entrada crece en vez de saltar. */
   estabaVisible: boolean
   /** 16/12: true = el cuerpo entero queda detrás de los nodos que le tapan y respeta su profundidad (`cuerpoRespetaAlNodo`); false = va entero encima. */
@@ -505,6 +509,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       ultimoRumbo: null,
       andando: false,
       marcha: { marcha: 'quieto', rapidaDesde: Number.NaN },
+      ratos: { andaDesde: Number.NaN, en: 0, vez: 0, alPararse: false },
       estabaVisible: false,
       respetaNodo: true,
       crece: 0,
@@ -913,6 +918,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     const ahoraEn3D = new Set<string>()
     let esperaFoto = 0
     hayAlgunoVisible = false
+    const despierto = hayMovimiento || ctx.enMovimiento
     hayMovimiento = false
     const escalaZoom = alturaVirtualM(ctx.zoom, centro.lat) / ESTATURA_REAL_M
     for (const e of entradas.values()) {
@@ -1137,6 +1143,16 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       // Con el giro a medias no es «parado»: un cuerpo barato congelado no llegaba nunca a su rumbo y giraba de golpe al cambiar de trato.
       const girando = Math.abs(Math.atan2(Math.sin(av.goal - av.heading), Math.cos(av.goal - av.heading))) > 1e-3
       if (girando) hayMovimiento = true
+
+      // 24/12: al pararse, algo suyo (otear, mirar la hora, pensar). Sólo cuerpos completos, dos a la vez como mucho y nunca en la calidad baja.
+      const rato =
+        reducido || calidad === 'baja'
+          ? null
+          : ratoAlPararse(e.ratos, { clave: e.clave, esYo: j.esYo, andando: e.andando, despierto, ahora: ctx.ahora })
+      if (rato !== null && !baratos.has(e.clave) && ctx.ahora - e.ultimoGesto > 6000) {
+        const ocupados = [...entradas.values()].filter((x) => x.avatar && x.avatar.gest.length > 0).length
+        if (ocupados < 2) complemento.gesto(e.clave, GESTOS_AL_PARARSE[rato % GESTOS_AL_PARARSE.length])
+      }
 
       e.acumulado += ctx.dt
       e.fotograma += 1

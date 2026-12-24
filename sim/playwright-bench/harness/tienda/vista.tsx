@@ -7,6 +7,12 @@ import { crearEscenaDeTienda } from '@frontend/player/avatares3d/mixamo/escenaTi
 import { ASPECTO_BASE, type Aspecto, type MxId } from '@frontend/player/avatares3d/mixamo/catalogo'
 
 const q = new URLSearchParams(location.search)
+// La lámina (`?hoja=`, ver vista.html) copia el lienzo: hace falta que el dibujo no se borre tras pintarse.
+const contexto = HTMLCanvasElement.prototype.getContext
+HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, tipo: string, o?: object) {
+  return (contexto as (t: string, o?: object) => unknown).call(this, tipo, tipo.startsWith('webgl') ? { ...o, preserveDrawingBuffer: true } : o)
+} as typeof contexto
+;(window as unknown as { __foto: () => HTMLCanvasElement }).__foto = () => document.querySelector('canvas')!
 const items: Record<string, string> = {}
 for (const [k, v] of q.entries())
   if (['cabeza', 'cara', 'cuello', 'espalda', 'cintura', 'manoD', 'manoI'].includes(k)) items[k] = v
@@ -21,7 +27,10 @@ const escena = crearEscenaDeTienda(document.getElementById('raiz')!, { permitirR
 void escena.mostrar(aspecto).then(() => {
   escena.aplicar(aspecto)
   escena.enfocar(Number(q.get('nivel') ?? 0.6), Number(q.get('frente') ?? 0.2), true)
+  // `?gesto=ge__otear&en=2000`: la foto, a los 2 s de empezar ese gesto.
+  const gesto = q.get('gesto')
+  if (gesto) window.setTimeout(() => escena.gesto(gesto), 1000)
   window.setTimeout(() => {
     ;(window as unknown as { __listo: boolean }).__listo = true
-  }, 2500)
+  }, gesto ? 1000 + Number(q.get('en') ?? 1800) : 2500)
 })

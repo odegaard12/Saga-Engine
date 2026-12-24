@@ -338,7 +338,12 @@ export function crearCartelesDeFotos(opciones: {
             p.sueloX = sx
           }
           // Se toca la tarjeta; el poste no (pasa por delante de quien esté ahí).
-          if (z > 0 || p.alto < 1) (toque.x0 = Math.min(toque.x0, sx)), (toque.y0 = Math.min(toque.y0, sy)), (toque.x1 = Math.max(toque.x1, sx)), (toque.y1 = Math.max(toque.y1, sy))
+          if (z > 0 || p.alto < 1) {
+            toque.x0 = Math.min(toque.x0, sx)
+            toque.y0 = Math.min(toque.y0, sy)
+            toque.x1 = Math.max(toque.x1, sx)
+            toque.y1 = Math.max(toque.y1, sy)
+          }
           caja = { x0: Math.min(caja.x0, sx), y0: Math.min(caja.y0, sy), x1: Math.max(caja.x1, sx), y1: Math.max(caja.y1, sy) }
         }
         p.caja = caja
