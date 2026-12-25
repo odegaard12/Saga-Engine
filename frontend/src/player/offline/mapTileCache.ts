@@ -1055,6 +1055,8 @@ async function fetchAndCacheUrls(
       done: urls.length,
       total: urls.length || 1,
       detail: `Las ${yaEstaban.toLocaleString('es')} teselas ya están en este teléfono`,
+      // 24/12: sin esto, con las teselas enteras y sólo la red de caminos fallando, no se entraba sola nunca.
+      esencialListo: true,
     })
     return {
       guardadasAhora: 0,
@@ -1139,6 +1141,7 @@ async function fetchAndCacheUrls(
     total: totalPorBajar,
     yaEstaban,
     detail: `Descargando ${totalPorBajar} teselas`,
+    esencialListo: esencialesQueFaltan === 0,
   })
 
   /** Guarda una tesela ya comprobada. `false` si no cupo. */
@@ -1146,6 +1149,9 @@ async function fetchAndCacheUrls(
     try {
       await cache.put(new Request(url), respuesta)
       guardadasAhora.add(url)
+      // 24/12: y en la cuenta que se recuerda 5 minutos. Sin esto, con UNA tesela fallida cada reintento volvía a bajar
+      // el mapa entero (se creía el recuento de antes de empezar).
+      cuentaReciente?.guardadas.add(url)
       return true
     } catch (error) {
       // Sin sitio no se sigue: cada tesela que se intente será otro fallo igual.
@@ -1453,32 +1459,6 @@ async function fetchAndCacheUrls(
 }
 
 /**
- * Quita del móvil el relieve que ya no está en el plan: el de otra versión del
- * mapa 3D (el panel lo rehízo) y el de la comarca lejana que ya no se baja.
- *
- * Sólo con el relieve del plan ENTERO ya guardado: si se quitase antes, un corte
- * a medias dejaría la zona sin relieve viejo ni nuevo, y sin cobertura el monte
- * saldría plano. Las teselas de imagen no se tocan.
- */
-async function podarRelieveViejo(planUrls: string[]): Promise<number> {
-  if (typeof caches === 'undefined') return 0
-  const enElPlan = new Set(planUrls)
-  let quitadas = 0
-  try {
-    const cache = await caches.open(TILE_CACHE_NAME)
-    for (const peticion of await cache.keys()) {
-      const url = new URL(peticion.url)
-      if (!url.pathname.startsWith('/dem-tiles/')) continue
-      if (enElPlan.has(url.pathname + url.search)) continue
-      if (await cache.delete(peticion).catch(() => false)) quitadas += 1
-    }
-  } catch {
-    // Ocupa, pero no deja a nadie sin mapa.
-  }
-  return quitadas
-}
-
-/**
  * 28/11: las teselas sencillas de 256 px (`/map-tiles/z/x/y.png`) de antes de las dobles. El plan 11 ya no las pide y
  * sólo ocupan sitio (unos 85 MB en una ruta de 9 km).
  */
@@ -1505,18 +1485,31 @@ export async function bytesDeTeselasViejas(): Promise<number> {
   return guardadas ? guardadas.viejas.length * BYTES_POR_TESELA_SENCILLA : 0
 }
 
+/** El plan de la descarga en marcha o de la última: si cambia, la limpieza del anterior se para. */
+let planVigente: string[] = []
+
 /**
- * Borra las teselas sencillas. Sólo con el mapa nuevo COMPLETO (ver prefetchMissionMapTiles): una descarga cortada
- * deja las viejas, y sin red se sigue teniendo mapa.
+ * Quita del móvil lo que el mapa nuevo ya no usa: el relieve y las casas de otra versión (el panel los rehízo), el
+ * relieve de la comarca lejana y las teselas sencillas de antes de las dobles.
+ *
+ * Sólo con el mapa ENTERO ya guardado: antes, un corte a medias dejaría la zona sin lo viejo ni lo nuevo. Y sin
+ * esperarla (24/12): eran tres lecturas de la lista de miles de teselas, muchos segundos en un móvil lento, y la pantalla
+ * de carga daba por atascado un mapa que ya estaba completo.
  */
-async function podarTeselasViejas(): Promise<number> {
-  const guardadas = await teselasSencillasGuardadas()
-  if (!guardadas) return 0
-  let quitadas = 0
-  for (const peticion of guardadas.viejas) {
-    if (await guardadas.cache.delete(peticion).catch(() => false)) quitadas += 1
+async function podarLoViejo(plan: string[]): Promise<void> {
+  try {
+    const enElPlan = new Set([...plan, urlDeEdificios()])
+    const cache = await caches.open(TILE_CACHE_NAME)
+    for (const peticion of await cache.keys()) {
+      if (plan !== planVigente) return
+      const { pathname, search } = new URL(peticion.url)
+      const conVersion = pathname.startsWith('/dem-tiles/') || pathname === URL_EDIFICIOS
+      if (conVersion ? enElPlan.has(pathname + search) : !esTeselaSencillaVieja(pathname)) continue
+      await cache.delete(peticion).catch(() => false)
+    }
+  } catch {
+    // Ocupa, pero no deja a nadie sin mapa.
   }
-  return quitadas
 }
 
 export function getOfflineMapTileSummary(): OfflineMapTileSummary | null {
@@ -1601,22 +1594,20 @@ async function servidorTieneRedDeCaminos(): Promise<boolean> {
  *
  * Antes dependía de que el service worker ya estuviera al mando para que la
  * guardase: en la primera visita no lo estaba, y la red se «bajaba» sin
- * quedarse. Ahora la guarda esta función, con o sin worker. `forzar` tira la
- * copia que hubiera y vuelve a bajarla (la ruta cambió o se reconstruyó en el
- * panel).
+ * quedarse. Ahora la guarda esta función, con o sin worker, y sólo la vuelve a
+ * bajar si el panel la reconstruyó (`road_graph_version`).
  */
 async function descargarRedDeCaminos(
-  onProgress?: (progress: OfflineMapTileProgress) => void,
-  opciones: { forzar?: boolean } = {}
+  onProgress?: (progress: OfflineMapTileProgress) => void
 ): Promise<EstadoDelGrafo> {
   if (typeof caches === 'undefined') return 'error'
 
   try {
     const cache = await caches.open(ROAD_GRAPH_CACHE)
 
-    if (!opciones.forzar && (await redDeCaminosGuardada())) return 'ok'
-    // Forzada, o la copia es de otra versión: fuera antes de bajar la nueva.
-    await cache.delete(URL_RED_DE_CAMINOS, { ignoreSearch: true }).catch(() => false)
+    // La copia de otra versión se queda hasta que llega la nueva (la pisa el `put` del final): borrada antes, un corte
+    // dejaba al jugador sin guía por senderos (24/12).
+    if (await redDeCaminosGuardada()) return 'ok'
 
     onProgress?.({ label: 'Red de caminos', done: 0, total: 0, detail: 'Red de caminos para la guía…' })
 
@@ -1697,13 +1688,6 @@ async function descargarEdificios(
     }
     const cache = await caches.open(TILE_CACHE_NAME)
     await cache.put(url, respuesta)
-    // Las de otra versión ya no las pide nadie: fuera (pesan hasta 1 MB).
-    for (const peticion of await cache.keys()) {
-      const guardada = new URL(peticion.url)
-      if (guardada.pathname === URL_EDIFICIOS && guardada.pathname + guardada.search !== url) {
-        await cache.delete(peticion).catch(() => false)
-      }
-    }
     return true
   } catch (error) {
     if (esErrorDeCuota(error)) throw error
@@ -2094,16 +2078,11 @@ export async function comprobarMapaGuardado(
   return { evaluacion, faltan, grafo, sinRuta: false, actualizadoSinBajar: false }
 }
 
-/**
- * Baja el mapa de la ruta y deja el resumen de cómo quedó.
- *
- * `forzarGrafo` tira la red de caminos guardada y la baja otra vez: se usa
- * cuando la ruta cambió o el jugador pide volver a bajar el mapa.
- */
+/** Baja el mapa de la ruta y deja el resumen de cómo quedó. */
 export async function prefetchMissionMapTiles(
   stages: PlayerStage[],
   onProgress?: (progress: OfflineMapTileProgress) => void,
-  opciones: { redDeCaminos?: boolean; forzarGrafo?: boolean; cancelado?: () => boolean } = {}
+  opciones: { redDeCaminos?: boolean; cancelado?: () => boolean } = {}
 ): Promise<OfflineMapTileSummary> {
   onProgress?.({
     label: 'Abriendo el mapa guardado',
@@ -2113,6 +2092,7 @@ export async function prefetchMissionMapTiles(
   })
 
   const plan = planificarTeselas(stages)
+  planVigente = plan.urls
   const resultado = await fetchAndCacheUrls(plan.urls, onProgress, {
     cancelado: opciones.cancelado,
     esenciales: new Set(plan.urls.slice(0, plan.esenciales)),
@@ -2131,9 +2111,7 @@ export async function prefetchMissionMapTiles(
   let sinEspacio = resultado.sinEspacio
   if (opciones.redDeCaminos !== false && !sinEspacio && !(opciones.cancelado?.() ?? false)) {
     try {
-      grafo = opciones.forzarGrafo
-        ? await descargarRedDeCaminos(onProgress, { forzar: true })
-        : await descargarRedDeCaminos(onProgress)
+      grafo = await descargarRedDeCaminos(onProgress)
     } catch {
       grafo = 'error'
       sinEspacio = true
@@ -2156,10 +2134,6 @@ export async function prefetchMissionMapTiles(
   }
 
   const completo = resultado.faltan.length === 0 && grafo !== 'error' && !sinEspacio && edificios
-
-  if (resultado.faltan.length === 0 && !resultado.sinEspacio) await podarRelieveViejo(plan.urls)
-  // 28/11: las sencillas de antes, sólo con el mapa nuevo entero: nunca se queda nadie sin mapa a medias.
-  if (completo) await podarTeselasViejas()
 
   const summary: OfflineMapTileSummary = {
     firma: firmaDelPlan(),
@@ -2188,6 +2162,7 @@ export async function prefetchMissionMapTiles(
   }
 
   guardarResumen(summary)
+  if (completo) void podarLoViejo(plan.urls)
 
   // No se anuncia "listo" sin mirar si se corto: prometer un mapa completo
   // que no lo esta es peor que decir que falta detalle.

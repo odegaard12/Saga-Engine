@@ -6,7 +6,6 @@ import { obtenerConfigDeLaMision } from './configDeMision'
 import {
   cacheCarasDelGrupo,
   avisoDeCalidadCompleta,
-  bajarCalidadCompleta,
   cacheFieldProofAssets,
   cacheFieldProofs,
   carasDelGrupoQueFaltan,
@@ -24,6 +23,8 @@ import {
   conAvancesPendientes,
   getStoredMissionPack,
   listarPacksGuardados,
+  podarColaSubida,
+  reponerRecibos,
   saveMissionPack,
   type MissionPack,
 } from './missionPack'
@@ -49,7 +50,7 @@ import { aspectoDe } from '../avatares3d/mixamo/catalogo'
 import { urlDeAgarre, urlDeAnimaciones, urlDePersonaje } from '../avatares3d/mixamo/rutas'
 import { descargarPaquetesDelJugador, verificarPaquetesDelJugador } from './pwaShell'
 import { registrarHoraDelServidor } from './relojDelServidor'
-import { conDatosMoviles, notarRedLenta } from './redEstado'
+import { notarRedLenta } from './redEstado'
 import { recargarCuandoSeaSeguro } from './recargaSegura'
 import { esperarAQueSePuedaBajar, esperarOReanudar, noSePuedeBajarAhora, ultimoLatidoDeRed } from './peticiones'
 import { programarParte } from './parteDePreparacion'
@@ -287,9 +288,8 @@ async function bajarFotosDeCampo(user: string, cancelado: () => boolean) {
     cacheFieldProofs(user, fotos)
     await olvidarFotosRetiradas(fotos)
     const resultado = await cacheFieldProofAssets(fotos, { cancelado })
-    // Primero la versión ligera de todas (arriba); la entera, aquí sólo con wifi (con datos móviles va luego, en segundo
-    // plano y con buena red). El aviso sale una sola vez por conjunto de fotos.
-    if (!resultado.sinEspacio && !cancelado() && !conDatosMoviles()) await bajarCalidadCompleta(fotos, { cancelado })
+    // Aquí, sólo la versión ligera de todas. La entera (3-8 MB cada una) va luego, en segundo plano y con buena red
+    // (useFotosDeCampo): 24/12, en iPhone se bajaban todas aquí, delante del mapa. El aviso sale una vez por conjunto.
     const completa = !resultado.sinEspacio && (await avisoDeCalidadCompleta(user, fotos))
     return { ...resultado, completa }
   } catch {
@@ -570,8 +570,6 @@ async function terminarMision(
 
 function parteMapa(ctx: Contexto): ParteDeCarga {
   const nodos = () => ctx.payloadFinal?.stages ?? ctx.stagesIniciales
-  let motivoDeLaComprobacion: 'primera_vez' | 'ruta_cambiada' | 'incompleto' | null = null
-  let grafoGuardado = false
 
   return {
     id: 'mapa',
@@ -589,8 +587,6 @@ function parteMapa(ctx: Contexto): ParteDeCarga {
 
       fijarVersionDeRedDeCaminos(ctx.config.road_graph_version)
       const comprobacion = await comprobarMapaGuardado(nodos())
-      motivoDeLaComprobacion = comprobacion.evaluacion.motivo
-      grafoGuardado = comprobacion.grafo === 'ok'
 
       if (comprobacion.evaluacion.estado === 'ok') {
         return {
@@ -619,16 +615,15 @@ function parteMapa(ctx: Contexto): ParteDeCarga {
       }
     },
 
-    async descargar(alAvanzar) {
+    async descargar(alAvanzar, abandonada) {
       // 23/11: todas las fases del mapa (teselas, caminos, casas) en una escala que sólo avanza (ver crearAvanceDelMapa).
       const avance = crearAvanceDelMapa()
       const resumen = await prefetchMissionMapTiles(
         nodos(),
         (progreso) => alAvanzar(avance(progreso)),
         {
-          // La ruta cambió: la red de caminos también puede ser otra.
-          forzarGrafo: motivoDeLaComprobacion === 'ruta_cambiada' && grafoGuardado,
-          cancelado: ctx.detenido,
+          // 24/12: también si se dio por atascada: seguía bajando a la vez que el reintento, las mismas teselas dos veces.
+          cancelado: () => ctx.detenido() || abandonada(),
         }
       )
 
@@ -860,6 +855,16 @@ async function cargarTodoInterno(
   // Un reinicio del organizador (nivel o mochila) se obedece aquí, sea cual sea
   // la vía por la que llegue la partida.
   const huboReset = await aplicarResetDelServidor(user, ligero)
+  // 24/12: tras saltar al servidor de respaldo le puede faltar un nodo que este móvil ya vio aceptado: su recibo vuelve a
+  // la cola, sólo si el servidor tiene ese nodo aún por delante (si el organizador lo quitó, no). Sin esto, reabrir la app
+  // hacía repetir un nodo ya hecho.
+  if (!huboReset) {
+    // Lo que subió el service worker con la app dormida aún no tiene recibo: se lo pone la poda.
+    await podarColaSubida(user).catch(() => 0)
+    const nivel = Number(ligero.level) || 0
+    const sinHacer = new Set((ligero.stages ?? []).slice(nivel).map((stage) => String(stage.id)))
+    await reponerRecibos(user, nivel, sinHacer).catch(() => 0)
+  }
   const pendientes = huboReset ? 0 : await contarAvancesPendentes(user).catch(() => 0)
 
   const reconciliar = async (servidor: PlayerGamePayload) => {

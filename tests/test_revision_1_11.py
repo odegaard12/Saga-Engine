@@ -91,6 +91,9 @@ def test_menu_a_tienda_no_pierde_la_entrada_del_historial():
     assert a["con"] == 2 and a["trasAtras"] == 1 and d["atrasCierraLaTienda"]["cerradas"] == ["tienda"]
     assert d["unaSola"]["con"] == 2 and d["unaSola"]["trasCerrar"] == 1
     assert d["dosSeVan"]["con"] == 3 and d["dosSeVan"]["trasCerrar"] == 1, "lo que sobra se devuelve de una vez"
+    e = d["mientrasEnvia"]
+    assert e["enviandoAun"] == {"indice": 2, "cerradas": 0}, "mientras envía ni se cierra ni se gasta el Atrás"
+    assert e["cerradas"] == ["nodo"] and e["trasAtras"] == 1, "y después la cierra sin salir de la partida"
 
 
 def test_el_hook_junta_los_back_y_el_lienzo_del_mapa_siempre_vuelve_a_verse():

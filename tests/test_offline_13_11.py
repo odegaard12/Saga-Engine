@@ -53,7 +53,7 @@ def test_datos_moviles_solo_si_el_navegador_lo_dice(datos):
 
 def test_marca_de_bajar_al_servidor_por_jugador_y_sin_almacen(datos):
     assert datos["marca"] == [False, True, False, False]
-    assert datos["motivos"] == {"noAbrio": True, "otro": False, "vacio": False, "sinAlmacenSinMarca": False}
+    assert datos["motivos"] == {"sinAlmacenSinMarca": False}
 
 
 def test_la_cola_corta_las_tandas_con_error_de_envio_y_marca_el_descenso():
@@ -62,8 +62,8 @@ def test_la_cola_corta_las_tandas_con_error_de_envio_y_marca_el_descenso():
     assert "errorDeEnvio: true" in pack
     assert "notarRespuesta(response.status)" in pack
     assert "notarAccesoCaducado()" in pack and "marcarBajarAlServidor(user)" in pack
-    # Sólo un rechazo DEFINITIVO de un node_completed por no abrir marca el descenso.
-    assert re.search(r"definitivo && event\.type === 'node_completed' && esRechazoPorNoAbrir\(motivo\)", pack)
+    # 24/12: cualquier rechazo que se avisa marca el descenso, no sólo el de no haber abierto el nodo.
+    assert "if (hayRechazosNuevos) marcarBajarAlServidor(user)" in pack
 
 
 def test_el_refresco_baja_al_nivel_del_servidor_con_la_cola_vacia_y_sube_la_cola_aparte():

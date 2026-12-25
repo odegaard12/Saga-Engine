@@ -386,10 +386,6 @@ export async function saveOfflinePhoto(
  * foto en el monte, no aparece por ningun lado, y da por hecho que ha fallado.
  */
 export async function listarFotosPendentes(user: string): Promise<OfflinePhoto[]> {
-  return getOfflinePhotos(user).catch(() => [])
-}
-
-async function getOfflinePhotos(user: string): Promise<OfflinePhoto[]> {
   const db = await getPhotoDb()
   return new Promise((resolve, reject) => {
     const tx = db.transaction('photos', 'readonly')
@@ -408,11 +404,71 @@ async function getOfflinePhotos(user: string): Promise<OfflinePhoto[]> {
   })
 }
 
+/** Los ids de las fotos pendientes, sin leer las fotos (24/12: cada 30 s se leían enteras: 35 MB con cinco). */
+export async function idsDeFotosPendentes(): Promise<string[]> {
+  const db = await getPhotoDb()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('photos', 'readonly')
+    const request = tx.objectStore('photos').getAllKeys()
+    tx.oncomplete = () => {
+      db.close()
+      resolve(request.result.map(String))
+    }
+    tx.onerror = tx.onabort = () => {
+      db.close()
+      reject(tx.error || new Error('Transaction aborted'))
+    }
+  })
+}
+
+/** UNA foto pendiente, entera. */
+async function leerFotoPendente(id: string): Promise<OfflinePhoto | undefined> {
+  const db = await getPhotoDb()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('photos', 'readonly')
+    const request = tx.objectStore('photos').get(id)
+    tx.oncomplete = () => {
+      db.close()
+      resolve(request.result as OfflinePhoto | undefined)
+    }
+    tx.onerror = tx.onabort = () => {
+      db.close()
+      reject(tx.error || new Error('Transaction aborted'))
+    }
+  })
+}
+
+/** La foto entera de una pendiente ('' si ya no está). La lista del mapa sólo lleva su miniatura: para verla o bajarla, esto. */
+export async function enteraDeLaPendiente(id: string): Promise<string> {
+  if (!eFotoPendente(id)) return ''
+  return leerFotoPendente(id).then((foto) => foto?.image_data_url || '').catch(() => '')
+}
+
+/**
+ * Hasta cuándo no toca cada foto de la cola, para no leerla (4-10 MB) cada 30 s sólo por verlo. `Infinity`: el servidor
+ * la rechazó, o la está subiendo la propia cámara.
+ */
+const noAntesDe = new Map<string, number>()
+const citaDe = (foto: OfflinePhoto) => (foto.fallida ? Infinity : foto.proximo_intento_ms || 0)
+
+/** 24/12: mientras la cámara la sube directa, la cola no la toca: con una barra, dos subidas a la vez no llegan ninguna. */
+export function apartarDeLaCola(id: string, apartada: boolean): void {
+  if (apartada) noAntesDe.set(id, Infinity)
+  else noAntesDe.delete(id)
+}
+
 async function updateOfflinePhoto(photo: OfflinePhoto): Promise<void> {
+  noAntesDe.set(photo.id, citaDe(photo))
   const db = await getPhotoDb()
   return new Promise((resolve, reject) => {
     const tx = db.transaction('photos', 'readwrite')
-    tx.objectStore('photos').put(photo)
+    const store = tx.objectStore('photos')
+    // 24/12: sólo si sigue ahí. La borró el jugador (o ya subió por otro lado) mientras se intentaba subir, y apuntar el
+    // fallo la resucitaba: una foto borrada acababa subiendo y a la vista del grupo.
+    const previa = store.get(photo.id)
+    previa.onsuccess = () => {
+      if (previa.result) store.put(photo)
+    }
     tx.oncomplete = () => {
       db.close()
       resolve()
@@ -464,8 +520,10 @@ export async function borrarFotoPendente(id: string): Promise<void> {
  * la copia que ya sobra: si eso la apuntase como cancelada, la cola que la estuviera subiendo a la vez (el servidor
  * no la duplica) borraría en el servidor una foto buena.
  */
-export async function cancelarFotoPendente(id: string): Promise<void> {
+export async function cancelarFotoPendente(user: string, id: string): Promise<void> {
   fotosCanceladas.add(id)
+  // Pudo llegar en un intento cuya respuesta se perdió: en el servidor se borra con este mismo id (si no está, da 404).
+  encolarBorradoDeFoto(user, id)
   await borrarFotoPendente(id)
 }
 
@@ -518,6 +576,7 @@ async function flushBorradosDeFotos(user: string, fetchImpl: typeof fetch = fetc
 
   const quedan: string[] = []
   let fallo = false
+  let borradas = 0
   for (const id of ids) {
     if (fallo) {
       // Sin red a la primera: los demás ni se intentan (cada uno despertaría la radio para nada).
@@ -534,6 +593,7 @@ async function flushBorradosDeFotos(user: string, fetchImpl: typeof fetch = fetc
       // Hecho (2xx), ya no está (404) o no vale (otros 4xx): no se reintenta. Sí 401/403 (la sesión vuelve), 408 y 429.
       const reintentable = [401, 403, 408, 429].includes(res.status) || res.status >= 500
       const definitivo = res.ok || (res.status >= 400 && !reintentable)
+      if (res.ok) borradas += 1
       if (!definitivo) {
         quedan.push(id)
         fallo = true
@@ -554,6 +614,12 @@ async function flushBorradosDeFotos(user: string, fetchImpl: typeof fetch = fetc
   )
   borradosEsperaMs = fallo ? Math.min(BORRADOS_ESPERA_MAXIMA_MS, borradosEsperaMs ? borradosEsperaMs * 2 : 30_000) : 0
   borradosSiguiente = fallo ? Date.now() + borradosEsperaMs : 0
+  if (borradas) avisarCambioDeFotos(user)
+}
+
+/** La lista de fotos ha cambiado: la pantalla la vuelve a leer. */
+function avisarCambioDeFotos(user: string) {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('saga:foto-subida', { detail: { user } }))
 }
 
 /**
@@ -570,7 +636,8 @@ async function flushBorradosDeFotos(user: string, fetchImpl: typeof fetch = fetc
  * cerrada para siempre.
  */
 let subindoFotosDesde = 0
-const CANDADO_DE_FOTOS_MAXIMO_MS = 3 * 60_000
+// 24/12: se renueva con cada foto (la más lenta tarda hasta 3 min): antes era para todas, y a la cuarta entraba otra vuelta.
+const CANDADO_DE_FOTOS_MAXIMO_MS = 4 * 60_000
 
 /** Avisa a la pantalla de que hay fotos que no van a subir. */
 function avisarFotoFallida(user: string, foto: OfflinePhoto) {
@@ -584,7 +651,7 @@ function avisarFotoFallida(user: string, foto: OfflinePhoto) {
 
 /** Las fotos que el servidor rechazó para siempre, para enseñárselas al jugador. */
 export async function listarFotosFallidas(user: string): Promise<OfflinePhoto[]> {
-  const fotos = await getOfflinePhotos(user).catch(() => [])
+  const fotos = await listarFotosPendentes(user).catch(() => [])
   return fotos.filter((foto) => foto.fallida)
 }
 
@@ -667,7 +734,7 @@ async function subirFotoDeLaCola(photo: OfflinePhoto, fetchImpl: typeof fetch): 
  * Devuelve cuántas adelantó.
  */
 export async function adelantarReintentosDeFotos(user: string): Promise<number> {
-  const photos = await getOfflinePhotos(user).catch(() => [])
+  const photos = await listarFotosPendentes(user).catch(() => [])
   const tope = Date.now() + ESPERA_FOTO_INICIAL_MS
   let adelantadas = 0
   for (const photo of photos) {
@@ -690,31 +757,35 @@ export async function flushOfflinePhotos(user: string, fetchImpl: typeof fetch =
   subindoFotosDesde = ahora
 
   try {
-    const photos = await getOfflinePhotos(user).catch(() => [])
-    if (!photos.length) return
+    // 24/12: de una en una, leída justo antes de subirla: todas a la vez son decenas de MB en memoria.
+    for (const id of await idsDeFotosPendentes().catch(() => [])) {
+      if (Date.now() < (noAntesDe.get(id) ?? 0)) continue
+      const photo = await leerFotoPendente(id).catch(() => undefined)
+      if (!photo || photo.user !== user) continue
+      noAntesDe.set(id, citaDe(photo))
+      if (Date.now() < citaDe(photo)) continue
+      // La borró el jugador y su fila sigue ahí: no se sube.
+      if (consumirCancelacionDeFoto(photo.id)) {
+        await deleteOfflinePhoto(photo.id).catch(() => {})
+        continue
+      }
 
-    for (const photo of photos) {
-      if (photo.fallida) continue
-      if (photo.proximo_intento_ms && Date.now() < photo.proximo_intento_ms) continue
-      // Borrada mientras subían las anteriores (la lista se leyó al empezar): no se sube.
-      if (consumirCancelacionDeFoto(photo.id)) continue
-
+      subindoFotosDesde = Date.now()
       const subida = await subirFotoDeLaCola(photo, fetchImpl)
       if (subida.saltada) continue // esperando mejor red: ni cuenta intento ni se da por fallida
+      // El jugador la borró mientras subía. Haya llegado o no (la respuesta se pierde con una barra), se borra también
+      // allí: con el id del servidor o, sin respuesta, con el del móvil. Y no se pinta.
+      if (consumirCancelacionDeFoto(photo.id)) {
+        await deleteOfflinePhoto(photo.id).catch(() => {})
+        encolarBorradoDeFoto(user, subida.idDelServidor || photo.id)
+        void flushBorradosDeFotos(user, fetchImpl).catch(() => {})
+        continue
+      }
       const estado = subida.estado
       const decision = decidirTrasSubida(estado, photo.intentos || 0, subida)
 
       if (decision.accion === 'borrar') {
         await deleteOfflinePhoto(photo.id).catch(() => {})
-
-        // El jugador la borró mientras subía: llegó igual, así que se borra en el servidor con SU id y no se pinta.
-        if (consumirCancelacionDeFoto(photo.id)) {
-          if (subida.idDelServidor) {
-            encolarBorradoDeFoto(user, subida.idDelServidor)
-            void flushBorradosDeFotos(user, fetchImpl).catch(() => {})
-          }
-          continue
-        }
 
         /**
          * Avisar en cuanto sube, o se ve dos veces.
@@ -724,9 +795,7 @@ export async function flushOfflinePhotos(user: string, fetchImpl: typeof fetch =
          * -"fotos de campo 1/2", la misma foto repetida- hasta el siguiente
          * refresco, o para siempre si ya no viene ninguno.
          */
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('saga:foto-subida', { detail: { user } }))
-        }
+        avisarCambioDeFotos(user)
         continue
       }
 

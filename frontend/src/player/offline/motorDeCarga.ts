@@ -156,7 +156,8 @@ export interface AvanceDeParte {
 export interface ParteDeCarga {
   id: ParteId
   comprobar(): Promise<ResultadoDeComprobacion>
-  descargar(alAvanzar: (avance: AvanceDeParte) => void): Promise<ResultadoDeDescarga>
+  /** `abandonada`: el vigilante la dio por atascada y ya no cuenta; lo que siga bajando se tiene que cortar. */
+  descargar(alAvanzar: (avance: AvanceDeParte) => void, abandonada: () => boolean): Promise<ResultadoDeDescarga>
 }
 
 /**
@@ -330,7 +331,7 @@ export async function descargarPartes(
           lenta: avance.lenta === true,
         }
         avisar()
-      })
+      }, () => abandonada)
       // Si se abandona, lo que llegue después de esta parte no cuenta (ni lanza sin que nadie lo recoja).
       trabajo.catch(() => undefined)
       const atasco = new Promise<null>((resolver) => {

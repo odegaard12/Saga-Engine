@@ -921,7 +921,10 @@ def borrar_prueba(safe_id):
     conn = connect_runtime_sqlite()
     try:
         row = conn.execute(
-            "SELECT image_filename FROM field_proofs WHERE id = ? AND status = 'active'", (safe_id,)
+            # 24/12: también la que perdió su fichero (`missing`): sin esto el borrado daba 404 y, al llegar su original, la
+            # foto que el jugador había borrado volvía a la vista del grupo.
+            "SELECT image_filename FROM field_proofs WHERE id = ? AND status IN ('active', 'missing')",
+            (safe_id,),
         ).fetchone()
         if not row:
             return False
@@ -1000,7 +1003,7 @@ def caducar_pruebas(dias, ahora=None):
     conn = connect_runtime_sqlite()
     try:
         ids = [r["id"] for r in conn.execute(
-            "SELECT id FROM field_proofs WHERE status = 'active' AND created_at < ?", (limite,)
+            "SELECT id FROM field_proofs WHERE status IN ('active', 'missing') AND created_at < ?", (limite,)
         ).fetchall()]
     finally:
         conn.close()
@@ -1036,9 +1039,11 @@ def delete_field_proof(proof_id: str, request: Request, user: str = ""):
             """
             SELECT id, user, image_filename
             FROM field_proofs
-            WHERE id = ? AND status = 'active'
+            WHERE (id = ? OR (client_id = ? AND user = ?)) AND status IN ('active', 'missing')
             """,
-            (safe_id,),
+            # 24/12: vale también el id que le puso SU móvil: si la borró mientras subía y se perdió la respuesta, es el
+            # único que conoce.
+            (safe_id, safe_id, profile_id),
         ).fetchone()
 
         if not row:
@@ -1050,7 +1055,7 @@ def delete_field_proof(proof_id: str, request: Request, user: str = ""):
     finally:
         conn.close()
 
-    borrar_prueba(safe_id)
+    borrar_prueba(row["id"])
 
     return {
         "status": "ok",
@@ -1139,7 +1144,8 @@ def _poner_original(proof_id, user, media_type, datos):
         fila = conn.execute("SELECT * FROM field_proofs WHERE id = ?", (proof_id,)).fetchone()
         if not fila or fila["user"] != user:
             raise HTTPException(status_code=404, detail="proof not found")
-        if fila["status"] != "active":
+        # 24/12: `missing` es que se perdió el fichero, no que la borrasen: la original la recupera.
+        if fila["status"] not in ("active", "missing"):
             raise HTTPException(status_code=410, detail="proof deleted")
         if fila["es_original"]:
             return row_to_field_proof(fila), True
@@ -1162,8 +1168,8 @@ def _poner_original(proof_id, user, media_type, datos):
         temporal.write_bytes(quitar_metadatos(datos, media_type))
         os.replace(temporal, destino)
         cambiada = conn.execute(
-            "UPDATE field_proofs SET image_filename = ?, media_type = ?, content_sha256 = ?, es_original = 1 "
-            "WHERE id = ? AND es_original = 0 AND status = 'active'",
+            "UPDATE field_proofs SET image_filename = ?, media_type = ?, content_sha256 = ?, es_original = 1, status = 'active' "
+            "WHERE id = ? AND es_original = 0 AND status IN ('active', 'missing')",
             (nuevo_nombre, media_type, huella, proof_id),
         ).rowcount
         conn.commit()

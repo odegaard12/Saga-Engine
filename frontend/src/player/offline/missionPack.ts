@@ -16,7 +16,7 @@ import {
   sinCoberturaAhora,
 } from './redEstado'
 import { desfaseDeLaMuestra, horaDelServidorAhora, leerMuestraDeReloj } from './relojDelServidor'
-import { esRechazoPorNoAbrir, marcarBajarAlServidor } from './bajarAlServidor'
+import { marcarBajarAlServidor } from './bajarAlServidor'
 import { cuerpoGzip } from './peticiones'
 import { limpiarRevision, elegirConfigParaGuardar } from './revisiones'
 import { countOwnedItems, readStageItemRequirement } from '../rewards/stageItemRequirement'
@@ -392,7 +392,7 @@ export async function borrarColaOffline(
       db.close()
       resolve()
     }
-    tx.onerror = () => {
+    tx.onerror = tx.onabort = () => {
       db.close()
       resolve()
     }
@@ -489,12 +489,18 @@ export function olvidarRecibos(user: string): void {
   }
 }
 
-/** Repone en la cola los avances aceptados desde `nivelDelServidor` que el servidor ya no tiene. Cuántos. */
-export async function reponerRecibos(user: string, nivelDelServidor: number): Promise<number> {
+/**
+ * Repone en la cola los avances aceptados desde `nivelDelServidor` que el servidor ya no tiene. Cuántos.
+ * `sinHacer`: sólo los de esos nodos (al abrir la app: si el organizador quitó un nodo ya hecho, el suyo no vuelve).
+ */
+export async function reponerRecibos(user: string, nivelDelServidor: number, sinHacer?: Set<string>): Promise<number> {
   if (!Number.isFinite(nivelDelServidor)) return 0
   const recibos = leerRecibos(user)
   const faltan = recibos.filter(
-    (recibo) => !recibo.repuesto && Number(recibo.payload?.level_before) >= nivelDelServidor
+    (recibo) =>
+      !recibo.repuesto &&
+      Number(recibo.payload?.level_before) >= nivelDelServidor &&
+      (!sinHacer || sinHacer.has(String(recibo.node_id)))
   )
   for (const recibo of faltan) {
     await queueOfflineEvent({
@@ -678,6 +684,8 @@ export async function podarColaSubida(user: string): Promise<number> {
     (e) => e.user === user && e.status === 'synced' && (!e.rechazado || e.descartado)
   )
   if (!sobran.length) return 0
+  // 24/12: los que subió el service worker con la app dormida llegan aquí sin recibo (él no puede guardarlo).
+  for (const e of sobran) if (e.type === 'node_completed' && !e.rechazado && !e.last_error) guardarRecibo(user, e)
   const db = await openOfflineDb()
   await new Promise<void>((resolve) => {
     const tx = db.transaction(STORE_EVENT_QUEUE, 'readwrite')
@@ -687,7 +695,7 @@ export async function podarColaSubida(user: string): Promise<number> {
       db.close()
       resolve()
     }
-    tx.onerror = () => {
+    tx.onerror = tx.onabort = () => {
       db.close()
       resolve()
     }
@@ -836,13 +844,12 @@ async function enviarTanda(
   mochila: InventorySnapshot | null
 ): Promise<ResultadoDeEnvio> {
   const syncing = await Promise.all(
-    syncable.map((event) =>
-      updateOfflineEvent({
-        ...event,
-        status: 'syncing',
-        last_error: undefined,
-      })
-    )
+    syncable.map((event) => {
+      const marcado = { ...event, status: 'syncing' as const, last_error: undefined }
+      // 24/12: con el móvil sin espacio la marca no cabe, y se envía igual. Antes no salía nada (ni las fotos que lo
+      // llenan, que esperan a que la cola quede vacía) y el jugador se quedaba clavado con cobertura.
+      return updateOfflineEvent(marcado).catch(() => marcado)
+    })
   )
 
   // Con límite (revisión 19/10): sin él, con una barra, la subida podía colgarse minutos y con ella el avance que
@@ -908,7 +915,8 @@ async function enviarTanda(
     /** El servidor dice que va por detrás de un avance de la cola: desde qué nivel (ver `reponerRecibos`). */
     let servidorDetras: number | null = null
     let hayRechazosNuevos = false
-    let hayRechazoPorNoAbrir = false
+    /** Contestados y sin nada que enseñar: salen de la cola (borrar no necesita espacio; reescribirlos, sí). */
+    const cerrados = new Set<string>()
 
     const backendByClientId = new Map(
       (payload.events || [])
@@ -968,7 +976,10 @@ async function enviarTanda(
         }
         const aviso = definitivo ? rechazoQueSeAvisa(event, backendEvent) : null
         if (aviso) hayRechazosNuevos = true
-        if (definitivo && event.type === 'node_completed' && esRechazoPorNoAbrir(motivo)) hayRechazoPorNoAbrir = true
+        if ((isSynced || definitivo) && !aviso) {
+          cerrados.add(event.id)
+          return undefined
+        }
 
         return updateOfflineEvent({
           ...event,
@@ -976,9 +987,15 @@ async function enviarTanda(
           backend_event_id: backendEvent?.id,
           last_error: isSynced ? undefined : motivo,
           ...(aviso ? { rechazado: true, motivo: aviso.motivo, rechazo_nodo: aviso.nodo } : null),
+        }).catch(() => {
+          // Sin sitio ni para apuntar el motivo: sale igual (el jugador baja al nivel bueno, sin el aviso). Si se queda, se
+          // reenvía sin fin y tampoco suben las fotos, que son las que llenan el móvil. Los pasajeros sí esperan.
+          if (aviso) cerrados.add(event.id)
+          return undefined
         })
       })
     )
+    if (cerrados.size) await borrarColaOffline(user, (event) => cerrados.has(event.id))
 
     // Le faltan avances que este móvil ya vio aceptados (conmutación por fallo): suben en la próxima vuelta de la cola.
     if (servidorDetras !== null) await reponerRecibos(user, servidorDetras).catch(() => 0)
@@ -986,8 +1003,9 @@ async function enviarTanda(
       window.dispatchEvent(new CustomEvent('saga:rechazos', { detail: { user } }))
     }
     // 13/11: el móvil quedó adelantado de un nodo que el servidor no acepta: en el próximo refresco, con la cola
-    // vacía, baja al nivel del servidor (y el aviso «repite el nodo» es verdad).
-    if (hayRechazoPorNoAbrir) marcarBajarAlServidor(user)
+    // vacía, baja al nivel del servidor (y el aviso «repite el nodo» es verdad). 24/12: por CUALQUIER rechazo que se
+    // avisa, no sólo por no abrirlo: con un código o un objeto que no valían, seguía hasta la meta sin que nada contase.
+    if (hayRechazosNuevos) marcarBajarAlServidor(user)
     // La sincronización llegó y se aceptó: el acceso vale.
     notarAccesoValido()
 
@@ -1027,7 +1045,7 @@ async function enviarTanda(
           status: 'failed',
           retry_count: event.retry_count + 1,
           last_error: message,
-        })
+        }).catch(() => undefined)
       )
     )
 

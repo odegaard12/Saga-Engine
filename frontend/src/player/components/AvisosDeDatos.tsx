@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useI18n } from '../../i18n/useI18n'
 import type { PlayerStage } from '../../types/player'
 import {
@@ -7,6 +7,7 @@ import {
   type RechazoDefinitivo,
 } from '../offline/missionPack'
 import type { EstadoDeLoGuardado } from '../offline/revisiones'
+import { marcarBajarAlServidor } from '../offline/bajarAlServidor'
 import { usePresencia, useValorCongelado } from '../ui/movimiento'
 import { borrarFotoPendente, listarFotosFallidas, type OfflinePhoto } from '../offline/localFirst'
 import { motivoDeRechazo } from './textosDePantallas'
@@ -241,8 +242,14 @@ function AvisoDeRechazos({ user, stages, level, mobile }: PropsDeRechazos) {
   const [rechazos, setRechazos] = useState<RechazoDefinitivo[]>([])
   const [abierta, setAbierta] = useState(false)
 
+  // 24/12: los que cerró el service worker con la app dormida también tienen que bajar al nivel del servidor; si no, este
+  // aviso (que mira el nivel del móvil) no salía. Una vez por rechazo: la marca se gasta en cada refresco.
+  const bajadosRef = useRef(new Set<string>())
   const leer = useCallback(async () => {
-    setRechazos(await listarRechazosDefinitivos(user).catch(() => []))
+    const lista = await listarRechazosDefinitivos(user).catch(() => [])
+    if (lista.some((rechazo) => !bajadosRef.current.has(rechazo.id))) marcarBajarAlServidor(user)
+    lista.forEach((rechazo) => bajadosRef.current.add(rechazo.id))
+    setRechazos(lista)
   }, [user])
 
   useEffect(() => {

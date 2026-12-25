@@ -9,7 +9,7 @@ import {
   olvidarFotosPersonales,
   olvidarFotosRetiradas,
 } from '../offline/fieldProofCache'
-import { listarFotosPendentes } from '../offline/localFirst'
+import { idsDeFotosPendentes, listarFotosPendentes } from '../offline/localFirst'
 import { sinCoberturaAhora } from '../offline/redEstado'
 import { usePlayerStore } from '../store/usePlayerStore'
 
@@ -36,37 +36,47 @@ export function useFotosDeCampo(user: string) {
   const [delServidor, setDelServidor] = useState<FieldProof[]>([])
   const [pendientes, setPendientes] = useState<FieldProof[]>([])
 
-  const repasarPendientes = useCallback(async (quen: string) => {
-    const guardadas = await listarFotosPendentes(quen).catch(() => [])
+  // Lo que hay pintado: jugador e ids. Vacía si alguna no tenía dónde ponerse (se vuelve a mirar).
+  const firmaRef = useRef('')
+  const repasarPendientes = useCallback(async (quen: string, forzar = false) => {
+    // 24/12: esto corre cada 30 s. Si las pendientes son las mismas, ni se leen (son la foto entera) ni se repinta.
+    const ids = await idsDeFotosPendentes().catch(() => null)
+    if (!ids) return
+    const firma = `${quen}|${ids.join()}`
+    if (!forzar && firma === firmaRef.current) return
+    // Una lectura que falla (en iPhone, al volver de segundo plano) no es «no hay fotos»: se queda lo pintado y se reintenta.
+    const guardadas = await listarFotosPendentes(quen).catch(() => null)
+    if (!guardadas) return
     // Una foto hecha sin GPS no trae coordenadas (el servidor le pondrá la
     // última posición en vivo al subir). Mientras espera se pinta en la última
     // posición conocida; sin ninguna, no va al mapa (no hay dónde ponerla).
     const ultima = usePlayerStore.getState().gpsPosition
 
-    setPendientes(
-      guardadas.flatMap((f) => {
-        const lat = typeof f.lat === 'number' ? f.lat : ultima?.lat
-        const lon = typeof f.lon === 'number' ? f.lon : ultima?.lon
-        if (typeof lat !== 'number' || typeof lon !== 'number') return []
-        return [
-          {
-            id: f.id,
-            user: quen,
-            stage_id: f.stage_id,
-            stage_title: f.stage_title,
-            lat,
-            lon,
-            note: f.note,
-            image_url: f.image_data_url,
-            // El mapa pinta la miniatura (200 px), no la foto entera de 12 Mpx; el visor sigue con la entera.
-            thumbnail_url: f.miniatura_data_url || undefined,
-            created_at: Date.now(),
-            // 'fallida': el servidor no la aceptará nunca (ver decidirTrasSubida).
-            status: f.fallida ? 'fallida' : 'subindo',
-          },
-        ]
-      })
-    )
+    const colocadas = guardadas.flatMap((f) => {
+      const lat = typeof f.lat === 'number' ? f.lat : ultima?.lat
+      const lon = typeof f.lon === 'number' ? f.lon : ultima?.lon
+      if (typeof lat !== 'number' || typeof lon !== 'number') return []
+      return [
+        {
+          id: f.id,
+          user: quen,
+          stage_id: f.stage_id,
+          stage_title: f.stage_title,
+          lat,
+          lon,
+          note: f.note,
+          // El mapa pinta la miniatura (200 px), no la foto entera de 12 Mpx. 24/12: y con ella la entera no se queda
+          // aquí (4-10 MB cada una, en memoria toda la ruta): el visor la lee al abrirla (`enteraDeLaPendiente`).
+          image_url: f.miniatura_data_url ? '' : f.image_data_url,
+          thumbnail_url: f.miniatura_data_url || undefined,
+          created_at: Date.now(),
+          // 'fallida': el servidor no la aceptará nunca (ver decidirTrasSubida).
+          status: f.fallida ? 'fallida' : 'subindo',
+        },
+      ]
+    })
+    firmaRef.current = colocadas.length === guardadas.length ? firma : ''
+    setPendientes((antes) => (antes.length || colocadas.length ? colocadas : antes))
   }, [])
 
   const refrescar = useCallback(async () => {
@@ -157,7 +167,7 @@ export function useFotosDeCampo(user: string) {
    */
   useEffect(() => {
     function alSubir() {
-      void repasarPendientes(user)
+      void repasarPendientes(user, true)
       void refrescarRef.current()
     }
 

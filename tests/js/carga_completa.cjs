@@ -2249,6 +2249,8 @@ async function mapa3d() {
   }
   const marca = e.peticiones.length
   resumen = await mapa.prefetchMissionMapTiles(stages, undefined, {})
+  // 24/12: lo viejo se quita en segundo plano, sin retener la pantalla de carga (`podarLoViejo`): se le espera.
+  for (let i = 0; i < 600 && relieve().some((u) => !u.endsWith('?v=bbb')); i += 1) await new Promise((ok) => setTimeout(ok, 50))
   const lotes = e.peticiones.slice(marca).filter((p) => p.ruta === '/api/teselas/lote')
   const pedidas = lotes.flatMap((p) => JSON.parse(String(p.cuerpo)).teselas)
   res.rebajado = {

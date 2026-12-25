@@ -151,6 +151,7 @@ import {
   cargaInicial,
   darPorTerminada,
   listaFinalDePreparacion,
+  PARON_DE_PARTE_MS,
   rutaUsaMicrofono,
   parteVacia,
   todoListo,
@@ -159,6 +160,7 @@ import {
 } from './offline/motorDeCarga'
 import type { EstadoDeLoGuardado } from './offline/revisiones'
 import {
+  apartarDeLaCola,
   borrarFotoPendente,
   createClientEventId,
   cancelarFotoPendente,
@@ -166,6 +168,7 @@ import {
   decidirTrasSubida,
   eFotoPendente,
   encolarBorradoDeFoto,
+  enteraDeLaPendiente,
   flushOfflinePhotos,
   saveOfflinePhoto,
 } from './offline/localFirst'
@@ -232,7 +235,8 @@ import {
 } from './playerAppEstilos'
 import { instalarBitacora, ponerNodo } from './registro/bitacora'
 // `conexionAhorradora` vive ahora en redEstado: la usan también las fotos de la cola (revisión 19/10).
-import { sinCoberturaAhora } from './offline/redEstado'
+import { sinCoberturaAhora, sinRedAhora } from './offline/redEstado'
+import { vigilarParon } from './offline/peticiones'
 import { obtenerFotoEntera } from './offline/fieldProofCache'
 import { textosDePantallasDe } from './components/textosDePantallas'
 import { ultimaFotoParaLaCamara } from './components/fotoDelVisor'
@@ -447,7 +451,8 @@ export default function PlayerApp() {
   // (festejo 1 s + vuelo 2 s + 1,5 s quieta, ver efectosDelMapa.ts). Si se abre ya terminada, sale al momento.
   const [finEnPausa, setFinEnPausa] = useState(false)
   const terminadaAlEntrarRef = useRef<boolean | null>(null)
-  const terminadaAhora = state.status === 'ready' ? Boolean(state.payload.finished) : null
+  // 24/12: con la hoja del último nodo aún abierta («Continuar») no ha acabado: la pausa y el final empiezan al cerrarla.
+  const terminadaAhora = state.status === 'ready' ? Boolean(state.payload.finished) && !interactionOpen : null
   useEffect(() => {
     if (terminadaAhora === null) return undefined
     const antes = terminadaAlEntrarRef.current
@@ -588,9 +593,7 @@ export default function PlayerApp() {
   const [fieldCameraOpen, setFieldCameraOpen] = useState(false)
   const [selectedFieldProofs, setSelectedFieldProofs] = useState<FieldProof[]>([])
   // 30/10: el botón Atrás de Android cierra la hoja abierta (de la de arriba hacia abajo) en vez de salir de la partida.
-  useAtrasCierra(interactionOpen, () => {
-    if (!submitting) setInteractionOpen(false)
-  })
+  useAtrasCierra(interactionOpen, () => (submitting ? false : setInteractionOpen(false)))
   useAtrasCierra(rankingOpen, () => closeRanking())
   useAtrasCierra(toolsOpen, () => setToolsOpen(false))
   useAtrasCierra(activePanel !== null, () => setActivePanel(null))
@@ -1937,9 +1940,10 @@ export default function PlayerApp() {
      * cobertura. Se borra donde de verdad esta.
      */
     if (eFotoPendente(proofId)) {
-      // Cancelada, no sólo borrada: si estaba subiendo, quien la sube la borra también del servidor.
-      await cancelarFotoPendente(proofId)
+      // Cancelada, no sólo borrada: si estaba subiendo (o ya había llegado), se borra también del servidor.
+      await cancelarFotoPendente(payload.user, proofId)
       await repasarFotosPendentes(payload.user)
+      void flushOfflinePhotos(payload.user).catch(() => {})
       setSelectedFieldProofs((current) => current.filter((item) => item.id !== proofId))
       vibrate(8)
       return
@@ -1997,15 +2001,17 @@ export default function PlayerApp() {
      * (y si las dos llegan, el servidor no la duplica).
      */
     let guardada = false
+    // Ya se sabe que no hay red: no se gasta un corte entero (y batería) en intentarlo.
+    const subeYa = !sinCoberturaAhora()
     try {
+      if (subeYa) apartarDeLaCola(clientProofId, true)
       await saveOfflinePhoto({ ...foto, id: clientProofId })
       guardada = true
     } catch {
       // Sin almacenamiento: como antes, se intenta la subida y, si falla, se vuelve a probar a guardarla.
     }
 
-    // Ya se sabe que no hay red: no se gasta un corte entero (y batería) en intentarlo.
-    if (guardada && sinCoberturaAhora()) {
+    if (guardada && !subeYa) {
       await repasarFotosPendentes(payload.user)
       showNotice(playerPosition ? N.sinCoberturaFotoGuardada : N.fotoSinPosicionGuardada, 'info')
       vibrate([10, 16, 10])
@@ -2030,10 +2036,17 @@ export default function PlayerApp() {
         saved.proof,
         ...current.filter((item) => item.id !== saved.proof.id),
       ])
+      // Ya, sin esperar a la lista del servidor: abierta como pendiente, sólo quedaba su miniatura.
+      void repasarFotosPendentes(payload.user)
 
       void refreshFieldProofs().catch(() => {})
       vibrate([10, 16, 10])
     } catch (error) {
+      // La borró mientras subía y la respuesta no llegó: pudo entrar igual. Se borra allí con el id que le puso el móvil.
+      if (consumirCancelacionDeFoto(clientProofId)) {
+        encolarBorradoDeFoto(payload.user, clientProofId)
+        return
+      }
       /**
        * Sin cobertura la foto se guarda, no se pierde.
        *
@@ -2078,6 +2091,8 @@ export default function PlayerApp() {
         vibrate(8)
       }
     } finally {
+      // Libre para la cola, haya ido como haya ido: si la directa falló, es ella quien la sube.
+      apartarDeLaCola(clientProofId, false)
       setFieldPhotoUploading(false)
     }
   }
@@ -2279,6 +2294,13 @@ export default function PlayerApp() {
     if (state.status !== 'ready') return
     const stages = Array.isArray(state.payload.stages) ? state.payload.stages : []
     if (stages.length === 0) return
+    // 24/12: esta pantalla no tiene salida. Sin red no se empieza; y si la red se va a mitad, a los 30 s sin recibir nada
+    // se vuelve al juego con lo ya bajado (se quedaba ahí para siempre, sin mapa ni reto).
+    if (sinRedAhora()) {
+      showNotice(N.mapaSinCobertura, 'warn')
+      return
+    }
+    const cancelado = vigilarParon(PARON_DE_PARTE_MS)
 
     const payloadActual = state.payload
     const configActual = state.config
@@ -2316,7 +2338,7 @@ export default function PlayerApp() {
         // 06/12 (datos por acción): sin `forzarGrafo`. Tirar y volver a bajar la red de caminos eran 7-21 MB en CADA
         // pulsación (y se borraba la copia buena antes de tener la nueva). Si el panel la reconstruye, la versión
         // cambia (`road_graph_version`) y `redDeCaminosGuardada` ya dice que no vale: entonces sí se baja.
-        {}
+        { cancelado }
       )
 
       if (!resumen.completo) {
@@ -2366,7 +2388,8 @@ export default function PlayerApp() {
       const zip = new JSZip()
 
       const meterFoto = async (proof: (typeof fieldProofs)[number], index: number) => {
-        const url = proof.image_url || proof.thumbnail_url
+        // 24/12: de una que aún no ha subido la lista sólo trae la miniatura: la entera está en el móvil.
+        const url = proof.image_url || (await enteraDeLaPendiente(proof.id)) || proof.thumbnail_url
         if (!url) {
           fallidas += 1
           return
@@ -2540,30 +2563,32 @@ export default function PlayerApp() {
       return
     }
 
-    if (isCheckpointStage) {
-      /**
-       * Un punto de control no suma tiempo por leer.
-       *
-       * No hay reto que cronometrar: se llega y se lee. Contaba lo que se
-       * tardase en leer el texto, asi que quien lee despacio salia penalizado
-       * por leer, y eso no distingue a nadie en una ruta que se hace junta.
-       *
-       * 15/11 (decisión del organizador del 14/11): salvo si se abre SIN posición (rescate `gps_rendido`: llegada sin
-       * comprobar). Entonces cuesta lo mismo que el código de respaldo del nodo, se ve antes de pulsar (la línea de la
-       * Guía) y queda como modo alternativo. El servidor impone el mismo precio (penalizacion_checkpoint_sin_gps).
-       */
-      const sinGps =
-        runtime.reason === 'gps_rendido' &&
-        claveDeJuego(currentStage, {
-          esQr: currentStageIsPhysicalQr,
-          esColeccionable: isMapCollectible,
-        }) === 'control'
-      if (sinGps) marcarModoAlternativo(currentStage?.id, 'no_disponible')
-      void handleSubmitCode('OK', 0, sinGps ? penalizacionDeRespaldo(currentStage) : undefined)
-      return
-    }
+    if (isCheckpointStage) return registrarPaso()
 
     openInteraction()
+  }
+
+  /** El punto de control, con o sin historia delante. 24/12: con ella no se declaraba ni se cobraba el rescate sin GPS. */
+  function registrarPaso() {
+    /**
+     * Un punto de control no suma tiempo por leer.
+     *
+     * No hay reto que cronometrar: se llega y se lee. Contaba lo que se
+     * tardase en leer el texto, asi que quien lee despacio salia penalizado
+     * por leer, y eso no distingue a nadie en una ruta que se hace junta.
+     *
+     * 15/11 (decisión del organizador del 14/11): salvo si se abre SIN posición (rescate `gps_rendido`: llegada sin
+     * comprobar). Entonces cuesta lo mismo que el código de respaldo del nodo, se ve antes de pulsar (la línea de la
+     * Guía) y queda como modo alternativo. El servidor impone el mismo precio (penalizacion_checkpoint_sin_gps).
+     */
+    const sinGps =
+      runtime.reason === 'gps_rendido' &&
+      claveDeJuego(currentStage, {
+        esQr: currentStageIsPhysicalQr,
+        esColeccionable: isMapCollectible,
+      }) === 'control'
+    if (sinGps) marcarModoAlternativo(currentStage?.id, 'no_disponible')
+    void handleSubmitCode('OK', 0, sinGps ? penalizacionDeRespaldo(currentStage) : undefined)
   }
 
   function handleMapNodeTap() {
@@ -3183,7 +3208,7 @@ export default function PlayerApp() {
         />
       </PanelDiferido>
 
-      {payload.finished && !dismissedFinishScreen && !finEnPausa ? (
+      {terminadaAhora && !dismissedFinishScreen && !finEnPausa ? (
         <PanelDiferido abierto alCerrar={() => setDismissedFinishScreen(true)}>
           <MissionCompleteScreen
             displayName={payload.display_name || payload.user}
@@ -3609,12 +3634,8 @@ export default function PlayerApp() {
           buttonText={isCheckpointStage ? TP.registrarPaso : TP.continuarPrueba}
           onClose={() => {
             setActiveStageIntro(false)
-            if (isCheckpointStage) {
-              // Leer no es un reto: el punto de control se registra sin tiempo.
-              void handleSubmitCode('OK', 0)
-            } else {
-              openInteraction()
-            }
+            if (isCheckpointStage) registrarPaso()
+            else openInteraction()
           }}
         />
       )}

@@ -91,6 +91,7 @@ export const NOTICES = {
       `Has entrado sin terminar la descarga (${faltan}). Todavía no está listo para jugar sin cobertura.`,
     mapaSinCompletar: (faltan: number) =>
       `El mapa se ha guardado a medias: faltan ${faltan} teselas. Vuelve a intentarlo con cobertura.`,
+    mapaSinCobertura: 'Sin cobertura no se puede bajar el mapa. Inténtalo cuando vuelva la red.',
     entraYSigue: (faltan: string) =>
       `Ya puedes jugar. Se sigue bajando ${faltan} en segundo plano; hasta que acabe, sin cobertura no estará todo.`,
     descargaCompleta: 'Descarga terminada: ya está todo para jugar sin cobertura.',
@@ -157,6 +158,7 @@ export const NOTICES = {
       `Entraches sen rematar a descarga (${faltan}). Aínda non está listo para xogar sen cobertura.`,
     mapaSinCompletar: (faltan: number) =>
       `O mapa gardouse a medias: faltan ${faltan} teselas. Téntao de novo con cobertura.`,
+    mapaSinCobertura: 'Sen cobertura non se pode baixar o mapa. Téntao cando volva a rede.',
     entraYSigue: (faltan: string) =>
       `Xa podes xogar. Segue baixando ${faltan} en segundo plano; ata que remate, sen cobertura non estará todo.`,
     descargaCompleta: 'Descarga rematada: xa está todo para xogar sen cobertura.',

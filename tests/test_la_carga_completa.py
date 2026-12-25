@@ -168,8 +168,9 @@ def test_un_nodo_movido_rehace_el_mapa_pero_solo_pide_las_teselas_nuevas(r):
     assert 0 < v["lotes"] < 330
     assert v["pedidasAhora"] > r["cargaEntera"]["totalDeTeselas"]
     assert v["completo"] is True
-    # Y la red de caminos se vuelve a bajar: la ruta es otra.
-    assert v["grafoVueltoABajar"] >= 1
+    # 24/12: la red de caminos NO se vuelve a bajar (7-21 MB): sólo cambia si el panel la reconstruye, y eso lo dice
+    # `road_graph_version` (tests/js/descargas_24_12.cjs, `redDeCaminos`).
+    assert v["grafoVueltoABajar"] == 0
 
 
 def test_un_nodo_nuevo_tambien_rehace_el_mapa(r):
@@ -558,7 +559,7 @@ def test_la_comprobacion_de_espacio_cuenta_lo_que_se_liberara(r):
     assert "Promise.all([estadoDelAlmacenamiento(), bytesDeTeselasViejas()])" in prep
     assert "nivel: evaluarEspacio(estado, liberables)" in prep
     cache = (FRONT / "src" / "player" / "offline" / "mapTileCache.ts").read_text(encoding="utf-8")
-    assert "if (completo) await podarTeselasViejas()" in cache, "sólo con el mapa nuevo entero"
+    assert "if (completo) void podarLoViejo(plan.urls)" in cache, "sólo con el mapa nuevo entero"
 
 
 def test_una_respuesta_de_tesela_tiene_que_ser_un_exito_con_imagen(r):

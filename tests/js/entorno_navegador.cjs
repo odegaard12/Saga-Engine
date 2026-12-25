@@ -20,7 +20,7 @@ const { crearCargador } = require('./cargarTs.cjs')
 
 const ORIGEN = 'https://saga.test'
 
-const REACT = new Set(['react', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'react-dom', 'react-dom/server'])
+const REACT = new Set(['react', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'react-dom', 'react-dom/server', 'zustand', 'zustand/middleware'])
 
 // En un navegador `new Request('/ruta')` se resuelve contra la página; en Node
 // hace falta una URL absoluta.
@@ -202,8 +202,20 @@ function crearIndexedDB(entorno) {
             return req
           }
           return {
-            get: (id) => lanzar(() => (almacen.filas.has(id) ? structuredClone(almacen.filas.get(id)) : undefined)),
-            getAll: () => lanzar(() => [...almacen.filas.values()].map((f) => structuredClone(f))),
+            get: (id) =>
+              lanzar(() => {
+                entorno.cuota.lecturas = (entorno.cuota.lecturas || 0) + 1
+                return almacen.filas.has(id) ? structuredClone(almacen.filas.get(id)) : undefined
+              }),
+            getAll: () =>
+              lanzar(() => {
+                if (entorno.cuota.idbGetAllFalla) {
+                  entorno.cuota.idbGetAllFalla = false // una vez: en iPhone, al volver de segundo plano
+                  throw new ErrorDeDominio('UnknownError')
+                }
+                return [...almacen.filas.values()].map((f) => structuredClone(f))
+              }),
+            getAllKeys: () => lanzar(() => [...almacen.filas.keys()]),
             put: (registro) =>
               lanzar(() => {
                 if (entorno.cuota.idbPutFalla) throw new ErrorDeDominio('QuotaExceededError')

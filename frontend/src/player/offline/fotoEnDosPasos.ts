@@ -260,13 +260,15 @@ export async function subirOriginalesPendientes(user: string, fetchImpl: typeof 
   if (subiendoDesde && ahora - subiendoDesde < CANDADO_MAXIMO_MS) return
   subiendoDesde = ahora
   try {
-    const todas = await conAlmacen('readonly', (a) => a.getAll() as IDBRequest<OriginalPendiente[]>).catch(() => [])
-    const mias = todas.filter((o) => o.user === user)
-    if (!mias.length) return
+    // 24/12: los ids primero y cada original justo antes de subirla: juntas eran decenas de MB en memoria.
+    const ids = await conAlmacen('readonly', (a) => a.getAllKeys()).catch(() => [] as IDBValidKey[])
+    if (!ids.length) return
     const { contarPendientes } = await import('./cola')
     if ((await contarPendientes(user).catch(() => 0)) > 0) return
 
-    for (const original of mias) {
+    for (const id of ids) {
+      const original = await conAlmacen('readonly', (a) => a.get(id) as IDBRequest<OriginalPendiente | undefined>).catch(() => undefined)
+      if (!original || original.user !== user) continue
       if (Date.now() - original.creada_ms > CADUCIDAD_MS) {
         await olvidarOriginal(original.id)
         continue
@@ -279,6 +281,7 @@ export async function subirOriginalesPendientes(user: string, fetchImpl: typeof 
         await olvidarOriginal(original.id)
         continue
       }
+      subiendoDesde = Date.now()
       const abortar = typeof AbortController !== 'undefined' ? new AbortController() : null
       const corte = setTimeout(() => abortar?.abort(), tiempoParaSubir(blob.size) * 2)
       let estado: number | null = null

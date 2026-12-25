@@ -432,7 +432,8 @@ export function PlayerHud({
     if (!clean || !onSubmitCode || submitting) return
 
     // Si usan el código manual de respaldo (saltar nodo), se cobra lo que cuesta ESE nodo (1-3 min; lo pone el servidor).
-    await onSubmitCode(clean, 0, penalizacionDeRespaldo(currentStage), true)
+    // Sólo se cierra si se aceptó, como en la hoja y en el lector: con una errata se perdía lo escrito y el aviso.
+    if (!(await onSubmitCode(clean, 0, penalizacionDeRespaldo(currentStage), true))) return
     setToolsFallbackCode('')
     setToolsFallbackOpen(false)
   }

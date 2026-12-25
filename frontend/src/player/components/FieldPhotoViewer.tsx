@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { FieldProof } from '../../types/player'
 import { redBuenaParaOriginales } from '../offline/redEstado'
 import { bajarFotoEntera, obtenerFotoEntera } from '../offline/fieldProofCache'
+import { enteraDeLaPendiente } from '../offline/localFirst'
 import { useCubreElMapa } from '../hooks/useCubreElMapa'
 import { useTextosDePantallas } from './useTextosDePantallas'
 import { usePresencia, useValorCongelado } from '../ui/movimiento'
@@ -51,7 +52,19 @@ export function FieldPhotoViewer({
 
   const safeIndex = Math.max(0, Math.min(index, proofs.length - 1))
   const proof = proofs[safeIndex]
-  const completaUrl = proof?.image_url || ''
+  // 24/12: una pendiente de subir llega sólo con su miniatura: la entera se lee del móvil mientras se mira, y se suelta.
+  const [enElMovil, setEnElMovil] = useState({ id: '', url: '' })
+  const idPendiente = presencia.montada && proof && !proof.image_url ? proof.id : ''
+  useEffect(() => {
+    if (!idPendiente) return undefined
+    let vigente = true
+    void enteraDeLaPendiente(idPendiente).then((url) => vigente && url && setEnElMovil({ id: idPendiente, url }))
+    return () => {
+      vigente = false
+      setEnElMovil({ id: '', url: '' })
+    }
+  }, [idPendiente])
+  const completaUrl = proof?.image_url || (idPendiente && enElMovil.id === idPendiente ? enElMovil.url : '')
   const ligeraUrl = proof?.preview_url || ''
 
   // Se enseña la versión ligera (la que ya está guardada) y, en cuanto la entera carga (en caché o por red), se cambia.
@@ -105,9 +118,9 @@ export function FieldPhotoViewer({
     if (proofs.length <= 1) close()
   }
 
-  function downloadPhoto() {
+  async function downloadPhoto() {
     // Descargar = siempre la calidad completa (la original), bajada en trozos que se retoman si se corta.
-    const url = completaUrl || imageUrl
+    const url = completaUrl || (await enteraDeLaPendiente(proof.id)) || imageUrl
     const guardar = (href: string, extension: string, revocar: boolean) => {
       const a = document.createElement('a')
       a.href = href
@@ -161,7 +174,7 @@ export function FieldPhotoViewer({
             <button
               type="button"
               style={downloadButton}
-              onClick={downloadPhoto}
+              onClick={() => void downloadPhoto()}
               title={T.descargar}
               aria-label={T.descargar}
             >

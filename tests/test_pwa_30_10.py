@@ -37,7 +37,11 @@ def test_atras_cierra_las_hojas_y_no_hay_rebote():
     for hoja in ("useAtrasCierra(rankingOpen", "useAtrasCierra(toolsOpen", "useAtrasCierra(activePanel !== null"):
         assert hoja in app
     gancho = (FRONT / "src" / "player" / "hooks" / "useAtrasCierra.ts").read_text(encoding="utf-8")
-    assert "pushState" in gancho and "history.back()" in gancho and "pila.pop()?.cerrar()" in gancho
+    assert "pushState" in gancho and "history.back()" in gancho and "pila.pop()" in gancho
+    # 24/12: el lector de pegatinas también, y la hoja del nodo no gasta el Atrás mientras envía el avance.
+    lector = (FRONT / "src" / "player" / "components" / "QuickProofPanel.tsx").read_text(encoding="utf-8")
+    assert "useAtrasCierra(mode === 'qr', cerrarEscaner)" in lector
+    assert "useAtrasCierra(interactionOpen, () => (submitting ? false : setInteractionOpen(false)))" in app
     assert "overscroll-behavior: none" in (FRONT / "src" / "mobile-themes.css").read_text(encoding="utf-8")
 
 

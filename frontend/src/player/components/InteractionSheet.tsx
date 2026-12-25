@@ -158,11 +158,29 @@ export function InteractionSheet({
     const id = window.setTimeout(() => setFestejo(null), FESTEJO_EN_HOJA_MS)
     return () => window.clearTimeout(id)
   }, [festejo])
-  const presencia = usePresencia((open && Boolean(currentStageProp)) || festejo !== null)
-  const currentStage = useValorCongelado(currentStageProp, open)
+  /**
+   * El resultado de un juego que se envía al ganar espera aquí a que se cierre la hoja, la cierre quien la cierre (la ×,
+   * «Continuar», arrastrar o el Atrás). 24/12: sólo salía con la ×; con las otras se quedaba guardado y el «¡Superado!»
+   * aparecía al cerrar el nodo SIGUIENTE, sin haberlo jugado.
+   */
+  const [festejoAlCerrar, setFestejoAlCerrar] = useState<typeof festejo>(null)
+  if (!open && festejoAlCerrar) {
+    setFestejo(festejoAlCerrar)
+    setFestejoAlCerrar(null)
+  }
+  const [isCompleted, setIsCompleted] = useState(false)
+  // 24/12: con el nodo superado la hoja se queda en ÉL hasta que se cierre. En los juegos que se envían al ganar el nodo
+  // avanza con la hoja abierta: saltaba sola al siguiente, sin «Continuar», y arrancaba el reloj de un nodo al que aún
+  // había que caminar (o, en el último, se quedaba abierta sin nada que tocar).
+  const currentStage = useValorCongelado(currentStageProp, open && !isCompleted)
+  // Y con él, el total (al aceptarse el avance ya lleva dentro este nodo: la barra lo sumaba dos veces) y la historia (la
+  // que daría la app es la del nodo siguiente).
+  const totalVisto = useValorCongelado(totalTimeMs, open && !isCompleted)
+  const verHistoria = isCompleted ? undefined : onShowHistory
+  const presencia = usePresencia((open && Boolean(currentStage)) || festejo !== null)
   // 20/11 (QA): al acabar el festejo la hoja se va con el «¡Superado!» puesto. Antes el festejo se borraba al empezar
   // la salida y, mientras se desvanecía, volvía a verse ~200 ms el panel de debajo («He llegado · Continuar»).
-  const festejoVisto = useValorCongelado(festejo, (open && Boolean(currentStageProp)) || festejo !== null)
+  const festejoVisto = useValorCongelado(festejo, (open && Boolean(currentStage)) || festejo !== null)
 
   /**
    * La pantalla no se apaga mientras la hoja está abierta.
@@ -354,7 +372,6 @@ export function InteractionSheet({
   }, [antiTrampas.eventos])
 
   const [activeMs, setActiveMs] = useState(0)
-  const [isCompleted, setIsCompleted] = useState(false)
   /** Candado de avance: impide completar el mismo nodo dos veces. */
   const winLockRef = useRef(false)
   /**
@@ -365,8 +382,6 @@ export function InteractionSheet({
    */
   const [envioFallido, setEnvioFallido] = useState(false)
   const ultimaVictoriaRef = useRef<{ penaltyMs?: number; tempoDaPartidaMs?: number; quedarse?: boolean } | null>(null)
-  /** 29/11: el «¡Superado!» de una victoria ya enviada con la hoja abierta: sale al cerrarla (Continuar o la X). */
-  const festejoAlCerrarRef = useRef<{ ms: number; pen: number; est: number } | null>(null)
   // Una victoria que llegó con otro envío en marcha (ver `handleNativeWin`): el id del nodo, o '' si no hay.
   const victoriaPendienteRef = useRef('')
   const hojaAnotadaRef = useRef('')
@@ -403,10 +418,12 @@ export function InteractionSheet({
   }, [open, stageId, currentStage])
 
   useEffect(() => {
-    if (!open) {
-      // El candado NO se suelta aquí: si el nodo se superó, sigue cerrado hasta
-      // que cambie el nodo (arriba). Si el envío falló, `handleNativeWin` ya lo
-      // soltó en el momento del fallo.
+    // 24/12: al volver a abrir, candado nuevo. Un nodo ganado puede volver atrás (el servidor lo rechaza, el organizador
+    // reinicia) sin que esta hoja haya pasado por otro nodo, y ya no se podía superar sin recargar.
+    if (open) winLockRef.current = false
+    else {
+      // Al cerrar NO se suelta: un aviso tardío del juego lo mandaría dos veces. Si el envío falló, `handleNativeWin` ya
+      // lo soltó en el momento del fallo.
       setIsCompleted(false)
       setEnvioFallido(false)
       ultimaVictoriaRef.current = null
@@ -622,7 +639,7 @@ export function InteractionSheet({
       // 2/11: las estrellas de este nodo (sólo si el vestuario desbloqueable está activo): «+1 ★», aquí y sólo aquí.
       const copia = leerCopia(user)
       const datos = { ms: tempo, pen: castigo, est: saldoVisible(copia) === null ? 0 : copia?.estrellas?.por_nodo ?? 0 }
-      if (quedarse) festejoAlCerrarRef.current = datos
+      if (quedarse) setFestejoAlCerrar(datos)
       else setFestejo(datos)
     }
 
@@ -669,7 +686,7 @@ export function InteractionSheet({
         setIsCompleted(false)
         setEnvioFallido(true)
         setFestejo(null)
-        festejoAlCerrarRef.current = null
+        setFestejoAlCerrar(null)
       }
     }
 
@@ -719,10 +736,6 @@ export function InteractionSheet({
 
   function handleClose() {
     vibrate(10)
-    if (festejoAlCerrarRef.current) {
-      setFestejo(festejoAlCerrarRef.current)
-      festejoAlCerrarRef.current = null
-    }
     onClose()
   }
 
@@ -816,10 +829,10 @@ export function InteractionSheet({
               idioma={locale}
               alCerrar={() => setFichaGuia(false)}
               alVerHistoria={
-                onShowHistory
+                verHistoria
                   ? () => {
                       setFichaGuia(false)
-                      onShowHistory()
+                      verHistoria()
                     }
                   : undefined
               }
@@ -853,9 +866,9 @@ export function InteractionSheet({
                 {isStageCollectible(currentStage) ? null : <IconoReloj size={16} style={{ marginRight: 6, flex: 'none' }} />}
                 {isStageCollectible(currentStage)
                   ? ''
-                  : Math.floor((totalTimeMs + activeMs) / 60000).toString().padStart(2, '0') +
+                  : Math.floor((totalVisto + activeMs) / 60000).toString().padStart(2, '0') +
                     ':' +
-                    Math.floor(((totalTimeMs + activeMs) % 60000) / 1000)
+                    Math.floor(((totalVisto + activeMs) % 60000) / 1000)
                       .toString()
                       .padStart(2, '0')}
               </div>
@@ -919,12 +932,12 @@ export function InteractionSheet({
                 </div>
 
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  {onShowHistory && !isStageCollectible(currentStage) && (
+                  {verHistoria && !isStageCollectible(currentStage) && (
                     <button
                       type="button"
                       className="saga-toque"
                       style={{ ...closeButton, background: 'rgba(var(--a-texto-rgb, 255, 255, 255), 0.1)' }}
-                      onClick={(e) => { e.preventDefault(); onShowHistory(); }}
+                      onClick={(e) => { e.preventDefault(); verHistoria(); }}
                       disabled={submitting}
                       title={t.hoja.historia}
                     >

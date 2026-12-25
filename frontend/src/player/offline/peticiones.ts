@@ -194,6 +194,22 @@ export function noSePuedeBajarAhora(): boolean {
   return typeof document !== 'undefined' && document.visibilityState === 'hidden'
 }
 
+/**
+ * «¿Lleva la red `limiteMs` sin mandar nada?», para preguntárselo cada poco. El rato con el móvil bloqueado o en otra app
+ * no cuenta: con la página congelada no llega nada aunque la cobertura sea buena. Ese rato se nota porque está oculta o
+ * porque nadie ha preguntado en unos segundos (al despertar puede preguntar antes de saberse visible).
+ */
+export function vigilarParon(limiteMs: number): () => boolean {
+  let desde = Date.now()
+  let ultima = desde
+  return () => {
+    const ahora = Date.now()
+    if (ahora - ultima > 3000 || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) desde = ahora
+    ultima = ahora
+    return ahora - Math.max(desde, ultimoLatidoDeRed()) > limiteMs
+  }
+}
+
 /** Espera (sin límite) a que se pueda bajar otra vez, o a que se cancele. */
 export async function esperarAQueSePuedaBajar(cancelado: () => boolean = () => false, cadaMs = 2000): Promise<void> {
   while (!cancelado() && noSePuedeBajarAhora()) await new Promise<void>((resolver) => setTimeout(resolver, cadaMs))

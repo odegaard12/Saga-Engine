@@ -5,7 +5,9 @@ import { useEffect, useRef } from 'react'
  * partida (30/10). Cada hoja abierta mete una entrada en el historial con la MISMA dirección; Atrás la saca y cierra
  * sólo la de arriba. Si la hoja se cierra con su ×, se quita su entrada para que Atrás no quede «gastado».
  */
-type Entrada = { cerrar: () => void }
+/** `false`: ahora no se puede cerrar (la hoja del nodo mientras envía el avance). */
+type Cerrar = () => boolean | void
+type Entrada = { cerrar: () => boolean }
 const pila: Entrada[] = []
 let ignorar = 0
 
@@ -15,7 +17,12 @@ if (typeof window !== 'undefined') {
       ignorar -= 1
       return
     }
-    pila.pop()?.cerrar()
+    const arriba = pila.pop()
+    // 24/12: si no se puede cerrar, su entrada se repone: se gastaba, y el siguiente Atrás sacaba de la partida.
+    if (arriba && !arriba.cerrar()) {
+      pila.push(arriba)
+      window.history.pushState({ sagaHoja: true }, '')
+    }
   })
 }
 
@@ -41,12 +48,13 @@ function devolverLoQueSobra() {
 }
 
 /** Registra una hoja abierta (y su entrada en el historial). Devuelve cómo cerrarla (sin Atrás). */
-export function abrirHoja(cerrar: () => void): () => void {
+export function abrirHoja(cerrar: Cerrar): () => void {
   let porAtras = false
   const entrada: Entrada = {
     cerrar: () => {
       porAtras = true
-      cerrar()
+      porAtras = cerrar() !== false
+      return porAtras
     },
   }
   pila.push(entrada)
@@ -64,7 +72,7 @@ export function abrirHoja(cerrar: () => void): () => void {
   }
 }
 
-export function useAtrasCierra(abierto: boolean, cerrar: () => void) {
+export function useAtrasCierra(abierto: boolean, cerrar: Cerrar) {
   const ref = useRef(cerrar)
   ref.current = cerrar
   useEffect(() => {

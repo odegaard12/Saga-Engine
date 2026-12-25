@@ -5,6 +5,7 @@ import { capturarCuadro, cerrarLectorQr, leerFotograma } from '../offline/qrRead
 import { consejoPara, type Consejo } from '../offline/qrNucleo'
 import { clasificarQr, type HuellaQr } from '../offline/clasificarQr'
 import { reponerTrasTeclado } from '../utils/vistaTrasTeclado'
+import { useAtrasCierra } from '../hooks/useAtrasCierra'
 import { entregarUnaVez } from '../offline/inventory'
 import { sounds, haptics } from '../utils/haptics'
 import { useTextosDePantallas } from './useTextosDePantallas'
@@ -276,6 +277,8 @@ export function QuickProofPanel({
     setRespaldoAbierto(false)
     reponerTrasTeclado()
   }
+  // 24/12: el Atrás de Android cierra el lector, como las demás hojas; sacaba de la partida.
+  useAtrasCierra(mode === 'qr', cerrarEscaner)
 
   useEffect(() => {
     if (hidden) {

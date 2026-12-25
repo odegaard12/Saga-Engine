@@ -1037,7 +1037,7 @@ function rechazoQueSeAvisa(evento, respuesta) {
   }
 }
 
-function marcarSubidos(db, ids, rechazos = new Map()) {
+function marcarSubidos(db, ids, rechazos = new Map(), recibos = new Set()) {
   return new Promise((resolve) => {
     if (!ids.length || !db.objectStoreNames.contains(ALMACEN_COLA)) {
       resolve()
@@ -1053,11 +1053,22 @@ function marcarSubidos(db, ids, rechazos = new Map()) {
         // Lo subido sin un rechazo que enseñar se BORRA (22/10): marcado `synced` se quedaba para siempre si la
         // página no volvía a subir nada (sólo podaba tras mandar algo, y sólo lo de su jugador).
         if (rechazos.has(id)) almacen.put({ ...fila, status: 'synced', ...rechazos.get(id) })
+        // 24/12: un nodo aceptado espera aquí a que la página guarde su recibo y lo borre (`podarColaSubida`): si el
+        // servidor salta al de respaldo antes de replicar, con el recibo se repone; sin él, el jugador se quedaba atascado.
+        // Sin el error de un intento anterior: con él, la página lo daba por no aceptado y no guardaba el recibo.
+        else if (recibos.has(id)) almacen.put({ ...fila, status: 'synced', last_error: undefined })
         else almacen.delete(id)
       }
     })
     tx.oncomplete = () => resolve()
-    tx.onerror = () => resolve()
+    // Sin espacio, un `put` echa atrás la transacción entera: se repite sólo con los aceptados, que se borran (un rechazo
+    // se queda para que lo cierre la página). Y `onabort` siempre: sin él esto no acababa nunca, con el candado cogido.
+    let acabada = false
+    tx.onerror = tx.onabort = () => {
+      if (acabada) return
+      acabada = true
+      resolve(recibos.size || rechazos.size ? marcarSubidos(db, ids.filter((id) => !rechazos.has(id))) : undefined)
+    }
   })
 }
 
@@ -1176,16 +1187,18 @@ async function vaciarColaEnSegundoPlano() {
 
         const subidos = []
         const rechazos = new Map()
+        const recibos = new Set()
         tanda.forEach((evento, indice) => {
           const suya = porIdCliente.get(evento.id) || respuestas[indice]
           if (aceptado(suya)) {
             subidos.push(evento.id)
             const rechazo = rechazoQueSeAvisa(evento, suya)
             if (rechazo) rechazos.set(evento.id, rechazo)
+            else if (evento.type === 'node_completed' && String(suya.status).toLowerCase() === 'synced') recibos.add(evento.id)
           } else hayRechazados = true
         })
 
-        await marcarSubidos(db, subidos, rechazos)
+        await marcarSubidos(db, subidos, rechazos, recibos)
       }
     }
 

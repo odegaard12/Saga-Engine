@@ -72,9 +72,6 @@ const sinAlmacen = cargar('bajarAlServidor.ts', {
 })
 sinAlmacen.marcarBajarAlServidor('ana')
 const motivos = {
-  noAbrio: B.esRechazoPorNoAbrir('invalid_completion_code:not_opened'),
-  otro: B.esRechazoPorNoAbrir('invalid_completion_code'),
-  vacio: B.esRechazoPorNoAbrir(undefined),
   sinAlmacenSinMarca: sinAlmacen.hayQueBajarAlServidor('ana'),
 }
 

@@ -1,5 +1,5 @@
 /**
- * 13/11 (auditoría offline): cuando el servidor rechaza para siempre un «OK» porque el nodo no se abrió
+ * 13/11 (auditoría offline): cuando el servidor rechaza para siempre un nodo, por ejemplo porque no se abrió
  * (`invalid_completion_code:not_opened`), el móvil se queda ADELANTADO: ya está en el nodo siguiente y no hay forma
  * de reabrir el anterior. El nivel del servidor es el bueno, pero en plena partida el nivel no baja (una respuesta
  * vieja no puede hacer retroceder a nadie). Esta marca dice «en el próximo refresco, con la cola vacía, deja bajar al
@@ -30,9 +30,4 @@ export function olvidarBajarAlServidor(user: string): void {
   } catch {
     // Nada que borrar.
   }
-}
-
-/** ¿Este motivo técnico del servidor es el de «no abriste el nodo»? */
-export function esRechazoPorNoAbrir(motivoTecnico: unknown): boolean {
-  return String(motivoTecnico || '').toLowerCase().includes('not_opened')
 }

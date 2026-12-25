@@ -1,4 +1,5 @@
 import { esErrorDeCuota } from './almacenamiento'
+import { CACHE_DE_PARTES } from './descargaReanudable'
 import { CABECERA_DE_CARGA, esperarAQueSePuedaBajar, fetchConLimite } from './peticiones'
 import { recargarCuandoSeaSeguro } from './recargaSegura'
 
@@ -48,6 +49,8 @@ export async function purgeStaleCaches(): Promise<number> {
       if (nombre === FIELD_PROOF_CACHE_NAME) return false
       // La red de caminos (7-21 MB): sin esto se borraba en CADA arranque, también en modo avión (revisión 19/10).
       if (nombre === ROAD_GRAPH_CACHE) return false
+      // Los trozos de una foto grande a medio bajar: se retoman al volver a abrir (24/12). Caducan solos a los 3 días.
+      if (nombre === CACHE_DE_PARTES) return false
       // Las del shell con versión las muda el service worker.
       if (nombre.startsWith('saga-player-shell')) return false
       return true

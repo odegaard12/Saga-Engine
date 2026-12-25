@@ -75,6 +75,18 @@ async function main() {
     await esperar(250)
     return { con, trasCerrar: h.indice }
   })
+  // 5) 24/12: la hoja del nodo mientras envía el avance no se puede cerrar: Atrás no la cierra ni se gasta.
+  salida.mientrasEnvia = await caso('mientrasEnvia', async (m, h, cerradas) => {
+    let enviando = true
+    m.abrirHoja(() => (enviando ? false : void cerradas.push('nodo')))
+    h.atras()
+    await esperar(30)
+    const enviandoAun = { indice: h.indice, cerradas: cerradas.length }
+    enviando = false
+    h.atras()
+    await esperar(30)
+    return { enviandoAun, trasAtras: h.indice }
+  })
   process.stdout.write(JSON.stringify(salida))
 }
 main().catch((err) => { process.stdout.write(JSON.stringify({ __error: String((err && err.stack) || err) })); process.exit(0) })

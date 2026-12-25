@@ -19,6 +19,32 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.86
+
+**Al ganar un juego**
+
+- La hoja se queda en el nodo que acabas de superar hasta que la cierras. En Chispas, Laberinto, Matriz y Mosaico saltaba sola al siguiente, sin «Continuar», y le ponía en marcha el reloj antes de haber ido.
+- Si un nodo vuelve atrás, porque el servidor no lo acepta o porque el organizador reinicia, se puede volver a superar sin recargar la app.
+- El reloj de la hoja ya no suma dos veces el nodo superado, y su ayuda no ofrece la historia del siguiente.
+- El botón Atrás de Android cierra el escáner sin cerrar la hoja, y no la cierra a mitad de un envío.
+- Un código de respaldo con una errata no se borra: se corrige.
+
+**Nodos y fotos con mala cobertura**
+
+- Con el móvil lleno, los nodos hechos suben igual. Antes no llegaban a enviarse, y como las fotos esperan detrás, el móvil tampoco se vaciaba.
+- Si entra el servidor de respaldo y le falta algún nodo que tu móvil ya vio aceptado, se repone al abrir la app, también los que subió sola con la app cerrada. Antes había que repetirlos.
+- Cuando el servidor no acepta un nodo, el jugador vuelve a él sea cual sea el motivo. Con un código o un objeto que no valían, seguía hasta la meta sin que nada contase.
+- Una foto borrada mientras subía ya no reaparece, ni en el móvil ni en el mapa de los demás.
+- Las fotos que esperan para subir no se quedan enteras en memoria ni se leen cada 30 segundos. Y si una lectura falla, no desaparecen del mapa.
+- Si el servidor pierde el fichero de una foto, la original que aún guarda el móvil la recupera.
+
+**Descargas**
+
+- Con un trozo del mapa que falla se reintenta ese trozo, no el mapa entero.
+- La red de caminos solo se baja otra vez si ha cambiado, y la de antes sirve hasta tener la nueva entera.
+- «Volver a bajar el mapa» sin cobertura ya no deja encerrado en la pantalla de carga. Bloquear el móvil a mitad tampoco la corta.
+- Las fotos originales del grupo no van por delante del mapa.
+
 ## 6.12.85
 
 **Abrir la app con mala cobertura**

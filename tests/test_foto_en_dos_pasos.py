@@ -144,6 +144,45 @@ def test_una_foto_borrada_no_resucita_con_la_original(cliente):
     assert _original(cliente).status_code == 410
 
 
+def test_si_se_pierde_el_fichero_de_la_ligera_la_original_la_recupera(cliente, tmp_path):
+    foto = _ligera(cliente).json()["proof"]
+    for f in (tmp_path / "proofs").rglob("*.jpg"):
+        f.unlink()
+    fotos.barrer_fotos_perdidas()
+    r = _original(cliente)
+    assert r.status_code == 200, r.text
+    assert r.json()["proof"]["id"] == foto["id"]
+    lista = cliente.get("/api/field-proofs", params={"user": USUARIO}).json()["proofs"]
+    assert [p["id"] for p in lista] == [foto["id"]], "vuelve a verse"
+
+
+@pytest.mark.parametrize("sin_fichero", [False, True])
+def test_se_borra_tambien_con_el_id_que_le_puso_el_movil_y_no_vuelve(cliente, tmp_path, sin_fichero):
+    # La borró mientras subía y se perdió la respuesta: el móvil no conoce otro id.
+    foto = _ligera(cliente).json()["proof"]
+    if sin_fichero:
+        for f in (tmp_path / "proofs").rglob("*.jpg"):
+            f.unlink()
+        fotos.barrer_fotos_perdidas()
+    assert cliente.delete("/api/field-proofs/no-es-de-nadie", params={"user": USUARIO}).status_code == 404
+    r = cliente.delete("/api/field-proofs/movil-1", params={"user": USUARIO})
+    assert r.status_code == 200, r.text
+    assert _original(cliente).status_code == 410, "la original no la resucita"
+    assert cliente.get("/api/field-proofs", params={"user": USUARIO}).json()["proofs"] == []
+    conn = fotos.connect_runtime_sqlite()
+    fila = conn.execute("SELECT status, lat, note FROM field_proofs WHERE id = ?", (foto["id"],)).fetchone()
+    conn.close()
+    assert (fila["status"], fila["lat"], fila["note"]) == ("deleted", 0, "")
+
+
+def test_una_foto_sin_fichero_tambien_caduca(cliente, tmp_path):
+    _ligera(cliente)
+    for f in (tmp_path / "proofs").rglob("*.jpg"):
+        f.unlink()
+    fotos.barrer_fotos_perdidas()
+    assert fotos.caducar_pruebas(1, ahora=4_000_000_000) == 1, "su nota y sus coordenadas no se quedan para siempre"
+
+
 def test_el_movil_viejo_sigue_subiendo_json_y_cuenta_como_original(cliente):
     import base64
 
