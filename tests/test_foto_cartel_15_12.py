@@ -31,20 +31,19 @@ def test_el_cartel_de_una_foto_sola_esta_en_su_coordenada_a_cualquier_zoom():
     assert medir()["exacta"] < 1e-6
 
 
-def test_varios_carteles_de_un_sitio_o_de_un_nodo_no_se_pisan_ni_entran_en_la_peana():
+def test_un_solo_poste_por_sitio_en_2d_y_en_3d_fuera_de_la_peana():
     d = medir()
-    assert d["pisados"] == 0 and d["peana"] == 0, d
+    assert set(d["porSitio"]) == {"8,3"}, d["porSitio"]
+    assert d["peana"] == 0 and d["plano"] < 1e-6, d
 
 
-def test_cada_foto_queda_donde_se_hizo_separada_solo_lo_justo():
-    """26/12: la cuarta foto de un sitio salía a 66 m de donde se hizo (cuadrícula hacia el este y el sur)."""
-    a = medir()["acomodo"]
-    assert a["sola"] == [0, 0]
-    assert abs(a["lejos"][0] - 30) < 0.02, "si ya caben, no se mueven"
-    assert a["minimo"] >= 22 and a["ochoMinimo"] >= 22, a
-    assert a["tresCorrida"] < 15, "tres iguales, en corro y no en fila"
-    assert a["corrida"] < 22 and a["ochoCorrida"] < 40, a
-    assert a["salto"] < 1.5, "sin saltos al cambiar el zoom"
+def test_las_fotos_cercanas_comparten_poste_y_no_se_mueve_al_llegar_otra():
+    """26/12 (el dueño: «las fotos cercanas se agrupan en un palo»): en 3D salía un poste por foto y en 2D unas apiladas y otras sueltas."""
+    p = medir()["postes"]
+    assert p["grupos"] == [["nueva", "b", "a"], ["c"]], "la portada es la última y las lejanas van aparte"
+    assert p["quieto"] and p["sitio"] == [0, 0], "el poste, donde la primera foto"
+    assert sorted(p["nodo"]) == [[0, ["nueva", "b", "a"]], [1, ["c"]]] and abs(p["nodoSitio"][0] - 10) < 1e-6
+    assert p["nada"] == 0
 
 
 def test_la_foto_sube_por_encima_de_quien_esta_en_su_sitio():

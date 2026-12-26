@@ -8,7 +8,7 @@ import { type TipoDeNodo } from '../nodosTresD'
 import { anilloDeFicha, CHAPA_DE_HECHO, radioDeFicha, type EstadoDeFicha } from './fichaDeNodo'
 import { DESPLAZAMIENTO_PIES_PX } from '../../avatares/retratoDeMapa'
 import { RADIO_ENTRADA_PX, COLOR_NODO_ACTUAL } from './capas'
-import { COLOR_ANCLA_DENTRO, LADO_FOTO_PX, MEDIA_BASE_PICO_PX, PICO_FOTO_PX, RADIO_ANCLA_PX, RELLENO_FOTO_PX, leerIconoDeFoto } from './cartelDeFoto'
+import { COLOR_ANCLA_DENTRO, LADO_FOTO_PX, MEDIA_BASE_PICO_PX, PICO_FOTO_PX, RADIO_ANCLA_PX, RELLENO_FOTO_PX, leerIconoDeFoto, pintarCuentaDelMonton, pintarDetrasDelMonton } from './cartelDeFoto'
 import { pintarChapitaDeGrupo } from './marcaDeGrupo'
 import { pintarMarcaDeTipo } from './marcaDeTipo'
 
@@ -533,22 +533,7 @@ export function dibujarFoto(imagen: HTMLImageElement | null, pila = 0): ImageDat
   const x = cx - lado / 2
   const y = cy - lado / 2
   const radio = 9
-  // El montón: dos tarjetas giradas detrás de la de delante.
-  const detras = (angulo: number, dx: number, dy: number) => {
-    ctx.save()
-    ctx.translate(cx + dx, cy + dy)
-    ctx.rotate((angulo * Math.PI) / 180)
-    ctx.beginPath()
-    ctx.roundRect(-lado / 2 + 2, -lado / 2 + 2, lado - 4, lado - 4, radio - 1)
-    ctx.fillStyle = '#e2e8f0' // no-tema: horneado en la imagen del montón
-    ctx.shadowColor = 'rgba(0,0,0,.4)' // no-tema: horneado en la imagen del montón
-    ctx.shadowBlur = 5
-    ctx.shadowOffsetY = 2
-    ctx.fill()
-    ctx.restore()
-  }
-  if (pila > 2) detras(-12, -4, 1)
-  if (pila > 1) detras(9, 4, 0)
+  pintarDetrasDelMonton(ctx, cx, cy, pila)
   const trazarMarco = (inset: number) => {
     const r = Math.max(2, radio - inset)
     ctx.beginPath()
@@ -599,22 +584,7 @@ export function dibujarFoto(imagen: HTMLImageElement | null, pila = 0): ImageDat
     ctx.fillRect(x, y, lado, lado)
   }
   ctx.restore()
-  // Cuántas hay en el montón, en la esquina de arriba a la derecha.
-  if (pila > 1) {
-    ctx.beginPath()
-    ctx.arc(x + lado - 4, y + 4, 11, 0, Math.PI * 2)
-    ctx.fillStyle = '#0f172a' // no-tema: color horneado en la imagen del montón
-    ctx.fill()
-    ctx.lineWidth = 2
-    ctx.strokeStyle = '#ffffff' // no-tema: canto horneado en la imagen del montón
-    ctx.stroke()
-    ctx.fillStyle = '#ffffff' // no-tema: cuenta horneada en la imagen del montón
-    ctx.font = '800 12px system-ui, sans-serif'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(pila > 99 ? '99+' : String(pila), x + lado - 4, y + 4.5)
-  }
-
+  pintarCuentaDelMonton(ctx, cx, cy, pila)
   return ctx.getImageData(0, 0, lienzo.width, lienzo.height)
 }
 

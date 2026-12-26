@@ -5,7 +5,7 @@
  * y un piquito cuya punta es su coordenada, por encima de los retratos. Sustituye a la chincheta de pie con tallo (9dc4ef0e).
  */
 import { AIRE_ENTRE_CUERPOS_M, AMPLIACION_CUERPO, ESTATURA_REAL_M, RADIO_CUERPO_M, alturaVirtualM, ladoDeRetratoPx, metrosPorPixel } from '../../avatares3d/mixamo/lodAvatares'
-import { tamanoFoto } from './capas'
+import { PILA_AL_ESTE_M, tamanoFoto } from './capas'
 import { radioDePeanaM } from '../jugadoresEnMapa'
 
 /** Lado de la tarjeta de la miniatura y relleno de sombra, px de la imagen (a tamaño 1). */
@@ -88,73 +88,60 @@ export function alzaDeMiniaturaPx(zoom: number, dM: number, lat: number): number
   return t * t * (3 - 2 * t) * r
 }
 
-export type GrupoDeCarteles = { lat: number; lon: number; nodo: boolean; grupo: number; fotos: readonly { id: string | number; url?: string; este?: number; norte?: number }[] }
-export type SitioDeCartel = { clave: string; id: string; grupo: number; lat: number; lon: number; url?: string }
-
-/** Cuántas fotos de un sitio llevan cartel (como las miniaturas repartidas). */
-export const MAX_CARTELES_SITIO = 8
-/** Paso mínimo (m) entre carteles de un mismo sitio de campo (el de la cuadrícula de las miniaturas). */
-const PASO_MINIMO_M = 22
+export type GrupoDeCarteles = { lat: number; lon: number; nodo: boolean; grupo: number; fotos: readonly { id: string | number; url?: string }[] }
+export type SitioDeCartel = { clave: string; id: string; grupo: number; lat: number; lon: number; url?: string; cuantas: number }
 
 /**
- * 26/12: las fotos de un mismo sitio, cada una donde se hizo (metros al este y al norte del sitio) y separadas sólo lo justo para que no se toquen
- * (`paso`; el reparto se hace UNA vez y si hace falta más hueco se abre entero en proporción: sin saltos al hacer zoom). Antes iban en una cuadrícula hacia el este y el sur: la cuarta salía a 66 m de donde se tomó. Las de idéntica coordenada se abren alrededor de ella.
- * Fijo y continuo: mismos datos, mismo sitio; sin azar y sin mirar la cámara.
+ * Dónde va el poste de cada sitio a este zoom: UNO por sitio (`fotosPorPoste`), con la última foto de portada y cuántas hay. En campo,
+ * EXACTAMENTE en su coordenada a cualquier zoom. El de un nodo, a su este: con cuerpos, fuera de su peana (en metros a la escala de ahora:
+ * continuo con el zoom); en 2D (`plano`), donde su miniatura (`PILA_AL_ESTE_M`). Nada depende del rumbo ni de la inclinación.
  */
-export function acomodarFotos(puntos: readonly { este?: number; norte?: number }[], paso = PASO_MINIMO_M): [number, number][] {
-  const p = puntos.map((q, i): [number, number] => [(q.este ?? 0) + 0.01 * i * Math.cos(i * 2.4), (q.norte ?? 0) + 0.01 * i * Math.sin(i * 2.4)])
-  if (p.length < 2) return p
-  const suyo = p.map(([x, y]) => [x, y])
-  for (let vuelta = 0; vuelta < 140; vuelta += 1) {
-    // Cada una tira hacia donde se hizo (menos en las últimas vueltas): sin esto tres iguales acababan en fila, a 22 m, en vez de en corro.
-    if (vuelta < 90) p.forEach((q, i) => { q[0] += (suyo[i][0] - q[0]) * 0.1; q[1] += (suyo[i][1] - q[1]) * 0.1 })
-    for (let a = 0; a < p.length; a += 1) {
-      for (let b = a + 1; b < p.length; b += 1) {
-        const x = p[b][0] - p[a][0]
-        const y = p[b][1] - p[a][1]
-        const d = Math.hypot(x, y) || 1e-6
-        const falta = (PASO_MINIMO_M * 1.01 - d) / 2
-        if (falta <= 0) continue
-        p[a][0] -= (x / d) * falta
-        p[a][1] -= (y / d) * falta
-        p[b][0] += (x / d) * falta
-        p[b][1] += (y / d) * falta
-      }
-    }
-  }
-  const abre = Math.max(1, paso / PASO_MINIMO_M)
-  return p.map(([x, y]) => [x * abre, y * abre])
+export function sitiosDeCarteles(grupos: readonly GrupoDeCarteles[], zoom: number, lat: number, plano = false): SitioDeCartel[] {
+  const alLado = plano ? PILA_AL_ESTE_M : radioDePeanaM(zoom, lat) + radioDeCartelM(zoom, lat) + AIRE_ENTRE_CUERPOS_M
+  return grupos.filter((g) => g.fotos.length > 0).map((g) => ({
+    clave: `${g.grupo}:${g.fotos[0].id}`,
+    id: String(g.fotos[0].id),
+    grupo: g.grupo,
+    lat: g.lat,
+    lon: g.lon + (g.nodo ? alLado / (111320 * Math.cos((g.lat * Math.PI) / 180)) : 0),
+    url: g.fotos[0].url,
+    cuantas: g.fotos.length,
+  }))
 }
 
-/**
- * Dónde va cada cartel a este zoom. Una foto de campo sola, EXACTAMENTE en su coordenada a cualquier zoom; varias de un mismo sitio, cada una
- * en la suya, separadas lo justo para que no se toquen (`acomodarFotos`). Las de un nodo, en
- * corro alrededor de él, fuera de su peana y sin tocarse, empezando por el este. Todo en metros a la escala de ahora: continuo con el zoom e
- * igual con cualquier rumbo o inclinación.
- */
-export function sitiosDeCarteles(grupos: readonly GrupoDeCarteles[], zoom: number, lat: number): SitioDeCartel[] {
-  const r = radioDeCartelM(zoom, lat)
-  const hueco = 2 * r + AIRE_ENTRE_CUERPOS_M
-  const salida: SitioDeCartel[] = []
-  for (const g of grupos) {
-    const fotos = g.fotos.slice(0, MAX_CARTELES_SITIO)
-    const kLon = 111320 * Math.cos((g.lat * Math.PI) / 180)
-    const sueltas = g.nodo ? [] : acomodarFotos(fotos, Math.max(PASO_MINIMO_M, hueco))
-    fotos.forEach((f, i) => {
-      let este: number
-      let norte: number
-      if (!g.nodo) {
-        ;[este, norte] = sueltas[i]
-      } else {
-        const n = fotos.length
-        // Fuera de la peana y, con muchas, lo bastante lejos para que quepan todas en el corro sin tocarse.
-        const radio = Math.max(radioDePeanaM(zoom, lat) + r + AIRE_ENTRE_CUERPOS_M, n > 1 ? hueco / 2 / Math.sin(Math.PI / n) : 0)
-        const paso = n > 1 ? Math.min((2 * Math.PI) / n, 2 * Math.asin(Math.min(1, hueco / 2 / radio))) : 0
-        este = radio * Math.cos(i * paso)
-        norte = radio * Math.sin(i * paso)
-      }
-      salida.push({ clave: `${g.grupo}:${f.id}`, id: String(f.id), grupo: g.grupo, lat: g.lat + norte / 111320, lon: g.lon + este / kLon, url: f.url })
-    })
+/** Las tarjetas que asoman detrás de la portada de un montón, compartidas por la miniatura 2D y el cartel 3D (`x`, `y`: el centro de la tarjeta). */
+export function pintarDetrasDelMonton(ctx: CanvasRenderingContext2D, x: number, y: number, cuantas: number): void {
+  const detras = (angulo: number, dx: number, dy: number) => {
+    ctx.save()
+    ctx.translate(x + dx, y + dy)
+    ctx.rotate((angulo * Math.PI) / 180)
+    ctx.beginPath()
+    ctx.roundRect(-LADO_FOTO_PX / 2 + 2, -LADO_FOTO_PX / 2 + 2, LADO_FOTO_PX - 4, LADO_FOTO_PX - 4, 8)
+    ctx.fillStyle = '#e2e8f0' // no-tema: horneado en la imagen del montón
+    ctx.shadowColor = 'rgba(0,0,0,.4)' // no-tema: horneado en la imagen del montón
+    ctx.shadowBlur = 5
+    ctx.shadowOffsetY = 2
+    ctx.fill()
+    ctx.restore()
   }
-  return salida
+  if (cuantas > 2) detras(-12, -4, 1)
+  if (cuantas > 1) detras(9, 4, 0)
+}
+/** Cuántas hay en el montón, en la esquina de arriba a la derecha de la portada. */
+export function pintarCuentaDelMonton(ctx: CanvasRenderingContext2D, x: number, y: number, cuantas: number): void {
+  if (cuantas < 2) return
+  const cx = x + LADO_FOTO_PX / 2 - 4
+  const cy = y - LADO_FOTO_PX / 2 + 4
+  ctx.beginPath()
+  ctx.arc(cx, cy, 11, 0, Math.PI * 2)
+  ctx.fillStyle = '#0f172a' // no-tema: color horneado en la imagen del montón
+  ctx.fill()
+  ctx.lineWidth = 2
+  ctx.strokeStyle = '#ffffff' // no-tema: canto horneado en la imagen del montón
+  ctx.stroke()
+  ctx.fillStyle = '#ffffff' // no-tema: cuenta horneada en la imagen del montón
+  ctx.font = '800 12px system-ui, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(cuantas > 99 ? '99+' : String(cuantas), cx, cy + 0.5)
 }

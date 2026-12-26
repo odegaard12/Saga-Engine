@@ -209,13 +209,10 @@ export const PARADAS_TAMANO_FOTO: readonly (readonly [number, number])[] = [
   [16.45, (0.75 * RELACION_FOTO_RETRATO * 50 * tamanoJugador(17)) / LADO_ICONO_FOTO_PX],
   ...[17, 18, 19, 20].map((z): [number, number] => [z, (RELACION_FOTO_RETRATO * 50 * tamanoJugador(z)) / LADO_ICONO_FOTO_PX]),
 ]
-// De lejos, nada (tamaño 0 por debajo de z16); desde z17 (donde empiezan los cuerpos y el cartel 3D) a su tamaño de juego. Las fotos que no son la primera de su
-// sitio (`orden` > 0) crecen de z17 (0) a `ZOOM_FOTOS_REPARTIDAS`: se abren en abanico creciendo, no fundiéndose.
+// De lejos, nada (tamaño 0 por debajo de z16); desde z17 (donde empiezan los cuerpos y el cartel 3D) a su tamaño de juego.
 export const TAMANO_FOTOS: maplibregl.ExpressionSpecification = [
   'interpolate', ['linear'], ['zoom'],
-  ...PARADAS_TAMANO_FOTO.flatMap(([z, v]): unknown[] =>
-    z > 16 && z <= 17 ? [z, ['*', ['case', ['==', ['get', 'orden'], 0], v, 0], SIN_ESCALON]] : [z, ['*', v, SIN_ESCALON]]
-  ),
+  ...PARADAS_TAMANO_FOTO.flatMap(([z, v]): unknown[] => [z, ['*', v, SIN_ESCALON]]),
 ] as unknown as maplibregl.ExpressionSpecification
 export function tamanoFoto(zoom: number): number {
   const p = PARADAS_TAMANO_FOTO
@@ -274,10 +271,6 @@ export const PILA_AL_ESTE_M = 16
  */
 export const CAPA_FOTOS_GRUPO = 'saga-fotos-grupo-capa'
 export const TAMANO_GRUPO: maplibregl.ExpressionSpecification = ['interpolate', ['linear'], ['zoom'], 8, 0.8, 13, 1]
-/** Desde qué zoom se reparten las fotos de un mismo sitio. */
-export const ZOOM_FOTOS_REPARTIDAS = 18
-/** Cuántas fotos de un mismo sitio se enseñan repartidas; el visor las tiene todas. */
-export const MAX_FOTOS_GRUPO = 8
 /**
  * 13/12: la foto es una CHINCHETA: su punta es la coordenada del disparo y nada de suelo depende del zoom (se quitó `bajoElRetratoFotoPx`).
  * 15/12: la miniatura va encima de su piquito y por encima de los retratos; con cuerpos 3D, un cartel (cartelDeFoto.ts).

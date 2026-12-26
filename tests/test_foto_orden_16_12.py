@@ -27,12 +27,12 @@ def test_la_tarjeta_3d_es_la_miniatura_sin_poste_ni_marco_grueso():
 
 
 def test_miniaturas_2d_aparecen_por_tamano_y_siempre_opacas():
-    """16/12: nada de fundido por opacidad con el zoom (salía translúcida): 0 a z16, la primera de cada sitio a su tamaño en z17 y las demás en z18."""
+    """16/12: nada de fundido por opacidad con el zoom (salía translúcida): 0 a z16 y a su tamaño en z17."""
     e = (RAIZ / "frontend/src/player/components/mapa/estilo.ts").read_text(encoding="utf-8-sig")
     assert "'icon-opacity': 1," in e and "'icon-opacity': [\n      'interpolate'" not in e.replace("\r\n", "\n")
     c = (RAIZ / "frontend/src/player/components/mapa/capas.ts").read_text(encoding="utf-8-sig")
     # 23/12: con los cuerpos que se recogen, la foto acaba en z16,15 (antes quedaba en un puntito suelto)
-    assert "[16.15, 0]," in c and "['case', ['==', ['get', 'orden'], 0], v, 0]" in c and "ZOOM_FOTOS_REPARTIDAS = 18" in c
+    assert "[16.15, 0]," in c and "=> [z, ['*', v, SIN_ESCALON]])" in c
 
 
 def test_el_cartel_3d_es_opaco_y_su_cota_no_se_reubica():

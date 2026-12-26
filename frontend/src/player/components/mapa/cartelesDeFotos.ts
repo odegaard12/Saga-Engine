@@ -4,7 +4,7 @@ import * as maplibregl from 'maplibre-gl'
 import type { ComplementoDeCapa, ContextoDeFotograma, ZonaEnPantalla } from '../nodosTresD'
 import { cotaDelRelieve } from './cotaDelRelieve'
 import { BIT_DE_FOTO, alturaVirtualM, curvaDeMezcla, pasoDeMezcla } from '../../avatares3d/mixamo/lodAvatares'
-import { ALTO_TARJETA_PX, COLOR_ANCLA_DENTRO, LADO_FOTO_PX, MEDIA_BASE_PICO_PX, PICO_FOTO_PX, RADIO_ANCLA_PX, metrosPorPxDeTarjeta, alturaDeCartelM, radioDeCartelM, holguraCartelCuerpoM, type SitioDeCartel } from './cartelDeFoto'
+import { ALTO_TARJETA_PX, COLOR_ANCLA_DENTRO, LADO_FOTO_PX, MEDIA_BASE_PICO_PX, PICO_FOTO_PX, RADIO_ANCLA_PX, metrosPorPxDeTarjeta, RELLENO_FOTO_PX, pintarCuentaDelMonton, pintarDetrasDelMonton, alturaDeCartelM, radioDeCartelM, holguraCartelCuerpoM, type SitioDeCartel } from './cartelDeFoto'
 
 /**
  * 15/12 (propuesta A): los carteles de las fotos con cuerpos 3D, en la MISMA escena three.js que los cuerpos (la profundidad es la de
@@ -33,17 +33,23 @@ export const CARTEL_LEJOS_M = 500
 /** La textura de la tarjeta: los px de la miniatura (`dibujarFoto`) por TEX_K. */
 const TEX_K = 8
 const RADIO_ESQUINA_PX = 9
+/** La placa con su relleno (el montón asoma por los lados y por arriba). */
+const MEDIO_ANCHO = LADO_FOTO_PX / 2 + RELLENO_FOTO_PX
+const ALTO_PLACA = ALTO_TARJETA_PX + RELLENO_FOTO_PX
 const MARCO_PX = 3
 
 /** La tarjeta como la miniatura 2D: cuadrado de esquinas redondeadas con marco fino y el piquito abajo (alfa fuera de la forma). */
-function lienzoDeCartel(imagen: HTMLImageElement | null): HTMLCanvasElement {
+function lienzoDeCartel(imagen: HTMLImageElement | null, cuantas: number): HTMLCanvasElement {
   const c = document.createElement('canvas')
-  c.width = LADO_FOTO_PX * TEX_K
-  c.height = ALTO_TARJETA_PX * TEX_K
+  // 26/12: con sitio alrededor (`RELLENO_FOTO_PX`) para el montón: las tarjetas de detrás y la cuenta, como en la miniatura.
+  c.width = 2 * MEDIO_ANCHO * TEX_K
+  c.height = ALTO_PLACA * TEX_K
   const g = c.getContext('2d')
   if (!g) return c
   g.scale(TEX_K, TEX_K)
+  g.translate(RELLENO_FOTO_PX, RELLENO_FOTO_PX)
   const lado = LADO_FOTO_PX
+  pintarDetrasDelMonton(g, lado / 2, lado / 2, cuantas)
   g.beginPath()
   g.roundRect(0, 0, lado, lado, RADIO_ESQUINA_PX)
   g.moveTo(lado / 2 - MEDIA_BASE_PICO_PX, lado - 1)
@@ -66,6 +72,7 @@ function lienzoDeCartel(imagen: HTMLImageElement | null): HTMLCanvasElement {
     g.fillRect(0, 0, lado, lado)
   }
   g.restore()
+  pintarCuentaDelMonton(g, lado / 2, lado / 2, cuantas)
   return c
 }
 
@@ -75,6 +82,7 @@ type Pieza = {
   material: THREE.MeshBasicMaterial
   textura: THREE.CanvasTexture
   url: string | undefined
+  cuantas: number
   cota: { el: number; en: number } | null
   /** 16/12: la cota con la que se dibuja: sigue a `cota` con un suavizado (el relieve se afina al orbitar y el cartel se «reubicaba»). */
   cotaVista?: number
@@ -110,9 +118,9 @@ export function crearCartelesDeFotos(opciones: {
   const grupo = new THREE.Group()
   grupo.name = 'carteles-de-fotos'
   // Geometría común, en px de miniatura (a tamaño 1): `metrosPorPxDeTarjeta` la lleva a metros. La tarjeta de pie sobre el piquito (z = 0).
-  const placa = new THREE.PlaneGeometry(LADO_FOTO_PX, ALTO_TARJETA_PX)
+  const placa = new THREE.PlaneGeometry(2 * MEDIO_ANCHO, ALTO_PLACA)
   placa.rotateX(Math.PI / 2) // de pie, de cara al sur del marco local (ver la colocación)
-  placa.translate(0, 0, ALTO_TARJETA_PX / 2)
+  placa.translate(0, 0, ALTO_PLACA / 2)
   /** 23/12: el poste, de 1 px de alto (se estira a lo que suba la tarjeta), del color del marco. */
   const vara = new THREE.PlaneGeometry(2.4, 1)
   vara.rotateX(Math.PI / 2)
@@ -156,7 +164,7 @@ export function crearCartelesDeFotos(opciones: {
   function pieza(s: SitioDeCartel): Pieza {
     let p = piezas.get(s.clave)
     if (!p) {
-      const textura = new THREE.CanvasTexture(lienzoDeCartel(imagenes.get(s.url ?? '') ?? null))
+      const textura = new THREE.CanvasTexture(lienzoDeCartel(imagenes.get(s.url ?? '') ?? null, s.cuantas))
       textura.anisotropy = 4
       // 16/12 (el dueño: «la tarjeta en 3D se ve translúcida»): el lienzo es sRGB; sin decirlo, three lo trata como lineal y el volcado a pantalla
       // lo vuelve a codificar: todo sale lavado, como un velo. Con sRGB la tarjeta sale con los colores de la foto.
@@ -177,12 +185,13 @@ export function crearCartelesDeFotos(opciones: {
       poste.renderOrder = ORDEN_DE_LA_PLACA - 1 // detrás de todos: asoma sólo por encima de las cabezas
       for (const m of raiz.children) m.frustumCulled = false
       grupo.add(raiz)
-      p = { sitio: s, raiz, material, textura, url: undefined, cota: null, caja: null, suelo: -Infinity, sueloX: 0, tarjeta, orden: null, poste, alto: 0, toque: null }
+      p = { sitio: s, raiz, material, textura, url: undefined, cuantas: s.cuantas, cota: null, caja: null, suelo: -Infinity, sueloX: 0, tarjeta, orden: null, poste, alto: 0, toque: null }
       piezas.set(s.clave, p)
     }
     p.sitio = s
-    if (p.url !== s.url) {
+    if (p.url !== s.url || p.cuantas !== s.cuantas) {
       p.url = s.url
+      p.cuantas = s.cuantas
       const url = s.url
       const lista = url ? imagenes.get(url) : undefined
       if (lista) ponerImagen(p, lista)
@@ -197,7 +206,7 @@ export function crearCartelesDeFotos(opciones: {
     return p
   }
   function ponerImagen(p: Pieza, img: HTMLImageElement) {
-    p.textura.image = lienzoDeCartel(img)
+    p.textura.image = lienzoDeCartel(img, p.cuantas)
     p.textura.needsUpdate = true
     opciones.repintar()
   }
@@ -320,8 +329,8 @@ export function crearCartelesDeFotos(opciones: {
         for (const [x, y, z] of [
           [0, 0, 0],
           [0, 0, p.alto],
-          [-LADO_FOTO_PX / 2, ALTO_TARJETA_PX * sen, p.alto + ALTO_TARJETA_PX * cos],
-          [LADO_FOTO_PX / 2, ALTO_TARJETA_PX * sen, p.alto + ALTO_TARJETA_PX * cos],
+          [-MEDIO_ANCHO, ALTO_PLACA * sen, p.alto + ALTO_PLACA * cos],
+          [MEDIO_ANCHO, ALTO_PLACA * sen, p.alto + ALTO_PLACA * cos],
           [-LADO_FOTO_PX / 2, LADO_FOTO_PX * 0.2, 0],
           [LADO_FOTO_PX / 2, -LADO_FOTO_PX * 0.2, 0],
           [LADO_FOTO_PX / 2, LADO_FOTO_PX * 0.2, 0],

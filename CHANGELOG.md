@@ -19,6 +19,13 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.90
+
+**Fotos en el mapa**
+- Las fotos hechas cerca unas de otras comparten un solo poste, con la última de portada y cuántas hay; igual en 2D que en 3D. Antes, en 3D salía un poste por foto y en 2D unas iban apiladas y otras sueltas y más pequeñas.
+- El poste queda donde se hizo la primera y no se mueve al llegar otra. Al tocarlo se abren todas.
+- En 2D los jugadores dejan sitio donde de verdad está el montón de un nodo.
+
 ## 6.12.89
 
 **Panel de administración**

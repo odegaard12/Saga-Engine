@@ -137,7 +137,7 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
     const m = metrosPorPxDeTarjeta(zoom, latSep)
     // 23/12: tú no te apartas: la tarjeta se apoya en tu retrato (`alzaDeMiniaturaPx`), y los demás dejan sitio a las dos cosas.
     const yo = fuente.real('yo', performance.now())
-    return sitiosDeCarteles(carteles, zoom, latSep).map((c) => ({ lat: c.lat, lon: c.lon, radioM: (ALTO_TARJETA_PX + (yo ? alzaDeMiniaturaPx(zoom, metrosEntre(yo, c), latSep) : 0)) * m + (0.5 - HOLGURA_PIES_PEANA) * huella(zoom), disco: true as const, salvoYo: true }))
+    return sitiosDeCarteles(carteles, zoom, latSep, true).map((c) => ({ lat: c.lat, lon: c.lon, radioM: (ALTO_TARJETA_PX + (yo ? alzaDeMiniaturaPx(zoom, metrosEntre(yo, c), latSep) : 0)) * m + (0.5 - HOLGURA_PIES_PEANA) * huella(zoom), disco: true as const, salvoYo: true }))
   }
   fuente.obstaculosFijos = cuerpos ? [...peanas(Math.max(ZOOM_MINIMO_CUERPOS, zoom))] : miniaturas2D()
   fuente.obstaculosEscala = cuerpos ? peanas(19.5) : []
@@ -276,7 +276,7 @@ import { textosDePantallasDe } from './textosDePantallas'
 import { getLocale } from '../../i18n'
 import { cadaMientrasVisible } from '../../shared/cadaMientrasVisible'
 import { crearAbanicos, type Abanico } from './abanicoDeJugadores'
-import { agruparSitiosDeFotos, ZOOM_AL_ABRIR_GRUPO, ZOOM_FOTOS_SUELTAS } from './mapa/agruparFotos'
+import { agruparSitiosDeFotos, fotosPorPoste, ZOOM_AL_ABRIR_GRUPO, ZOOM_FOTOS_SUELTAS } from './mapa/agruparFotos'
 import {
   duracionDeCamara,
   encuadrarPuntos,
@@ -294,7 +294,7 @@ import {
 import { destelloDeMoneda, encuadrarJugador, ENCUADRE_MS, ORO_MONEDA_MS, pulsoDorado, sellarNodo, verRutaEntera, VER_RUTA_MS } from './efectosDelMapa'
 import { AvisoDeDesbloqueo } from '../avatares3d/mixamo/AvisoDeDesbloqueo'
 import { alturaEnPantallaPx, tamanoJugador, ladoDeRetratoPx, cuerpoTapaAlCartel, formaQuePermiteTresD, recogidaAlAgrupar, separacionEntreCuerposM, ZOOM_ESCALA_DE_MUNDO, ZOOM_MINIMO_AVATARES, ZOOM_MINIMO_CUERPOS, INCLINACION_MINIMA_GRADOS, FUNDIDO_VISTA_MS, curvaDeMezcla, AMPLIACION_CUERPO, ESCALA_MINIMA_CUERPOS } from '../avatares3d/mixamo/lodAvatares'
-import { acomodarFotos, ALTO_TARJETA_PX, LADO_FOTO_PX, PICO_FOTO_PX, alzaDeMiniaturaPx, iconoDeFoto, metrosPorPxDeTarjeta, iconoDePila, leerIconoDeFoto, sitiosDeCarteles, type GrupoDeCarteles } from './mapa/cartelDeFoto'
+import { ALTO_TARJETA_PX, LADO_FOTO_PX, PICO_FOTO_PX, alzaDeMiniaturaPx, iconoDeFoto, metrosPorPxDeTarjeta, iconoDePila, leerIconoDeFoto, sitiosDeCarteles, type GrupoDeCarteles } from './mapa/cartelDeFoto'
 import { crearCartelesDeFotos, type CartelesDeFotos } from './mapa/cartelesDeFotos'
 import {
   FUENTE_RADIO,
@@ -354,7 +354,6 @@ import {
   RADIO_ENTRADA_PX,
   METROS_POR_PX_Z0,
   CAPA_FOTOS_GRUPO,
-  MAX_FOTOS_GRUPO,
   CAPA_NODOS_VOLUMEN,
   refrescarColoresDelMapa,
   colorDeLaRuta,
@@ -4202,42 +4201,12 @@ export function MapSurfaceGL({
     })
     fotosPorIconoRef.current = tabla
 
-    /**
-     * Por sitio: las que están a 30 m de un nodo van con ese nodo y se
-     * reparten bajo él; las demás se juntan si están a menos de 20 m.
-     */
+    // Un poste por sitio (`fotosPorPoste`): las de cerca de un nodo, con él; las demás, juntas si se hicieron cerca.
     const nodos = (Array.isArray(missionStages) ? missionStages : [])
       .filter((nodo) => typeof nodo.lat === 'number' && typeof nodo.lon === 'number')
       .map((nodo) => ({ lat: nodo.lat as number, lon: nodo.lon as number }))
-    type GrupoDeFotos = { lat: number; lon: number; nodo: number; fotos: FieldProof[] }
-    const grupos: GrupoDeFotos[] = []
-    for (const foto of fotos) {
-      const punto = { lat: foto.lat as number, lon: foto.lon as number }
-      let nodo = -1
-      let mejor = 30
-      nodos.forEach((candidato, indice) => {
-        const metros = metrosEntre(candidato, punto)
-        if (metros < mejor) {
-          mejor = metros
-          nodo = indice
-        }
-      })
-      let grupo =
-        nodo >= 0
-          ? grupos.find((otro) => otro.nodo === nodo)
-          : grupos.find((otro) => otro.nodo < 0 && metrosEntre(otro, punto) < 20)
-      if (!grupo) {
-        grupo = { ...(nodo >= 0 ? nodos[nodo] : punto), nodo, fotos: [] }
-        grupos.push(grupo)
-      }
-      grupo.fotos.push(foto)
-    }
+    const grupos = fotosPorPoste(fotos, nodos)
     gruposFotosRef.current = grupos.map((grupo) => grupo.fotos)
-    const desdeElSitio = (sitio: { lat: number; lon: number }, foto: { lat?: number | null; lon?: number | null }) => ({
-      este: ((foto.lon as number) - sitio.lon) * 111320 * Math.cos((sitio.lat * Math.PI) / 180),
-      norte: ((foto.lat as number) - sitio.lat) * 111320,
-    })
-
     // 07/12: los sitios a menos de ~100 m que de lejos se pisan: un marcador «×N» por debajo de ZOOM_FOTOS_SUELTAS (la capa
     // lo quita al cruzarlo, sin repintar) y sus pilas se esconden hasta entonces. Datos fijos: nada se recalcula al zoom.
     const juntos = agruparSitiosDeFotos(
@@ -4266,7 +4235,7 @@ export function MapSurfaceGL({
               type: 'Feature' as const,
               properties: {
                 tipo: 'pila',
-                // 15/12: miniatura como las de campo; con cuerpos, un cartel por foto en corro (`sitiosDeCarteles`).
+                // 15/12: miniatura como las de campo; con cuerpos, un cartel (`sitiosDeCarteles`).
                 icono: iconoDePila(String(grupo.fotos[0].id), grupo.fotos.length),
                 cuantas: grupo.fotos.length,
                 nodoLon: grupo.lon,
@@ -4281,25 +4250,21 @@ export function MapSurfaceGL({
             },
           ]
         }
-        const vistas = grupo.fotos.slice(0, MAX_FOTOS_GRUPO)
-        // 26/12: cada una donde se hizo, igual que su cartel 3D (metros de suelo al este y al norte).
-        const sitios = acomodarFotos(vistas.map((foto) => desdeElSitio(grupo, foto)))
-        return vistas.map((foto, indice) => {
-          const [este, norte] = sitios[indice]
-          return {
-          type: 'Feature' as const,
-          properties: {
-            tipo: 'foto',
-            icono: iconoDeFoto(String(foto.id)),
-            id: foto.id,
-            grupo: indiceGrupo,
-            agrupada,
-            hueco: `${grupo.nodo >= 0 ? 1 : 0}-${vistas.length}-${indice}`,
-            orden: indice,
+        const portada = grupo.fotos[0]
+        return [
+          {
+            type: 'Feature' as const,
+            properties: {
+              tipo: 'foto',
+              icono: grupo.fotos.length > 1 ? iconoDePila(String(portada.id), grupo.fotos.length) : iconoDeFoto(String(portada.id)),
+              id: portada.id,
+              grupo: indiceGrupo,
+              agrupada,
+              orden: 0,
+            },
+            geometry: { type: 'Point' as const, coordinates: [grupo.lon, grupo.lat] },
           },
-          geometry: { type: 'Point' as const, coordinates: [grupo.lon + este / (111320 * Math.cos((grupo.lat * Math.PI) / 180)), grupo.lat + norte / 111320] },
-          }
-        })
+        ]
       })],
     }
     coleccionFotosRef.current = coleccion
@@ -4309,7 +4274,7 @@ export function MapSurfaceGL({
       lon: grupo.lon,
       nodo: grupo.nodo >= 0,
       grupo: indiceGrupo,
-      fotos: grupo.fotos.map((foto) => ({ id: foto.id, url: foto.thumbnail_url || foto.image_url, ...desdeElSitio(grupo, foto) })),
+      fotos: grupo.fotos.map((foto) => ({ id: foto.id, url: foto.thumbnail_url || foto.image_url })),
     }))
     alzarMiniaturas()
     repintarFotosRef.current = () => {

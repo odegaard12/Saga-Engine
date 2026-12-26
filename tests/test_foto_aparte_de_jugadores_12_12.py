@@ -48,17 +48,12 @@ def test_la_foto_no_se_aparta_de_su_coordenada():
     assert "export function bajoElRetratoFotoPx" not in c and "export function alLadoDelNodoPilaPx" not in c
 
 
-def test_el_abanico_de_fotos_de_un_sitio_va_en_metros_de_suelo_y_no_se_pisa():
-    """Banco foto_fila.py (MODO=campo NF=6): solape 0 y deriva por giro/inclinacion 72 -> 7 m (z18) y 26 -> 1,4 m (z19,5)."""
-    c = (MAPA / "capas.ts").read_text(encoding="utf-8")
-    d = (MAPA / "cartelDeFoto.ts").read_text(encoding="utf-8")
-    assert "const PASO_MINIMO_M = 22" in d
-    assert "if (!enNodo) return [0, PUNTA_FOTO_PX]" in c
+def test_cada_sitio_es_un_monton_en_su_coordenada():
+    """26/12: sustituye al abanico en metros de suelo: un poste por sitio (`fotosPorPoste`, medido en test_foto_cartel_15_12.py)."""
     m = (MAPA.parent / "MapSurfaceGL.tsx").read_text(encoding="utf-8")
-    assert "acomodarFotos(vistas.map(" in m
-    # Con ese paso, a z18 (0,439 m/px a 42,6 N) dos tarjetas de 34 px quedan a 50 px (35 en diagonal): no se tocan con ningun rumbo.
-    px_z18 = 22 / (156543.03 * 0.7358 / 2**18)
-    assert px_z18 > 34 * 1.4142 - 1, px_z18
+    assert "fotosPorPoste(fotos, nodos)" in m and "acomodarFotos" not in m
+    assert "coordinates: [grupo.lon, grupo.lat] }" in m
+    assert "if (!enNodo) return [0, PUNTA_FOTO_PX]" in (MAPA / "capas.ts").read_text(encoding="utf-8")
 
 
 def test_el_monton_de_fotos_de_un_nodo_cuelga_en_el_suelo():

@@ -52,3 +52,33 @@ export function agruparSitiosDeFotos(sitios: readonly SitioDeFotos[], zoom: numb
   }
   return grupos
 }
+
+/** 26/12 (el dueño: «las fotos cercanas se agrupan en un palo»): a menos de esto, las fotos comparten poste. */
+export const FOTOS_JUNTAS_M = 35
+
+/**
+ * Un poste por sitio, igual en 2D que en 3D: las fotos a menos de `FOTOS_JUNTAS_M` de un nodo van con él (el más cercano) y las demás, con la
+ * primera que se hizo cerca. El poste queda donde la MÁS ANTIGUA y no se mueve al llegar otra; `fotos` conserva el orden de entrada (la
+ * primera es la portada). Metros fijos: no depende del zoom ni de la cámara.
+ */
+export function fotosPorPoste<F extends { lat: number; lon: number; created_at: number }>(
+  fotos: readonly F[],
+  nodos: readonly { lat: number; lon: number }[]
+): { lat: number; lon: number; nodo: number; fotos: F[] }[] {
+  const dist = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => metros({ ...a, fotos: 0 }, { ...b, fotos: 0 })
+  const postes: { lat: number; lon: number; nodo: number; fotos: F[] }[] = []
+  for (const foto of [...fotos].sort((a, b) => (a.created_at || 0) - (b.created_at || 0))) {
+    let nodo = -1
+    let mejor = FOTOS_JUNTAS_M
+    nodos.forEach((n, i) => {
+      const d = dist(n, foto)
+      if (d < mejor) [mejor, nodo] = [d, i]
+    })
+    let poste = postes.find((p) => p.nodo === nodo && (nodo >= 0 || dist(p, foto) < FOTOS_JUNTAS_M))
+    if (!poste) postes.push((poste = { ...(nodo >= 0 ? { lat: nodos[nodo].lat, lon: nodos[nodo].lon } : { lat: foto.lat, lon: foto.lon }), nodo, fotos: [] }))
+    poste.fotos.push(foto)
+  }
+  const puesto = new Map(fotos.map((f, i) => [f, i]))
+  for (const p of postes) p.fotos.sort((a, b) => puesto.get(a)! - puesto.get(b)!)
+  return postes
+}
