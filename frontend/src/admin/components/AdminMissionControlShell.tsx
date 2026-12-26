@@ -34,6 +34,7 @@ import '../styles/admin-r7-paneles.css'
 import '../styles/admin-r8-ficha.css'
 import '../styles/admin-pulido.css'
 import '../styles/admin-editor-campo.css'
+import '../styles/admin-pc.css'
 
 import type { ExtraDeAccion, ExtraDeAjuste } from './FichaDeCampo'
 
@@ -1134,11 +1135,11 @@ export default function AdminMissionControlShell({
               onClick={() => setFreeShape((value) => !value)}
               title={
                 freeShape
-                  ? 'Modo libre: arrastra los picos del trazado uno a uno'
-                  : 'Modo normal: arrastra la línea y se ajusta a los caminos'
+                  ? 'Trazado libre: arrastra los picos del trazado uno a uno'
+                  : 'Trazado por caminos: arrastra la línea y se ajusta a los caminos'
               }
             >
-              {freeShape ? 'Modo libre' : 'Modo normal'}
+              {freeShape ? 'Trazado libre' : 'Trazado por caminos'}
             </button>
           </div>
           {congelada ? (

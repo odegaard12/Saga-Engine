@@ -165,7 +165,9 @@ export default function BarraDeNodos({
     const ficha = pista.querySelector<HTMLElement>(`[data-ficha-nodo="${indiceSeleccionado}"]`)
     if (!ficha) return
     const destino = ficha.offsetLeft - (pista.clientWidth - ficha.offsetWidth) / 2
-    pista.scrollTo({ left: Math.max(0, destino), behavior: 'smooth' })
+    // En el PC la lista va en vertical (27/12): se centra de arriba abajo.
+    const arriba = ficha.offsetTop - pista.offsetTop - (pista.clientHeight - ficha.offsetHeight) / 2
+    pista.scrollTo({ left: Math.max(0, destino), top: Math.max(0, arriba), behavior: 'smooth' })
   }, [indiceSeleccionado, stages.length])
 
   useEffect(
@@ -185,7 +187,7 @@ export default function BarraDeNodos({
   function alPulsar(evento: React.PointerEvent<HTMLDivElement>) {
     if (evento.pointerType !== 'mouse' || evento.button !== 0) return
     const pista = pistaRef.current
-    if (!pista) return
+    if (!pista || pista.scrollWidth <= pista.clientWidth) return
     if (inercia.current) cancelAnimationFrame(inercia.current)
     arrastre.current = {
       x: evento.clientX,

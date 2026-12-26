@@ -398,6 +398,7 @@ export default function AdminMissionMap({
 
   const tileLayerRef = useRef<L.LayerGroup | null>(null)
   const nearbyPathsLayerRef = useRef<L.LayerGroup | null>(null)
+  const caminosRendererRef = useRef<L.Canvas | null>(null)
   const nearbyPathsControllerRef = useRef<AbortController | null>(null)
   const [localTileMode, setLocalTileMode] = useState<'satellite-osm' | 'cyclosm' | 'osm' | 'satellite'>('satellite-osm')
   const mapTileMode = tileMode ?? localTileMode
@@ -421,6 +422,11 @@ export default function AdminMissionMap({
       doubleClickZoom: false,
     })
     polylineRendererRef.current = L.svg({ padding: 1.0 })
+    // Los caminos de OpenStreetMap, en un lienzo propio por debajo de la ruta y sin ratón.
+    const panelDeCaminos = map.createPane('caminos')
+    panelDeCaminos.style.zIndex = '390'
+    panelDeCaminos.style.pointerEvents = 'none'
+    caminosRendererRef.current = L.canvas({ pane: 'caminos', padding: 0.3 })
 
     map.on('click', (e) => {
       if (isDraggingRef.current || Date.now() < dragClickSuppressUntilRef.current) return
@@ -438,6 +444,33 @@ export default function AdminMissionMap({
     map.setView([40.4168, -3.7038], 6)
     mapRef.current = map
 
+    // 27/12: abrir un apartado en el PC estrecha el mapa en vez de taparlo. Lo que se veía se sigue viendo entero, y al
+    // cerrar se vuelve justo a la vista de antes (si no se movió el mapa mientras tanto).
+    let vistaAncha: { centro: L.LatLng; zoom: number; encajada: L.LatLng } | null = null
+    let ancho = mapRootRef.current.clientWidth
+    const alCambiarDeAncho = new ResizeObserver(() => {
+      const nuevo = mapRootRef.current?.clientWidth ?? 0
+      if (!nuevo || Math.abs(nuevo - ancho) < 100) {
+        if (nuevo) map.invalidateSize({ pan: false })
+        return
+      }
+      const [centro, zoom, limites] = [map.getCenter(), map.getZoom(), rutaRef.current]
+      const seVeia = limites && map.getBounds().contains(limites)
+      const estrecha = nuevo < ancho
+      ancho = nuevo
+      map.invalidateSize({ pan: false, animate: false })
+      if (estrecha) {
+        if (seVeia) map.fitBounds(limites, { padding: [40, 40], maxZoom: zoom, animate: false })
+        else map.setView(centro, zoom, { animate: false })
+        vistaAncha = { centro, zoom, encajada: map.getCenter() }
+      } else {
+        const intacta = vistaAncha && vistaAncha.encajada.distanceTo(centro) < 1
+        map.setView(intacta ? vistaAncha!.centro : centro, intacta ? vistaAncha!.zoom : zoom, { animate: false })
+        vistaAncha = null
+      }
+    })
+    alCambiarDeAncho.observe(mapRootRef.current)
+
     // El reparto en abanico y el tamaño de los pines dependen del zoom
     const onZoom = () => setZoomTick((value) => value + 1)
     map.on('zoomend', onZoom)
@@ -447,6 +480,7 @@ export default function AdminMissionMap({
         window.clearTimeout(dragResetTimeoutRef.current)
       }
       map.off('zoomend', onZoom)
+      alCambiarDeAncho.disconnect()
       layersRef.current.forEach((layer) => layer.remove())
       layersRef.current = []
       map.remove()
@@ -455,6 +489,7 @@ export default function AdminMissionMap({
   }, [])
 
   const hasInitialFitRef = useRef(false)
+  const rutaRef = useRef<L.LatLngBounds | null>(null)
   const [routeMetricsHUD, setRouteMetricsHUD] = useState({ distanceKm: 0, durationMin: 0, elevationM: 0 })
   // 13/11: OSRM (rutas a pie) y Overpass (caminos cercanos) son servicios públicos de terceros: sin red o con un 504 el
   // mapa seguía funcionando pero sin decir nada. Ahora lo dice (y se quita solo cuando vuelve a responder).
@@ -471,8 +506,9 @@ export default function AdminMissionMap({
     if (pocos) return
 
     if (mapTileMode === 'satellite-osm' && mapaCompleto) {
+      // 27/12: las teselas se piden al soltar el mapa, no en cada fotograma del arrastre (eran cuatro capas a la vez).
       const capa = (url: string, maxNativeZoom: number, opacity = 1) =>
-        L.tileLayer(url, { maxNativeZoom, maxZoom: 22, opacity, updateWhenIdle: false, keepBuffer: 4 })
+        L.tileLayer(url, { maxNativeZoom, maxZoom: 22, opacity, updateWhenIdle: true, keepBuffer: 2 })
       tileGroup.addLayer(capa('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', 20))
       tileGroup.addLayer(capa(`${window.location.origin}/map-tiles/{z}/{x}/{y}.png`, 19))
       tileGroup.addLayer(capa('https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png', 19, 0.95))
@@ -528,36 +564,21 @@ export default function AdminMissionMap({
       'https://overpass.kumi.systems/api/interpreter',
     ]
 
+    // 27/12: todos los caminos de una respuesta en DOS trazos de lienzo. Antes eran dos elementos SVG por camino: con 1.500
+    // caminos, 7.500 elementos y más de 4 s de panel bloqueado al mover el mapa.
     function drawWays(elements: any[]) {
       const currentPathsGroup = nearbyPathsLayerRef.current
       if (!currentPathsGroup) return
+      const lineas: [number, number][][] = []
       elements.forEach((el: any) => {
-        if (el.type === 'way' && el.geometry && !fetchedWayIdsRef.current.has(el.id)) {
-          fetchedWayIdsRef.current.add(el.id)
-          const latlngs = el.geometry.map((pt: any) => [pt.lat, pt.lon] as [number, number])
-
-          L.polyline(latlngs, {
-            color: '#ffffff',
-            weight: 7,
-            opacity: 0.35,
-            lineCap: 'round',
-            lineJoin: 'round',
-            interactive: false,
-            noClip: true,
-          }).addTo(currentPathsGroup)
-
-          L.polyline(latlngs, {
-            color: '#f59e0b',
-            weight: 4,
-            opacity: 0.95,
-            dashArray: '5 7',
-            lineCap: 'round',
-            lineJoin: 'round',
-            interactive: false,
-            noClip: true,
-          }).addTo(currentPathsGroup)
-        }
+        if (el.type !== 'way' || !el.geometry || fetchedWayIdsRef.current.has(el.id)) return
+        fetchedWayIdsRef.current.add(el.id)
+        lineas.push(el.geometry.map((pt: any) => [pt.lat, pt.lon]))
       })
+      if (!lineas.length) return
+      const comun = { renderer: caminosRendererRef.current ?? undefined, lineCap: 'round', lineJoin: 'round', interactive: false } as const
+      L.polyline(lineas, { ...comun, color: '#ffffff', weight: 7, opacity: 0.35 }).addTo(currentPathsGroup)
+      L.polyline(lineas, { ...comun, color: '#f59e0b', weight: 4, opacity: 0.95, dashArray: '5 7' }).addTo(currentPathsGroup)
     }
 
     async function fetchTrails() {
@@ -1317,24 +1338,22 @@ export default function AdminMissionMap({
             // 24/11: sólo editando el trazado, y no otra vez lo mismo en un rato (antes, 3 peticiones a Overpass cada
             // vez que se redibujaba la ruta: cada acción sobre un jugador, cada zoom).
             if (editandoTrazado && waypoints.length > 0) {
-              const pintar = (elements: any[]) =>
-                elements.forEach((element: any) => {
-                  if (element.geometry && element.geometry.length >= 2) {
-                    const pathPts: [number, number][] = element.geometry.map((pt: any) => [pt.lat, pt.lon])
-                    // interactive: false — si no, estas líneas capturan el ratón
-                    // y no dejan agarrar/moldear la ruta que pasa por debajo.
-                    const trailHintLine = L.polyline(pathPts, {
-                      color: '#eab308',
-                      weight: 3.5,
-                      opacity: 0.75,
-                      dashArray: '6, 6',
-                      noClip: true,
-                      interactive: false,
-                      renderer: polylineRendererRef.current ?? undefined,
-                    }).addTo(map)
-                    routeLayersRef.current.push(trailHintLine)
-                  }
-                })
+              // Todos en un solo trazo del lienzo de caminos, que no coge el ratón: la ruta de debajo se sigue pudiendo agarrar.
+              const pintar = (elements: any[]) => {
+                const lineas = elements
+                  .filter((e: any) => e.geometry?.length >= 2)
+                  .map((e: any) => e.geometry.map((pt: any) => [pt.lat, pt.lon] as [number, number]))
+                if (!lineas.length) return
+                const pista = L.polyline(lineas, {
+                  color: '#eab308',
+                  weight: 3.5,
+                  opacity: 0.75,
+                  dashArray: '6, 6',
+                  interactive: false,
+                  renderer: caminosRendererRef.current ?? undefined,
+                }).addTo(map)
+                routeLayersRef.current.push(pista)
+              }
               waypoints.slice(0, 3).forEach(([wLat, wLon]) => {
                 const clave = `${wLat.toFixed(4)},${wLon.toFixed(4)}`
                 const ya = caminosCercanos.get(clave)
@@ -1745,6 +1764,7 @@ export default function AdminMissionMap({
       })
     })
 
+    rutaRef.current = bounds.length ? L.latLngBounds(bounds) : null
     if (!hasInitialFitRef.current && bounds.length > 0) {
       hasInitialFitRef.current = true
       if (bounds.length > 1) {
@@ -1761,8 +1781,6 @@ export default function AdminMissionMap({
         })
       }
     }
-
-    map.invalidateSize({ pan: false })
   }, [mappedStages, selectedStage, onSelectStage, onMoveStage, onSetLegVia, onSetLegTrack, freeShapeMode, zoomTick, pocos])
 
   useEffect(() => {
