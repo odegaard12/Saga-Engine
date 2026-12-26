@@ -432,9 +432,10 @@ export function CerraduraRuntimeScreen({
             style={{ ...tarjeta, borderColor: c.color }}
             data-cerradura={c.simbolo}
           >
-            <span style={{ display: 'flex', gap: 6, alignItems: 'center', minWidth: 0 }}>
+            <span style={{ display: 'flex', gap: 6, alignItems: 'center', minWidth: 0, maxWidth: '100%' }}>
               <b style={{ color: c.color }}>{GLIFO[i]}</b>
-              <small style={recorte}>{nombre(i)}</small>
+              {/* 26/12: en la tuya, «Tú»: con el nombre delante no cabía y se cortaba justo el «(tú)». */}
+              <small style={recorte}>{i === config.mio ? 'Tú' : nombre(i)}</small>
             </span>
             <b style={digito}>{estado.llaves[i] ? estado.llaves[i].valor : '?'}</b>
             {!estado.llaves[i] && i !== config.mio ? (

@@ -608,6 +608,8 @@ def _resumen_del_panel(main, ligero=False):
             "ui_lang": main.normalize_ui_lang(cfg.get("ui_lang", "es")),
             "require_server_proximity": bool(cfg.get("require_server_proximity")),
             "field_proof_retention_days": main.dias_de_retencion(cfg),
+            # 26/12: sin ella, Ajustes salía «sin fecha de inicio» al entrar con la sesión abierta y guardar cualquier cosa la borraba.
+            "mission_launch_at": _mission_schedule.con_zona(cfg.get("mission_launch_at")),
         },
         "counts": {
             "players": len(cfg.get("players", [])) if isinstance(cfg.get("players"), list) else 0,

@@ -66,7 +66,7 @@ const TX = {
     titulo: 'Faros',
     kicker: 'Reto de giro',
     reglas: (n: number, s: number) =>
-      `Gira con el móvil y enciende ${n} faros: mantén la mirilla ${s} s sobre cada uno. Evita las luces rojas.`,
+      `Gira con el móvil y enciende ${n} faros: mantén la mirilla ${s}\u00a0s sobre cada uno. Evita las luces rojas.`,
     nFaros: (n: number) => `${n} faros`,
     empezar: 'Empezar',
     temp: {

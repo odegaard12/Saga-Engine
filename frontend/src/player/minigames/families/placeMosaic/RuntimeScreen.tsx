@@ -642,7 +642,6 @@ const STYLES = `
     caben de sobra en dos columnas.
   */
   .mosaic-actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 7px;
   }
 

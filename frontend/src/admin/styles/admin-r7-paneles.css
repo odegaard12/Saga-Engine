@@ -39,11 +39,12 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 18px;
-  padding: 18px 20px;
+  /* 26/12: sin caja propia; era una tarjeta más encima de las tarjetas. */
+  padding: 0 2px;
   margin: 0 0 16px;
-  background: var(--r7-fondo-2) !important;
-  border: 1px solid var(--r7-borde) !important;
-  border-radius: var(--r7-radio) !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
 
 .saga-floating-body :is(.admin-panel-hero, .r7-panel-cabeza) h2 {
@@ -939,5 +940,34 @@
   }
   .r7-objeto-cabeza .r7-btn {
     flex: 1 1 100%;
+  }
+}
+
+/* 26/12: la explicación de cada sección es texto normal; en negrita pesaba más que el propio título. */
+.saga-floating-body .admin-settings-section-head :is(span, small, p) {
+  font-weight: 500 !important;
+}
+
+/* 26/12: Historia en pantalla ancha, una fila por nodo con «Editar» a la derecha. */
+@media (min-width: 861px) {
+  .historia-lista li:has(> button) {
+    grid-template-columns: 72px minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .historia-lista li button {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 16px;
+  }
+
+  .historia-lista li button > * {
+    grid-column: 1;
+  }
+
+  .historia-lista li button span:last-child {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin-top: 0;
   }
 }

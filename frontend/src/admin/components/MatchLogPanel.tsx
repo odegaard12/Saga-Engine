@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   downloadMatchLogExport,
   fetchAdminReactOverview,
@@ -369,11 +369,15 @@ export default function MatchLogPanel({ missionLaunchAt = '' }: { missionLaunchA
     }
   }
 
+  const vezRef = useRef(0)
   async function cargar() {
+    // Con dos filtros seguidos y poca red, la respuesta del primero podía llegar la última.
+    const vez = ++vezRef.current
     setEstado('loading')
     setAviso('')
     try {
       const respuesta = await fetchMatchLog(consulta())
+      if (vez !== vezRef.current) return
       if (respuesta.status !== 'ok') {
         setEstado('error')
         setAviso(respuesta.detail || 'No se pudo cargar el registro de partida.')
@@ -383,15 +387,17 @@ export default function MatchLogPanel({ missionLaunchAt = '' }: { missionLaunchA
       setEntradas([...(respuesta.entries || [])])
       setEstado('done')
     } catch (error) {
+      if (vez !== vezRef.current) return
       setEstado('error')
       setAviso(describeAdminError(error, 'cargar'))
     }
   }
 
+  // Jugador y casillas filtran al momento; las fechas, con su botón (se escriben a trozos).
   useEffect(() => {
     void cargar()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [jugadorId, soloSospechas, soloSinCobertura])
 
   async function exportar(formato: 'json' | 'csv') {
     setExportando(formato)
@@ -412,23 +418,6 @@ export default function MatchLogPanel({ missionLaunchAt = '' }: { missionLaunchA
 
   return (
     <div className="admin-cms-local-panel admin-settings-panel admin-panel-modern">
-      <div className="admin-panel-hero">
-        <div>
-          <h2>Línea de tiempo por jugador</h2>
-          <p>
-            Todo lo que ha hecho un jugador durante la ruta -latidos, nodos, minijuegos, QR,
-            mochila, sincronización sin cobertura y sospechas del motor antitrampas-, ordenado por
-            cuándo ocurrió de verdad (la hora del móvil). Sólo hay filas mientras la misión estaba
-            programada y en marcha.
-          </p>
-        </div>
-
-        <div className="admin-panel-count">
-          <strong>{sospechas}</strong>
-          <span>sospechas en el filtro</span>
-        </div>
-      </div>
-
       {sinFechaDeInicio ? (
         <div
           role="status"
@@ -451,12 +440,10 @@ export default function MatchLogPanel({ missionLaunchAt = '' }: { missionLaunchA
         </div>
       ) : null}
 
-      <IncidenciasDeLaApp />
-
       <section className="admin-settings-section-modern">
         <div className="admin-settings-section-head">
-          <strong>Filtro</strong>
-          <span>Jugador, rango de fechas y qué mirar.</span>
+          <strong>Qué hizo cada jugador</strong>
+          <span>Con la hora de su móvil. Sólo se anota con la partida en marcha.</span>
         </div>
 
         <div style={filaFiltros}>
@@ -473,26 +460,6 @@ export default function MatchLogPanel({ missionLaunchAt = '' }: { missionLaunchA
               </option>
             ))}
           </select>
-
-          <label style={etiquetaFecha}>
-            Desde
-            <input
-              type="datetime-local"
-              value={desde}
-              onChange={(event) => setDesde(event.target.value)}
-              style={inputFecha}
-            />
-          </label>
-
-          <label style={etiquetaFecha}>
-            Hasta
-            <input
-              type="datetime-local"
-              value={hasta}
-              onChange={(event) => setHasta(event.target.value)}
-              style={inputFecha}
-            />
-          </label>
 
           <label style={casilla}>
             <input
@@ -514,19 +481,12 @@ export default function MatchLogPanel({ missionLaunchAt = '' }: { missionLaunchA
             Sólo sin cobertura
           </label>
 
-          <button
-            type="button"
-            style={botonSecundario}
-            disabled={estado === 'loading'}
-            onClick={() => void cargar()}
-          >
-            {estado === 'loading' ? 'Cargando…' : 'Aplicar filtro'}
-          </button>
         </div>
 
         <div style={filaBotones}>
           <button
             type="button"
+            aria-pressed={vista === 'nodos'}
             style={vista === 'nodos' ? botonActivo : botonSecundario}
             onClick={() => setVista('nodos')}
           >
@@ -534,31 +494,67 @@ export default function MatchLogPanel({ missionLaunchAt = '' }: { missionLaunchA
           </button>
           <button
             type="button"
+            aria-pressed={vista === 'cronologica'}
             style={vista === 'cronologica' ? botonActivo : botonSecundario}
             onClick={() => setVista('cronologica')}
           >
-            Cronológica
+            Por hora
           </button>
-
-          <span style={{ width: 12 }} />
-
-          <button
-            type="button"
-            style={botonSecundario}
-            disabled={exportando !== ''}
-            onClick={() => void exportar('json')}
-          >
-            {exportando === 'json' ? 'Exportando…' : 'Exportar JSON'}
-          </button>
-          <button
-            type="button"
-            style={botonSecundario}
-            disabled={exportando !== ''}
-            onClick={() => void exportar('csv')}
-          >
-            {exportando === 'csv' ? 'Exportando…' : 'Exportar CSV'}
-          </button>
+          {estado === 'loading' ? <span role="status">Cargando…</span> : null}
         </div>
+
+        {/* 26/12: lo que se usa de vez en cuando, plegado; ocupaba una pantalla entera del móvil antes de la primera fila. */}
+        <details>
+          <summary style={{ cursor: 'pointer', minHeight: 40, display: 'list-item', lineHeight: '40px' }}>
+            Fechas y exportar
+          </summary>
+          <div style={{ ...filaFiltros, marginBottom: 12 }}>
+            <label style={etiquetaFecha}>
+              Desde
+              <input
+                type="datetime-local"
+                value={desde}
+                onChange={(event) => setDesde(event.target.value)}
+                style={inputFecha}
+              />
+            </label>
+            <label style={etiquetaFecha}>
+              Hasta
+              <input
+                type="datetime-local"
+                value={hasta}
+                onChange={(event) => setHasta(event.target.value)}
+                style={inputFecha}
+              />
+            </label>
+            <button
+              type="button"
+              style={botonSecundario}
+              disabled={estado === 'loading'}
+              onClick={() => void cargar()}
+            >
+              Aplicar fechas
+            </button>
+          </div>
+          <div style={filaBotones}>
+            <button
+              type="button"
+              style={botonSecundario}
+              disabled={exportando !== ''}
+              onClick={() => void exportar('json')}
+            >
+              {exportando === 'json' ? 'Exportando…' : 'Exportar JSON'}
+            </button>
+            <button
+              type="button"
+              style={botonSecundario}
+              disabled={exportando !== ''}
+              onClick={() => void exportar('csv')}
+            >
+              {exportando === 'csv' ? 'Exportando…' : 'Exportar CSV'}
+            </button>
+          </div>
+        </details>
 
         {estado === 'error' && <p style={notaError}>{aviso}</p>}
       </section>
@@ -624,6 +620,8 @@ export default function MatchLogPanel({ missionLaunchAt = '' }: { missionLaunchA
           ))
         )}
       </section>
+
+      <IncidenciasDeLaApp />
     </div>
   )
 }
@@ -700,7 +698,6 @@ function TablaDeFilas({ entradas: todas }: { entradas: MatchLogEntry[] }) {
 const filaFiltros: CSSProperties = {
   display: 'flex',
   gap: 10,
-  marginTop: 14,
   flexWrap: 'wrap',
   alignItems: 'flex-end',
 }
@@ -708,7 +705,6 @@ const filaFiltros: CSSProperties = {
 const filaBotones: CSSProperties = {
   display: 'flex',
   gap: 10,
-  marginTop: 12,
   flexWrap: 'wrap',
   alignItems: 'center',
 }

@@ -16,7 +16,7 @@ export default function FamiliesPanel() {
     <div className="admin-cms-local-panel r7-panel">
       <div className="r7-panel-cabeza">
         <div>
-          <h2>Minijuegos</h2>
+          <h2 className="saga-oculto-visual">Juegos</h2>
           <p>
             {juegosOrdenados.length} plantillas editables, agrupadas en {familias.length}{' '}
             familias. Para usar una, elige el tipo del nodo en su editor. Esta vista es sólo de

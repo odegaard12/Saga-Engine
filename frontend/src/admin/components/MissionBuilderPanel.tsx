@@ -14,8 +14,7 @@ export default function MissionBuilderPanel({
 }: MissionBuilderPanelProps) {
   return (
     <div className="admin-cms-local-panel saga-mission-builder-panel">
-      <strong>Plantillas de misión</strong>
-      <span>Arranca una ruta entera desde un modelo. Nada se guarda hasta pulsar Guardar.</span>
+      <span>Empieza una ruta entera desde un modelo.</span>
       {/* 25/11: crear nodos tiene un solo nombre, «＋ Añadir nodo»; este botón hace lo mismo que el del menú. */}
       <button type="button" className="admin-inline-soft" onClick={onCreateNode}>
         ＋ Añadir nodo
@@ -23,7 +22,7 @@ export default function MissionBuilderPanel({
 
       {stages.length > 0 ? (
         <div className="saga-builder-warning">
-          Las plantillas reemplazan la ruta local visible. No se persiste nada hasta pulsar Guardar.
+          Usar una plantilla sustituye la ruta que ves ahora. Hasta que pulses Guardar no cambia nada para los jugadores.
         </div>
       ) : null}
 

@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import * as maplibregl from 'maplibre-gl'
 import type { ComplementoDeCapa, ContextoDeFotograma, ZonaEnPantalla } from '../nodosTresD'
 import { cotaDelRelieve } from './cotaDelRelieve'
-import { BIT_DE_FOTO, alturaVirtualM, curvaDeMezcla, pasoDeMezcla, recogidaAlAgrupar } from '../../avatares3d/mixamo/lodAvatares'
+import { BIT_DE_FOTO, alturaVirtualM, curvaDeMezcla, pasoDeMezcla } from '../../avatares3d/mixamo/lodAvatares'
 import { ALTO_TARJETA_PX, COLOR_ANCLA_DENTRO, LADO_FOTO_PX, MEDIA_BASE_PICO_PX, PICO_FOTO_PX, RADIO_ANCLA_PX, metrosPorPxDeTarjeta, alturaDeCartelM, radioDeCartelM, holguraCartelCuerpoM, type SitioDeCartel } from './cartelDeFoto'
 
 /**
@@ -105,7 +105,7 @@ export function crearCartelesDeFotos(opciones: {
   /** Dónde se dibuja TU cuerpo (lat/lon), o null si no se dibuja. */
   tuCuerpo?: () => { lat: number; lon: number } | null
   /** 23/12: dónde se dibuja cada cuerpo (tú incluido): la foto sube por encima de quien está en su sitio (`alturaDeCartelM`). */
-  gente?: () => readonly { lat: number; lon: number }[]
+  gente?: () => readonly { lat: number; lon: number; escala: number }[]
 }): CartelesDeFotos {
   const grupo = new THREE.Group()
   grupo.name = 'carteles-de-fotos'
@@ -246,7 +246,7 @@ export function crearCartelesDeFotos(opciones: {
       const alto = lienzo.clientHeight || 1
       const yo = opciones.tuCuerpo?.() ?? null
       const gente = opciones.gente?.() ?? []
-      const cuerpoM = alturaVirtualM(ctx.zoom, centro.lat) * recogidaAlAgrupar(ctx.zoom)
+      const cuerpoM = alturaVirtualM(ctx.zoom, centro.lat)
       for (const s of sitios) {
         const p = pieza(s)
         // La cota del suelo: al instante si no se conoce y luego sólo en reposo (cada medio segundo): moviendo la vista el relieve se afina y
@@ -285,7 +285,9 @@ export function crearCartelesDeFotos(opciones: {
         // De cara a la cámara como la miniatura (viewport): la tarjeta se inclina hacia atrás lo que se inclina la vista.
         const inclin = (mapa.getPitch() * Math.PI) / 180
         p.tarjeta.rotation.x = -inclin
-        const hasta = alturaDeCartelM(gente.map((g) => Math.hypot((g.lon - s.lon) * kLon, (g.lat - s.lat) * 111320)), cuerpoM) / mPx
+        // 26/12: con el tamaño al que se dibuja CADA uno (`escala`): en un corro los cuerpos encogen, y los postes, calculados con el cuerpo
+        // entero, medían casi tres y se metían bajo la brújula.
+        const hasta = gente.reduce((m, g) => Math.max(m, alturaDeCartelM([Math.hypot((g.lon - s.lon) * kLon, (g.lat - s.lat) * 111320)], cuerpoM * g.escala)), 0) / mPx
         // Al aparecer (aún sin tamaño) nace ya en su altura; luego la sigue en ~0,2 s.
         p.alto = p.raiz.visible ? p.alto + (hasta - p.alto) * (1 - Math.exp(-dt / 120)) : hasta
         p.tarjeta.position.z = p.alto

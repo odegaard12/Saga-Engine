@@ -139,7 +139,7 @@ export default function ListosParaSalirPanel() {
   return (
     <section className="listos" aria-label="¿Listo para salir?">
       <style>{CSS}</style>
-      <div className="listos-cuerpo">
+      <div className={ficha >= 0 ? 'listos-cuerpo con-ficha' : 'listos-cuerpo'}>
         <div className="listos-tabla">
           <div className="listos-cabecera">
             <span className="listos-pastilla" style={{ color: atrasado ? COLOR.ambar : undefined }} role="status">
@@ -359,7 +359,7 @@ function Ficha(props: {
 const CSS = `
 .listos { color: inherit; font-size: 14px; }
 .listos-cuerpo { display: grid; gap: 16px; align-items: start; }
-@media (min-width: 900px) { .listos-cuerpo { grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); } }
+@media (min-width: 900px) { .listos-cuerpo.con-ficha { grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); } }
 .listos-cabecera { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 12px; }
 .listos-pastilla { display: inline-flex; gap: 8px; align-items: center; padding: 5px 12px; border-radius: 999px;
   background: rgba(var(--s-linea-rgb, 148, 163, 184), .16); font-weight: 700; font-size: 13px; }

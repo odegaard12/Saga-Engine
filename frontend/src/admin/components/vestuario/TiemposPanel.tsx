@@ -148,10 +148,10 @@ export default function TiemposPanel({ onVerificar }: { onVerificar?: () => void
                       {j.level}/{datos?.total_nodes ?? '—'}
                     </td>
                     <td style={{ ...td, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
-                      {formatoTiempo(j.total_time_ms)}
+                      {j.total_time_ms ? formatoTiempo(j.total_time_ms) : '—'}
                     </td>
                     <td style={td} className="saga-col-ancha">
-                      {formatoTiempo(j.penalties_ms)}
+                      {j.penalties_ms ? formatoTiempo(j.penalties_ms) : '—'}
                     </td>
                     <td style={td} className="saga-col-ancha">
                       {j.finished ? formatoHora(j.finished_at) : '—'}

@@ -171,39 +171,10 @@ export default function ActivityPanel() {
 
   return (
     <div className="admin-cms-local-panel admin-settings-panel admin-panel-modern">
-      <div className="admin-panel-hero">
-        <div>
-          <h2>Registro de eventos</h2>
-          <p>
-            Lo que ha ido pasando en el servidor: señales de los móviles, QR escaneados, acciones de admin…
-            Marca un evento como leído cuando ya lo has revisado.
-          </p>
-        </div>
-
-        <div
-          className="admin-panel-count"
-          title={
-            !contarPendientes
-              ? 'Con este filtro no se pueden contar los pendientes: elige «Todos los estados».'
-              : pendientes.exact
-                ? undefined
-                : `Solo se cargan los ${EVENTS_PAGE_LIMIT} eventos más recientes: puede haber más pendientes.`
-          }
-        >
-          <strong>{contarPendientes ? pendientes.text : '—'}</strong>
-          <span>pendientes</span>
-        </div>
-      </div>
-
       <section className="admin-settings-section-modern">
         <div className="admin-settings-section-head">
-          <strong>Motor antitrampas SAGA Engine</strong>
-          <span>
-            Avisos automáticos del servidor: velocidad imposible, retos superados demasiado rápido
-            (mínimo propio por minijuego) o eventos offline con fecha futura. No afectan solos a la
-            clasificación —lo decides tú—. Las notas neutras (p.ej. uso de posición manual) se
-            muestran aparte: no son una acusación.
-          </span>
+          <strong>Avisos de trampas</strong>
+          <span>Los pone el servidor solo y no cambian la clasificación: lo decides tú.</span>
         </div>
 
         {estadoSospechas === 'loading' && sospechas.length === 0 ? (
@@ -264,8 +235,19 @@ export default function ActivityPanel() {
 
       <section className="admin-settings-section-modern">
         <div className="admin-settings-section-head">
-          <strong>Filtro</strong>
-          <span>Por estado del evento.</span>
+          <strong>
+            Eventos del servidor
+            {contarPendientes ? ` · ${pendientes.text} sin leer` : ''}
+          </strong>
+          <span
+            title={
+              pendientes.exact
+                ? undefined
+                : `Solo se cargan los ${EVENTS_PAGE_LIMIT} eventos más recientes: puede haber más pendientes.`
+            }
+          >
+            Señales de los móviles, QR y acciones del panel.
+          </span>
         </div>
 
         <div style={filaBotones}>
@@ -273,6 +255,7 @@ export default function ActivityPanel() {
             value={filtroEstado}
             onChange={(event) => setFiltroEstado(event.target.value as '' | AdminEventStatus)}
             style={selector}
+            aria-label="Estado de los eventos"
           >
             <option value="">Todos los estados</option>
             <option value="pending">Pendientes</option>

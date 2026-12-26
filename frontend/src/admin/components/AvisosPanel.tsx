@@ -126,7 +126,7 @@ export default function AvisosPanel() {
           {TIPOS.map((tipo) => (
             <label
               key={tipo.id}
-              style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '0 8px' }}
+              style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '0 8px', alignItems: 'center' }}
             >
               <input
                 type="checkbox"

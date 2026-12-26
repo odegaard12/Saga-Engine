@@ -36,6 +36,17 @@ def test_varios_carteles_de_un_sitio_o_de_un_nodo_no_se_pisan_ni_entran_en_la_pe
     assert d["pisados"] == 0 and d["peana"] == 0, d
 
 
+def test_cada_foto_queda_donde_se_hizo_separada_solo_lo_justo():
+    """26/12: la cuarta foto de un sitio salía a 66 m de donde se hizo (cuadrícula hacia el este y el sur)."""
+    a = medir()["acomodo"]
+    assert a["sola"] == [0, 0]
+    assert abs(a["lejos"][0] - 30) < 0.02, "si ya caben, no se mueven"
+    assert a["minimo"] >= 22 and a["ochoMinimo"] >= 22, a
+    assert a["tresCorrida"] < 15, "tres iguales, en corro y no en fila"
+    assert a["corrida"] < 22 and a["ochoCorrida"] < 40, a
+    assert a["salto"] < 1.5, "sin saltos al cambiar el zoom"
+
+
 def test_la_foto_sube_por_encima_de_quien_esta_en_su_sitio():
     """23/12 (iPhone: «la foto puesta en mi ubicación gira a mi alrededor y queda debajo de mis pies»): foto y persona comparten sitio; la foto, en alto."""
     d = medir()

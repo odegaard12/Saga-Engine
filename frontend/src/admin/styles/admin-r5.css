@@ -663,6 +663,34 @@
     white-space: normal;
   }
 
+  /* 26/12: la línea de debajo, sólo si el menú entero cabe con ella; si no, queda en el aviso al pasar el ratón. */
+  @media (max-height: 1250px) {
+    .saga-admin-shell .saga-left-rail .saga-menu-detalle {
+      display: none;
+    }
+
+    .saga-admin-shell .saga-left-rail .saga-menu-agrupado .saga-menu-botones button {
+      min-height: 32px !important;
+      padding: 3px 10px !important;
+    }
+  }
+
+  /* En un portátil el menú entero no cabía y Ajustes quedaba escondido debajo: las cifras ya están sobre el mapa. */
+  @media (max-height: 1000px) {
+    .saga-admin-shell .saga-left-rail .saga-mission-card {
+      display: none !important;
+    }
+
+    .saga-admin-shell .saga-menu-agrupado .saga-menu-botones {
+      gap: 1px !important;
+      margin-top: 2px;
+    }
+
+    .saga-admin-shell .saga-menu-agrupado {
+      gap: 7px !important;
+    }
+  }
+
   .saga-admin-shell .saga-rail-pie {
     flex: 0 0 auto;
   }
@@ -799,7 +827,9 @@
   /* Navegación de abajo: Guardar + los seis grupos (25/11, menú por temas). */
   .saga-admin-shell .saga-nav-movil {
     display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    /* 26/12: reparto por los que haya; con siete fijos quedaba un hueco a la derecha. */
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: 4px;
     position: fixed;
     z-index: 96;

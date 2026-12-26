@@ -805,7 +805,7 @@ export default function AdminMissionControlShell({
       icono: 'directo',
       entradas: [
         ...(onAbrirCampo
-          ? [{ id: 'campo', icono: 'campo', etiqueta: 'Panel de campo', detalle: 'Mapa, jugadores y avisos en vivo', accion: onAbrirCampo, titulo: 'Mapa, jugadores y avisos de la partida' }]
+          ? [{ id: 'campo', icono: 'campo', etiqueta: 'Panel de campo', detalle: 'Mapa, jugadores y avisos en vivo', accion: onAbrirCampo, titulo: 'Mapa, jugadores y avisos de la partida', soloMovil: true }]
           : []),
         panelEntrada('listos', 'listos', '¿Listo para salir?', 'Qué móvil está preparado, con su hora'),
         panelEntrada('players', 'jugadores', 'Altas y equipos', 'Altas, nombres, fotos y su ficha'),
@@ -976,12 +976,15 @@ export default function AdminMissionControlShell({
     </ul>
   )
 
+  // 26/12: un apartado abierto desde «Más» del panel de campo sigue pareciendo el panel de campo: pantalla entera y vuelta
+  // atrás. Con nodos sin guardar vuelve la barra de abajo, que es donde está «Guardar».
+  const desdeCampo = Boolean(sinMapa) && cmsPanel !== 'none' && !['dirty', 'saving', 'error'].includes(saveState)
   const displayTitle = cleanAdminCopy(title, 'SAGA Engine')
   const displaySubtitle = cleanAdminCopy(subtitle, t('admin.missionControl'))
 
   return (
     <main
-      className={selectedStage ? 'saga-admin-shell has-node-editor' : 'saga-admin-shell'}
+      className={`saga-admin-shell${selectedStage ? ' has-node-editor' : ''}${desdeCampo ? ' desde-campo' : ''}`}
       aria-label="Panel de administración de SAGA Engine"
       style={
         posicionHud
@@ -1015,9 +1018,12 @@ export default function AdminMissionControlShell({
             <span>
               <b>{profiles.length}</b> {t('admin.profiles')}
             </span>
-            <span>
-              <b>{mappedCount}</b> {t('admin.mapped')}
-            </span>
+            {/* Sólo si falta alguno por colocar: «10 nodos · 10 mapeados» no decía nada. */}
+            {mappedCount !== stages.length ? (
+              <span>
+                <b>{mappedCount}</b> {t('admin.mapped')}
+              </span>
+            ) : null}
           </div>
         </section>
 
@@ -1059,7 +1065,7 @@ export default function AdminMissionControlShell({
                       className={entrada.activa ? 'active' : ''}
                       aria-pressed={entrada.panel ? Boolean(entrada.activa) : undefined}
                       disabled={entrada.ocupada}
-                      title={entrada.titulo || entrada.etiqueta}
+                      title={entrada.titulo || entrada.detalle || entrada.etiqueta}
                       onClick={() => pulsarEntrada(entrada)}
                     >
                       <IconoAdmin id={entrada.icono} />
@@ -1396,39 +1402,12 @@ export default function AdminMissionControlShell({
         <aside className="saga-floating-panel" aria-label="Panel de gestión">
           <div className="saga-floating-head">
             <strong>
-              {/* 25/11: el mismo nombre que la entrada del menú que lo abre. */}
-              {cmsPanel === 'players'
-                ? 'Altas y equipos'
-                : cmsPanel === 'labels'
-                  ? 'Juegos'
-                  : cmsPanel === 'builder'
-                    ? 'Plantillas de misión'
-                    : cmsPanel === 'objects'
-                      ? 'Objetos y Recetas'
-                      : cmsPanel === 'simulation'
-                        ? 'Banco de pruebas'
-                        : cmsPanel === 'activity'
-                          ? 'Actividad'
-                          : cmsPanel === 'match-log'
-                            ? 'Registro y avisos'
-                            : cmsPanel === 'desbloqueables'
-                              ? 'Objetos de los jugadores'
-                              : cmsPanel === 'verificar'
-                                ? 'Verificar ganador'
-                                : cmsPanel === 'tiempos'
-                                ? 'Tiempos'
-                                : cmsPanel === 'exportar'
-                                  ? 'Exportar partida'
-                                  : cmsPanel === 'avisos'
-                                    ? 'Avisos al organizador'
-                                    : cmsPanel === 'listos'
-                                      ? '¿Listo para salir?'
-                                    : cmsPanel === 'historia'
-                                      ? 'Historia y textos'
-                                      : 'Ajustes de la misión'}
+              {/* 26/12: el nombre sale del propio menú: escrito aparte acababa siendo otro («Banco de pruebas»). */}
+              {gruposMenu.flatMap((grupo) => grupo.entradas).find((entrada) => entrada.panel === cmsPanel)?.etiqueta ??
+                'Actividad'}
             </strong>
             <button type="button" className="saga-floating-cerrar" onClick={cerrarPanel}>
-              {t('common.close')}
+              {desdeCampo ? '‹ Más' : t('common.close')}
             </button>
           </div>
 
@@ -1495,11 +1474,11 @@ export default function AdminMissionControlShell({
             ) : null}
 
             {/* 8/12: «Actividad» ya no es una entrada aparte: sus avisos y lo último van en «Registro y avisos», junto al registro. */}
-            {cmsPanel === 'match-log' ? <ActivityPanel /> : null}
-
             {cmsPanel === 'match-log' ? (
               <Suspense fallback={<p role="status">Cargando…</p>}>
+                {/* 26/12: primero lo que hizo cada jugador; los avisos y los eventos del servidor, detrás. */}
                 <MatchLogPanel missionLaunchAt={missionLaunchAt} />
+                <ActivityPanel />
               </Suspense>
             ) : null}
 
@@ -1624,7 +1603,7 @@ export default function AdminMissionControlShell({
           <button
             key={grupo.id}
             type="button"
-            className={grupoMovil === grupo.id || grupoDelPanel === grupo.id ? 'active' : ''}
+            className={(grupoMovil ?? grupoDelPanel) === grupo.id ? 'active' : ''}
             aria-expanded={grupoMovil === grupo.id}
             // 7/11: un grupo con una sola entrada (Jugadores y objetos, Historia y textos) va directo, sin la hoja de una opción.
             onClick={() =>

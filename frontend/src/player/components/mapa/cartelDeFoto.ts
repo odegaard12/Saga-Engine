@@ -88,7 +88,7 @@ export function alzaDeMiniaturaPx(zoom: number, dM: number, lat: number): number
   return t * t * (3 - 2 * t) * r
 }
 
-export type GrupoDeCarteles = { lat: number; lon: number; nodo: boolean; grupo: number; fotos: readonly { id: string | number; url?: string }[] }
+export type GrupoDeCarteles = { lat: number; lon: number; nodo: boolean; grupo: number; fotos: readonly { id: string | number; url?: string; este?: number; norte?: number }[] }
 export type SitioDeCartel = { clave: string; id: string; grupo: number; lat: number; lon: number; url?: string }
 
 /** Cuántas fotos de un sitio llevan cartel (como las miniaturas repartidas). */
@@ -97,8 +97,38 @@ export const MAX_CARTELES_SITIO = 8
 const PASO_MINIMO_M = 22
 
 /**
- * Dónde va cada cartel a este zoom. Una foto de campo sola (o la primera de su sitio), EXACTAMENTE en su coordenada a cualquier zoom; las demás
- * de su sitio, en la cuadrícula de 4 columnas hacia el este y el sur con un paso que nunca deja que dos carteles se toquen. Las de un nodo, en
+ * 26/12: las fotos de un mismo sitio, cada una donde se hizo (metros al este y al norte del sitio) y separadas sólo lo justo para que no se toquen
+ * (`paso`; el reparto se hace UNA vez y si hace falta más hueco se abre entero en proporción: sin saltos al hacer zoom). Antes iban en una cuadrícula hacia el este y el sur: la cuarta salía a 66 m de donde se tomó. Las de idéntica coordenada se abren alrededor de ella.
+ * Fijo y continuo: mismos datos, mismo sitio; sin azar y sin mirar la cámara.
+ */
+export function acomodarFotos(puntos: readonly { este?: number; norte?: number }[], paso = PASO_MINIMO_M): [number, number][] {
+  const p = puntos.map((q, i): [number, number] => [(q.este ?? 0) + 0.01 * i * Math.cos(i * 2.4), (q.norte ?? 0) + 0.01 * i * Math.sin(i * 2.4)])
+  if (p.length < 2) return p
+  const suyo = p.map(([x, y]) => [x, y])
+  for (let vuelta = 0; vuelta < 140; vuelta += 1) {
+    // Cada una tira hacia donde se hizo (menos en las últimas vueltas): sin esto tres iguales acababan en fila, a 22 m, en vez de en corro.
+    if (vuelta < 90) p.forEach((q, i) => { q[0] += (suyo[i][0] - q[0]) * 0.1; q[1] += (suyo[i][1] - q[1]) * 0.1 })
+    for (let a = 0; a < p.length; a += 1) {
+      for (let b = a + 1; b < p.length; b += 1) {
+        const x = p[b][0] - p[a][0]
+        const y = p[b][1] - p[a][1]
+        const d = Math.hypot(x, y) || 1e-6
+        const falta = (PASO_MINIMO_M * 1.01 - d) / 2
+        if (falta <= 0) continue
+        p[a][0] -= (x / d) * falta
+        p[a][1] -= (y / d) * falta
+        p[b][0] += (x / d) * falta
+        p[b][1] += (y / d) * falta
+      }
+    }
+  }
+  const abre = Math.max(1, paso / PASO_MINIMO_M)
+  return p.map(([x, y]) => [x * abre, y * abre])
+}
+
+/**
+ * Dónde va cada cartel a este zoom. Una foto de campo sola, EXACTAMENTE en su coordenada a cualquier zoom; varias de un mismo sitio, cada una
+ * en la suya, separadas lo justo para que no se toquen (`acomodarFotos`). Las de un nodo, en
  * corro alrededor de él, fuera de su peana y sin tocarse, empezando por el este. Todo en metros a la escala de ahora: continuo con el zoom e
  * igual con cualquier rumbo o inclinación.
  */
@@ -109,13 +139,12 @@ export function sitiosDeCarteles(grupos: readonly GrupoDeCarteles[], zoom: numbe
   for (const g of grupos) {
     const fotos = g.fotos.slice(0, MAX_CARTELES_SITIO)
     const kLon = 111320 * Math.cos((g.lat * Math.PI) / 180)
+    const sueltas = g.nodo ? [] : acomodarFotos(fotos, Math.max(PASO_MINIMO_M, hueco))
     fotos.forEach((f, i) => {
       let este: number
       let norte: number
       if (!g.nodo) {
-        const paso = Math.max(PASO_MINIMO_M, hueco)
-        este = (i % 4) * paso
-        norte = -Math.floor(i / 4) * paso
+        ;[este, norte] = sueltas[i]
       } else {
         const n = fotos.length
         // Fuera de la peana y, con muchas, lo bastante lejos para que quepan todas en el corro sin tocarse.

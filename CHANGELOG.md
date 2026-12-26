@@ -19,6 +19,23 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.89
+
+**Panel de administración**
+- Arreglo importante: Ajustes no recibía la hora de salida puesta y salía «sin fecha»; al guardar cualquier otro ajuste, la borraba. Ahora llega y se conserva.
+- Menú más ordenado: cabe entero en un portátil, una sola sección encendida y «‹ Más» para volver en el móvil.
+- Registro, Avisos, Tiempos, Familias y Jugadores sin títulos repetidos ni explicaciones largas; los filtros del registro se aplican al momento.
+
+**Fotos en el mapa**
+- Cada foto queda donde se hizo. Con varias del mismo sitio, se separan sólo lo justo para no taparse: antes la cuarta salía a 66 m.
+- El poste mide lo que la gente que tiene al lado: en un corro salía casi tres cuerpos por encima y se metía bajo la brújula.
+- En 2D, el montón de fotos de un nodo va a su lado y ya no tapa el número.
+
+**Juegos**
+- En pantallas bajas (Safari con sus barras) «Empezar» y «Responder» se ven sin deslizar en Dinamo, Mosaico, Faros y Cuenta las señales: encoge la imagen, no los botones.
+- Visor de fotos: «Eliminar foto» ya no se sale del marco.
+- Cerradura de tres llaves: los nombres ya no se salen de su ficha.
+
 ## 6.12.88
 
 **Gestos**

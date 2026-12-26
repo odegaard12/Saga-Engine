@@ -354,7 +354,7 @@ export interface ComplementoDeAvatares extends ComplementoDeCapa {
   /** Encima de su cabeza en pantalla (px CSS) si va en 3D y se ve; si no, null (5.59: los bocadillos). */
   cabeza(clave: string): { x: number; y: number } | null
   /** Dónde se pinta su cuerpo (lat/lon), o null si no se pinta. Sólo para medir (`?depurar-mapa`). */
-  dibujado(clave: string): { lat: number; lon: number } | null
+  dibujado(clave: string): { lat: number; lon: number; escala: number } | null
   /** Vuelve a intentar los modelos que fallaron (volvió la red, terminó de bajarse la caché). */
   reintentarCarga(): void
   calidad(): Calidad
@@ -1365,7 +1365,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       const e = entradas.get(clave)
       if (!e?.holder.visible || !e.dibujado) return null
       const p = new maplibregl.MercatorCoordinate(e.dibujado.x, e.dibujado.y).toLngLat()
-      return { lat: p.lat, lon: p.lng }
+      return { lat: p.lat, lon: p.lng, escala: e.jugador.escala ?? 1 }
     },
     cabeza(clave) {
       const e = entradas.get(clave)

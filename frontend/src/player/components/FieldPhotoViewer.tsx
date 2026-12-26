@@ -243,12 +243,14 @@ const overlay: CSSProperties = {
 const sheet: CSSProperties = {
   width: 'min(100%, 540px)',
   margin: '0 auto',
-  maxHeight: '92vh',
+  maxHeight: '92dvh',
   padding: 16,
   borderRadius: 'var(--theme-radius-panel)',
   background: 'linear-gradient(180deg, rgb(var(--theme-ink)) 0%, rgb(var(--theme-ink-deep)) 100%)',
   color: '#f8fafc',
-  display: 'grid',
+  // 26/12: en columna, y la que cede es la foto: con nota y varias fotos, «Eliminar foto» se salía del marco.
+  display: 'flex',
+  flexDirection: 'column',
   gap: 12,
   border: '1px solid rgba(var(--theme-info), 0.25)',
   boxShadow: '0 25px 60px rgba(0, 0, 0, 0.7), 0 0 30px rgba(var(--theme-info-mid), 0.15)',
@@ -285,8 +287,9 @@ const closeButton: CSSProperties = botonCerrarHoja
 
 const imageFrame: CSSProperties = {
   width: '100%',
-  height: 'min(62vh, 560px)',
-  minHeight: 260,
+  flex: '0 1 min(62dvh, 560px)',
+  minHeight: 160,
+  position: 'relative',
   borderRadius: 'var(--theme-radius-panel)',
   overflow: 'hidden',
   background: 'rgb(var(--theme-ink-deep))',
@@ -296,6 +299,8 @@ const imageFrame: CSSProperties = {
 }
 
 const image: CSSProperties = {
+  position: 'absolute',
+  inset: 0,
   width: '100%',
   height: '100%',
   objectFit: 'contain',

@@ -373,7 +373,7 @@ export default function SettingsPanel({
               )
             }
           />
-          <span>{encendidoApagado(missionDraft.require_server_proximity === 'true')}</span>
+          <span style={{ fontSize: 15 }}>{encendidoApagado(missionDraft.require_server_proximity === 'true')}</span>
         </label>
       </section>
 

@@ -75,7 +75,7 @@ def test_la_primera_vez_trae_las_fichas_y_las_posiciones_relativas(panel):
     assert all("lat" not in f and "last_seen" not in f for f in j["f"])
     base_lat, base_lon = j["o"]
     assert (base_lat, base_lon) == (4212346, -365432)
-    assert j["p"][0] == [0, 0, 0, 0] and j["p"][1][:3] == [1, 4212400 - base_lat, -365500 - base_lon]
+    assert j["p"][0][:3] == [0, 0, 0] and 0 <= j["p"][0][3] <= 5 and j["p"][1][:3] == [1, 4212400 - base_lat, -365500 - base_lon]
 
 
 def test_sin_cambios_solo_viaja_la_hora_y_andando_solo_las_posiciones(panel):

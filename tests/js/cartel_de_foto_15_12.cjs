@@ -34,6 +34,23 @@ for (const z of ZOOMS) {
   }
 }
 
+// 26/12: cada foto donde se hizo, separadas solo lo justo.
+{
+  const d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1])
+  const reales = [{ este: 0, norte: 0 }, { este: 18, norte: 5 }, { este: -9, norte: 12 }, { este: 0, norte: 0 }]
+  const p = C.acomodarFotos(reales)
+  const minimo = (l) => Math.min(...l.flatMap((q, i) => l.slice(i + 1).map((r) => d(q, r))))
+  const iguales = C.acomodarFotos(Array.from({ length: 8 }, () => ({ este: 0, norte: 0 })))
+  const tres = C.acomodarFotos(reales.slice(0, 1).concat(reales.slice(0, 1), reales.slice(0, 1)))
+  let salto = 0
+  for (let m = 22; m < 60; m += 0.25) C.acomodarFotos(reales, m).forEach((q, i) => (salto = Math.max(salto, d(q, C.acomodarFotos(reales, m + 0.25)[i]))))
+  out.acomodo = {
+    tresCorrida: Math.max(...tres.map((q) => d(q, [0, 0]))),
+    sola: C.acomodarFotos([{ este: 0, norte: 0 }])[0], minimo: minimo(p), corrida: Math.max(...p.map((q, i) => d(q, [reales[i].este, reales[i].norte]))),
+    ochoMinimo: minimo(iguales), ochoCorrida: Math.max(...iguales.map((q) => d(q, [0, 0]))), lejos: C.acomodarFotos([{ este: 0, norte: 0 }, { este: 30, norte: 0 }])[1], salto,
+  }
+}
+
 // 23/12: la foto en alto por encima de quien está en su sitio, y la miniatura apoyada en tu retrato.
 const H = 10 // la altura dibujada de un cuerpo (m)
 const alto = (...d) => C.alturaDeCartelM(d, H) / H

@@ -216,6 +216,47 @@ body.theme-solpor .mg-capa[data-hoja] .mg-juego .circuit-cell:not(.preview):not(
   .mg-capa[data-hoja] .mg-juego .motion-rules {
     display: none !important;
   }
+  /* 26/12: con las barras de Safari la pantalla baja a ~660 px y «Empezar» (Dinamo, Mosaico) y «Responder» (Señales) quedaban fuera:
+     encoge la imagen, no los botones. */
+  .mg-capa[data-hoja] .mg-juego .dn-escena {
+    height: clamp(150px, 30dvh, 230px);
+  }
+  .mg-capa[data-hoja] .mg-juego .faros-escena {
+    height: clamp(150px, 27dvh, 230px);
+  }
+  .mg-capa[data-hoja] .mg-juego .mosaic-body {
+    gap: 9px;
+  }
+  .mg-capa[data-hoja] .mg-juego .mosaic-preview img,
+  .mg-capa[data-hoja] .mg-juego .mosaic-completed-photo {
+    width: min(100%, max(190px, calc(100dvh - 430px)));
+    margin: 0 auto;
+  }
+  .mg-capa[data-hoja] .mg-juego .mosaic-board {
+    max-width: min(100%, max(240px, calc(100dvh - 400px)));
+  }
+  .mg-capa[data-hoja] .mg-juego .csn-card {
+    gap: 8px;
+  }
+  .mg-capa[data-hoja] .mg-juego .csn-pregunta {
+    padding: 8px 12px;
+  }
+  .mg-capa[data-hoja] .mg-juego .csn-display {
+    min-height: 52px;
+    font-size: 32px;
+  }
+  .mg-capa[data-hoja] .mg-juego .csn-display[data-vacio] {
+    font-size: 18px;
+  }
+  .mg-capa[data-hoja] .mg-juego .csn-hint {
+    max-height: 110px;
+  }
+  .mg-capa[data-hoja] .mg-juego .csn-pad {
+    gap: 6px;
+  }
+  .mg-capa[data-hoja] .mg-juego .csn-key {
+    min-height: 48px;
+  }
 }
 
 /* 31/10: el código de respaldo SIEMPRE a la vista. La hoja es la que se desplaza; el bloque queda pegado a su borde de

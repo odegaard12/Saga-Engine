@@ -40,7 +40,7 @@ def test_actividade_enganchada_ao_menu_agrupado() -> None:
     # La actividad se abre desde la entrada «Registro y avisos» (match-log) y,
     # en el panel de campo, desde Avisos «Lo último».
     assert "panelEntrada('match-log'" in shell
-    assert "cmsPanel === 'match-log' ? <ActivityPanel />" in shell
+    assert "<ActivityPanel />" in shell
     assert "<ActivityPanel />" in _leer("components", "campo", "AvisosDeCampo.tsx")
 
     # Las dos copias del tipo CmsPanel (shell y AdminApp) tienen que ir a la

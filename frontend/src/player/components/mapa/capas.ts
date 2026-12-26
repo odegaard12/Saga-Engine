@@ -265,7 +265,8 @@ export const OPACIDAD_SIN_TRES_D = ['*', VISTO_SIN_CUERPO, ['number', ['get', 'o
  * la fuente (como el abanico): una marca del mundo, no un desplazamiento en píxeles que cambia de sitio con el zoom. (Antes, `icon-translate` en px
  * del mundo con una curva de zoom propia: de 350 m a z12 a 24 m a z17 y 5 m a z19,5.)
  */
-export const PILA_AL_ESTE_M = 8
+// 26/12: 16 m (eran 8): a z18 el montón tapaba el número del nodo; así queda al lado.
+export const PILA_AL_ESTE_M = 16
 /**
  * 07/12: el marcador de grupo («×N») de las fotos de sitios que de lejos se pisan (ver `agruparSitiosDeFotos`). Sólo se
  * ve por debajo de `ZOOM_FOTOS_SUELTAS` (`maxzoom` de la capa: sin repintar nada al cruzarlo); de ahí en adelante, las pilas.
@@ -294,21 +295,11 @@ export function huecoDeFoto(enNodo: boolean, n: number, i: number): [number, num
   const fila = Math.floor(i / 4)
   // 11/12: en campo abierto la PRIMERA es la chincheta (desplazamiento 0, anclada por arriba) y las demás cuelgan a su derecha y
   // debajo: la del disparo no se mueve de su coordenada porque haya más fotos en el sitio.
-  if (!enNodo) return [0, PUNTA_FOTO_PX] // 12/12: el abanico va en metros de suelo (`huecoDeFotoEnSuelo`), no en pantalla
+  if (!enNodo) return [0, PUNTA_FOTO_PX] // 12/12: el abanico va en metros de suelo (`acomodarFotos`), no en pantalla
   const enFila = Math.min(4, n - fila * 4)
   const x = ((i % 4) - (enFila - 1) / 2) * 64
   const y = 72 + fila * 70 + Math.abs(x) * 0.2
   return [Math.round(x), Math.round(y)]
-}
-/**
- * 12/12 (el abanico en metros de suelo): las fotos de campo de un mismo sitio se reparten en una cuadrícula de 4 columnas con paso
- * `PASO_ABANICO_M`, hacia el este y el sur de la coordenada, MOVIENDO su punto en los datos (no con `icon-offset`, que va en pantalla,
- * no gira con el mapa y cambia de sitio del suelo con cada zoom). El paso es mayor que la tarjeta (34 px) a z18 (50 px; 35 en diagonal) aun con
- * cualquier rumbo, y a más zoom se separan más (a z19,5, 140 px): nunca se pisan ni saltan. La primera (i = 0) no se mueve: es la del disparo.
- */
-export const PASO_ABANICO_M = 22
-export function huecoDeFotoEnSuelo(i: number): [number, number] {
-  return [(i % 4) * PASO_ABANICO_M, Math.floor(i / 4) * PASO_ABANICO_M]
 }
 export const CAPA_NODOS_VOLUMEN = 'saga-nodos-volumen-capa'
 

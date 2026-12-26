@@ -294,7 +294,7 @@ import {
 import { destelloDeMoneda, encuadrarJugador, ENCUADRE_MS, ORO_MONEDA_MS, pulsoDorado, sellarNodo, verRutaEntera, VER_RUTA_MS } from './efectosDelMapa'
 import { AvisoDeDesbloqueo } from '../avatares3d/mixamo/AvisoDeDesbloqueo'
 import { alturaEnPantallaPx, tamanoJugador, ladoDeRetratoPx, cuerpoTapaAlCartel, formaQuePermiteTresD, recogidaAlAgrupar, separacionEntreCuerposM, ZOOM_ESCALA_DE_MUNDO, ZOOM_MINIMO_AVATARES, ZOOM_MINIMO_CUERPOS, INCLINACION_MINIMA_GRADOS, FUNDIDO_VISTA_MS, curvaDeMezcla, AMPLIACION_CUERPO, ESCALA_MINIMA_CUERPOS } from '../avatares3d/mixamo/lodAvatares'
-import { ALTO_TARJETA_PX, LADO_FOTO_PX, PICO_FOTO_PX, alzaDeMiniaturaPx, iconoDeFoto, metrosPorPxDeTarjeta, iconoDePila, leerIconoDeFoto, sitiosDeCarteles, type GrupoDeCarteles } from './mapa/cartelDeFoto'
+import { acomodarFotos, ALTO_TARJETA_PX, LADO_FOTO_PX, PICO_FOTO_PX, alzaDeMiniaturaPx, iconoDeFoto, metrosPorPxDeTarjeta, iconoDePila, leerIconoDeFoto, sitiosDeCarteles, type GrupoDeCarteles } from './mapa/cartelDeFoto'
 import { crearCartelesDeFotos, type CartelesDeFotos } from './mapa/cartelesDeFotos'
 import {
   FUENTE_RADIO,
@@ -339,7 +339,6 @@ import {
   CAPA_GUIA_BORDE,
   CAPA_TESELAS_CERCA,
   CAPA_FOTOS,
-  huecoDeFotoEnSuelo,
   PILA_AL_ESTE_M,
   CAPA_NODOS_ICONOS,
   CAPA_NODOS_HALO,
@@ -4234,6 +4233,10 @@ export function MapSurfaceGL({
       grupo.fotos.push(foto)
     }
     gruposFotosRef.current = grupos.map((grupo) => grupo.fotos)
+    const desdeElSitio = (sitio: { lat: number; lon: number }, foto: { lat?: number | null; lon?: number | null }) => ({
+      este: ((foto.lon as number) - sitio.lon) * 111320 * Math.cos((sitio.lat * Math.PI) / 180),
+      norte: ((foto.lat as number) - sitio.lat) * 111320,
+    })
 
     // 07/12: los sitios a menos de ~100 m que de lejos se pisan: un marcador «×N» por debajo de ZOOM_FOTOS_SUELTAS (la capa
     // lo quita al cruzarlo, sin repintar) y sus pilas se esconden hasta entonces. Datos fijos: nada se recalcula al zoom.
@@ -4279,9 +4282,10 @@ export function MapSurfaceGL({
           ]
         }
         const vistas = grupo.fotos.slice(0, MAX_FOTOS_GRUPO)
+        // 26/12: cada una donde se hizo, igual que su cartel 3D (metros de suelo al este y al norte).
+        const sitios = acomodarFotos(vistas.map((foto) => desdeElSitio(grupo, foto)))
         return vistas.map((foto, indice) => {
-          // 12/12: el abanico en metros de suelo (ver huecoDeFotoEnSuelo): este y sur de la coordenada.
-          const [este, sur] = huecoDeFotoEnSuelo(indice)
+          const [este, norte] = sitios[indice]
           return {
           type: 'Feature' as const,
           properties: {
@@ -4293,7 +4297,7 @@ export function MapSurfaceGL({
             hueco: `${grupo.nodo >= 0 ? 1 : 0}-${vistas.length}-${indice}`,
             orden: indice,
           },
-          geometry: { type: 'Point' as const, coordinates: [grupo.lon + este / (111320 * Math.cos((grupo.lat * Math.PI) / 180)), grupo.lat - sur / 111320] },
+          geometry: { type: 'Point' as const, coordinates: [grupo.lon + este / (111320 * Math.cos((grupo.lat * Math.PI) / 180)), grupo.lat + norte / 111320] },
           }
         })
       })],
@@ -4305,7 +4309,7 @@ export function MapSurfaceGL({
       lon: grupo.lon,
       nodo: grupo.nodo >= 0,
       grupo: indiceGrupo,
-      fotos: grupo.fotos.map((foto) => ({ id: foto.id, url: foto.thumbnail_url || foto.image_url })),
+      fotos: grupo.fotos.map((foto) => ({ id: foto.id, url: foto.thumbnail_url || foto.image_url, ...desdeElSitio(grupo, foto) })),
     }))
     alzarMiniaturas()
     repintarFotosRef.current = () => {

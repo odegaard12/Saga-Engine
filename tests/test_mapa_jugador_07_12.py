@@ -95,7 +95,7 @@ def test_la_pila_de_fotos_de_un_nodo_no_tapa_al_jugador_de_lejos():
     # 15/12: el monton es una miniatura como las de campo (sin capa propia); con cuerpos, un cartel por foto en corro (`sitiosDeCarteles`).
     assert "CAPA_FOTOS_PILA" not in estilo
     assert "nodoLon: grupo.lon" in _mapa() and "nodo: grupo.nodo >= 0," in _mapa()
-    assert "export const PILA_AL_ESTE_M = 8" in _leer("mapa/capas.ts")
+    assert "export const PILA_AL_ESTE_M = 16" in _leer("mapa/capas.ts")
     assert "grupo.lon + PILA_AL_ESTE_M / (111320 * Math.cos((grupo.lat * Math.PI) / 180))" in _mapa()
 
 
