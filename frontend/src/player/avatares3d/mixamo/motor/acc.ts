@@ -62,6 +62,7 @@ export function scallop(R = .06, span = 2.35, mats = null) { const Na = 56, Nr =
 // build(Lm, o) -> { g | parts:[{g,bone}], hide:[...] }
 export const ITEMS = {}
 const def = (n, d) => { ITEMS[n] = d }
+const blanda = (m, con = 'brazos') => { m.userData.piel = con; return m }   // cede con el cuerpo (ver `ceder` en avatar.js); 'tronco': las correas, que pasan bajo el brazo sin seguirlo
 const brass = () => mat(0xc29a3c, { metalness: .8, roughness: .32 })
 
 // ---- mochila ----
@@ -104,11 +105,15 @@ function tirantes(Lm, G, mt, hebilla, o) {
     const zb = pts[pts.length - 1].z, zf = Lm.frontZ(sx - .03, sx + .03, yS - .08, yS - .02)
     for (let z = zb + .02; z < zf; z += .025) { pts.push(new V3(sx, Lm.topY(sx - .025, sx + .025, z - .02, z + .02, Lm.c.y, Lm.neck.y + .01) + .008, z)); nrm.push(new V3(0, 1, 0)) }
     const yb = pts[pts.length - 1].y; for (let y = yb - .03; y > Lm.c.y - .13; y -= .03) { pts.push(new V3(sx, y, Lm.frontZ(sx - .03, sx + .03, y - .02, y + .02) + .006)); nrm.push(new V3(0, 0, 1)) }
-    const ye = pts[pts.length - 1], yL = ye.y - .09, zL = (ye.z + Lm.backZ(Lm.shW * .5, Lm.shW * .85, yL - .03, yL + .03)) / 2
-    pts.push(new V3(s * (Math.abs(sx) + .02), ye.y - .045, ye.z - .018)); nrm.push(new V3(s * .7, 0, .7))
-    pts.push(new V3(s * Lm.shW * .68, yL, zL)); nrm.push(new V3(s, 0, 0))
+    // 25/12: el relieve de la ropa, punto a punto, dejaba la correa ondulada: se alisa (nunca por dentro de la ropa mas de 1 mm)
+    for (let v = 0; v < 6; v++) { const q = pts.map(a => a.clone()); for (let i = 1; i < pts.length - 1; i++) { const m = q[i - 1].clone().add(q[i + 1]).multiplyScalar(.5).sub(q[i]).multiplyScalar(.6); const fuera = m.dot(nrm[i]); if (fuera < 0) m.addScaledVector(nrm[i], -fuera * .75); pts[i].add(m) } }
+    // y arranca de la propia mochila: con capucha quedaba cortada en el aire
+    if (o.zIni !== undefined) { pts.unshift(new V3(sx, o.yTop - .01, o.zIni)); nrm.unshift(new V3(0, 0, -1)) }
+    // por debajo del brazo, siguiendo el contorno de ese cuerpo (en linea recta se metia en la ropa y acababa en punta)
+    const ye = pts[pts.length - 1], C = Lm.contorno(ye.y - .11, ye.y + .01), a0 = Math.atan2(ye.x - C.cx, ye.z - C.cz)
+    for (let i = 1; i <= 7; i++) { const a = a0 + (s * 1.95 - a0) * i / 7, R = C.r(a) + .007; pts.push(new V3(C.cx + Math.sin(a) * R, ye.y - .1 * i / 7, C.cz + Math.cos(a) * R)); nrm.push(new V3(Math.sin(a), 0, Math.cos(a))) }
     pts.push(new V3(s * o.xFin, o.yFin, o.zFin)); nrm.push(new V3(s, 0, -.3))
-    const [rp, rn] = resample(pts, nrm, 70); G.add(M(ribbon(rp, rn, o.ancho || .044, o.grueso || .014, 8), mt))
+    const [rp, rn] = resample(pts, nrm, 70); G.add(blanda(M(ribbon(rp, rn, o.ancho || .044, o.grueso || .014, 8), mt), 'tronco'))
     if (hebilla) G.add(M(new RoundedBoxGeometry(.03, .022, .02, 2, .004), hebilla, rp[10].clone().add(new V3(0, 0, -.004)))) } }
 function mochilaBuild(Lm, o = {}) { const G = new THREE.Group(), g = new THREE.Group(), k = Lm.k, w = .30 * k, h = .42 * k, d = .17 * k, yC = Lm.c.y - .045
   const A = asentar(Lm, w, h, yC), z0 = A.z0, zc = z0 - d / 2
@@ -129,7 +134,7 @@ function mochilaBuild(Lm, o = {}) { const G = new THREE.Group(), g = new THREE.G
   if (o.mat) g.add(M(new THREE.CylinderGeometry(.052 * k, .052 * k, w * .98, 20), mat(0xd9c694, { roughness: .8 }), [0, yC - h / 2 - .045 * k, zc], [0, 0, Math.PI / 2]))
   if (o.vieira) { const sc = scallop(.05); sc.position.set(0, yC - h * .26, zc - d / 2 - .085); sc.rotation.set(0, 0, 0); g.add(sc); g.add(M(tubeG([[0, yC - h * .26 + .002, zc - d / 2 - .078], [0, yC - h * .26 + .09, zc - d / 2 - .06], [0, yC - h * .13 + .06, zc - d / 2 - .04]], .0028, 10, 5), mat(0x8a2a22))) }
   G.add(inclinar(g, A)); const zP = pegar(Lm, G, A, w, h, yC)
-  if (!o.thumb) { const yF = yC - h * .42; tirantes(Lm, G, cd, hebilla(), { yTop: yC + h / 2 - .04, xFin: w * .44, yFin: yF, zFin: zP(yF) + .004 }) }
+  if (!o.thumb) { const yF = yC - h * .42; tirantes(Lm, G, cd, hebilla(), { yTop: yC + h / 2 - .04, zIni: zP(yC + h / 2 - .05) + .004, xFin: w * .44, yFin: yF, zFin: zP(yF) + .004 }) }
   return { g: G } }
 def('mochila', { label: 'Mochila', slot: 'espalda', occ: [], mount: 'bone', bone: 'Spine2', note: 'espalda', cam: Lm => ({ t: new V3(0, Lm.c.y - .02, -.2), d: 1.5, az: Math.PI - .5, el: .1, fov: 28 }), build: (Lm, o = {}) => mochilaBuild(Lm, Object.assign({ mat: false }, o)) })
 def('mochilaP', { label: 'Mochila de peregrino', slot: 'espalda', occ: [], mount: 'bone', bone: 'Spine2', note: 'espalda', cam: Lm => ({ t: new V3(0, Lm.c.y - .02, -.2), d: 1.5, az: Math.PI + .5, el: .1, fov: 28 }),
@@ -161,11 +166,11 @@ function escudoBuild(Lm, o = {}) { const G = new THREE.Group(), g = new THREE.Gr
       // 11/12: del pecho el cordel RODEA el costado contrario siguiendo el contorno del tronco (a esa altura) hasta la espalda y
       // sube al canto del escudo. Antes cortaba por dentro del cuerpo y hacia un pico. La correa va en G (sin la inclinacion
       // del escudo: sus puntos ya estan en el marco del cuerpo); el ultimo punto, en el canto, si se lleva a ese marco.
-      const E = Lm.contorno(yl - .04, yl + .02), s = -Math.sign(sx), t0 = Math.atan2(xl - E.cx, pts[pts.length - 1].z - E.cz), tFin = s * Math.PI * .96
+      const E = Lm.contorno(yl - .04, yl + .02), s = -Math.sign(sx), t0 = Math.atan2(xl - E.cx, pts[pts.length - 1].z - E.cz), tFin = s * Math.PI * .62
       for (let k = 1; k <= 9; k++) { const tt = t0 + (tFin - t0) * k / 9, r = E.r(tt) + .008; pts.push(new V3(E.cx + r * Math.sin(tt), yl - .045 * k / 9, E.cz + r * Math.cos(tt))); nrm.push(new V3(Math.sin(tt), 0, Math.cos(tt))) }
       const piv = new V3(0, yC, z0), fin = new V3(s * R * .8, yC - R * .1, z0 + .006).sub(piv).applyAxisAngle(new V3(1, 0, 0), A.tilt).add(piv)
       pts.push(fin); nrm.push(new V3(s, 0, -.3))
-      const [rp, rn] = resample(pts, nrm, 70); G.add(M(ribbon(rp, rn, .034, .008, 8), canto)) } }
+      const [rp, rn] = resample(pts, nrm, 70); G.add(blanda(M(ribbon(rp, rn, .034, .008, 8), canto), 'tronco')) } }
   G.add(inclinar(g, A))
   return { g: G } }
 def('mochila_vikinga', { label: 'Escudo vikingo', slot: 'espalda', occ: [], mount: 'bone', bone: 'Spine2', note: 'espalda', cam: Lm => ({ t: new V3(0, Lm.c.y - .06, -.2), d: 1.5, az: Math.PI - .5, el: .1, fov: 28 }),
@@ -274,13 +279,13 @@ def('boina', { label: 'Boina', slot: 'cabeza', occ: [], mount: 'bone', bone: 'He
 
 // ---- sombrero de peregrino ----
 def('sombrero', { label: 'Sombrero de peregrino', slot: 'cabeza', occ: [], mount: 'bone', bone: 'Head', note: 'cabeza', cam: camCabeza(-.02, 1.1, .2),
-  build(Lm, o = {}) { const F = ajusteCabeza(Lm, .08, .014, .04), hg = new THREE.Group(), { a, h, c } = F, ch = Math.max(.13, h + .04)
+  build(Lm, o = {}) { const F = ajusteCabeza(Lm, .08, .012, .17), hg = new THREE.Group(), { a, h, c } = F, ch = h * 1.12   // 25/12: copa baja y ala ancha (parecia un bombin echado hacia atras)
     const felt = tmat(T.wool(o.col || '#5a4128', 91, [4, 4]), { roughness: 1 })
-    hg.add(cupula([[0, 1], [.5, .985], [.85, .9], [1.0, .72], [1.04, .3], [1.02, 0], [1.0, -.05]], felt, a, ch, c))
-    const ala = M(rejilla(64, 6, (u, v) => { const t = u * Math.PI * 2, r = 1.02 + v * .5, y = .004 * Math.sin(v * Math.PI) - .028 * v * v; return new V3(Math.sin(t) * a * r, y, Math.cos(t) * c * r) }), felt); ala.material.side = THREE.DoubleSide; hg.add(ala)
-    hg.add(M(aroG(a * 1.04, c * 1.04, .045, .0085), tmat(T.leather('#2a1a10', 92, [6, 1]))))
-    hg.add(M(new RoundedBoxGeometry(.03, .026, .008, 2, .003), brass(), [0, .045, c * 1.05]))
-    const sc = scallop(.052); sc.position.set(0, .075, c * 1.05 + .004); sc.rotation.set(-.12, 0, 0); hg.add(sc)
+    hg.add(cupula([[0, 1], [.5, .985], [.85, .9], [.99, .72], [1.02, .3], [1.01, 0], [1.0, -.05]], felt, a, ch, c))
+    const ala = M(rejilla(64, 6, (u, v) => { const t = u * Math.PI * 2, r = 1.01 + v * .72, y = .006 * Math.sin(v * Math.PI) + v * v * (-.024 + .016 * Math.pow(Math.max(0, Math.cos(t)), 3) + .006 * Math.sin(t * 3 + 1)); return new V3(Math.sin(t) * a * r, y, Math.cos(t) * c * r) }), felt); ala.material.side = THREE.DoubleSide; hg.add(ala)
+    hg.add(M(aroG(a * 1.025, c * 1.025, .022, .006), tmat(T.leather('#2a1a10', 92, [6, 1]))))
+    hg.add(M(new RoundedBoxGeometry(.03, .026, .008, 2, .003), brass(), [0, .022, c * 1.03]))
+    const sc = scallop(.044); sc.position.set(0, .058, c * 1.02 + .003); sc.rotation.set(-.2, 0, 0); hg.add(sc)
     return tocado(F, hg, 1.9) } })
 
 // ---- monteira (montera gallega: pano negro, solapas vueltas con vivo rojo y borla) ----
@@ -420,8 +425,8 @@ def('coroza', { label: 'Coroza', slot: 'espalda', occ: [], mount: 'bone', bone: 
       g.add(M(rejilla(40, 7, (u, v) => { const y = yT - (yT - yB) * v, E = anilloEn(espalda, Math.max(y, yW - .08)), th = Math.PI + (u - .5) * 2 * (1.12 + .3 * v), k = (1.1 + .045 * i + .2 * v * v) * onda(u, v, i)
         return new V3(E.cx + Math.sin(th) * E.rx * k, y, E.cz + Math.cos(th) * E.rz * k) }), junco)) }
     // esclavina: alrededor del cuello y por fuera de los hombros, abierta delante
-    g.add(M(rejilla(56, 7, (u, v) => { const y = yS + .012 - v * .19, E = anilloEn(conBrazos, Math.max(y, conBrazos[6].y)), th = Math.PI + (u - .5) * 2 * 2.05, k = (1.05 + .1 * v) * onda(u, v, 7)
-      return new V3(E.cx + Math.sin(th) * E.rx * k, y, E.cz + Math.cos(th) * E.rz * k) }), junco))
+    g.add(blanda(M(rejilla(56, 7, (u, v) => { const y = yS + .012 - v * .19, E = anilloEn(conBrazos, Math.max(y, conBrazos[6].y)), th = Math.PI + (u - .5) * 2 * 2.05, k = (1.05 + .1 * v) * onda(u, v, 7)
+      return new V3(E.cx + Math.sin(th) * E.rx * k, y, E.cz + Math.cos(th) * E.rz * k) }), junco)))
     // cordon de junco trenzado al cuello
     const E0 = anilloEn(conBrazos, yS + .012), cu = []; for (let i = 0; i <= 30; i++) { const th = Math.PI + (i / 30 - .5) * 2 * 2.3; cu.push(new V3(E0.cx + Math.sin(th) * E0.rx * 1.08, yS + .014, E0.cz + Math.cos(th) * E0.rz * 1.08)) }
     g.add(M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cu), 60, .01, 7), tmat(T.wood('#6e5426', 162, [8, 1]), { roughness: 1 })))
@@ -518,9 +523,18 @@ def('gorro_lana', { label: 'Gorro de lana', slot: 'cabeza', occ: [], mount: 'bon
 def('cinta', { label: 'Cinta', slot: 'cabeza', occ: [], mount: 'bone', bone: 'Head', note: 'cabeza', cam: camCabeza(-.07, .9),
   build(Lm, o = {}) { const F = ajusteCabeza(Lm, .075, .004, -.16), hg = new THREE.Group(), { a, c } = F
     const tela = tmat(T.cloth(o.col || '#d8742a', 172, [8, 1]), { roughness: .8 })
-    const banda = M(smoothLathe([[1.02, -.016], [1.045, -.012], [1.05, 0], [1.045, .012], [1.02, .016]], 16, 72), tela); banda.scale.set(a, 1, c); banda.material.side = THREE.DoubleSide; hg.add(banda)
+    // 25/12: por la nuca el pelo abulta mas que la piel y salia a traves: la cinta sigue el contorno de pelo y piel a su altura
+    // (el 92 % de los puntos de cada sector: un mechon suelto no la ensancha), con el tope del 22 % sobre la piel.
+    const N = 32, sec = Array.from({ length: N }, () => []), q = new THREE.Quaternion().setFromEuler(F.rot).invert(), v = new V3()
+    for (const P of [Lm.headPts, Lm.hairPts]) for (let i = 0; P && i < P.length; i += 3) { v.set(P[i], P[i + 1], P[i + 2]).sub(F.pos).applyQuaternion(q); if (Math.abs(v.y) > .018) continue
+      const x = v.x / a, z = v.z / c; sec[((Math.round(Math.atan2(x, z) / Math.PI / 2 * N) % N) + N) % N].push(Math.hypot(x, z)) }
+    const r0 = sec.map(d => d.length ? Math.min(1.22, Math.max(1, d.sort((m, n) => m - n)[Math.floor((d.length - 1) * .92)])) : 1)
+    const r1 = r0.map((x, i) => Math.max(x, (r0[(i + 1) % N] + r0[(i + N - 1) % N]) / 2)), r2 = r1.map((x, i) => (x * 2 + r1[(i + 1) % N] + r1[(i + N - 1) % N]) / 4)
+    const R = t => { const f = ((t / Math.PI / 2 * N) % N + N) % N, i = Math.floor(f), u = f - i; return r2[i] * (1 - u) + r2[(i + 1) % N] * u }
+    const tira = (n, t0, t1, alto, sale) => rejilla(n, 6, (u, w) => { const t = t0 + (t1 - t0) * u, k = R(t) + sale + .028 * Math.sin(w * Math.PI); return new V3(Math.sin(t) * a * k, alto - 2 * alto * w, Math.cos(t) * c * k) })
+    const banda = M(tira(72, -Math.PI, Math.PI, .016, .02), tela); banda.material.side = THREE.DoubleSide; hg.add(banda)
     // franja reflectante en la frente
-    const refl = M(new THREE.CylinderGeometry(1.055, 1.055, .006, 24, 1, true, -.45, .9), mat(0xe8eef2, { roughness: .25, metalness: .3 })); refl.scale.set(a, 1, c); refl.material.side = THREE.DoubleSide; hg.add(refl)
+    const refl = M(tira(24, -.45, .45, .003, .024), mat(0xe8eef2, { roughness: .25, metalness: .3 })); refl.position.z = .0035; refl.material.side = THREE.DoubleSide; hg.add(refl)
     hg.position.copy(F.pos); hg.rotation.copy(F.rot); const g = new THREE.Group(); g.add(hg); return { g } } })
 
 // ---- capucha de chubasquero: casquete holgado abierto por delante que baja por detras hasta el cuello ----
@@ -558,7 +572,7 @@ function mochilaDiaBuild(Lm, o = {}) { const G = new THREE.Group(), g = new THRE
   // franja reflectante abajo
   g.add(M(new RoundedBoxGeometry(w * .5, .012, .004, 2, .002), mat(0xe8eef2, { roughness: .25, metalness: .3 }), [0, yC - h * .38, zc - d / 2 - .001]))
   G.add(inclinar(g, A)); const zP = pegar(Lm, G, A, w, h, yC)
-  if (!o.thumb) { const yF = yC - h * .4; tirantes(Lm, G, oscuro, null, { yTop: yC + h / 2 - .05, xFin: w * .44, yFin: yF, zFin: zP(yF) + .004, ancho: .04, grueso: .012 }) }
+  if (!o.thumb) { const yF = yC - h * .4; tirantes(Lm, G, oscuro, null, { yTop: yC + h / 2 - .05, zIni: zP(yC + h / 2 - .06) + .004, xFin: w * .44, yFin: yF, zFin: zP(yF) + .004, ancho: .04, grueso: .012 }) }
   return { g: G } }
 def('mochila_dia', { label: 'Mochila de dia', slot: 'espalda', occ: [], mount: 'bone', bone: 'Spine2', note: 'espalda', cam: Lm => ({ t: new V3(0, Lm.c.y - .02, -.2), d: 1.5, az: Math.PI - .5, el: .1, fov: 28 }), build: (Lm, o = {}) => mochilaDiaBuild(Lm, o) })
 

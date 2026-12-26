@@ -1955,7 +1955,9 @@ def comprobar_proximidad(profile_id, node, evidencia, *, en_linea, cfg=None):
     rescate = _proximidad.rescate_declarado(evidencia)  # antes de descartar las muestras manuales
     descartada = _descartar_gps_manual(profile_id, node, evidencia)
     if not _proximidad.nodo_con_gps(node):
-        return {"veredicto": _proximidad.NO_APLICA, "bloquea": False, **({"hallazgo": descartada} if descartada else {})}
+        nota_pegatina = None if descartada else _nota_pegatina_sin_gps(profile_id, node, evidencia)
+        hallazgo = descartada or nota_pegatina
+        return {"veredicto": _proximidad.NO_APLICA, "bloquea": False, **({"hallazgo": hallazgo} if hallazgo else {})}
     posicion = None
     if en_linea:
         try:
@@ -1990,6 +1992,25 @@ def comprobar_proximidad(profile_id, node, evidencia, *, en_linea, cfg=None):
     if descartada and (veredicto.get("hallazgo") or {}).get("severity") != "suspicion":
         veredicto["hallazgo"] = descartada
     return veredicto
+
+
+def _nota_pegatina_sin_gps(profile_id, node, evidencia):
+    """26/12: una pegatina validada sin NINGUNA posición (la foto del QR por mensaje, con la ubicación quitada) no dejaba
+    rastro. Sólo una nota neutra: ni bloquea ni cobra, que bajo los árboles también le pasa a quien está delante."""
+    from backend.app.runtime import proximidad as _proximidad
+
+    if not isinstance(evidencia, dict) or not _proximidad.pegatina_con_sitio(node) or es_modo_prueba(profile_id):
+        return None
+    if _proximidad.muestras_gps(evidencia):
+        return None
+    try:
+        if _proximidad.muestra_en_vivo(get_live_position(profile_id)):
+            return None
+    except Exception:
+        pass
+    datos = {"node_id": _as_str(node.get("id")), "pegatina": True}
+    _anti_cheat.record_suspicion(ANTI_CHEAT_DB, profile_id, _proximidad.RAZON_SIN_GPS, datos, severity="info")
+    return {"reason": _proximidad.RAZON_SIN_GPS, "severity": "info", "evidence": datos}
 
 
 def _descartar_gps_manual(profile_id, node, evidencia):

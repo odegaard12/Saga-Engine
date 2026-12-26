@@ -37,7 +37,7 @@ for (const z of ZOOMS) {
 // 23/12: la foto en alto por encima de quien está en su sitio, y la miniatura apoyada en tu retrato.
 const H = 10 // la altura dibujada de un cuerpo (m)
 const alto = (...d) => C.alturaDeCartelM(d, H) / H
-out.alto = { nadie: alto(), encima: alto(0), alLado: alto(4.5), lejos: alto(20), corro: alto(0, 4.5, 20) }
+out.alto = { nadie: alto(), encima: alto(0), alLado: alto(4.5), enElCorro: alto(15), lejos: alto(22), corro: alto(0, 4.5, 22) }
 out.altoSalto = 0
 for (let d = 0; d < 20; d += 0.1) out.altoSalto = Math.max(out.altoSalto, Math.abs(alto(d + 0.1) - alto(d)))
 out.alza = {}

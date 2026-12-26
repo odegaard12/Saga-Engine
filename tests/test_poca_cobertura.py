@@ -79,11 +79,25 @@ def test_al_alejar_hay_siempre_una_foto_debajo():
     la pantalla (sim/playwright-bench/harness/mapa-jugador/huecos_foto.py); con la lejana debajo, el 0 %. Que va en el paquete: mapa_offline_total.cjs."""
     estilo = (FRONT / "src" / "player" / "components" / "mapa" / "estilo.ts").read_text(encoding="utf-8")
     assert "const ZOOM_TESELAS_LEJOS = 11" in estilo
-    assert "[FUENTE_TESELAS_LEJOS]: { type: 'raster', tiles: teselasDobles, tileSize: 256, maxzoom: ZOOM_TESELAS_LEJOS }" in estilo
+    assert "[FUENTE_TESELAS_LEJOS]: { type: 'raster', tiles: teselasDobles, tileSize: 256, minzoom: ZOOM_MINIMO_IGN, maxzoom: ZOOM_TESELAS_LEJOS }" in estilo
     capas = estilo[estilo.index("layers: ["):]
     lejos = capas.index("id: CAPA_TESELAS_LEJOS")
     assert capas.index("id: CAPA_FONDO") < lejos < capas.index("id: CAPA_TESELAS_BASE")
     assert "maxzoom: 17," in capas[lejos : lejos + 200], "cargada un nivel antes de hacer falta (la otra reserva acaba en z16)"
+
+
+def test_los_niveles_de_esri_van_al_fondo_con_el_tono_del_ign():
+    """25/12 (iPhone: el mapa a dos tonos con un corte recto). La frontera entre las dos fotos es la del servidor, y ninguna tesela cambia de dirección."""
+    from backend.app.runtime import teselas
+
+    estilo = (FRONT / "src" / "player" / "components" / "mapa" / "estilo.ts").read_text(encoding="utf-8")
+    # La doble del nivel z se hace con sus hijas de z+1: es del IGN desde un nivel antes que la sencilla.
+    assert "const ZOOM_MINIMO_IGN = %d\n" % (teselas.ZOOM_MINIMO_PNOA - 1) in estilo.replace("\r\n", "\n")
+    assert "[FUENTE_TESELAS_FONDO]: { type: 'raster', tiles: teselasDobles, tileSize: 256, maxzoom: ZOOM_MINIMO_IGN - 1 }" in estilo, "mismas direcciones: nada que bajar otra vez"
+    for fuente in ("[FUENTE_TESELAS_LEJOS]: {", "[FUENTE_TESELAS]: {"):
+        assert "minzoom: ZOOM_MINIMO_IGN," in estilo[estilo.index(fuente):][:400], fuente
+    capas = estilo[estilo.index("layers: ["):]
+    assert capas.index("id: CAPA_FONDO") < capas.index("id: CAPA_TESELAS_FONDO") < capas.index("id: CAPA_TESELAS_LEJOS")
 
 
 def test_la_foto_de_cerca_se_funde_al_inclinar():

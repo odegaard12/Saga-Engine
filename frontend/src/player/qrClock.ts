@@ -14,6 +14,8 @@
  * que aguanta cerrar la cámara, cambiar de pantalla y recargar la aplicación.
  */
 
+import { anclarAhora, olvidarAnclas, transcurrido } from './relojAnclado'
+
 const PREFIJO = 'saga:qr-inicio:'
 
 function clave(user: string, payload: string) {
@@ -39,6 +41,7 @@ export function marcarInicioQr(user: string, payload: string): number {
   if (existente) return existente
 
   const ahora = Date.now()
+  anclarAhora(clave(user, payload))
   if (typeof window !== 'undefined') {
     try {
       window.localStorage.setItem(clave(user, payload), String(ahora))
@@ -53,11 +56,12 @@ export function marcarInicioQr(user: string, payload: string): number {
 export function tempoDoQr(user: string, payload: string): number {
   const inicio = leer(user, payload)
   if (!inicio) return 0
-  return Math.max(0, Date.now() - inicio)
+  return transcurrido(clave(user, payload), inicio)
 }
 
 /** Se llama al validar la pegatina: el reloj de ese nodo ya no hace falta. */
 export function pecharQr(user: string, payload: string) {
+  olvidarAnclas((k) => k === clave(user, payload))
   if (typeof window === 'undefined') return
   try {
     window.localStorage.removeItem(clave(user, payload))
@@ -71,6 +75,7 @@ export function limparRelojesQr(user: string) {
   if (typeof window === 'undefined') return
   try {
     const prefijo = `${PREFIJO}${user}:`
+    olvidarAnclas((k) => k.startsWith(prefijo))
     Object.keys(window.localStorage)
       .filter((k) => k.startsWith(prefijo))
       .forEach((k) => window.localStorage.removeItem(k))

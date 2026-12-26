@@ -34,6 +34,7 @@ const PLAID = `
 // un pixel (lejos en el mapa), se funden en su color medio en vez de hacer muare.
 export const PATRON = `
         if (uPlO > 1.5) { vec2 e = vRcE; float m = 0.0;
+          if (fwidth(e.x) > 40.0 * fwidth(e.y) + 1e-5) e.x = 0.0; // 25/12: costura de la manga (la vuelta salta 10 m)
           l = mix(l, 0.3, 0.97);
           if (uPlO < 5.5) { float per = uPlO < 2.5 ? 0.075 : uPlO < 3.5 ? 0.036 : uPlO < 4.5 ? 0.05 : 0.1;
             float an = uPlO > 2.5 && uPlO < 3.5 ? 0.42 : 0.5;
@@ -44,7 +45,7 @@ export const PATRON = `
           } else if (uPlO < 7.5) { m = smoothstep(0.1, -0.4, e.y);
           } else if (uPlO < 8.5) { float qo = (e.y + 0.012 * sin(e.x * 62.83185)) / 0.06, wo = max(fwidth(qo), 1e-4);
             m = mix(clamp((0.16 - abs(fract(qo) - 0.5)) / wo + 0.5, 0.0, 1.0), 0.32, clamp(wo * 2.0 - 0.6, 0.0, 1.0));
-          } else if (uPlO < 9.5) { float nr = 0.0, am = 0.65; vec2 pr = e * 9.0;
+          } else if (uPlO < 9.5) { float nr = 0.0, am = 0.65; vec2 pr = vec2(vRcF, e.y) * 9.0;
             for (int o = 0; o < 2; o++) { vec2 i0 = floor(pr), f0 = fract(pr); f0 = f0 * f0 * (3.0 - 2.0 * f0);
               float h00 = fract(sin(dot(i0, vec2(127.1, 311.7))) * 43758.5453), h10 = fract(sin(dot(i0 + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5453);
               float h01 = fract(sin(dot(i0 + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5453), h11 = fract(sin(dot(i0 + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);
@@ -107,9 +108,9 @@ function preparar(m) {
     Object.assign(s.uniforms, { uHue: A.hue, uSat: A.sat, uVal: A.val, uTint: A.tint, uAmt: A.amt, uPlA: A.plA, uPlB: A.plB, uPlC: A.plC, uPlO: A.plO, uPlS: A.plS,
       uHue2: B.hue, uSat2: B.sat, uVal2: B.val, uTint2: B.tint, uAmt2: B.amt, uPlA2: B.plA, uPlB2: B.plB, uPlC2: B.plC, uPlO2: B.plO, uPlS2: B.plS,
       uDos: U.dos, uClipOn: U.clipOn, uClipM: U.clipM, uClipR: U.clipR })
-    s.vertexShader = 'uniform mat4 uClipM; uniform float uDos; varying vec3 vRcP; varying float vRopa; attribute vec2 aEst; varying vec2 vRcE;\n#ifdef RC_DOS\nattribute float aRopa;\n#endif\n' + s.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+    s.vertexShader = 'uniform mat4 uClipM; uniform float uDos; varying vec3 vRcP; varying float vRopa; attribute vec3 aEst; varying vec2 vRcE; varying float vRcF;\n#ifdef RC_DOS\nattribute float aRopa;\n#endif\n' + s.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
       vRcP = (uClipM * vec4(transformed, 1.0)).xyz;
-      vRcE = aEst;
+      vRcE = aEst.xy; vRcF = aEst.z;
       #ifdef RC_DOS
       vRopa = aRopa * uDos;
       #else
@@ -121,7 +122,7 @@ function preparar(m) {
         vec3 base = uTint${suf};` + PLAID.replaceAll('uPlO', 'uPlO' + suf).replaceAll('uPlS', 'uPlS' + suf).replaceAll('uPlA', 'uPlA' + suf).replaceAll('uPlB', 'uPlB' + suf).replaceAll('uPlC', 'uPlC' + suf) + PATRON.replaceAll('uPlO', 'uPlO' + suf).replaceAll('uPlA', 'uPlA' + suf) + `
         vec3 tg = base * (0.12 + 1.15 * sqrt(max(l, 0.0)));
         rc${suf || '1'} = mix(c, tg, uAmt${suf}); }`
-    s.fragmentShader = 'uniform float uHue,uSat,uVal,uAmt,uPlO,uPlS,uHue2,uSat2,uVal2,uAmt2,uPlO2,uPlS2,uClipOn;uniform vec3 uTint,uPlA,uPlB,uPlC,uTint2,uPlA2,uPlB2,uPlC2,uClipR;varying vec3 vRcP;varying float vRopa;varying vec2 vRcE;\n' +
+    s.fragmentShader = 'uniform float uHue,uSat,uVal,uAmt,uPlO,uPlS,uHue2,uSat2,uVal2,uAmt2,uPlO2,uPlS2,uClipOn;uniform vec3 uTint,uPlA,uPlB,uPlC,uTint2,uPlA2,uPlB2,uPlC2,uClipR;varying vec3 vRcP;varying float vRopa;varying vec2 vRcE; varying float vRcF;\n' +
       s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
       float rcVer = 1.0;
       if (uClipOn > 0.5) {

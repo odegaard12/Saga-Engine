@@ -100,6 +100,24 @@ def _comprobar_tiempo_declarado(profile_id, node, declarado_ms, instante_ms):
     return next((h for h in hallazgos if h), None)
 
 
+#: Con menos no se anota: una salida adelantada unos minutos o el código de salida dictado no son una trampa.
+ANTES_DE_LA_SALIDA_MS = 12 * 3600 * 1000
+
+
+def anotar_antes_de_la_salida(profile_id, node_id):
+    """26/12: nodos hechos días antes, con la hora del móvil adelantada. Se rechazan igual; queda UN aviso por jugador."""
+    import main
+    from backend.app.runtime import mission_schedule
+
+    salida = mission_schedule.parse_launch_at(main.load_config().get("mission_launch_at"))
+    faltan = int((salida.timestamp() - time.time()) * 1000) if salida else 0
+    motivo = "advance_before_game_start"
+    if faltan < ANTES_DE_LA_SALIDA_MS or main.es_modo_prueba(profile_id):
+        return
+    if not main._anti_cheat.contar(main.ANTI_CHEAT_DB, profile_id, motivo):
+        main._anti_cheat.record_suspicion(main.ANTI_CHEAT_DB, profile_id, motivo, {"node_id": node_id, "antes_ms": faltan})
+
+
 def anotar_tiempo_de_nodo(
     profile_id, level, node, time_spent_ms, completado_ms, *, penalty_ms, manual, origen, sospechas=(), proximidad=None,
     evidencia=None, desfase_ms=0,
@@ -141,6 +159,11 @@ def anotar_tiempo_de_nodo(
     if fijo_ms is not None:
         return main.record_node_time(
             profile_id, level, main._as_str(node.get("id")), fijo_ms, completado_ms, extra=extra, fijo="grupo",
+        )
+    # 26/12: la app dice «Recoger no suma tiempo», y quien paraba a leer o a comer sumaba todo el rato.
+    if isinstance(node, dict) and not manual and _mision.kind_del_nodo(node) == "coleccionable":
+        return main.record_node_time(
+            profile_id, level, main._as_str(node.get("id")), 0, completado_ms, extra=extra, fijo="coleccionable",
         )
     return main.record_node_time(
         profile_id,
@@ -340,6 +363,7 @@ def apply_synced_player_event(normalized_event, user, profile, active=None):
         event["status"] = "failed"
         event["error"] = "mission_not_started_yet"
         event["node_id"] = main._nodo_del_evento(event, stages, level_before, current_level)
+        anotar_antes_de_la_salida(profile_id, event["node_id"])
         return event
 
     # Idempotencia: el jugador encola node_completed cuando /api/advance falla

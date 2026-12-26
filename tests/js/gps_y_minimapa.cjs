@@ -143,6 +143,10 @@ const out = {}
     conH,
     sale: d.sigueDentro(50 + 5 + d.HISTERESIS_DEL_RADIO_M + 0.5, 50, 5, true),
     noEntraDeMas: d.sigueDentro(56, 50, 5, false),
+    // 26/12, el lector de la pegatina: [antena a 300 m, buena a 300 m, buena a 20 m, buena a 300 m pero de hace 5 min, sin hora]
+    seFue: [[300, 800, 0], [300, 12, 0], [20, 12, 0], [300, 12, 300000]]
+      .map(([m, p, edad]) => d.seFueDelNodo(m, 50, p, 1e12 - edad, 1e12))
+      .concat(d.seFueDelNodo(300, 50, 12, null, 1e12)),
     margenMaximo: 35 + d.HISTERESIS_DEL_RADIO_M,
   }
 }

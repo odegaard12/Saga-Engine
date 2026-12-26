@@ -31,6 +31,33 @@ export const SUELA = { _: 0.022 }
 const VUELTA_TRONCO = 1 / (2 * Math.PI), VUELTA_BRAZO = 0.3 / (2 * Math.PI)
 /** Prendas que van DEBAJO de otra que ya lleva el color de arriba: conservan el suyo (la camisa bajo la americana). */
 const DEBAJO = { Ch23: ['Shirt'] }
+/**
+ * 26/12 «pantalones raros»: al mover la cadera, la cintura del pantalon asomaba a manchas por el polo. Los triangulos del
+ * pantalon que quedan enteros DEBAJO de la prenda de arriba no se ven nunca: fuera (ni asoman ni se dibujan). Por sectores
+ * alrededor de la cadera; donde la camisa va por dentro, el pantalon esta mas afuera y no se toca.
+ */
+export function quitarLoTapado(prendas, X, Y, Z, B, cadera, margen = .002) {
+  const S = 36, sector = i => Math.floor((Math.atan2(X[i] - cadera.x, Z[i] - cadera.z) / (2 * Math.PI) + 1) * S) % S, radio = i => Math.hypot(X[i] - cadera.x, Z[i] - cadera.z)
+  const pantalon = prendas.find(t => /^_?Pants$/.test(t.p.key)), g = pantalon && pantalon.p.mesh.geometry
+  if (!g || !g.index || g.userData.sinTapado) return 0
+  const bajo = new Array(S).fill(9), rArriba = new Array(S).fill(0), rPant = new Array(S).fill(0)
+  const recorre = (t, f) => { for (let i = t.w0; i < t.w0 + t.n; i++) if (!B[i]) f(i, sector(i)) }
+  const arriba = prendas.filter(t => t !== pantalon)
+  for (const t of arriba) recorre(t, (i, s) => { bajo[s] = Math.min(bajo[s], Y[i]) })
+  // lo mas afuera de cada uno en los 6 cm de encima del bajo
+  for (const t of arriba) recorre(t, (i, s) => { if (Y[i] < bajo[s] + .06) rArriba[s] = Math.max(rArriba[s], radio(i)) })
+  recorre(pantalon, (i, s) => { if (Y[i] > bajo[s] && Y[i] < bajo[s] + .06) rPant[s] = Math.max(rPant[s], radio(i)) })
+  const tope = bajo.map((_, s) => Math.max(...[S - 1, 0, 1].map(d => bajo[(s + d) % S])) + margen), fuera = i => { const w = pantalon.w0 + i, s = sector(w); return Y[w] > tope[s] && rArriba[s] > rPant[s] }
+  g.userData.sinTapado = true
+  if (rArriba.filter((r, s) => r > rPant[s]).length < S * .9) return 0   // camisa por dentro (o a medias): la cintura del pantalon se ve
+  // lo que queda por encima del bajo (triangulos a caballo) se mete 8 mm hacia dentro
+  const q = g.attributes.position, nor = g.attributes.normal, w1 = pantalon.w0, a = 0, b = Math.floor(pantalon.n / 2)
+  const escala = Math.hypot(q.getX(a) - q.getX(b), q.getY(a) - q.getY(b), q.getZ(a) - q.getZ(b)) / Math.max(1e-6, Math.hypot(X[w1] - X[w1 + b], Y[w1] - Y[w1 + b], Z[w1] - Z[w1 + b]))
+  if (nor) { for (let i = 0; i < pantalon.n; i++) if (Y[w1 + i] > bajo[sector(w1 + i)] + margen) { const l = Math.hypot(nor.getX(i), nor.getY(i), nor.getZ(i)) || 1, k = -.008 * escala / l; q.setXYZ(i, q.getX(i) + nor.getX(i) * k, q.getY(i) + nor.getY(i) * k, q.getZ(i) + nor.getZ(i) * k) } q.needsUpdate = true }
+  const v = g.index.array, queda = []; for (let k = 0; k < v.length; k += 3) if (!(fuera(v[k]) && fuera(v[k + 1]) && fuera(v[k + 2]))) queda.push(v[k], v[k + 1], v[k + 2])
+  if (queda.length < v.length) g.setIndex(new THREE.BufferAttribute(new v.constructor(queda), 1))
+  return (v.length - queda.length) / 3
+}
 const CUERPOS = {}            // id -> { snap, lm }
 const COMPLEMENTOS = {}       // id|nombre|opciones -> resultado de ITEMS[nombre].build
 let SOMBRA = null             // sombra de mancha compartida
@@ -44,6 +71,7 @@ function sombra() {
   const mat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false })
   return SOMBRA = { geo, mat }
 }
+const CEDE = /Spine|Shoulder$|(Left|Right)Arm$|Neck$/   // huesos con los que cede una prenda blanda: ni antebrazo ni mano
 
 export class Avatar extends Motor {
   constructor(id, shared, hold, scene, opts = {}) {
@@ -87,7 +115,10 @@ export class Avatar extends Motor {
     const total = usadas.reduce((a, p) => a + p.mesh.geometry.attributes.position.count, 0)
     const X = new Float32Array(total), Y = new Float32Array(total), Z = new Float32Array(total), K = new Array(total), B = new Uint8Array(total)   // B: 1 = brazo
     let w = 0
+    // muestra de la ropa y la piel del tronco y los hombros con sus huesos, para las prendas que ceden (ver `ceder`)
+    const mp = [], mj4 = [], mw4 = [], indice = new Map(this.meshes[0].skeleton.bones.map((b, i) => [b.name, i]))
     const dos = DOS_PRENDAS[this.id] || {}
+    const talle = []   // pantalon y prendas de arriba: { p, w0, n }
     const est = []   // prendas con estampado posible: { p, w0, n }
     for (const p of usadas) { p.mesh.skeleton.update(); const n = p.mesh.geometry.attributes.position.count, w0 = w
       // la suela del zapato (dos tonos) es la parte de abajo de una malla de dos partes, como el pantalon corto de Ch02
@@ -96,11 +127,15 @@ export class Avatar extends Motor {
       const corte = dos[p.key] ?? suela, ancho = suela !== undefined && dos[p.key] === undefined ? .006 : .024, ropa = corte !== undefined && !p.mesh.geometry.attributes.aRopa ? new Float32Array(n) : null
       const si = p.mesh.geometry.attributes.skinIndex, sw = p.mesh.geometry.attributes.skinWeight, huesos = p.mesh.skeleton.bones, brazo = huesos.map(b => /Arm|Hand|Shoulder/.test(b.name))
       for (let i = 0; i < n; i++) { p.mesh.getVertexPosition(i, v); v.applyMatrix4(p.mesh.matrixWorld); this.lean.worldToLocal(v); X[w] = v.x; Y[w] = v.y; Z[w] = v.z; K[w] = p.kind
-        if (si && sw) { let mj = 0, mw = -1; for (let k = 0; k < 4; k++) { const wk = sw.getComponent(i, k); if (wk > mw) { mw = wk; mj = si.getComponent(i, k) } } B[w] = brazo[mj] ? 1 : 0 }
+        if (si && sw) { let mj = 0, mw = -1; for (let k = 0; k < 4; k++) { const wk = sw.getComponent(i, k); if (wk > mw) { mw = wk; mj = si.getComponent(i, k) } } B[w] = brazo[mj] ? 1 : 0
+          if (i % 3 === 0 && 'kc'.includes(p.kind) && CEDE.test(huesos[mj].name)) { mp.push(v.x, v.y, v.z)
+            for (let k = 0; k < 4; k++) { const h = huesos[si.getComponent(i, k)], j = h && CEDE.test(h.name) ? indice.get(h.name) : undefined; mj4.push(j ?? 0); mw4.push(j === undefined ? 0 : sw.getComponent(i, k)) } } }
         w++
         if (ropa) { const t = Math.min(1, Math.max(0, (corte + ancho / 2 - v.y) / ancho)); ropa[i] = t * t * (3 - 2 * t) } }
       if (ropa) p.mesh.geometry.setAttribute('aRopa', new THREE.BufferAttribute(ropa, 1))
+      if (p.kind === 'c') talle.push({ p, w0, n })
       if (p.kind === 'c' && !p.mesh.geometry.attributes.aEst) est.push({ p, w0, n }) }
+    quitarLoTapado(talle, X, Y, Z, B, lp0('Hips'))
     this.estampar(est, X, Y, Z, B, total, lp0('Spine2'))
     // la piel de la cabeza (para encajar los tocados: ver ajusteCabeza en acc.js)
     const nk = [], yCuello = lp0('Neck').y + .02; for (let i = 0; i < total; i++) if (K[i] === 'k' && Y[i] > yCuello) nk.push(X[i], Y[i], Z[i])
@@ -109,11 +144,11 @@ export class Avatar extends Motor {
         o.n++; if (x < o.minx) o.minx = x; if (x > o.maxx) o.maxx = x; if (y < o.miny) o.miny = y; if (y > o.maxy) o.maxy = y; if (z < o.minz) o.minz = z; if (z > o.maxz) o.maxz = z } return o }
     const lp = lp0
     const c0 = lp('Spine2'), shL = lp('LeftArm'), shR = lp('RightArm'), neck = lp('Neck')
-    const Lm = { box, c: c0, shL, shR, neck, shW: (shL.x - shR.x) / 2, mouthY: 0 }
+    const Lm = { box, muestra: { p: Float32Array.from(mp), j: Uint16Array.from(mj4), w: Float32Array.from(mw4) }, c: c0, shL, shR, neck, shW: (shL.x - shR.x) / 2, mouthY: 0 }
     Lm.headPts = Float32Array.from(nk); Lm.hips = lp('Hips'); Lm.spine = lp('Spine')
     Lm.k = Math.min(1.25, Math.max(.85, Lm.shW / .19))
     Lm.backZ = (x0, x1, y0, y1) => { const o = box(x0, x1, -9, 9, -9, 9, 'kc'); const q = box(x0, x1, y0, y1, -9, 9, 'kc'); return q.n ? q.minz : o.minz }
-    Lm.frontZ = (x0, x1, y0, y1) => { const q = box(x0, x1, y0, y1, -9, 9, 'kc'); return q.n ? q.maxz : .1 }
+    Lm.frontZ = (x0, x1, y0, y1) => { for (const m of [0, .03, .07]) { const q = box(x0 - m, x1 + m, y0 - m, y1 + m, -9, 9, 'kc'); if (q.n) return q.maxz } return .1 }   // 25/12: sin vertices justo ahi, los de al lado (un valor fijo metia la correa en el pecho)
     Lm.topY = (x0, x1, z0, z1, ymin = 0, ymax = ymin + .2) => { const q = box(Math.min(x0, x1), Math.max(x0, x1), ymin, ymax, z0, z1, 'kc'); return q.n ? q.maxy : c0.y + .12 }
     Lm.topShL = Lm.topY(.1, .2, -.05, .05, c0.y - .02); Lm.topShR = Lm.topY(-.2, -.1, -.05, .05, c0.y - .02)
     const hb = box(-.07, .07, neck.y + .05, 9, -.3, .3, 'k'), hh = box(-.07, .07, neck.y + .05, 9, -.3, .3, 'kch')
@@ -141,8 +176,8 @@ export class Avatar extends Motor {
     Lm.foot = {}; for (const [s, side] of [[1, 'L'], [-1, 'R']]) { const sb = box(s > 0 ? 0 : -1, s > 0 ? 1 : 0, -1, .3, -.5, .8, 's'), kb = box(s > 0 ? 0 : -1, s > 0 ? 1 : 0, -1, .13, sb.n ? sb.minz : -.1, sb.n ? sb.maxz : .2, 'k')
       const fb = sb.n ? sb : { minx: s * .06, maxx: s * .15, minz: -.04, maxz: .22, maxy: .08, n: 0 }
       Lm.foot[side] = { len: fb.maxz - fb.minz + .012, w: fb.maxx - fb.minx + .008, cx: (fb.minx + fb.maxx) / 2, z0: fb.minz - .014, top: kb.n ? Math.max(.02, kb.miny) : .04, hasShoe: sb.n > 0, hasFoot: kb.n > 0 } }
-    { const a = b => this.snap.bones[b].clone().invert().multiply(this.snap.lean), aCadera = a('mixamorigHips'), aCabeza = a('mixamorigHead'), hechos = {}   // los sitios de las manos (porte y ratos), medidos una vez
-      Lm.sitio = (nm, i) => nm ? (hechos[nm + i] = hechos[nm + i] || sitioDelPorte(nm, i, Lm, POSES[nm].cabeza ? aCabeza : aCadera)) : null }
+    { const a = b => this.snap.bones[b].clone().invert().multiply(this.snap.lean), aCadera = a('mixamorigHips'), aCabeza = a('mixamorigHead'), aTronco = a('mixamorigSpine1'), hechos = {}   // los sitios de las manos (porte y ratos), medidos una vez
+      Lm.sitio = (nm, i) => nm ? (hechos[nm + i] = hechos[nm + i] || sitioDelPorte(nm, i, Lm, POSES[nm].cabeza ? aCabeza : POSES[nm].tronco ? aTronco : aCadera)) : null }
     this.lm = Lm
     CUERPOS[this.id] = { snap: this.snap, lm: Lm }
   }
@@ -157,15 +192,41 @@ export class Avatar extends Motor {
     const franjas = new Map(), clave = (i) => (X[i] > 0 ? 'L' : 'R') + Math.floor(Y[i] / .03)
     for (let i = 0; i < total; i++) { if (!B[i]) continue; const k = clave(i), f = franjas.get(k) || { x: 0, z: 0, n: 0 }; f.x += X[i]; f.z += Z[i]; f.n++; franjas.set(k, f) }
     for (const { p, w0, n } of est) {
-      const a = new Float32Array(n * 2)
+      const a = new Float32Array(n * 3)
       for (let j = 0; j < n; j++) { const i = w0 + j, f = B[i] ? franjas.get(clave(i)) : null
         // mangas: +10 (multiplo de todos los periodos) para que la franja, el escudo o el numero no salgan en el brazo
-        a[j * 2] = f ? 10 + Math.atan2(X[i] - f.x / f.n, Z[i] - f.z / f.n) * VUELTA_BRAZO : Math.atan2(X[i] - c0.x, Z[i] - c0.z) * VUELTA_TRONCO
-        a[j * 2 + 1] = Y[i] - c0.y }
-      p.mesh.geometry.setAttribute('aEst', new THREE.BufferAttribute(a, 2))
+        a[j * 3] = f ? 10 + Math.atan2(X[i] - f.x / f.n, Z[i] - f.z / f.n) * VUELTA_BRAZO : Math.atan2(X[i] - c0.x, Z[i] - c0.z) * VUELTA_TRONCO
+        a[j * 3 + 1] = Y[i] - c0.y
+        a[j * 3 + 2] = X[i] + Z[i] * .8 }   // 25/12: camuflaje: sin vueltas ni costuras (en los hombros salia en zigzag)
+      p.mesh.geometry.setAttribute('aEst', new THREE.BufferAttribute(a, 3))
     }
   }
   mountBone(obj, boneName) { const loc = this.snap.bones['mixamorig' + boneName].clone().invert().multiply(this.snap.lean); loc.decompose(obj.position, obj.quaternion, obj.scale); this.bones['mixamorig' + boneName].add(obj) }
+
+  /**
+   * 25/12: las piezas marcadas `piel` (la esclavina de la coroza, los tirantes) ceden con los hombros en vez de ir rigidas en
+   * el pecho: al coger algo con la mano, el hombro las atravesaba. Cada vertice toma los huesos de la ropa que tiene debajo
+   * y pasa de la postura de medir a la de reposo del esqueleto del cuerpo, que comparten (ni huesos ni texturas de mas).
+   */
+  ceder(raiz) {
+    raiz.updateMatrixWorld(true)
+    const { p: P, j: J, w: W } = this.lm.muestra, piel = this.meshes[0], sk = piel.skeleton, N = P.length / 3, S = .025
+    const huesos = sk.bones.map((b, i) => this.snap.bones[b.name] ? this.snap.bones[b.name].clone().multiply(sk.boneInverses[i]) : null)
+    const brazo = sk.bones.map(b => /Arm$/.test(b.name)), deBrazo = new Uint8Array(N); for (let i = 0; i < N * 4; i++) if (W[i] > .25 && brazo[J[i]]) deBrazo[i >> 2] = 1
+    raiz.traverse(o => { if (!o.isMesh || !o.userData.piel || !N) return
+      const tronco = o.userData.piel === 'tronco'
+      const g = o.geometry.clone().applyMatrix4(o.matrixWorld).applyMatrix4(this.snap.lean), pos = g.attributes.position, nor = g.attributes.normal, n = pos.count, aL = this.snap.lean.clone().invert()
+      const ij = new Uint16Array(n * 4), iw = new Float32Array(n * 4), D = new Float32Array(N), suma = new Float32Array(sk.bones.length), v = new V3(), q = new V3(), M = new THREE.Matrix4(), nm = new THREE.Matrix3()
+      for (let i = 0; i < n; i++) { q.fromBufferAttribute(pos, i); v.copy(q).applyMatrix4(aL); let min = 9
+        for (let k = 0; k < N; k++) { if (tronco && deBrazo[k]) { D[k] = 9; continue } const d = D[k] = Math.hypot(P[k * 3] - v.x, P[k * 3 + 1] - v.y, P[k * 3 + 2] - v.z); if (d < min) min = d }
+        suma.fill(0); for (let k = 0; k < N; k++) { const d = (D[k] - min) / S; if (d > 3) continue; const e = Math.exp(-d * d / 2); for (let h = k * 4; h < k * 4 + 4; h++) if (!tronco || !brazo[J[h]]) suma[J[h]] += W[h] * e }
+        const cuatro = [...suma.keys()].sort((a, b) => suma[b] - suma[a]).slice(0, 4), t = cuatro.reduce((a, h) => a + suma[h], 0) || 1
+        M.elements.fill(0); cuatro.forEach((h, k) => { const x = suma[h] / t; ij[i * 4 + k] = h; iw[i * 4 + k] = x; if (x && huesos[h]) for (let e = 0; e < 16; e++) M.elements[e] += huesos[h].elements[e] * x })
+        M.multiply(piel.bindMatrix).invert(); q.applyMatrix4(M); pos.setXYZ(i, q.x, q.y, q.z)
+        if (nor) { v.fromBufferAttribute(nor, i).applyMatrix3(nm.setFromMatrix4(M)).normalize(); nor.setXYZ(i, v.x, v.y, v.z) } }
+      g.setAttribute('skinIndex', new THREE.BufferAttribute(ij, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(iw, 4))
+      o.geometry = g; o.material = o.material.clone() })   // material propio: compartido con una pieza rigida, three buscaria programa en cada fotograma
+  }
 
   // ---------- aspecto ----------
   /**
@@ -223,9 +284,11 @@ export class Avatar extends Motor {
     const D = ITEMS[name]; if (!D) return
     const clave = this.id + '|' + name + '|' + JSON.stringify(o)
     let res = COMPLEMENTOS[clave]
-    if (!res) { res = COMPLEMENTOS[clave] = D.build(this.lm, o); for (const p of res.parts || [res]) fusionar(p.g) }   // una vez por personaje y opciones
+    if (!res) { res = COMPLEMENTOS[clave] = D.build(this.lm, o); for (const p of res.parts || [res]) { fusionar(p.g); this.ceder(p.g) } }   // una vez por personaje y opciones
     const parts = res.parts || [{ g: res.g, bone: D.mount === 'lean' ? null : D.bone }], rec = { name, objs: [] }
-    for (const p of parts) { const hd = new THREE.Group(); hd.add(p.g.clone(true)); if (p.bone) this.mountBone(hd, p.bone); else this.lean.add(hd); rec.objs.push(hd); hd.traverse(m => { if (m.isMesh) m.castShadow = true })
+    for (const p of parts) { const hd = new THREE.Group(); hd.add(p.g.clone(true)); if (p.bone) this.mountBone(hd, p.bone); else this.lean.add(hd); rec.objs.push(hd)
+      const ceden = []; hd.traverse(m => { if (m.isMesh) { m.castShadow = true; if (m.geometry.attributes.skinIndex) ceden.push(m) } })
+      for (const m of ceden) { const s = new THREE.SkinnedMesh(m.geometry, m.material); s.castShadow = true; s.frustumCulled = false; m.removeFromParent(); this.lean.add(s); s.updateWorldMatrix(true, false); s.bind(this.meshes[0].skeleton, this.meshes[0].bindMatrix); rec.objs.push(s) }
       // tocado: el pelo que quedaria dentro no se pinta (ver look.js, recortar)
       if (res.recorte && !this.recorte) { const marco = new THREE.Object3D(); marco.position.copy(res.recorte.pos); marco.rotation.copy(res.recorte.rot || new THREE.Euler()); hd.add(marco); this.recorte = { marco, r: res.recorte.r } } }
     for (const h of res.hide || []) for (const m of this.piezas) if ((h === 'hair' && m.kind === 'h' && !/beard/i.test(m.key)) || (h === 'shoe' && m.kind === 's' && this.lm.foot.L.hasFoot)) { if (m.mesh.visible) { m.mesh.visible = false; this.ocultas.push(m.mesh) } }

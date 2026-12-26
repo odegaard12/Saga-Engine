@@ -76,5 +76,7 @@ EXPOSE 5000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
     CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/api/salud', timeout=4)"]
 
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "5000", "--no-server-header"]
+# Al parar, 3 s como mucho: la escucha larga de cada móvil (hasta 55 s) retenía la parada hasta que Docker mataba el
+# proceso a los 10 s, sin cerrar SQLite. El móvil rearma su escucha solo.
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "5000", "--no-server-header", "--timeout-graceful-shutdown", "3"]
 

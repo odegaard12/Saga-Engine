@@ -4,8 +4,8 @@
  * fotogramas ya está en la calidad más baja y los fps medios siguen por debajo del umbral; se reinicia si se recuperan
  * (con margen, para no parpadear). Al dispararse se apunta `saga:fps-bajos` (conmutadoresMapa.ts), que vale 30 min (como la batería baja).
  */
-/** Por debajo de esto (fps medios, ya en calidad baja) el móvil va lento. */
-export const FPS_BAJOS_UMBRAL = 14
+/** Por debajo de esto (fps medios, ya en calidad baja) el móvil va lento. En «baja», a 60 Hz, lo normal son 15: con 14 un móvil sano rozaba el umbral. */
+export const FPS_BAJOS_UMBRAL = 11
 /** Para dejar de contar hay que subir por encima del umbral + este margen (histéresis). */
 export const FPS_BAJOS_MARGEN = 4
 /** Cuánto tiempo seguido (ms de pantalla pintando) tiene que ir lento para activar el ahorro. */

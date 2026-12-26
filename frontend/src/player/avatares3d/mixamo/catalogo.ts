@@ -533,6 +533,10 @@ export const GESTOS: readonly { clip: string; es: string; gl: string }[] = [
   { clip: 'ge__otear', es: 'Otear', gl: 'Outear' },
   { clip: 'ge__reloj', es: 'Mirar la hora', gl: 'Mirar a hora' },
   { clip: 'ge__pensar', es: 'Pensar', gl: 'Pensar' },
+  // 26/12
+  { clip: 'ge__festejo', es: '¡Arriba!', gl: 'Arriba!' },
+  { clip: 'ge__ven', es: '¡Venid!', gl: 'Vide!' },
+  { clip: 'ge__reverencia', es: 'Reverencia', gl: 'Reverencia' },
 ]
 
 /** Lo que hace cada uno por su cuenta al pararse: cada vez uno distinto, y dos jugadores no empiezan por el mismo. */

@@ -41,7 +41,8 @@ export type TipoDeEntrada =
   | 'reloj'
 
 type Entrada = { i: number; t: number; k: TipoDeEntrada; n?: string; d?: Record<string, Valor> }
-type Guardado = { s: string; seq: number; perdidas: number; entradas: Entrada[] }
+/** `ultima`: hora de la última entrada ya subida, para ver al arrancar si atrasaron el reloj con la app cerrada. */
+type Guardado = { s: string; seq: number; perdidas: number; entradas: Entrada[]; ultima?: number }
 
 const DESTINO = '/api/bitacora'
 const CLAVE = 'saga:bitacora:'
@@ -220,6 +221,7 @@ export async function subir(forzar = false): Promise<void> {
       ? Math.min(lote.length, Number(datos.aceptadas) || lote.length)
       : lote.length
     const ultimo = lote[quitar - 1]?.i ?? 0
+    estado.ultima = lote[quitar - 1]?.t ?? estado.ultima
     estado.entradas = estado.entradas.filter((e) => e.i > ultimo)
     estado.perdidas = 0
     sucio = true
@@ -264,6 +266,17 @@ export function instalarBitacora(u: string, version = ''): void {
   estado.s = Math.random().toString(36).slice(2, 10)
   anclarReloj()
   relojAvisado = false
+  // Con la app cerrada la hora sólo puede avanzar: si va por detrás de lo último apuntado, alguien la atrasó (26/12).
+  const ultima = estado.entradas[estado.entradas.length - 1]?.t ?? estado.ultima ?? 0
+  if (ultima - Date.now() > SALTO_DE_RELOJ_MS) {
+    relojAvisado = true
+    meter({
+      i: ++estado.seq,
+      t: Date.now(),
+      k: 'reloj',
+      d: { salto_ms: Math.round(Date.now() - ultima), fuera: true },
+    })
+  }
 
   // Si la sesión anterior no llegó a cerrarse (no hubo `pagehide`), la app murió con ella abierta.
   let previo = 'ok'

@@ -161,7 +161,7 @@ def test_los_companeros_son_una_capa_del_mapa_y_no_marcadores_del_dom():
     assert "'icon-size': TAMANO_JUGADOR" in capa
     assert "'icon-pitch-alignment': 'viewport'" in capa
     # 5.52: sin desplazamiento de pantalla (el corro va en el suelo), sólo el de los pies.
-    assert "'icon-offset': [0, DESPLAZAMIENTO_PIES_PX]" in capa
+    assert "['literal', [0, DESPLAZAMIENTO_PIES_PX]]]," in capa
     assert "OFFSET_DE_HUECO" not in gl and "unproject([px, py])" not in leer(FRONT / "player" / "avatares3d" / "mixamo" / "capaAvatares.ts")
     assert "'symbol-sort-key': ['get', 'orden']" in capa
     # Se pinta ANTES que tu capa: tú quedas encima.

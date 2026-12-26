@@ -353,7 +353,7 @@ def record_node_opened(timers_db, user, node_id, at_ms, *, now_ms=None, reinicio
             aperturas[nodo] = min(previa, instante) if previa else instante
             return
         clave, registro = hecho
-        if registro.get("fuente") in ("organizador", "grupo"):
+        if registro.get("fuente") in ("organizador", "grupo", "coleccionable"):
             return  # 24/11: lo apuntó el organizador (6/12: o es el tiempo fijo de un juego de grupo); no se recalcula
         previa = _ms_seguro(registro.get("opened_at_ms"))
         # 26/10: si lo que había era la llegada que vio el servidor (o nada), la apertura del móvil la SUSTITUYE: no

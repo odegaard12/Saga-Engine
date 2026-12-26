@@ -38,7 +38,7 @@ import {
 import { useCubreElMapa } from '../../hooks/useCubreElMapa'
 import { useAtrasCierra } from '../../hooks/useAtrasCierra'
 import { useAreaVisible } from './areaVisible'
-import { MARCA_MS, PRESENTACION_DE_GESTOS } from './MenuDeGestos'
+import { IconoDeGesto, MARCA_MS } from './MenuDeGestos'
 import { urlDeCara } from './rutas'
 import {
   IconoCamiseta,
@@ -1222,7 +1222,7 @@ export function TiendaDeRopa({
               }}
             >
               <span className="saga-tienda-gesto-icono" aria-hidden="true">
-                {PRESENTACION_DE_GESTOS[g.clip]?.icono ?? '✋'}
+                <IconoDeGesto clip={g.clip} />
               </span>
               <span>{idioma === 'gl' ? g.gl : g.es}</span>
               <Marca d={desbloqueos} clave={claveGesto(g.clip)} t={t} />

@@ -24,11 +24,12 @@ def porte():
 
 
 def test_cada_mano_llega_a_su_sitio_y_no_se_acumula(porte):
-    poses = {"cadera", "bolsillo", "espalda", "tirante", "visera", "barbilla", "reloj", "cruzado"}
+    poses = {"cadera", "bolsillo", "espalda", "tirante", "visera", "barbilla", "reloj", "cruzado",
+             "adios", "pulgar", "palmas", "senalar", "hombros", "ven", "vientre", "ala"}
     # «mapa:» es el mismo cuerpo con la colocación en espejo del mapa: allí salían los brazos estirados.
     assert set(porte["sitios"]) == poses | {f"mapa:{p}" for p in poses}
     for nombre, s in porte["sitios"].items():
-        assert s["lejos"] < 0.001, f"{nombre}: la mano no llega"
+        assert s["lejos"] < (0.06 if "senalar" in nombre else 0.001), f"{nombre}: la mano no llega"
         assert s["palma"] < 0.02, f"{nombre}: los dedos no apuntan a donde deben"
         assert s["giro"] < 1e-4, f"{nombre}: los dedos siguen girando fotograma a fotograma"
         assert s["vuelve"] < 1e-4, f"{nombre}: al soltar no vuelve la animación"
@@ -38,18 +39,35 @@ def test_cada_mano_llega_a_su_sitio_y_no_se_acumula(porte):
 
 def test_los_gestos_sin_clip_usan_la_mano_libre_y_no_dejan_rastro(porte):
     r = porte["ratos"]
-    assert {k.split(":")[0] for k in r} == {"ge__otear", "ge__reloj", "ge__pensar"}
+    dos_manos = {"ge__pensar", "ge__clapping", "ge__being_cocky", "ge__reverencia"}
+    assert {k.split(":")[0] for k in r} == dos_manos | {
+        "ge__otear", "ge__reloj", "ge__salute", "ge__happy_hand_gesture", "ge__dismissing_gesture", "ge__ven"}
     for k, v in r.items():
         gesto, libres = k.split(":")
         if not libres:
-            assert v is None, f"{k}: con las dos manos ocupadas no se hace"
+            # 26/12: «le damos a gestos y no se hacen»: con las dos manos llenas también se hace, con lo que lleva
+            assert v["cuantos"] == 1 and v["vuelve"] < 1e-4 and v["seMueve"] > 0.07, k
+            assert v["derecho"] < 0.6, f"{k}: el objeto se tumba"
             continue
         assert v["cuantos"] == 1 and v["vuelve"] < 1e-4, k
         assert v["mano"] == (libres if len(libres) == 1 else ("L" if gesto == "ge__reloj" else "R")), k
-        assert v["dos"] == (gesto == "ge__pensar" and libres == "LR"), k
+        assert v["dos"] == (gesto in dos_manos and libres == "LR"), k
     assert r["ge__otear:LR"]["alto"] > 1.6 and abs(r["ge__otear:LR"]["giroCabeza"]) > 0.3, "la mano en la frente y la cabeza barre"
     assert r["ge__reloj:LR"]["abajo"] > 0.35 and r["ge__reloj:LR"]["delante"] > 0.2, "mira hacia abajo, a la muñeca"
     assert 1.35 < r["ge__pensar:LR"]["alto"] < 1.6, "la mano, bajo la barbilla"
+
+
+def test_con_la_gaita_suelta_una_mano_y_todos_los_gestos_se_hacen(porte):
+    assert porte["gaita"], porte
+    for k, v in porte["gaita"].items():
+        assert v == {"mano": "R", "suelta": True}, k
+
+
+def test_los_gestos_del_menu_se_hacen_lleve_lo_que_lleve(porte):
+    """Cada gesto del menú, o es un rato (cuerpo entero) o un clip; con las dos manos llenas, solo asentir y negar van sin manos."""
+    cat = (MIXAMO / "catalogo.ts").read_text(encoding="utf-8")
+    menu = set(re.findall(r"clip: '(ge__\w+)'", cat))
+    assert menu - set(porte["conLoQueLleva"]) == {"ge__head_nod_yes", "ge__shaking_head_no"}
 
 
 def test_lo_que_lleva_puesto_decide_el_porte(porte):

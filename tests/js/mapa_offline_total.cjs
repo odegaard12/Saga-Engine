@@ -61,7 +61,10 @@ function pedidas(fuente, vista) {
   const plano = vista.pitch < 12
   const visible = fuente.capas.some(([a, b, solo2d]) => vista.zoom >= a && vista.zoom < b && (!solo2d || plano))
   if (visible) {
-    salida.push(...teselasDeLaVista(vista, { tileSize: 256, minzoom: fuente.minzoom, maxzoom: fuente.maxzoom, roundZoom: true, terreno: CON_RELIEVE }))
+    // 25/12: el fondo (niveles de Esri) está debajo de la foto del IGN y sólo se ve donde la vista pide su nivel; el resto queda tapado, falte o no.
+    const alFondo = fuente.id === 'saga-raster-fondo'
+    const todas = teselasDeLaVista(vista, { tileSize: 256, minzoom: fuente.minzoom, maxzoom: alFondo ? cache.ZOOM_MAXIMO_INCLINADO : fuente.maxzoom, roundZoom: true, terreno: CON_RELIEVE })
+    salida.push(...todas.filter(([z]) => z <= fuente.maxzoom))
   }
   if (fuente.terreno) {
     // terrain_tile_manager: teselas de 512 (deltaZoom 1) sin redondeo, y cada una con su padre y su antepasada de z≤5.

@@ -263,7 +263,7 @@ function crearIndexedDB(entorno) {
 
 /* ---------------- El entorno ---------------- */
 
-function crearEntorno() {
+function crearEntorno({ externo } = {}) {
   const entorno = {
     cuota: { cachePutFalla: false, idbPutFalla: false, idbCommitFalla: false },
     peticiones: [],
@@ -393,7 +393,7 @@ function crearEntorno() {
   // React cuando la prueba lo pide (`entorno.conReact`): así se pueden pintar
   // componentes a texto con react-dom/server y ver que no se rompen.
   const cargar = crearCargador(contexto, {
-    externo: (spec) => (entorno.conReact && REACT.has(spec) ? require(require.resolve(spec, { paths: [FRONT] })) : {}),
+    externo: (spec) => externo?.(spec) ?? (entorno.conReact && REACT.has(spec) ? require(require.resolve(spec, { paths: [FRONT] })) : {}),
   })
 
   // `cargar('src/player/offline/missionPack.ts')`, relativo a frontend/.

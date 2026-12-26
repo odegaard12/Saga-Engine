@@ -107,6 +107,31 @@ function relojDelNodo() {
   return { unMinuto, trasSalto, trasDormir, abierto: c.nodoAbierto('A', '7'), otro: c.nodoAbierto('A', '8') }
 }
 
+/* 26/12: cerrar la app, atrasar la hora 4 min 30 s y volver a abrirla no recorta el tiempo, y queda apuntado. */
+function horaAtrasadaCerrada(atraso) {
+  const e = crearEntorno()
+  const r = relojes(e)
+  e.cargar('src/player/registro/bitacora.ts').instalarBitacora('A', 'v')
+  e.cargar('src/player/nodeClock.ts').abrirNodo('A', '7')
+  const q = e.cargar('src/player/qrClock.ts')
+  q.marcarInicioQr('A', 'peg')
+  r.pasar(2 * 60_000)
+  r.pasar(12 * 60_000, 0)
+  const pegatina = q.tempoDoQr('A', 'peg')
+  r.pasar(3 * 60_000)
+  r.visibilidad('hidden')
+  const e2 = crearEntorno()
+  const r2 = relojes(e2)
+  for (const k of Object.keys(e.local)) e2.local.setItem(k, e.local.getItem(k))
+  r2.pasar(17 * 60_000 - atraso, 0)
+  const c2 = e2.cargar('src/player/nodeClock.ts')
+  e2.cargar('src/player/registro/bitacora.ts').instalarBitacora('A', 'v')
+  const nodo = c2.tiempoDelNodo('A', '7')
+  c2.cerrarNodo('A', '7')
+  const guardado = JSON.parse(e2.local.getItem('saga:bitacora:A'))
+  return { pegatina, nodo, avisos: guardado.entradas.filter((x) => x.k === 'reloj' && x.d.fuera).length, contado: e2.local.getItem('saga:reloj-contado') }
+}
+
 /* La mochila tras un reinicio: se vacía UNA vez por marca, aunque el reloj del móvil vaya atrasado. */
 function mochilaTrasReinicio() {
   const e = crearEntorno()
@@ -196,7 +221,12 @@ function teclado() {
 
 async function main() {
   const salida = {}
-  const casos = { cajaNegra, relojDelNodo, mochilaTrasReinicio, tienda, paqueteEnPartida, teclado }
+  const casos = {
+    cajaNegra,
+    relojDelNodo,
+    horaAtrasada: () => horaAtrasadaCerrada(15 * 60_000),
+    horaBuena: () => horaAtrasadaCerrada(0),
+    mochilaTrasReinicio, tienda, paqueteEnPartida, teclado }
   for (const [nombre, fn] of Object.entries(casos)) {
     try {
       salida[nombre] = await fn()

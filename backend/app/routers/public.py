@@ -405,6 +405,16 @@ _CABECERAS_TESELAS = {"User-Agent": "SAGA-Engine/2.x tile-proxy"}
 _cliente_teselas = {"bucle": None, "cliente": None}
 
 
+def _plazo(main, segundos: float):
+    """El plazo de UNA petición al origen, sin límite para esperar turno de conexión.
+
+    26/12 (el mapa clavado al 34 % para todos hasta reiniciar): si una petición caduca en la cola justo cuando httpcore
+    le asigna una conexión nueva, esa conexión se queda «conectando» para siempre y ocupa plaza; con las 16 así, el
+    servidor no vuelve a traer nada. La cola avanza sola: cada petición en marcha sí tiene su plazo.
+    """
+    return main._httpx.Timeout(segundos, pool=None)
+
+
 def _cliente_de_teselas(main):
     bucle = asyncio.get_running_loop()
     cliente = _cliente_teselas["cliente"]
@@ -419,7 +429,7 @@ def _cliente_de_teselas(main):
             # Esperar turno de conexión NO cuenta como fallo: con 16 conexiones y
             # varios lotes en frío (IGN ~3,7 s por tesela) la espera pasaba de 12 s,
             # saltaba PoolTimeout y la tesela volvía vacía: el móvil la repetía suelta.
-            timeout=main._httpx.Timeout(12.0, pool=120.0),
+            timeout=_plazo(main, 12.0),
             follow_redirects=True,
             limits=main._httpx.Limits(max_connections=16, max_keepalive_connections=8),
         )
@@ -494,7 +504,7 @@ async def _tesela_satelite(main, cliente, z: int, x: int, y: int, origen_forzado
             continue
         try:
             resp = await cliente.get(
-                _teselas.url_satelite(actual, z, x, y), headers=_CABECERAS_TESELAS, timeout=8.0
+                _teselas.url_satelite(actual, z, x, y), headers=_CABECERAS_TESELAS, timeout=_plazo(main, 8.0)
             )
         except main._httpx.RequestError as exc:
             fallo_de_red = exc
@@ -893,7 +903,7 @@ async def _relieve_suelto(z: int, x: int, y: int) -> Response:
     url = "%s/%s/%s/%s.png" % (_BASE_RELIEVE, z, x, y)
 
     try:
-        resp = await _cliente_de_teselas(main).get(url, headers=_CABECERAS_TESELAS, timeout=12.0)
+        resp = await _cliente_de_teselas(main).get(url, headers=_CABECERAS_TESELAS, timeout=_plazo(main, 12.0))
     except main._httpx.RequestError as exc:
         raise HTTPException(status_code=502, detail="DEM proxy error: %s" % exc)
 

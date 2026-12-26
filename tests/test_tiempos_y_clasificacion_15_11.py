@@ -25,7 +25,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 import main  # noqa: E402
 from backend.app.routers import admin as admin_router  # noqa: E402
 from backend.app.routers import desbloqueos as desbloqueos_router  # noqa: E402
-from backend.app.runtime import exportar_partida, player_timers, proximidad, tiempos_de_nodo  # noqa: E402
+from backend.app.runtime import avance, exportar_partida, mision as _mision, player_timers, proximidad, tiempos_de_nodo  # noqa: E402
 from ruta_de_proba import preparar_mision  # noqa: E402
 from test_saltar_nodo_15_11 import BASE, mision  # noqa: E402
 
@@ -366,3 +366,20 @@ def test_con_cifra_fija_todo_se_apunta_en_el_nivel_de_partida_como_siempre(sitio
     main.set_player_progress_level(UNO, 5)
     admin_router._aplicar_accion_de_perfil(main, UNO, "mark_finished", tiempo=("cifra", 45 * S))
     assert _entrada()["saltos_ms"] == {"5": 45 * S}
+
+
+def test_recoger_un_coleccionable_no_suma_tiempo(monkeypatch, tmp_path):
+    """26/12: la app dice «no suma tiempo» y 25 minutos leyendo o comiendo al lado contaban 25."""
+    preparar_mision(monkeypatch, tmp_path)
+    nodos = mision()
+    nodos[0] = {**nodos[0], "is_map_collectible": True, "physical_node_kind": "collectible"}
+    assert _mision.kind_del_nodo(nodos[0]) == "coleccionable"
+    monkeypatch.setattr(main, "PERSONAJES_DB", str(tmp_path / "personajes.json"))
+    main.save_stages(main.STAGES_DB, nodos)
+    main.set_player_progress_level(UNO, 0)
+    main._LLEGADAS_ANOTADAS.clear()
+    avance.anotar_tiempo_de_nodo(
+        UNO, 0, nodos[0], 0, _ahora(), penalty_ms=0, manual=False, origen="directo",
+        evidencia={"abierto_ms": _ahora() - 25 * MIN},
+    )
+    assert _nodo(0)["applied_ms"] == 0

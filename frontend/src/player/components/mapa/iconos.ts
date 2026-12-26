@@ -1,6 +1,7 @@
 /**
  * Dibujos en canvas de los iconos del mapa: funciones puras, devuelven ImageData (sacado tal cual de MapSurfaceGL.tsx).
  */
+import { cargarImagen } from './cargarImagen'
 import type * as maplibregl from 'maplibre-gl'
 import { COLOR_TIPO, OSCURO_TIPO } from '../bolaRenderizada'
 import { type TipoDeNodo } from '../nodosTresD'
@@ -347,7 +348,7 @@ export function dibujarMoneda(numero: string, estado: EstadoDeFicha, tipo: TipoD
  * del color del tipo; gris si está hecho) asomando arriba a la derecha; encima, el disco del grupo, pizarra con borde blanco
  * y la cuenta en blanco, grande para que se lea.
  */
-export function dibujarPilaDeMonedas(cuantos: number, capas: readonly { estado: string; tipo: TipoDeNodo }[]): ImageData | null {
+export function dibujarPilaDeMonedas(texto: string, capas: readonly { estado: string; tipo: TipoDeNodo }[]): ImageData | null {
   const escala = 3
   const lado = 80
   const lienzo = document.createElement('canvas')
@@ -377,9 +378,12 @@ export function dibujarPilaDeMonedas(cuantos: number, capas: readonly { estado: 
   conSombra(ctx, false)
   discoLleno(ctx, c, c, rTapa - 2.2, '#1e293b') // no-tema: pizarra horneada en la imagen del nodo
   ctx.fillStyle = '#ffffff' // no-tema: cuenta horneada en la imagen del nodo
-  const texto = String(Math.min(cuantos, 99))
-  const alto = rTapa * (texto.length > 1 ? 0.95 : 1.15)
-  ctx.font = `900 ${alto}px system-ui, -apple-system, "Segoe UI", sans-serif`
+  let alto = rTapa * 1.15
+  const fuente = () => (ctx.font = `900 ${alto}px system-ui, -apple-system, "Segoe UI", sans-serif`)
+  fuente()
+  // Lo que quepa dentro del disco («10–12» es más ancho que «1–3»).
+  alto *= Math.min(1, (rTapa * 1.62) / Math.max(1, ctx.measureText(texto).width))
+  fuente()
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(texto, c, c + alto * 0.04)
@@ -627,16 +631,13 @@ export function registrarIconoDeFoto(mapa: maplibregl.Map, nombre: string, url: 
   const primera = dibujarFoto(cargada ?? null, l.pila)
   if (primera) mapa.addImage(nombre, primera, { pixelRatio: ESCALA_FOTO })
   if (cargada || !url) return !!primera
-  const imagen = new Image()
-  imagen.crossOrigin = 'anonymous'
-  imagen.onload = () => {
+  cargarImagen(url, (imagen) => {
     cache.set(l.id, imagen)
     const lista = dibujarFoto(imagen, l.pila)
     if (!lista || !vivo()) return
     if (mapa.hasImage(nombre)) mapa.updateImage(nombre, lista)
     else mapa.addImage(nombre, lista, { pixelRatio: ESCALA_FOTO })
-  }
-  imagen.src = url
+  })
   return !!primera
 }
 

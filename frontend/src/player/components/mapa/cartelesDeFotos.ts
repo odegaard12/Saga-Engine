@@ -1,3 +1,4 @@
+import { cargarImagen } from './cargarImagen'
 import * as THREE from 'three'
 import * as maplibregl from 'maplibre-gl'
 import type { ComplementoDeCapa, ContextoDeFotograma, ZonaEnPantalla } from '../nodosTresD'
@@ -17,13 +18,15 @@ export type CartelesDeFotos = ComplementoDeCapa & {
   tocado: (x: number, y: number) => { sitio: SitioDeCartel; suelo: number } | null
   /** Para el banco: dónde se pintó cada cartel en el último fotograma (su sitio y su rectángulo en pantalla). */
   diagnostico: () => { clave: string; lat: number; lon: number; radio: number; caja: ZonaEnPantalla | null; orden: { fondoM: number; ladoM: number; medioM: number; holguraM: number } | null; punta: [number, number]; dibujado: [number, number] | null }[]
+  /** Cuánto se ven ahora (0-1): la miniatura 2D se apaga justo con lo que falta. */
+  mezcla: () => number
   /** 16/12: al desmontar, suelta texturas, materiales y geometrías (antes se quedaban en la GPU). */
   liberar: () => void
 }
 
 /**
  * 16/12: más lejos que esto del centro del mapa el cartel ni se calcula ni se pinta (y suelta su textura): antes cada foto de la
- * partida se dibujaba y proyectaba en cada fotograma aunque estuviera a kilómetros.
+ * partida se dibujaba y proyectaba en cada fotograma aunque estuviera a kilómetros. 25/12: por debajo de z17,5, el doble por nivel (lo que se ve).
  */
 export const CARTEL_LEJOS_M = 500
 
@@ -103,8 +106,6 @@ export function crearCartelesDeFotos(opciones: {
   tuCuerpo?: () => { lat: number; lon: number } | null
   /** 23/12: dónde se dibuja cada cuerpo (tú incluido): la foto sube por encima de quien está en su sitio (`alturaDeCartelM`). */
   gente?: () => readonly { lat: number; lon: number }[]
-  /** 16/12: cuánto ha entrado la vista 3D (0-1): la MISMA mezcla que hace crecer a los cuerpos (`mezcla` de la capa de avatares): el cartel crece con ellos. */
-  entrada?: () => number
 }): CartelesDeFotos {
   const grupo = new THREE.Group()
   grupo.name = 'carteles-de-fotos'
@@ -186,14 +187,11 @@ export function crearCartelesDeFotos(opciones: {
       const lista = url ? imagenes.get(url) : undefined
       if (lista) ponerImagen(p, lista)
       else if (url) {
-        const img = new Image()
-        img.crossOrigin = 'anonymous'
-        img.onload = () => {
+        cargarImagen(url, (img) => {
           if (liberado) return
           imagenes.set(url, img)
           for (const q of piezas.values()) if (q.url === url) ponerImagen(q, img)
-        }
-        img.src = url
+        })
       }
     }
     return p
@@ -214,6 +212,7 @@ export function crearCartelesDeFotos(opciones: {
 
   return {
     grupo,
+    mezcla: () => curvaDeMezcla(vis),
     activo: () => true,
     hayQueDibujar: () => hay,
     esperaHastaElSiguiente: () => null,
@@ -231,7 +230,7 @@ export function crearCartelesDeFotos(opciones: {
       // Sólo los cercanos al centro del mapa (`CARTEL_LEJOS_M`); los demás, fuera (se rehacen al acercarse: la foto ya está bajada).
       const centro = mapa.getCenter()
       const kCentro = 111320 * Math.cos((centro.lat * Math.PI) / 180)
-      const cerca = (s: SitioDeCartel) => Math.hypot((s.lon - centro.lng) * kCentro, (s.lat - centro.lat) * 111320) <= CARTEL_LEJOS_M
+      const cerca = (s: SitioDeCartel) => Math.hypot((s.lon - centro.lng) * kCentro, (s.lat - centro.lat) * 111320) <= CARTEL_LEJOS_M * Math.max(1, 2 ** (17.5 - ctx.zoom))
       const quiere = !liberado && opciones.visibles()
       const dt = Math.min(40, Math.max(0, ctx.ahora - visT))
       vis = pasoDeMezcla(vis, quiere ? 1 : 0, dt)
@@ -293,9 +292,10 @@ export function crearCartelesDeFotos(opciones: {
         p.poste.scale.z = Math.max(0.01, p.alto)
         p.poste.visible = p.alto > 1
         // Marco local: x al este, y al norte, z arriba (de ahí la escala −y en Mercator). De cara a la cámara: gira −rumbo.
-        // Entra con los cuerpos: crece desde su piquito con la misma curva y a la vez (si los modelos tardan, espera con ellos).
-        // Con la del fundido propio: al salir de la vista 3D se va encogiendo aunque la mezcla de los cuerpos ya no esté.
-        const e = Math.min(1, Math.max(0, opciones.entrada ? opciones.entrada() : 1), curvaDeMezcla(vis))
+        // Crece desde su piquito cuando se enseñan los cuerpos (`visibles`) y encoge al salir de la vista 3D.
+        // 25/12 (iPhone: «si giro o amplío desaparece la foto y no vuelve hasta pasar por la vista 2D»): sólo con la suya. Antes también con la de TU
+        // cuerpo, que vale 0 en cuanto te sales de la pantalla: se iban todas las fotos contigo.
+        const e = curvaDeMezcla(vis)
         if (e < 0.02) {
           p.raiz.visible = false
           p.caja = null

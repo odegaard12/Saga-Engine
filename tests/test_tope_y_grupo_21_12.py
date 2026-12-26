@@ -46,9 +46,9 @@ def test_de_2d_a_3d_sin_grupo_ni_foto_que_se_va():
     assert "conGrupo: () => lejosJugadoresRef.current !== false," in M
     capa = (RAIZ / "frontend/src/player/avatares3d/mixamo/capaAvatares.ts").read_text(encoding="utf-8-sig")
     assert "if (!todosListos) esperaConGrupo = opciones.conGrupo?.() ?? true" in capa and "if (todosListos && esperaConGrupo) sinFundidoHastaFotograma = fotogramas + 30" in capa
-    # La miniatura 2D se queda hasta que entra el cartel 3D (con tu cuerpo)
+    # La miniatura 2D se queda hasta que entra el cartel 3D y se apaga con lo que a él le falta
     assert "conCarteles(coleccion, conCartelesRef.current && fotos2DFueraRef.current)" in M
-    assert "const v = 1 - (avataresRef.current?.mezcla(CLAVE_YO) ?? 1)" in M
+    assert "const v = 1 - (cartelesRef.current?.mezcla() ?? 0)" in M
 
 
 def test_los_cuerpos_se_montan_antes_en_2d():

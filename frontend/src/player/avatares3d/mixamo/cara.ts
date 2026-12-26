@@ -483,7 +483,7 @@ function conMorphs(
  */
 const SIN_PARPADO = new Set<string>(['Ch26'])
 /** Cuánto sonríen en la tienda, la ficha y los retratos (0-1). */
-export const SONRISA = 0.6
+export const SONRISA = 1.3
 
 /** Pone párpado y sonrisa a la piel de un avatar de la tienda o la ficha. */
 export function ponerParpados(av: AvatarMotor): boolean {

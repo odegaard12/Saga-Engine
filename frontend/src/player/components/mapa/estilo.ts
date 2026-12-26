@@ -45,6 +45,15 @@ export const ZOOM_TESELAS_BASE = 15
 const FUENTE_TESELAS_LEJOS = 'saga-raster-lejos'
 const CAPA_TESELAS_LEJOS = 'saga-raster-lejos-capa'
 const ZOOM_TESELAS_LEJOS = 11
+/**
+ * 25/12 (iPhone: el mapa a dos tonos con un corte recto): las teselas dobles son del IGN desde el nivel 10 y de Esri, más oscura y saturada, por debajo. Con el
+ * mapa inclinado salen las dos a la vez. Los niveles de Esri van en su propia capa, al fondo, con el tono del IGN: las mismas direcciones, nada que volver a bajar.
+ * Los valores, ajustados con 27 parejas de teselas de los dos orígenes: el error medio de color baja de 43 a 9 (de 255).
+ */
+const FUENTE_TESELAS_FONDO = 'saga-raster-fondo'
+const CAPA_TESELAS_FONDO = 'saga-raster-fondo-capa'
+const ZOOM_MINIMO_IGN = 10
+const TONO_DEL_IGN = { 'raster-contrast': -0.1, 'raster-brightness-min': 0.18 }
 /** La foto de cerca (otro vuelo) entra con el zoom. */
 export const OPACIDAD_DE_CERCA = ['interpolate', ['linear'], ['zoom'], 18.5, 0, 19.3, 1] as unknown as maplibregl.ExpressionSpecification
 
@@ -90,6 +99,8 @@ const CAPA_DE_FOTOS = {
 // 16/12 (el dueño: «al ampliar el mapa recarga con más calidad, hay que fundirlo»; sigue de golpe en el 6.12.64): 450 ms (antes 300, y 180 antes): la tesela nítida entra de forma gradual sobre la
 // borrosa de menor zoom que sigue debajo; y la capa de cerca (Esri) entra por opacidad de z18,5 a z19,3 en vez de aparecer de golpe al cruzar su `minzoom`.
 export const FUNDIDO_TESELAS_MS = 450
+/** 25/12: lo que baja la píldora de la gente de un nodo (px de su imagen, a escala con ella) para no pisar ni la moneda del grupo de nodos ni la peana. */
+const BAJO_EL_NODO_PX = 40
 const fundidoDeTeselas = () =>
   prefiereMenosMovimiento(typeof window !== 'undefined' ? window.matchMedia?.bind(window) : undefined) ? 0 : FUNDIDO_TESELAS_MS
 
@@ -106,7 +117,8 @@ export function estiloBase(): maplibregl.StyleSpecification {
           tileSize: 256,
           maxzoom: ZOOM_TESELAS_BASE,
         },
-        [FUENTE_TESELAS_LEJOS]: { type: 'raster', tiles: teselasDobles, tileSize: 256, maxzoom: ZOOM_TESELAS_LEJOS },
+        [FUENTE_TESELAS_FONDO]: { type: 'raster', tiles: teselasDobles, tileSize: 256, maxzoom: ZOOM_MINIMO_IGN - 1 },
+        [FUENTE_TESELAS_LEJOS]: { type: 'raster', tiles: teselasDobles, tileSize: 256, minzoom: ZOOM_MINIMO_IGN, maxzoom: ZOOM_TESELAS_LEJOS },
         /**
          * 28/11: teselas DOBLES (512 px en una tesela de 256: dos píxeles de foto por píxel de pantalla) de la PNOA
          * hasta z18, que lleva el detalle de z19. Un solo vuelo en todos los zooms: inclinado, la banda cercana y la
@@ -116,6 +128,7 @@ export function estiloBase(): maplibregl.StyleSpecification {
           type: 'raster',
           tiles: teselasDobles,
           tileSize: 256,
+          minzoom: ZOOM_MINIMO_IGN,
           maxzoom: ZOOM_MAXIMO_INCLINADO,
           attribution: 'Ortofoto PNOA &copy; IGN / Xunta (CC BY 4.0) · Imágenes &copy; Esri',
         },
@@ -223,6 +236,7 @@ export function estiloBase(): maplibregl.StyleSpecification {
       },
       layers: [
         { id: CAPA_FONDO, type: 'background', paint: { 'background-color': COLOR_FONDO_SIN_TESELA } },
+        { id: CAPA_TESELAS_FONDO, type: 'raster', source: FUENTE_TESELAS_FONDO, paint: { 'raster-fade-duration': 0, ...TONO_DEL_IGN } },
         {
           id: CAPA_TESELAS_LEJOS,
           type: 'raster',
@@ -816,7 +830,8 @@ export function estiloBase(): maplibregl.StyleSpecification {
           'icon-rotation-alignment': 'viewport',
           'icon-size': TAMANO_JUGADOR,
           // Lo que hay que bajar la imagen para que el CENTRO del círculo caiga en la coordenada (11/11: sin punta).
-          'icon-offset': [0, DESPLAZAMIENTO_PIES_PX],
+          // 25/12 (iPhone: la píldora «6» encima del número del nodo): la de la gente de un nodo (`alPie`), justo debajo de él. Fijo en la pantalla: no salta.
+          'icon-offset': ['case', ['has', 'alPie'], ['literal', [0, DESPLAZAMIENTO_PIES_PX + BAJO_EL_NODO_PX]], ['literal', [0, DESPLAZAMIENTO_PIES_PX]]],
           'symbol-sort-key': ['get', 'orden'],
         },
         paint: { 'icon-opacity': OPACIDAD_SIN_TRES_D },

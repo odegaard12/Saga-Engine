@@ -226,6 +226,11 @@ export function huellaDeCuerpoPx(zoom: number, latitud = 42.6): number {
 export type EstadoDeModelo = 'listo' | 'cargando' | 'fallo'
 export type ModeloEnLaVista = { clave: string; esYo: boolean; mx: string; estado: EstadoDeModelo }
 export const ESPERA_MAXIMA_DE_MODELOS_MS = 1500
+/**
+ * 25/12 (iPhone: «pasa de verse +2 a medio segundo por la imagen 2D de los jugadores y de repente 3D»): con el número del grupo a la vista se espera a que estén
+ * montados TODOS (en un móvil, 7 cuerpos pasan de 1,5 s): antes se daban por enseñados con uno solo y los demás asomaban en retrato.
+ */
+export const ESPERA_CON_GRUPO_MS = 10000
 export function modelosDeLaVista(o: {
   permitido: boolean
   jugadores: readonly ModeloEnLaVista[]
@@ -249,8 +254,8 @@ export function modelosDeLaVista(o: {
  * 14/12: los cuerpos se ENSEÑAN todos a la vez: con los modelos decididos (`modelosDeLaVista`) y cada cuerpo montado y compilado
  * (se montan de uno en uno mientras siguen los retratos). Con la vista ya en cuerpos, o pasada la espera, sin esperar más.
  */
-export function ensenarCuerpos(o: { construir: boolean; esperando: boolean; yaConCuerpos: boolean; montados: boolean; esperaMs: number }): boolean {
-  return o.construir && !o.esperando && (o.yaConCuerpos || o.montados || o.esperaMs >= ESPERA_MAXIMA_DE_MODELOS_MS)
+export function ensenarCuerpos(o: { construir: boolean; esperando: boolean; yaConCuerpos: boolean; montados: boolean; esperaMs: number; conGrupo?: boolean }): boolean {
+  return o.construir && !o.esperando && (o.yaConCuerpos || o.montados || o.esperaMs >= (o.conGrupo ? ESPERA_CON_GRUPO_MS : ESPERA_MAXIMA_DE_MODELOS_MS))
 }
 
 /**

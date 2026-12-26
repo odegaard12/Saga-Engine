@@ -717,5 +717,6 @@ def test_o_iphone_ve_casas_e_apaganse_se_o_medidor_baixa_a_calidade(fonte: str) 
     «media», ver lodAvatares.ts) y, si el medidor de fotogramas baja a «baja» jugando, las apaga.
     """
     assert "calidadInicial(entornoDelMovil())" in fonte
-    assert "avataresRef.current?.calidad() === 'baja'" in fonte
-    assert "setLayoutProperty(CAPA_EDIFICIOS, 'visibility', 'none')" in fonte
+    # 25/12: e volven se a calidade se recupera.
+    assert "const visibilidad = calidad === 'baja' ? 'none' : 'visible'" in fonte
+    assert "setLayoutProperty(CAPA_EDIFICIOS, 'visibility', visibilidad)" in fonte

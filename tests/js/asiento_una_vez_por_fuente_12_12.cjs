@@ -12,19 +12,35 @@ for (const [fuente, n] of [['nodos', 9], ['jugadores', 4]]) {
 let project = 0
 let cotas = 0
 const puestos = {}
+let estilos = 0
+let pinturas = 0
+let rumbo = 0
 const mapa = {
-  getStyle: () => ({ layers: capas }),
-  setPaintProperty: (id, prop, v) => { if (prop === 'icon-translate') puestos[id] = v },
+  getStyle: () => { estilos += 1; return { layers: capas } },
+  getLayersOrder: () => capas.map((c) => c.id),
+  getPaintProperty: (id, prop) => (prop === 'icon-translate' ? puestos[id] : undefined),
+  setPaintProperty: (id, prop, v) => { pinturas += 1; if (prop === 'icon-translate') puestos[id] = v },
   getCenter: () => ({ lng: -3.7, lat: 42.6 }),
   getZoom: () => 18,
   getPitch: () => 60,
-  getBearing: () => 0,
+  getBearing: () => rumbo,
   getCanvas: () => ({ clientWidth: 390, clientHeight: 664 }),
   getVerticalFieldOfView: () => 36.87,
   queryTerrainElevation: () => { cotas += 1; return 0 },
   getSource: () => ({ serialize: () => ({ data: dato }) }),
   project: () => { project += 1; return { x: 100, y: 100 } },
 }
-A.crearAsientoDeSimbolos(mapa).poner()
+const asiento = A.crearAsientoDeSimbolos(mapa)
+asiento.poner()
 const mismos = capas.filter((c) => c.source === 'nodos').every((c) => JSON.stringify(puestos[c.id]) === JSON.stringify(puestos['nodos-0']))
-process.stdout.write(JSON.stringify({ project, cotas, capas: capas.length, puntos: puntos.length, mismos, puestas: Object.keys(puestos).length }))
+const primera = { project, cotas }
+// 25/12: girando, el estilo no se vuelve a copiar; el `styledata` que provoca él mismo no repite nada; un estilo rehecho, sí.
+for (let i = 1; i <= 10; i += 1) { rumbo = i * 9; asiento.poner() }
+const girando = estilos
+pinturas = 0
+asiento.poner()
+const repetidas = pinturas
+for (const k of Object.keys(puestos)) delete puestos[k]
+asiento.poner()
+const rehecho = { estilos: estilos - girando, puestas: Object.keys(puestos).length }
+process.stdout.write(JSON.stringify({ girando, repetidas, rehecho, ...primera, capas: capas.length, puntos: puntos.length, mismos, puestas: Object.keys(puestos).length }))

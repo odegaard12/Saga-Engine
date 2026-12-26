@@ -48,7 +48,7 @@ def test_el_mapa_usa_el_umbral_la_pila_y_tu_retrato():
     assert "const agrupar = lejos && agruparNodosA(zoomVivo)" in gl
     assert "repartirNodos(repartibles, zoomSitios, 0, 0, clusters.length > 0, fijos)" in gl
     assert "const clusters = agrupar ? agruparNodosLejos(repartibles, zoomN) : []" in gl
-    assert "dibujarPilaDeMonedas(Number(grupoNodos[1]), capas)" in gl
+    assert "dibujarPilaDeMonedas(grupoNodos[1], capas)" in gl
     iconos = (SRC / "mapa" / "iconos.ts").read_text(encoding="utf-8")
     assert "export function dibujarPilaDeMonedas(" in iconos
     css = (SRC / "map-surface.css").read_text(encoding="utf-8")

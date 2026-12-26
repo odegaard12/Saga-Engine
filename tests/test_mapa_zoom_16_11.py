@@ -4,7 +4,7 @@ y los nodos no encogen con el zoom».
 
 Causa: apartar (repartoDeNodos.ts, racimo de retratos) es mover en PÍXELES; a z8 un píxel son ~225 m y la separación de
 una moneda o un retrato (decenas de px) salía a kilómetros de la coordenada real (regresión de 6.7.0). Ahora, por debajo
-de ZOOM_SEPARAR sólo se agrupa (icono con número en el centroide real) y nadie se mueve; el tamaño de nodos y bolas 3D
+de ZOOM_SEPARAR sólo se agrupa (icono con número en el un nodo del grupo) y nadie se mueve; el tamaño de nodos y bolas 3D
 encoge con el zoom. Simulación en tests/js/mapa_zoom_16_11.cjs.
 """
 import json
@@ -100,9 +100,9 @@ def test_cluster_de_nodos_lejos(datos):
     c = datos["clusters"]
     # A z8 los dos nodos a 30 m forman UN clúster con su número; Sur, Este y NO quedan sueltos.
     assert [m for m, _, _ in c["z8"]] == [["1", "2"]]
-    lat = (42.1903 + 42.1905) / 2
-    assert c["z8"][0][1] == pytest.approx(lat, abs=1e-9)  # centroide geográfico REAL, nada desplazado
-    assert c["igual"] and c["repetido"] and c["centroideOk"]
+    assert c["z8"][0][1] in (42.1903, 42.1905), "en uno de sus nodos (25/12), nunca en medio del monte"
+    assert c["etiquetas"] == ["4–10", "1–2", "×3"], "de qué nodo a qué nodo, no cuántos"
+    assert c["igual"] and c["repetido"] and c["enUnNodo"]
     assert c["z18"] == 0 or c["z18"] == 1  # al acercarse se abren (a z18 30 m ya son decenas de píxeles)
 
 

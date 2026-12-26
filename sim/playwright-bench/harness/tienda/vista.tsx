@@ -21,6 +21,7 @@ const aspecto = {
   ...ASPECTO_BASE,
   top: Number(q.get('top') ?? ASPECTO_BASE.top),
   hair: Number(q.get('pelo') ?? ASPECTO_BASE.hair),
+  est: Number(q.get('est') ?? 0),
   items,
 } as unknown as Aspecto
 const escena = crearEscenaDeTienda(document.getElementById('raiz')!, { permitirRed: true, peana: false })

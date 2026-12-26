@@ -128,6 +128,24 @@ export function precisionValeDeRespaldo(precision: number | null): boolean {
 }
 
 /**
+ * 26/12: ¿se ha ido de verdad quien tiene abierto el lector de la pegatina? Solo lo dice una posición que valdría para
+ * abrir: con la de antena (±800 m) o una vieja, el lector se cerraba solo cada pocos segundos delante de la pegatina.
+ */
+export function seFueDelNodo(
+  distanciaMetros: number,
+  radioDelNodo: number,
+  precision: number | null,
+  capturadaEn: number | null,
+  ahoraMs: number = Date.now()
+): boolean {
+  return (
+    precisionValeDeRespaldo(precision) &&
+    posicionValeParaAbrir(capturadaEn, ahoraMs) &&
+    !sigueDentro(distanciaMetros, radioDelNodo, precision, true)
+  )
+}
+
+/**
  * Una posición vale para ABRIR un nodo si es de esta sesión y reciente.
  *
  * Al arrancar se restaura la última posición guardada (para pintar algo en el

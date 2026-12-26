@@ -163,6 +163,12 @@ function asegurarRenderer(): THREE.WebGLRenderer | null {
       alpha: true,
       premultipliedAlpha: true,
     })
+    // iOS tira los contextos WebGL (cámara, poca memoria): la próxima bola estrena renderizador y luz de entorno.
+    lienzo.addEventListener('webglcontextlost', () => {
+      renderer = null
+      entorno = null
+      intentado = false
+    })
     renderer.setClearColor(0x000000, 0)
     renderer.setSize(lienzo.width, lienzo.height, false)
     renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -679,6 +685,8 @@ export function renderizarBola(
     camara.lookAt(0, 0, 0)
 
     r.render(escena, camara)
+    // Sin contexto no se ha pintado nada: no se guarda (quedaría vacía para siempre) y quien la pide usa la dibujada.
+    if (r.getContext().isContextLost()) return null
 
     // De 2x a 1x: el sobremuestreo se resuelve al reducir.
     const salida = document.createElement('canvas')

@@ -64,6 +64,14 @@ def test_el_reloj_del_nodo_no_salta_y_cuenta_lo_dormido(js):
     assert r["abierto"] is True and r["otro"] is False
 
 
+def test_atrasar_la_hora_con_la_app_cerrada_no_recorta_el_nodo(js):
+    r = js["horaAtrasada"]
+    assert 300_000 <= r["nodo"] < 301_000, "tras recargar no baja de lo ya contado (5 min)"
+    assert r["avisos"] == 1 and js["horaBuena"]["avisos"] == 0
+    assert "nodo-abierto" not in r["contado"], "al superar el nodo se olvida"
+    assert r["pegatina"] == 120_000, "la pegatina no suma el salto de la hora automática"
+
+
 def test_la_mochila_se_vacia_una_vez_por_reinicio(js):
     assert js["mochilaTrasReinicio"] == {"trasPrimera": 0, "trasSegunda": 1, "trasNuevo": 0}
 

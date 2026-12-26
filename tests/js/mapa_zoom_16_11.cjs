@@ -64,7 +64,9 @@ out.histeresis = { alejando: [15.1, 14.9, 14.7].map((z, i, a) => a.slice(0, i + 
     z8: a.map((c) => [c.miembros, c.lat, c.lon]),
     igual: JSON.stringify(a) === JSON.stringify(b),
     z18: cl(18).length,
-    centroideOk: a.every((c) => Math.abs(c.lat - c.miembros.reduce((s, k) => s + nodos.find((n) => n.clave === k).lat, 0) / c.miembros.length) < 1e-12),
+    // 25/12: en uno de sus nodos (el más cercano a su centro), nunca en medio del monte.
+    enUnNodo: a.every((c) => c.miembros.some((k) => { const n = nodos.find((q) => q.clave === k); return n.lat === c.lat && n.lon === c.lon })),
+    etiquetas: [r.etiquetaDeGrupo([3, 4, 5, 6, 7, 8, 9]), r.etiquetaDeGrupo([1, 0]), r.etiquetaDeGrupo([0, 1, 6])],
     // Estable al mover el mapa: mismo resultado para el mismo estado y zoom.
     repetido: JSON.stringify(cl(8)) === JSON.stringify(cl(8)),
   }

@@ -143,7 +143,7 @@ def test_el_satelite_es_doble_y_el_de_cerca_solo_va_con_el_mapa_plano(estilo):
     assert (estilo["cerca"]["minzoom"], estilo["cerca"]["maxzoom"]) == (19, 19) and estilo["cercaAhorro"] is False
     assert estilo["capaCerca"]["minzoom"] == 18.4 and estilo["capaCerca"]["layout"]["visibility"] == "none"
     # 29/11: debajo de todo, la misma PNOA a zoom bajo (la que se ve mientras llega la buena, ver estilo.ts).
-    assert estilo["orden"][:4] == ["saga-raster-lejos-capa", "saga-raster-base-capa", "saga-raster-capa", "saga-raster-cerca-capa"], "la de cerca, encima de la PNOA"
+    assert estilo["orden"][:5] == ["saga-raster-fondo-capa", "saga-raster-lejos-capa", "saga-raster-base-capa", "saga-raster-capa", "saga-raster-cerca-capa"], "la de cerca, encima de la PNOA"
     # Más suave al alejarse (a z13 oscurecía medio mapa), fuerte donde se juega.
     assert estilo["sombras"] == ["interpolate", ["linear"], ["zoom"], 12, 0.3, 15, 0.5, 17, 0.8]
     # Lo que se baja llega justo al zoom del satélite de cerca, y el servidor y el móvil bajan el mismo corredor.

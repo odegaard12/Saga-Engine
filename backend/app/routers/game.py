@@ -3,6 +3,7 @@ import time
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
+from backend.app.runtime import avance as _avance
 from backend.app.runtime import cambios_del_jugador as _cambios
 from backend.app.runtime import entradas as _entradas
 from backend.app.runtime import equipos as _equipos
@@ -1053,6 +1054,7 @@ def _avance_con_candado(main, data, user, profile, profile_id, code, time_spent_
     # completar nodos hasta esa hora. El código ni se comprueba -si vale o no
     # es indiferente antes de tiempo-, y el nivel no se toca.
     if main.mission_is_locked():
+        _avance.anotar_antes_de_la_salida(profile_id, main._as_str(stages[lvl].get("id")) if 0 <= lvl < len(stages) else None)
         return {"status": "fail", "user": profile_id, "level": lvl, "reason": "mission_not_started_yet"}
 
     # ¿Desde qué nodo cree el jugador que está avanzando?

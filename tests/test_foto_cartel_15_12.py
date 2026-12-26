@@ -42,7 +42,8 @@ def test_la_foto_sube_por_encima_de_quien_esta_en_su_sitio():
     a = d["alto"]
     assert a["nadie"] == 0 and a["lejos"] == 0, a
     assert 1.05 <= a["encima"] <= 1.2, "justo por encima de tu cabeza"
-    assert a["encima"] < a["alLado"] == a["corro"] <= 1.5, "y de los que tienes al lado, sin salirse de la pantalla"
+    assert a["encima"] < a["alLado"] == a["corro"] <= 1.55, "y de los que tienes al lado, sin salirse de la pantalla"
+    assert 1.4 <= a["enElCorro"] <= 1.55, "en medio de un corro, por encima de las cabezas de los de detrás (25/12)"
     assert d["altoSalto"] < 0.05, "sin saltos al acercarse o alejarse alguien"
     for z, m in d["alza"].items():
         assert m["lejos"] == 0 and m["retrato"] <= m["encima"] <= m["retrato"] + 4, (z, m)

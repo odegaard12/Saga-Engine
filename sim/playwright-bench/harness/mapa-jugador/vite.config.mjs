@@ -61,6 +61,7 @@ function satelite(z, x, y) {
     // 16/12: el detalle fino es SUAVE por defecto (la foto real no es ruido blanco: con ruido, una deriva de medio píxel de la cámara da un 'salto' enorme en la diferencia entre fotogramas). FINO_RUIDO=1: el de antes.
     const fino = process.env.FINO_RUIDO === '1' ? Math.abs((Math.sin(mundo * 3.1) * Math.cos(mundoY * 2.7) * 12345.6) % 1) * 14 : (0.5 + 0.5 * Math.sin(mundo * 3.1) * Math.cos(mundoY * 2.7)) * 14
     const tono = process.env.TONO_POR_NIVEL === "1" ? (z % 4) * 10 : 0 // 16/12: por defecto el mismo color en todos los niveles (como la foto real: cambia la nitidez, no el tono)
+    if (process.env.DOS_FOTOS === '1') return z < 10 ? [66 + fino, 66 + fino, 28 + fino] : [94 + fino, 102 + fino, 71 + fino] // 25/12: los tonos medidos de Esri y del IGN
     return camino ? [200, 190, 160] : [Math.max(0, base * 0.55 - tono + fino), Math.min(255, base + tono + fino), Math.max(0, base * 0.4 + fino)]
   })
 }

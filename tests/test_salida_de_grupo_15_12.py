@@ -43,5 +43,5 @@ def test_sin_movimiento_si_se_pide(d):
 def test_el_mapa_lo_usa():
     m = (RAIZ / "frontend/src/player/components/MapSurfaceGL.tsx").read_text(encoding="utf-8-sig")
     # 23/12: el icono del grupo en el que estás tú es tu retrato: de ahí salen y ahí van.
-    assert "(c) => (c === contigoAntes && enMi ? enMi : fuente.dibujo(c, ahora))," in m
+    assert "(c) => (c === contigoAntes && enMi ? enMi : (aUnLadoRef.current(basesOtrosRef.current.find((b) => b.clave === c)?.aparte) ?? fuente.dibujo(c, ahora)))," in m
     assert m.count("salidasRef.current.posicion(") == 4, "cuerpos (sueltos y de un grupo), retratos y los que se desvanecen"

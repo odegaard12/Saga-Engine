@@ -22,8 +22,8 @@
         const lista = hoja.split(','); let k = 0
         const otra = () => {
           if (k >= lista.length) { window.__listo = true; return }
-          // `Ch01-`: ese personaje, como antes.
-          const mx = lista[k++], p = new URLSearchParams(q); p.delete('hoja'); p.set('mx', mx.replace('-', '')); if (mx.endsWith('-')) p.set('antes', '1')
+          // `Ch01-`: ese personaje, como antes. `Ch01;gesto:ge__otear;en:900`: con esos cambios sólo en ella.
+          const [mx, ...mas] = lista[k++].split(';'), p = new URLSearchParams(q); for (const m of mas) p.set(...m.split(':')); p.delete('hoja'); p.set('mx', mx.replace('-', '')); if (mx.endsWith('-')) p.set('antes', '1')
           const f = document.createElement('iframe'); f.style.cssText = `border:0;width:${430 * esc}px;height:${560 * esc}px;position:fixed;left:0;top:0;opacity:0.01`
           f.src = 'vista.html?' + p; document.body.append(f)
           const mira = setInterval(() => {

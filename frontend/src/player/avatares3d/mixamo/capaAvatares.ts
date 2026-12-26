@@ -34,6 +34,7 @@ import {
   pasoDeMezcla,
   curvaDeMezcla,
   modelosDeLaVista,
+  ESPERA_CON_GRUPO_MS,
   ensenarCuerpos,
   type ModeloEnLaVista,
   INCLINACION_MINIMA_GRADOS,
@@ -329,6 +330,8 @@ export interface ComplementoDeAvatares extends ComplementoDeCapa {
    * (cargando o montando modelos, máx. `ESPERA_MAXIMA_DE_MODELOS_MS`) el mapa mantiene el icono de grupo: de él, directo a los cuerpos.
    */
   cuerposEnsenados(): boolean
+  /** 25/12: ¿hay cuerpos que van a salir (cargando o montándose)? Con todos los modelos fallidos no: el mapa no espera más de lo justo. */
+  cuerposEnCamino(): boolean
   /** 15/12 (banco): radio horizontal (m del modelo, con su pose de ahora) de cada cuerpo pintado, desde sus pies. */
   radiosDeCuerpo(): Record<string, number>
   /** Un gesto del clip `ge__*` (parte alta del cuerpo; se puede andar mientras). */
@@ -425,6 +428,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
   let fotogramas = 0
   let indiceFestejo = 0
   /** Lo que se le pidió esperar al mapa antes de este fotograma (el medidor mide el exceso sobre esto). */
+  const TIC_DE_PANTALLA_MS = 17
   let esperaPedida = 0
   /** Desde cuándo nadie anda ni hace un gesto (revisión 19/10 de batería: ver `esperaHastaElSiguiente`). */
   let quietoDesde = 0
@@ -671,6 +675,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
   let sinFundidoHastaFotograma = 0
   let esperaConGrupo = true
   let cuerposEnsenados = false
+  let cuerposEnCamino = false
   let primerCuerpoEn = Number.NaN
   let listoDesde = Number.NaN
   let espera: Record<string, number> = {}
@@ -799,6 +804,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
      * tiene su modelo lleva el de repuesto con su ropa, y al entrar se espera a tener los cuerpos de todos (`ensenarCuerpos`).
      */
     const yaConCuerpos = enTresD.size > 0
+    cuerposEnCamino = permitido && modelos.some((m) => m.estado !== 'fallo')
     if (!permitido || yaConCuerpos) esperaDesde = Number.NaN
     else if (Number.isNaN(esperaDesde)) esperaDesde = ctx.ahora
     const esperaMs = Number.isNaN(esperaDesde) ? 0 : ctx.ahora - esperaDesde
@@ -904,7 +910,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       return Boolean(e?.avatar && e.compilando === null && e.claveAspecto === claveDeAspecto(e.jugador.aspecto))
     })
     // 16/12 (iPhone 6.12.61: «el 13 no pasa a cuerpos»): una vez dado el cambio, se queda dado (si no, al caer la calidad o desmontar uno, volvía a «esperar»)
-    const ensena = ensenarCuerpos({ ...vistaDeModelos, yaConCuerpos, montados, esperaMs }) || (permitido && cuerposEnsenados && vistaDeModelos.construir)
+    const ensena = ensenarCuerpos({ ...vistaDeModelos, yaConCuerpos, montados, esperaMs, conGrupo: opciones.conGrupo?.() }) || (permitido && cuerposEnsenados && vistaDeModelos.construir)
     if (vistaDeModelos.construir && !ensena) pendienteConstruir = true
 
     // --- colocar y animar ---
@@ -1118,7 +1124,9 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       av.setSpeed(vm, paso)
       av.amplitud = marcha === 'andar' ? amplitudDelPaso(vm, kVisto, paso) : 1
       // Girar en el sitio también es movimiento: con los fotogramas de reposo (uno cada 250 ms) se vería a saltos.
-      if (v > 0.05 || av.v > 0.05 || av.turn) hayMovimiento = true
+      // `vi`: el ritmo de los pies, que corriendo frena después que el cuerpo (si no, se congelaba a media zancada).
+      const andaAun = Math.max(v, av.v, av.vi) > 0.05
+      if (andaAun || av.turn) hayMovimiento = true
       // 20/11: hacia dónde mira en el MUNDO (brújula del móvil quieto, rumbo GPS andando), nunca según la cámara.
       // 24/11: el rumbo es del JUGADOR, no del cuerpo: si no llega ninguno vigente vale el último, también para un cuerpo rehecho
       // (cambio de calidad, zoom, memoria), que antes nacía mirando a 0 rad (el sur) y se quedaba así: 90° de golpe sin moverse.
@@ -1150,7 +1158,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
           ? null
           : ratoAlPararse(e.ratos, { clave: e.clave, esYo: j.esYo, andando: e.andando, despierto, ahora: ctx.ahora })
       if (rato !== null && !baratos.has(e.clave) && ctx.ahora - e.ultimoGesto > 6000) {
-        const ocupados = [...entradas.values()].filter((x) => x.avatar && x.avatar.gest.length > 0).length
+        const ocupados = [...entradas.values()].filter((x) => x.holder.visible && x.avatar && x.avatar.gest.length > 0).length
         if (ocupados < 2) complemento.gesto(e.clave, GESTOS_AL_PARARSE[rato % GESTOS_AL_PARARSE.length])
       }
 
@@ -1161,7 +1169,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
        * cada 3 fotogramas como poco, con el tiempo acumulado, así que no va más lento, sólo a menos saltos.
        * El propio, siempre.
        */
-      const parado = !girando && v <= 0.05 && av.v <= 0.05 && !av.turn && av.gest.length === 0 && ctx.ahora - e.ultimoGesto > 600
+      const parado = !girando && !andaAun && !av.turn && av.gest.length === 0 && ctx.ahora - e.ultimoGesto > 600
       const trato = tratoDelCuerpo({
         esYo: e.jugador.esYo,
         barato: baratos.has(e.clave),
@@ -1193,7 +1201,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     else if (Number.isNaN(primerCuerpoEn)) primerCuerpoEn = ctx.ahora
     // 16/12: «todos» sólo cuenta si lleva un cuarto de segundo seguido (las entradas de los demás se crean de una en una: en el primer fotograma
     // los candidatos podían ser sólo tú y bastaba contigo para dar el cambio por hecho).
-    const cumple = ahoraEn3D.size > 0 && ((ahoraEn3D.size >= cands.length && esperaFoto === 0) || ctx.ahora - primerCuerpoEn > MARGEN_DE_MONTAJE_MS)
+    const cumple = ahoraEn3D.size > 0 && ((ahoraEn3D.size >= cands.length && esperaFoto === 0) || ctx.ahora - primerCuerpoEn > (opciones.conGrupo?.() ? ESPERA_CON_GRUPO_MS : MARGEN_DE_MONTAJE_MS))
     if (!cumple) listoDesde = Number.NaN
     else if (Number.isNaN(listoDesde)) listoDesde = ctx.ahora
     const todosListos = permitido && ((cuerposEnsenados && enTresD.size > 0 && ahoraEn3D.size > 0) || (cumple && ctx.ahora - listoDesde >= 100))
@@ -1236,7 +1244,10 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     ultimoCosteMs = performance.now() - t0
     if (ctx.dt > 0 && ctx.dt < 0.4) fpsMedios = fpsMedios ? fpsMedios * 0.9 + (1 / ctx.dt) * 0.1 : 1 / ctx.dt
     if (hayAlgunoVisible && ctx.dt > 0) {
-      const nueva = gobernador.muestra(ctx.dt * 1000, ctx.ahora, esperaPedida)
+      // El fotograma sale en el tic de pantalla siguiente a la espera (hasta 17 ms más): eso no es lentitud. Sin espera
+      // pedida, el mapa estaba parado y `dt` es el rato dormido: tampoco cuenta.
+      const dtMs = ctx.dt * 1000
+      const nueva = gobernador.muestra(dtMs, ctx.ahora, esperaPedida > 0 ? esperaPedida + TIC_DE_PANTALLA_MS : dtMs)
       if (nueva && !enAhorro) calidad = nueva
     }
     // 20/11: ahorro «Auto» por RENDIMIENTO (Safari no da la batería): sólo en Auto, sin ahorro ya puesto, con algo moviéndose
@@ -1252,7 +1263,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     }
   }
 
-  escucharBrujula()
+  escucharBrujula(() => opciones.pedirFotograma())
   const complemento: ComplementoDeAvatares = {
     grupo,
     // 22/11: `entradas` primero: el proveedor rehace la lista entera (posiciones deslizadas) y esto se pregunta 3 veces por fotograma.
@@ -1292,6 +1303,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     enTresD: () => enTresD,
     mezcla: (clave) => curvaDeMezcla(entradas.get(clave)?.mezcla ?? 0),
     cuerposEnsenados: () => cuerposEnsenados,
+    cuerposEnCamino: () => cuerposEnCamino,
     radiosDeCuerpo() {
       const r: Record<string, number> = {}
       const v = new THREE.Vector3()
@@ -1455,7 +1467,8 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
   function hayGestoEnCurso() {
     const ahora = performance.now()
     for (const e of entradas.values()) {
-      if (e.avatar && e.avatar.gest.length > 0) return true
+      // Fuera de la pantalla no se le mueve: su gesto a medias no acabaría nunca y tendría el mapa pintando sin fin.
+      if (e.holder.visible && e.avatar && e.avatar.gest.length > 0) return true
       if (ahora - e.ultimoGesto < 600) return true
     }
     return false

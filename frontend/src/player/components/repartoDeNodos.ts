@@ -162,6 +162,14 @@ export const UMBRAL_CLUSTER_NODOS_PX = 30
 export type ClusterDeNodos = { clave: string; lat: number; lon: number; miembros: string[] }
 
 /**
+ * 25/12: qué pone el icono de un grupo de nodos (índices desde 0): «4–10» si van seguidos (se leía «7» como si fuera el nodo 7) y «×3» si no.
+ */
+export function etiquetaDeGrupo(indices: readonly number[]): string {
+  const o = [...indices].sort((a, b) => a - b)
+  return o[o.length - 1] - o[0] === o.length - 1 ? `${o[0] + 1}–${o[o.length - 1] + 1}` : `×${o.length}`
+}
+
+/**
  * 16/11 (el organizador: «al desamplíar, los nodos en su sitio y, si se amontonan, con número»): a vista de región los nodos
  * cuyo icono se taparía (a menos de UMBRAL_CLUSTER_NODOS_PX en pantalla) forman un único clúster con su número, en el
  * centroide GEOGRÁFICO real de sus miembros; nunca se mueve un nodo. Determinista (orden por clave) y sin estado.
@@ -207,16 +215,21 @@ export function agruparNodosLejos(
   if (mezclados() && cl.every((g) => g.length <= 2)) return []
   while (mezclados() && juntar(Infinity, true));
   const grupos = new Map<number, number[]>(cl.map((g, k) => [k, g]))
-  const salida: ClusterDeNodos[] = []
-  for (const g of grupos.values()) {
-    if (g.length < 2) continue
-    const miembros = g.map((i) => lista[i].clave)
-    salida.push({
-      clave: 'grupo-nodos:' + miembros.join('|'),
-      lat: g.reduce((s, i) => s + lista[i].lat, 0) / g.length,
-      lon: g.reduce((s, i) => s + lista[i].lon, 0) / g.length,
-      miembros,
+  const listos = [...grupos.values()].filter((g) => g.length > 1)
+  // 25/12 (iPhone: «aparecen nodos y número fuera del trazado»): en uno de sus nodos, el más cercano a su centro (el centro de una ruta en curva cae en el
+  // monte) sin pisar el icono de otro grupo: primero cuentan los px que faltan para no tocarlo. Tres repasos bastan para que se acomoden entre ellos.
+  const puestos = listos.map((g) => g[0])
+  for (let vuelta = 0; vuelta < 4; vuelta += 1)
+    listos.forEach((g, k) => {
+      const x = g.reduce((s, i) => s + px[i].x, 0) / g.length
+      const y = g.reduce((s, i) => s + px[i].y, 0) / g.length
+      const otros = vuelta === 0 ? puestos.slice(0, k) : puestos.filter((_, q) => q !== k)
+      const coste = (i: number) =>
+        Math.max(0, UMBRAL_CLUSTER_NODOS_PX - Math.min(Infinity, ...otros.map((o) => dist(i, o)))) * 1000 + Math.hypot(px[i].x - x, px[i].y - y)
+      puestos[k] = g.reduce((m, i) => (coste(i) < coste(m) - 1e-6 ? i : m), g[0])
     })
-  }
-  return salida
+  return listos.map((g, k) => {
+    const miembros = g.map((i) => lista[i].clave)
+    return { clave: 'grupo-nodos:' + miembros.join('|'), lat: lista[puestos[k]].lat, lon: lista[puestos[k]].lon, miembros }
+  })
 }

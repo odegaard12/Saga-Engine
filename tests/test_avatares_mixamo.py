@@ -94,8 +94,7 @@ def test_textos_en_gallego_y_en_espanol(js):
 def test_los_gestos_son_clips_ge_sin_sentarse_saltar_ni_bailar(js):
     assert js["gestos"] and all(g.startswith("ge__") for g in js["gestos"])
     assert not [g for g in js["gestos"] + js["festejo"] if re.search(r"sit|jump|danc", g)]
-    # 04/12: «ge__festejo» (brazos arriba, hecho en Blender) sólo festeja: no está en el menú ni en los desbloqueables.
-    assert set(js["festejo"]) <= set(js["gestos"]) | {"ge__festejo"}
+    assert set(js["festejo"]) <= set(js["gestos"])
 
 
 # ---------------------------------------------------------------- aspecto <-> parts (móvil)
@@ -718,5 +717,5 @@ def test_los_cordeles_de_las_mochilas_y_del_escudo_se_asientan_en_el_hombro_y_ro
     avatar = (banco / "avatar.js").read_text(encoding="utf-8")
     assert "Lm.topY = (x0, x1, z0, z1, ymin = 0, ymax = ymin + .2)" in avatar
     assert acc.count("Lm.c.y, Lm.neck.y + .01)") == 4, "las dos correas: el punto del hombro y el de cada paso"
-    assert "G.add(M(ribbon(rp, rn, .034, .008, 8), canto))" in acc and "Lm.contorno(yl - .04, yl + .02)" in acc
+    assert "G.add(blanda(M(ribbon(rp, rn, .034, .008, 8), canto), 'tronco'))" in acc and "Lm.contorno(yl - .04, yl + .02)" in acc
     assert "g.add(M(ribbon(rp, rn, .034" not in acc

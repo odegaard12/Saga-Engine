@@ -7,7 +7,7 @@
 **Un juego de ruta real que se juega con el móvil: GPS, mapa en 2D y 3D, nodos, minijuegos, equipos y clasificación.**
 Pensado para funcionar bien con poca cobertura y con caídas del servidor.
 
-[![Version](https://img.shields.io/badge/version-6.12.86-34d399?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-6.12.88-34d399?style=flat-square)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.13-3776AB?style=flat-square&logo=python)](https://python.org)
 [![React](https://img.shields.io/badge/react-18-61DAFB?style=flat-square&logo=react)](https://react.dev)
@@ -26,9 +26,9 @@ instalable (PWA). Sirve para gymkhanas, rutas guiadas, escape rooms al aire libr
 
 <p align="center">
   <img src="docs/capturas/carga.jpg" width="19%" alt="Pantalla de carga: se baja todo lo necesario antes de salir">
-  <img src="docs/capturas/mapa.jpg" width="19%" alt="Mapa 3D con el siguiente nodo y el avatar del jugador">
+  <img src="docs/capturas/mapa.jpg" width="19%" alt="Mapa 3D con el siguiente nodo y los personajes del grupo">
   <img src="docs/capturas/clasificacion.jpg" width="19%" alt="Clasificación del grupo">
-  <img src="docs/capturas/tienda.jpg" width="19%" alt="Tienda de ropa del personaje 3D">
+  <img src="docs/capturas/tienda.jpg" width="19%" alt="Tienda de ropa y gestos del personaje 3D">
 </p>
 <p align="center">
   <img src="docs/capturas/panel.jpg" width="78%" alt="Panel de administración: la ruta sobre el mapa">
@@ -40,7 +40,7 @@ instalable (PWA). Sirve para gymkhanas, rutas guiadas, escape rooms al aire libr
 
 | | |
 |---|---|
-| Versión | **6.12.86**, en producción (dos servidores con IP flotante y réplica de datos cada minuto) |
+| Versión | **6.12.88**, en producción (dos servidores con IP flotante y réplica de datos cada minuto) |
 | Estable | Juego sin red y cola de subida, panel del organizador, 24 juegos, equipos y clasificación, caja negra y antitrampas |
 | En pulido | Mapa 3D con muchos jugadores: cada uno en su sitio sin pisarse ni subirse a la peana del nodo, estable al ampliar y girar |
 

@@ -48,6 +48,8 @@ if Image is not None:
 # ponytail: un semáforo global por proceso; con varios procesos (workers) el tope es 2 por cada uno.
 TURNOS_DE_DECODIFICAR = threading.BoundedSemaphore(2)
 ESPERA_DE_TURNO_S = 30
+#: Una foto se reduce UNA vez aunque la pidan todos los móviles a la vez (repartidas en 16 candados por nombre).
+_CANDADOS_DE_FOTO = [threading.Lock() for _ in range(16)]
 
 
 @contextlib.contextmanager
@@ -117,6 +119,15 @@ def borrar_miniatura(base_dir, image_filename):
         except OSError:
             pass
     return borrado
+
+
+def asegurar_miniatura(origen, destino, lado=LADO_MINIATURA_PX, calidad=CALIDAD_MINIATURA):
+    """`generar_miniatura` sólo si aún no está; quien llega mientras otro la hace, espera y usa la misma."""
+    destino = Path(destino)
+    if destino.exists():
+        return True
+    with _CANDADOS_DE_FOTO[hash(str(destino)) % len(_CANDADOS_DE_FOTO)]:
+        return destino.exists() or generar_miniatura(origen, destino, lado, calidad)
 
 
 def generar_miniatura(origen, destino, lado=LADO_MINIATURA_PX, calidad=CALIDAD_MINIATURA):
@@ -795,7 +806,7 @@ def get_field_proof_thumb(request: Request, proof_id: str):
     # esta ruta es `def`: FastAPI la ejecuta en un hilo, no en el bucle.
     if miniatura.exists() and miniatura_es_antigua(miniatura, target):
         generar_miniatura(target, miniatura)
-    if not miniatura.exists() and not generar_miniatura(target, miniatura):
+    if not asegurar_miniatura(target, miniatura):
         return FileResponse(target, media_type=media_type, headers=cabeceras)
     return FileResponse(miniatura, media_type="image/jpeg", headers=cabeceras)
 
@@ -827,7 +838,7 @@ def get_field_proof_preview(request: Request, proof_id: str):
         raise HTTPException(status_code=404, detail="proof image not found")
     cabeceras = {"Cache-Control": "private, max-age=604800"}
     previa = previa_de(base_dir, target.name)
-    if not previa.exists() and not generar_miniatura(target, previa, LADO_PREVIA_PX, CALIDAD_PREVIA):
+    if not asegurar_miniatura(target, previa, LADO_PREVIA_PX, CALIDAD_PREVIA):
         return FileResponse(target, media_type=media_type, headers=cabeceras)
     # Una foto ya pequeña (ligera de 1280 o menos) no gana nada con recodificarla a más peso: se sirve la menor.
     if previa.exists() and previa.stat().st_size >= target.stat().st_size:

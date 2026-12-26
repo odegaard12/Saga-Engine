@@ -65,13 +65,14 @@ export const ALTO_TARJETA_PX = LADO_FOTO_PX + PICO_FOTO_PX
  * que uno de los dos se apartaba, y al girar el mapa se veía como que uno daba vueltas al otro. Ahora comparten sitio: la foto sube por su poste hasta quedar por
  * encima de las cabezas. Depende sólo de lo cerca que está la gente (`distanciasM`, desde la coordenada) y de su altura dibujada: nunca de la cámara. Continuo.
  * Quien está al lado (a `d`) asoma más arriba en pantalla cuando queda detrás: por eso sube también con la distancia.
+ * 25/12 (iPhone: «la foto queda en medio de la gente y estorba»): también en medio de un corro (gente a su alrededor hasta ~1,5 cuerpos), no sólo con alguien encima. Tope de cuerpo y medio: más alta se salía de la pantalla.
  */
 export function alturaDeCartelM(distanciasM: readonly number[], cuerpoM: number): number {
   let alto = 0
   for (const d of distanciasM) {
     const r = d / cuerpoM
-    const t = Math.min(1, Math.max(0, (0.95 - r) / 0.45))
-    alto = Math.max(alto, t * t * (3 - 2 * t) * (1.1 + 0.4 * r) * cuerpoM)
+    const t = Math.min(1, Math.max(0, (2.1 - r) / 0.6))
+    alto = Math.max(alto, t * t * (3 - 2 * t) * (1.08 + 0.45 * Math.min(1, r)) * cuerpoM)
   }
   return alto
 }

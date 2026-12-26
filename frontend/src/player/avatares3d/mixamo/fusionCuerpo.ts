@@ -223,12 +223,12 @@ export function fusionarGeometrias(
   for (const k of Object.keys(extras)) geometria.setAttribute(k, new THREE.BufferAttribute(extras[k], 1))
   // 30/11: las coordenadas de los estampados de cada prenda (0 en lo que no lleva: la piel, los zapatos).
   if (partes.some((g) => g.attributes.aEst)) {
-    const est = new Float32Array(total * 2)
+    const est = new Float32Array(total * 3)
     partes.forEach((g, i) => {
       const a = g.attributes.aEst
-      if (a) for (let n = 0; n < a.count; n += 1) est.set([a.getX(n), a.getY(n)], (desplazamientos[i] + n) * 2)
+      if (a) for (let n = 0; n < a.count; n += 1) est.set([a.getX(n), a.getY(n), a.getZ(n)], (desplazamientos[i] + n) * 3)
     })
-    geometria.setAttribute('aEst', new THREE.BufferAttribute(est, 2))
+    geometria.setAttribute('aEst', new THREE.BufferAttribute(est, 3))
   }
   geometria.setIndex(new THREE.BufferAttribute(concatenarIndices(partes.map((g) => g.index!.array), desplazamientos), 1))
   // Misma marca que las geometrías del mapa: `espejar` no vuelve a invertirla.
@@ -253,6 +253,7 @@ const PLAID = `
 /** Idéntico a `PATRON` de motor/look.ts (estampados de la camiseta, 30/11; lo comprueba tests/js/fusion_cuerpo.cjs). */
 export const PATRON = `
         if (uPlO > 1.5) { vec2 e = vRcE; float m = 0.0;
+          if (fwidth(e.x) > 40.0 * fwidth(e.y) + 1e-5) e.x = 0.0; // 25/12: costura de la manga (la vuelta salta 10 m)
           l = mix(l, 0.3, 0.97);
           if (uPlO < 5.5) { float per = uPlO < 2.5 ? 0.075 : uPlO < 3.5 ? 0.036 : uPlO < 4.5 ? 0.05 : 0.1;
             float an = uPlO > 2.5 && uPlO < 3.5 ? 0.42 : 0.5;
@@ -263,7 +264,7 @@ export const PATRON = `
           } else if (uPlO < 7.5) { m = smoothstep(0.1, -0.4, e.y);
           } else if (uPlO < 8.5) { float qo = (e.y + 0.012 * sin(e.x * 62.83185)) / 0.06, wo = max(fwidth(qo), 1e-4);
             m = mix(clamp((0.16 - abs(fract(qo) - 0.5)) / wo + 0.5, 0.0, 1.0), 0.32, clamp(wo * 2.0 - 0.6, 0.0, 1.0));
-          } else if (uPlO < 9.5) { float nr = 0.0, am = 0.65; vec2 pr = e * 9.0;
+          } else if (uPlO < 9.5) { float nr = 0.0, am = 0.65; vec2 pr = vec2(vRcF, e.y) * 9.0;
             for (int o = 0; o < 2; o++) { vec2 i0 = floor(pr), f0 = fract(pr); f0 = f0 * f0 * (3.0 - 2.0 * f0);
               float h00 = fract(sin(dot(i0, vec2(127.1, 311.7))) * 43758.5453), h10 = fract(sin(dot(i0 + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5453);
               float h01 = fract(sin(dot(i0 + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5453), h11 = fract(sin(dot(i0 + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);
@@ -297,7 +298,7 @@ function funcionDeTinte(k: number): string {
 
 /** Declaraciones, funciones y selección del tinte por vértice para `n` conjuntos (1..n; 0 = sin tinte). */
 export function glslDeTintes(n: number, plano = false): { declaraciones: string; funciones: string; seleccion: string } {
-  const decl: string[] = [(plano ? 'flat ' : '') + 'varying float vSlot;', 'varying vec2 vRcE;']
+  const decl: string[] = [(plano ? 'flat ' : '') + 'varying float vSlot;', 'varying vec2 vRcE; varying float vRcF;']
   const funciones: string[] = []
   const elige = (v: string) => {
     let t = ''
@@ -338,8 +339,8 @@ export function materialDeCuerpo(base: THREE.Material, conjuntos: ConjuntoDeTint
       }
     })
     s.vertexShader =
-      'attribute float aSlot; attribute vec2 aEst; varying vec2 vRcE; ' + (plano ? 'flat ' : '') + 'varying float vSlot;\n' +
-      s.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n      vSlot = aSlot; vRcE = aEst;')
+      'attribute float aSlot; attribute vec3 aEst; varying vec2 vRcE; varying float vRcF; ' + (plano ? 'flat ' : '') + 'varying float vSlot;\n' +
+      s.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n      vSlot = aSlot; vRcE = aEst.xy; vRcF = aEst.z;')
     s.fragmentShader =
       declaraciones +
       '\n' +

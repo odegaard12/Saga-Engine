@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useI18n } from '../../i18n/useI18n'
 import {
@@ -96,7 +96,7 @@ const TEXTOS = {
     fallo: 'No se pudo completar',
     // 09/12: la barra nunca se queda parada sin decir por qué.
     reintentando: (lista: string, n: number, de: number) => `Sin avance en ${lista}: reintentando (${n} de ${de})…`,
-    esperando: (parte: string) => `Esperando datos de ${parte}…`,
+    esperando: (parte: string) => `Esperando datos de ${parte}…`.replace('de el ', 'del '),
     sinEspacio: 'Sin espacio en el móvil',
     entrarIgualmente: 'Entrar igualmente',
     entrarYa: 'Entrar ya',
@@ -139,7 +139,7 @@ const TEXTOS = {
     velocidad: (mbps: number) => `${mbps >= 10 ? Math.round(mbps) : mbps.toFixed(1).replace('.', ',')} MB/s`,
     fallo: 'Non se puido completar',
     reintentando: (lista: string, n: number, de: number) => `Sen avance en ${lista}: tentando de novo (${n} de ${de})…`,
-    esperando: (parte: string) => `Agardando datos de ${parte}…`,
+    esperando: (parte: string) => `Agardando datos de ${parte}…`.replace('de o ', 'do ').replace('de a ', 'da '),
     sinEspacio: 'Sen espazo no móbil',
     entrarIgualmente: 'Entrar igualmente',
     entrarYa: 'Entrar xa',
@@ -290,6 +290,8 @@ export function PantallaDeCarga({
   const fotoAhora = fotoDelJugador(datosDeBienvenida().cara)
   const [foto, setFoto] = useState(fotoAhora)
   if (!foto && fotoAhora) setFoto(fotoAhora)
+  // Estable: con una función nueva en cada avance de la barra, quien no tiene foto pedía /api/config decenas de veces.
+  const mirarFoto = useCallback(() => setFoto(fotoDelJugador(datosDeBienvenida().cara)), [])
   const nombre = datosDeBienvenida().nombre || getPlayerNameFromLocation() || ''
 
   // «Entrar igualmente» tarda un poco en salir: lo normal es esperar, y un botón
@@ -598,7 +600,7 @@ export function PantallaDeCarga({
               locale={locale}
               hayFoto={!!foto}
               cara={datosDeBienvenida().cara}
-              alCambiarFoto={() => setFoto(fotoDelJugador(datosDeBienvenida().cara))}
+              alCambiarFoto={mirarFoto}
             />
           ) : null}
 

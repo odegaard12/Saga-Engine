@@ -36,6 +36,7 @@ export function olvidarRumboPropio(): void {
   ultimo = null
   brujula = null
   andandoPropio = false
+  avisado = null
 }
 
 const diferencia = (a: number, b: number) => ((((b - a) % 360) + 540) % 360) - 180
@@ -46,6 +47,11 @@ export function rumboDeEvento(e: { webkitCompassHeading?: number; absolute?: boo
   if (e.absolute && typeof e.alpha === 'number' && Number.isFinite(e.alpha)) return (((360 - e.alpha) % 360) + 360) % 360
   return null
 }
+
+/** Con el mapa dormido (quieto más de 5 s) nadie lee la brújula: al girar de verdad se avisa para que el cuerpo gire. */
+const GIRO_QUE_AVISA = 12
+let alGirarElMovil: (() => void) | null = null
+let avisado: number | null = null
 
 /** Apunta una lectura de la brújula: suavizada por el lado corto (sin saltos de 360°) y con zona muerta. */
 export function anotarBrujula(grados: number | null, ahoraMs: number): void {
@@ -58,6 +64,10 @@ export function anotarBrujula(grados: number | null, ahoraMs: number): void {
   const d = diferencia(brujula.grados, g)
   const nuevo = Math.abs(d) < BRUJULA_ZONA_MUERTA ? brujula.grados : (brujula.grados + d * 0.35 + 360) % 360
   brujula = { grados: nuevo, en: ahoraMs }
+  avisado ??= nuevo
+  if (andandoPropio || Math.abs(diferencia(avisado, nuevo)) < GIRO_QUE_AVISA) return
+  avisado = nuevo
+  alGirarElMovil?.()
 }
 
 export function anotarAndandoPropio(si: boolean): void {
@@ -86,8 +96,9 @@ export function brujulaVigente(ahoraMs: number): number | null {
 }
 
 let escuchando = false
-/** Empieza a leer la brújula del móvil (una vez). Sin permiso (iOS) simplemente no llega nada: se cae al GPS. */
-export function escucharBrujula(): void {
+/** Empieza a leer la brújula del móvil (una vez); `alGirar` se llama cuando el móvil quieto gira de verdad. Sin permiso (iOS) simplemente no llega nada: se cae al GPS. */
+export function escucharBrujula(alGirarse: () => void): void {
+  alGirarElMovil = alGirarse
   if (escuchando || typeof window === 'undefined') return
   escuchando = true
   const alGirar = (e: Event) => anotarBrujula(rumboDeEvento(e as never), performance.now())

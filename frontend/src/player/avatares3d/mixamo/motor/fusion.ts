@@ -37,8 +37,8 @@ export function fusionar(raiz) {
     if (o === raiz || !o.isMesh || o.isSkinnedMesh || Array.isArray(o.material) || !o.geometry.attributes.position) return
     const g = enFloat(o.geometry), M = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld); g.applyMatrix4(M)
     if (M.determinant() < 0) { const a = g.index.array; for (let i = 0; i + 2 < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t } }   // espejo: el sentido de las caras se invierte
-    const clave = o.material.uuid + '|' + (g.attributes.uv ? 'uv' : 'sinuv') + '|' + (o.castShadow ? 1 : 0)
-    let c = cubos.get(clave); if (!c) cubos.set(clave, c = { material: o.material, geos: [], sombra: o.castShadow })
+    const clave = o.material.uuid + '|' + (g.attributes.uv ? 'uv' : 'sinuv') + '|' + (o.castShadow ? 1 : 0) + '|' + (o.userData.piel || 0)
+    let c = cubos.get(clave); if (!c) cubos.set(clave, c = { material: o.material, geos: [], sombra: o.castShadow, piel: o.userData.piel })
     c.geos.push(g); viejas.push(o)
   })
   if (viejas.length < 2) return raiz
@@ -46,7 +46,7 @@ export function fusionar(raiz) {
   for (const c of cubos.values()) {
     const g = c.geos.length === 1 ? c.geos[0] : mergeGeometries(c.geos, false)
     if (!g) continue
-    const m = new THREE.Mesh(g, c.material); m.castShadow = c.sombra; raiz.add(m)
+    const m = new THREE.Mesh(g, c.material); m.castShadow = c.sombra; if (c.piel) m.userData.piel = c.piel; raiz.add(m)
   }
   return raiz
 }

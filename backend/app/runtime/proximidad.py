@@ -149,6 +149,13 @@ def nodo_con_gps(node: Any) -> bool:
     return lat is not None and lon is not None and radio > 0
 
 
+def pegatina_con_sitio(node: Any) -> bool:
+    """¿Es una pegatina QR de entrada libre que sí tiene sitio en el mapa?"""
+    if not isinstance(node, dict) or kind_del_nodo(node) != "qr" or nodo_con_gps(node):
+        return False
+    return nodo_con_gps({**node, "entry": {"mode": "gps"}})
+
+
 def radio_del_nodo(node: dict) -> float:
     ubicacion = node.get("location") if isinstance(node.get("location"), dict) else {}
     radio = _num(ubicacion.get("radius_m"), 0.0) or 0.0
@@ -217,6 +224,24 @@ def evaluar_proximidad(
         return {"veredicto": NO_APLICA, "bloquea": False, "error": type(error).__name__}
 
 
+#: Lo que el móvil acepta para ABRIR un nodo (PRECISION_MAXIMA_DE_RESPALDO_M y ANTIGUEDAD_MAXIMA_PARA_ABRIR_MS de
+#: frontend/src/player/gps/decisiones.ts).
+PRECISION_PARA_ABRIR_M = 150.0
+ANTIGUEDAD_PARA_ABRIR_MS = 3 * 60 * 1000
+
+
+def _muestras_que_abren(evidence, muestras):
+    """26/12: con el rescate sin GPS, las muestras que el propio móvil habría aceptado para abrir. Las demás (la antena a
+    800 m, el mapa mirado diez minutos antes) son justo por lo que se ofreció el rescate: no prueban que estuviera lejos."""
+    abierto = evidence.get("abierto_ms") if isinstance(evidence, dict) else None
+    desde = abierto - ANTIGUEDAD_PARA_ABRIR_MS if isinstance(abierto, (int, float)) and math.isfinite(abierto) else None
+    return [
+        m for m in muestras
+        if (m.get("acc") is None or m["acc"] <= PRECISION_PARA_ABRIR_M)
+        and (desde is None or m.get("t") is None or m["t"] >= desde)
+    ]
+
+
 def _evaluar(node, evidence, posicion_en_vivo, modo_prueba, exigir, ahora_s):
     if not nodo_con_gps(node):
         return {"veredicto": NO_APLICA, "bloquea": False}
@@ -260,6 +285,11 @@ def _evaluar(node, evidence, posicion_en_vivo, modo_prueba, exigir, ahora_s):
     }
     if mejor["exceso"] <= 0:
         return {"veredicto": CERCA, "bloquea": False, **base}
+
+    if rescate_declarado(evidence):
+        reales = _muestras_que_abren(evidence, reales)
+        if not reales:
+            return {"veredicto": SIN_GPS, "bloquea": False, "muestras": 0}
 
     fiable = any(precision_fiable(m["acc"]) for m in reales)
     precision = mejor["muestra"]["acc"]

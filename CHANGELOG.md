@@ -19,6 +19,53 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.88
+
+**Gestos**
+- Se hacen siempre, lleve lo que lleve: con las dos manos ocupadas el personaje gesticula con lo que tiene (alza el bordón y la cesta) y el gaitero suelta una mano. Antes, otear, mirar la hora y pensar no hacían nada.
+- Mucho más visibles: saluda con el brazo en alto, aplaude de verdad, levanta el pulgar, señala con el brazo estirado y se encoge de hombros con todo el cuerpo.
+- Tres nuevos: «¡Arriba!», «¡Venid!» y «Reverencia».
+- Manos y ropa: las manos descansan en el muslo en vez de clavarse en el pantalón, y la cintura del pantalón ya no asoma a manchas por debajo de la camiseta.
+
+- El menú de gestos lleva iconos de línea en vez de emoji.
+
+**Descarga del mapa**
+- Con varios móviles bajando a la vez un mapa sin preparar, el servidor podía dejar de traer teselas hasta reiniciarlo y la barra se quedaba clavada a medias. Arreglado.
+- Quien no tiene foto ya no pide la configuración decenas de veces mientras carga: la pregunta una.
+
+**Juego limpio**
+- Estar quieto resolviendo un nodo ya no parece un GPS falso, y una mala posición de antena no cuenta como «lejos» si se entró con el rescate.
+- El lector de la pegatina solo se cierra con una posición buena y lejos: bajo los árboles se cerraba solo.
+- Los coleccionables no suman tiempo.
+- Cerrar la app y atrasar la hora ya no recorta el tiempo del nodo, y queda en el Registro. El reloj de la pegatina tampoco salta con la hora automática.
+- También quedan en el Registro los nodos hechos antes de la salida y las pegatinas leídas sin ninguna posición (nota, sin castigo).
+
+**Mapa**
+- Si el móvil corta el 3D por falta de memoria, vuelve solo; y la calidad ya no sube y baja sin motivo.
+- Menos trabajo al mover el mapa, y una foto que no llegó por la cobertura se vuelve a pedir.
+
+**Servidor**
+- Se apaga en unos 3 segundos al actualizar, hace una sola miniatura por foto y nunca espera al servicio del tiempo.
+- El contenedor lleva tope de memoria y de procesos.
+
+**Panel**
+- «Verificar ganador» tiene su icono.
+
+## 6.12.87
+
+**Mapa**
+- La foto en 3D ya no desaparece al girar o ampliar, y va elevada: ni debajo de nadie ni en medio de la gente.
+- De lejos, el «+N» de tu retrato solo cuenta a quien está de verdad contigo (menos de 150 m); los demás salen aparte, en su sitio.
+- La gente reunida en un nodo se cuenta debajo de él, a distancia fija: no tapa el número ni salta al ampliar.
+- Los nodos agrupados se dibujan en uno de ellos, dentro del trazado y sin pisarse, y dicen cuáles son («4–10»).
+- Al acercarse, el número da paso directamente a los cuerpos en 3D, sin medio segundo de retratos planos.
+- El mapa de cerca y el de lejos ya no se ven de dos tonos con un corte recto.
+
+**Personajes**
+- La capa de junco y las correas de mochilas y escudo siguen al cuerpo: el hombro ya no las atraviesa ni quedan cortadas o en el aire.
+- Sombrero de peregrino de copa baja y ala ancha; la cinta de deporte rodea también el pelo.
+- El estampado «Monte» ya no hace zigzag en los hombros, y las caras tienen un gesto más amable.
+
 ## 6.12.86
 
 **Al ganar un juego**

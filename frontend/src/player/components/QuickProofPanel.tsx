@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { marcarInicioQr, pecharQr } from '../qrClock'
+import { marcarInicioQr, pecharQr, tempoDoQr } from '../qrClock'
 import { createPortal } from 'react-dom'
 import { capturarCuadro, cerrarLectorQr, leerFotograma } from '../offline/qrReader'
 import { consejoPara, type Consejo } from '../offline/qrNucleo'
@@ -353,7 +353,7 @@ export function QuickProofPanel({
     if (!scanning) return
     const id = window.setInterval(() => {
       if (scanStartRef.current !== null) {
-        const vai = Date.now() - scanStartRef.current
+        const vai = tempoDoQr(user, claveQr) || Date.now() - scanStartRef.current
         setScanElapsedMs(vai)
 
         // A los tres segundos sin leer se dice POR QUÉ, con lo que se mide
@@ -504,7 +504,9 @@ export function QuickProofPanel({
       setMessage(completesNode ? tx.pegatinaRegistrando : tx.guardado(snapshot.items.length))
       // Exacto desde el ref, no del estado: scanElapsedMs se refresca cada
       // 200 ms y en una lectura rápida se quedaba corto.
-      const elapsed = scanStartRef.current ? Date.now() - scanStartRef.current : scanElapsedMs
+      const elapsed = scanStartRef.current
+        ? tempoDoQr(user, claveQr) || Date.now() - scanStartRef.current
+        : scanElapsedMs
       scanStartRef.current = null
 
       // Nodo resuelto: el reloj para aquí, al validar.

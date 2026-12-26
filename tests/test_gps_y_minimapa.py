@@ -52,6 +52,7 @@ def test_el_borde_del_radio_no_parpadea(datos):
     b = datos["borde"]
     assert b["sinH"] >= 10 and b["conH"] <= 2
     assert b["sale"] is False and b["noEntraDeMas"] is False
+    assert b["seFue"] == [False, True, False, False, False], "el lector solo se cierra con una posición buena, reciente y lejos"
 
 
 def test_el_movil_no_abre_lo_que_el_servidor_da_por_lejos(datos):
@@ -80,7 +81,7 @@ def test_el_radio_es_el_mismo_en_todas_partes():
     assert "sigueDentro(unlockDistanceMeters, stageRadius, browserGpsAccuracy" in app
     assert "precisionValeDeRespaldo(browserGpsAccuracy) &&" in app
     qr = app[app.index("function closeQrIfPhysicalScannerNoLongerReachable"):][:1400]
-    assert "!sigueDentro(distance, radius" in qr and "distance > radius" not in qr.replace("`distance > radius`", "")
+    assert "seFueDelNodo(distance, radius, browserGpsAccuracy, browserGpsCapturedAt)" in qr and "!sigueDentro(distance, radius" in qr and "distance > radius" not in qr.replace("`distance > radius`", "")
     cp = leer("player", "minigames", "families", "signalHunt", "CheckpointRuntimeScreen.tsx")
     assert "sigueDentro(distance, radius, appPosition ? appAccuracy : null, true)" in cp
     mapa = leer("player", "components", "MapSurfaceGL.tsx")

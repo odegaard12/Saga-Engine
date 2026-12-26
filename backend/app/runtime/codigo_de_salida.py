@@ -34,12 +34,15 @@ def asegurar(main) -> dict | None:
         return _de(cfg)
     if _de(cfg):
         return _de(cfg)
+    # La huella tarda (0,25 s o más): se calcula ANTES de leer la configuración que se va a guardar. Entre leer y guardar,
+    # lo que el panel guardase en ese rato se perdía sin aviso.
+    codigo = "%06d" % secrets.randbelow(1_000_000)
+    sal = secrets.token_hex(16)
+    nuevo = {"codigo": codigo, "sal": sal, "huella": huella(codigo, sal), "vueltas": VUELTAS}
     with _CANDADO:
         cfg = main.load_config()
         if not _de(cfg):
-            codigo = "%06d" % secrets.randbelow(1_000_000)
-            sal = secrets.token_hex(16)
-            cfg["salida_codigo"] = {"codigo": codigo, "sal": sal, "huella": huella(codigo, sal), "vueltas": VUELTAS}
+            cfg["salida_codigo"] = nuevo
             main.save_config(cfg)
         return _de(cfg)
 

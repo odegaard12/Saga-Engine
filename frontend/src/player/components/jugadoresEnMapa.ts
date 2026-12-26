@@ -145,6 +145,8 @@ export type ElementoDeMapa = {
   presencia: TipoDePresencia
   /** 23/12: el grupo en el que también estás tú: va como «+N» en tu retrato. */
   contigo?: boolean
+  /** 25/12: un grupo que taparía tu retrato sin estar a tu lado: hacia dónde queda de verdad desde ti (este y norte, largo 1) y a cuántos metros (`sitioAparte`). */
+  aparte?: { este: number; norte: number; m: number }
   /** 23/12: el grupo está en un nodo: su sitio es el del nodo, no el centro de su gente. */
   enNodo?: boolean
 }
@@ -241,6 +243,17 @@ export function umbralDeAgrupadoM(zoom: number, lat: number, solape: boolean): n
 
 /** 23/12: hasta aquí (m) alguien está «en el nodo» para el grupo de lejos: su radio de entrada normal (30 m) y el error del GPS. */
 export const GENTE_EN_EL_NODO_M = 36
+/**
+ * 25/12 (iPhone, de muy lejos: «pone que estoy en otra casa, y +7, aunque estuviésemos separados»): sólo quien está a menos de esto (m) va en tu «+N».
+ * Los demás, aunque de lejos se te solapen, en su icono, a un lado del tuyo y en la dirección en la que están (`sitioAparte`).
+ */
+export const CONTIGO_M = 150
+
+/** Dónde se dibuja a este zoom un grupo `aparte`: en su sitio o, si ahí taparía tu retrato, lo justo para no taparlo. Continuo con el zoom. */
+export function sitioAparte(yo: Punto, aparte: { este: number; norte: number; m: number }, zoom: number): Punto {
+  const m = Math.max(aparte.m, umbralDeAgrupadoM(zoom, yo.lat, true))
+  return { lat: yo.lat + (aparte.norte * m) / 111320, lon: yo.lon + (aparte.este * m) / (111320 * Math.cos((yo.lat * Math.PI) / 180)) }
+}
 
 function planLejano(
   visibles: Jugador[],
@@ -281,10 +294,8 @@ function planLejano(
       if (enDos ? nodoDe[a] === nodoDe[c] : metrosEntre(puntos[a], puntos[c]) < tapanM) padre[raiz(a)] = raiz(c)
     }
   /** Cada grupo con su sitio: el nodo con más gente suya o, sin nodo, el centro de los suyos. */
-  const grupos = () => {
-    const m = new Map<number, number[]>()
-    puntos.forEach((_, i) => m.set(raiz(i), [...(m.get(raiz(i)) ?? []), i]))
-    return [...m.values()].map((miembros) => {
+  const conSitio = (listas: number[][]) =>
+    listas.map((miembros) => {
       const cuenta = new Map<number, number>()
       for (const i of miembros) if (nodoDe[i] >= 0) cuenta.set(nodoDe[i], (cuenta.get(nodoDe[i]) ?? 0) + 1)
       const nodo = [...cuenta].sort((x, y) => y[1] - x[1] || x[0] - y[0])[0]?.[0] ?? -1
@@ -292,6 +303,10 @@ function planLejano(
       const sitio = nodo >= 0 && miembros.length > 1 ? nodos[nodo] : { lat: media((p) => p.lat), lon: media((p) => p.lon) }
       return { miembros, enNodo: nodo >= 0, lat: sitio.lat, lon: sitio.lon }
     })
+  const grupos = () => {
+    const m = new Map<number, number[]>()
+    puntos.forEach((_, i) => m.set(raiz(i), [...(m.get(raiz(i)) ?? []), i]))
+    return conSitio([...m.values()])
   }
   // Un grupo se dibuja en su sitio: dos grupos cuyos sitios quedan a menos de un retrato también se juntan (repetido
   // hasta que ya no haya ninguno; determinista).
@@ -308,22 +323,47 @@ function planLejano(
     finales = grupos()
   }
   // Y tú, al final: los grupos cuyo icono taparías van en tu «+N». Contándote desde el principio, partías en dos el grupo de tu lado (6 → 4+2 → 6 al ampliar).
-  const conTigo = conmigo && propio ? finales.filter((g) => metrosEntre(g, propio) < tapanM) : []
-  if (propio && conTigo.length)
-    finales = [
-      { miembros: conTigo.flatMap((g) => g.miembros), enNodo: conTigo.some((g) => g.enNodo), lat: propio.lat, lon: propio.lon },
-      ...finales.filter((g) => !conTigo.includes(g)),
-    ]
+  // 25/12: y de esos, sólo quien está a tu lado de verdad (`CONTIGO_M`; los de un nodo, todos o ninguno). El resto, en su icono, aparte.
+  const encima = conmigo && propio ? finales.filter((g) => metrosEntre(g, propio) < tapanM) : []
+  const aTuLado = (i: number) => propio !== null && metrosEntre(nodoDe[i] >= 0 ? nodos[nodoDe[i]] : puntos[i], propio) < CONTIGO_M
+  const conTigo = encima.flatMap((g) => g.miembros).filter(aTuLado)
+  const aparte = new Map<(typeof finales)[number], { este: number; norte: number; m: number }>()
+  if (propio && encima.length) {
+    const desdeTi = (g: Punto) => {
+      const este = (g.lon - propio.lon) * 111320 * Math.cos((propio.lat * Math.PI) / 180)
+      const norte = (g.lat - propio.lat) * 111320
+      const m = Math.hypot(este, norte)
+      return m > 0 ? { este: este / m, norte: norte / m, m } : { este: 1, norte: 0, m: 0 }
+    }
+    const libres = finales.filter((g) => !encima.includes(g))
+    let resto = conSitio(encima.map((g) => g.miembros.filter((i) => !aTuLado(i))).filter((l) => l.length))
+    // Apartados no se pisan entre sí ni con los que ya estaban libres: si lo harían, son uno.
+    for (let junta = true; junta; ) {
+      junta = false
+      for (let a = 0; a < resto.length && !junta; a += 1) {
+        const sitio = sitioAparte(propio, desdeTi(resto[a]), zoom)
+        const c = resto.findIndex((g, k) => k > a && metrosEntre(sitioAparte(propio, desdeTi(g), zoom), sitio) < tapanM * 0.9)
+        const l = c < 0 ? libres.findIndex((g) => metrosEntre(g, sitio) < tapanM * 0.9) : -1
+        if (c < 0 && l < 0) continue
+        const [otro] = c >= 0 ? resto.splice(c, 1) : libres.splice(l, 1)
+        resto = conSitio(resto.map((g, k) => (k === a ? [...g.miembros, ...otro.miembros] : g.miembros)))
+        junta = true
+      }
+    }
+    for (const g of resto) aparte.set(g, desdeTi(g))
+    finales = [...(conTigo.length ? [{ miembros: conTigo, enNodo: conTigo.some((i) => nodoDe[i] >= 0), lat: propio.lat, lon: propio.lon }] : []), ...resto, ...libres]
+  }
   const sin = { este: 0, norte: 0 }
   const salida: ElementoDeMapa[] = []
   for (const g of finales) {
     const miembros = g.miembros.map((i) => visibles[i])
     miembros.sort((x, y) => (claveDeJugador(x) < claveDeJugador(y) ? -1 : 1))
-    if (miembros.length === 1) salida.push(elementoSuelto(miembros[0]))
+    const alLado = aparte.get(g)
+    if (miembros.length === 1 && !(conTigo.length && g === finales[0])) salida.push({ ...elementoSuelto(miembros[0]), ...(alLado ? { aparte: alLado } : {}) })
     else
       salida.push({
         tipo: 'grupo', clave: claveDeGrupo(miembros), lat: g.lat, lon: g.lon, corro: sin, jugadores: miembros, presencia: mejorPresencia(miembros),
-        ...(conTigo.length && g === finales[0] ? { contigo: true } : {}), ...(g.enNodo ? { enNodo: true } : {}),
+        ...(conTigo.length && g === finales[0] ? { contigo: true } : {}), ...(alLado ? { aparte: alLado } : {}), ...(g.enNodo ? { enNodo: true } : {}),
       })
   }
   return salida

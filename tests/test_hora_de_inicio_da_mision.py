@@ -263,6 +263,12 @@ def test_node_completed_rexeitado_antes_de_hora_e_reintentable(monkeypatch, tmp_
     # Nada quedó escrito con ese client_event_id: si quedara, el reintento de
     # abajo lo encontraría como duplicado y NUNCA llegaría a aplicarse.
     assert find_event_by_client_id(main.EVENT_LOG_DB, "PLAYER 1", cid) is None
+    # 26/12: a dos días de la salida queda UN aviso (el reintento y el avance en línea no lo repiten).
+    cuantos = lambda: main._anti_cheat.contar(main.ANTI_CHEAT_DB, "PLAYER 1", "advance_before_game_start")  # noqa: E731
+    main.clear_player_rate_limits()
+    client.post("/api/events/sync", json=payload)
+    client.post("/api/advance", json={"user": "PLAYER 1", "code": "OMEGA"})
+    assert cuantos() == 1
 
     # Llega la hora -o el móvil reintenta tras encolarlo hace días- y el
     # MISMO evento, con el MISMO client_event_id, se reenvía solo.

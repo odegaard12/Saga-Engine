@@ -1,3 +1,4 @@
+import { cargarImagen } from './mapa/cargarImagen'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentProps, type ComponentType } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -59,6 +60,7 @@ import {
   zoomDeReparto,
   ZOOM_DEL_REPARTO,
   planDeJugadores,
+  sitioAparte,
   medirMonedas,
   radioDePeanaM,
   radioDelHaloM,
@@ -232,7 +234,7 @@ import { aspectoDe, aspectoPorDefecto, GESTO_DE_LLEGADA, partsAAspecto, saludoDe
 import type { ComplementoDeAvatares, JugadorAvatar } from '../avatares3d/mixamo/capaAvatares'
 import { EVENTO_ORGANIZADOR, organizadorActivo } from '../utils/modoOrganizador'
 import { crearOcultadoresDeNodos, siluetasDeNodos } from './ocultarTrasNodos'
-import { agruparNodosA, agruparNodosLejos, repartirNodos, ZOOM_MINIMO_SIN_GRUPOS, zoomDeRepartoDeNodos } from './repartoDeNodos'
+import { agruparNodosA, agruparNodosLejos, etiquetaDeGrupo, repartirNodos, ZOOM_MINIMO_SIN_GRUPOS, zoomDeRepartoDeNodos } from './repartoDeNodos'
 import { pintarRadiosDeEntrada } from './mapa/radiosDeEntrada'
 import { recortarTransparente } from './mapa/recorteDeImagenes'
 import { crearPulsoDelNodo, type PulsoDelNodo } from './mapa/pulsoDelNodo'
@@ -627,6 +629,8 @@ export function MapSurfaceGL({
   const onListoRef = useRef(onListo)
   onListoRef.current = onListo
   /** `número-estado-tipo` y posición de cada nodo: lo que se hornea bajo la carga. */
+  const adelantarSiguientesRef = useRef<() => void>(() => undefined)
+  const esperaDeAdelantarRef = useRef(0)
   const nodosParaHornearRef = useRef<{ clave: string; lon: number; lat: number }[]>([])
   /**
    * El precalentado en curso (ver `calentar`), para pararlo. Se medía en el
@@ -746,6 +750,8 @@ export function MapSurfaceGL({
   const lejosJugadoresRef = useRef<boolean | undefined>(undefined)
   const esperaDelGrupoRef = useRef(0)
   const TOPE_DEL_GRUPO_MS = 5000
+  /** 25/12: con cuerpos en camino, algo más de lo que espera la capa (`ESPERA_CON_GRUPO_MS`): el número no se abre en retratos justo antes de que salgan. */
+  const TOPE_CON_CUERPOS_MS = 12000
   const lejosDeJugadores = (zoom: number): boolean => {
     if (estaLejos(zoom)) {
       esperaDelGrupoRef.current = 0
@@ -772,9 +778,9 @@ export function MapSurfaceGL({
     const ahora = performance.now()
     if (esperaDelGrupoRef.current === 0) {
       esperaDelGrupoRef.current = ahora
-      window.setTimeout(() => setGiroDeLaVista((v) => v + 1), TOPE_DEL_GRUPO_MS + 100)
+      for (const tope of [TOPE_DEL_GRUPO_MS, TOPE_CON_CUERPOS_MS]) window.setTimeout(() => setGiroDeLaVista((v) => v + 1), tope + 100)
     }
-    return ahora - esperaDelGrupoRef.current < TOPE_DEL_GRUPO_MS
+    return ahora - esperaDelGrupoRef.current < (avataresRef.current?.cuerposEnCamino() ? TOPE_CON_CUERPOS_MS : TOPE_DEL_GRUPO_MS)
   }
   /** 13/12: el cuarto de nivel de zoom de la última pasada del plan de jugadores. */
   const cuartoDeZoomRef = useRef(Number.NaN)
@@ -804,6 +810,7 @@ export function MapSurfaceGL({
     /** Su personaje y su foto de perfil (si tiene), para el retrato de la vista 2D; null en un grupo. */
     mx: MxId | null
     foto: string | null
+    aparte?: ElementoDeMapa['aparte']
     /** 15/12: la escala con que se veía al irse (los que se desvanecen); los demás, la de la fuente. */
     escala?: number
   }
@@ -864,6 +871,11 @@ export function MapSurfaceGL({
   /** 11/11: el aro que late alrededor de TU retrato (marcador del DOM; ver `ponerPulsoPropio`). */
   const pulsoPropioRef = useRef<{ marcador: maplibregl.Marker; el: HTMLElement; mapa: maplibregl.Map } | null>(null)
   const sitioPulsoRef = useRef<{ lat: number; lon: number } | null>(null)
+  /** 25/12: dónde va AHORA (con el zoom de este fotograma) un grupo que taparía tu retrato sin estar a tu lado (`sitioAparte`); null si no va aparte. */
+  const aUnLadoRef = useRef((aparte: ElementoDeMapa['aparte']) => {
+    const yo = sitioPulsoRef.current
+    return aparte && yo ? sitioAparte(yo, aparte, mapaRef.current?.getZoom() ?? ZOOM_MINIMO_AVATARES) : null
+  })
   const ponerPulsoPropioRef = useRef<() => void>(() => undefined)
   const obtenerAvatares = useCallback(() => avataresRef.current, [])
   const otrosCrudosRef = useRef(otherPlayers)
@@ -888,6 +900,8 @@ export function MapSurfaceGL({
   const gruposCartelesRef = useRef<GrupoDeCarteles[]>([])
   const cartelesRef = useRef<CartelesDeFotos | null>(null)
   const conCartelesRef = useRef(false)
+  /** 25/12: ya se enseñan los cuerpos (o se acabó la espera): los carteles entran. Se queda puesto hasta salir de la vista 3D, estés o no en pantalla. */
+  const cartelesListosRef = useRef(false)
   /** 21/12: la miniatura 2D ya se fue (acabó su fundido con tu cuerpo): hasta entonces sigue en el mapa aunque haya carteles 3D. */
   const fotos2DFueraRef = useRef(false)
   /** 21/12: registra una imagen del mapa antes de que la pida una capa (lo pone el efecto del mapa). */
@@ -1132,15 +1146,15 @@ export function MapSurfaceGL({
         if (imagen) mapa.addImage(evento.id, imagen, { pixelRatio: 3 })
         return
       }
-      // 28/11: «nodos-grupo-<n>-<estado.tipo>_<estado.tipo>…» (hasta 3 colores): una pila de monedas, no un disco negro.
-      const grupoNodos = /^nodos-grupo-(\d+)-([a-z._]+)$/.exec(evento.id)
+      // 28/11: «nodos-grupo-<etiqueta>-<estado.tipo>_<estado.tipo>…» (hasta 3 colores): una pila de monedas, no un disco negro.
+      const grupoNodos = /^nodos-grupo-([\d×–]+)-([a-z._]+)$/.exec(evento.id)
       if (grupoNodos) {
         if (mapa.hasImage(evento.id)) return
         const capas = grupoNodos[2].split('_').map((c) => {
           const [estado, tipo] = c.split('.')
           return { estado, tipo: tipo as TipoDeNodo }
         })
-        const imagen = dibujarPilaDeMonedas(Number(grupoNodos[1]), capas)
+        const imagen = dibujarPilaDeMonedas(grupoNodos[1], capas)
         if (imagen) mapa.addImage(evento.id, imagen, { pixelRatio: 3 })
         return
       }
@@ -1192,21 +1206,18 @@ export function MapSurfaceGL({
         if (vacio) mapa.addImage(evento.id, vacio, { pixelRatio: 2 })
         const url = fotosPorIconoRef.current.get(`foto-${grupoDeFotos[1]}`)
         if (!url) return
-        const imagen = new Image()
-        imagen.crossOrigin = 'anonymous'
-        imagen.onload = () => {
+        cargarImagen(url, (imagen) => {
           const lista = dibujarGrupoDeFotos(imagen, cuantas)
-          if (!lista || !mapaRef.current) return
+          if (!lista || mapaRef.current !== mapa) return
           if (mapa.hasImage(evento.id)) mapa.updateImage(evento.id, lista)
           else mapa.addImage(evento.id, lista, { pixelRatio: 2 })
-        }
-        imagen.src = url
+        })
         return
       }
       // Fotos de campo y montones de nodo (15/12: la miniatura con su piquito).
       const iconoDeFotoPedido = leerIconoDeFoto(evento.id)
       if (iconoDeFotoPedido) {
-        registrarIconoDeFoto(mapa, evento.id, fotosPorIconoRef.current.get(`foto-${iconoDeFotoPedido.id}`), miniaturasRef.current, () => !!mapaRef.current)
+        registrarIconoDeFoto(mapa, evento.id, fotosPorIconoRef.current.get(`foto-${iconoDeFotoPedido.id}`), miniaturasRef.current, () => mapaRef.current === mapa)
         return
       }
       if (evento.id === ICONO_HALO) {
@@ -1547,11 +1558,13 @@ export function MapSurfaceGL({
     // 05/12 (batería): cada 3 s y sólo con la pantalla encendida; antes era cada segundo, también en el bolsillo.
     const vigilar = () => {
       const vivo = mapaRef.current
-      // El móvil no llega (el medidor de los avatares bajó a «baja»): fuera las casas, como si hubiera empezado así.
-      if (vivo && EDIFICIOS_EN_EL_MAPA && avataresRef.current?.calidad() === 'baja') {
+      // El móvil no llega (el medidor de los avatares bajó a «baja»): fuera las casas, y vuelven si se recupera.
+      const calidad = avataresRef.current?.calidad()
+      if (vivo && EDIFICIOS_EN_EL_MAPA && calidad) {
         try {
-          if (vivo.getLayer(CAPA_EDIFICIOS) && vivo.getLayoutProperty(CAPA_EDIFICIOS, 'visibility') !== 'none') {
-            vivo.setLayoutProperty(CAPA_EDIFICIOS, 'visibility', 'none')
+          const visibilidad = calidad === 'baja' ? 'none' : 'visible'
+          if (vivo.getLayer(CAPA_EDIFICIOS) && (vivo.getLayoutProperty(CAPA_EDIFICIOS, 'visibility') ?? 'visible') !== visibilidad) {
+            vivo.setLayoutProperty(CAPA_EDIFICIOS, 'visibility', visibilidad)
           }
         } catch {
           // Estilo a medias: se mira en la siguiente vuelta.
@@ -1727,7 +1740,6 @@ export function MapSurfaceGL({
      * imagen no se hornea en ese momento.
      */
     const adelantarSiguientes = () => {
-      if (!tresDRef.current) return
       const claves = nodosParaHornearRef.current.map((nodo) => nodo.clave)
       const enJuego = claves.findIndex((clave) => clave.includes('-actual-'))
       if (enJuego < 0) return
@@ -1750,6 +1762,7 @@ export function MapSurfaceGL({
       }
       window.setTimeout(siguiente, 1500)
     }
+    adelantarSiguientesRef.current = adelantarSiguientes
 
     // 22/11: al quedarse quieto el mapa ('idle') o a los 8 s, no mirando cada 250 ms.
     let pintadoVisto = false
@@ -1850,10 +1863,6 @@ export function MapSurfaceGL({
     // 11/12: los símbolos levantados del suelo se clavan a su coordenada con cualquier zoom e inclinación (asientoDeSimbolos.ts).
     const asiento = crearAsientoDeSimbolos(mapa)
     const alAsentar = () => asiento.poner()
-    const alCambiarEstilo = () => {
-      asiento.olvidar()
-      asiento.poner()
-    }
     mapa.on('zoom', alAsentar)
     mapa.on('pitch', alAsentar)
     mapa.on('move', alAsentar)
@@ -1868,24 +1877,18 @@ export function MapSurfaceGL({
       const poner = (v: number) => {
         if (mapa.getLayer(CAPA_FOTOS)) mapa.setPaintProperty(CAPA_FOTOS, 'icon-opacity', v)
       }
-      if (prefiereMenosMovimiento(window.matchMedia?.bind(window))) {
-        poner(hacia)
-        if (hacia === 0) {
-          fotos2DFueraRef.current = true
-          repintarFotosRef.current()
-        }
-        return
-      }
       const t0 = performance.now()
-      // 21/12 (iPhone: «la foto parpadea al pasar a 3D»): la miniatura se queda hasta que entra el cartel 3D, que crece con TU cuerpo: se apaga a la
-      // par (1 − tu mezcla). Sin tu cuerpo en 4 s (sin posición, modelos que no llegan), se apaga igual.
+      // 21/12 (iPhone: «la foto parpadea al pasar a 3D»): la miniatura se queda hasta que entra el cartel 3D y se apaga a la par (1 − su mezcla): siempre hay
+      // una y sólo una. El cartel entra cuando se enseñan los cuerpos o a los 4 s (nadie cerca, modelos que no llegan). Sin carteles, se queda ella.
       if (hacia === 0) {
         const salida = () => {
-          const v = 1 - (avataresRef.current?.mezcla(CLAVE_YO) ?? 1)
-          const fin = v <= 0 || performance.now() - t0 > 4000
-          poner(fin ? 0 : v)
-          if (!fin) rafFotos = window.requestAnimationFrame(salida)
-          else if (!fotos2DFueraRef.current) {
+          if (performance.now() - t0 > 4000 || avataresRef.current?.cuerposEnsenados()) cartelesListosRef.current = true
+          if (cartelesListosRef.current) capaNodosRef.current?.repintar()
+          const v = 1 - (cartelesRef.current?.mezcla() ?? 0)
+          const fin = v <= 0
+          poner(v)
+          if (!fin && (cartelesRef.current || performance.now() - t0 < 8000)) rafFotos = window.requestAnimationFrame(salida)
+          else if (fin && !fotos2DFueraRef.current) {
             fotos2DFueraRef.current = true
             repintarFotosRef.current()
           }
@@ -1893,6 +1896,7 @@ export function MapSurfaceGL({
         salida()
         return
       }
+      if (prefiereMenosMovimiento(window.matchMedia?.bind(window))) return poner(hacia)
       const paso = () => {
         const x = Math.min(1, (performance.now() - t0) / FUNDIDO_VISTA_MS)
         poner(curvaDeMezcla(x))
@@ -1907,12 +1911,13 @@ export function MapSurfaceGL({
       }
       conCartelesRef.current = con
       fotos2DFueraRef.current = false
+      cartelesListosRef.current = false
       fundirFotos2D(con ? 0 : 1)
       repintarFotosRef.current()
       capaNodosRef.current?.repintar()
     }
     mapa.on('render', alPintarFotos)
-    mapa.on('styledata', alCambiarEstilo)
+    mapa.on('styledata', alAsentar)
     alAsentar()
     // 20/11: el plan ya NO se rehace a cada cuarto de zoom (cada rehecho movía a los jugadores durante y después del gesto):
     // se repasa al soltar (`moveend`), conservándolo si nadie cambió.
@@ -2381,7 +2386,7 @@ export function MapSurfaceGL({
       mapa.off('pitch', alAsentar)
       mapa.off('move', alAsentar)
       mapa.off('idle', alAsentar)
-      mapa.off('styledata', alCambiarEstilo)
+      mapa.off('styledata', alAsentar)
       mapa.off('rotateend', alGirarLaVista)
       mapa.off('pitchend', alGirarLaVista)
       mapa.off('moveend', alGirarLaVista)
@@ -2676,7 +2681,7 @@ export function MapSurfaceGL({
     /** Se mueve alguien cuyo retrato se VE (no va en 3D): entonces su punto va a la cadencia normal. */
     let sueltoMoviendose = false
     const features = basesOtrosRef.current.filter((base) => !enAbanico.has(base.clave)).map((base) => {
-      const pos = salidasRef.current.posicion(base.clave, fuente.dibujo(base.clave, ahora) ?? { lat: base.lat, lon: base.lon }, ahora)
+      const pos = salidasRef.current.posicion(base.clave, aUnLadoRef.current(base.aparte) ?? fuente.dibujo(base.clave, ahora) ?? { lat: base.lat, lon: base.lon }, ahora)
       if (fuente.moviendose(base.clave, ahora)) {
         moviendose = true
         if (!enTresD.has(base.clave)) sueltoMoviendose = true
@@ -2789,8 +2794,7 @@ export function MapSurfaceGL({
     const capaNodos = capaNodosRef.current
     if (!capaNodos || sinWebGL) return undefined
     const carteles = crearCartelesDeFotos({
-      visibles: () => conCartelesRef.current,
-      entrada: () => avataresRef.current?.mezcla(CLAVE_YO) ?? 0,
+      visibles: () => conCartelesRef.current && cartelesListosRef.current,
       repintar: () => capaNodos.repintar(),
       tuCuerpo: () => avataresRef.current?.dibujado(CLAVE_YO) ?? null,
       gente: () => [CLAVE_YO, ...basesOtrosRef.current.map((b) => b.clave)].flatMap((c) => avataresRef.current?.dibujado(c) ?? []),
@@ -3288,13 +3292,13 @@ export function MapSurfaceGL({
     const enMi = fuente.retratoPropio(CLAVE_YO, ahora)
     salidasRef.current.cambiar(
       elementosOtrosRef.current,
-      elementos.map((el) => (el === contigo && enMi ? { ...el, lat: enMi.lat, lon: enMi.lon } : el)),
-      (c) => (c === contigoAntes && enMi ? enMi : fuente.dibujo(c, ahora)),
+      elementos.map((el) => (el === contigo && enMi ? { ...el, lat: enMi.lat, lon: enMi.lon } : { ...el, ...aUnLadoRef.current(el.aparte) })),
+      (c) => (c === contigoAntes && enMi ? enMi : (aUnLadoRef.current(basesOtrosRef.current.find((b) => b.clave === c)?.aparte) ?? fuente.dibujo(c, ahora))),
       ahora,
       fuente.reducido
     )
     for (const b of basesOtrosRef.current) {
-      const d = vivas.has(b.clave) ? null : fuente.dibujo(b.clave, ahora)
+      const d = vivas.has(b.clave) ? null : (aUnLadoRef.current(b.aparte) ?? fuente.dibujo(b.clave, ahora))
       if (d) Object.assign(b, { lat: d.lat, lon: d.lon, escala: fuente.escala(b.clave) })
     }
     fuente.podar(vivas)
@@ -3322,6 +3326,7 @@ export function MapSurfaceGL({
         clave: el.clave,
         lat: el.lat,
         lon: el.lon,
+        aparte: el.aparte,
         color,
         // Todos se ven como muñeco, también quien no tiene conexión (en su última posición conocida): antes
         // se les quitaba el aspecto y sólo salía su retrato, que es lo que el organizador veía con una compañera parada.
@@ -3332,6 +3337,7 @@ export function MapSurfaceGL({
           idx,
           icono: grupo ? `otros-grupo-${el.jugadores.length}` : idDeRetrato(aspectoDe(j).mx, color ?? '#3b82f6'),
           grupo,
+          ...(grupo && el.enNodo && !el.contigo && !el.aparte ? { alPie: true } : {}),
           // 21/12: el grupo contigo no se pinta aparte (va en tu retrato) ni se toca aquí
           ...(el === grupoContigoRef.current ? { oculto: true } : {}),
           // Tú siempre encima (otra capa); entre ellos, los conectados encima.
@@ -3937,7 +3943,7 @@ export function MapSurfaceGL({
       // Arriba el que importa: el nodo en juego, luego los pendientes por orden y al final los hechos.
       const peso = (k: string) => (base[Number(k)].actual ? -1 : base[Number(k)].pila.startsWith('hecho.') ? 1000 + Number(k) : Number(k))
       const pila = [...miembros].sort((a, b) => peso(a) - peso(b)).slice(0, 3).reverse().map((k) => base[Number(k)].pila)
-      return `nodos-grupo-${miembros.length}-${pila.join('_')}`
+      return `nodos-grupo-${etiquetaDeGrupo(miembros.map(Number))}-${pila.join('_')}`
     }
     const pintarNodosYa = () => {
       const vivo = mapaRef.current
@@ -4056,6 +4062,9 @@ export function MapSurfaceGL({
       lon: nodo.lon as number,
       lat: nodo.lat as number,
     }))
+    // Y las del paso de después, pasada la celebración (lo ya hecho sale de la caché).
+    window.clearTimeout(esperaDeAdelantarRef.current)
+    esperaDeAdelantarRef.current = window.setTimeout(() => adelantarSiguientesRef.current(), 8000)
 
     /**
      * El volumen de cada nodo: un poste corto que sale del suelo.

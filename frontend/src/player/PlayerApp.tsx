@@ -187,6 +187,7 @@ import {
   posicionValeParaAbrir,
   precisionAceptable,
   precisionValeDeRespaldo,
+  seFueDelNodo,
   sigueDentro,
 } from './gps/decisiones'
 import { BrujulaSinMapa } from './components/BrujulaSinMapa'
@@ -894,15 +895,16 @@ export default function PlayerApp() {
       const target = getStagePosition(stage)
       const radius = getStageRadius(stage)
 
-      if (!position || !target || radius === null) {
-        window.dispatchEvent(new CustomEvent('saga:close-qr-scanner'))
-        return
-      }
+      // Sin posición no se sabe: el rescate «sin GPS» abre el lector así, y no hay que cerrárselo.
+      if (!position || !target || radius === null) return
 
       // 22/11: la misma regla que abre el nodo (margen de precisión + histéresis). Con `distance > radius` a secas,
       // quien entraba gracias al margen veía cerrarse el lector a la siguiente lectura.
       const distance = getDistanceMeters(position, target)
-      if (!sigueDentro(distance, radius, localDebugPosition ? null : browserGpsAccuracy, true)) {
+      const fuera = browserGpsPosition
+        ? seFueDelNodo(distance, radius, browserGpsAccuracy, browserGpsCapturedAt)
+        : !sigueDentro(distance, radius, null, true)
+      if (fuera) {
         window.dispatchEvent(new CustomEvent('saga:close-qr-scanner'))
       }
     }
@@ -915,6 +917,7 @@ export default function PlayerApp() {
     browserGpsPosition?.lat,
     browserGpsPosition?.lon,
     browserGpsAccuracy,
+    browserGpsCapturedAt,
     localDebugPosition?.lat,
     localDebugPosition?.lon,
   ])

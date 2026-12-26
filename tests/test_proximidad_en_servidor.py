@@ -9,6 +9,7 @@ Regla (ver backend/app/runtime/proximidad.py):
 - lejos con GPS real: sospecha, nunca bloqueo... salvo con el interruptor
   `require_server_proximity` encendido, y sólo si la precisión es fiable.
 """
+import pytest
 import os
 import tempfile
 import time
@@ -214,6 +215,19 @@ def test_un_nodo_sin_entrada_gps_no_se_mira(monkeypatch):
     r = _avanzar(cliente, "ProxQr", [_gps(LEJOS)])
     assert r["status"] == "ok"
     assert not [m for m in _motivos("ProxQr") if m.startswith("proximity_")]
+
+
+@pytest.mark.parametrize("muestras", [[], [_gps(CERCA, acc=300)]])
+def test_una_pegatina_sin_ninguna_posicion_deja_una_nota_y_nada_mas(monkeypatch, muestras):
+    monkeypatch.setattr(proximidad, "kind_del_nodo", lambda node: "qr")
+    main.clear_live_position("ProxFoto")
+    save_json(main.ANTI_CHEAT_DB, {})
+    nodo = {"id": 7, "entry": {"mode": "qr", "require_proximity": False}, "location": {"lat": CERCA[0], "lon": CERCA[1], "radius_m": 25}}
+    v = main.comprobar_proximidad("ProxFoto", nodo, {"v": 1, "via": "qr", "gps": muestras}, en_linea=True)
+    assert v["veredicto"] == proximidad.NO_APLICA and v["bloquea"] is False, "ni bloquea ni cobra"
+    notas = [n for n in _notas("ProxFoto") if n["reason"] == proximidad.RAZON_SIN_GPS]
+    assert [n["severity"] for n in notas] == ([] if muestras else ["info"])
+    assert main.penalizacion_checkpoint_sin_gps(0, nodo, v) == 0
 
 
 # --- Interruptor «exigir proximidad en servidor» -------------------------------
@@ -507,3 +521,20 @@ def test_un_latido_sin_coordenadas_no_rejuvenece_la_posicion():
     assert proximidad.muestra_en_vivo(guardada, ahora) is None
     # Datos de antes del cambio (sin pos_at): como antes, vale last_seen.
     assert proximidad.muestra_en_vivo({"lat": CERCA[0], "lon": CERCA[1], "last_seen": ahora}, ahora) is not None
+
+
+@pytest.mark.parametrize("exigir", [False, True])
+@pytest.mark.parametrize("caso", ["antena", "vieja"])
+def test_el_rescate_no_se_juzga_con_posiciones_que_no_valian_para_abrir(monkeypatch, exigir, caso):
+    """26/12: bajo los árboles, la antena (±800 m) o el mapa mirado hace diez minutos lo dejaban «Lejos del nodo»."""
+    cliente = _cliente(monkeypatch, exigir=exigir)
+    _mision()
+    quien = f"ProxRescate{caso}{int(exigir)}"
+    _limpiar(quien)
+    if caso == "antena":
+        gps = [_gps(LEJOS, acc=800)] * 3
+    else:
+        gps = [{**_gps(LEJOS, acc=8), "t": int(time.time() * 1000) - m * 60_000} for m in range(6, 12)]
+    r = _rescate(cliente, quien, gps, rescate_gps="gps_rendido")
+    assert r["status"] == "ok"
+    assert _nota_de_rescate(quien) and not [x for x in _notas(quien) if x["reason"] == "proximity_far_from_node"]

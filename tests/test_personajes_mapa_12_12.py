@@ -32,6 +32,8 @@ def test_el_asiento_mide_una_vez_por_fuente():
     assert d["project"] == 2 * d["puntos"], d  # dos fuentes, no trece capas
     assert d["cotas"] <= 3, d  # el centro y una por fuente
     assert d["mismos"], d  # las capas de una fuente llevan la misma corrección
+    # 25/12: girar no copia el estilo en cada fotograma; repetir no repinta; un estilo rehecho se vuelve a corregir.
+    assert d["girando"] == 1 and d["repetidas"] == 0 and d["rehecho"] == {"estilos": 1, "puestas": d["capas"]}, d
 
 
 def test_los_modelos_se_piden_por_cercania():

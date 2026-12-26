@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import zlib
 from typing import Any
 
@@ -24,6 +25,10 @@ from starlette.requests import ClientDisconnect
 from fastapi import HTTPException, Request
 
 from backend.app.security import peticiones as _peticiones
+
+
+#: Un sustituto escapado (`\\ud83d`) o en crudo: puede ser un emoji entero o medio; sólo se rehace si aparece.
+_MEDIO_EMOJI = re.compile(rb"\\u[dD][89a-fA-F]|\xed[\xa0-\xbf]")
 
 
 def _sin_constantes(nombre: str) -> None:
@@ -40,12 +45,15 @@ def _flotante_finito(texto: str) -> float | None:
 
 
 def cargar_json(crudo: bytes | str) -> Any:
-    """`json.loads` sin `NaN`/`Infinity`: los sustituye por `None`."""
-    return json.loads(
+    """`json.loads` sin `NaN`/`Infinity` (pasan a `None`) ni medios emojis (pasan a «?»: no se pueden guardar en UTF-8)."""
+    datos = json.loads(
         crudo,
         parse_constant=_sin_constantes,
         parse_float=_flotante_finito,
     )
+    if _MEDIO_EMOJI.search(crudo.encode("utf-8", "surrogatepass") if isinstance(crudo, str) else crudo):
+        datos = json.loads(json.dumps(datos, ensure_ascii=False).encode("utf-8", "replace"))
+    return datos
 
 
 async def leer_cuerpo_acotado(request: Request, max_bytes: int) -> bytes:

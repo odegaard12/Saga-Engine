@@ -108,6 +108,7 @@ def muestra(lat, lon, acc=5.0):
 def test_gps_clavado_en_el_centro_del_nodo(db):
     n = nodo(1, LAT, LON)
     assert ac.check_gps_patterns(db, "F", n, [muestra(LAT, LON), muestra(LAT + 0.0001, LON)]) is None, "una sola: azar"
+    assert ac.check_gps_patterns(db, "F", n, [muestra(LAT, LON)] * 3) is None, "el punto fijado de quien está quieto"
     s = ac.check_gps_patterns(db, "F", n, [muestra(LAT, LON), muestra(LAT, LON + 0.000001)])
     assert s["reason"] == "gps_exact_on_node" and s["evidence"]["muestras"] == 2
 
@@ -115,7 +116,9 @@ def test_gps_clavado_en_el_centro_del_nodo(db):
 def test_gps_congelado_si_pero_precision_redondeada_de_iphone_no(db):
     n = nodo(1, LAT, LON)
     quieto = [muestra(LAT + 0.0003, LON + 0.0003)] * 5
-    assert ac.check_gps_patterns(db, "G", n, quieto)["reason"] == "gps_frozen"
+    s = ac.check_gps_patterns(db, "G", n, quieto)
+    # 26/12: el móvil fija el punto de quien está quieto: es una nota, no una sospecha.
+    assert s["reason"] == "gps_frozen" and s["severity"] == "info"
     # iPhone: precisión siempre 5 m (redondeada), pero la posición tiembla: es un GPS de verdad.
     temblando = [muestra(LAT + 0.0003 + i * 1e-6, LON + 0.0003) for i in range(8)]
     assert ac.check_gps_patterns(db, "H", n, temblando) is None

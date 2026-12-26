@@ -73,6 +73,12 @@ const TRAZOS: Record<string, ReactNode> = {
       <path d="M12 9v4l2.5 2.5M9 2h6" />
     </>
   ),
+  verificar: (
+    <>
+      <path d="M7 3h10v7a5 5 0 0 1-10 0zM12 15v4M8 21h8" />
+      <path d="M7 5H3.5v2A3.5 3.5 0 0 0 7 10.5M17 5h3.5v2a3.5 3.5 0 0 1-3.5 3.5" />
+    </>
+  ),
   exportar: (
     <>
       <path d="M12 3v12M7 10l5 5 5-5" />

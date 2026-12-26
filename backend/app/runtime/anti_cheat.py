@@ -1148,7 +1148,9 @@ def check_gps_patterns(db_path: str, user: str, node: Any, muestras: Any) -> Opt
     nodo_id = node.get("id") if isinstance(node, dict) else None
     sitio = _sitio(node)
     if sitio is not None:
-        clavadas = sum(1 for m in reales if haversine_m(sitio[0], sitio[1], m["lat"], m["lon"]) < CLAVADO_EN_EL_NODO_M)
+        # 26/12: puntos DISTINTOS. El móvil fija el punto de quien está quieto y repite el mismo: eso es una lectura, no varias.
+        clavadas = len({(m["lat"], m["lon"]) for m in reales
+                        if haversine_m(sitio[0], sitio[1], m["lat"], m["lon"]) < CLAVADO_EN_EL_NODO_M})
         if clavadas >= 2:
             return record_suspicion(db_path, user, "gps_exact_on_node", {"node_id": nodo_id, "muestras": clavadas})
     racha = mejor = 1
@@ -1157,7 +1159,9 @@ def check_gps_patterns(db_path: str, user: str, node: Any, muestras: Any) -> Opt
         racha = racha + 1 if igual else 1
         mejor = max(mejor, racha)
     if mejor >= MUESTRAS_CONGELADAS:
-        return record_suspicion(db_path, user, "gps_frozen", {"node_id": nodo_id, "muestras": mejor})
+        # 26/12: nota y no sospecha. Desde el 22/11 el móvil fija el punto de quien está quieto (para que no baile en el
+        # mapa) y manda la misma posición en cada latido: lo daba cualquiera parado cuatro minutos con un reto.
+        return record_suspicion(db_path, user, "gps_frozen", {"node_id": nodo_id, "muestras": mejor}, severity="info")
     return None
 
 

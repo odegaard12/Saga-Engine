@@ -50,14 +50,16 @@ export function compensacionDeAltura(h: number, v: VistaDeAsiento, punto: { lon:
   return [k * (camX - p.x * mundo), k * (camY - p.y * mundo)]
 }
 
-export function crearAsientoDeSimbolos(mapa: maplibregl.Map): { poner: () => void; olvidar: () => void } {
+export function crearAsientoDeSimbolos(mapa: maplibregl.Map): { poner: () => void } {
   let capas: Capa[] = []
-  let cuantas = -1
+  let orden = ''
   const ultimo = new Map<string, string>()
   const refrescar = () => {
+    // `getStyle()` copia el estilo entero: sólo si cambian las capas o si el estilo se rehízo (sin nuestro desplazamiento).
+    const ahora = mapa.getLayersOrder().join()
+    if (ahora === orden && capas.every((c) => mapa.getPaintProperty(c.id, 'icon-translate') !== undefined)) return
     const todas = mapa.getStyle()?.layers ?? []
-    if (todas.length === cuantas) return
-    cuantas = todas.length
+    orden = ahora
     ultimo.clear()
     capas = []
     for (const l of todas as unknown as { id: string; type: string; layout?: Record<string, unknown>; source?: string }[]) {
@@ -137,9 +139,6 @@ export function crearAsientoDeSimbolos(mapa: maplibregl.Map): { poner: () => voi
       } catch {
         // Estilo a medias: se aplica en el siguiente evento.
       }
-    },
-    olvidar() {
-      cuantas = -1
     },
   }
 }

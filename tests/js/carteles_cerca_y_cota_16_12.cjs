@@ -127,6 +127,21 @@ if (C) {
   elevacion = 0
   for (let t = 6100; t <= 9000; t += 100) carteles.alRenderizar(ctx(t))
   out.trasCeroSuelto = { visibles: carteles.grupo.children.filter((g) => g.visible).length, tocado: tocadoEnCentro() }
+  // 25/12: tu cuerpo no se dibuja (fuera de la pantalla): la foto sigue. Y `mezcla` baja a 0 sólo al salir de la vista 3D.
+  {
+    let con = true
+    const k = C.crearCartelesDeFotos({ sitios: () => sitios.slice(0, 1), visibles: () => con, repintar: () => {}, tuCuerpo: () => null, gente: () => [], entrada: () => 0 })
+    elevacion = 120
+    const pasa = (t0) => {
+      for (let t = 0; t <= 2000; t += 40) k.alRenderizar(ctx(t0 + t))
+      return { mezcla: typeof k.mezcla === 'function' ? k.mezcla() : null, visibles: k.grupo.children.filter((g) => g.visible).length }
+    }
+    out.sinTuCuerpo = pasa(20000)
+    con = false
+    out.saliendo3D = pasa(30000)
+    k.liberar()
+    elevacion = 0
+  }
   // Desmontar: suelta todo.
   const antes = { ...soltados }
   if (typeof carteles.liberar === 'function') {

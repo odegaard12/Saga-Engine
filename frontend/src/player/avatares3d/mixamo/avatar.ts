@@ -32,6 +32,8 @@ export interface AvatarMotor {
   heading: number
   goal: number
   v: number
+  /** El ritmo de los pies (corriendo tarda más en frenar que el cuerpo). */
+  vi: number
   time: number
   /** Segundos de cruce de color al cambiar de prenda (0 = al instante). Solo la tienda lo pone. */
   cruce?: number

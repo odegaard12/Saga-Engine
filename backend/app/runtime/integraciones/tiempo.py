@@ -36,6 +36,8 @@ import httpx
 
 TTL_S = 12 * 60
 REINTENTO_S = 120
+#: Un dato caducado de hace menos de esto se da al momento mientras se pide otro.
+VALE_MIENTRAS_S = 30 * 60
 TIMEOUT_S = 8.0  # 23/12: pedir los doce modelos a la vez ha llegado a tardar 3,8 s
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 
@@ -64,7 +66,8 @@ WRF_URL = "https://thredds.meteogalicia.gal/thredds/ncss/grid/modelos/WRF_ARW_1K
 
 _TORMENTA = {95, 96, 99}
 
-_CERROJO = threading.Lock()
+_CERROJO = threading.Lock()  # la caché: nunca se pide nada fuera con él cogido
+_REFRESCO = threading.Lock()  # quien pregunta fuera, uno cada vez
 _CACHE: dict[str, Any] = {}
 
 
@@ -387,21 +390,50 @@ def consultar(lat: float, lon: float, cliente=None, ahora: float | None = None) 
 
 
 def tiempo_para(lat: float, lon: float, cliente=None, reloj=time.time) -> dict:
-    """`consultar` con caché por zona. Sin nada que dar: `{"disponible": False}`."""
+    """`consultar` con caché por zona. Sin nada que dar: `{"disponible": False}`.
+
+    Con un dato de hace poco (`VALE_MIENTRAS_S`) nadie espera a los servicios de fuera: se da ése y se refresca aparte.
+    """
     clave = (round(lat, 2), round(lon, 2))
-    # ponytail: un cerrojo global, la petición de fuera se hace con él cogido; con
-    # una sola misión por servidor no hace falta uno por zona.
+    # ponytail: un solo refresco a la vez en todo el proceso; con una misión por servidor no hace falta uno por zona.
+    datos, caducado = _guardado(clave, reloj())
+    if not caducado:
+        return datos or {"disponible": False}
+    if datos and reloj() - datos.get("actualizado", 0) / 1000 < VALE_MIENTRAS_S:
+        if _REFRESCO.acquire(blocking=False):
+            threading.Thread(target=_refrescar_y_soltar, args=(clave, lat, lon, cliente, reloj), daemon=True).start()
+        return datos
+    with _REFRESCO:
+        datos, caducado = _guardado(clave, reloj())
+        if caducado:
+            datos = _refrescar(clave, lat, lon, cliente, reloj)
+        return datos or {"disponible": False}
+
+
+def _guardado(clave, ahora) -> tuple[dict | None, bool]:
+    """Lo guardado de esta zona y si ya toca pedirlo otra vez."""
     with _CERROJO:
-        ahora = reloj()
-        guardado = _CACHE if _CACHE.get("clave") == clave else {}
-        espera = TTL_S if guardado.get("ok") else REINTENTO_S
-        if guardado and ahora - guardado["pedido"] < espera:
-            return guardado.get("datos") or {"disponible": False}
-        nuevo = consultar(lat, lon, cliente=cliente, ahora=ahora)
-        datos = nuevo or guardado.get("datos")
+        if _CACHE.get("clave") != clave:
+            return None, True
+        espera = TTL_S if _CACHE.get("ok") else REINTENTO_S
+        return _CACHE.get("datos"), ahora - _CACHE["pedido"] >= espera
+
+
+def _refrescar(clave, lat, lon, cliente, reloj) -> dict | None:
+    ahora = reloj()
+    nuevo = consultar(lat, lon, cliente=cliente, ahora=ahora)
+    with _CERROJO:
+        datos = nuevo or (_CACHE.get("datos") if _CACHE.get("clave") == clave else None)
         _CACHE.clear()
         _CACHE.update({"clave": clave, "pedido": ahora, "ok": nuevo is not None, "datos": datos})
-        return datos or {"disponible": False}
+    return datos
+
+
+def _refrescar_y_soltar(*args) -> None:
+    try:
+        _refrescar(*args)
+    finally:
+        _REFRESCO.release()
 
 
 def olvidar() -> None:
