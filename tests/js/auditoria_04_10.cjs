@@ -109,8 +109,12 @@ async function mochila() {
   const dos = inv.entregarUnaVez({ user: USUARIO, item_id: 'gema', label: 'Gema', quantity: 2, grant_id: 'collect:5', source: 'manual', node_id: '5' })
   // Otra recogida del mismo objeto en otro nodo: el evento lleva SUS unidades, no el total.
   inv.entregarUnaVez({ user: USUARIO, item_id: 'gema', label: 'Gema', quantity: 1, grant_id: 'collect:6', source: 'manual', node_id: '6' })
-  await esperar(30)
-  const cola = await colaDe(e)
+  // Con el equipo cargado la cola tarda más de 30 ms: se espera a que lleguen los dos avisos.
+  let cola = await colaDe(e)
+  for (let i = 0; i < 100 && cola.length < 2; i++) {
+    await esperar(30)
+    cola = await colaDe(e)
+  }
   const tras = inv.getInventoryItem(USUARIO, 'gema').quantity
 
   // El panel da una gema más: el móvil YA tiene gemas. Llega como entrega.

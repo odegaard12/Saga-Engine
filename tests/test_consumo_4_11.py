@@ -36,7 +36,7 @@ def test_el_modo_ahorro_ahorra_tambien_andando():
     jug = RAIZ / "frontend" / "src" / "player"
     nodos = (jug / "components" / "nodosTresD.ts").read_text(encoding="utf-8")
     assert "export const MS_ENTRE_FOTOGRAMAS_AHORRO = 100" in nodos
-    assert "const enAhorro = typeof window !== 'undefined' && ahorroActivo(window.localStorage)" in nodos
+    assert "let enAhorro = typeof window !== 'undefined' && ahorroActivo(window.localStorage)" in nodos
     assert "const msEntreFotogramas = enAhorro ? MS_ENTRE_FOTOGRAMAS_AHORRO : 33" in nodos and "}, msEntreFotogramas)" in nodos
     avatares = (jug / "avatares3d" / "mixamo" / "capaAvatares.ts").read_text(encoding="utf-8")
     assert "(enAhorro ? 'baja' : calidadInicial(entornoDelMovil()))" in avatares and "if (nueva && !enAhorro) calidad = nueva" in avatares

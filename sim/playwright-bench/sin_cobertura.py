@@ -137,7 +137,7 @@ def main():
                 latidos_otros(pw, d, ["ENS02", "ENS03", "ENS04"], e0["lat"] - 0.0003, e0["lon"] - 0.0002)
                 t0 = time.time()
                 antes = None
-                while time.time() - t0 < 60:
+                while time.time() - t0 < 150:  # quieto, el móvil late cada 60 s: con el PC cargado, 60 s justos no llegaban
                     antes = mapa(m)
                     if antes and antes.get("nodos", 0) > 0 and antes.get("otros", 0) > 0:
                         break

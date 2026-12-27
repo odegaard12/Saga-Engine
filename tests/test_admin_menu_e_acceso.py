@@ -16,7 +16,9 @@ ADMIN = Path(__file__).resolve().parents[1] / "frontend" / "src" / "admin"
 
 def test_menu_agrupado_con_crear_en_escritorio() -> None:
     shell = (ADMIN / "components" / "AdminMissionControlShell.tsx").read_text(encoding="utf-8")
-    assert 'className="saga-panel-switcher saga-menu-agrupado"' in shell
+    # 27/12: el menú se pinta en su propio componente, con las entradas que le pasa la cáscara.
+    pintado = (ADMIN / "components" / "MenuDelPanel.tsx").read_text(encoding="utf-8")
+    assert "<MenuDelPanel" in shell and 'className="saga-panel-switcher saga-menu-agrupado"' in pintado
     # Un solo menú (ronda 5): la barra lateral del escritorio y la de abajo del
     # móvil salen de `gruposMenu`. Los paneles van con `panelEntrada`, que nunca
     # es «sólo móvil»: Crear está también en el escritorio.
