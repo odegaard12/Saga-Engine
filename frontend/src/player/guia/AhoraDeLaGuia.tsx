@@ -52,7 +52,7 @@ const tarjeta: CSSProperties = {
 }
 
 const rotulo: CSSProperties = {
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 900,
   letterSpacing: '0.14em',
   color: 'rgb(var(--theme-info-soft))',

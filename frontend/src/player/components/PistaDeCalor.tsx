@@ -59,7 +59,7 @@ export function PistaDeCalor({ banda, locale }: { banda: BandaDeCalor; locale: s
             />
             <span
               style={{
-                fontSize: 10.5,
+                fontSize: 12,
                 fontWeight: i === actual ? 900 : 700,
                 letterSpacing: '0.04em',
                 textAlign: 'center',

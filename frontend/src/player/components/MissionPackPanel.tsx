@@ -250,7 +250,7 @@ const badge: CSSProperties = {
   padding: '3px 10px',
   borderRadius: 999,
   border: 0,
-  fontSize: 11.5,
+  fontSize: 12,
   fontWeight: 900,
   // 11/12: el título ya dice «sin cobertura»; el rótulo sólo dice «LISTO» y cabe en una línea a 360 px.
   maxWidth: '55%',
@@ -282,7 +282,7 @@ const button: CSSProperties = {
   // la auditoría del banco (y los dos de abajo comparten esta base).
   minHeight: 44,
   borderRadius: 'var(--theme-radius-card)',
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 950,
 }
 
@@ -339,7 +339,7 @@ const secondaryApagado: CSSProperties = {
 const messageBase: CSSProperties = {
   padding: '8px 10px',
   borderRadius: 'var(--theme-radius-card)',
-  fontSize: 10,
+  fontSize: 12,
   fontWeight: 850,
 }
 

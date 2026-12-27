@@ -262,7 +262,7 @@ const header: CSSProperties = {
 
 const eyebrow: CSSProperties = {
   color: 'rgb(var(--theme-info))',
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 800,
   letterSpacing: '0.15em',
   textTransform: 'uppercase',

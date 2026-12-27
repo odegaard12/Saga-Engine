@@ -1,3 +1,5 @@
+import { ObjetoDeJuego } from '../../core/ObjetoDeJuego'
+import objeto from '../../objetos3d/trampa.webp'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PlayerStage } from '../../../../types/player'
 import type { ResolvedWordTrapMinigame } from '../../core/resolver'
@@ -733,6 +735,7 @@ export function WordTrapRuntimeScreen({ resolved, stage, submitting, onWin, onCo
       <div className="wtp-root">
         <style>{STYLES}</style>
         <div className="wtp-card">
+          <ObjetoDeJuego src={objeto} />
           <div className="wtp-topbar">
             <h2>{tx.titulo}</h2>
           </div>

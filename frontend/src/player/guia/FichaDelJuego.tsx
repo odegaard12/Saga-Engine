@@ -115,7 +115,7 @@ const ficha: CSSProperties = {
 }
 
 const cabecera: CSSProperties = {
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 900,
   letterSpacing: '0.14em',
   color: 'rgb(var(--theme-line))',

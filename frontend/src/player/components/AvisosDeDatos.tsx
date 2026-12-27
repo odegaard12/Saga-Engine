@@ -482,7 +482,7 @@ const tituloCaja: CSSProperties = { fontWeight: 700 }
 
 const listaCaja: CSSProperties = { flexBasis: '100%', margin: 0, padding: '0 8px 4px 26px', display: 'grid', gap: 3 }
 
-const pieCaja: CSSProperties = { fontSize: 11, opacity: 0.75 }
+const pieCaja: CSSProperties = { fontSize: 12, opacity: 0.75 }
 
 const botonCaja: CSSProperties = {
   flex: 'none',
@@ -492,7 +492,7 @@ const botonCaja: CSSProperties = {
   border: '1px solid rgba(250, 204, 21, .5)',
   background: 'transparent',
   color: '#fde68a',
-  fontSize: 11.5,
+  fontSize: 12,
   fontWeight: 800,
   cursor: 'pointer',
 }

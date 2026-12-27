@@ -56,7 +56,7 @@ const quietLine: CSSProperties = {
   border: '1px solid var(--saga-pizarra-borde)',
   background: 'var(--saga-pizarra-a)',
   color: '#f1f5f9',
-  fontSize: 11,
+  fontSize: 12,
   lineHeight: 1.35,
   fontWeight: 700,
   textAlign: 'center',

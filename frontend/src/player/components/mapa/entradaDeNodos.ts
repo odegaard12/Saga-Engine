@@ -8,7 +8,7 @@
  *
  * Son dos estados globales del estilo, 0-1: `entradaNodos` multiplica la opacidad de las capas que quedan encendidas
  * (`conEntradaDeNodos`) y `salidaNodos` la de las que se apagan durante el cruce (`conSalidaDeNodos`; en reposo vale 0, así que
- * ahí no hacen falta). Cambiarlos es una propiedad de pintura (sin rehacer teselas ni símbolos) y el mapa lo aplica en su siguiente
+ * ahí no hacen falta). Cambiarlos es una propiedad de pintura (sin rehacer teselas ni símbolos, salvo que la misma propiedad lea también datos de cada punto: entonces rehace la fuente) y el mapa lo aplica en su siguiente
  * fotograma. Sólo opacidad: el tamaño por zoom ya es continuo (TAMANO_NODOS) y animarlo rehacería los símbolos en cada fotograma.
  * Con «menos movimiento» o el modo ahorro (`html.saga-ahorro`) no hay fundido: sale directo, como antes.
  */

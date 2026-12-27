@@ -43,4 +43,10 @@ const repetidas = pinturas
 for (const k of Object.keys(puestos)) delete puestos[k]
 asiento.poner()
 const rehecho = { estilos: estilos - girando, puestas: Object.keys(puestos).length }
-process.stdout.write(JSON.stringify({ girando, repetidas, rehecho, ...primera, capas: capas.length, puntos: puntos.length, mismos, puestas: Object.keys(puestos).length }))
+// 27/12: en un gesto, con la cámara donde estaba no se vuelve a proyectar nada; si se mueve, sí; en reposo, siempre.
+const cuenta = (f) => { const a = project; f(); return project - a }
+const quieta = cuenta(() => asiento.poner(true))
+rumbo += 5
+const movida = cuenta(() => asiento.poner(true))
+const reposo = cuenta(() => asiento.poner())
+process.stdout.write(JSON.stringify({ quieta, movida, reposo, girando, repetidas, rehecho, ...primera, capas: capas.length, puntos: puntos.length, mismos, puestas: Object.keys(puestos).length }))

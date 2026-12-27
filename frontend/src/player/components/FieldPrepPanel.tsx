@@ -785,7 +785,7 @@ const cabecera: CSSProperties = {
 }
 
 const antetitulo: CSSProperties = {
-  fontSize: 9.5,
+  fontSize: 12,
   fontWeight: 900,
   letterSpacing: '.18em',
   color: 'var(--theme-primary)',
@@ -857,7 +857,7 @@ const paraQue: CSSProperties = {
 }
 
 const paraQueEnLaCarga: CSSProperties = {
-  fontSize: 11.5,
+  fontSize: 12,
   lineHeight: 1.3,
   marginTop: 1,
   whiteSpace: 'nowrap',

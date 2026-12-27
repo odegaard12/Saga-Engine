@@ -50,9 +50,11 @@ export function compensacionDeAltura(h: number, v: VistaDeAsiento, punto: { lon:
   return [k * (camX - p.x * mundo), k * (camY - p.y * mundo)]
 }
 
-export function crearAsientoDeSimbolos(mapa: maplibregl.Map): { poner: () => void } {
+export function crearAsientoDeSimbolos(mapa: maplibregl.Map): { poner: (soloSiCambia?: boolean) => void } {
   let capas: Capa[] = []
   let orden = ''
+  /** La cámara de la última cuenta: con la misma no se repite (ver `poner`). */
+  let vistaPuesta = ''
   const ultimo = new Map<string, string>()
   const refrescar = () => {
     // `getStyle()` copia el estilo entero: sólo si cambian las capas o si el estilo se rehízo (sin nuestro desplazamiento).
@@ -61,6 +63,7 @@ export function crearAsientoDeSimbolos(mapa: maplibregl.Map): { poner: () => voi
     const todas = mapa.getStyle()?.layers ?? []
     orden = ahora
     ultimo.clear()
+    vistaPuesta = ''
     capas = []
     for (const l of todas as unknown as { id: string; type: string; layout?: Record<string, unknown>; source?: string }[]) {
       const h = l.layout?.['symbol-height-offset']
@@ -87,10 +90,17 @@ export function crearAsientoDeSimbolos(mapa: maplibregl.Map): { poner: () => voi
     return lista
   }
   return {
-    poner() {
+    /**
+     * 27/12: con `soloSiCambia` (cada fotograma de un gesto) no se repite con la cámara donde estaba: el `styledata` que provoca este mismo cambio volvía
+     * a proyectarlo todo, y con el relieve cada proyección es cara (medido: un cuarto del tirón al acercar). En reposo, siempre (pudo llegar alguien).
+     */
+    poner(soloSiCambia = false) {
       try {
         refrescar()
         const centro = mapa.getCenter()
+        const camara = [centro.lng, centro.lat, mapa.getZoom(), mapa.getPitch(), mapa.getBearing(), mapa.getCanvas().clientHeight].join()
+        if (soloSiCambia && camara === vistaPuesta) return
+        vistaPuesta = camara
         const vista: VistaDeAsiento = {
           zoom: mapa.getZoom(),
           inclinacion: mapa.getPitch(),

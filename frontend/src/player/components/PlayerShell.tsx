@@ -104,7 +104,7 @@ export function PlayerShell({ payload, currentStage }: PlayerShellProps) {
                 }}
               />
             ) : (
-              <span style={{ fontSize: 9, fontWeight: 900, color: '#0b1220' }}>{iniciales}</span>
+              <span style={{ fontSize: 12, fontWeight: 900, color: '#0b1220' }}>{iniciales}</span>
             )}
           </div>
 
@@ -262,7 +262,7 @@ const nodoSaliente: CSSProperties = {
 
 const equipoTexto: CSSProperties = {
   color: 'rgba(255,255,255,.62)',
-  fontSize: 9.5,
+  fontSize: 12,
   fontWeight: 900,
   letterSpacing: '0.12em',
 }

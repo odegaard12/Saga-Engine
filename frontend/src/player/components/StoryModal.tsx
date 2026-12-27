@@ -127,7 +127,7 @@ export function StoryModal({ title, subtitle, body, buttonText, onClose, cerrarT
         ) : null}
         <div
           style={{
-            fontSize: 9.5,
+            fontSize: 12,
             letterSpacing: '.18em',
             color: 'var(--theme-primary)',
             fontWeight: 900,

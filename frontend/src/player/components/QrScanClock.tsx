@@ -133,7 +133,7 @@ export function QrScanClock({ user, payload }: Props) {
     >
       <span
         style={{
-          fontSize: 10,
+          fontSize: 12,
           fontWeight: 950,
           letterSpacing: '.13em',
           color: 'rgba(255,255,255,.78)',

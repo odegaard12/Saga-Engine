@@ -335,7 +335,7 @@ function tarjeta(mobile: boolean): CSSProperties {
 }
 
 const antetitulo: CSSProperties = {
-  fontSize: 10,
+  fontSize: 12,
   fontWeight: 900,
   letterSpacing: '.2em',
   color: 'rgb(var(--theme-info-soft))',
@@ -362,7 +362,7 @@ const contador: CSSProperties = {
 }
 
 const notaDeReloj: CSSProperties = {
-  fontSize: 11,
+  fontSize: 12,
   opacity: 0.6,
   maxWidth: 280,
 }

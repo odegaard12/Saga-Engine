@@ -379,7 +379,7 @@ const progressBar: CSSProperties = {
 }
 
 const progressText: CSSProperties = {
-  fontSize: 11,
+  fontSize: 12,
   color: 'rgba(255,255,255,0.5)',
   textAlign: 'center',
   fontFamily: 'monospace',

@@ -247,7 +247,7 @@ const headerLeft: CSSProperties = {
 }
 
 const headerLabel: CSSProperties = {
-  fontSize: 10,
+  fontSize: 12,
   fontWeight: 900,
   letterSpacing: '0.18em',
   textTransform: 'uppercase',
@@ -261,7 +261,7 @@ const headerCount: CSSProperties = {
 }
 
 const syncBadge: CSSProperties = {
-  fontSize: 10,
+  fontSize: 12,
   color: 'rgba(255,255,255,0.3)',
   fontWeight: 600,
 }
@@ -303,7 +303,7 @@ const guideBox: CSSProperties = {
 }
 
 const guideTitle: CSSProperties = {
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 900,
   color: 'rgb(var(--theme-info-soft))',
   letterSpacing: '0.06em',
@@ -328,7 +328,7 @@ const guideNum: CSSProperties = {
 }
 
 const guideTip: CSSProperties = {
-  fontSize: 11,
+  fontSize: 12,
   color: 'rgba(226,232,240,0.5)',
   fontStyle: 'italic',
   lineHeight: 1.4,
@@ -420,7 +420,7 @@ const qtyBadge: CSSProperties = {
   right: 5,
   background: 'rgba(251,191,36,0.9)',
   color: '#1c1008',
-  fontSize: 9,
+  fontSize: 12,
   fontWeight: 900,
   borderRadius: 'var(--theme-radius-pill)',
   minWidth: 16,
@@ -436,13 +436,13 @@ const usedOverlay: CSSProperties = {
   position: 'absolute',
   top: 5,
   left: 6,
-  fontSize: 9,
+  fontSize: 12,
   color: 'rgb(var(--theme-done-soft))',
   fontWeight: 900,
 }
 
 const cellName: CSSProperties = {
-  fontSize: 10.5,
+  fontSize: 12,
   fontWeight: 800,
   color: 'var(--s-texto-2)',
   textAlign: 'center',
@@ -494,7 +494,7 @@ const detailMeta: CSSProperties = {
 }
 
 const sourcePill: CSSProperties = {
-  fontSize: 9,
+  fontSize: 12,
   fontWeight: 900,
   letterSpacing: '0.1em',
   color: '#93c5fd',
@@ -505,7 +505,7 @@ const sourcePill: CSSProperties = {
 }
 
 const nodePill: CSSProperties = {
-  fontSize: 9,
+  fontSize: 12,
   fontWeight: 900,
   letterSpacing: '0.08em',
   color: '#a5f3fc',
@@ -516,7 +516,7 @@ const nodePill: CSSProperties = {
 }
 
 const qtyText: CSSProperties = {
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 700,
   color: '#fde68a',
 }

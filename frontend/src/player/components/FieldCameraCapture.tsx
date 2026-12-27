@@ -1018,7 +1018,6 @@ const noteInput: CSSProperties = {
   fontSize: 16,
   lineHeight: 1.35,
   fontFamily: 'inherit',
-  outline: 'none',
   boxSizing: 'border-box',
 }
 

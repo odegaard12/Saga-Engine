@@ -694,14 +694,14 @@ const marcaCuenta: CSSProperties = {
   position: 'absolute',
   bottom: 2,
   right: 4,
-  fontSize: 10,
+  fontSize: 12,
   fontWeight: 900,
   color: 'var(--s-texto)',
   fontVariantNumeric: 'tabular-nums',
 }
 
 const nombreHueco: CSSProperties = {
-  fontSize: 11,
+  fontSize: 12,
   lineHeight: 1.25,
   fontWeight: 800,
   textAlign: 'center',
@@ -748,7 +748,7 @@ const nombreResultado: CSSProperties = {
 
 const progreso: CSSProperties = {
   marginTop: -4,
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 800,
   color: 'var(--s-texto-3)',
   fontVariantNumeric: 'tabular-nums',

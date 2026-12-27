@@ -734,7 +734,7 @@ export function PlayerHud({
                 </strong>
                 {/* 11.5, no 10: explica cuando usar el codigo a mano, que es
                     justo lo que se lee cuando el QR no escanea y hay prisa. */}
-                <span style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.6)' }}>
+                <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>
                   {t('player.tools.altCodeHelp', locale)}
                 </span>
               </div>
@@ -931,7 +931,7 @@ export function PlayerHud({
             <div
               style={{
                 marginTop: 4,
-                fontSize: 11.5,
+                fontSize: 12,
                 color: 'rgba(var(--a-texto-rgb, 226, 238, 255), 0.78)',
                 textAlign: 'center',
               }}
@@ -1149,7 +1149,7 @@ const chipBase: CSSProperties = {
   padding: '0 10px',
   borderRadius: 'var(--theme-radius-pill)',
   border: '1px solid rgba(255,255,255,.12)',
-  fontSize: 10,
+  fontSize: 12,
   fontWeight: 900,
   letterSpacing: '0.08em',
   textTransform: 'uppercase',
@@ -1224,7 +1224,7 @@ const primaryAyuda: CSSProperties = {
   // 11.5, no 10.5: lo caza la auditoria de interfaz del banco, y con razon.
   // Esta frase se lee de pie, al sol, con el movil en la mano -no es una
   // etiqueta decorativa, dice si puedes abrir el nodo o no-.
-  fontSize: 11.5,
+  fontSize: 12,
   fontWeight: 700,
   opacity: 0.92,
   lineHeight: 1.3,
@@ -1297,7 +1297,7 @@ const idiomaBloque: CSSProperties = {
 }
 
 const idiomaEtiqueta: CSSProperties = {
-  fontSize: 11.5,
+  fontSize: 12,
   fontWeight: 700,
   color: 'rgba(255,255,255,.6)',
   marginBottom: 9,
@@ -1532,7 +1532,7 @@ const statusRow: CSSProperties = {
   background: 'transparent',
   color: 'rgba(var(--theme-line-soft), .6)',
   padding: '7px 2px 2px',
-  fontSize: 10,
+  fontSize: 12,
   fontWeight: 950,
   letterSpacing: '0.02em',
   textTransform: 'uppercase',
@@ -1582,7 +1582,7 @@ const toolsTitle: CSSProperties = {
 
 const toolsSubtitle: CSSProperties = {
   color: 'rgba(255,255,255,.6)',
-  fontSize: 11.5,
+  fontSize: 12,
   lineHeight: 1.35,
 }
 
@@ -1605,7 +1605,7 @@ const toolsButton: CSSProperties = {
   background:
     'linear-gradient(180deg, rgba(var(--theme-sheen-a), calc(.54 * var(--theme-solid))), rgba(var(--theme-sheen-b), calc(.54 * var(--theme-solid))))',
   color: '#f8fafc',
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 900,
   boxShadow: 'inset 0 1px 0 rgba(255,255,255,.05)',
 }
@@ -1616,7 +1616,7 @@ const toolsButtonDangerActive: CSSProperties = {
   background: 'rgba(220,38,38,.18)',
   border: '1px solid rgba(248,113,113,.22)',
   color: '#fee2e2',
-  fontSize: 10,
+  fontSize: 12,
 }
 
 const toolsLoginLink: CSSProperties = {
@@ -1630,7 +1630,7 @@ const toolsLoginLink: CSSProperties = {
   border: '1px solid rgba(187,247,208,.18)',
   background: 'var(--theme-tint)',
   color: '#dcfce7',
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 900,
   textDecoration: 'none',
 }
@@ -1696,7 +1696,6 @@ const fallbackToolInput: CSSProperties = {
   padding: '0 12px',
   fontSize: 16,
   fontWeight: 900,
-  outline: 'none',
 }
 
 const fallbackToolSubmit: CSSProperties = {
@@ -1705,7 +1704,7 @@ const fallbackToolSubmit: CSSProperties = {
   border: '1px solid var(--theme-primary-border)',
   background: 'var(--theme-primary)',
   color: 'var(--theme-on-primary)',
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 950,
   letterSpacing: '0.08em',
   textTransform: 'uppercase',
@@ -1713,7 +1712,7 @@ const fallbackToolSubmit: CSSProperties = {
 
 const fallbackToolError: CSSProperties = {
   color: '#fecaca',
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 850,
   lineHeight: 1.35,
 }
@@ -1739,7 +1738,7 @@ const toolsCardGroupSeparado: CSSProperties = {
 // gris se perdia contra el resto del texto.
 const toolsCardGroupLabel: CSSProperties = {
   color: 'var(--theme-primary)',
-  fontSize: 9,
+  fontSize: 12,
   fontWeight: 900,
   letterSpacing: '0.14em',
   textTransform: 'uppercase',

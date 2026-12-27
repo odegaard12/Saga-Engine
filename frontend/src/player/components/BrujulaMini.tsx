@@ -110,7 +110,7 @@ function estilo(mobile: boolean): CSSProperties {
 }
 
 const texto: CSSProperties = {
-  fontSize: 11.5,
+  fontSize: 12,
   fontWeight: 800,
   lineHeight: 1,
   color: 'rgb(245, 234, 216)', // no-tema: el crema del chip del tiempo

@@ -20,3 +20,23 @@ def test_las_imagenes_de_los_juegos_pesan_poco():
     # Van en la descarga previa de todos los móviles.
     peso = sum(f.stat().st_size for f in (JUEGOS / "objetos3d").glob("*.webp"))
     assert 0 < peso < 400_000
+
+
+def test_cada_juego_de_grupo_ensena_su_objeto_y_deja_empezar_a_la_vista():
+    for f in ("CodigoPartido", "Dudo", "RelevoEncadenado", "RumboCompartido", "Semaforo"):
+        s = (JUEGOS / "families" / "grupo" / f"{f}RuntimeScreen.tsx").read_text(encoding="utf-8")
+        intro = s.split('data-grupo-paso="intro"')[1].split("{tx.empezar}")[0]
+        assert "<ObjetoDeJuego src={objeto} />" in intro and "style={botonDeInicio}" in intro, f
+
+
+def test_las_imagenes_de_los_juegos_se_usan_todas():
+    codigo = "".join(p.read_text(encoding="utf-8") for p in JUEGOS.rglob("*.tsx"))
+    assert [f.name for f in (JUEGOS / "objetos3d").glob("*.webp") if f"objetos3d/{f.name}" not in codigo] == []
+
+
+def test_el_cambio_a_3d_no_rehace_los_iconos_ni_deja_atras_los_retratos():
+    m = (JUEGOS.parent / "components" / "MapSurfaceGL.tsx").read_text(encoding="utf-8")
+    # Con una opacidad que mira cada nodo, el fundido rehacía todas las teselas en cada fotograma: sólo si hay nodos que atenuar.
+    assert "const visto: number | maplibregl.ExpressionSpecification = hayCercanosRef.current ?" in m
+    # El retrato sólo deja de moverse cuando su cuerpo ya lo ha tapado del todo.
+    assert "enTresDRef.current.has(clave) && mezclaDe(clave) >= 1" in m and "if (!soloCuerpo(base.clave)) sueltoMoviendose = true" in m

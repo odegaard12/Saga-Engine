@@ -60,7 +60,7 @@ def test_entrar_y_salir_andando_sin_saltos(d):
 def test_los_nodos_dentro_del_halo_se_atenuan():
     m = (SRC / "components" / "MapSurfaceGL.tsx").read_text(encoding="utf-8-sig")
     assert "cerca: indice !== currentLevel && dentroDelHaloDelActual(nodo)," in m
-    assert "const visto: maplibregl.ExpressionSpecification = ['case', ['to-boolean', ['get', 'cerca']], OPACIDAD_NODO_CERCANO, 1]" in m
+    assert "hayCercanosRef.current ? ['case', ['to-boolean', ['get', 'cerca']], OPACIDAD_NODO_CERCANO, 1] : 1" in m
     f = (SRC / "posicion" / "fuentePosicion.ts").read_text(encoding="utf-8-sig")
     # 27/11 (noche): los de dentro los coloca `repartirPorElHalo` y la separación general ya no los mueve.
     assert "if (a.fijo && b.fijo) continue" in f

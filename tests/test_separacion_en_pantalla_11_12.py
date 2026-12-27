@@ -90,5 +90,7 @@ def test_los_simbolos_levantados_se_clavan_con_un_translate_en_el_suelo():
     assert "'icon-translate-anchor', 'map'" in a   # el desplazamiento ya viene en ejes del mundo: que no gire con el rumbo
     f = leer(SRC / "components" / "MapSurfaceGL.tsx")
     assert "crearAsientoDeSimbolos(mapa)" in f
-    for ev in ("zoom", "pitch", "move"):
+    # 27/12: `move` salta en todo fotograma (también al ampliar e inclinar); con los tres se calculaba tres veces por fotograma.
+    assert "mapa.on('zoom', alAsentar)" not in f and "mapa.on('pitch', alAsentar)" not in f
+    for ev in ("move", "styledata"):
         assert f"mapa.on('{ev}', alAsentar)" in f and f"mapa.off('{ev}', alAsentar)" in f

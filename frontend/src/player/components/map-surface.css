@@ -291,7 +291,7 @@ body.saga-ahorro .saga-nodo-sale {
 
 .saga-popup-estado {
   margin-top: 3px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.1em;
   color: var(--theme-primary);
@@ -410,7 +410,7 @@ body.saga-ahorro .saga-nodo-sale {
   margin-top: 2px;
   text-align: center;
   color: var(--theme-text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   opacity: 0.8;
 }

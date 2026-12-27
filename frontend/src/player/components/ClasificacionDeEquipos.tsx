@@ -344,7 +344,7 @@ const chipEstado: CSSProperties = {
   gap: 6,
   padding: '4px 10px',
   borderRadius: 999,
-  fontSize: 11.5,
+  fontSize: 12,
   fontWeight: 800,
   color: 'var(--theme-text)',
   background: 'rgba(var(--s-aviso-rgb, 245, 158, 11), .16)',
@@ -382,5 +382,5 @@ const tiempo: CSSProperties = {
   color: 'var(--theme-text)',
   fontVariantNumeric: 'tabular-nums',
 }
-const meta: CSSProperties = { fontSize: 11.5, fontWeight: 700, color: 'var(--s-texto-2)' }
+const meta: CSSProperties = { fontSize: 12, fontWeight: 700, color: 'var(--s-texto-2)' }
 const caras: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 6 }

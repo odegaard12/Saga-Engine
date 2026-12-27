@@ -1,3 +1,5 @@
+import { ObjetoDeJuego } from '../../core/ObjetoDeJuego'
+import objeto from '../../objetos3d/partido.webp'
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../../../../i18n/useI18n'
 import type { PlayerStage } from '../../../../types/player'
@@ -24,7 +26,7 @@ import {
   Cabecera,
   MAGENTA,
   Teclado,
-  botonPrincipal,
+  botonDeInicio, botonPrincipal,
   botonSecundario,
   caja,
   detalle,
@@ -216,7 +218,7 @@ function TrozoSecreto({
       ) : (
         <span style={{ display: 'grid', gap: 4, justifyItems: 'center' }}>
           <b style={{ fontSize: 28, letterSpacing: 6 }}>• • •</b>
-          <small>{ayuda}</small>
+          <small style={{ fontSize: 12 }}>{ayuda}</small>
         </span>
       )}
     </button>
@@ -326,6 +328,7 @@ export function CodigoPartidoRuntimeScreen({
     return (
       <div style={pantalla} data-grupo-paso="intro">
         {cabecera}
+        <ObjetoDeJuego src={objeto} />
         <h3 style={titulo}>{tx.titulo}</h3>
         <ol style={{ ...detalle, margin: 0, paddingLeft: 18, display: 'grid', gap: 4 }}>
           {tx.reglas.map((t) => (
@@ -347,7 +350,7 @@ export function CodigoPartidoRuntimeScreen({
           <button
             type="button"
             className="saga-toque"
-            style={botonPrincipal}
+            style={botonDeInicio}
             onClick={() => {
               parche({ empezado: true, inicioMs: Date.now(), rondaInicioMs: Date.now() })
               onComezar?.()

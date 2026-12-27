@@ -518,7 +518,7 @@ export default function QrCardStudio({
                 <span style={eyebrow}>VALIDACIÓN</span>
                 <strong>Escanea esta tarjeta</strong>
               </div>
-              <button type="button" style={closeButton} onClick={closeScanner}>
+              <button type="button" style={closeButton} onClick={closeScanner} aria-label="Cerrar">
                 ×
               </button>
             </div>

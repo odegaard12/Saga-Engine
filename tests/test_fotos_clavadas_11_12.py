@@ -56,7 +56,7 @@ def test_el_asiento_usa_la_camara_y_el_punto_medio_de_cada_capa():
     assert "const k = (h * pxPorM) / sobreElSuelo" in a
     f = leer(SRC / "components" / "MapSurfaceGL.tsx")
     # También en reposo: llegan jugadores o fotos sin mover el mapa.
-    assert "mapa.on('idle', alAsentar)" in f and "mapa.off('idle', alAsentar)" in f
+    assert "mapa.on('idle', alReposar)" in f and "mapa.off('idle', alReposar)" in f
 
 
 # ---------------------------------------------------------------- 2. fotos del halo separadas en pantalla

@@ -744,8 +744,8 @@
   "stage": {
    "id": 109,
    "title": "Mapa mudo",
-   "lat": 40.501,
-   "lon": -3.499,
+   "lat": 40.50106,
+   "lon": -3.49943,
    "radius": 250.0,
    "kind": "mapa_mudo",
    "content": "Sigue la pista. El mapa solo te muestra una zona de búsqueda, no el punto exacto.",
@@ -1567,14 +1567,14 @@
    "lat": 40.5,
    "lon": -3.5,
    "radius": 25,
-   "kind": "minijuego",
+   "kind": "checkpoint",
    "content": "El equipo debe coordinarse para completar este nodo.",
    "type": "signal_hunt",
    "config": {
-    "objective": "team_relay",
+    "objective": "checkpoint",
     "source_lat": null,
     "source_lon": null,
-    "source_radius_m": 20.0,
+    "source_radius_m": 20,
     "lock_threshold": 85,
     "hold_ms": 1500,
     "max_signal": 100,
@@ -1588,15 +1588,15 @@
     "use_direction_hint": false,
     "false_peaks": [],
     "dead_zones": [],
-    "game_id": "team_relay",
-    "required_members": 2
+    "game_id": "simple_checkpoint",
+    "completion_method": "proximity"
    },
    "minigame": {
     "type": "signal_hunt",
     "label": "Signal Hunt",
     "version": "v1",
     "config": {
-     "objective": "team_relay",
+     "objective": "checkpoint",
      "source_lat": null,
      "source_lon": null,
      "source_radius_m": 20.0,
@@ -1613,8 +1613,8 @@
      "use_direction_hint": false,
      "false_peaks": [],
      "dead_zones": [],
-     "game_id": "team_relay",
-     "required_members": 2
+     "game_id": "simple_checkpoint",
+     "completion_method": "proximity"
     }
    },
    "entry": {
@@ -1739,22 +1739,36 @@
    "radius": 25,
    "kind": "minijuego",
    "content": "Sopla o haz ruido cerca del micrófono para cargar la energía.",
-   "type": "audio_challenge",
+   "type": "circuit_matrix",
    "config": {
-    "objective": "blow_charge",
-    "game_id": "audio_challenge",
-    "volume_threshold": 95,
-    "sustain_ms": 2500
+    "objective": "sequence_order",
+    "game_id": "sequence_code",
+    "completion_method": "sequence",
+    "levels": 5,
+    "pad_count": 4,
+    "step_ms": 620,
+    "long_notes": 25,
+    "penalty_s": 10,
+    "sound_enabled": true,
+    "seed": "p-3a6fde8650183b2b",
+    "seed_fixed": false
    },
    "minigame": {
-    "type": "audio_challenge",
-    "label": "Desafío de audio",
+    "type": "circuit_matrix",
+    "label": "Eco rítmico",
     "version": "v1",
     "config": {
-     "objective": "blow_charge",
-     "game_id": "audio_challenge",
-     "volume_threshold": 95,
-     "sustain_ms": 2500
+     "objective": "sequence_order",
+     "game_id": "sequence_code",
+     "completion_method": "sequence",
+     "levels": 5,
+     "pad_count": 4,
+     "step_ms": 620,
+     "long_notes": 25,
+     "penalty_s": 10,
+     "sound_enabled": true,
+     "seed": "p-3a6fde8650183b2b",
+     "seed_fixed": false
     }
    },
    "entry": {
@@ -1952,48 +1966,54 @@
    "content": "Gira el móvil hasta apuntar en la dirección correcta y mantente quieto unos segundos.",
    "type": "bearing_hunt",
    "config": {
-    "objective": "single_lock",
-    "target_bearing_deg": 90.0,
-    "target_sequence_deg": [],
-    "sector_start_deg": null,
-    "sector_end_deg": null,
+    "objective": "bearing_sequence",
+    "game_id": "rumbo_doble",
+    "targets": [
+     {
+      "label": "Objetivo 1",
+      "bearing_deg": 90.0
+     },
+     {
+      "label": "Objetivo 1",
+      "bearing_deg": 0.0
+     }
+    ],
     "tolerance_deg": 12,
-    "hold_ms": 1200,
-    "phases": 1,
-    "timeout_ms": null,
-    "require_stable_orientation": true,
-    "stability_window_ms": 800,
-    "feedback_mode": "mixed",
-    "noise_level": 1,
-    "false_targets": [],
+    "hold_ms": 3000,
     "show_numeric_bearing": false,
     "show_compass_ring": true,
     "allow_recenter": true,
-    "game_id": "bearing_hunt"
+    "faros": 6,
+    "senuelos": 2,
+    "allow_touch_fallback": true,
+    "seed": ""
    },
    "minigame": {
     "type": "bearing_hunt",
     "label": "Bearing Hunt",
     "version": "v1",
     "config": {
-     "objective": "single_lock",
-     "target_bearing_deg": 90.0,
-     "target_sequence_deg": [],
-     "sector_start_deg": null,
-     "sector_end_deg": null,
+     "objective": "bearing_sequence",
+     "game_id": "rumbo_doble",
+     "targets": [
+      {
+       "label": "Objetivo 1",
+       "bearing_deg": 90.0
+      },
+      {
+       "label": "Objetivo 1",
+       "bearing_deg": 0.0
+      }
+     ],
      "tolerance_deg": 12,
-     "hold_ms": 1200,
-     "phases": 1,
-     "timeout_ms": null,
-     "require_stable_orientation": true,
-     "stability_window_ms": 800,
-     "feedback_mode": "mixed",
-     "noise_level": 1,
-     "false_targets": [],
+     "hold_ms": 3000,
      "show_numeric_bearing": false,
      "show_compass_ring": true,
      "allow_recenter": true,
-     "game_id": "bearing_hunt"
+     "faros": 6,
+     "senuelos": 2,
+     "allow_touch_fallback": true,
+     "seed": ""
     }
    },
    "entry": {
@@ -2655,7 +2675,7 @@
        }
       ],
       "libre": false,
-      "semilla": "b66aeef8ef4c3fc6"
+      "semilla": "b12cb93dcb0adb39"
      },
      {
       "simbolo": "circulo",
@@ -2667,14 +2687,14 @@
        }
       ],
       "libre": false,
-      "semilla": "0766decc2ce2d7f9"
+      "semilla": "42f0cb4a40b9ae0a"
      },
      {
       "simbolo": "triangulo",
       "color": "#10b981",
       "duenos": [],
       "libre": true,
-      "semilla": "8e6901c7291b253b"
+      "semilla": "73f257707a29fc99"
      }
     ]
    },
@@ -2709,7 +2729,7 @@
         }
        ],
        "libre": false,
-       "semilla": "b66aeef8ef4c3fc6"
+       "semilla": "b12cb93dcb0adb39"
       },
       {
        "simbolo": "circulo",
@@ -2721,14 +2741,14 @@
         }
        ],
        "libre": false,
-       "semilla": "0766decc2ce2d7f9"
+       "semilla": "42f0cb4a40b9ae0a"
       },
       {
        "simbolo": "triangulo",
        "color": "#10b981",
        "duenos": [],
        "libre": true,
-       "semilla": "8e6901c7291b253b"
+       "semilla": "73f257707a29fc99"
       }
      ]
     }
@@ -2760,5 +2780,727 @@
   },
   "retired_for": null,
   "title": "Cerradura de tres llaves"
+ },
+ "semaforo_brazos": {
+  "stage": {
+   "id": 123,
+   "title": "Semáforo de brazos",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "juego_de_grupo": "grupo",
+   "content": "Un mensaje de gestos pasa de brazos en brazos hasta el último de la fila, sin una palabra.",
+   "type": "circuit_matrix",
+   "config": {
+    "objective": "grupo",
+    "game_id": "semaforo_brazos",
+    "completion_method": "team",
+    "premio_estrellas": 2,
+    "tiempo_fijo_s": 180,
+    "equipo": "faro",
+    "rondas": 3,
+    "intentos": 3,
+    "gestos": 8,
+    "clave": "c67ad95814d49e2f0ee4",
+    "huellas": {
+     "1": {
+      "sal": "f83c1e41b0",
+      "h": "2dfb2a143b"
+     }
+    },
+    "solo": false,
+    "cadena": [
+     {
+      "id": "SIM_01",
+      "nombre": "SIM_01"
+     },
+     {
+      "id": "SIM_02",
+      "nombre": "SIM_02"
+     },
+     {
+      "id": "SIM_03",
+      "nombre": "SIM_03"
+     }
+    ]
+   },
+   "minigame": {
+    "type": "circuit_matrix",
+    "label": "Circuit Matrix",
+    "version": "v1",
+    "config": {
+     "objective": "grupo",
+     "game_id": "semaforo_brazos",
+     "completion_method": "team",
+     "premio_estrellas": 2,
+     "tiempo_fijo_s": 180,
+     "equipo": "faro",
+     "rondas": 3,
+     "intentos": 3,
+     "gestos": 8,
+     "clave": "c67ad95814d49e2f0ee4",
+     "huellas": {
+      "1": {
+       "sal": "f83c1e41b0",
+       "h": "2dfb2a143b"
+      }
+     },
+     "solo": false,
+     "cadena": [
+      {
+       "id": "SIM_01",
+       "nombre": "SIM_01"
+      },
+      {
+       "id": "SIM_02",
+       "nombre": "SIM_02"
+      },
+      {
+       "id": "SIM_03",
+       "nombre": "SIM_03"
+      }
+     ]
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Semáforo de brazos"
+ },
+ "dudo_contrabando": {
+  "stage": {
+   "id": 124,
+   "title": "Contrabando: ¡dudo!",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "juego_de_grupo": "grupo",
+   "content": "Cada uno esconde sus dados en el móvil. Apuesta cuántos hay entre todos, o duda.",
+   "type": "circuit_matrix",
+   "config": {
+    "objective": "grupo",
+    "game_id": "dudo_contrabando",
+    "completion_method": "team",
+    "premio_estrellas": 2,
+    "tiempo_fijo_s": 180,
+    "premio_ganador": 1,
+    "rondas_max": 6,
+    "equipo": "faro",
+    "dados": 2,
+    "solo": false,
+    "clave": "3a11ae3c3c846e84e48d",
+    "mesa": [
+     {
+      "id": "SIM_01",
+      "nombre": "SIM_01"
+     },
+     {
+      "id": "SIM_02",
+      "nombre": "SIM_02"
+     },
+     {
+      "id": "SIM_03",
+      "nombre": "SIM_03"
+     }
+    ]
+   },
+   "minigame": {
+    "type": "circuit_matrix",
+    "label": "Circuit Matrix",
+    "version": "v1",
+    "config": {
+     "objective": "grupo",
+     "game_id": "dudo_contrabando",
+     "completion_method": "team",
+     "premio_estrellas": 2,
+     "tiempo_fijo_s": 180,
+     "premio_ganador": 1,
+     "rondas_max": 6,
+     "equipo": "faro",
+     "dados": 2,
+     "solo": false,
+     "clave": "3a11ae3c3c846e84e48d",
+     "mesa": [
+      {
+       "id": "SIM_01",
+       "nombre": "SIM_01"
+      },
+      {
+       "id": "SIM_02",
+       "nombre": "SIM_02"
+      },
+      {
+       "id": "SIM_03",
+       "nombre": "SIM_03"
+      }
+     ]
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Contrabando: ¡dudo!"
+ },
+ "codigo_partido": {
+  "stage": {
+   "id": 125,
+   "title": "Código partido",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "juego_de_grupo": "grupo",
+   "content": "Cada móvil guarda un trozo del código. Juntadlos en voz alta.",
+   "type": "circuit_matrix",
+   "config": {
+    "objective": "grupo",
+    "game_id": "codigo_partido",
+    "completion_method": "team",
+    "premio_estrellas": 2,
+    "tiempo_fijo_s": 180,
+    "equipo": "faro",
+    "clave": "f6f0ef50dd76ca1fe988",
+    "solo": false,
+    "grupo": [
+     {
+      "id": "SIM_01",
+      "nombre": "SIM_01"
+     },
+     {
+      "id": "SIM_02",
+      "nombre": "SIM_02"
+     },
+     {
+      "id": "SIM_03",
+      "nombre": "SIM_03"
+     }
+    ],
+    "rondas": 3,
+    "intentos": 3,
+    "largo": 4,
+    "vista_ms": 8000,
+    "huellas": {
+     "0": {
+      "SIM_02": {
+       "sal": "a33c3d3fd2",
+       "h": "a6a07e7f66"
+      },
+      "SIM_03": {
+       "sal": "790f0902d7",
+       "h": "48d96883fb"
+      }
+     },
+     "1": {
+      "SIM_02": {
+       "sal": "405c21319f",
+       "h": "48b7efc7d2"
+      },
+      "SIM_03": {
+       "sal": "804242c4c0",
+       "h": "2056d65e93"
+      }
+     },
+     "2": {
+      "SIM_02": {
+       "sal": "366939310f",
+       "h": "0aff88fb9e"
+      },
+      "SIM_03": {
+       "sal": "bf98ea2654",
+       "h": "b22f9029bf"
+      }
+     }
+    }
+   },
+   "minigame": {
+    "type": "circuit_matrix",
+    "label": "Circuit Matrix",
+    "version": "v1",
+    "config": {
+     "objective": "grupo",
+     "game_id": "codigo_partido",
+     "completion_method": "team",
+     "premio_estrellas": 2,
+     "tiempo_fijo_s": 180,
+     "equipo": "faro",
+     "clave": "f6f0ef50dd76ca1fe988",
+     "solo": false,
+     "grupo": [
+      {
+       "id": "SIM_01",
+       "nombre": "SIM_01"
+      },
+      {
+       "id": "SIM_02",
+       "nombre": "SIM_02"
+      },
+      {
+       "id": "SIM_03",
+       "nombre": "SIM_03"
+      }
+     ],
+     "rondas": 3,
+     "intentos": 3,
+     "largo": 4,
+     "vista_ms": 8000,
+     "huellas": {
+      "0": {
+       "SIM_02": {
+        "sal": "a33c3d3fd2",
+        "h": "a6a07e7f66"
+       },
+       "SIM_03": {
+        "sal": "790f0902d7",
+        "h": "48d96883fb"
+       }
+      },
+      "1": {
+       "SIM_02": {
+        "sal": "405c21319f",
+        "h": "48b7efc7d2"
+       },
+       "SIM_03": {
+        "sal": "804242c4c0",
+        "h": "2056d65e93"
+       }
+      },
+      "2": {
+       "SIM_02": {
+        "sal": "366939310f",
+        "h": "0aff88fb9e"
+       },
+       "SIM_03": {
+        "sal": "bf98ea2654",
+        "h": "b22f9029bf"
+       }
+      }
+     }
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Código partido"
+ },
+ "rumbo_compartido": {
+  "stage": {
+   "id": 126,
+   "title": "Rumbo compartido",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "juego_de_grupo": "grupo",
+   "content": "Cada móvil tiene un tramo del camino a un sitio escondido.",
+   "type": "circuit_matrix",
+   "config": {
+    "objective": "grupo",
+    "game_id": "rumbo_compartido",
+    "completion_method": "team",
+    "premio_estrellas": 2,
+    "tiempo_fijo_s": 180,
+    "destino_lat": 40.5009,
+    "destino_lon": -3.5,
+    "radio_m": 20,
+    "equipo": "faro",
+    "clave": "43a965f49541a23065cc",
+    "solo": false,
+    "grupo": [
+     {
+      "id": "SIM_01",
+      "nombre": "SIM_01"
+     },
+     {
+      "id": "SIM_02",
+      "nombre": "SIM_02"
+     },
+     {
+      "id": "SIM_03",
+      "nombre": "SIM_03"
+     }
+    ],
+    "tramos": [
+     {
+      "rumbo": 1,
+      "metros": 33
+     },
+     {
+      "rumbo": 353,
+      "metros": 33
+     },
+     {
+      "rumbo": 6,
+      "metros": 33
+     }
+    ],
+    "sin_destino": false
+   },
+   "minigame": {
+    "type": "circuit_matrix",
+    "label": "Circuit Matrix",
+    "version": "v1",
+    "config": {
+     "objective": "grupo",
+     "game_id": "rumbo_compartido",
+     "completion_method": "team",
+     "premio_estrellas": 2,
+     "tiempo_fijo_s": 180,
+     "destino_lat": 40.5009,
+     "destino_lon": -3.5,
+     "radio_m": 20,
+     "equipo": "faro",
+     "clave": "43a965f49541a23065cc",
+     "solo": false,
+     "grupo": [
+      {
+       "id": "SIM_01",
+       "nombre": "SIM_01"
+      },
+      {
+       "id": "SIM_02",
+       "nombre": "SIM_02"
+      },
+      {
+       "id": "SIM_03",
+       "nombre": "SIM_03"
+      }
+     ],
+     "tramos": [
+      {
+       "rumbo": 1,
+       "metros": 33
+      },
+      {
+       "rumbo": 353,
+       "metros": 33
+      },
+      {
+       "rumbo": 6,
+       "metros": 33
+      }
+     ],
+     "sin_destino": false
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Rumbo compartido"
+ },
+ "relevo_encadenado": {
+  "stage": {
+   "id": 127,
+   "title": "Cadena de códigos",
+   "lat": 40.5,
+   "lon": -3.5,
+   "radius": 25,
+   "kind": "minijuego",
+   "juego_de_grupo": "grupo",
+   "content": "Una cadena de retos: el código de cada uno abre el tramo del siguiente.",
+   "type": "circuit_matrix",
+   "config": {
+    "objective": "grupo",
+    "game_id": "relevo_encadenado",
+    "completion_method": "team",
+    "premio_estrellas": 2,
+    "tiempo_fijo_s": 180,
+    "equipo": "faro",
+    "clave": "9c78df7077beb1320b15",
+    "solo": false,
+    "grupo": [
+     {
+      "id": "SIM_01",
+      "nombre": "SIM_01"
+     },
+     {
+      "id": "SIM_02",
+      "nombre": "SIM_02"
+     },
+     {
+      "id": "SIM_03",
+      "nombre": "SIM_03"
+     }
+    ],
+    "tramos": 4,
+    "huellas": {
+     "0": [
+      {
+       "sal": "8d1a7b6a3c",
+       "h": "230d6c4c4b"
+      },
+      {
+       "sal": "06468f4de6",
+       "h": "e80581241a"
+      },
+      {
+       "sal": "baf2e05732",
+       "h": "d06e52de72"
+      }
+     ],
+     "1": [
+      {
+       "sal": "323564fef9",
+       "h": "104a7760d0"
+      },
+      {
+       "sal": "f000bab441",
+       "h": "45c618de1d"
+      },
+      {
+       "sal": "fb0b19cff4",
+       "h": "d9c403374a"
+      }
+     ],
+     "2": [
+      {
+       "sal": "ab1040315e",
+       "h": "c728a0eaf4"
+      },
+      {
+       "sal": "a353ab5e0a",
+       "h": "6b19112d57"
+      },
+      {
+       "sal": "7bb33f58b2",
+       "h": "4f0e648008"
+      }
+     ],
+     "3": [
+      {
+       "sal": "5c0974853b",
+       "h": "2c6ece9ed7"
+      },
+      {
+       "sal": "e761d28716",
+       "h": "081694d86b"
+      },
+      {
+       "sal": "8eb700e20f",
+       "h": "86d95c21fa"
+      }
+     ]
+    },
+    "reto_config": {
+     "game_id": "spark_radar",
+     "target_hits": 12,
+     "time_limit_s": 30,
+     "echo_ratio": 0.2
+    }
+   },
+   "minigame": {
+    "type": "circuit_matrix",
+    "label": "Circuit Matrix",
+    "version": "v1",
+    "config": {
+     "objective": "grupo",
+     "game_id": "relevo_encadenado",
+     "completion_method": "team",
+     "premio_estrellas": 2,
+     "tiempo_fijo_s": 180,
+     "equipo": "faro",
+     "clave": "9c78df7077beb1320b15",
+     "solo": false,
+     "grupo": [
+      {
+       "id": "SIM_01",
+       "nombre": "SIM_01"
+      },
+      {
+       "id": "SIM_02",
+       "nombre": "SIM_02"
+      },
+      {
+       "id": "SIM_03",
+       "nombre": "SIM_03"
+      }
+     ],
+     "tramos": 4,
+     "huellas": {
+      "0": [
+       {
+        "sal": "8d1a7b6a3c",
+        "h": "230d6c4c4b"
+       },
+       {
+        "sal": "06468f4de6",
+        "h": "e80581241a"
+       },
+       {
+        "sal": "baf2e05732",
+        "h": "d06e52de72"
+       }
+      ],
+      "1": [
+       {
+        "sal": "323564fef9",
+        "h": "104a7760d0"
+       },
+       {
+        "sal": "f000bab441",
+        "h": "45c618de1d"
+       },
+       {
+        "sal": "fb0b19cff4",
+        "h": "d9c403374a"
+       }
+      ],
+      "2": [
+       {
+        "sal": "ab1040315e",
+        "h": "c728a0eaf4"
+       },
+       {
+        "sal": "a353ab5e0a",
+        "h": "6b19112d57"
+       },
+       {
+        "sal": "7bb33f58b2",
+        "h": "4f0e648008"
+       }
+      ],
+      "3": [
+       {
+        "sal": "5c0974853b",
+        "h": "2c6ece9ed7"
+       },
+       {
+        "sal": "e761d28716",
+        "h": "081694d86b"
+       },
+       {
+        "sal": "8eb700e20f",
+        "h": "86d95c21fa"
+       }
+      ]
+     },
+     "reto_config": {
+      "game_id": "spark_radar",
+      "target_hits": 12,
+      "time_limit_s": 30,
+      "echo_ratio": 0.2
+     }
+    }
+   },
+   "entry": {
+    "mode": "gps",
+    "require_proximity": true,
+    "allow_debug_bypass": true,
+    "allow_manual_fallback_without_gps": true
+   },
+   "success": {
+    "mode": "any_of",
+    "conditions": [
+     {
+      "kind": "minigame_ok",
+      "value": "OK"
+     }
+    ],
+    "case_sensitive": false
+   },
+   "requirements": {
+    "items": []
+   },
+   "messages": {
+    "locked": "",
+    "gps_unavailable": "",
+    "hint": ""
+   }
+  },
+  "retired_for": null,
+  "title": "Cadena de códigos"
  }
 }

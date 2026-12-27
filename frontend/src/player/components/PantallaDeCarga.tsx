@@ -885,7 +885,7 @@ const filaFase: CSSProperties = {
 
 const notaTiempo: CSSProperties = {
   minHeight: 15,
-  fontSize: 11.5,
+  fontSize: 12,
   fontWeight: 600,
   color: 'var(--s-texto-2)',
 }
@@ -954,7 +954,7 @@ const botonSecundario: CSSProperties = {
 }
 
 const nota: CSSProperties = {
-  fontSize: 11,
+  fontSize: 12,
   lineHeight: 1.4,
   // 20/11: siempre el hueco de dos líneas: «Tu ruta ya está guardada…» ocupa dos y movía la previsión al cambiar.
   minHeight: '2.8em',

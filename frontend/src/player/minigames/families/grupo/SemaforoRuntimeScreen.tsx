@@ -1,3 +1,5 @@
+import { ObjetoDeJuego } from '../../core/ObjetoDeJuego'
+import objeto from '../../objetos3d/banderas.webp'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useI18n } from '../../../../i18n/useI18n'
 import type { PlayerStage } from '../../../../types/player'
@@ -23,7 +25,7 @@ import {
   Cabecera,
   Gesto,
   NOMBRES_DE_GESTO,
-  botonPrincipal,
+  botonDeInicio, botonPrincipal,
   botonSecundario,
   caja,
   detalle,
@@ -292,6 +294,7 @@ export function SemaforoRuntimeScreen({
     return (
       <div style={pantalla} data-grupo-paso="intro">
         {cabecera}
+        <ObjetoDeJuego src={objeto} />
         <h3 style={titulo}>{tx.titulo}</h3>
         <ol style={{ ...detalle, margin: 0, paddingLeft: 18, display: 'grid', gap: 4 }}>
           {tx.reglas.map((t) => (
@@ -323,7 +326,7 @@ export function SemaforoRuntimeScreen({
                       className="saga-toque"
                       style={{
                         ...botonSecundario,
-                        minHeight: 36,
+                        minHeight: 44,
                         padding: '0 12px',
                         fontSize: 13,
                         opacity: falta ? 1 : 0.7,
@@ -355,7 +358,7 @@ export function SemaforoRuntimeScreen({
             {envio === 'enviando' ? tx.enviando : envio === 'fallo' ? tx.reintentar : tx.seguirSolo}
           </button>
         ) : (
-          <button type="button" className="saga-toque" style={botonPrincipal} onClick={empezar}>
+          <button type="button" className="saga-toque" style={botonDeInicio} onClick={empezar}>
             {tx.empezar}
           </button>
         )}

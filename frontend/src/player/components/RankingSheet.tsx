@@ -694,7 +694,7 @@ const title: CSSProperties = {
 
 const subtitulo: CSSProperties = {
   marginTop: 3,
-  fontSize: 11.5,
+  fontSize: 12,
   fontWeight: 700,
   color: 'rgba(255,255,255,.55)',
 }
@@ -726,7 +726,7 @@ const cabeceraTabla: CSSProperties = {
   alignItems: 'center',
   gap: 10,
   padding: '2px 2px 6px',
-  fontSize: 10.5,
+  fontSize: 12,
   fontWeight: 800,
   letterSpacing: '.08em',
   textTransform: 'uppercase',
@@ -783,11 +783,11 @@ const tiempoFila: CSSProperties = {
   fontVariantNumeric: 'tabular-nums',
 }
 
-const meta: CSSProperties = { fontSize: 11.5, fontWeight: 700, color: 'var(--s-texto-2)' }
+const meta: CSSProperties = { fontSize: 12, fontWeight: 700, color: 'var(--s-texto-2)' }
 
 const chipCambio: CSSProperties = {
   flexShrink: 0,
-  fontSize: 10.5,
+  fontSize: 12,
   fontWeight: 900,
   padding: '1px 6px',
   borderRadius: 999,
@@ -801,7 +801,7 @@ const etiquetaEquipo: CSSProperties = {
   padding: '0 6px',
   borderRadius: 999,
   border: '1px solid',
-  fontSize: 10,
+  fontSize: 12,
   fontWeight: 800,
   lineHeight: '15px',
 }

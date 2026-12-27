@@ -1,3 +1,5 @@
+import { ObjetoDeJuego } from '../../core/ObjetoDeJuego'
+import objeto from '../../objetos3d/laberinto.webp'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PlayerStage } from '../../../../types/player'
 import type { ResolvedCircuitMatrixMinigame } from '../../core/resolver'
@@ -48,19 +50,12 @@ const CSS = `
 .tilt-shell{width:100%;border:1px solid rgba(var(--a-texto-rgb, 255, 255, 255), .15);border-radius:var(--theme-radius-panel, 22px);background:color-mix(in srgb, var(--mg-board) 60%, transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 8px 32px rgba(var(--theme-ink-deep, 0, 0, 0), 0.3), inset 0 0 20px rgba(var(--theme-done), 0.05);color:var(--mg-text)}
 .tilt-body{display:grid;gap:13px;padding:15px}
 .tilt-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
-.tilt-head h2{margin:0;font-size:clamp(23px,7vw,31px);line-height:1;font-weight:950;letter-spacing:-.045em;text-shadow:0 2px 10px rgba(var(--theme-ink-deep, 0, 0, 0), 0.5)}
+.tilt-head h2{margin:0;font-size:clamp(23px,7vw,31px);line-height:1;font-weight:950;letter-spacing:-.045em}
 .tilt-head p{margin:6px 0 0;color:rgba(var(--a-texto-rgb, 244, 244, 245), .8);font-size:12px;line-height:1.4}
 .tilt-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
 .tilt-stat{padding:8px;border:1px solid rgba(var(--a-texto-rgb, 255, 255, 255), .1);border-radius:var(--theme-radius-card, 13px);background:rgba(var(--a-texto-rgb, 255, 255, 255), .05);text-align:center;box-shadow:inset 0 2px 10px rgba(var(--theme-ink-deep, 0, 0, 0), 0.2)}
 .tilt-stat strong{display:block;color:var(--mg-good);font-size:17px;text-shadow:0 0 8px color-mix(in srgb, var(--mg-good) 40%, transparent)}
-.tilt-stat span{display:block;margin-top:3px;color:rgba(var(--a-texto-rgb, 244, 244, 245), .6);font-size:8px;font-weight:900;text-transform:uppercase}
-.tilt-muestra{display:block;width:min(150px,40vw);margin:2px auto 10px}
-.tilt-muestra .borde{fill:var(--mg-deep);stroke:rgba(var(--theme-done),.6);stroke-width:3}
-.tilt-muestra .pared{fill:none;stroke:var(--mg-text);stroke-width:2.5;stroke-linecap:round}
-.tilt-muestra .agujero{fill:color-mix(in srgb, var(--mg-bad) 35%, transparent);stroke:color-mix(in srgb, var(--mg-bad) 90%, transparent);stroke-width:1.5}
-.tilt-muestra .objeto{fill:color-mix(in srgb, var(--mg-warn) 85%, transparent)}
-.tilt-muestra .bola{fill:var(--mg-text);filter:drop-shadow(0 0 3px rgba(var(--a-texto-rgb, 255, 255, 255), .7))}
-.tilt-muestra .meta{fill:rgba(var(--theme-pin),1);font-size:13px}
+.tilt-stat span{display:block;margin-top:3px;color:rgba(var(--a-texto-rgb, 244, 244, 245), .6);font-size:12px;font-weight:900;text-transform:uppercase}
 .tilt-board-wrap{padding:7px;border:1px solid rgba(var(--a-texto-rgb, 255, 255, 255), .08);border-radius:var(--theme-radius-panel, 20px);background:rgba(var(--theme-ink-deep, 0, 0, 0), 0.3);box-shadow:inset 0 4px 15px rgba(var(--theme-ink-deep, 0, 0, 0), 0.5)}
 .tilt-board{position:relative;display:block;width:100%;max-width:min(540px,36dvh);margin:auto;overflow:hidden;border:3px solid rgba(var(--theme-done), 0.6);border-radius:var(--theme-radius-card, 14px);background:var(--mg-deep);aspect-ratio:1;box-shadow:0 0 15px rgba(var(--theme-done), 0.3), inset 0 0 20px rgba(var(--theme-ink-deep, 0, 0, 0), 0.8)}
 /* 22/11 (diseño A, «la luz sigue a la bola»): el laberinto se pinta en un lienzo, sólo la ventana que se ve, y se
@@ -108,7 +103,7 @@ const CSS = `
 .tilt-result{display:grid;gap:14px;padding:24px 16px;text-align:center}
 .tilt-result-icon{display:grid;width:70px;height:70px;margin:auto;place-items:center;border-radius:var(--theme-radius-pill, 999px);background:var(--mg-good-fondo);border:2px solid var(--mg-good);color:var(--mg-good);font-size:32px;box-shadow:0 0 20px color-mix(in srgb, var(--mg-good) 40%, transparent)}
 .tilt-result.fail .tilt-result-icon{background:var(--mg-bad-fondo);border-color:var(--mg-bad);color:var(--mg-bad);box-shadow:0 0 20px color-mix(in srgb, var(--mg-bad) 40%, transparent)}
-.tilt-result h2{margin:0;font-size:27px;text-shadow:0 2px 10px rgba(var(--theme-ink-deep, 0, 0, 0), 0.5)}
+.tilt-result h2{margin:0;font-size:27px}
 .tilt-result p{margin:0;color:rgba(var(--a-texto-rgb, 244, 244, 245), .8);font-size:13px;line-height:1.5}
 .tilt-sensor{color:var(--mg-good);font-size:12px;font-weight:900;text-align:center;text-shadow:0 0 5px color-mix(in srgb, var(--mg-good) 50%, transparent)}
 @media(max-width:430px){.tilt-body{padding:11px;gap:8px}.tilt-pad{grid-template-columns:repeat(3,54px)}}
@@ -819,22 +814,11 @@ export function TiltMazeRuntimeScreen({
         <div className="tilt-result">
           <h2>{title}</h2>
 
-          {/**
-           * 31/10: miniatura del tablero en vez de pantalla de texto. Es un
-           * laberinto de muestra, NO el de la partida: el reloj del nodo ya
-           * corre, pero enseñar el trazado real dejaría planear la ruta (y
-           * saltarse la niebla) antes de inclinar nada.
-           */}
-          <svg className="tilt-muestra" viewBox="0 0 100 100" role="img" aria-label={t.leyenda}>
-            <rect className="borde" x="3" y="3" width="94" height="94" rx="6" />
-            <path className="pared" d="M22 3V41M41 22V60H22M60 3V41H79M3 79H41V97M60 60V97M60 60H97M79 41V60" />
-            <circle className="agujero" cx="31" cy="69" r="6" />
-            <path className="objeto" d="M50 26l6 6-6 6-6-6z" />
-            <circle className="bola" cx="12" cy="12" r="6" />
-            <text className="meta" x="88" y="92" textAnchor="middle">⚑</text>
-          </svg>
+          {/* Un laberinto de muestra, NO el de la partida: enseñar el trazado dejaría planear la ruta antes de inclinar nada. */}
+          <ObjetoDeJuego src={objeto} />
 
           <p>{instructions}</p>
+          <p>{t.leyenda}</p>
 
           <button type="button" className="tilt-primary" onClick={() => void start()}>
             {t.iniciar}

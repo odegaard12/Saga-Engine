@@ -1,3 +1,5 @@
+import { ObjetoDeJuego } from '../../core/ObjetoDeJuego'
+import objeto from '../../objetos3d/catalejo.webp'
 import { useEffect, useState } from 'react'
 import { useI18n } from '../../../../i18n/useI18n'
 import type { PlayerStage } from '../../../../types/player'
@@ -15,7 +17,7 @@ import {
   type ConfigRumbo,
   type EstadoRumbo,
 } from './grupo'
-import { Ausentes, Cabecera, botonPrincipal, caja, detalle, enlace, pantalla, premio, textoTiempoFijo, titulo } from './piezas'
+import { Ausentes, Cabecera, botonDeInicio, botonPrincipal, caja, detalle, enlace, pantalla, premio, textoTiempoFijo, titulo } from './piezas'
 
 /**
  * Rumbo compartido (6/12): el camino del nodo a un sitio escondido está partido en un tramo por jugador (rumbo y metros).
@@ -174,6 +176,7 @@ export function RumboCompartidoRuntimeScreen({
     return (
       <div style={pantalla} data-grupo-paso="intro">
         {cabecera}
+        <ObjetoDeJuego src={objeto} />
         <h3 style={titulo}>{tx.titulo}</h3>
         <ol style={{ ...detalle, margin: 0, paddingLeft: 18, display: 'grid', gap: 4 }}>
           {tx.reglas.map((t) => (
@@ -191,7 +194,7 @@ export function RumboCompartidoRuntimeScreen({
           <button
             type="button"
             className="saga-toque"
-            style={botonPrincipal}
+            style={botonDeInicio}
             onClick={() => {
               parche({ empezado: true, inicioMs: Date.now() })
               onComezar?.()

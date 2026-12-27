@@ -17,7 +17,9 @@ import {
   probar,
   type ConfigDeCofre,
 } from './cerradura'
-import { CofreSvg } from './CofreSvg'
+import { ObjetoDeJuego } from '../../core/ObjetoDeJuego'
+import objeto from '../../objetos3d/tres_llaves.webp'
+import cofreAbierto from '../../objetos3d/cofre_abierto.webp'
 
 /**
  * Cerradura de tres llaves (boceto v3 06 y 07): ganar tu llave con un reto corto, decirla en voz alta, teclear las tres
@@ -270,9 +272,7 @@ export function CerraduraRuntimeScreen({
       <div style={pantalla} data-cofre-paso="llave">
         {cabecera(2)}
         <h3 style={titulo}>{propio ? tx.tuLlave(llave) : tx.suLlave(nombre(jugando), llave)}</h3>
-        <div style={centro}>
-          <CofreSvg colores={colores} encendidas={conocidas} ancho={170} />
-        </div>
+        <ObjetoDeJuego src={objeto} />
         <div style={{ ...tarjetaLlave, borderColor: colores[jugando] }}>
           <span style={{ display: 'grid', gap: 4 }}>
             <b style={{ color: colores[jugando] }}>
@@ -368,9 +368,7 @@ export function CerraduraRuntimeScreen({
       <div style={pantalla} data-cofre-paso="abierto">
         {cabecera(4)}
         <h3 style={titulo}>{tx.abierto}</h3>
-        <div style={centro}>
-          <CofreSvg colores={colores} encendidas={[true, true, true]} abierto ancho={190} />
-        </div>
+        <ObjetoDeJuego src={cofreAbierto} celebra />
         <b style={premio}>
           {tx.premio(config.premio_estrellas)}
           {stage.reward?.label ? ` · ${stage.reward.label}` : ''}
@@ -422,9 +420,7 @@ export function CerraduraRuntimeScreen({
         </span>
       </div>
       <h3 style={titulo}>{tx.titulo}</h3>
-      <div style={centro}>
-        <CofreSvg colores={colores} encendidas={conocidas} ancho={190} />
-      </div>
+      <ObjetoDeJuego src={objeto} />
       <div style={filaTarjetas}>
         {config.cerraduras.map((c, i) => (
           <div

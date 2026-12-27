@@ -7,6 +7,7 @@ const PUNTO_DADO = '#141a28' // no-tema
 // gestos y los estilos de la hoja (los mismos de la Cerradura: tema `--mg-*`).
 
 export const MAGENTA = '#d946ef' // no-tema: el color de los nodos de minijuego
+const TINTA = '#141a28' // no-tema: sobre el magenta, igual en los tres temas
 
 /**
  * La carta secreta: lo escondido se ve MIENTRAS se mantiene pulsado y se esconde al soltar, al salir del dedo o al
@@ -62,7 +63,7 @@ export function CartaSecreta({
       ) : (
         <span style={{ display: 'grid', gap: 4, justifyItems: 'center' }}>
           <b style={{ fontSize: 28, letterSpacing: 6 }}>• • •</b>
-          <small>{ayuda}</small>
+          <small style={{ fontSize: 12 }}>{ayuda}</small>
         </span>
       )}
     </button>
@@ -240,6 +241,8 @@ export const botonPrincipal: CSSProperties = {
   fontWeight: 900,
   cursor: 'pointer',
 }
+/** «Empezar» a la vista aunque las reglas no quepan: se queda pegado al borde de abajo de la hoja. */
+export const botonDeInicio: CSSProperties = { ...botonPrincipal, position: 'sticky', bottom: 8, zIndex: 1, boxShadow: '0 12px 0 10px var(--saga-pizarra-b)' }
 export const botonSecundario: CSSProperties = {
   ...botonPrincipal,
   background: 'var(--mg-cell)',
@@ -266,6 +269,7 @@ export const enlace: CSSProperties = {
   fontWeight: 800,
   textDecoration: 'underline',
   cursor: 'pointer',
+  minHeight: 44,
   padding: 0,
 }
 
@@ -280,7 +284,7 @@ export function Cabecera({
 }) {
   return (
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-      <span style={{ ...chip, background: MAGENTA, color: 'var(--mg-on-primary)' }}>{grupo}</span>
+      <span style={{ ...chip, background: MAGENTA, color: TINTA }}>{grupo}</span>
       <span style={{ ...chip, background: 'var(--mg-good-fondo)', color: 'var(--mg-good)' }}>
         {sinRed}
       </span>
@@ -330,7 +334,7 @@ export function Ausentes({
               aria-pressed={falta}
               style={{
                 ...botonSecundario,
-                minHeight: 36,
+                minHeight: 44,
                 padding: '0 12px',
                 fontSize: 13,
                 opacity: falta ? 1 : 0.7,

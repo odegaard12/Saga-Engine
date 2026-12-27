@@ -567,6 +567,8 @@ export function MapSurfaceGL({
   const entradaNodosRef = useRef<ReturnType<typeof crearEntradaDeNodos> | null>(null)
   /** 11/12: ¿hay un cruce 2D <-> 3D en marcha? Las capas que se apagan bajan con `salidaNodos` en vez de caer a 0 de golpe. */
   const cruceNodosRef = useRef(false)
+  /** 27/12: ¿hay algún nodo atenuado por caer en el halo del que toca? Sólo entonces su opacidad depende de cada nodo (ver `visto`). */
+  const hayCercanosRef = useRef(false)
   const salidaNodosRef = useRef(0)
   if (!entradaNodosRef.current) {
     entradaNodosRef.current = crearEntradaDeNodos({
@@ -1469,7 +1471,9 @@ export function MapSurfaceGL({
         }
         // 25/11 (el organizador: «el halo es del siguiente nodo y no se distingue cuál es»): los otros nodos que caen dentro del halo
         // del nodo en juego se ven atenuados (`cerca`), así el halo y su nodo se leen juntos.
-        const visto: maplibregl.ExpressionSpecification = ['case', ['to-boolean', ['get', 'cerca']], OPACIDAD_NODO_CERCANO, 1]
+        // 27/12: y sólo si hay alguno. Una opacidad que mira los datos de cada nodo obliga a MapLibre a rehacer TODAS sus teselas (y a volver a subir sus
+        // imágenes, ~1 Mpx cada vez) en cada fotograma del fundido 2D <-> 3D: era el tirón del cambio. Con un número, sólo se pinta.
+        const visto: number | maplibregl.ExpressionSpecification = hayCercanosRef.current ? ['case', ['to-boolean', ['get', 'cerca']], OPACIDAD_NODO_CERCANO, 1] : 1
         // 11/12: [capa, opacidad con la que se ve, ¿se ve en 3D?]. La que no toca en este modo está apagada (0) y, mientras dura el
         // cruce 2D <-> 3D, baja de lo que tenía a 0 (`salidaNodos`) a la vez que la otra sube: nunca hay un instante sin nodos.
         const modos: [string, number | maplibregl.ExpressionSpecification, boolean][] = [
@@ -1862,12 +1866,12 @@ export function MapSurfaceGL({
     mapa.on('zoom', alZoomFotograma)
     // 11/12: los símbolos levantados del suelo se clavan a su coordenada con cualquier zoom e inclinación (asientoDeSimbolos.ts).
     const asiento = crearAsientoDeSimbolos(mapa)
-    const alAsentar = () => asiento.poner()
-    mapa.on('zoom', alAsentar)
-    mapa.on('pitch', alAsentar)
+    // 27/12: sólo con `move` (salta también al ampliar y al inclinar): con los tres eventos la cuenta se hacía tres veces por fotograma.
+    const alAsentar = () => asiento.poner(true)
     mapa.on('move', alAsentar)
     // En reposo (llegan jugadores o fotos sin mover el mapa): la corrección es la del punto medio de lo que hay a la vista ahora.
-    mapa.on('idle', alAsentar)
+    const alReposar = () => asiento.poner()
+    mapa.on('idle', alReposar)
     // 15/12: con cuerpos a la vista (como ellos: zoom e inclinación o el botón 3D), cada foto es un cartel 3D y su miniatura se esconde.
     // 16/12 (el dueño: «la foto aparece muy brusca»): al pasar de cartel 3D a miniatura 2D, la miniatura entra con el mismo fundido (600 ms, `curvaDeMezcla`)
     // mientras el cartel 3D sale encogiendo. Es la única vez que la miniatura baja de opacidad 1; el resto del tiempo es 100 % opaca.
@@ -2380,12 +2384,10 @@ export function MapSurfaceGL({
       window.clearTimeout(esperarPintado)
       mapa.off('idle', alPintarse)
       mapa.off('rotate', alGirar)
-      mapa.off('zoom', alAsentar)
       window.cancelAnimationFrame(rafFotos)
       mapa.off('render', alPintarFotos)
-      mapa.off('pitch', alAsentar)
       mapa.off('move', alAsentar)
-      mapa.off('idle', alAsentar)
+      mapa.off('idle', alReposar)
       mapa.off('styledata', alAsentar)
       mapa.off('rotateend', alGirarLaVista)
       mapa.off('pitchend', alGirarLaVista)
@@ -2574,6 +2576,10 @@ export function MapSurfaceGL({
     fuente.calcular(ahora)
     const yo = yoRef.current
     const posYo = yo.posicion(ahora)
+    // 27/12: mientras el cuerpo sale (o se va), su retrato AÚN se ve: se mueve a la par, en cada dibujo. Antes se quedaba quieto hasta medio segundo y
+    // el cuerpo crecía a un lado de su retrato.
+    const mezclaDe = (clave: string) => avataresRef.current?.mezcla(clave) ?? 1
+    const soloCuerpo = (clave: string) => enTresDRef.current.has(clave) && mezclaDe(clave) >= 1
     /**
      * Revisión 19/10 de batería: con tu cuerpo 3D puesto, tu punto del mapa es invisible (estado `tresD`) y
      * sólo sirve para tocarte; rehacer su fuente 15-30 veces por segundo andando era trabajo del worker para
@@ -2581,7 +2587,7 @@ export function MapSurfaceGL({
      * capa three.js con tu posición de cada fotograma.
      */
     const puntoPropioAlDia =
-      posYo !== null && enTresDRef.current.has(CLAVE_YO) && yo.enMovimiento(ahora) && ahora - ultimoPuntoPropioRef.current < 500
+      posYo !== null && soloCuerpo(CLAVE_YO) && yo.enMovimiento(ahora) && ahora - ultimoPuntoPropioRef.current < 500
     if (puntoPropioAlDia) {
       // Nada: se rehace en el siguiente medio segundo.
     } else if (!posYo) {
@@ -2678,14 +2684,13 @@ export function MapSurfaceGL({
     }
     if (alzarMiniaturas()) repintarFotosRef.current()
     const enAbanico = enAbanicoRef.current
-    const enTresD = enTresDRef.current
     /** Se mueve alguien cuyo retrato se VE (no va en 3D): entonces su punto va a la cadencia normal. */
     let sueltoMoviendose = false
     const features = basesOtrosRef.current.filter((base) => !enAbanico.has(base.clave)).map((base) => {
       const pos = salidasRef.current.posicion(base.clave, aUnLadoRef.current(base.aparte) ?? fuente.dibujo(base.clave, ahora) ?? { lat: base.lat, lon: base.lon }, ahora)
       if (fuente.moviendose(base.clave, ahora)) {
         moviendose = true
-        if (!enTresD.has(base.clave)) sueltoMoviendose = true
+        if (!soloCuerpo(base.clave)) sueltoMoviendose = true
       }
       const propiedades: Record<string, unknown> = { ...base.props, fid: base.clave }
       // Un salto de verdad (más de 300 m: llegó de golpe tras un corte) se funde en ~0,5 s en vez de aparecer de golpe.
@@ -3948,6 +3953,11 @@ export function MapSurfaceGL({
     }
     const pintarNodosYa = () => {
       const vivo = mapaRef.current
+      const hayCercanos = base.some((n) => n.props.cerca)
+      if (hayCercanos !== hayCercanosRef.current) {
+        hayCercanosRef.current = hayCercanos
+        aplicarModoRef.current?.()
+      }
       const planos = monedasRef.current
       const repartibles = base.filter((n) => !n.mudo).map((n) => ({ ...n, tamano: planos ? n.moneda : 1, inmovil: n.actual }))
       // 16/11: sin inclinación ni rumbo: el reparto depende sólo del zoom y de la geografía. 23/11: de cerca, SIEMPRE al

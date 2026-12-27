@@ -434,7 +434,7 @@ export function TiempoDelJuego({ mobile }: { mobile: boolean }) {
           {tx[avisoVisto.tipo](avisoVisto.en_min)}
         </strong>
         {viejo ? (
-          <span style={{ fontSize: 11.5, color: 'rgb(var(--theme-line))' }}>
+          <span style={{ fontSize: 12, color: 'rgb(var(--theme-line))' }}>
             {tx.datoDe(horaCorta(tiempo.actualizado))}
           </span>
         ) : null}
@@ -646,7 +646,7 @@ function estiloChip(mobile: boolean): CSSProperties {
     padding: '0 10px 0 9px',
     borderRadius: 999,
     fontFamily: 'Barlow, "Barlow Semi Condensed", system-ui, sans-serif',
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: 700,
     lineHeight: 1,
     color: 'rgb(245, 234, 216)', // no-tema: el crema de la estación
@@ -739,7 +739,7 @@ const rejilla: CSSProperties = { display: 'grid', gap: 2, paddingTop: 4, borderT
 
 const celda: CSSProperties = { display: 'grid', justifyItems: 'center', gap: 1, minWidth: 0, color: 'var(--s-texto)' }
 
-const horaEstilo: CSSProperties = { fontSize: 11, fontWeight: 700, lineHeight: '13px', color: 'rgb(var(--theme-line))', fontVariantNumeric: 'tabular-nums' }
+const horaEstilo: CSSProperties = { fontSize: 12, fontWeight: 700, lineHeight: '13px', color: 'rgb(var(--theme-line))', fontVariantNumeric: 'tabular-nums' }
 
 const tempEstilo: CSSProperties = { fontSize: 15, fontWeight: 900, lineHeight: '18px', color: 'var(--s-texto)', fontVariantNumeric: 'tabular-nums' }
 
@@ -761,10 +761,10 @@ const cifraEstilo: CSSProperties = {
   fontVariantNumeric: 'tabular-nums',
 }
 
-const unidadEstilo: CSSProperties = { fontSize: 11.5, fontWeight: 700, color: 'rgb(var(--theme-line))' }
+const unidadEstilo: CSSProperties = { fontSize: 12, fontWeight: 700, color: 'rgb(var(--theme-line))' }
 
 const textoCasilla: CSSProperties = {
-  fontSize: 11.5,
+  fontSize: 12,
   fontWeight: 700,
   lineHeight: '14px',
   color: 'rgb(var(--theme-line))',
@@ -778,7 +778,7 @@ const etiquetaAviso: CSSProperties = {
   gap: 5,
   padding: '4px 10px 4px 8px',
   borderRadius: 'var(--theme-radius-pill)',
-  fontSize: 11.5,
+  fontSize: 12,
   fontWeight: 800,
   color: 'var(--s-aviso)',
   background: 'color-mix(in srgb, var(--s-aviso) 12%, transparent)',
@@ -799,7 +799,7 @@ const atribucion: CSSProperties = {
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   lineHeight: '14px',
-  fontSize: 9.5,
+  fontSize: 12,
   fontWeight: 600,
   color: 'rgba(var(--theme-line), .6)',
 }

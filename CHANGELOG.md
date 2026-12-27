@@ -19,6 +19,19 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.93
+
+**Mapa**
+- El paso de 2D a 3D y el acercamiento van mucho más fluidos. El fundido de los nodos obligaba a rehacer todos sus iconos en cada fotograma, y la posición de los símbolos se calculaba hasta tres veces por fotograma; ahora, una.
+- Al pasar a 3D, el retrato y el cuerpo se mueven juntos hasta que el retrato desaparece. Antes el retrato se quedaba quieto y el cuerpo crecía a un lado.
+
+**Juegos**
+- Los cinco juegos de grupo, Trampa de palabras, el Laberinto, la Cerradura, el punto de control y el mapa mudo tienen su objeto en 3D. En el punto de control, el visto aparece al llegar.
+- En los juegos de grupo, «Empezar» queda siempre a la vista aunque las reglas no quepan, y los botones pequeños pasan a 44 px.
+
+**Se lee mejor**
+- Ninguna letra por debajo de 12 px en las pantallas del jugador.
+
 ## 6.12.92
 
 **Juegos**

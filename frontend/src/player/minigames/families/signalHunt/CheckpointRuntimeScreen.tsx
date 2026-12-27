@@ -3,6 +3,10 @@ import type { PlayerStage } from '../../../../types/player'
 import type { ResolvedSignalHuntMinigame } from '../../core/resolver'
 import { haptics, sounds } from '../../../utils/haptics'
 import { useTextos } from '../../core/useTextos'
+import { ObjetoDeJuego } from '../../core/ObjetoDeJuego'
+import banderaHecha from '../../objetos3d/control.webp'
+import bandera from '../../objetos3d/control_lejos.webp'
+import mapa from '../../objetos3d/mapa.webp'
 import { margenQueSePerdona, sigueDentro } from '../../../gps/decisiones'
 import { haLlegadoAlMapaMudo, leerLlegada } from '../../../utils/mapaMudo'
 import { useSinRetoEnPantalla } from '../../../hooks/useSinRetoEnPantalla'
@@ -294,6 +298,7 @@ export function CheckpointRuntimeScreen({
     <div className="cp-root">
       <style>{STYLES}</style>
       <div className="cp-card">
+        <ObjetoDeJuego src={stage.minigame?.config?.game_id === 'mapa_mudo' ? mapa : inRange ? banderaHecha : bandera} />
         <span className="cp-overline">{t.puntoDeControl}</span>
 
         {requireProximity && hasSource ? (

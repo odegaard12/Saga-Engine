@@ -1,3 +1,5 @@
+import { ObjetoDeJuego } from '../../core/ObjetoDeJuego'
+import objeto from '../../objetos3d/relevo.webp'
 import { useEffect, useMemo, useState } from 'react'
 import { useI18n } from '../../../../i18n/useI18n'
 import type { PlayerStage } from '../../../../types/player'
@@ -21,7 +23,7 @@ import {
   Ausentes,
   Cabecera,
   Teclado,
-  botonPrincipal,
+  botonDeInicio, botonPrincipal,
   caja,
   detalle,
   enlace,
@@ -234,6 +236,7 @@ export function RelevoEncadenadoRuntimeScreen({
     return (
       <div style={pantalla} data-grupo-paso="intro">
         {cabecera}
+        <ObjetoDeJuego src={objeto} />
         <h3 style={titulo}>{tx.titulo}</h3>
         <ol style={{ ...detalle, margin: 0, paddingLeft: 18, display: 'grid', gap: 4 }}>
           {tx.reglas.map((t) => (
@@ -252,7 +255,7 @@ export function RelevoEncadenadoRuntimeScreen({
           <button
             type="button"
             className="saga-toque"
-            style={botonPrincipal}
+            style={botonDeInicio}
             onClick={() => {
               parche({ empezado: true, inicioMs: Date.now() })
               onComezar?.()

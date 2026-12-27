@@ -742,7 +742,7 @@
   border-radius: 50%;
   background: rgb(var(--theme-ink, 17, 24, 39));
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1;
 }
 .saga-tienda-nuevo {
@@ -854,7 +854,7 @@ html.saga-ahorro .saga-tienda-chispa {
   margin: 2px 0 0;
   padding: 0;
   background: transparent;
-  font-size: 10.5px;
+  font-size: 12px;
   text-align: center;
   opacity: 0.9;
 }
@@ -1092,7 +1092,7 @@ html.saga-tienda-abierta #root {
 /* El aviso de «sin cobertura»: una línea discreta, no un bloque que se come la lista. */
 .saga-tienda-aviso {
   padding: 5px 8px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.25;
   text-align: left;
   margin-bottom: 4px;
@@ -1460,7 +1460,7 @@ html.saga-tienda-abierta #root {
   -webkit-box-orient: vertical;
   overflow: hidden;
   max-width: 100%;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 /* Conjuntos y gestos, también en cartas. */
 .saga-tienda-vitrina .saga-tienda-conjunto {
@@ -1576,6 +1576,9 @@ html.saga-tienda-abierta [data-saga-qr-reloj] {
 .saga-tienda-vitrina .saga-tienda-cuerpo h2 {
   padding: 4px 11px;
 }
+.saga-tienda-vitrina .saga-tienda-cuerpo h2 b {
+  color: inherit;
+}
 .saga-tienda-vitrina .saga-tienda-color {
   width: 48px;
   height: 48px;
@@ -1604,7 +1607,7 @@ html.saga-tienda-abierta [data-saga-qr-reloj] {
 }
 .saga-tienda-vitrina .saga-tienda-cuerpo .saga-tienda-info-bloqueo:not(.saga-tienda-info-bloqueo-compacta) {
   padding: 6px 10px;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 /* La caja de compra en una sola línea: la pieza (y lo que falta) a la izquierda, el botón a la derecha; el título
    «Lo que llevas y aún no es tuyo» sobra al lado de su «Comprar». */
@@ -1828,7 +1831,7 @@ html.saga-ahorro .saga-tienda-cambia { animation: none; }
   padding: 0 4px;
   border-radius: 8px;
   background: rgb(var(--theme-ink, 17, 24, 39));
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 /* Procedencia: sólo el texto de la carta y el punto de la leyenda (10/12: fuera la barra de color a la izquierda). */
@@ -2051,7 +2054,7 @@ html.saga-ahorro .saga-tienda-cambia { animation: none; }
     height: 24px;
   }
   .saga-tienda-estilo-nombre {
-    font-size: 10px;
+    font-size: 12px;
   }
   .saga-tienda-vitrina .saga-tienda-cuerpo h2 {
     padding: 2px 10px;
@@ -2120,7 +2123,7 @@ html.saga-ahorro .saga-tienda button:not(:disabled):active {
 .saga-tienda-ayuda-primera {
   pointer-events: auto;
   cursor: pointer;
-  min-height: 36px;
+  min-height: 44px;
 }
 
 /* Ayuda de la primera vez: los cinco iconos con su nombre a la vista hasta que se toca algo. */

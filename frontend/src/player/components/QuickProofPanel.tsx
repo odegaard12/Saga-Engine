@@ -1100,7 +1100,7 @@ const dockButton: CSSProperties = {
   border: '1px solid rgba(255,255,255,.08)',
   background: 'rgba(var(--theme-ink-mid), .42)',
   color: 'rgba(248,250,252,.90)',
-  fontSize: 10,
+  fontSize: 12,
   lineHeight: 1,
   fontWeight: 950,
   letterSpacing: '0.05em',

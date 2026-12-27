@@ -1278,7 +1278,7 @@ const miniBadge: CSSProperties = {
   background: 'var(--saga-pizarra-noche)',
   border: '1px solid var(--saga-pizarra-borde)',
   color: 'var(--a-texto, #e2e8f0)',
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 900,
   letterSpacing: '0.08em',
 }
@@ -1286,7 +1286,7 @@ const miniBadge: CSSProperties = {
 // Los datos, en versalitas pequeñas (pizarra lisa, 24/10).
 const userText: CSSProperties = {
   color: 'rgba(var(--a-texto-rgb, 255, 255, 255), .7)',
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 800,
   letterSpacing: '0.08em',
   textTransform: 'uppercase',

@@ -1,3 +1,5 @@
+import { ObjetoDeJuego } from '../../core/ObjetoDeJuego'
+import objeto from '../../objetos3d/dudo.webp'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useI18n } from '../../../../i18n/useI18n'
 import type { PlayerStage } from '../../../../types/player'
@@ -24,7 +26,7 @@ import {
   Cabecera,
   CartaSecreta,
   Dado,
-  botonPrincipal,
+  botonDeInicio, botonPrincipal,
   botonSecundario,
   caja,
   detalle,
@@ -296,6 +298,7 @@ export function DudoRuntimeScreen({
     return (
       <div style={pantalla} data-grupo-paso="intro">
         {cabecera}
+        <ObjetoDeJuego src={objeto} />
         <h3 style={titulo}>{tx.titulo}</h3>
         <ol style={{ ...detalle, margin: 0, paddingLeft: 18, display: 'grid', gap: 4 }}>
           {tx.reglas.map((t) => (
@@ -323,7 +326,7 @@ export function DudoRuntimeScreen({
                       className="saga-toque"
                       style={{
                         ...botonSecundario,
-                        minHeight: 36,
+                        minHeight: 44,
                         padding: '0 12px',
                         fontSize: 13,
                         opacity: falta ? 1 : 0.7,
@@ -357,7 +360,7 @@ export function DudoRuntimeScreen({
           <button
             type="button"
             className="saga-toque"
-            style={botonPrincipal}
+            style={botonDeInicio}
             onClick={() => {
               setEstado({ ...estado, empezado: true, inicioMs: Date.now() })
               onComezar?.()

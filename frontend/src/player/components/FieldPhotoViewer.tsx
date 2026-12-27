@@ -279,7 +279,7 @@ const counter: CSSProperties = {
   borderRadius: 'var(--theme-radius-pill)',
   background: 'rgba(255,255,255,.12)',
   color: '#fff',
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 950,
 }
 
