@@ -170,6 +170,7 @@ export default function SettingsPanel({
         <div className="admin-panel-count admin-settings-tema">
           <span>{t('admin.settingsPanel.themeLabel')}</span>
           <select
+            aria-label="Tema de los jugadores"
             value={missionDraft.player_theme || TEMA_POR_DEFECTO}
             onChange={(event) => onUpdateMissionDraft('player_theme', event.target.value)}
           >
@@ -1127,7 +1128,7 @@ function FotosDeLasPruebas() {
       </span>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 8 }}>
         {pruebas.map((p) => (
-          <div key={p.id} style={{ display: 'grid', gap: 4, fontSize: 11 }}>
+          <div key={p.id} style={{ display: 'grid', gap: 4, fontSize: 12 }}>
             {p.thumbnail_url ? (
               <img src={p.thumbnail_url} alt="" loading="lazy" decoding="async" style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 6 }} />
             ) : null}

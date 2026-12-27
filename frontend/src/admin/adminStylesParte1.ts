@@ -40,7 +40,7 @@ export const estilosAdminParte1 = `
   background: rgba(var(--a-acento-rgb, 56, 189, 248), 0.10);
   border: 0;
   color: var(--a-acento-fuerte, #7dd3fc);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 950;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -60,7 +60,7 @@ export const estilosAdminParte1 = `
 .admin-login-form label,
 .admin-kicker {
   color: var(--a-acento-fuerte, #7dd3fc);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 950;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -93,7 +93,7 @@ export const estilosAdminParte1 = `
   width: fit-content;
   padding: 5px 8px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
 }
 
@@ -224,7 +224,7 @@ export const estilosAdminParte1 = `
   background: rgba(var(--a-acento-rgb, 56, 189, 248), 0.12);
   border: 0;
   color: var(--l-acento);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .admin-login-copy {

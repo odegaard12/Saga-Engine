@@ -126,7 +126,7 @@
   background: var(--c-ruta);
   color: var(--c-ruta-borde);
   border: 2px solid var(--c-ruta-borde);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1;
 }
@@ -194,7 +194,7 @@
 
 /* Zonas táctiles de 44 px en el móvil (el pulgar no acertaba con el asa ni con «Editor») */
 .campo-asa { position: relative; }
-.campo-asa::after { content: ''; position: absolute; inset: -12px 0; }
+.campo-asa::after { content: ''; position: absolute; inset: -15px 0; }
 
 .campo-pin-min {
   position: absolute;
@@ -205,7 +205,7 @@
   border: 2px solid var(--c-sup);
   background: var(--c-aviso);
   color: var(--c-tinta-sobre-claro);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -328,7 +328,7 @@
 }
 
 .campo-contador small {
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
   font-weight: 600;
   color: var(--c-tinta-2);

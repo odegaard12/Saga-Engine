@@ -103,8 +103,8 @@
   font-size: 15px !important;
 }
 .mg-capa[data-hoja] .mg-btn {
-  width: 40px !important;
-  height: 40px !important;
+  width: 44px !important;
+  height: 44px !important;
   background: var(--saga-pizarra-tarjeta) !important;
   border: 1px solid var(--saga-pizarra-borde) !important;
   box-shadow: none !important;
@@ -242,11 +242,10 @@ body.theme-solpor .mg-capa[data-hoja] .mg-juego .circuit-cell:not(.preview):not(
     padding: 8px 12px;
   }
   .mg-capa[data-hoja] .mg-juego .csn-display {
-    min-height: 52px;
-    font-size: 32px;
+    height: 64px;
   }
-  .mg-capa[data-hoja] .mg-juego .csn-display[data-vacio] {
-    font-size: 18px;
+  .mg-capa[data-hoja] .mg-juego .csn-rueda {
+    font-size: 29px;
   }
   .mg-capa[data-hoja] .mg-juego .csn-hint {
     max-height: 110px;

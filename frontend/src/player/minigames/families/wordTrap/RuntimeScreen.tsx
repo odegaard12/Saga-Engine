@@ -94,11 +94,11 @@ const STYLES = `
   line-height: 1.1;
 }
 .wtp-round {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: .08em;
   text-transform: uppercase;
-  color: rgb(var(--theme-info, 56, 189, 248));
+  color: var(--mg-info);
 }
 .wtp-timer {
   display: inline-flex;

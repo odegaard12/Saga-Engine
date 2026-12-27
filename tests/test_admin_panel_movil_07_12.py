@@ -44,7 +44,7 @@ def test_menu_del_editor_con_iconos_de_linea():
 
 def test_zonas_tactiles_de_44px():
     c = _t("styles/admin-campo.css")
-    assert "min-height: 44px;\n  padding: 0 14px;" in c and "inset: -12px 0" in c
+    assert "min-height: 44px;\n  padding: 0 14px;" in c and "inset: -15px 0" in c
 
 
 def test_editor_con_la_piel_de_campo_y_sin_emojis_de_barra():

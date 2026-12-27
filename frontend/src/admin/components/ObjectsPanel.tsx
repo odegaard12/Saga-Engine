@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import ItemIconSvg from '../../player/components/ItemIconSvg'
 import type { AdminReactOverviewStage } from '../lib/adminApi'
+import { coincide } from '../lib/filtrarTexto'
 
 export type AdminItem = {
   id: string
@@ -173,6 +175,8 @@ export default function ObjectsPanel({
   onCreateNodesWithItems,
   onSelectStage,
 }: ObjectsPanelProps) {
+  const [busqueda, setBusqueda] = useState('')
+  const [uso, setUso] = useState<'todos' | 'puestos' | 'libres'>('todos')
 
   function findNodeForItem(itemId: string) {
     return stages.find((s) => {
@@ -192,6 +196,13 @@ export default function ObjectsPanel({
       return reqId === itemId
     })
   }
+
+  const objetosVistos = ITEMS.filter((item) => {
+    if (!coincide(busqueda, item.label, item.id, item.description)) return false
+    if (uso === 'todos') return true
+    const enLaRuta = Boolean(findNodeForItem(item.id)) || findNodesRequiringItem(item.id).length > 0
+    return enLaRuta === (uso === 'puestos')
+  })
 
   // 23/11: misma piel que el resto de paneles (tarjetas de Ajustes, botones `r7-btn`, píldoras de estado); los estilos,
   // en admin-r7-paneles.css. Antes llevaba los suyos en línea, con letra de 10-11 px y botones dorados.
@@ -275,8 +286,37 @@ export default function ObjectsPanel({
             arrastrarla a su sitio.
           </span>
         </div>
+        <div className="r7-barra-filtros" role="search">
+          <input
+            type="search"
+            value={busqueda}
+            onChange={(event) => setBusqueda(event.target.value)}
+            placeholder="Buscar un objeto…"
+            aria-label="Buscar objetos"
+          />
+          <div className="r7-filtros" role="group" aria-label="Filtrar objetos">
+            {(
+              [
+                ['todos', 'Todos'],
+                ['puestos', 'En la ruta'],
+                ['libres', 'Sin usar'],
+              ] as const
+            ).map(([id, texto]) => (
+              <button
+                key={id}
+                type="button"
+                className={uso === id ? 'activo' : ''}
+                aria-pressed={uso === id}
+                onClick={() => setUso(id)}
+              >
+                {texto}
+              </button>
+            ))}
+          </div>
+        </div>
+        {objetosVistos.length === 0 ? <p role="status">Ningún objeto coincide.</p> : null}
         <div className="r7-objetos-lista">
-          {ITEMS.map((item) => {
+          {objetosVistos.map((item) => {
             const providerNode = findNodeForItem(item.id)
             const requiringNodes = findNodesRequiringItem(item.id)
 

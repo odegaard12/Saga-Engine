@@ -423,7 +423,7 @@ const filaAccesosRapidos: CSSProperties = {
 }
 
 const etiquetaAccesosRapidos: CSSProperties = {
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 800,
   letterSpacing: '.04em',
   textTransform: 'uppercase',
@@ -433,9 +433,9 @@ const etiquetaAccesosRapidos: CSSProperties = {
 const botonPrimario: CSSProperties = {
   padding: '10px 18px',
   borderRadius: 8,
-  border: '1px solid rgba(56,189,248,.5)',
-  background: 'linear-gradient(180deg, rgba(56,189,248,.9), rgba(2,132,199,.9))',
-  color: '#fff',
+  border: 0,
+  background: 'var(--r5-acento)',
+  color: 'var(--s-acento-texto)',
   fontWeight: 800,
   cursor: 'pointer',
 }
@@ -496,7 +496,7 @@ const tarjetaResumenMal: CSSProperties = {
 }
 
 const tarjetaLabel: CSSProperties = {
-  fontSize: 10.5,
+  fontSize: 12,
   fontWeight: 800,
   letterSpacing: '.05em',
   color: '#94a3b8',
@@ -526,7 +526,7 @@ const th: CSSProperties = {
   padding: '6px 10px',
   borderBottom: '1px solid rgba(255,255,255,.15)',
   color: '#94a3b8',
-  fontSize: 11,
+  fontSize: 12,
   textTransform: 'uppercase',
   letterSpacing: '.04em',
 }

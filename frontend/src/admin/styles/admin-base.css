@@ -157,7 +157,7 @@
   --saga-sombra-1: 0 2px 8px rgba(var(--theme-ink-deep, 8, 14, 26), 0.25);
   --saga-sombra-2: 0 8px 20px rgba(var(--theme-ink-deep, 8, 14, 26), 0.32);
   --saga-sombra-3: 0 18px 44px rgba(var(--theme-ink-deep, 8, 14, 26), 0.5);
-  --saga-texto-xs: 11px;
+  --saga-texto-xs: 12px;
   --saga-texto-sm: 12.5px;
   --saga-texto-md: 14px;
   --saga-texto-lg: 18px;

@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import type { PlayerStage } from '../../../../types/player'
 import { useSinRetoEnPantalla } from '../../../hooks/useSinRetoEnPantalla'
 import type { ResolvedMinigame } from '../../core/resolver'
+import { ObjetoDeJuego } from '../../core/ObjetoDeJuego'
+import balanza from '../../objetos3d/balanza.webp'
 import { semillaDelIntento } from '../sequenceCode/semilla'
 import {
   Aviso,
@@ -164,6 +166,7 @@ export function BalanzaRuntimeScreen({ resolved, stage, submitting, onWin, onCom
   if (!partida.empezado) {
     return (
       <div className="lg-root">
+        <ObjetoDeJuego src={balanza} />
         <Cabecera
           titulo={t.titulo}
           chips={rondas > 1 ? <span className="lg-chip">{tx.ronda(1, rondas)}</span> : null}
@@ -244,6 +247,22 @@ export function BalanzaRuntimeScreen({ resolved, stage, submitting, onWin, onCom
       >
         <div className="lg-balanza">
           <svg className="lg-astil" viewBox="0 0 300 140" aria-hidden="true">
+            {/* 27/12: latón, como el objeto 3D que recibe al jugador. Los cuencos usan el primero. */}
+            <defs>
+              {(
+                [
+                  ['lg-laton', { x1: 0, y1: 0, x2: 0, y2: 1 }],
+                  ['lg-laton-viga', { x1: 0, y1: 23, x2: 0, y2: 34, gradientUnits: 'userSpaceOnUse' }],
+                  ['lg-laton-pie', { x1: 146, y1: 0, x2: 154, y2: 0, gradientUnits: 'userSpaceOnUse' }],
+                ] as const
+              ).map(([id, eje]) => (
+                <linearGradient key={id} id={id} {...eje}>
+                  <stop offset="0" style={{ stopColor: 'var(--lg-laton-claro)' }} />
+                  <stop offset="0.45" style={{ stopColor: 'var(--lg-laton)' }} />
+                  <stop offset="1" style={{ stopColor: 'var(--lg-laton-oscuro)' }} />
+                </linearGradient>
+              ))}
+            </defs>
             <path className="lg-astil-pie" d="M150 30 L150 122" />
             <path className="lg-astil-base" d="M128 136 Q128 123 141 123 H159 Q172 123 172 136 Z" />
             <path className="lg-escala" d="M131 13 A24 24 0 0 1 169 13" />

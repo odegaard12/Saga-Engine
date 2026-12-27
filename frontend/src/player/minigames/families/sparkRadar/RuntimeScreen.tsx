@@ -609,9 +609,9 @@ const hudBlock: CSSProperties = {
 }
 
 const hudLabel: CSSProperties = {
-  fontSize: 9,
+  fontSize: 12,
   fontWeight: 900,
-  letterSpacing: '.14em',
+  letterSpacing: '.06em',
   color: 'rgb(var(--theme-line))',
 }
 
@@ -626,7 +626,7 @@ const hudTotal: CSSProperties = {
   fontSize: 13,
   fontWeight: 800,
   // 7/11: en Día el barniz es blanco; el total va en el gris del texto (Pizarra sigue con su azul de siempre).
-  color: 'var(--a-texto-3, rgb(var(--theme-sheen-a)))',
+  color: 'var(--mg-text-2)',
 }
 
 const progressTrack: CSSProperties = {
@@ -761,7 +761,7 @@ const overlayGoal: CSSProperties = {
   fontSize: 12,
   fontWeight: 900,
   letterSpacing: '.06em',
-  color: 'rgb(var(--theme-info))',
+  color: 'var(--mg-info)',
 }
 
 /** Resumen de la partida: lo que se cazo, lo que se fallo y lo que cuesta. */

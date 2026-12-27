@@ -1248,7 +1248,7 @@ export default function AdminMissionControlShell({
               <strong style={{ fontSize: '14px', color: '#f8fafc' }}>
                 {pendingPinQueue[activePinIndex]?.label}
               </strong>
-              <small style={{ fontSize: '11px', color: '#94a3b8' }}>
+              <small style={{ fontSize: '12px', color: '#94a3b8' }}>
                 Arrastra la chincheta en el mapa a su posición real
               </small>
             </div>

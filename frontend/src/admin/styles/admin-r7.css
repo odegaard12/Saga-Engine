@@ -90,6 +90,21 @@
   white-space: nowrap;
 }
 
+button.saga-barra-nodos-resumen {
+  min-height: 32px;
+  border: 0;
+  cursor: pointer;
+}
+
+button.saga-barra-nodos-resumen[aria-pressed='true'] {
+  outline: 2px solid currentColor;
+}
+
+/* En el móvil la tira es corta: basta el filtro de «por revisar». */
+.saga-barra-nodos-buscar {
+  display: none;
+}
+
 .saga-barra-nodos-resumen.incompleto {
   background: rgba(var(--a-error-rgb, 248, 113, 113), 0.16);
   color: var(--a-error, #fecaca);
@@ -196,14 +211,20 @@
 }
 
 .saga-ficha-nodo-icono {
-  margin-right: 4px;
+  margin-right: 5px;
+}
+
+.saga-ficha-nodo-icono .saga-ico {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
 }
 
 .saga-ficha-nodo-estado {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.02em;
   line-height: 1.3;

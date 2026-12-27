@@ -720,7 +720,7 @@ const etiquetaFecha: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   gap: 4,
-  fontSize: 11,
+  fontSize: 12,
   color: '#94a3b8',
   textTransform: 'uppercase',
   letterSpacing: '.04em',
@@ -848,7 +848,7 @@ const th: CSSProperties = {
   padding: '6px 10px',
   borderBottom: '1px solid rgba(255,255,255,.15)',
   color: '#94a3b8',
-  fontSize: 11,
+  fontSize: 12,
   textTransform: 'uppercase',
   letterSpacing: '.04em',
 }
@@ -876,12 +876,12 @@ const filaSinCobertura: CSSProperties = {
 
 const marcaSinCobertura: CSSProperties = {
   marginLeft: 6,
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 600,
   color: '#93c5fd',
 }
 
 const notaRetraso: CSSProperties = {
   color: '#93c5fd',
-  fontSize: 11,
+  fontSize: 12,
 }

@@ -166,16 +166,16 @@ const ESTILOS = `
 }
 .dinamo h2 { margin:0; }
 .dn-cabeza { display:flex; justify-content:space-between; align-items:center; gap:8px; }
-.dn-kicker { font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--theme-primary); }
+.dn-kicker { font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--mg-acento); }
 .dn-chip { font-size:12px; font-weight:800; padding:4px 10px; border-radius:99px; background:var(--saga-pizarra-tarjeta); border:1px solid var(--saga-pizarra-borde); white-space:nowrap; }
 .dn-tarjeta { background:var(--saga-pizarra-tarjeta); border:1px solid var(--saga-pizarra-raya); border-radius:18px; padding:8px; }
 .dn-escena { position:relative; height:clamp(230px, 46dvh, 400px); border-radius:14px; overflow:hidden; background:var(--dn-cielo-1); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--dn-cielo-3) 60%, transparent); }
 .dn-escena.corta { height:clamp(200px, 36dvh, 340px); }
 .dn-escena canvas { display:block; width:100%; height:100%; }
 .dn-cartel { position:absolute; top:10px; left:10px; padding:6px 10px 7px; border-radius:10px; background:color-mix(in srgb, var(--dn-cartel) 86%, transparent); border:1.5px solid var(--dn-cartel-borde); color:var(--dn-cartel-texto); box-shadow:0 4px 14px color-mix(in srgb, var(--dn-cielo-1) 70%, transparent); max-width:calc(100% - 20px); }
-.dn-cartel small { display:block; font-size:10px; font-weight:900; letter-spacing:.1em; text-transform:uppercase; color:var(--dn-cartel-borde); }
+.dn-cartel small { display:block; font-size:12px; font-weight:900; letter-spacing:.1em; text-transform:uppercase; color:var(--dn-cartel-borde); }
 .dn-cartel b { display:block; font-size:15px; font-weight:900; white-space:nowrap; }
-.dn-modo { position:absolute; top:10px; right:10px; padding:5px 9px; border-radius:99px; font-size:11px; font-weight:900; background:var(--dn-cartel-borde); color:var(--dn-cartel); white-space:nowrap; }
+.dn-modo { position:absolute; top:10px; right:10px; padding:5px 9px; border-radius:99px; font-size:12px; font-weight:900; background:var(--dn-cartel-borde); color:var(--dn-cartel); white-space:nowrap; }
 .dn-cartel + .dn-modo { top:auto; bottom:10px; right:10px; }
 .dn-banda { display:flex; align-items:center; justify-content:center; gap:10px; min-height:54px; margin-top:8px; padding:6px 12px; border-radius:14px; border:2px solid var(--mg-line); background:var(--mg-cell); font-weight:900; font-size:21px; text-align:center; transition:background-color .25s, border-color .25s; }
 .dn-banda.bien { background:var(--mg-good-fondo); border-color:var(--mg-good); }

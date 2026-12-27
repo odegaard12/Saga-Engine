@@ -414,7 +414,7 @@ export function CerraduraRuntimeScreen({
   return (
     <div style={pantalla} data-cofre-paso="cofre">
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <span style={{ ...chip, background: MAGENTA, color: 'var(--mg-on-primary)' }}>
+        <span style={{ ...chip, background: MAGENTA, color: TINTA }}>
           {tx.grupo}
         </span>
         <span style={{ ...chip, background: 'var(--mg-good-fondo)', color: 'var(--mg-good)' }}>
@@ -433,7 +433,7 @@ export function CerraduraRuntimeScreen({
             data-cerradura={c.simbolo}
           >
             <span style={{ display: 'flex', gap: 6, alignItems: 'center', minWidth: 0, maxWidth: '100%' }}>
-              <b style={{ color: c.color }}>{GLIFO[i]}</b>
+              <b style={{ color: `color-mix(in srgb, ${c.color} 40%, var(--mg-text))` }}>{GLIFO[i]}</b>
               {/* 26/12: en la tuya, «Tú»: con el nombre delante no cabía y se cortaba justo el «(tú)». */}
               <small style={recorte}>{i === config.mio ? 'Tú' : nombre(i)}</small>
             </span>
@@ -473,6 +473,7 @@ export function CerraduraRuntimeScreen({
   )
 }
 
+const TINTA = '#141a28' // no-tema: sobre el magenta, igual en los tres temas
 const MAGENTA = '#d946ef' // no-tema: el color de los nodos de minijuego (COLOR_TIPO.minijuego)
 const pantalla: CSSProperties = {
   display: 'grid',
@@ -527,7 +528,7 @@ const enlace: CSSProperties = {
   border: 'none',
   background: 'transparent',
   color: 'var(--mg-text-2)',
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 800,
   textDecoration: 'underline',
   cursor: 'pointer',

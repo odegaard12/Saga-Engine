@@ -734,7 +734,7 @@ const head: CSSProperties = {
 
 const eyebrow: CSSProperties = {
   color: '#93c5fd',
-  fontSize: 10,
+  fontSize: 12,
   fontWeight: 950,
   letterSpacing: '0.14em',
   textTransform: 'uppercase',
@@ -767,7 +767,7 @@ const badge: CSSProperties = {
   border: '1px solid rgba(255,255,255,.12)',
   background: 'rgba(255,255,255,.08)',
   color: '#e2e8f0',
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 950,
   whiteSpace: 'nowrap',
 }
@@ -853,7 +853,7 @@ const modeHelp: CSSProperties = {
   display: 'block',
   maxWidth: 150,
   color: 'rgba(226,232,240,.82)',
-  fontSize: 10,
+  fontSize: 12,
   lineHeight: 1.18,
   fontWeight: 760,
 }
@@ -878,7 +878,7 @@ const field: CSSProperties = {
   display: 'grid',
   gap: 6,
   color: 'rgba(241,245,249,.88)',
-  fontSize: 10,
+  fontSize: 12,
   fontWeight: 950,
   letterSpacing: '0.08em',
   textTransform: 'uppercase',
@@ -950,7 +950,7 @@ const changeTypeButton: CSSProperties = {
   border: '1px solid rgba(255,255,255,.14)',
   background: 'rgba(15,23,42,.56)',
   color: '#f8fafc',
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 950,
 }
 

@@ -190,7 +190,7 @@ const ESTILOS = `
 }
 .faros h2 { margin:0; }
 .faros-cabeza { display:flex; justify-content:space-between; align-items:center; gap:8px; }
-.faros-kicker { font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--theme-primary); }
+.faros-kicker { font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--mg-acento); }
 .faros-chip { font-size:12px; font-weight:800; padding:4px 10px; border-radius:99px; background:var(--saga-pizarra-tarjeta); border:1px solid var(--saga-pizarra-borde); }
 .faros-tarjeta { background:var(--saga-pizarra-tarjeta); border:1px solid var(--saga-pizarra-raya, var(--saga-pizarra-borde)); border-radius:18px; padding:8px; display:flex; flex-direction:column; gap:10px; }
 
@@ -245,7 +245,7 @@ const ESTILOS = `
 .faros-brujula .faros-obj > div { top:0; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; }
 .faros-marca { width:1px; height:5px; background:var(--fs-raya); }
 .faros-marca.m45 { height:9px; background:var(--fs-texto); }
-.faros-punto { font-size:11px; font-weight:800; color:var(--fs-texto); line-height:1; margin-top:4px; white-space:nowrap; letter-spacing:.02em; }
+.faros-punto { font-size:12px; font-weight:800; color:var(--fs-texto); line-height:1; margin-top:4px; white-space:nowrap; letter-spacing:.02em; }
 .faros-flecha { position:absolute; left:50%; top:-3px; transform:translateX(-50%); width:0; height:0;
   border-left:6px solid transparent; border-right:6px solid transparent; border-top:7px solid var(--fs-luz-viva); }
 

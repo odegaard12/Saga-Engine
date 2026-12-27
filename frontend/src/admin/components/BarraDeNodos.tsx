@@ -4,6 +4,9 @@ import { getAdminGameForStage } from '../lib/gameCatalog'
 import { getPhysicalNodeVisual } from '../lib/physicalNodeVisuals'
 import { ETIQUETA_NIVEL, estadoDeLosNodos } from '../lib/estadoNodo'
 import { objetosDeNodo } from '../lib/objetosDeNodo'
+import { coincide } from '../lib/filtrarTexto'
+import { getDisplayFamily } from '../lib/displayFamilies'
+import { IconoAdmin } from './IconosAdmin'
 
 /**
  * La barra de nodos de la ruta, en horizontal sobre el mapa.
@@ -44,11 +47,11 @@ function configDe(stage: AdminReactOverviewStage): Record<string, unknown> {
   return typeof config === 'object' && config !== null ? (config as Record<string, unknown>) : {}
 }
 
-export function tipoDelNodo(stage: AdminReactOverviewStage): { icono: string; texto: string } {
+export function tipoDelNodo(stage: AdminReactOverviewStage): { texto: string } {
   const fisico = getPhysicalNodeVisual(stage)
-  if (fisico) return { icono: fisico.icon, texto: fisico.label }
+  if (fisico) return { texto: fisico.label }
   const juego = getAdminGameForStage(stage.type, configDe(stage))
-  return { icono: juego.icon || '', texto: juego.title || stage.label || stage.type || '' }
+  return { texto: juego.title || stage.label || stage.type || '' }
 }
 
 /** Qué nodos se ven ahora en la pista (para «1–4 de 9»). */
@@ -81,6 +84,8 @@ export default function BarraDeNodos({
 }: Props) {
   const estados = useMemo(() => estadoDeLosNodos(stages), [stages])
   const [arrastrado, setArrastrado] = useState<number | null>(null)
+  const [busqueda, setBusqueda] = useState('')
+  const [soloPorRevisar, setSoloPorRevisar] = useState(false)
   const [destinoSoltar, setDestinoSoltar] = useState<number | null>(null)
   const resumen = useMemo(
     () => ({
@@ -266,6 +271,13 @@ export default function BarraDeNodos({
     }
   }
 
+  const porRevisar = resumen.incompletos + resumen.avisos
+  const visibles = stages.map((stage, posicion) => {
+    if (soloPorRevisar && porRevisar > 0 && (estados[posicion]?.nivel ?? 'ok') === 'ok') return false
+    const { pide, da } = objetosDeNodo(stage)
+    return coincide(busqueda, posicion + 1, stage.title || sinTitulo, tipoDelNodo(stage).texto, pide, da)
+  })
+
   const textoPosicion =
     stages.length === 0
       ? '0 nodos'
@@ -295,15 +307,22 @@ export default function BarraDeNodos({
         <span className="saga-barra-nodos-posicion" aria-live="polite">
           {textoPosicion}
         </span>
-        {resumen.incompletos > 0 ? (
-          <span className="saga-barra-nodos-resumen incompleto">
-            {resumen.incompletos} {resumen.incompletos === 1 ? 'incompleto' : 'incompletos'}
-          </span>
-        ) : null}
-        {resumen.avisos > 0 ? (
-          <span className="saga-barra-nodos-resumen aviso">
-            {resumen.avisos} {resumen.avisos === 1 ? 'aviso' : 'avisos'}
-          </span>
+        {porRevisar > 0 ? (
+          <button
+            type="button"
+            className={`saga-barra-nodos-resumen ${resumen.incompletos > 0 ? 'incompleto' : 'aviso'}`}
+            aria-pressed={soloPorRevisar}
+            title={soloPorRevisar ? 'Ver toda la ruta' : 'Ver solo los nodos por revisar'}
+            onClick={() => setSoloPorRevisar((antes) => !antes)}
+          >
+            {[
+              resumen.incompletos > 0 &&
+                `${resumen.incompletos} ${resumen.incompletos === 1 ? 'incompleto' : 'incompletos'}`,
+              resumen.avisos > 0 && `${resumen.avisos} ${resumen.avisos === 1 ? 'aviso' : 'avisos'}`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </button>
         ) : null}
         <span className="saga-barra-nodos-acciones">
           {onCreateNode ? (
@@ -327,6 +346,18 @@ export default function BarraDeNodos({
           </button>
         </span>
       </div>
+
+      {stages.length > 6 ? (
+        <div className="saga-barra-nodos-buscar" role="search">
+          <input
+            type="search"
+            value={busqueda}
+            onChange={(evento) => setBusqueda(evento.target.value)}
+            placeholder="Buscar nodo, juego u objeto…"
+            aria-label="Buscar en la ruta"
+          />
+        </div>
+      ) : null}
 
       <div className="saga-barra-nodos-cuerpo">
         <button
@@ -360,6 +391,7 @@ export default function BarraDeNodos({
         >
           {stages.map((stage, posicion) => {
             const tipo = tipoDelNodo(stage)
+            if (!visibles[posicion]) return null
             const activo = posicion === indiceSeleccionado
             const estado = estados[posicion] ?? { nivel: 'ok' as const, motivos: [] }
             const claseFicha = [
@@ -406,11 +438,9 @@ export default function BarraDeNodos({
                   <span className="saga-ficha-nodo-texto">
                     <strong>{stage.title || sinTitulo}</strong>
                     <small className="saga-ficha-nodo-tipo">
-                      {tipo.icono ? (
-                        <span className="saga-ficha-nodo-icono" aria-hidden="true">
-                          {tipo.icono}
-                        </span>
-                      ) : null}
+                      <span className="saga-ficha-nodo-icono" aria-hidden="true">
+                        <IconoAdmin id={getDisplayFamily(stage.type)} />
+                      </span>
                       {tipo.texto}
                     </small>
                     {(() => {
@@ -479,6 +509,9 @@ export default function BarraDeNodos({
             )
           })}
           {stages.length === 0 ? <div className="saga-barra-nodos-vacia">{textoVacio}</div> : null}
+          {stages.length > 0 && !visibles.some(Boolean) ? (
+            <div className="saga-barra-nodos-vacia" role="status">Ningún nodo coincide.</div>
+          ) : null}
         </div>
 
         <button

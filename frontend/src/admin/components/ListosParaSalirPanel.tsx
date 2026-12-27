@@ -353,7 +353,7 @@ const CSS = `
 .listos-fila.par { background: rgba(var(--s-linea-rgb, 148, 163, 184), .07); }
 .listos-fila.elegida { outline: 2px solid var(--s-acento); outline-offset: -2px; }
 .listos-fila:focus-visible { outline: 2px solid var(--s-acento); outline-offset: -2px; }
-.listos-encabezado { cursor: default; padding-top: 4px; padding-bottom: 4px; font-size: 10px; letter-spacing: .02em;
+.listos-encabezado { cursor: default; padding-top: 4px; padding-bottom: 4px; font-size: 12px; letter-spacing: .02em;
   text-transform: uppercase; color: var(--s-texto-2); }
 .listos-jugador { display: grid; gap: 2px; min-width: 0; }
 .listos-jugador strong { display: flex; gap: 8px; align-items: center; font-size: 15px; overflow: hidden;
@@ -371,7 +371,7 @@ const CSS = `
 .listos-ficha h3 { margin: 0; font-size: 22px; }
 .listos-cerrar { border: 0; background: transparent; color: inherit; font-size: 24px; line-height: 1; cursor: pointer;
   padding: 4px 8px; }
-.listos-seccion { margin: 14px 0 6px; font-size: 11px; letter-spacing: .04em; text-transform: uppercase;
+.listos-seccion { margin: 14px 0 6px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase;
   color: var(--s-texto-2); }
 .listos-pasos { list-style: none; margin: 0; padding: 0; }
 .listos-pasos li { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 10px; padding: 6px 0; }

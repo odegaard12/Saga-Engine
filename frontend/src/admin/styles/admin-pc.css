@@ -11,6 +11,11 @@
   .saga-admin-shell {
     --pc-menu: 248px; --pc-barra: 60px; --pc-ruta: 304px; --pc-apartado: clamp(520px, 38vw, 720px);
     --pc-raya: 1px solid rgba(148, 163, 184, .18);
+    --pc-pulgar: #466057;
+    --pc-pulgar-encima: #6b8a7e;
+    --pc-ojo: #fbbf24;
+    --pc-tinta: #06121f;
+    --pc-sombra-lado: -18px 0 40px rgba(0, 0, 0, .4);
     background: var(--r5-fondo) !important;
   }
   /* Barras de desplazamiento: finas, redondas y sin flechas, iguales en todo el panel. */
@@ -18,8 +23,8 @@
   .saga-admin-shell ::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }
   .saga-admin-shell ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
   .saga-admin-shell ::-webkit-scrollbar-track, .saga-admin-shell ::-webkit-scrollbar-corner { background: transparent; border: 0; }
-  .saga-admin-shell ::-webkit-scrollbar-thumb { background: #466057; border: 3px solid transparent; border-radius: 9px; background-clip: padding-box; min-height: 48px; }
-  .saga-admin-shell ::-webkit-scrollbar-thumb:hover { background-color: #6b8a7e; }
+  .saga-admin-shell ::-webkit-scrollbar-thumb { background: var(--pc-pulgar); border: 3px solid transparent; border-radius: 9px; background-clip: padding-box; min-height: 48px; }
+  .saga-admin-shell ::-webkit-scrollbar-thumb:hover { background-color: var(--pc-pulgar-encima); }
 
   /* Menú */
   .saga-admin-shell .saga-left-rail {
@@ -35,7 +40,7 @@
   .saga-admin-shell .saga-rail-brand strong::before { content: 'SAGA'; font-size: 16px; font-weight: 800; }
   .saga-admin-shell .saga-rail-brand .saga-cmd-campo { margin-left: auto; min-height: 36px !important; padding: 0 12px !important; border-radius: 10px !important; font-size: 13px !important; }
   .saga-admin-shell .saga-menu-estado { flex: none; display: grid; gap: 3px; padding: 12px 16px 13px; border-bottom: var(--pc-raya); }
-  .saga-admin-shell .saga-menu-estado b { display: flex; align-items: center; gap: 8px; font-size: 15px; color: #fff; }
+  .saga-admin-shell .saga-menu-estado b { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--r5-texto); }
   .saga-admin-shell .saga-menu-estado b.viva::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--r5-acento); }
   .saga-admin-shell .saga-menu-estado span { font-size: 13px; color: var(--r5-texto-3); }
   .saga-admin-shell .saga-menu-agrupado { flex: 1 1 auto; min-height: 0; overflow-y: auto !important; margin: 0 !important; padding: 4px 6px 4px 10px !important; display: block !important; }
@@ -44,15 +49,15 @@
   /* El título del grupo queda para el lector de pantalla (aria-label): a la vista los separa la raya. */
   .saga-admin-shell .saga-menu-titulo { display: none !important; }
   .saga-admin-shell .saga-menu-dato { margin-left: auto; flex: none; font-size: 13px; font-weight: 650; color: var(--r5-texto-3); font-variant-numeric: tabular-nums; }
-  .saga-admin-shell .saga-menu-dato.ojo { color: #fbbf24; }
+  .saga-admin-shell .saga-menu-dato.ojo { color: var(--pc-ojo); }
   .saga-admin-shell .saga-menu-agrupado .saga-menu-botones button { min-height: 34px !important; padding: 0 10px !important; border: 0 !important; border-radius: 9px !important; background: transparent !important; box-shadow: none !important; color: var(--r5-texto-2) !important; font-size: 14px !important; font-weight: 600 !important; }
-  .saga-admin-shell .saga-menu-agrupado .saga-menu-botones button:hover { background: var(--r5-fondo-2) !important; color: #fff !important; }
-  .saga-admin-shell .saga-menu-agrupado .saga-menu-botones button.active { background: var(--r5-acento-fondo) !important; color: #fff !important; }
+  .saga-admin-shell .saga-menu-agrupado .saga-menu-botones button:hover { background: var(--r5-fondo-2) !important; color: var(--r5-texto) !important; }
+  .saga-admin-shell .saga-menu-agrupado .saga-menu-botones button.active { background: var(--r5-acento-fondo) !important; color: var(--r5-texto) !important; }
   .saga-admin-shell .saga-menu-agrupado .saga-ico { width: 20px; height: 20px; color: var(--r5-texto-3); }
   .saga-admin-shell .saga-menu-agrupado button.active .saga-ico { color: var(--r5-acento); }
   .saga-admin-shell .saga-rail-pie { flex: none; display: flex !important; gap: 2px !important; margin: 0 !important; padding: 6px 8px !important; border-top: var(--pc-raya) !important; }
   .saga-admin-shell .saga-rail-pie button { flex: 1 1 auto; width: auto !important; min-height: 36px !important; padding: 0 6px !important; background: transparent !important; border: 0 !important; color: var(--r5-texto-3) !important; font-size: 12.5px !important; white-space: nowrap; }
-  .saga-admin-shell .saga-rail-pie button:hover { color: #fff !important; }
+  .saga-admin-shell .saga-rail-pie button:hover { color: var(--r5-texto) !important; }
 
   /* Zona de trabajo: barra arriba, lista de la ruta a la derecha y el mapa en lo que queda */
   .saga-admin-shell .saga-map-workspace { position: fixed !important; inset: 0 0 0 var(--pc-menu) !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; }
@@ -62,9 +67,9 @@
   }
   .saga-admin-shell .saga-command-main { display: flex; align-items: center; gap: 6px; padding: 0 !important; }
   .saga-admin-shell .saga-command-bar button { min-height: 40px !important; padding: 0 14px !important; border: 0 !important; border-radius: 10px !important; background: transparent !important; box-shadow: none !important; color: var(--r5-texto-2) !important; font-size: 14px !important; font-weight: 650 !important; }
-  .saga-admin-shell .saga-command-bar button:hover { background: var(--r5-fondo-3) !important; color: #fff !important; }
-  .saga-admin-shell .saga-command-bar button.active { background: var(--r5-acento-fondo) !important; color: #fff !important; }
-  .saga-admin-shell .saga-command-bar button.saga-command-primary { background: var(--r5-acento) !important; color: #06121f !important; font-weight: 750 !important; }
+  .saga-admin-shell .saga-command-bar button:hover { background: var(--r5-fondo-3) !important; color: var(--r5-texto) !important; }
+  .saga-admin-shell .saga-command-bar button.active { background: var(--r5-acento-fondo) !important; color: var(--r5-texto) !important; }
+  .saga-admin-shell .saga-command-bar button.saga-command-primary { background: var(--r5-acento) !important; color: var(--pc-tinta) !important; font-weight: 750 !important; }
   .saga-admin-shell .saga-map-frame { position: absolute !important; inset: var(--pc-barra) var(--pc-ruta) 0 0 !important; width: auto !important; height: auto !important; border-radius: 0 !important; }
 
   /* Datos de la ruta: en la propia barra, a la derecha */
@@ -73,9 +78,9 @@
     background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; display: flex !important; align-items: center !important; gap: 18px !important; font-size: 13px !important; color: var(--r5-texto-3) !important;
   }
   .saga-admin-shell .saga-hud-titulo, .saga-admin-shell .saga-hud-sep { display: none !important; }
-  .saga-admin-shell .saga-centered-route-hud strong { color: #fff !important; font-size: 14px !important; font-variant-numeric: tabular-nums; }
+  .saga-admin-shell .saga-centered-route-hud strong { color: var(--r5-texto) !important; font-size: 14px !important; font-variant-numeric: tabular-nums; }
   .saga-admin-shell .saga-hud-fuente { display: none !important; }
-  .saga-admin-shell .saga-hud-play { min-height: 40px !important; padding: 0 16px !important; border-radius: 10px !important; background: var(--r5-fondo-3) !important; color: #fff !important; font-size: 0 !important; }
+  .saga-admin-shell .saga-hud-play { min-height: 40px !important; padding: 0 16px !important; border-radius: 10px !important; background: var(--r5-fondo-3) !important; color: var(--r5-texto) !important; font-size: 0 !important; }
   .saga-admin-shell .saga-hud-play::before { content: '▶  Recorrer'; font-size: 14px; font-weight: 700; }
 
   /* Guardar, al pie del apartado: con aire por abajo y las esquinas de los demás botones. */
@@ -88,9 +93,11 @@
     border: 0 !important; border-left: var(--pc-raya) !important; border-radius: 0 !important; box-shadow: none !important; display: flex !important; flex-direction: column !important; gap: 0 !important;
   }
   .saga-admin-shell .saga-barra-nodos-cabeza { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 56px; margin: 0 !important; padding: 8px 10px 8px 16px !important; }
-  .saga-admin-shell .saga-barra-nodos-cabeza > strong { font-size: 16px !important; color: #fff !important; letter-spacing: 0 !important; text-transform: none !important; }
+  .saga-admin-shell .saga-barra-nodos-cabeza > strong { font-size: 16px !important; color: var(--r5-texto) !important; letter-spacing: 0 !important; text-transform: none !important; }
   .saga-admin-shell .saga-barra-nodos-posicion, .saga-admin-shell .saga-barra-nodos-flecha { display: none !important; }
   .saga-admin-shell .saga-barra-nodos-qr { min-height: 38px !important; padding: 0 12px !important; border: 0 !important; border-radius: 10px !important; background: var(--r5-fondo-3) !important; font-size: 13px !important; }
+  .saga-admin-shell .saga-barra-nodos-buscar { flex: none; display: block; padding: 0 12px 10px 16px; }
+  .saga-admin-shell .saga-barra-nodos-buscar input { width: 100%; min-height: 38px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--r5-fondo-3); color: var(--r5-texto-2); font-size: 14px; }
   .saga-admin-shell .saga-barra-nodos-cuerpo { flex: 1 1 auto; min-height: 0; display: block !important; padding: 0 !important; }
   .saga-admin-shell .saga-barra-nodos-pista { height: 100% !important; max-height: none !important; display: flex !important; flex-direction: column !important; gap: 2px !important; overflow: hidden auto !important; padding: 0 4px 14px 10px !important; scroll-snap-type: none !important; mask: none !important; -webkit-mask: none !important; touch-action: pan-y !important; cursor: default !important; }
   .saga-admin-shell .saga-barra-nodos-pista > * { flex: none !important; width: auto !important; max-width: none !important; min-width: 0 !important; height: auto !important; margin: 0 !important; }
@@ -113,7 +120,7 @@
   .saga-admin-shell .r7-indice-previa { display: flex !important; }
   .saga-admin-shell .r7-secciones { padding: 14px 16px 32px; }
   .saga-admin-shell .r7-previa:not(.abierta) { display: none !important; }
-  .saga-admin-shell .r7-previa.abierta { display: grid; position: absolute; inset: 0 0 0 auto; width: 320px; z-index: 6; background: var(--r5-fondo); border-left: var(--pc-raya); box-shadow: -18px 0 40px rgba(0, 0, 0, .4); }
+  .saga-admin-shell .r7-previa.abierta { display: grid; position: absolute; inset: 0 0 0 auto; width: 320px; z-index: 6; background: var(--r5-fondo); border-left: var(--pc-raya); box-shadow: var(--pc-sombra-lado); }
   .saga-admin-shell .r7-previa-cerrar { display: inline-block; }
   .saga-admin-shell:has(.saga-floating-panel, .saga-node-editor-host) .saga-map-frame { left: var(--pc-apartado) !important; }
   .saga-admin-shell .saga-floating-head { min-height: 60px !important; padding: 8px 14px 8px 24px !important; border-bottom: var(--pc-raya) !important; }

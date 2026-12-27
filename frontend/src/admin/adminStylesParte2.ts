@@ -84,7 +84,7 @@ export const estilosAdminParte2 = `
 .admin-cms-local-panel > span,
 .admin-cms-local-panel label {
   color: rgba(var(--a-texto-rgb, 255, 255, 255), 0.58);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
 }
 
@@ -127,7 +127,7 @@ export const estilosAdminParte2 = `
   border: 1px solid rgba(var(--a-error-rgb, 248, 113, 113), 0.26);
   background: rgba(var(--a-error-rgb, 127, 29, 29), 0.24);
   color: var(--a-error, #fecaca);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
 }
 
@@ -228,7 +228,7 @@ export const estilosAdminParte2 = `
   display: grid;
   gap: 5px;
   color: rgba(var(--a-texto-rgb, 226, 232, 240), 0.78);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 850;
 }
 

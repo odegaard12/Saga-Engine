@@ -113,7 +113,7 @@ async function jugar(browser, base, id, vista, r) {
     r.girado = await defectos(page)
     await page.setViewportSize(vista)
     await esperar(300)
-    r.tecleadoTrasGiro = (await page.locator('.csn-display').innerText()).trim()
+    r.tecleadoTrasGiro = await page.locator('.csn-display').getAttribute('data-valor')
     await page.reload({ waitUntil: 'load' })
     await page.evaluate(([a, b]) => window.__ponerPos(a, b), [st.lat, st.lon]).catch(() => {})
     await esperar(600)

@@ -33,7 +33,7 @@ const CSS = `
 .rdb-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
 .rdb-head h4{margin:0;font-size:21px;letter-spacing:-.035em}
 .rdb-head p{max-width:66ch;margin:5px 0 0;color:var(--r7-texto-3);font-size:13px;line-height:1.45}
-.rdb-badge{padding:7px 10px;border-radius:999px;background:var(--je-acento-suave);color:var(--r7-acento);font-size:11px;font-weight:900;white-space:nowrap}
+.rdb-badge{padding:7px 10px;border-radius:999px;background:var(--je-acento-suave);color:var(--r7-acento);font-size:12px;font-weight:900;white-space:nowrap}
 .rdb-targets{display:grid;gap:10px}
 .rdb-target{display:grid;grid-template-columns:1fr 130px auto;gap:10px;align-items:end;padding:12px;border:1px solid var(--r7-borde);border-radius:14px;background:var(--r7-fondo-2)}
 .rdb-target label{display:grid;gap:6px;color:var(--r7-texto-2);font-size:12px;font-weight:850}
@@ -45,7 +45,7 @@ const CSS = `
 .rdb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
 .rdb-grid label{display:grid;gap:6px;color:var(--r7-texto-2);font-size:12px;font-weight:850}
 .rdb-grid input{width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--r7-borde-fuerte);border-radius:11px;background:var(--r7-fondo);color:var(--r7-texto);font:inherit}
-.rdb-grid small{color:var(--r7-texto-3);font-size:11px;font-weight:600}
+.rdb-grid small{color:var(--r7-texto-3);font-size:12px;font-weight:600}
 .rdb-note{padding:11px;border:1px solid var(--r7-borde);border-radius:13px;background:var(--je-acento-suave);color:var(--r7-texto-2);font-size:12px;line-height:1.45}
 `
 

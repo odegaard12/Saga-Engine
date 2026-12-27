@@ -16,7 +16,7 @@
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   line-height: 1;
   pointer-events: none;
 }
@@ -53,7 +53,7 @@
 .saga-build-info strong {
   color: #bae6fd;
   font-variant-numeric: tabular-nums;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .saga-build-info--inline strong {
@@ -64,14 +64,14 @@
 
 .saga-build-info small {
   color: rgba(203, 213, 225, 0.72);
-  font-size: 0.66rem;
+  font-size: 0.75rem;
 }
 
 .saga-build-info em {
   overflow: hidden;
   max-width: 160px;
   color: rgba(203, 213, 225, 0.7);
-  font-size: 0.64rem;
+  font-size: 0.75rem;
   font-style: normal;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -79,7 +79,7 @@
 
 .saga-build-info--inline em {
   color: rgba(203, 213, 225, 0.8);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   max-width: none;
 }
 

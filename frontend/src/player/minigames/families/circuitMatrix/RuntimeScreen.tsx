@@ -90,7 +90,7 @@ const STYLES = `
   min-height: calc(3em * 1.32);
   line-height: 1.32;
   font-size: 13px;
-  color: rgba(var(--a-texto-rgb, 244, 244, 245), .62);
+  color: rgba(var(--a-texto-rgb, 244, 244, 245), .78);
 }
 
 .circuit-board-wrap {

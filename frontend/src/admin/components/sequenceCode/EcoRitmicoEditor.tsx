@@ -40,7 +40,7 @@ const CSS = `
 .sds-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
 .sds-grid label{display:grid;gap:6px;color:var(--r7-texto-2);font-size:12px;font-weight:850}
 .sds-grid input,.sds-grid select{width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--r7-borde-fuerte);border-radius:11px;background:var(--r7-fondo);color:var(--r7-texto);font:inherit}
-.sds-grid small{color:var(--r7-texto-3);font-size:11px;font-weight:600}
+.sds-grid small{color:var(--r7-texto-3);font-size:12px;font-weight:600}
 .sds-seq{display:flex;gap:4px;align-items:center}
 .sds-chip{display:grid;place-items:center;height:30px;border-radius:8px;color:#0b1424;font-size:15px;font-weight:900}
 .sds-note{padding:11px;border:1px solid var(--r7-borde);border-radius:13px;background:var(--je-acento-suave);color:var(--r7-texto-2);font-size:12px;line-height:1.45}

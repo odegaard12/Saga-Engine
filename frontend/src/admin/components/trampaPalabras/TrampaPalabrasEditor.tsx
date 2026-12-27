@@ -40,7 +40,7 @@ const CSS = `
 .wtp-ed-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
 .wtp-ed-head h4{margin:0;font-size:21px;letter-spacing:-.035em}
 .wtp-ed-head p{max-width:66ch;margin:5px 0 0;color:var(--r7-texto-3);font-size:13px;line-height:1.45}
-.wtp-ed-badge{padding:7px 10px;border-radius:999px;background:var(--je-acento-suave);color:var(--r7-acento);font-size:11px;font-weight:900;white-space:nowrap}
+.wtp-ed-badge{padding:7px 10px;border-radius:999px;background:var(--je-acento-suave);color:var(--r7-acento);font-size:12px;font-weight:900;white-space:nowrap}
 .wtp-ed-guide{padding:11px;border:1px solid var(--je-aviso-borde);border-radius:13px;background:var(--je-aviso-suave);color:var(--r7-aviso);font-size:12px;font-weight:700;line-height:1.45}
 .wtp-ed-settings{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .wtp-ed-settings label{display:grid;gap:6px;color:var(--r7-texto-2);font-size:12px;font-weight:850}

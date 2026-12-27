@@ -212,7 +212,7 @@
 
 .saga-hud-fuente {
   margin-left: 5px;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.04em;
   color: var(--a-aviso, #fbbf24);
@@ -235,7 +235,7 @@
   min-height: 30px;
   color: var(--a-acento-texto, #0c1715);
   font-weight: 900;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -270,7 +270,7 @@
 .saga-barra-nodos-cabeza strong {
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--r5-acento);
 }
 
@@ -405,7 +405,7 @@
 }
 
 .saga-ficha-nodo-texto small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--r5-texto-3);
   font-weight: 600;
 }
@@ -434,7 +434,7 @@
   width: 24px;
   height: 20px;
   padding: 0;
-  font-size: 10px;
+  font-size: 12px;
   border-radius: 6px;
 }
 
@@ -488,7 +488,7 @@
 }
 
 .saga-exportar-cifras dt {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--r5-texto-3);
   font-weight: 700;
 }
@@ -584,7 +584,7 @@
   border: 1px solid var(--r5-borde);
   border-radius: 10px;
   padding: 10px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--a-texto, #e2e8f0);
 }
 
@@ -635,7 +635,7 @@
 
   .saga-admin-shell .saga-menu-agrupado .saga-menu-titulo {
     color: var(--r5-texto-3) !important;
-    font-size: 11px !important;
+    font-size: 12px !important;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     font-weight: 800;
@@ -788,7 +788,7 @@
     right: calc(var(--r5-seguro-dcha) + 8px) !important;
     max-width: none !important;
     transform: none !important;
-    font-size: 11px;
+    font-size: 12px;
     gap: 8px;
     padding: 6px 10px !important;
   }
@@ -863,7 +863,7 @@
     color: var(--r5-texto-2);
     /* 16/10: sin esto Safari ponía la letra por defecto del botón (con serifa en algunos iPhone). */
     font-family: inherit;
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: -0.01em;
     font-weight: 750;
     padding: 5px 1px;

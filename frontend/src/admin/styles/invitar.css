@@ -106,6 +106,8 @@
 }
 
 .invitar-mensaje summary {
+  min-height: 44px;
+  align-content: center;
   cursor: pointer;
   color: var(--r7-texto-2);
   font-size: 13px;

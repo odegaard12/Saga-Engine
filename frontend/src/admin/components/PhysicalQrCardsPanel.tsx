@@ -255,7 +255,7 @@ const header: CSSProperties = {
 
 const eyebrow: CSSProperties = {
   color: '#bbf7d0',
-  fontSize: 10,
+  fontSize: 12,
   fontWeight: 950,
   letterSpacing: '0.14em',
   textTransform: 'uppercase',
@@ -290,7 +290,7 @@ const badge: CSSProperties = {
   border: '1px solid rgba(187,247,208,.18)',
   background: 'rgba(34,197,94,.12)',
   color: '#dcfce7',
-  fontSize: 10,
+  fontSize: 12,
   fontWeight: 950,
   whiteSpace: 'nowrap',
 }
@@ -364,7 +364,7 @@ const payloadBox: CSSProperties = {
   border: '1px solid rgba(255,255,255,.05)',
   borderRadius: 12,
   color: 'rgba(255,255,255,.5)',
-  fontSize: 11,
+  fontSize: 12,
 }
 
 const actions: CSSProperties = {

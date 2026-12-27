@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import type { PlayerStage } from '../../../../types/player'
 import { useSinRetoEnPantalla } from '../../../hooks/useSinRetoEnPantalla'
 import type { ResolvedMinigame } from '../../core/resolver'
+import { ObjetoDeJuego } from '../../core/ObjetoDeJuego'
+import tablon from '../../objetos3d/interrogatorio.webp'
 import { semillaDelIntento } from '../sequenceCode/semilla'
 import {
   Aviso,
@@ -216,6 +218,7 @@ export function InterrogatorioRuntimeScreen({
   if (!partida.empezado) {
     return (
       <div className="lg-root">
+        <ObjetoDeJuego src={tablon} />
         <Cabecera titulo={t.titulo}>{t.intro}</Cabecera>
         {/* 5/11: un caso resuelto, para entender el juego antes de empezar. */}
         <p className="lg-pie" style={{ textAlign: 'left' }}>{t.ejemplo}</p>

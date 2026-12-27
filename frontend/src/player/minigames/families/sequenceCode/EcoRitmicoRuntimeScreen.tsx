@@ -7,6 +7,15 @@ import { useSinRetoEnPantalla } from '../../../hooks/useSinRetoEnPantalla'
 import { PENALIZACION_POR_SALIDA_MS } from '../../../hooks/salidasDeLaApp'
 import { msDesdeLaUltimaSalidaCobrada } from '../../../hooks/useAntiTrampas'
 import type { ResolvedMinigame } from '../../core/resolver'
+import { ObjetoDeJuego } from '../../core/ObjetoDeJuego'
+import tambor from '../../objetos3d/eco.webp'
+import parche from '../../objetos3d/tambor_vacio.webp'
+import pad0 from '../../objetos3d/pad0.webp'
+import pad1 from '../../objetos3d/pad1.webp'
+import pad2 from '../../objetos3d/pad2.webp'
+import pad3 from '../../objetos3d/pad3.webp'
+import pad4 from '../../objetos3d/pad4.webp'
+import pad5 from '../../objetos3d/pad5.webp'
 import { crearReproductorDeTonos } from '../../core/tonos'
 import { useRegenerarAoOcultar } from '../../core/useRegenerarAoOcultar'
 import { Aviso, Cabecera, anotarPartida, usePartida } from '../logica/comun'
@@ -27,13 +36,23 @@ type Fase = 'listo' | 'escucha' | 'turno' | 'bien' | 'fallo'
 
 /** Icono + color: se distinguen también sin ver colores. Notas de una pentatónica: suenan bien en cualquier orden. */
 const FICHAS = [
-  { glifo: '●', color: '#22d3ee', nota: 261.6 },
-  { glifo: '▲', color: '#f472b6', nota: 293.7 },
-  { glifo: '■', color: 'var(--a-aviso, #facc15)', nota: 329.6 },
-  { glifo: '◆', color: 'var(--a-ok, #4ade80)', nota: 392.0 },
-  { glifo: '★', color: 'var(--a-aviso, #fb923c)', nota: 440.0 },
-  { glifo: '✚', color: '#a78bfa', nota: 523.3 },
+  { img: pad0, nota: 261.6 },
+  { img: pad1, nota: 293.7 },
+  { img: pad2, nota: 329.6 },
+  { img: pad3, nota: 392.0 },
+  { img: pad4, nota: 440.0 },
+  { img: pad5, nota: 523.3 },
 ]
+
+/** 27/12: sitio de los golpeadores sobre el parche del tambor, en % de su ancho: distancia al centro y diámetro. */
+const REPARTO: Record<number, [number, number]> = { 3: [22.5, 38], 4: [24.5, 34], 5: [26.5, 30], 6: [28.5, 27.5] }
+const sitioDelPad = (i: number, n: number): CSSProperties => {
+  const [radio, lado] = REPARTO[n] ?? REPARTO[6]
+  const a = (i / n) * 2 * Math.PI - (n === 4 ? 0.75 : 0.5) * Math.PI
+  return { left: `${50 + radio * Math.cos(a)}%`, top: `${CENTRO_Y + radio * Math.sin(a)}%`, width: `${lado}%` }
+}
+/** El centro del parche en la imagen: el tambor se ve un poco desde delante. */
+const CENTRO_Y = 48
 
 /** Golpes máximos de una secuencia (15/11): las rondas siguientes repiten este largo, con su propia secuencia. */
 const TOPE_GOLPES = 6
@@ -303,11 +322,11 @@ export function EcoRitmicoRuntimeScreen({ resolved, stage, submitting, onWin, on
   if (!partida.empezado) {
     return (
       <div className="lg-root">
+        <ObjetoDeJuego src={tambor} />
         <Cabecera titulo={t.titulo} chips={chips}>
           {t.intro(rondas, largas > 0)}
         </Cabecera>
         {leyenda}
-        <Tablero n={nFichas} nombres={t.fichas} />
         <button
           type="button"
           className="lg-boton primary"
@@ -454,12 +473,13 @@ function Tablero({
       data-n={n}
       style={{ '--umbral': `${umbral}ms` } as CSSProperties}
     >
+      <img className="eco-parche" src={parche} alt="" draggable={false} />
       {FICHAS.slice(0, n).map((f, i) => (
         <button
           key={i}
           type="button"
           className={`eco-ficha ${encendida === i ? 'encendida' : ''}`}
-          style={{ background: f.color }}
+          style={sitioDelPad(i, n)}
           disabled={!activo}
           aria-label={nombres[i]}
           onContextMenu={(e) => e.preventDefault()}
@@ -485,15 +505,13 @@ function Tablero({
             if (e.key === 'Enter' || e.key === ' ') onSubir(-1, instante(e))
           }}
         >
-          <span className="eco-glifo" aria-hidden="true">
-            {f.glifo}
-            {pulsada === i ? (
-              <svg className={`eco-aro ${cerrado ? 'cerrado' : ''}`} viewBox="0 0 48 48">
-                <circle className="eco-aro-fondo" cx="24" cy="24" r="21" />
-                <circle className="eco-aro-trazo" cx="24" cy="24" r="21" pathLength={100} />
-              </svg>
-            ) : null}
-          </span>
+          <img src={f.img} alt="" draggable={false} />
+          {pulsada === i ? (
+            <svg className={`eco-aro ${cerrado ? 'cerrado' : ''}`} viewBox="0 0 48 48" aria-hidden="true">
+              <circle className="eco-aro-fondo" cx="24" cy="24" r="21" />
+              <circle className="eco-aro-trazo" cx="24" cy="24" r="21" pathLength={100} />
+            </svg>
+          ) : null}
         </button>
       ))}
     </div>

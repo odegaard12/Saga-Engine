@@ -52,7 +52,7 @@ const CSS = `
   border-radius: 999px;
   background: var(--je-error-suave);
   color: var(--r7-error);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
 }
 
@@ -116,7 +116,7 @@ const CSS = `
   border-radius: 11px;
   background: var(--je-acento-suave);
   color: var(--r7-texto-2);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 850;
 }
 

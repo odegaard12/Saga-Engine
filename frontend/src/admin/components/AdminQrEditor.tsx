@@ -163,7 +163,7 @@ export default function AdminQrEditor({
                   />
                 </label>
 
-                <p style={{ margin: 0, color: '#fbbf24', fontSize: 11, fontWeight: 700, lineHeight: 1.4 }}>
+                <p style={{ margin: 0, color: '#fbbf24', fontSize: 12, fontWeight: 700, lineHeight: 1.4 }}>
                   ⚠️ Si cambias el código, las pegatinas ya impresas dejarán de funcionar.
                   Reimprímelas desde el botón de imprimir QRs.
                 </p>

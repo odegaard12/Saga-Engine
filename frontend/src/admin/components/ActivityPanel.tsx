@@ -389,7 +389,7 @@ const th: CSSProperties = {
   padding: '6px 10px',
   borderBottom: '1px solid rgba(255,255,255,.15)',
   color: '#94a3b8',
-  fontSize: 11,
+  fontSize: 12,
   textTransform: 'uppercase',
   letterSpacing: '.04em',
 }

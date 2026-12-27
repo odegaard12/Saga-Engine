@@ -553,7 +553,7 @@ const studioHeader: CSSProperties = {
 }
 const eyebrow: CSSProperties = {
   color: '#93c5fd',
-  fontSize: 9,
+  fontSize: 12,
   fontWeight: 950,
   letterSpacing: '.16em',
 }
@@ -570,7 +570,7 @@ const badgeBase: CSSProperties = {
   alignItems: 'center',
   padding: '0 9px',
   borderRadius: 999,
-  fontSize: 9,
+  fontSize: 12,
   fontWeight: 950,
 }
 const validBadge: CSSProperties = {
@@ -670,7 +670,7 @@ const field: CSSProperties = {
   display: 'grid',
   gap: 6,
   color: 'rgba(226,232,240,.78)',
-  fontSize: 10,
+  fontSize: 12,
   fontWeight: 900,
   letterSpacing: '.08em',
   textTransform: 'uppercase',
@@ -692,7 +692,7 @@ const selectInput: CSSProperties = {
   background: 'rgba(15,23,42,.56)',
   color: '#fff',
 }
-const buttonBase: CSSProperties = { minHeight: 42, borderRadius: 15, fontSize: 11, fontWeight: 950 }
+const buttonBase: CSSProperties = { minHeight: 42, borderRadius: 15, fontSize: 12, fontWeight: 950 }
 const uploadButton: CSSProperties = {
   ...buttonBase,
   display: 'grid',
@@ -734,7 +734,7 @@ const actionGrid: CSSProperties = {
 const validationHelp: CSSProperties = {
   margin: 0,
   color: 'rgba(148,163,184,.80)',
-  fontSize: 11,
+  fontSize: 12,
   lineHeight: 1.4,
 }
 const noticeStyle: CSSProperties = {
@@ -742,7 +742,7 @@ const noticeStyle: CSSProperties = {
   borderRadius: 13,
   background: 'rgba(59,130,246,.13)',
   color: '#dbeafe',
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 850,
 }
 const scannerOverlay: CSSProperties = {

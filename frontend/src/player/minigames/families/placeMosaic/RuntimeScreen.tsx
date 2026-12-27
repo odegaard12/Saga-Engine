@@ -111,7 +111,7 @@ const STYLES = `
   display: block;
   margin-top: 2px;
   color: var(--mg-text-2);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -314,7 +314,7 @@ const STYLES = `
 
 .mosaic-preview-meta b {
   color: var(--mg-good);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: .02em;
   text-transform: uppercase;
 }
@@ -383,7 +383,7 @@ const STYLES = `
   border-radius: var(--theme-radius-pill);
   background: var(--mg-good-fondo);
   color: var(--mg-good);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 950;
   letter-spacing: .03em;
   text-transform: uppercase;
@@ -417,7 +417,7 @@ const STYLES = `
 
 .mosaic-next-step span {
   color: rgba(var(--a-texto-rgb, 244, 244, 245), .78);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.42;
 }
 
@@ -466,7 +466,7 @@ const STYLES = `
   border-radius: var(--theme-radius-pill);
   background: rgba(var(--a-texto-rgb, 255, 255, 255), .07);
   color: rgba(var(--a-texto-rgb, 244, 244, 245), .78);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 950;
 }
 

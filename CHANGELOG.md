@@ -19,6 +19,20 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.92
+
+**Juegos**
+- Mastermind, Balanza, Interrogatorio y Eco rítmico reciben al jugador con su objeto en 3D: cofre, balanza de latón, tablón con lupa y tambor. En Mastermind el cofre se abre al ganar.
+- Se juega con las piezas de esos objetos: fichas con volumen en Mastermind, balanza de latón, golpeadores sobre el parche del tambor en Eco y contador de ruedas en Cuenta las señales. Son imágenes ligeras (unos 190 KB entre todas) que se descargan con el resto para jugar sin cobertura.
+- Se leen mejor al sol: ninguna letra por debajo de 12 px, más contraste en avisos y rótulos en los tres temas, y botones de ayuda y cerrar de 44 px.
+
+**Panel**
+- Buscador en la barra de nodos, en Juegos y en Objetos; no hace falta poner tildes. Los nodos por revisar se filtran con un toque.
+- Iconos propios en la lista de la ruta y en Juegos, y letra mínima de 12 px en todo el panel.
+
+**Seguridad**
+- Una prueba nueva recorre todas las rutas del servidor sin sesión y comprueba que ninguna entrega datos.
+
 ## 6.12.91
 
 **Batería**

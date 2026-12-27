@@ -2,6 +2,17 @@ import { useMemo, useState, type CSSProperties } from 'react'
 import type { PlayerStage } from '../../../../types/player'
 import { useSinRetoEnPantalla } from '../../../hooks/useSinRetoEnPantalla'
 import type { ResolvedMinigame } from '../../core/resolver'
+import { ObjetoDeJuego } from '../../core/ObjetoDeJuego'
+import cofre from '../../objetos3d/mastermind.webp'
+import cofreAbierto from '../../objetos3d/cofre_abierto.webp'
+import ficha0 from '../../objetos3d/ficha0.webp'
+import ficha1 from '../../objetos3d/ficha1.webp'
+import ficha2 from '../../objetos3d/ficha2.webp'
+import ficha3 from '../../objetos3d/ficha3.webp'
+import ficha4 from '../../objetos3d/ficha4.webp'
+import ficha5 from '../../objetos3d/ficha5.webp'
+import ficha6 from '../../objetos3d/ficha6.webp'
+import ficha7 from '../../objetos3d/ficha7.webp'
 import { semillaDelIntento } from '../sequenceCode/semilla'
 import { Aviso, Cabecera, anotarPartida, anotarPrueba, usePartida, useTextosDeLogica } from './comun'
 import { generarCodigo, pistas } from './motor'
@@ -14,30 +25,11 @@ interface Props {
   onComezar?: () => void
 }
 
-/** Símbolo + color: se distinguen también sin ver colores. */
-const GLIFOS = ['●', '▲', '■', '◆', '★', '✚', '♥', '☾']
-// Tonos del juego: fijos, mezclados con el texto del tema para leerse (>=3:1) sobre la tarjeta de cada tema.
-const COLORES = [
-  '#22d3ee', // no-tema
-  '#f472b6', // no-tema
-  '#facc15', // no-tema
-  '#4ade80', // no-tema
-  '#fb923c', // no-tema
-  '#a78bfa', // no-tema
-  '#f87171', // no-tema
-  '#e2e8f0', // no-tema
-].map((c) => `color-mix(in srgb, ${c} 55%, var(--mg-pastel))`)
-
+/** Fichas 3D: símbolo en relieve + color, se distinguen también sin ver colores. */
+const FICHAS = [ficha0, ficha1, ficha2, ficha3, ficha4, ficha5, ficha6, ficha7]
 function Simbolo({ i, etiqueta }: { i: number; etiqueta: string }) {
   return (
-    <span
-      className="lg-simbolo"
-      style={{ background: COLORES[i] }}
-      role="img"
-      aria-label={etiqueta}
-    >
-      {GLIFOS[i]}
-    </span>
+    <img className="lg-simbolo" src={FICHAS[i]} alt={etiqueta} draggable={false} />
   )
 }
 
@@ -116,6 +108,7 @@ export function MastermindRuntimeScreen({ resolved, stage, submitting, onWin, on
   if (!partida.empezado) {
     return (
       <div className="lg-root">
+        <ObjetoDeJuego src={cofre} />
         <Cabecera
           titulo={t.titulo}
           chips={rondas > 1 ? <span className="lg-chip">{tx.ronda(1, rondas)}</span> : null}
@@ -160,6 +153,8 @@ export function MastermindRuntimeScreen({ resolved, stage, submitting, onWin, on
       />
       <div className="lg-intentos" aria-live="polite">
         {intentos.map((intento, n) => {
+          // Ganado: sólo la fila que abrió el cofre, y el sitio para él.
+          if (resuelto && n < intentos.length - 1) return null
           const p = pistas(secreto, intento)
           return (
             <div key={n} className="lg-tarjeta lg-intento">
@@ -192,6 +187,7 @@ export function MastermindRuntimeScreen({ resolved, stage, submitting, onWin, on
       </div>
       {resuelto ? (
         <>
+          <ObjetoDeJuego src={cofreAbierto} celebra />
           <Aviso tono="bien">{submitting ? tx.enviando : tx.resuelto}</Aviso>
           {rechazado ? (
             <button
@@ -224,7 +220,12 @@ export function MastermindRuntimeScreen({ resolved, stage, submitting, onWin, on
               )
             )}
           </div>
-          <div className="lg-paleta" role="group" aria-label={t.titulo}>
+          <div
+            className="lg-paleta"
+            role="group"
+            aria-label={t.titulo}
+            style={{ '--fichas': simbolos > 6 ? 4 : simbolos } as CSSProperties}
+          >
             {Array.from({ length: simbolos }, (_, s) => (
               <button
                 key={s}

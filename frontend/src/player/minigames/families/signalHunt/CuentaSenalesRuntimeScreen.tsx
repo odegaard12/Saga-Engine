@@ -8,6 +8,7 @@ import { registrarEvidencia } from '../../../avance/evidencia'
 import { partidasGuardadas } from '../../core/partidasGuardadas'
 import { useSinRetoEnPantalla } from '../../../hooks/useSinRetoEnPantalla'
 import { sigueDentro } from '../../../gps/decisiones'
+import contador from '../../objetos3d/contador_vacio.webp'
 
 interface Props {
   resolved: ResolvedSignalHuntMinigame
@@ -153,11 +154,11 @@ const STYLES = `
   border: 1px solid var(--saga-pizarra-raya);
 }
 .csn-paso {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: .08em;
   text-transform: uppercase;
-  color: rgb(var(--theme-info, 56, 189, 248));
+  color: var(--mg-info);
 }
 .csn-question {
   font-size: 18px;
@@ -172,29 +173,42 @@ const STYLES = `
   border-radius: 14px;
 }
 .csn-display {
+  position: relative;
+  height: clamp(76px, 15vh, 124px);
+  aspect-ratio: 618 / 292;
+  margin: 0 auto;
+}
+.csn-display img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Las tres ventanillas del contador, en su sitio de la imagen. El papel es siempre blanco: la tinta no cambia de tema. */
+.csn-rueda {
+  position: absolute;
+  top: 27%;
+  width: 25%;
+  height: 50%;
   display: grid;
   place-items: center;
-  min-height: 72px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--mg-deep) 45%, transparent);
-  border: 2px solid var(--saga-pizarra-raya);
-  font-size: 44px;
+  overflow: hidden;
+  --csn-tinta: #0b1424;
+  color: var(--csn-tinta);
+  font-size: clamp(34px, 6.6vh, 54px);
   font-weight: 900;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
-  transition: border-color .18s ease;
 }
-.csn-display[data-lleno] {
-  border-color: var(--theme-primary);
+.csn-rueda:nth-of-type(1) { left: 9.5%; }
+.csn-rueda:nth-of-type(2) { left: 37.2%; }
+.csn-rueda:nth-of-type(3) { left: 64.8%; }
+.csn-rueda b { display: block; line-height: 1; animation: csn-gira .22s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes csn-gira {
+  from { transform: translateY(-90%); opacity: .2; }
 }
-.csn-display[data-vacio] {
-  color: var(--mg-text-2);
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0;
-}
+/* Lo que oye el lector de pantalla: el número entero, no cifra a cifra. */
+.csn-dicho { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
 .csn-display[data-estado='wrong'] {
-  border-color: var(--mg-bad);
   animation: csn-temblor .4s ease-out;
 }
 @keyframes csn-temblor {
@@ -284,7 +298,7 @@ const STYLES = `
   color: var(--mg-warn);
 }
 @media (prefers-reduced-motion: reduce) {
-  .csn-display { animation: none !important; transition: none; }
+  .csn-display, .csn-rueda b { animation: none !important; }
 }
 `
 
@@ -582,12 +596,17 @@ export function CuentaSenalesRuntimeScreen({
             <div
               className="csn-display"
               aria-live="polite"
-              data-lleno={digits ? '' : undefined}
-              data-vacio={digits ? undefined : ''}
+              data-valor={digits}
               data-estado={statusKind}
               key={`${attempts}-${statusKind}`}
             >
-              {digits || '—'}
+              <img src={contador} alt="" draggable={false} />
+              {digits.padStart(3, ' ').split('').map((cifra, i) => (
+                <span key={i} className="csn-rueda" aria-hidden="true">
+                  {cifra.trim() ? <b key={cifra}>{cifra}</b> : null}
+                </span>
+              ))}
+              <i className="csn-dicho">{digits}</i>
             </div>
             <div className="csn-pad">
               {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (

@@ -61,6 +61,7 @@ function crearCargador(globales = {}, { externo = externoPorDefecto } = {}) {
     const mod = { exports: {} }
     modulos.set(fichero, mod)
     if (fichero.endsWith('.css')) return mod.exports
+    if (/\.(webp|png|jpg|svg)$/.test(fichero)) return (mod.exports = { __esModule: true, default: '/' + path.basename(fichero) })
     if (fichero.endsWith('.json')) {
       mod.exports = JSON.parse(fs.readFileSync(fichero, 'utf8'))
       return mod.exports

@@ -139,8 +139,8 @@ const STYLES = `
   cursor: default;
 }
 .cp-fallback {
-  font-size: 11px;
-  color: rgba(var(--a-texto-rgb, 226, 238, 255), .5);
+  font-size: 12px;
+  color: rgba(var(--a-texto-rgb, 226, 238, 255), .8);
   font-weight: 600;
 }
 `

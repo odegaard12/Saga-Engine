@@ -333,10 +333,10 @@ function buildAdminNodePopupHtml(
   return `
     <div class="admin-node-quick-popup" style="padding:10px 12px;min-width:230px;color:#f8fafc;font-family:system-ui,sans-serif;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-        <span style="font-size:11px;font-weight:900;background:rgba(56,189,248,0.22);color:#38bdf8;padding:3px 10px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);letter-spacing:0.5px;">
+        <span style="font-size:12px;font-weight:900;background:rgba(56,189,248,0.22);color:#38bdf8;padding:3px 10px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);letter-spacing:0.5px;">
           NODO #${index} DE ${totalNodes}
         </span>
-        <span style="font-size:11px;color:#94a3b8;font-weight:800;background:rgba(15,23,42,0.6);padding:3px 8px;border-radius:6px;">📡 ${radius}m</span>
+        <span style="font-size:12px;color:#94a3b8;font-weight:800;background:rgba(15,23,42,0.6);padding:3px 8px;border-radius:6px;">📡 ${radius}m</span>
       </div>
       <strong style="display:block;font-size:15px;font-weight:900;color:#fff;margin-bottom:6px;line-height:1.2;">${title}</strong>
       <div style="font-size:12px;color:#cbd5e1;margin-bottom:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -2090,7 +2090,7 @@ const mapCss = `
   transform: translateY(-50%);
   color: rgba(226,232,240,.92);
   text-shadow: 0 1px 4px rgba(0,0,0,.7);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: -4px;
 }
 
@@ -2121,14 +2121,14 @@ const mapCss = `
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .admin-node-label span {
   display: block;
   margin-top: 2px;
   color: #bae6fd;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -2210,7 +2210,7 @@ const mapCss = `
   margin-right: 5px;
   border-radius: 999px;
   background: rgba(255,255,255,.12);
-  font-size: 11px;
+  font-size: 12px;
   vertical-align: -3px;
 }
 

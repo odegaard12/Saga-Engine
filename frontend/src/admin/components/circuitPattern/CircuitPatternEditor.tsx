@@ -43,7 +43,7 @@ const CSS = `
 .cpe p {
   margin: 3px 0 0 !important;
   color: var(--r7-texto-3) !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   line-height: 1.25 !important;
 }
 
@@ -83,7 +83,7 @@ const CSS = `
 .cpe-mode small {
   margin-top: 3px !important;
   color: var(--r7-texto-3) !important;
-  font-size: 10px !important;
+  font-size: 12px !important;
   line-height: 1.2 !important;
 }
 
@@ -100,7 +100,7 @@ const CSS = `
   border-radius: 10px !important;
   background: var(--r7-fondo-3) !important;
   color: var(--r7-texto) !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 850 !important;
   cursor: pointer !important;
 }
@@ -145,7 +145,7 @@ const CSS = `
   border-radius: 8px !important;
   background: var(--r7-fondo-3) !important;
   color: var(--r7-texto) !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 900 !important;
   cursor: pointer !important;
 }
@@ -164,7 +164,7 @@ const CSS = `
   grid-template-columns: 1fr !important;
   gap: 3px !important;
   color: var(--r7-texto-3) !important;
-  font-size: 10px !important;
+  font-size: 12px !important;
 }
 
 .cpe-info b {
@@ -174,7 +174,7 @@ const CSS = `
 .cpe-msg {
   min-height: 14px !important;
   color: var(--r7-aviso) !important;
-  font-size: 10px !important;
+  font-size: 12px !important;
   line-height: 1.2 !important;
 }
 
@@ -183,7 +183,7 @@ const CSS = `
   border-radius: 12px !important;
   background: var(--je-acento-suave) !important;
   color: var(--r7-texto-2) !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   line-height: 1.3 !important;
 }
 

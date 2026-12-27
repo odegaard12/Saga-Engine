@@ -225,7 +225,7 @@ const header: React.CSSProperties = {
 }
 
 const badge: React.CSSProperties = {
-  fontSize: '10px',
+  fontSize: '12px',
   fontWeight: 800,
   letterSpacing: '0.08em',
   color: '#7be3a0',

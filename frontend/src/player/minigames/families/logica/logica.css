@@ -16,6 +16,10 @@
   --lg-canto: color-mix(in srgb, var(--mg-text) 22%, transparent);
   --lg-bien: rgb(var(--theme-pin-done, 34, 197, 94));
   --lg-tinta: #0b1424;
+  --lg-laton: #d9a63a;
+  --lg-laton-claro: #f6d98a;
+  --lg-laton-oscuro: #8a5f14;
+  --lg-brillo: rgba(255, 255, 255, 0.75);
 }
 .lg-root {
   display: grid;
@@ -74,11 +78,11 @@
 }
 .lg-nombre {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgb(var(--theme-info, 56, 189, 248));
+  color: var(--mg-info);
 }
 .lg-pregunta {
   margin: 4px 0 0;
@@ -154,28 +158,22 @@
   text-align: center;
 }
 
-/* Mastermind */
+/* Mastermind: fichas 3D (imagen con su sombra y su relieve). */
 .lg-simbolo {
-  display: inline-grid;
-  place-items: center;
-  width: 40px;
+  display: block;
+  width: 44px;
   height: 40px;
-  border-radius: 50%;
-  font-size: 20px;
-  line-height: 1;
-  color: var(--lg-tinta);
-  font-weight: 900;
-  /* 22/11: canto y relieve de pieza, como las bolas de la Balanza (en Día no se perdían en el blanco). */
-  box-shadow:
-    inset 0 0 0 1px var(--lg-canto),
-    inset 0 -3px 0 rgba(var(--theme-ink-deep, 0, 0, 0), 0.18);
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
 }
 .lg-hueco {
   display: inline-grid;
   place-items: center;
   width: 44px;
-  height: 44px;
-  border-radius: 50%;
+  height: 40px;
+  border-radius: 11px;
   border: 2px dashed color-mix(in srgb, var(--mg-text) 40%, transparent);
   background: transparent;
   padding: 0;
@@ -190,9 +188,6 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--theme-primary) 30%, transparent);
 }
 .lg-fila-actual .lg-simbolo {
-  width: 44px;
-  height: 44px;
-  font-size: 21px;
   animation: lg-pon 0.28s cubic-bezier(0.3, 1.5, 0.5, 1) both;
 }
 @keyframes lg-pon {
@@ -213,7 +208,7 @@
   content: '';
   position: absolute;
   inset: -6px;
-  border-radius: 50%;
+  border-radius: 15px;
   border: 4px solid color-mix(in srgb, var(--theme-primary) 22%, transparent);
   opacity: 0;
   pointer-events: none;
@@ -226,22 +221,25 @@
 }
 .lg-paleta {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(var(--fichas, 4), 1fr);
+  gap: 4px;
 }
 .lg-paleta .lg-boton {
   display: grid;
   place-items: center;
   min-height: 56px;
-  box-shadow: var(--saga-sombra-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.lg-paleta .lg-simbolo {
+  width: min(100%, 56px);
+  height: 51px;
 }
 /* Ya usado (o la fila llena): la pieza se apaga, así se ve qué queda por probar. */
-.lg-paleta .lg-boton:disabled {
-  box-shadow: none;
-}
 .lg-paleta .lg-boton:disabled .lg-simbolo {
   opacity: 0.35;
-  box-shadow: none;
 }
 .lg-intentos {
   display: grid;
@@ -262,9 +260,8 @@
   gap: 5px;
 }
 .lg-intento .lg-simbolo {
-  width: 30px;
+  width: 32px;
   height: 30px;
-  font-size: 15px;
 }
 .lg-marcas {
   display: grid;
@@ -315,21 +312,21 @@
   line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--mg-on-primary);
-  background: var(--theme-primary);
+  background: radial-gradient(circle at 34% 26%, var(--lg-brillo), transparent 46%) var(--theme-primary);
   box-shadow: inset 0 -2px 0 rgba(var(--theme-ink-deep, 0, 0, 0), 0.18);
 }
 .lg-ficha[data-lado='I'] {
-  background: var(--lg-izq);
+  background-color: var(--lg-izq);
   color: var(--lg-tinta);
 }
 .lg-ficha[data-lado='D'] {
-  background: var(--lg-der);
+  background-color: var(--lg-der);
   color: var(--lg-tinta);
 }
 .lg-ficha-mini {
   width: 22px;
   height: 22px;
-  font-size: 11px;
+  font-size: 12px;
 }
 @keyframes lg-sube {
   from {
@@ -411,12 +408,12 @@
   overflow: visible;
 }
 .lg-astil-pie {
-  stroke: color-mix(in srgb, var(--mg-text) 55%, var(--mg-board));
-  stroke-width: 6;
+  stroke: url(#lg-laton-pie);
+  stroke-width: 7;
   stroke-linecap: round;
 }
 .lg-astil-base {
-  fill: color-mix(in srgb, var(--mg-text) 55%, var(--mg-board));
+  fill: url(#lg-laton);
 }
 .lg-escala {
   fill: none;
@@ -431,14 +428,14 @@
 }
 .lg-viga {
   fill: none;
-  stroke: currentColor;
-  stroke-width: 6;
+  stroke: url(#lg-laton-viga);
+  stroke-width: 7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .lg-gancho {
   fill: var(--mg-board);
-  stroke: currentColor;
+  stroke: var(--lg-laton);
   stroke-width: 3;
 }
 .lg-fiel {
@@ -498,8 +495,8 @@
   filter: drop-shadow(0 3px 3px var(--mg-sombra));
 }
 .lg-cuenco path {
-  fill: color-mix(in srgb, var(--mg-text) 22%, var(--mg-board));
-  stroke: color-mix(in srgb, var(--mg-text) 60%, var(--mg-board));
+  fill: url(#lg-laton);
+  stroke: var(--lg-laton-oscuro);
   stroke-width: 1.5;
   stroke-linejoin: round;
 }
@@ -528,7 +525,7 @@
 .lg-fichas[data-lleno] .lg-ficha {
   width: 20px;
   height: 20px;
-  font-size: 10px;
+  font-size: 12px;
 }
 .lg-pie-balanza {
   display: flex;
@@ -674,7 +671,7 @@
   height: 44px;
   font-size: 17px;
   color: var(--lg-tinta);
-  background: var(--lg-bola);
+  background-color: var(--lg-bola);
   box-shadow:
     inset 0 0 0 1px var(--lg-canto),
     inset 0 -3px 0 rgba(var(--theme-ink-deep, 0, 0, 0), 0.2),
@@ -864,7 +861,7 @@
   font-size: 14px;
   font-weight: 800;
   background: rgba(var(--theme-info, 56, 189, 248), 0.16);
-  color: rgb(var(--theme-info, 56, 189, 248));
+  color: var(--mg-info);
 }
 .lg-regla svg {
   width: 18px;

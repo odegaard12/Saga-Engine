@@ -93,7 +93,7 @@ const CSS = `
    como una bola. Es informacion (el objeto que mueves), no decoracion, igual
    que los alfileres del mapa en mobile-themes.css. */
 .tilt-ball{width:62%;height:62%;border-radius:999px;background:radial-gradient(circle at 35% 30%,rgb(var(--theme-done-soft)) 0%,rgb(var(--theme-done)) 50%,color-mix(in srgb, rgb(var(--theme-done)) 45%, rgb(var(--theme-ink-deep, 2, 6, 23))) 100%);box-shadow:0 0 12px rgba(var(--theme-done), 0.9), inset -2px -2px 6px rgba(var(--theme-ink-deep, 0, 0, 0), 0.6);z-index:3}
-.tilt-help{min-height:42px;padding:10px 11px;border:1px solid rgba(var(--a-texto-rgb, 255, 255, 255), .1);border-radius:var(--theme-radius-card, 13px);background:rgba(var(--theme-ink-deep, 0, 0, 0), 0.3);color:rgba(var(--a-texto-rgb, 244, 244, 245), .8);font-size:11px;line-height:1.45;text-align:center;box-shadow:inset 0 2px 10px rgba(var(--theme-ink-deep, 0, 0, 0), 0.2)}
+.tilt-help{min-height:42px;padding:10px 11px;border:1px solid rgba(var(--a-texto-rgb, 255, 255, 255), .1);border-radius:var(--theme-radius-card, 13px);background:rgba(var(--theme-ink-deep, 0, 0, 0), 0.3);color:rgba(var(--a-texto-rgb, 244, 244, 245), .8);font-size:12px;line-height:1.45;text-align:center;box-shadow:inset 0 2px 10px rgba(var(--theme-ink-deep, 0, 0, 0), 0.2)}
 .tilt-actions{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .tilt-actions button,.tilt-primary{min-height:46px;padding:10px;border:1px solid rgba(var(--a-texto-rgb, 255, 255, 255), .15);border-radius:var(--theme-radius-card, 13px);background:rgba(var(--a-texto-rgb, 255, 255, 255), 0.05);color:var(--mg-text);font-weight:950;cursor:pointer;transition:background-color 0.2s,border-color 0.2s,transform 0.2s}
 .tilt-actions button:active{transform:scale(0.96);background:rgba(var(--a-texto-rgb, 255, 255, 255), 0.15)}
@@ -110,7 +110,7 @@ const CSS = `
 .tilt-result.fail .tilt-result-icon{background:var(--mg-bad-fondo);border-color:var(--mg-bad);color:var(--mg-bad);box-shadow:0 0 20px color-mix(in srgb, var(--mg-bad) 40%, transparent)}
 .tilt-result h2{margin:0;font-size:27px;text-shadow:0 2px 10px rgba(var(--theme-ink-deep, 0, 0, 0), 0.5)}
 .tilt-result p{margin:0;color:rgba(var(--a-texto-rgb, 244, 244, 245), .8);font-size:13px;line-height:1.5}
-.tilt-sensor{color:var(--mg-good);font-size:10px;font-weight:900;text-align:center;text-shadow:0 0 5px color-mix(in srgb, var(--mg-good) 50%, transparent)}
+.tilt-sensor{color:var(--mg-good);font-size:12px;font-weight:900;text-align:center;text-shadow:0 0 5px color-mix(in srgb, var(--mg-good) 50%, transparent)}
 @media(max-width:430px){.tilt-body{padding:11px;gap:8px}.tilt-pad{grid-template-columns:repeat(3,54px)}}
 /* Medido en el móvil: cabecera 97 + estadísticas 53 + tablero + ayuda 41 +
    sensor 14 + pad 109 + acciones 45, más el botón de código de respaldo. Con el
