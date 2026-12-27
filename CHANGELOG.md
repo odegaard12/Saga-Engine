@@ -26,6 +26,12 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 - El poste queda donde se hizo la primera y no se mueve al llegar otra. Al tocarlo se abren todas.
 - En 2D los jugadores dejan sitio donde de verdad está el montón de un nodo.
 
+**Panel en el ordenador**
+- Abrir un apartado o editar un nodo estrecha el mapa en vez de taparlo, y la ruta se sigue viendo entera. Al cerrar, el mapa vuelve a como estaba.
+- La ruta es una lista a la derecha; los datos de distancia, tiempo y desnivel van en la barra de arriba. Mismo fondo liso en todo, sin degradados, y barras de desplazamiento iguales.
+- El mapa va más suelto: los caminos de OpenStreetMap se pintan en un solo lienzo (antes, dos o más elementos por camino) y las teselas se piden al soltar.
+- El icono del panel es el de la app.
+
 ## 6.12.89
 
 **Panel de administración**

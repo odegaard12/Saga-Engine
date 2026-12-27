@@ -1,5 +1,8 @@
 /* 27/12: el panel en el ordenador. Todo encajado (menú, barra, lista de la ruta y mapa), sin cajas flotando sobre el mapa ni
    degradados: un color por nivel. Va el último: manda sobre las capas viejas. En el móvil y la tableta no cambia nada. */
+/* El icono de la app, el mismo que se instala en el móvil. */
+.saga-admin-shell .saga-brand-icono { flex: none; width: 36px; height: 36px; border-radius: 9px; }
+
 .saga-admin-shell .saga-left-rail::before,
 .saga-admin-shell .saga-command-bar::before,
 .saga-admin-shell .saga-floating-panel::before { content: none !important; }
@@ -24,12 +27,12 @@
     margin: 0 !important; padding: 0 !important; gap: 0 !important; border: 0 !important; border-right: var(--pc-raya) !important; border-radius: 0 !important; box-shadow: none !important;
     display: flex !important; flex-direction: column !important; overflow: hidden !important;
   }
-  .saga-admin-shell .saga-rail-brand { flex: none; height: var(--pc-barra); margin: 0 !important; padding: 0 12px 0 14px !important; border-bottom: var(--pc-raya) !important; display: flex; align-items: center; gap: 10px; }
+  .saga-admin-shell .saga-rail-brand { flex: none; height: var(--pc-barra); margin: 0 !important; padding: 0 10px 0 12px !important; border-bottom: var(--pc-raya) !important; display: flex; align-items: center; gap: 10px; }
   .saga-admin-shell .saga-rail-brand small { display: none; }
+  .saga-admin-shell .saga-rail-brand > div { flex: none; min-width: 0; }
+  .saga-admin-shell .saga-rail-brand strong { overflow: visible !important; }
   .saga-admin-shell .saga-rail-brand strong { font-size: 0 !important; }
   .saga-admin-shell .saga-rail-brand strong::before { content: 'SAGA'; font-size: 16px; font-weight: 800; }
-  .saga-admin-shell .saga-brand-mark { background: var(--r5-acento) !important; color: #06121f !important; box-shadow: none !important; }
-  .saga-admin-shell .saga-brand-mark::after { content: none !important; }
   .saga-admin-shell .saga-rail-brand .saga-cmd-campo { margin-left: auto; min-height: 36px !important; padding: 0 12px !important; border-radius: 10px !important; font-size: 13px !important; }
   .saga-admin-shell .saga-menu-agrupado { flex: 1 1 auto; min-height: 0; overflow-y: auto !important; margin: 0 !important; padding: 10px 6px 12px 10px !important; display: block !important; }
   .saga-admin-shell .saga-menu-grupo { margin: 0 0 12px !important; padding: 0 !important; }

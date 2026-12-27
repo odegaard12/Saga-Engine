@@ -995,7 +995,7 @@ export default function AdminMissionControlShell({
     >
       <aside className="saga-left-rail" aria-label="Navegación de la misión">
         <div className="saga-rail-brand">
-          <span className="saga-brand-mark"><IconoAdmin id="directo" /></span>
+          <img className="saga-brand-icono" src="/saga-app-icon.svg" alt="" width={36} height={36} />
           <div>
             <strong>SAGA Engine</strong>
             <small>{t('admin.missionPanel')}</small>
