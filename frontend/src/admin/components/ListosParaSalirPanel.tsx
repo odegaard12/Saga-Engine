@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchListos } from '../lib/adminApi'
+import { guardar, leerGuardado, type Guardado } from '../lib/listosGuardado'
 import { lanzarOperacion } from '../lib/accionesDeJugador'
 import { usePocosDatos } from '../lib/pocosDatos'
 import AccionesDeMision from './AccionesDeMision'
@@ -26,29 +27,8 @@ import {
  * cobertura se queda la última tabla (guardada en este dispositivo) y la cabecera pasa a ámbar.
  */
 
-const CLAVE = 'saga:admin:listos'
 const INTERVALO_MS = 30_000
 const INTERVALO_POCOS_MS = 60_000
-
-type Guardado = { tabla: TablaListos; okMs: number }
-
-function leerGuardado(): Guardado | null {
-  try {
-    const crudo = window.localStorage.getItem(CLAVE)
-    const g = crudo ? (JSON.parse(crudo) as Guardado) : null
-    return g && g.tabla && Array.isArray(g.tabla.filas) ? g : null
-  } catch {
-    return null
-  }
-}
-
-function guardar(g: Guardado) {
-  try {
-    window.localStorage.setItem(CLAVE, JSON.stringify(g))
-  } catch {
-    // modo privado: vale mientras esté abierta
-  }
-}
 
 const COLOR = {
   verde: 'var(--s-ok)',

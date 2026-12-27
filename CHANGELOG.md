@@ -19,6 +19,17 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.12.91
+
+**Batería**
+- En el iPhone el ahorro automático se activa solo al poner el Modo de bajo consumo, y se quita al quitarlo. Safari no deja leer la batería; hasta ahora sólo saltaba si el mapa iba muy lento.
+- El ahorro se nota con el mapa ya abierto: menos densidad (en un móvil de densidad 3, 2,25 veces menos píxeles), sin sombreado de laderas y personajes más ligeros. Antes hacía falta cerrar y abrir la app.
+
+**Panel**
+- Menú del ordenador nuevo: arriba, cómo está la partida y cuántos tienen señal; cada apartado con su dato (listos, jugadores, avisos sin revisar, nodos con historia); al pie, copia, novedades y salir. Cabe entero en un portátil.
+- El panel lleva los verdes del icono de SAGA, en el ordenador y en el móvil.
+- En el móvil, la ficha de un nodo con objetos ya no sale cortada en la tira de abajo.
+
 ## 6.12.90
 
 **Fotos en el mapa**

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import * as maplibregl from 'maplibre-gl'
-import { ahorroActivo } from './conmutadoresMapa'
+import { ahorroActivo, EVENTO_AHORRO } from './conmutadoresMapa'
 import { factorTresDDeNodo } from './jugadoresEnMapa'
 import { recorteDelObjetivo, type Zona } from '../avatares3d/mixamo/lodAvatares'
 
@@ -440,8 +440,11 @@ export function ponerOjo(camara: THREE.Camera, proyeccion: THREE.Matrix4): void 
 }
 
 export function crearCapaNodosTresD(id: string): CapaNodosTresD {
-  // Como el resto del modo ahorro (conmutadoresMapa.ts): se lee al crear el mapa.
-  const enAhorro = typeof window !== 'undefined' && ahorroActivo(window.localStorage)
+  // Como el resto del modo ahorro (conmutadoresMapa.ts): se lee al crear el mapa y cada vez que cambia.
+  let enAhorro = typeof window !== 'undefined' && ahorroActivo(window.localStorage)
+  const alCambiarElAhorro = () => {
+    enAhorro = ahorroActivo(window.localStorage)
+  }
   let mapa: maplibregl.Map | null = null
   let renderer: THREE.WebGLRenderer | null = null
   const escena = new THREE.Scene()
@@ -806,6 +809,7 @@ export function crearCapaNodosTresD(id: string): CapaNodosTresD {
       mapa = m
       anadida = true
       document.addEventListener('visibilitychange', alVolverALaVista)
+      window.addEventListener(EVENTO_AHORRO, alCambiarElAhorro)
       // La animación la arranca el mapa cuando ha pintado (ver
       // `arrancarAnimacion`): el mapa nunca llega a "idle" porque el pulso
       // del trazado cambia el estilo diez veces por segundo.
@@ -844,6 +848,7 @@ export function crearCapaNodosTresD(id: string): CapaNodosTresD {
     },
     onRemove() {
       document.removeEventListener('visibilitychange', alVolverALaVista)
+      window.removeEventListener(EVENTO_AHORRO, alCambiarElAhorro)
       // Si se vuelve a poner (contexto recuperado), que vuelvan los nodos que había.
       if (ultimosNodos.length && !pendientes) pendientes = ultimosNodos
       limpiar()

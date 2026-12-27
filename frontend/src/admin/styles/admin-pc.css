@@ -18,8 +18,8 @@
   .saga-admin-shell ::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }
   .saga-admin-shell ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
   .saga-admin-shell ::-webkit-scrollbar-track, .saga-admin-shell ::-webkit-scrollbar-corner { background: transparent; border: 0; }
-  .saga-admin-shell ::-webkit-scrollbar-thumb { background: #46546d; border: 3px solid transparent; border-radius: 9px; background-clip: padding-box; min-height: 48px; }
-  .saga-admin-shell ::-webkit-scrollbar-thumb:hover { background-color: #64748b; }
+  .saga-admin-shell ::-webkit-scrollbar-thumb { background: #466057; border: 3px solid transparent; border-radius: 9px; background-clip: padding-box; min-height: 48px; }
+  .saga-admin-shell ::-webkit-scrollbar-thumb:hover { background-color: #6b8a7e; }
 
   /* Menú */
   .saga-admin-shell .saga-left-rail {
@@ -34,16 +34,25 @@
   .saga-admin-shell .saga-rail-brand strong { font-size: 0 !important; }
   .saga-admin-shell .saga-rail-brand strong::before { content: 'SAGA'; font-size: 16px; font-weight: 800; }
   .saga-admin-shell .saga-rail-brand .saga-cmd-campo { margin-left: auto; min-height: 36px !important; padding: 0 12px !important; border-radius: 10px !important; font-size: 13px !important; }
-  .saga-admin-shell .saga-menu-agrupado { flex: 1 1 auto; min-height: 0; overflow-y: auto !important; margin: 0 !important; padding: 10px 6px 12px 10px !important; display: block !important; }
-  .saga-admin-shell .saga-menu-grupo { margin: 0 0 12px !important; padding: 0 !important; }
-  .saga-admin-shell .saga-menu-titulo { display: block; padding: 6px 10px 4px !important; margin: 0 !important; font-size: 12px !important; font-weight: 700 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--r5-texto-3) !important; }
-  .saga-admin-shell .saga-menu-agrupado .saga-menu-botones button { min-height: 36px !important; padding: 0 10px !important; border: 0 !important; border-radius: 9px !important; background: transparent !important; box-shadow: none !important; color: var(--r5-texto-2) !important; font-size: 14px !important; font-weight: 600 !important; }
+  .saga-admin-shell .saga-menu-estado { flex: none; display: grid; gap: 3px; padding: 12px 16px 13px; border-bottom: var(--pc-raya); }
+  .saga-admin-shell .saga-menu-estado b { display: flex; align-items: center; gap: 8px; font-size: 15px; color: #fff; }
+  .saga-admin-shell .saga-menu-estado b.viva::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--r5-acento); }
+  .saga-admin-shell .saga-menu-estado span { font-size: 13px; color: var(--r5-texto-3); }
+  .saga-admin-shell .saga-menu-agrupado { flex: 1 1 auto; min-height: 0; overflow-y: auto !important; margin: 0 !important; padding: 4px 6px 4px 10px !important; display: block !important; }
+  .saga-admin-shell .saga-menu-grupo { margin: 0 !important; padding: 5px 0 6px !important; border: 0 !important; border-bottom: var(--pc-raya) !important; }
+  .saga-admin-shell .saga-menu-grupo:last-child { border: 0 !important; }
+  /* El título del grupo queda para el lector de pantalla (aria-label): a la vista los separa la raya. */
+  .saga-admin-shell .saga-menu-titulo { display: none !important; }
+  .saga-admin-shell .saga-menu-dato { margin-left: auto; flex: none; font-size: 13px; font-weight: 650; color: var(--r5-texto-3); font-variant-numeric: tabular-nums; }
+  .saga-admin-shell .saga-menu-dato.ojo { color: #fbbf24; }
+  .saga-admin-shell .saga-menu-agrupado .saga-menu-botones button { min-height: 34px !important; padding: 0 10px !important; border: 0 !important; border-radius: 9px !important; background: transparent !important; box-shadow: none !important; color: var(--r5-texto-2) !important; font-size: 14px !important; font-weight: 600 !important; }
   .saga-admin-shell .saga-menu-agrupado .saga-menu-botones button:hover { background: var(--r5-fondo-2) !important; color: #fff !important; }
   .saga-admin-shell .saga-menu-agrupado .saga-menu-botones button.active { background: var(--r5-acento-fondo) !important; color: #fff !important; }
   .saga-admin-shell .saga-menu-agrupado .saga-ico { width: 20px; height: 20px; color: var(--r5-texto-3); }
   .saga-admin-shell .saga-menu-agrupado button.active .saga-ico { color: var(--r5-acento); }
-  .saga-admin-shell .saga-rail-pie { flex: none; margin: 0 !important; padding: 8px 10px !important; border-top: var(--pc-raya) !important; }
-  .saga-admin-shell .saga-rail-pie button { width: 100%; min-height: 38px !important; background: transparent !important; border: 0 !important; color: var(--r5-texto-3) !important; }
+  .saga-admin-shell .saga-rail-pie { flex: none; display: flex !important; gap: 2px !important; margin: 0 !important; padding: 6px 8px !important; border-top: var(--pc-raya) !important; }
+  .saga-admin-shell .saga-rail-pie button { flex: 1 1 auto; width: auto !important; min-height: 36px !important; padding: 0 6px !important; background: transparent !important; border: 0 !important; color: var(--r5-texto-3) !important; font-size: 12.5px !important; white-space: nowrap; }
+  .saga-admin-shell .saga-rail-pie button:hover { color: #fff !important; }
 
   /* Zona de trabajo: barra arriba, lista de la ruta a la derecha y el mapa en lo que queda */
   .saga-admin-shell .saga-map-workspace { position: fixed !important; inset: 0 0 0 var(--pc-menu) !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; }
@@ -68,6 +77,10 @@
   .saga-admin-shell .saga-hud-fuente { display: none !important; }
   .saga-admin-shell .saga-hud-play { min-height: 40px !important; padding: 0 16px !important; border-radius: 10px !important; background: var(--r5-fondo-3) !important; color: #fff !important; font-size: 0 !important; }
   .saga-admin-shell .saga-hud-play::before { content: '▶  Recorrer'; font-size: 14px; font-weight: 700; }
+
+  /* Guardar, al pie del apartado: con aire por abajo y las esquinas de los demás botones. */
+  .saga-admin-shell .saga-floating-body .admin-panel-sticky-actions { padding-bottom: 14px !important; }
+  .saga-admin-shell .saga-floating-body .admin-panel-sticky-actions button { border-radius: 10px !important; }
 
   /* La ruta: lista vertical, entera a la vista */
   .saga-admin-shell .saga-barra-nodos {

@@ -198,7 +198,7 @@ def test_modo_ahorro_apaga_cristal_y_pausa_latidos():
     hud = leer("player", "components", "PlayerHud.tsx")
     # 20/11: el indicador sigue siendo honesto con Safari: sin batería, el automático lo dice y sólo mira los fotogramas.
     catalogo = leer("player", "components", "textosDePantallas.ts")
-    assert "getBattery" in hud and "no puede leer la batería" in catalogo and "non pode ler a batería" in catalogo
+    assert "getBattery" in hud and "no dice cuánta batería queda" in catalogo and "non di canta batería queda" in catalogo
     assert "Safari (iPhone) no da la batería" in hud
 
 

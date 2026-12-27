@@ -11,7 +11,7 @@ const { transpilar } = require('./cargarTs.cjs')
 const fuente = path.join(RAIZ, 'frontend', 'src', 'player', 'components', 'conmutadoresMapa.ts')
 const js = transpilar(fuente)
 const modulo = { exports: {} }
-vm.runInNewContext(js, { module: modulo, exports: modulo.exports, require, URLSearchParams })
+vm.runInNewContext(js, { module: modulo, exports: modulo.exports, require: (id) => (id === './bajoConsumo' ? {} : require(id)), URLSearchParams })
 const m = modulo.exports
 
 function almacen() {

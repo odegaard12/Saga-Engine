@@ -57,5 +57,5 @@ def test_codigo_fuente_cartel_y_ahorro():
     hud = (SRC / "components" / "PlayerHud.tsx").read_text(encoding="utf-8") + (
         SRC / "components" / "textosDePantallas.ts"
     ).read_text(encoding="utf-8")
-    assert "automático (si el móvil va lento)" in hud and "automático (batería < 20 % o si va lento)" in hud
+    assert "automático (con el modo de bajo consumo o si va lento)" in hud and "automático (batería < 20 % o si va lento)" in hud
     assert "automático (< 20 %)" not in hud  # no promete un criterio que no puede medir

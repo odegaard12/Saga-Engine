@@ -1,4 +1,5 @@
 import type { LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl'
+import { vigilarBajoConsumo } from './bajoConsumo'
 
 /**
  * Conmutadores de DIAGNÓSTICO del estilo del mapa: `?mapa=esri,terreno12,…` en la dirección.
@@ -266,28 +267,41 @@ export function conAhorro(activos: readonly ConmutadorDelMapa[], ahorro: boolean
   return NOMBRES_DE_CONMUTADORES.filter((n) => juntos.has(n))
 }
 
-/** Apunta si la batería está baja (< 20 % y sin cargar), y lo vuelve a apuntar cuando cambia. Sin la API, nada. */
+let vigilandoBajoConsumo = false
+
+/**
+ * Apunta si la batería está baja (< 20 % y sin cargar), y lo vuelve a apuntar cuando cambia. Sin la API (iPhone), se
+ * apunta lo mismo cuando el móvil está en Modo de bajo consumo (bajoConsumo.ts).
+ */
 export function vigilarBateria(almacen: Pick<Storage, 'setItem'> | null): void {
   // Al abrir: el ahorro que ya estuviera puesto (a mano, o la batería baja de la vez anterior) se aplica ya.
   aplicarClaseDeAhorro()
   const nav = navigator as Navigator & {
     getBattery?: () => Promise<{ level: number; charging: boolean; addEventListener: (e: string, f: () => void) => void }>
   }
-  void nav.getBattery?.()
+  let ultimo = ''
+  const anotar = (valor: '0' | '1') => {
+    try {
+      almacen?.setItem(CLAVE_BATERIA_BAJA, valor)
+      almacen?.setItem(CLAVE_BATERIA_BAJA_T, String(Date.now()))
+    } catch {
+      // sin almacenamiento: el ahorro automático no se activa
+    }
+    if (ultimo && ultimo !== valor) avisarCambioDeAhorro()
+    else aplicarClaseDeAhorro()
+    ultimo = valor
+  }
+  if (!nav.getBattery) {
+    // Una sola vigilancia por carga: el mapa se puede montar varias veces.
+    if (vigilandoBajoConsumo || typeof requestAnimationFrame !== 'function') return
+    vigilandoBajoConsumo = true
+    ultimo = '0' // se empieza sin ahorro: la primera medida que diga que sí ya avisa al latido
+    vigilarBajoConsumo((bajo) => anotar(bajo ? '1' : '0'))
+    return
+  }
+  void nav.getBattery()
     .then((b) => {
-      let ultimo = ''
-      const apuntar = () => {
-        const valor = !b.charging && b.level < 0.2 ? '1' : '0'
-        try {
-          almacen?.setItem(CLAVE_BATERIA_BAJA, valor)
-          almacen?.setItem(CLAVE_BATERIA_BAJA_T, String(Date.now()))
-        } catch {
-          // sin almacenamiento: el ahorro automático no se activa
-        }
-        if (ultimo && ultimo !== valor) avisarCambioDeAhorro()
-        else aplicarClaseDeAhorro()
-        ultimo = valor
-      }
+      const apuntar = () => anotar(!b.charging && b.level < 0.2 ? '1' : '0')
       apuntar()
       b.addEventListener('levelchange', apuntar)
       b.addEventListener('chargingchange', apuntar)

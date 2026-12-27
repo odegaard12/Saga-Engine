@@ -62,8 +62,8 @@ function describeLaunchState(valor: string) {
     return {
       texto: `La misión queda bloqueada hasta el ${new Date(instante).toLocaleString('es-ES')}: hasta entonces nadie podrá completar ningún nodo. Se anota el Registro de partida desde esa hora.`,
       color: '#bae6fd',
-      fondo: 'rgba(56, 189, 248, 0.1)',
-      borde: 'rgba(56, 189, 248, 0.4)',
+      fondo: 'rgba(123, 227, 160, 0.1)',
+      borde: 'rgba(123, 227, 160, 0.4)',
     }
   }
 

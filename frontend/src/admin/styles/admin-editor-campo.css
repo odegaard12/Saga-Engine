@@ -2,8 +2,8 @@
    sombras de color, letra y pesos de campo, iconos de línea sin color propio. Solo cambia la piel; la estructura se queda. */
 @media (max-width: 860px) {
   .saga-admin-shell {
-    --e-fondo: var(--r5-fondo, #0b1222);
-    --e-sup: #1e293b;
+    --e-fondo: var(--r5-fondo, #0c1715);
+    --e-sup: #1b302b;
     --e-borde: rgba(148, 163, 184, 0.5);
     --e-tinta: #f1f5f9;
     --e-tinta-2: #94a3b8;
@@ -306,4 +306,10 @@
     padding: 8px !important;
     font-size: 16px !important;
   }
+}
+
+/* 27/12: en la tira del móvil la ficha enseña nombre, juego y estado; «Pide/Da» la hacía más alta que la tira y salía cortada
+   (está entero al abrir el nodo). */
+@media (max-width: 1099px) {
+  .saga-admin-shell .saga-ficha-nodo-objetos { display: none; }
 }

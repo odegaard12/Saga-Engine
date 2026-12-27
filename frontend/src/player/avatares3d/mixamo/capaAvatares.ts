@@ -4,7 +4,7 @@ import * as maplibregl from 'maplibre-gl'
 import type { ComplementoDeCapa, ContextoDeFotograma, ZonaEnPantalla } from '../../components/nodosTresD'
 import { cotaDelRelieve } from '../../components/mapa/cotaDelRelieve'
 import { cajaTocaNodo, cuerpoRespetaAlNodo, fantasmasDe, rectasDeNodos } from '../../components/ocultarTrasNodos'
-import { ahorroActivo, ahorroEnAutomatico, anotarFpsBajos, avisarCambioDeAhorro } from '../../components/conmutadoresMapa'
+import { ahorroActivo, ahorroEnAutomatico, anotarFpsBajos, avisarCambioDeAhorro, EVENTO_AHORRO } from '../../components/conmutadoresMapa'
 import { VigilanteDeFps } from '../../components/ahorroPorFps'
 import { congelarPose, crearAvatarMapa, dibujosDe, liberarAvatar, ponerMalla, prepararCuerpoParaElMapa, simplificadorListo, type AvatarMotor } from './avatar'
 import { cargarPersonaje, olvidarFallos, personajeCargado, resumenDeCarga, seIntentoCargar } from './cargador'
@@ -401,10 +401,18 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
   /** 14/12: desde cuándo la vista pide cuerpos sin enseñarlos aún (esperando modelos o montándolos: ver `modelosDeLaVista`); NaN = no espera. */
   let esperaDesde = Number.NaN
   // 05/11: en modo ahorro de batería, calidad baja (20 fotogramas/s andando en vez de 30) y sin que el medidor la suba.
-  const enAhorro = typeof window !== 'undefined' && ahorroActivo(window.localStorage)
+  let enAhorro = typeof window !== 'undefined' && ahorroActivo(window.localStorage)
   let calidad: Calidad = opciones.calidad ?? (enAhorro ? 'baja' : calidadInicial(entornoDelMovil()))
-  const gobernador = new GobernadorDeCalidad(calidad)
+  // El medidor guarda la calidad de este móvil SIN ahorro: a esa se vuelve cuando el ahorro se quita.
+  const gobernador = new GobernadorDeCalidad(opciones.calidad ?? calidadInicial(entornoDelMovil()))
   const vigilanteDeFps = new VigilanteDeFps()
+  // 27/12: si el ahorro cambia con el mapa abierto, se nota ya; al quitarlo, vuelve la del medidor.
+  const alCambiarElAhorro = () => {
+    enAhorro = ahorroActivo(window.localStorage)
+    calidad = enAhorro ? 'baja' : gobernador.calidad
+    opciones.pedirFotograma()
+  }
+  if (typeof window !== 'undefined') window.addEventListener(EVENTO_AHORRO, alCambiarElAhorro)
   // 22/11: menos cuerpos animados mientras el hilo principal vaya ahogado (ver `TopePorTareasLargas`).
   const topePorLargas = new TopePorTareasLargas()
   let observadorDeLargas: PerformanceObserver | null = null
@@ -1407,6 +1415,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       gobernador.techo = c
     },
     liberar() {
+      window.removeEventListener(EVENTO_AHORRO, alCambiarElAhorro)
       for (const e of [...entradas.values()]) descartar(e)
       enTresD = new Set()
       liberarFotos()

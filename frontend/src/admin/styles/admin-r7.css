@@ -12,23 +12,23 @@
  */
 
 :root {
-  --r7-fondo: var(--r5-fondo, #0b1222);
-  --r7-fondo-2: var(--r5-fondo-2, #121c31);
-  --r7-fondo-3: var(--r5-fondo-3, #1a2640);
+  --r7-fondo: var(--r5-fondo, #0c1715);
+  --r7-fondo-2: var(--r5-fondo-2, #13231f);
+  --r7-fondo-3: var(--r5-fondo-3, #1b302b);
   --r7-borde: var(--r5-borde, rgba(148, 163, 184, 0.3));
   --r7-borde-fuerte: rgba(148, 163, 184, 0.5);
   --r7-texto: var(--r5-texto, #f1f5f9);
   --r7-texto-2: var(--r5-texto-2, #cbd5e1);
   --r7-texto-3: #a3b2c6; /* contraste 7:1 sobre --r7-fondo */
-  --r7-acento: var(--r5-acento, #38bdf8);
-  --r7-acento-fondo: var(--r5-acento-fondo, #0c4a6e);
+  --r7-acento: var(--r5-acento, #7be3a0);
+  --r7-acento-fondo: var(--r5-acento-fondo, #1c4a37);
   --r7-ok: #34d399;
   --r7-aviso: #fbbf24;
   --r7-error: #f87171;
   --r7-radio: 14px;
   --r7-radio-chico: 10px;
   --r7-toque: 44px;
-  --r7-foco: 0 0 0 3px rgba(56, 189, 248, 0.55);
+  --r7-foco: 0 0 0 3px rgba(123, 227, 160, 0.55);
   --r5-barra-nodos-alto: 134px;
 }
 
@@ -240,10 +240,10 @@
 
 /* El nodo actual: marcado de verdad (fondo, borde grueso, marca de abajo). */
 .saga-admin-shell .saga-ficha-nodo.activa .saga-ficha-nodo-principal {
-  background: linear-gradient(180deg, #0e5a86 0%, var(--r7-acento-fondo) 100%) !important;
+  background: linear-gradient(180deg, #27644a 0%, var(--r7-acento-fondo) 100%) !important;
   border: 2px solid var(--r7-acento) !important;
   box-shadow:
-    0 0 0 3px rgba(var(--a-acento-rgb, 56, 189, 248), 0.3),
+    0 0 0 3px rgba(var(--a-acento-rgb, 123, 227, 160), 0.3),
     0 8px 18px rgba(0, 0, 0, 0.4);
 }
 

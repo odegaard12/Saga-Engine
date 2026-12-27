@@ -4,6 +4,7 @@ import AvisoNodosCercanos from './AvisoNodosCercanos'
 import { metrosEntre } from '../lib/nodosCercanos'
 import { MOTIVO_CONGELADA, textoCongelada, useCongelada } from '../lib/congelacion'
 import '../styles/congelar.css'
+import MenuDelPanel from './MenuDelPanel'
 import { ETIQUETA_FAMILIA, IconoAdmin } from './IconosAdmin'
 import { instalarVistaTrasTeclado, reponerTrasTeclado } from '../../player/utils/vistaTrasTeclado'
 import type {
@@ -216,7 +217,7 @@ type AdminMissionControlShellProps = {
 }
 
 /** Una entrada del menú del admin: abre un panel o hace algo. */
-type EntradaMenu = {
+export type EntradaMenu = {
   id: string
   icono: string
   etiqueta: string
@@ -229,13 +230,15 @@ type EntradaMenu = {
   titulo?: string
   /** En la hoja del móvil va separada del resto, al final (cerrar sesión: que no se pulse por error). */
   aparte?: boolean
+  /** 27/12: en el ordenador va al pie del menú, con «Salir»: casi no se usa. */
+  alPie?: boolean
   /** Una línea debajo del nombre: para qué sirve (25/11, menú por temas). */
   detalle?: string
   /** Sección de Ajustes a la que lleva (Historia y textos y Ajustes abren el mismo panel por sitios distintos). */
   seccion?: string
 }
 
-type GrupoMenu = {
+export type GrupoMenu = {
   id: 'directo' | 'ruta' | 'juegos' | 'tienda' | 'historia' | 'ajustes'
   titulo: string
   /** Nombre corto para la barra de abajo del móvil. */
@@ -829,6 +832,8 @@ export default function AdminMissionControlShell({
           etiqueta: t('admin.addNode'),
           detalle: 'Un nodo nuevo en el centro de la ruta',
           accion: onCreateNode,
+          // 27/12: en el ordenador ya está en la barra de arriba.
+          soloMovil: true,
         },
         panelEntrada('builder', 'plantillas', 'Plantillas de misión', 'Empezar una ruta entera desde un modelo'),
         {
@@ -911,6 +916,7 @@ export default function AdminMissionControlShell({
             : exportError
               ? 'Reintentar copia'
               : 'Copia de respaldo',
+          alPie: true,
           detalle: 'Bajar todo a un fichero (y el GPX)',
           accion: () => void handleExportBackup(),
           ocupada: exportando,
@@ -922,6 +928,7 @@ export default function AdminMissionControlShell({
           id: 'novedades',
           icono: 'novedades',
           etiqueta: 'Novedades',
+          alPie: true,
           detalle: 'Qué cambió en cada versión',
           accion: () => setShowReleaseNotes(true),
         },
@@ -1047,50 +1054,14 @@ export default function AdminMissionControlShell({
           </div>
         ) : null}
 
-        {/*
-          Menú por grupos (Seguimiento, Contenido, Jugadores, Ajustes). Añadir
-          nodo, Guardar y Recargar ya NO se repiten aquí: están en la barra de
-          arriba. La lista de nodos pasó a la barra horizontal de abajo.
-        */}
-        <nav className="saga-panel-switcher saga-menu-agrupado" aria-label="Menú del admin">
-          {gruposMenu.map((grupo) => (
-            <div key={grupo.id} className="saga-menu-grupo">
-              <span className="saga-menu-titulo">{grupo.titulo}</span>
-              <div className="saga-menu-botones">
-                {grupo.entradas
-                  .filter((entrada) => !entrada.soloMovil)
-                  .map((entrada) => (
-                    <button
-                      key={entrada.id}
-                      type="button"
-                      className={entrada.activa ? 'active' : ''}
-                      aria-pressed={entrada.panel ? Boolean(entrada.activa) : undefined}
-                      disabled={entrada.ocupada}
-                      title={entrada.titulo || entrada.detalle || entrada.etiqueta}
-                      onClick={() => pulsarEntrada(entrada)}
-                    >
-                      <IconoAdmin id={entrada.icono} />
-                      <span className="saga-menu-etiqueta">
-                        {entrada.etiqueta}
-                        {entrada.detalle ? <small className="saga-menu-detalle">{entrada.detalle}</small> : null}
-                      </span>
-                    </button>
-                  ))}
-              </div>
-            </div>
-          ))}
-        </nav>
-
-        <div className="saga-rail-pie">
-          <button
-            type="button"
-            className="saga-ghost-action"
-            onClick={handleLogoutClick}
-            title="Cierra la sesión de administración de este navegador"
-          >
-            Cerrar sesión
-          </button>
-        </div>
+        <MenuDelPanel
+          grupos={gruposMenu}
+          jugadores={profiles.length}
+          nodos={stages.length}
+          conTexto={stages.filter((s) => String(s.intro_body || s.content || '').trim()).length}
+          onPulsar={pulsarEntrada}
+          onSalir={handleLogoutClick}
+        />
       </aside>
 
       <section className="saga-map-workspace" aria-label="Mapa de la misión">
@@ -1209,7 +1180,7 @@ export default function AdminMissionControlShell({
             onClick={() => setPlayCounter((c) => c + 1)}
             title="Reproducir recorrido"
           >
-            PLAY
+            Recorrer
           </button>
           {congelada ? (
             <span className="saga-hud-congelada" title={MOTIVO_CONGELADA}>

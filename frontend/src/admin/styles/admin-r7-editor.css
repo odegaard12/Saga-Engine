@@ -584,16 +584,16 @@
   width: 100%;
   max-width: 250px;
   margin: 0 auto;
-  border: 8px solid #0a0f1c;
+  border: 8px solid #091210;
   outline: 1px solid var(--r7-borde-fuerte);
   border-radius: 30px;
-  background: var(--a-superficie, #0f172a);
+  background: var(--a-superficie, #0f1c19);
   overflow: hidden;
 }
 
 .r7-movil-barra {
   height: 18px;
-  background: #0a0f1c;
+  background: #091210;
 }
 
 .r7-movil-pantalla {
@@ -837,8 +837,8 @@
 .saga-guided-v4-custom-editor {
   --je-tarjeta: rgba(var(--a-texto-rgb, 148, 163, 184), 0.07);
   --je-sobre-acento: var(--a-acento-texto, #04121f);
-  --je-acento-suave: rgba(var(--a-acento-rgb, 56, 189, 248), 0.12);
-  --je-acento-borde: rgba(var(--a-acento-rgb, 56, 189, 248), 0.45);
+  --je-acento-suave: rgba(var(--a-acento-rgb, 123, 227, 160), 0.12);
+  --je-acento-borde: rgba(var(--a-acento-rgb, 123, 227, 160), 0.45);
   --je-ok-suave: rgba(var(--a-ok-rgb, 52, 211, 153), 0.14);
   --je-ok-borde: rgba(var(--a-ok-rgb, 52, 211, 153), 0.45);
   --je-aviso-suave: rgba(var(--a-aviso-rgb, 251, 191, 36), 0.14);

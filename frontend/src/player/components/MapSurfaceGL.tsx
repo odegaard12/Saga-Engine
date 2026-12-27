@@ -396,6 +396,7 @@ import {
 } from './mapa/iconos'
 import { estiloBase, FUNDIDO_TESELAS_MS, OPACIDAD_DE_CERCA } from './mapa/estilo'
 import { crearAsientoDeSimbolos } from './mapa/asientoDeSimbolos'
+import { aplicarAhorroEnVivo } from './mapa/ahorroEnVivo'
 import { aligerarMientrasSeMueve, type LigeroDelMapa } from './mapa/movimientoLigero'
 
 /**
@@ -1061,6 +1062,7 @@ export function MapSurfaceGL({
       )) as typeof mapa.easeTo
     // 23/11: menos píxeles mientras la cámara se mueve (ver mapa/movimientoLigero.ts); quieto, el mapa de siempre.
     const ligero: LigeroDelMapa = aligerarMientrasSeMueve(mapa)
+    const soltarAhorroEnVivo = aplicarAhorroEnVivo(mapa, ligero)
     // 29/11: las teselas que fallaron (o salieron de menos calidad con poca red) se vuelven a pedir al volver la red.
     const soltarRepintado = repintarAlVolverLaRed(mapa)
     /*
@@ -2410,6 +2412,7 @@ export function MapSurfaceGL({
       pulsoPropioRef.current = null
       pulsoNodoRef.current?.destruir()
       soltarRepintado()
+      soltarAhorroEnVivo()
       ligero.destruir()
       mapa.remove()
       mapaRef.current = null

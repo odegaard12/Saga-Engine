@@ -937,7 +937,7 @@ export function PlayerHud({
               }}
             >
               {ahorroNoSeGuarda ? TX.ahorroNoSeGuarda : TX.ahorroCuando}
-              {/* 20/11: Safari (iPhone) no da la batería: ahí el automático sólo mira los fotogramas (30 s seguidos por debajo de 14 fps). */}
+              {/* Safari (iPhone) no da la batería: ahí el automático mira el Modo de bajo consumo (bajoConsumo.ts) y los fotogramas. */}
               {!hayBateria ? TX.ahorroSinBateria : null}
             </div>
           </div>

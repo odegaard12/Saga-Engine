@@ -228,7 +228,7 @@ const badge: React.CSSProperties = {
   fontSize: '10px',
   fontWeight: 800,
   letterSpacing: '0.08em',
-  color: '#38bdf8',
+  color: '#7be3a0',
 }
 
 const title: React.CSSProperties = {

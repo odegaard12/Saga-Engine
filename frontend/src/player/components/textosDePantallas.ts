@@ -344,11 +344,11 @@ const es = {
     ahorroSi: 'sí',
     ahorroNo: 'no',
     ahorroAutoConBateria: 'automático (batería < 20 % o si va lento)',
-    ahorroAutoSinBateria: 'automático (si el móvil va lento)',
+    ahorroAutoSinBateria: 'automático (con el modo de bajo consumo o si va lento)',
     ahorroNoSeGuarda: 'No se puede guardar en este móvil (almacenamiento bloqueado o lleno): el ajuste no ha cambiado.',
     ahorroCuando:
       'El mapa se ve más sencillo para que dure la batería; por completo, al cerrar y abrir la app.',
-    ahorroSinBateria: ' En este móvil el automático no puede leer la batería: sólo se activa si el mapa va muy lento.',
+    ahorroSinBateria: ' Este móvil no dice cuánta batería queda: activa su modo de bajo consumo y el ahorro se pone solo en un minuto.',
     cambiarJugador: 'Cambiar de jugador',
     // 27/11: «Cambiar de jugador» va aparte (Sesión) y pide confirmación: saca de la partida en este móvil.
     sesion: 'Sesión',
@@ -854,11 +854,11 @@ const gl: TextosDePantallas = {
     ahorroSi: 'si',
     ahorroNo: 'non',
     ahorroAutoConBateria: 'automático (batería < 20 % ou se vai lento)',
-    ahorroAutoSinBateria: 'automático (se o móbil vai lento)',
+    ahorroAutoSinBateria: 'automático (co modo de baixo consumo ou se vai lento)',
     ahorroNoSeGuarda: 'Non se pode gardar neste móbil (almacenamento bloqueado ou cheo): o axuste non cambiou.',
     ahorroCuando:
       'O mapa vese máis sinxelo para que dure a batería; por completo, ao pechar e abrir a app.',
-    ahorroSinBateria: ' Neste móbil o automático non pode ler a batería: só se activa se o mapa vai moi lento.',
+    ahorroSinBateria: ' Este móbil non di canta batería queda: activa o seu modo de baixo consumo e o aforro ponse só nun minuto.',
     cambiarJugador: 'Cambiar de xogador',
     sesion: 'Sesión',
     cambiarJugadorPregunta: 'Saír desta partida neste móbil? O teu progreso queda gardado no servidor.',
