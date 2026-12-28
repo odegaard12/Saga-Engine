@@ -26,7 +26,7 @@ export function dibujarChincheta(numero: string, color: string): ImageData | nul
   const lienzo = document.createElement('canvas')
   lienzo.width = ancho * 2
   lienzo.height = alto * 2
-  const ctx = lienzo.getContext('2d')
+  const ctx = lienzo.getContext('2d', { willReadFrequently: true })
   if (!ctx) return null
   ctx.scale(2, 2)
 
@@ -95,7 +95,7 @@ export function dibujarBola(numero: string, estado: 'hecho' | 'actual' | 'pendie
   const lienzo = document.createElement('canvas')
   lienzo.width = ancho * escala
   lienzo.height = alto * escala
-  const ctx = lienzo.getContext('2d')
+  const ctx = lienzo.getContext('2d', { willReadFrequently: true })
   if (!ctx) return null
   ctx.scale(escala, escala)
 
@@ -294,7 +294,7 @@ export function dibujarMoneda(numero: string, estado: EstadoDeFicha, tipo: TipoD
   const lienzo = document.createElement('canvas')
   lienzo.width = lado * escala
   lienzo.height = lado * escala
-  const ctx = lienzo.getContext('2d')
+  const ctx = lienzo.getContext('2d', { willReadFrequently: true })
   if (!ctx) return null
   ctx.scale(escala, escala)
   const c = lado / 2
@@ -354,7 +354,7 @@ export function dibujarPilaDeMonedas(texto: string, capas: readonly { estado: st
   const lienzo = document.createElement('canvas')
   lienzo.width = lado * escala
   lienzo.height = lado * escala
-  const ctx = lienzo.getContext('2d')
+  const ctx = lienzo.getContext('2d', { willReadFrequently: true })
   if (!ctx) return null
   ctx.scale(escala, escala)
   const lista = capas.slice(0, 3)
@@ -402,7 +402,7 @@ export function dibujarEntrada(tipo: TipoDeNodo): ImageData | null {
   const lienzo = document.createElement('canvas')
   lienzo.width = lado
   lienzo.height = lado
-  const ctx = lienzo.getContext('2d')
+  const ctx = lienzo.getContext('2d', { willReadFrequently: true })
   if (!ctx) return null
   const c = lado / 2
   const hex = COLOR_TIPO[tipo]
@@ -422,7 +422,7 @@ export function dibujarHalo(centroY = 92 - 8 - 34 - 21, ancho = 64, alto = 92): 
   const lienzo = document.createElement('canvas')
   lienzo.width = ancho * escala
   lienzo.height = alto * escala
-  const ctx = lienzo.getContext('2d')
+  const ctx = lienzo.getContext('2d', { willReadFrequently: true })
   if (!ctx) return null
   ctx.scale(escala, escala)
   const cx = ancho / 2
@@ -449,7 +449,7 @@ export function dibujarGrupoDeFotos(imagen: HTMLImageElement | null, cuantas: nu
   const lienzo = document.createElement('canvas')
   lienzo.width = ancho * 2
   lienzo.height = alto * 2
-  const ctx = lienzo.getContext('2d')
+  const ctx = lienzo.getContext('2d', { willReadFrequently: true })
   if (!ctx) return null
   ctx.scale(2, 2)
   const tarjeta = (angulo: number, dx: number) => {
@@ -524,7 +524,7 @@ export function dibujarFoto(imagen: HTMLImageElement | null, pila = 0): ImageDat
   const lienzo = document.createElement('canvas')
   lienzo.width = total * ESCALA_FOTO
   lienzo.height = total * ESCALA_FOTO
-  const ctx = lienzo.getContext('2d')
+  const ctx = lienzo.getContext('2d', { willReadFrequently: true })
   if (!ctx) return null
   ctx.scale(ESCALA_FOTO, ESCALA_FOTO)
   ctx.translate(total / 2, total / 2) // origen = el centro de la tarjeta
@@ -627,7 +627,7 @@ export function dibujarMasEnRetrato(cuantos: number): ImageData | null {
   const lienzo = document.createElement('canvas')
   lienzo.width = (64 + 2 * margen) * escala
   lienzo.height = 84 * escala
-  const ctx = lienzo.getContext('2d')
+  const ctx = lienzo.getContext('2d', { willReadFrequently: true })
   if (!ctx) return null
   ctx.scale(escala, escala)
   ctx.translate(margen, 0)
@@ -661,7 +661,7 @@ export function dibujarGrupo(cuantos: number): ImageData | null {
   const lienzo = document.createElement('canvas')
   lienzo.width = 64 * escala
   lienzo.height = 84 * escala
-  const ctx = lienzo.getContext('2d')
+  const ctx = lienzo.getContext('2d', { willReadFrequently: true })
   if (!ctx) return null
   ctx.scale(escala, escala)
   const cx = 32

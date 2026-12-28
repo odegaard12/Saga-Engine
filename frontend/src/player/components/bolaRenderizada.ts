@@ -169,6 +169,7 @@ function asegurarRenderer(): THREE.WebGLRenderer | null {
       entorno = null
       intentado = false
     })
+    renderer.debug.checkShaderErrors = false
     renderer.setClearColor(0x000000, 0)
     renderer.setSize(lienzo.width, lienzo.height, false)
     renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -423,7 +424,7 @@ export function dibujarSuelo(estado: EstadoDeNodo, tipo: TipoDeNodo): ImageData 
   const hoja = document.createElement('canvas')
   hoja.width = lado
   hoja.height = lado
-  const g = hoja.getContext('2d')
+  const g = hoja.getContext('2d', { willReadFrequently: true })
   if (!g) return null
   const c = lado / 2
   const r = lado / 2 - 1
@@ -514,6 +515,12 @@ const metal = (c: THREE.ColorRepresentation, extra: THREE.MeshStandardMaterialPa
 const plastico = (c: THREE.ColorRepresentation, extra: THREE.MeshStandardMaterialParameters = {}) =>
   new THREE.MeshStandardMaterial({ color: c, metalness: 0, roughness: 0.35, ...extra })
 
+/**
+ * 28/12: un material de cada programa se queda sin soltar. three borra el programa con su último material, y cada imagen
+ * horneada volvía a compilar los dos mismos (~30 veces seguidas en la primera carga: 1 s de mapa a tirones).
+ */
+const programasConservados = new WeakSet<object>()
+
 function liberar(escena: THREE.Scene): void {
   escena.traverse((objeto) => {
     const malla = objeto as THREE.Mesh
@@ -525,7 +532,9 @@ function liberar(escena: THREE.Scene): void {
     const lista = Array.isArray(material) ? material : material ? [material] : []
     for (const m of lista) {
       m.map?.dispose()
-      m.dispose()
+      const programa = (renderer?.properties.get(m) as { currentProgram?: object } | undefined)?.currentProgram
+      if (programa && !programasConservados.has(programa)) programasConservados.add(programa)
+      else m.dispose()
     }
   })
 }

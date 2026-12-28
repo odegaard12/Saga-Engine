@@ -9,7 +9,7 @@ function lienzo(ancho: number, alto: number, escala: number): { c: HTMLCanvasEle
   const c = document.createElement('canvas')
   c.width = ancho * escala
   c.height = alto * escala
-  const ctx = c.getContext('2d')
+  const ctx = c.getContext('2d', { willReadFrequently: true })
   if (!ctx) return null
   ctx.scale(escala, escala)
   return { c, ctx }

@@ -48,6 +48,11 @@
   --s-acento-texto: #06231a;
   --s-acento-suave: rgba(123, 227, 160, 0.16);
 }
+/* 28/12: el mismo verde para halos y degradados: dentro del panel no estaba definido y cada regla caía en su azul de reserva. */
+.saga-admin-shell,
+.admin-root {
+  --a-acento-rgb: 123, 227, 160;
+}
 
 /* ------------------------------------------------------------------ */
 /* Superficies: casi sólidas, legibles sobre cualquier mapa             */

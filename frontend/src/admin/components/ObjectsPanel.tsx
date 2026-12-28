@@ -6,7 +6,6 @@ import { coincide } from '../lib/filtrarTexto'
 export type AdminItem = {
   id: string
   label: string
-  icon: string
   description: string
   recipeUsedIn?: string
 }
@@ -19,47 +18,47 @@ export type AdminRecipe = {
 }
 
 const ITEMS: AdminItem[] = [
-  // ⚡ Tecnología
-  { id: 'llave_rota', label: 'Llave Rota', icon: '🔑', description: 'Parte de una llave maestra. Necesita cinta para ser reparada.', recipeUsedIn: 'Reparar Llave' },
-  { id: 'cinta_aislante', label: 'Cinta Aislante', icon: '🩹', description: 'Cinta adhesiva fuerte. Se usa para reparaciones rápidas.', recipeUsedIn: 'Reparar Llave' },
-  { id: 'bateria_litio', label: 'Batería de Litio', icon: '🔋', description: 'Fuente de energía de alta capacidad para dispositivos EMP.', recipeUsedIn: 'EMP / Decodificador' },
-  { id: 'cables_cobre', label: 'Cables de Cobre', icon: '🔌', description: 'Cables conductores para electrónica avanzada.', recipeUsedIn: 'Dispositivo EMP' },
-  { id: 'placa_base', label: 'Placa Base', icon: '💾', description: 'Tarjeta electrónica base para integrar componentes.', recipeUsedIn: 'EMP / Escáner Biométrico' },
-  { id: 'chip_encriptado', label: 'Chip Encriptado', icon: '💻', description: 'Circuito con datos cifrados de alta seguridad.', recipeUsedIn: 'Decodificador Cuántico' },
-  { id: 'antena_frecuencia', label: 'Antena de Frecuencia', icon: '📡', description: 'Antena para captar ondas de comunicación lejanas.', recipeUsedIn: 'Decodificador Cuántico' },
-  { id: 'sensor_optico', label: 'Sensor Óptico', icon: '👁️', description: 'Lente electrónica para escaneo biométrico.', recipeUsedIn: 'Escáner Biométrico' },
-  { id: 'cristal_enfoque', label: 'Cristal de Enfoque', icon: '🔍', description: 'Prisma de precisión para escaneo biométrico.', recipeUsedIn: 'Escáner Biométrico' },
+  // Tecnología
+  { id: 'llave_rota', label: 'Llave Rota', description: 'Parte de una llave maestra. Necesita cinta para ser reparada.', recipeUsedIn: 'Reparar Llave' },
+  { id: 'cinta_aislante', label: 'Cinta Aislante', description: 'Cinta adhesiva fuerte. Se usa para reparaciones rápidas.', recipeUsedIn: 'Reparar Llave' },
+  { id: 'bateria_litio', label: 'Batería de Litio', description: 'Fuente de energía de alta capacidad para dispositivos EMP.', recipeUsedIn: 'EMP / Decodificador' },
+  { id: 'cables_cobre', label: 'Cables de Cobre', description: 'Cables conductores para electrónica avanzada.', recipeUsedIn: 'Dispositivo EMP' },
+  { id: 'placa_base', label: 'Placa Base', description: 'Tarjeta electrónica base para integrar componentes.', recipeUsedIn: 'EMP / Escáner Biométrico' },
+  { id: 'chip_encriptado', label: 'Chip Encriptado', description: 'Circuito con datos cifrados de alta seguridad.', recipeUsedIn: 'Decodificador Cuántico' },
+  { id: 'antena_frecuencia', label: 'Antena de Frecuencia', description: 'Antena para captar ondas de comunicación lejanas.', recipeUsedIn: 'Decodificador Cuántico' },
+  { id: 'sensor_optico', label: 'Sensor Óptico', description: 'Lente electrónica para escaneo biométrico.', recipeUsedIn: 'Escáner Biométrico' },
+  { id: 'cristal_enfoque', label: 'Cristal de Enfoque', description: 'Prisma de precisión para escaneo biométrico.', recipeUsedIn: 'Escáner Biométrico' },
 
-  // 🛡️ Medieval / Fantasía
-  { id: 'gemas_antiguas', label: 'Gemas Antiguas', icon: '💎', description: 'Piedras preciosas grabadas con símbolos ancestrales.', recipeUsedIn: 'Amuleto del Guardián' },
-  { id: 'fragmento_escudo', label: 'Fragmento de Escudo', icon: '🛡️', description: 'Trozo de metal reforzado de un antiguo guerrero.', recipeUsedIn: 'Amuleto del Guardián' },
-  { id: 'hilo_plata', label: 'Hilo de Plata', icon: '🧵', description: 'Fibra metálica brillante para forja y tejido místico.', recipeUsedIn: 'Amuleto / Escudo Rúnico' },
-  { id: 'hierbas_curativas', label: 'Hierbas Curativas', icon: '🌿', description: 'Plantas medicinales recolectadas en el bosque.', recipeUsedIn: 'Elixir de Alquimia' },
-  { id: 'frasco_cristal', label: 'Frasco de Cristal', icon: '🧪', description: 'Recipiente transparente para pócimas y elixires.', recipeUsedIn: 'Elixir de Alquimia' },
-  { id: 'agua_purificada', label: 'Agua Purificada', icon: '💧', description: 'Agua pura de manantial para mezclas de alquimia.', recipeUsedIn: 'Elixir de Alquimia' },
-  { id: 'placa_hierro', label: 'Placa de Hierro', icon: '⚙️', description: 'Lámina de hierro resistente para forjar escudos.', recipeUsedIn: 'Escudo Rúnico' },
-  { id: 'runa_proteccion', label: 'Runa de Protección', icon: '📜', description: 'Símbolo grabado en piedra que repele energías.', recipeUsedIn: 'Escudo Rúnico' },
+  // Medieval / Fantasía
+  { id: 'gemas_antiguas', label: 'Gemas Antiguas', description: 'Piedras preciosas grabadas con símbolos ancestrales.', recipeUsedIn: 'Amuleto del Guardián' },
+  { id: 'fragmento_escudo', label: 'Fragmento de Escudo', description: 'Trozo de metal reforzado de un antiguo guerrero.', recipeUsedIn: 'Amuleto del Guardián' },
+  { id: 'hilo_plata', label: 'Hilo de Plata', description: 'Fibra metálica brillante para forja y tejido místico.', recipeUsedIn: 'Amuleto / Escudo Rúnico' },
+  { id: 'hierbas_curativas', label: 'Hierbas Curativas', description: 'Plantas medicinales recolectadas en el bosque.', recipeUsedIn: 'Elixir de Alquimia' },
+  { id: 'frasco_cristal', label: 'Frasco de Cristal', description: 'Recipiente transparente para pócimas y elixires.', recipeUsedIn: 'Elixir de Alquimia' },
+  { id: 'agua_purificada', label: 'Agua Purificada', description: 'Agua pura de manantial para mezclas de alquimia.', recipeUsedIn: 'Elixir de Alquimia' },
+  { id: 'placa_hierro', label: 'Placa de Hierro', description: 'Lámina de hierro resistente para forjar escudos.', recipeUsedIn: 'Escudo Rúnico' },
+  { id: 'runa_proteccion', label: 'Runa de Protección', description: 'Símbolo grabado en piedra que repele energías.', recipeUsedIn: 'Escudo Rúnico' },
 
-  // 🔮 Místico / Arcano
-  { id: 'esfera_cristal', label: 'Esfera de Cristal', icon: '🔮', description: 'Orbe de vidrio místico capaz de canalizar energías.', recipeUsedIn: 'Orbe de Fuego Arcano' },
-  { id: 'esencia_ignea', label: 'Esencia Ígnea', icon: '🔥', description: 'Extracto de fuego concentrado de las profundidades.', recipeUsedIn: 'Orbe de Fuego Arcano' },
-  { id: 'polvo_estelar', label: 'Polvo Estelar', icon: '✨', description: 'Residuo cósmico brillante que imbuye poder místico.', recipeUsedIn: 'Orbe de Fuego / Amuleto Visión' },
-  { id: 'fragmento_reliquia', label: 'Fragmento de Reliquia', icon: '🏛️', description: 'Pieza de un artefacto sagrado olvidado.', recipeUsedIn: 'Reliquia Sagrada' },
-  { id: 'esencia_sagrada', label: 'Esencia Sagrada', icon: '✨', description: 'Gota de bendición divina.', recipeUsedIn: 'Reliquia Sagrada' },
-  { id: 'pergamino_antiguo', label: 'Pergamino Antiguo', icon: '📜', description: 'Papel antiguo con encantamientos inscritos.', recipeUsedIn: 'Reliquia Sagrada' },
-  { id: 'ojo_mistico', label: 'Ojo Místico', icon: '👁️', description: 'Talismán en forma de ojo que ve lo oculto.', recipeUsedIn: 'Amuleto de Visión' },
+  // Místico / Arcano
+  { id: 'esfera_cristal', label: 'Esfera de Cristal', description: 'Orbe de vidrio místico capaz de canalizar energías.', recipeUsedIn: 'Orbe de Fuego Arcano' },
+  { id: 'esencia_ignea', label: 'Esencia Ígnea', description: 'Extracto de fuego concentrado de las profundidades.', recipeUsedIn: 'Orbe de Fuego Arcano' },
+  { id: 'polvo_estelar', label: 'Polvo Estelar', description: 'Residuo cósmico brillante que imbuye poder místico.', recipeUsedIn: 'Orbe de Fuego / Amuleto Visión' },
+  { id: 'fragmento_reliquia', label: 'Fragmento de Reliquia', description: 'Pieza de un artefacto sagrado olvidado.', recipeUsedIn: 'Reliquia Sagrada' },
+  { id: 'esencia_sagrada', label: 'Esencia Sagrada', description: 'Gota de bendición divina.', recipeUsedIn: 'Reliquia Sagrada' },
+  { id: 'pergamino_antiguo', label: 'Pergamino Antiguo', description: 'Papel antiguo con encantamientos inscritos.', recipeUsedIn: 'Reliquia Sagrada' },
+  { id: 'ojo_mistico', label: 'Ojo Místico', description: 'Talismán en forma de ojo que ve lo oculto.', recipeUsedIn: 'Amuleto de Visión' },
 
-  // 🏆 Resultados Ensamblados
-  { id: 'llave_maestra', label: 'Llave Maestra', icon: '🔑', description: 'Llave reparada capaz de abrir compartimentos cerrados.' },
-  { id: 'emp_device', label: 'Carga EMP', icon: '⚡', description: 'Dispositivo electromagnético capaz de hackear nodos.' },
-  { id: 'decodificador_cuantico', label: 'Decodificador Cuántico', icon: '💻', description: 'Dispositivo cibernético para descifrar señales.' },
-  { id: 'escaner_biometrico', label: 'Escáner Biométrico', icon: '🔬', description: 'Lector biométrico para autorizar acceso.' },
-  { id: 'amuleto_guardian', label: 'Amuleto del Guardián', icon: '🛡️', description: 'Protector que otorga paso seguro a zonas prohibidas.' },
-  { id: 'elixir_alquimia', label: 'Elixir de Alquimia', icon: '🧪', description: 'Pócima revitalizante que permite superar pruebas físicas.' },
-  { id: 'escudo_runico', label: 'Escudo Rúnico', icon: '🛡️', description: 'Barrera mágica forjada con runas antiguas.' },
-  { id: 'orbe_fuego', label: 'Orbe de Fuego Arcano', icon: '🔮', description: 'Esfera mística que disipa nieblas y desbloquea el mapa.' },
-  { id: 'reliquia_sagrada', label: 'Reliquia Sagrada', icon: '🏛️', description: 'Artefacto divino que completa grandes hazañas.' },
-  { id: 'amuleto_vision', label: 'Amuleto de Visión Suprema', icon: '👁️', description: 'Talismán que revela pistas ocultas.' },
+  // Resultados Ensamblados
+  { id: 'llave_maestra', label: 'Llave Maestra', description: 'Llave reparada capaz de abrir compartimentos cerrados.' },
+  { id: 'emp_device', label: 'Carga EMP', description: 'Dispositivo electromagnético capaz de hackear nodos.' },
+  { id: 'decodificador_cuantico', label: 'Decodificador Cuántico', description: 'Dispositivo cibernético para descifrar señales.' },
+  { id: 'escaner_biometrico', label: 'Escáner Biométrico', description: 'Lector biométrico para autorizar acceso.' },
+  { id: 'amuleto_guardian', label: 'Amuleto del Guardián', description: 'Protector que otorga paso seguro a zonas prohibidas.' },
+  { id: 'elixir_alquimia', label: 'Elixir de Alquimia', description: 'Pócima revitalizante que permite superar pruebas físicas.' },
+  { id: 'escudo_runico', label: 'Escudo Rúnico', description: 'Barrera mágica forjada con runas antiguas.' },
+  { id: 'orbe_fuego', label: 'Orbe de Fuego Arcano', description: 'Esfera mística que disipa nieblas y desbloquea el mapa.' },
+  { id: 'reliquia_sagrada', label: 'Reliquia Sagrada', description: 'Artefacto divino que completa grandes hazañas.' },
+  { id: 'amuleto_vision', label: 'Amuleto de Visión Suprema', description: 'Talismán que revela pistas ocultas.' },
 ]
 
 const RECIPES: AdminRecipe[] = [

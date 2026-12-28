@@ -173,6 +173,15 @@ export const COLORES_DE_PELO: readonly ColorDeRopa[] = [
   C('Azul fantasía', 'Azul fantasía', '#2a5aa8', 0.9),
   C('Original', 'Orixinal', '#8a8178', 0),  // no-tema: color de la muestra
 ]
+/**
+ * 28/12: con «Original», el pelo que lleva quien no puede ir con el de su textura. El de Carme es un recogido casi del color
+ * de la piel: de espaldas en el mapa parecía una cara sin rasgos. Castaño dorado; el rubio sigue en la paleta.
+ */
+const PELO_DE_SERIE: Partial<Record<MxId, ColorDeRopa>> = { Ch26: C('Original', 'Orixinal', '#7d5230', 0.9) } // no-tema: pelo
+
+export const colorDePelo = (a: { mx: MxId; hair: number }): ColorDeRopa =>
+  (COLORES_DE_PELO[a.hair]?.amt === 0 && PELO_DE_SERIE[a.mx]) || COLORES_DE_PELO[a.hair]
+
 /** En pantalla, el pelo «Original» primero (lo guardado es el índice, que no se reordena). */
 export const ORDEN_DE_COLORES_DE_PELO: readonly number[] = [8, 0, 1, 2, 3, 4, 5, 6, 7]
 

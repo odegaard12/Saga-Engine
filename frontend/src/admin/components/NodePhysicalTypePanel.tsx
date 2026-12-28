@@ -4,7 +4,9 @@ import type { AdminReactOverviewStage } from '../lib/adminApi'
 import { getDefaultAdminStagePatchForGame } from '../lib/gameCatalog'
 import { savedFallbackCode } from '../lib/stageFields'
 import GuidedNodeEditorFlow from './GuidedNodeEditorFlow'
+import { IconoAdmin } from './IconosAdmin'
 import PhysicalQrCardsPanel, {
+  ICONO_DE_QR,
   type PhysicalQrKind,
   type SavedPhysicalQrCard,
 } from './PhysicalQrCardsPanel'
@@ -471,7 +473,7 @@ export default function NodePhysicalTypePanel({
                 onFinishChoice?.()
               }}
           >
-            <i>📍</i>
+            <i><IconoAdmin id="llegar_y_escanear" /></i>
             <strong>Nodo de llegada / Pista</strong>
             <small>Punto GPS simple. Muestra texto, historia o pista sin minijuegos complejos.</small>
           </button>
@@ -481,7 +483,7 @@ export default function NodePhysicalTypePanel({
             className={mode === 'none' && (stage as any).game_type !== 'simple_checkpoint' && (stage as any).config?.game_id !== 'simple_checkpoint' ? 'active' : ''}
             onClick={() => setMode('none')}
           >
-            <i>🎮</i>
+            <i><IconoAdmin id="juegos" /></i>
             <strong>Minijuego o desafío</strong>
             <small>Prueba interactiva en mapa: Laberinto, Secuencia, Matriz, Agitar o Sonido.</small>
           </button>
@@ -491,7 +493,7 @@ export default function NodePhysicalTypePanel({
             className={mode === 'map_collectible' ? 'active' : ''}
             onClick={() => setMode('map_collectible')}
           >
-            <i>🌟</i>
+            <i><IconoAdmin id="desafio" /></i>
             <strong>Coleccionable (GPS)</strong>
             <small>Objeto digital que el jugador recoge automáticamente al acercarse con el GPS.</small>
           </button>
@@ -501,7 +503,7 @@ export default function NodePhysicalTypePanel({
             className={mode === 'qr' ? 'active' : ''}
             onClick={() => setMode('qr')}
           >
-            <i>▦</i>
+            <i><IconoAdmin id="qr" /></i>
             <strong>Tarjeta QR física</strong>
             <small>Llave, pista u objeto impreso que requiere escanear un código QR físico.</small>
           </button>
@@ -597,7 +599,7 @@ export default function NodePhysicalTypePanel({
                 style={mode === item.id ? activeButton : modeButton}
                 onClick={() => setMode(item.id)}
               >
-                <span style={modeIcon}>{item.icon}</span>
+                <span style={modeIcon}><IconoAdmin id={ICONO_DE_QR[item.id]} /></span>
                 <strong style={modeLabel}>{item.label}</strong>
                 <small style={modeHelp}>{item.help}</small>
               </button>

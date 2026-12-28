@@ -1,8 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { IconoAdmin } from './IconosAdmin'
 import { SagaQrCard } from '../../shared/qrCard'
 import { generarPayloadQr, revisarPayloadQr, TEXTO_AVISO_PAYLOAD } from '../../shared/qrPayload'
 
 export type PhysicalQrKind = 'collectible' | 'requirement' | 'clue' | 'bonus' | 'qr'
+
+/** 28/12: el icono del panel (IconosAdmin) de cada tarjeta; el emoji queda solo en el texto que se imprime. */
+export const ICONO_DE_QR: Record<PhysicalQrKind, string> = {
+  collectible: 'desafio',
+  requirement: 'llave',
+  clue: 'puzles',
+  bonus: 'regalo',
+  qr: 'qr',
+}
 
 export type SavedPhysicalQrCard = {
   item_id: string
@@ -157,7 +167,7 @@ export default function PhysicalQrCardsPanel({
             <p style={copy}>Escanéalo para guardar este objeto físico en la mochila del jugador.</p>
           </div>
           <span style={badge}>
-            {kindIcons[kind]} {kindLabels[kind]}
+            <IconoAdmin id={ICONO_DE_QR[kind]} /> {kindLabels[kind]}
           </span>
         </div>
       )}
@@ -203,7 +213,7 @@ export default function PhysicalQrCardsPanel({
         <small>Va dentro del QR y debajo, como código de respaldo. Normalmente no se escribe a mano.</small>
         {avisos.map((aviso) => (
           <small key={aviso} style={{ color: '#fbbf24' }}>
-            ⚠ {TEXTO_AVISO_PAYLOAD[aviso]}
+            {TEXTO_AVISO_PAYLOAD[aviso]}
           </small>
         ))}
       </div>

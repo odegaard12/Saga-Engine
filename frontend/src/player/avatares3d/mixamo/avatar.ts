@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier'
 import {
   COLORES_DE_CALZADO,
-  COLORES_DE_PELO,
+  colorDePelo,
   COLORES_DE_ROPA,
   complementoValePara,
   EN_REVISION,
@@ -102,7 +102,7 @@ export function vestuarioDeAspecto(a: Aspecto, conManos = true) {
       // Un estampado necesita tela de un color: sobre la prenda «Original» va en blanco lino.
       top: patron ? { ...(color.amt ? color : COLORES_DE_ROPA[1]), patron, color2: estilo.color2 } : color,
       pants: COLORES_DE_ROPA[a.pants],
-      hair: COLORES_DE_PELO[a.hair],
+      hair: colorDePelo(a),
       shoes: a.shoes ? COLORES_DE_CALZADO[a.shoes] : null,
       sole: a.sole ? COLORES_DE_CALZADO[a.sole] : null,
     },

@@ -189,8 +189,11 @@ const camaraDeCompilar = new THREE.Camera()
  * clave, el programa no servía y se compilaba otra vez al pintar, con el mapa parado (~0,8 s por cuerpo en PC; en iPhone, bloqueo).
  */
 let objetivoDeCompilar: THREE.WebGLRenderTarget | null = null
-/** Lo que espera como mucho un cuerpo a sus programas; luego se pinta como antes (compilándolos al pintarlo). */
-const ESPERA_DE_COMPILAR_MS = 2000
+/**
+ * Lo que espera como mucho un cuerpo a sus programas; luego se pinta como antes (compilándolos al pintarlo, con el mapa parado).
+ * 28/12: de 2 a 6 s. Con el equipo cargado no llegaba y el primer cuerpo paraba el mapa 1,5 s; mientras espera se ve su retrato.
+ */
+const ESPERA_DE_COMPILAR_MS = 6000
 
 /**
  * El aro del equipo: dos anillos planos (el del color y un canto blanco por dentro) en el plano del suelo del

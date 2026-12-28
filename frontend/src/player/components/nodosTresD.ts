@@ -493,6 +493,8 @@ export function crearCapaNodosTresD(id: string): CapaNodosTresD {
     depthWrite: false,
     toneMapped: false,
     side: THREE.DoubleSide,
+    // 28/12: sin esto three pinta en dos pasadas lo transparente a dos caras y rehace el material dos veces en CADA fotograma.
+    forceSinglePass: true,
     blending: THREE.CustomBlending,
     blendEquation: THREE.AddEquation,
     blendSrc: THREE.OneFactor,
@@ -815,6 +817,11 @@ export function crearCapaNodosTresD(id: string): CapaNodosTresD {
       // del trazado cambia el estilo diez veces por segundo.
       renderer = aparte ? nuevoRendererAparte(m) : new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true })
       renderer.autoClear = false
+      // 28/12: como en la tienda: leer el registro de cada programa obliga a esperar a la gráfica (100-450 ms por programa, el mapa parado).
+      renderer.debug.checkShaderErrors = false
+      // El del volcado se pide ya (con una textura cualquiera): se compilaba al pintar el primer cuerpo, justo al entrar en 3D.
+      materialVolcado.map ??= new THREE.Texture()
+      renderer.compile(escenaVolcado, camaraVolcado)
       // Al volver a ponerla (contexto WebGL recuperado, ver MapSurfaceGL) las luces ya están en la escena.
       if (lucesPuestas) {
         if (pendientes) {

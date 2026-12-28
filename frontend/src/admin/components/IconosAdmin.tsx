@@ -166,6 +166,9 @@ const TRAZOS: Record<string, ReactNode> = {
       <path d="M5 11a7 7 0 0 0 14 0M12 18v4" />
     </>
   ),
+  llave: <path d="M14.5 9.5a4.5 4.5 0 1 0-4 4L4 20v1h4v-2h2v-2h2l1.5-3.5M8 8h.01" />,
+  regalo: <path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7S10 3 8 4s0 3 4 3zM12 7s2-4 4-3 0 3-4 3z" />,
+  qr: <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v2M14 20h2M18 18h2v2" />,
   desafio: <path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" />,
 }
 

@@ -127,7 +127,7 @@ function lienzoNuevo(ancho: number, alto: number, escala: number) {
   const lienzo = document.createElement('canvas')
   lienzo.width = Math.round(ancho * escala)
   lienzo.height = Math.round(alto * escala)
-  const ctx = lienzo.getContext('2d')
+  const ctx = lienzo.getContext('2d', { willReadFrequently: true })
   if (!ctx) return null
   ctx.scale(escala, escala)
   return { lienzo, ctx }

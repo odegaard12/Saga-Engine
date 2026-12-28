@@ -19,6 +19,21 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.13.1
+
+**Personajes**
+- Quien pone las manos a la espalda se coge la muñeca. Antes las dos manos iban abiertas y cruzadas, con todos los dedos a la vista.
+- El recogido de Carme es castaño: de espaldas en el mapa, el rubio se confundía con la piel y parecía una cara sin rasgos. El rubio sigue en la tienda.
+
+**Mapa**
+- Muchos menos parones al entrar en 3D: ya no se espera a la tarjeta gráfica para leer retratos, círculos de grupo y texturas del pelo (hasta medio segundo cada vez), ni para revisar cada sombreador.
+- La primera carga de los nodos no vuelve a compilar lo mismo por cada imagen, y el volcado de los personajes al mapa cuesta la mitad en cada fotograma.
+
+**Panel**
+- En el ordenador, elegir el tipo de un nodo nuevo cabe en su columna: la cuarta opción y el botón de cerrar quedaban debajo del mapa. El aviso de abajo tampoco se corta.
+- Los halos y degradados que seguían en azul pasan al verde de SAGA.
+- El selector de tipo y las tarjetas QR llevan los iconos del panel en vez de emojis.
+
 ## 6.13.0
 
 **Personajes nuevos**

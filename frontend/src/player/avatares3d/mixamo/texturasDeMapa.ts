@@ -12,10 +12,11 @@ const HUECOS = Object.keys(LADO_EN_EL_MAPA) as Hueco[]
 
 const reducidas = new WeakMap<THREE.Texture, THREE.Texture>()
 
-function lienzo(img: CanvasImageSource, lado: number, fondo?: string): CanvasRenderingContext2D | null {
+/** `leer`: se van a pedir sus píxeles. En memoria normal: en la gráfica, `getImageData` espera a que acabe todo (28/12: 200 ms parado por personaje). */
+function lienzo(img: CanvasImageSource, lado: number, leer = false, fondo?: string): CanvasRenderingContext2D | null {
   const c = document.createElement('canvas')
   c.width = c.height = lado
-  const g = c.getContext('2d', fondo ? { willReadFrequently: true } : undefined)
+  const g = c.getContext('2d', leer ? { willReadFrequently: true } : undefined)
   if (!g) return null
   g.imageSmoothingQuality = 'high'
   if (fondo) {
@@ -31,7 +32,7 @@ function lienzo(img: CanvasImageSource, lado: number, fondo?: string): CanvasRen
  * sale un borde oscuro a cada mechón. Se pinta el color sobre el tono medio del propio pelo y el alfa se copia aparte.
  */
 function conAlfa(img: CanvasImageSource, lado: number): THREE.Texture | null {
-  const alfa = lienzo(img, lado)?.getImageData(0, 0, lado, lado).data
+  const alfa = lienzo(img, lado, true)?.getImageData(0, 0, lado, lado).data
   if (!alfa) return null
   const suma = [0, 0, 0, 0]
   for (let i = 0; i < alfa.length; i += 64) {
@@ -40,7 +41,7 @@ function conAlfa(img: CanvasImageSource, lado: number): THREE.Texture | null {
     suma[3] += a
   }
   const [r, g, b] = suma.map((x) => Math.round(x / Math.max(1e-3, suma[3])))
-  const color = lienzo(img, lado, `rgb(${r},${g},${b})`)?.getImageData(0, 0, lado, lado).data
+  const color = lienzo(img, lado, true, `rgb(${r},${g},${b})`)?.getImageData(0, 0, lado, lado).data
   if (!color) return null
   for (let i = 3; i < color.length; i += 4) color[i] = alfa[i]
   return new THREE.DataTexture(new Uint8Array(color.buffer), lado, lado)

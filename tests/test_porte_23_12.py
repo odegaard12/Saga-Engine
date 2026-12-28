@@ -24,7 +24,7 @@ def porte():
 
 
 def test_cada_mano_llega_a_su_sitio_y_no_se_acumula(porte):
-    poses = {"cadera", "bolsillo", "espalda", "tirante", "visera", "reloj", "pulgar", "ven", "vientre", "ala"}
+    poses = {"cadera", "bolsillo", "espalda", "agarra", "tirante", "visera", "reloj", "pulgar", "ven", "vientre", "ala"}
     # «mapa:» es el mismo cuerpo con la colocación en espejo del mapa: allí salían los brazos estirados.
     assert set(porte["sitios"]) == poses | {f"mapa:{p}" for p in poses}
     for nombre, s in porte["sitios"].items():
@@ -76,7 +76,7 @@ def test_los_gestos_del_menu_se_hacen_lleve_lo_que_lleve(porte):
 
 def test_lo_que_lleva_puesto_decide_el_porte(porte):
     e = porte["elegido"]
-    assert e["Ch02:"] == ["espalda", "espalda"]
+    assert e["Ch02:"] == ["espalda", "agarra"]
     assert e["Ch02:mochila"] == ["tirante", "tirante"], "con mochila, las manos no la atraviesan: van a los tirantes"
     assert e["Ch37:mochila_dia"] == ["tirante", None]
     assert e["Ch02:mochila_vikinga"] == [None, None]
@@ -107,3 +107,22 @@ def test_el_detalle_solo_va_en_la_tienda_y_la_ficha():
     """En el mapa un cuerpo mide 60 px: allí sólo gastaría batería."""
     usan = [f.name for f in MIXAMO.rglob("*.ts") if "detalleDeCerca(" in f.read_text(encoding="utf-8") and f.name != "depuracion.ts"]
     assert sorted(usan) == ["escenaTienda.ts", "realismo.ts"]
+
+
+def test_a_la_espalda_una_mano_coge_la_otra():
+    """28/12: las dos abiertas y en espejo eran dos abanicos cruzados. Una suelta y, por delante de ella, la que agarra."""
+    src = (MIXAMO / "motor/motor.ts").read_text(encoding="utf-8")
+    pose = {n: src.split(f"  {n}: {{", 1)[1].split("}", 1)[0] for n in ("espalda", "agarra")}
+    num = lambda n, k: float(re.search(rf"\b{k}: (-?[\d.]+)", pose[n])[1])
+    assert num("espalda", "puno") >= 0.4 and num("agarra", "puno") >= 0.7, "los dedos, cerrados"
+    assert num("espalda", "z") - num("agarra", "z") >= 0.03, "la que agarra va pegada al cuerpo"
+    for quien in ("Ch02", "Ch23"):
+        assert f"{quien}: {{ brazos: ['espalda', 'agarra']" in src
+
+
+def test_el_recogido_de_carme_no_es_del_color_de_la_piel():
+    """28/12: de espaldas en el mapa parecia una cara sin rasgos. «Original» lleva un castano; los demas tonos, los de siempre."""
+    cat = (MIXAMO / "catalogo.ts").read_text(encoding="utf-8")
+    tono = re.search(r"PELO_DE_SERIE.*Ch26: C\('Original', 'Orixinal', '#(\w{6})'", cat)[1]
+    assert max(int(tono[i:i + 2], 16) for i in (0, 2, 4)) < 0xA0
+    assert "hair: colorDePelo(a)" in (MIXAMO / "avatar.ts").read_text(encoding="utf-8")

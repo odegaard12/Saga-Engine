@@ -91,8 +91,8 @@ export function armActivity(c) {
  * Solo manda quieto y con el brazo libre: andando, con un gesto o con algo en esa mano, se deshace solo.
  */
 export const PORTE = {
-  Ch01: { brazos: ['cadera', 'cadera'] }, Ch02: { brazos: ['espalda', 'espalda'], espejo: true }, Ch08: { brazos: ['bolsillo', 'bolsillo'] },
-  Ch21: { brazos: [null, 'cadera'] }, Ch22: { brazos: ['cadera', null], espejo: true }, Ch23: { brazos: ['espalda', 'espalda'], espejo: true },
+  Ch01: { brazos: ['cadera', 'cadera'] }, Ch02: { brazos: ['espalda', 'agarra'], espejo: true }, Ch08: { brazos: ['bolsillo', 'bolsillo'] },
+  Ch21: { brazos: [null, 'cadera'] }, Ch22: { brazos: ['cadera', null], espejo: true }, Ch23: { brazos: ['espalda', 'agarra'], espejo: true },
   Ch26: { brazos: ['cadera', 'cadera'], espejo: true }, Ch28: { brazos: ['bolsillo', null] }, Ch31: { brazos: [null, 'bolsillo'] },
   Ch37: { brazos: [null, null], espejo: true } }
 /**
@@ -105,7 +105,10 @@ export const POSES = {
   cadera: { y: 0.075, lado: 0.035, z: -0.045, dedos: [-0.3, -0.45, 0.85], palma: [-1, -0.1, -0.3], codo: [1, 0, -0.45] },
   // 26/12: la mano entera se clavaba en la pierna (esos pantalones no tienen bolsillo abierto): ahora descansa en el muslo
   bolsillo: { y: -0.055, lado: 0.022, z: 0.055, dedos: [-0.12, -1, 0.3], palma: [-1, -0.1, -0.35], codo: [0.7, 0, -1], puno: 0.12 },
-  espalda: { y: -0.02, lado: 0.045, z: 0.05, dedos: [-0.9, -0.45, 0], palma: [0, 0, -1], codo: [1, 0, -0.5], detras: true },
+  // 28/12: las dos abiertas y en espejo eran dos abanicos cruzados («las tiene raras»): una cuelga suelta y la otra le coge la
+  // muneca, con el dorso contra el cuerpo y los dedos cerrados alrededor
+  espalda: { y: -0.02, lado: 0.03, z: 0.085, dedos: [-0.75, -0.65, 0], palma: [0, 0, -1], codo: [1, 0, 0], detras: true, puno: 0.6 },
+  agarra: { y: -0.02, lado: 0.1, z: 0.035, dedos: [-1, -0.1, 0], palma: [0, 0, -1], codo: [1, 0, 0], detras: true, puno: 0.85 },
   tirante: { y: -0.1, lado: 0.025, z: 0.035, dedos: [-0.35, 0.95, 0.12], palma: [-0.25, 0, -1], codo: [0.75, -1, -0.35], pecho: true, puno: 0.95 },
   // 24/12, los de los RATOS. `cabeza`: medido en la cara (`y` desde lo alto de la cabeza) y va con ella
   visera: { y: -0.075, lado: 0.075, z: -0.005, dedos: [-0.94, 0.04, 0.34], palma: [0, -1, -0.3], codo: [1, -0.2, 0.3], cabeza: true },
@@ -160,7 +163,7 @@ export function porteCon(id, lista = []) {
   const de = (PORTE[id] || { brazos: [null, null] }).brazos, hay = (...n) => n.some(x => lista.includes(x))
   if (hay('capa_agua', 'coroza')) return [null, null]
   const mochila = hay('mochila', 'mochila_dia', 'mochilaP')
-  return de.map((nm, i) => nm === 'espalda' ? (mochila ? 'tirante' : hay('mochila_vikinga') ? null : nm)
+  return de.map((nm, i) => nm === 'espalda' || nm === 'agarra' ? (mochila ? 'tirante' : hay('mochila_vikinga') ? null : nm)
     : nm === null && mochila && !i && !de[1] ? 'tirante' : (nm === 'cadera' || nm === 'bolsillo') && hay(i ? 'cabaza' : 'cantimplora') ? null : nm)
 }
 /** El sitio de una mano (`i`: 0 izquierda, 1 derecha) en el marco del hueso de la cadera (`aCadera`; con `cabeza`, el de la cabeza), con las medidas de ese cuerpo (`Lm`): cada mano toca SU cuerpo. */
