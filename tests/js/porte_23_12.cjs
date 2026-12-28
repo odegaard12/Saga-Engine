@@ -32,7 +32,7 @@ function cuerpo(colocacion) {
   bones.mixamorigHead = hueso(bones.mixamorigNeck, 0, 0.08, 0)
   for (const [L, s] of [['Left', 1], ['Right', -1]]) {
     const n = 'mixamorig' + L
-    const hombro = hueso(cadera, s * 0.05, 0.42, 0)
+    const hombro = (bones[n + 'Shoulder'] = hueso(cadera, s * 0.05, 0.42, 0))
     const A = (bones[n + 'Arm'] = hueso(hombro, s * 0.13, 0, 0))
     // En Mixamo cada hueso del brazo va a lo largo de su eje y: brazo caído = y hacia abajo.
     A.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI - s * 0.15)
@@ -52,7 +52,7 @@ const Lm = {
   frontZ: () => 0.12,
   topB: 1.78, headRb: 0.075, headZ: 0.02, box: () => ({ n: 1, maxz: 0.1 }),
 }
-const out = { sitios: {}, elegido: {} }
+const out = { sitios: {}, elegido: {}, hombro: {} }
 const ENMAPA = new THREE.Matrix4().makeRotationZ(0.7).multiply(new THREE.Matrix4().makeBasis(new THREE.Vector3(3, 0, 0), new THREE.Vector3(0, 0, 3), new THREE.Vector3(0, 3, 0))).setPosition(500, -200, 40)
 for (const [donde, m] of [['', null], ['mapa:', ENMAPA]])
 for (const nm of Object.keys(M.POSES)) {
@@ -76,6 +76,7 @@ for (const nm of Object.keys(M.POSES)) {
     const n = 'mixamorig' + ['Left', 'Right'][i] + 'Hand'
     return enCuerpo(bones[n + 'Middle1']).sub(enCuerpo(bones[n]))
   }
+  if (!donde) out.hombro[nm] = bones.mixamorigLeftShoulder.quaternion.angleTo(reposo.mixamorigLeftShoulder)
   const [a, b] = [lejos(), bones.mixamorigLeftHandIndex2.quaternion.clone()]
   const codos = [codo('Left'), codo('Right')]
   for (let k = 0; k < 50; k += 1) paso(1)
@@ -93,7 +94,7 @@ for (const nm of Object.keys(M.POSES)) {
 }
 for (const [id, lista] of [['Ch02', []], ['Ch02', ['mochila']], ['Ch02', ['mochila_vikinga']], ['Ch37', ['mochila_dia']], ['Ch01', ['cantimplora']], ['Ch01', ['cabaza']], ['Ch01', ['capa_agua', 'mochila']], ['Ch99', []]])
   out.elegido[id + ':' + lista] = M.porteCon(id, lista)
-// 24/12, los RATOS: gestos sin clip (la mano en la visera, el reloj, la barbilla). Se hacen con la mano libre, la cabeza acompaña y,
+// 24/12, los RATOS: gestos sin clip (la mano en la visera, el reloj). Se hacen con la mano libre, la cabeza acompaña y,
 // al acabar, todo vuelve a la animación.
 {
   const { bones, cadera, lean } = cuerpo(ENMAPA)
@@ -102,7 +103,7 @@ for (const [id, lista] of [['Ch02', []], ['Ch02', ['mochila']], ['Ch02', ['mochi
   const yo = { bones, lean, movidos: new Map(), gest: [], time: 0, shared: { clips: {} }, porte: [null, null], items: {},
     lm: { sitio: (nm, i) => M.sitioDelPorte(nm, i, Lm, sitios[M.POSES[nm].cabeza ? 'mixamorigHead' : M.POSES[nm].tronco ? 'mixamorigSpine1' : 'mixamorigHips']) } }
   const P = M.Motor.prototype
-  for (const k of ['rato', 'gesture', 'brazoDelPorte', 'cabezaDelRato', 'manoDelRato']) yo[k] = P[k]
+  for (const k of ['rato', 'gesture', 'brazoDelPorte', 'cabezaDelRato', 'manoDelRato', 'peso']) yo[k] = P[k]
   out.ratos = {}
   const enCuerpo0 = (o) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(lean.matrixWorld.clone().invert())
   for (const nm of Object.keys(M.RATOS))

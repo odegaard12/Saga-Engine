@@ -15,10 +15,10 @@ export type NodoPorCrear = {
 
 /** Los mismos cuatro tipos (y textos) que el selector de tipo de nodo, en corto. */
 export const TIPOS_DE_NODO_NUEVO: Array<{ id: TipoDeNodoNuevo; icono: string; titulo: string }> = [
-  { id: 'llegada', icono: '📍', titulo: 'Llegada / Pista' },
-  { id: 'minijuego', icono: '🎮', titulo: 'Minijuego o desafío' },
-  { id: 'coleccionable', icono: '🌟', titulo: 'Coleccionable (GPS)' },
-  { id: 'qr', icono: '▦', titulo: 'Tarjeta QR física' },
+  { id: 'llegada', icono: 'llegar_y_escanear', titulo: 'Llegada / Pista' },
+  { id: 'minijuego', icono: 'juegos', titulo: 'Minijuego o desafío' },
+  { id: 'coleccionable', icono: 'desafio', titulo: 'Coleccionable (GPS)' },
+  { id: 'qr', icono: 'plantillas', titulo: 'Tarjeta QR física' },
 ]
 
 /** «Crear»: el único sitio que crea. Sin tipo elegido no hace nada. Devuelve si creó. */

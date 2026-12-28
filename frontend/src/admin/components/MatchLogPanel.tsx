@@ -580,7 +580,7 @@ export default function MatchLogPanel({ missionLaunchAt = '' }: { missionLaunchA
           <div className="admin-empty-panel admin-empty-panel-modern">
             <strong>Sin filas</strong>
             <span>
-              No hay nada anotado con este filtro -o la misión no estaba activa en ese rango-.
+              No hay nada anotado con este filtro, o la misión no estaba activa en ese rango.
             </span>
           </div>
         ) : vista === 'cronologica' ? (
@@ -740,7 +740,7 @@ const casillaInput: CSSProperties = {
   height: 18,
   minWidth: 18,
   padding: 0,
-  accentColor: '#60a5fa',
+  accentColor: 'var(--a-acento, #7be3a0)',
 }
 
 const inputFecha: CSSProperties = {
@@ -771,8 +771,8 @@ const botonSecundario: CSSProperties = {
 
 const botonActivo: CSSProperties = {
   ...botonSecundario,
-  background: 'rgba(96,165,250,.22)',
-  border: '1px solid rgba(96,165,250,.6)',
+  background: 'rgba(var(--a-acento-rgb, 123, 227, 160), .22)',
+  border: '1px solid rgba(var(--a-acento-rgb, 123, 227, 160), .6)',
 }
 
 const notaError: CSSProperties = {
@@ -792,7 +792,7 @@ const chip: CSSProperties = {
 
 const chipSinRed: CSSProperties = {
   ...chip,
-  background: 'rgba(96,165,250,.2)',
+  background: 'rgba(var(--a-acento-rgb, 123, 227, 160), .2)',
   color: '#bfdbfe',
 }
 
@@ -870,18 +870,18 @@ const filaRechazo: CSSProperties = {
 }
 
 const filaSinCobertura: CSSProperties = {
-  background: 'rgba(96,165,250,.08)',
-  boxShadow: 'inset 3px 0 0 #60a5fa',
+  background: 'rgba(var(--a-acento-rgb, 123, 227, 160), .08)',
+  boxShadow: 'inset 3px 0 0 var(--a-acento, #7be3a0)',
 }
 
 const marcaSinCobertura: CSSProperties = {
   marginLeft: 6,
   fontSize: 12,
   fontWeight: 600,
-  color: '#93c5fd',
+  color: 'var(--a-acento, #7be3a0)',
 }
 
 const notaRetraso: CSSProperties = {
-  color: '#93c5fd',
+  color: 'var(--a-acento, #7be3a0)',
   fontSize: 12,
 }

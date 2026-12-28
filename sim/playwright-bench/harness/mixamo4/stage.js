@@ -68,12 +68,12 @@ export function cloneModel(id, tier = '1024') {
   model.traverse(n => { if (n.isBone) bones[n.name] = n
     if (n.isSkinnedMesh) { n.frustumCulled = false; n.castShadow = true; n.receiveShadow = true
       const mats = [].concat(n.material).map(m => m.clone()); n.material = Array.isArray(n.material) ? mats : mats[0]
-      for (const m of mats) { const nm = n.name + ' ' + m.name; const hair = /lash|hair|beard|brow/i.test(nm)
+      for (const m of mats) { const nm = n.name + ' ' + m.name, mas = !!m.userData.mascara; const hair = !mas && /lash|hair|beard|brow/i.test(nm)   // 27/12: `mascara` = la cabeza (piel y pelo pintado en la misma textura): opaca, y su mapa ya es de rugosidad
         if (hair) { m.transparent = false; m.alphaTest = 0.5; m.depthWrite = true; m.side = THREE.DoubleSide } else { m.transparent = false; m.alphaTest = 0; m.depthWrite = true; m.side = THREE.FrontSide }
         // 20/11 realismo: el mapa de brillo de Mixamo (canal de rugosidad) se conserva en el cuerpo: ojos, labios y piel
         // con su brillo propio (todo a 0,8 mate dejaba los ojos apagados y la piel de cera). Sin metal: la textura no lo lleva.
-        m.metalness = 0; m.metalnessMap = null
-        if (hair || !m.roughnessMap) { m.envMapIntensity = 0.4; m.roughness = Math.max(m.roughness, 0.92); m.roughnessMap = null } else { m.envMapIntensity = 0.42; m.roughness = 1; m.roughnessMap = rugosidadDeBrillo(m.roughnessMap) }
+        if (!mas) { m.metalness = 0; m.metalnessMap = null }   // (en `mascara` el canal metal apaga el reflejo del interior de la boca)
+        if (hair || !m.roughnessMap) { m.envMapIntensity = 0.4; m.roughness = Math.max(m.roughness, 0.92); m.roughnessMap = null } else { m.envMapIntensity = 0.42; m.roughness = 1; m.roughnessMap = mas ? m.roughnessMap : rugosidadDeBrillo(m.roughnessMap) }
         for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = 4 }
       meshes.push(n) } })
   model.updateMatrixWorld(true)

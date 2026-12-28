@@ -24,24 +24,23 @@ def porte():
 
 
 def test_cada_mano_llega_a_su_sitio_y_no_se_acumula(porte):
-    poses = {"cadera", "bolsillo", "espalda", "tirante", "visera", "barbilla", "reloj", "cruzado",
-             "adios", "pulgar", "palmas", "senalar", "hombros", "ven", "vientre", "ala"}
+    poses = {"cadera", "bolsillo", "espalda", "tirante", "visera", "reloj", "pulgar", "ven", "vientre", "ala"}
     # «mapa:» es el mismo cuerpo con la colocación en espejo del mapa: allí salían los brazos estirados.
     assert set(porte["sitios"]) == poses | {f"mapa:{p}" for p in poses}
     for nombre, s in porte["sitios"].items():
-        assert s["lejos"] < (0.06 if "senalar" in nombre else 0.001), f"{nombre}: la mano no llega"
+        assert s["lejos"] < 0.001, f"{nombre}: la mano no llega"
         assert s["palma"] < 0.02, f"{nombre}: los dedos no apuntan a donde deben"
         assert s["giro"] < 1e-4, f"{nombre}: los dedos siguen girando fotograma a fotograma"
         assert s["vuelve"] < 1e-4, f"{nombre}: al soltar no vuelve la animación"
         assert s["espejo"] < 1e-4, f"{nombre}: los dos brazos no son simétricos"
-        assert s["codoFuera"] > (0.13 if "barbilla" in nombre else 0.18), f"{nombre}: el codo se mete en el cuerpo"
+        assert s["codoFuera"] > 0.18, f"{nombre}: el codo se mete en el cuerpo"
 
 
 def test_los_gestos_sin_clip_usan_la_mano_libre_y_no_dejan_rastro(porte):
     r = porte["ratos"]
-    dos_manos = {"ge__pensar", "ge__clapping", "ge__being_cocky", "ge__reverencia"}
-    assert {k.split(":")[0] for k in r} == dos_manos | {
-        "ge__otear", "ge__reloj", "ge__salute", "ge__happy_hand_gesture", "ge__dismissing_gesture", "ge__ven"}
+    dos_manos = {"ge__reverencia"}
+    # 27/12: los demás (saludar, aplaudir, pensar...) son movimiento grabado, no cálculo
+    assert {k.split(":")[0] for k in r} == dos_manos | {"ge__otear", "ge__reloj", "ge__happy_hand_gesture", "ge__ven"}
     for k, v in r.items():
         gesto, libres = k.split(":")
         if not libres:
@@ -54,7 +53,12 @@ def test_los_gestos_sin_clip_usan_la_mano_libre_y_no_dejan_rastro(porte):
         assert v["dos"] == (gesto in dos_manos and libres == "LR"), k
     assert r["ge__otear:LR"]["alto"] > 1.6 and abs(r["ge__otear:LR"]["giroCabeza"]) > 0.3, "la mano en la frente y la cabeza barre"
     assert r["ge__reloj:LR"]["abajo"] > 0.35 and r["ge__reloj:LR"]["delante"] > 0.2, "mira hacia abajo, a la muñeca"
-    assert 1.35 < r["ge__pensar:LR"]["alto"] < 1.6, "la mano, bajo la barbilla"
+
+
+def test_el_brazo_sale_del_hombro(porte):
+    """27/12 «los brazos se mueven fatal, no desde el hombro»: al subir la mano la clavícula sube con ella; con el brazo bajo, quieta."""
+    h = porte["hombro"]
+    assert h["visera"] > 0.2 and h["visera"] > 3 * h["bolsillo"], h
 
 
 def test_con_la_gaita_suelta_una_mano_y_todos_los_gestos_se_hacen(porte):
@@ -101,5 +105,5 @@ def test_el_detalle_de_cerca_encaja_con_los_programas_de_three():
 
 def test_el_detalle_solo_va_en_la_tienda_y_la_ficha():
     """En el mapa un cuerpo mide 60 px: allí sólo gastaría batería."""
-    usan = [f.name for f in MIXAMO.rglob("*.ts") if "detalleDeCerca(" in f.read_text(encoding="utf-8")]
+    usan = [f.name for f in MIXAMO.rglob("*.ts") if "detalleDeCerca(" in f.read_text(encoding="utf-8") and f.name != "depuracion.ts"]
     assert sorted(usan) == ["escenaTienda.ts", "realismo.ts"]

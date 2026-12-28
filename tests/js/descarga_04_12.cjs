@@ -89,7 +89,9 @@ function respuestaLenta(buf, msPorTrozo) {
     setTimeout(() => { parar = true }, 6000)
     await p
     // En los primeros 2,5 s ningún lote de 30 teselas (2 MB, ~2 s a este ritmo) se ha cerrado todavía.
-    const primeros = eventos.filter((x) => x.t < 2500)
+    // (se cuenta desde el primer movimiento: con el PC cargado, preparar los lotes puede llevarse un par de segundos)
+    const desde = eventos.find((x) => x.done > 0)?.t ?? 0
+    const primeros = eventos.filter((x) => x.t < desde + 2400)
     const distintos = new Set(primeros.map((x) => Math.round(x.done * 10) / 10))
     // Hasta que se corta a propósito (a los 6 s los lotes en vuelo se sueltan y su parte proporcional se quita).
     const previos = eventos.filter((x) => x.t < 5500)

@@ -276,8 +276,8 @@ const versionHeader: React.CSSProperties = {
 const vTag: React.CSSProperties = {
   padding: '3px 10px',
   borderRadius: 12,
-  background: 'linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%)',
-  color: '#ffffff',
+  background: 'var(--a-acento, #7be3a0)',
+  color: 'var(--a-acento-texto, #04140b)',
   fontWeight: 800,
   fontSize: '12px',
 }

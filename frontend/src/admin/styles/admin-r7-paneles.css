@@ -756,15 +756,56 @@
 
 /* 17/10/2026: la tabla de tiempos tiene 7 columnas y en un móvil se cortaba por la derecha (desplazable, pero
    no lo parecía). En estrecho se esconden «Penaliz.» y «Acabó», que salen al abrir al jugador. */
+/* 28/12: manda el ancho de la caja: en el ordenador el apartado mide ~440 px y también se cortaba. */
+.saga-tabla-caja {
+  container-type: inline-size;
+}
+/* (en el móvil, admin-r5.css pone `nowrap` a todas las celdas de los apartados) */
+.saga-admin-shell .saga-floating-body .saga-tabla-caja :is(td[colspan], .saga-tabla-apilada td) {
+  white-space: normal !important;
+}
 .saga-solo-estrecho {
   display: none;
 }
-@media (max-width: 560px) {
+@container (max-width: 560px) {
   .saga-col-ancha {
     display: none;
   }
   .saga-solo-estrecho {
     display: block;
+  }
+}
+/* 28/12: ocho columnas no caben en un móvil; cada fila se apila con el nombre de la columna delante (`data-t`). */
+@container (max-width: 560px) {
+  .saga-tabla-apilada,
+  .saga-tabla-apilada tbody,
+  .saga-tabla-apilada tr {
+    display: block;
+  }
+  .saga-tabla-apilada thead {
+    display: none;
+  }
+  .saga-tabla-apilada tr {
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.18);
+  }
+  .saga-tabla-apilada td {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 12px;
+    padding: 3px 0 !important;
+    border: 0 !important;
+    text-align: right;
+  }
+  .saga-tabla-apilada td::before {
+    content: attr(data-t);
+    color: var(--a-texto-2);
+    font-weight: 600;
+  }
+  .saga-tabla-apilada td small {
+    flex-basis: 100%;
+    font-weight: 500;
   }
 }
 @media (max-width: 560px) {

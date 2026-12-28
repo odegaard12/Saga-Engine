@@ -733,7 +733,7 @@ const head: CSSProperties = {
 }
 
 const eyebrow: CSSProperties = {
-  color: '#93c5fd',
+  color: 'var(--a-acento, #7be3a0)',
   fontSize: 12,
   fontWeight: 950,
   letterSpacing: '0.14em',

@@ -353,10 +353,6 @@ export default function DesbloqueablesPanel() {
             (sin regla) y en modo prueba no se gana nada.
           </p>
         </div>
-        <div className="admin-panel-count">
-          <strong>{datos.combinaciones_libres.toLocaleString()}</strong>
-          <span>combinaciones libres</span>
-        </div>
       </div>
 
       <section className="admin-settings-section-modern">

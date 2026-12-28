@@ -89,8 +89,8 @@ MIXAMO_IDS: tuple[str, ...] = (
     "Ch01", "Ch02", "Ch08", "Ch21", "Ch22", "Ch23", "Ch26", "Ch28", "Ch31", "Ch37",
 )
 #: Cuántos colores de ropa y de pelo hay (índices 0..n-1).
-MIXAMO_COLORES_ROPA = 21
-MIXAMO_COLORES_PELO = 8
+MIXAMO_COLORES_ROPA = 22
+MIXAMO_COLORES_PELO = 9
 #: Colores del calzado del propio modelo (0 = como viene). 19/10/2026: sustituye a los zapatos hechos por código.
 MIXAMO_COLORES_CALZADO = 9
 #: Estilos de la camiseta (30/11/2026; 0 = lisa): rayas, cuadros, chubasquero, escudo…, hechos por sombreado (ESTILOS_DE_ROPA de catalogo.ts).
@@ -195,7 +195,7 @@ MIXAMO_DE_PERSONAJE: dict[str, str] = {
     "raposo": "Ch37",
 }
 #: Colores de serie de un personaje 3D (los de `ASPECTO_BASE` en catalogo.ts).
-_MIXAMO_BASE = {"top": 0, "pants": 10, "hair": 4}
+_MIXAMO_BASE = {"top": 21, "pants": 21, "hair": 8}
 
 
 def _forma_para_comparar(canon: dict) -> dict:

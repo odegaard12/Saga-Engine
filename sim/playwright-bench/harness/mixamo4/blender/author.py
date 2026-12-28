@@ -182,6 +182,7 @@ def mouth_landmark():
     rig.reset(); hp = rig.pos(PFX + 'Head')
     cand = [p for p in SKINPTS if abs(p.x) < 0.012 and p.y > hp.y - 0.02 and p.y < hp.y + 0.20 and p.z > hp.z]
     tip = max(cand, key=lambda p: p.z)
+    if CH in BOCA: return V((0.0, BOCA[CH].y + 0.008, BOCA[CH].z - 0.006)), tip
     ym = tip.y - 0.043
     face = [p for p in cand if abs(p.y - ym) < 0.004]
     zm = max(p.z for p in face) if face else tip.z - 0.02

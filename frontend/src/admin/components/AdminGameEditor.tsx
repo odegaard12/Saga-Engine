@@ -532,7 +532,7 @@ export default function AdminGameEditor({
     {
       id: 'identidad',
       titulo: 'Identidad y tipo',
-      icono: '🎯',
+      icono: 'campo',
       resumen: `${tipoActual.icon} ${tipoActual.title} · ${
         mode === 'map_collectible' ? 'Jugable' : statusLabel(mode === 'qr' ? selectedQr : selectedGame)
       }`,
@@ -776,7 +776,7 @@ export default function AdminGameEditor({
     {
       id: 'donde',
       titulo: 'Dónde y acceso',
-      icono: '📍',
+      icono: 'llegar_y_escanear',
       resumen: `${radioAplica && radioActual ? `Radio ${radioActual} m` : 'Sin radio GPS'} · ${
         stage.required_item_id ? `Pide ${stage.required_item_label || stage.required_item_id}` : 'Abierto a todos'
       }`,
@@ -911,7 +911,7 @@ export default function AdminGameEditor({
           {
             id: 'juego',
             titulo: 'Cómo se juega',
-            icono: '🕹️',
+            icono: 'juegos',
             resumen:
               mode === 'game'
                 ? `${selectedGame.title} · ${configKeys.length} ajustes`
@@ -1011,7 +1011,7 @@ export default function AdminGameEditor({
     {
       id: 'historia',
       titulo: 'Historia y pistas',
-      icono: '📜',
+      icono: 'historia',
       resumen: `${
         stage.intro_title ? `Historia «${stage.intro_title}»` : 'Sin título de historia'
       } · ${textoPista ? 'con pista' : 'sin pista'}`,
@@ -1077,7 +1077,7 @@ export default function AdminGameEditor({
     {
       id: 'recompensas',
       titulo: 'Recompensas',
-      icono: '🎁',
+      icono: 'objetos',
       resumen: premioActual ? `Entrega: ${premioActual}` : 'Sin objeto de premio',
       abierta: false,
       contenido: (
@@ -1138,7 +1138,7 @@ export default function AdminGameEditor({
     {
       id: 'avanzado',
       titulo: 'Avanzado',
-      icono: '🛠️',
+      icono: 'ajustes',
       resumen: codigoEmergencia
         ? `Código de emergencia ${codigoEmergencia}`
         : 'Sin código de emergencia',

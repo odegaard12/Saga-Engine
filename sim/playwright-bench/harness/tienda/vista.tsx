@@ -4,8 +4,11 @@
  * Pone `window.__listo = true` cuando ya se ve.
  */
 import { crearEscenaDeTienda } from '@frontend/player/avatares3d/mixamo/escenaTienda'
+import { instalarDepuracion } from '@frontend/player/avatares3d/mixamo/depuracion'
 import { ASPECTO_BASE, type Aspecto, type MxId } from '@frontend/player/avatares3d/mixamo/catalogo'
 
+// `__sagaAvataresDev.foto(aspecto, { gesto, segundos, cara, expresion… })`: una foto suelta de lo que se pida.
+instalarDepuracion()
 const q = new URLSearchParams(location.search)
 // La lámina (`?hoja=`, ver vista.html) copia el lienzo: hace falta que el dibujo no se borre tras pintarse.
 const contexto = HTMLCanvasElement.prototype.getContext

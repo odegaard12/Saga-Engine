@@ -187,7 +187,8 @@ export default function AccionesDeMision({
       ) : null}
       {mostrar !== 'clave' ? (
         enMarcha ? (
-          <small role="status">
+          // En Ajustes (mostrar=«salida») el recuadro de encima ya dice desde cuándo.
+          mostrar === 'salida' ? null : <small role="status">
             Partida en marcha desde{' '}
             {new Date(salidaMs).toDateString() === new Date().toDateString()
               ? `las ${hora(salidaMs)}`

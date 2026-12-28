@@ -68,7 +68,7 @@ export default function AdminCollectibleEditor({
     {
       id: 'identidad',
       titulo: 'Identidad y tipo',
-      icono: '⭐',
+      icono: 'desafio',
       resumen: `Coleccionable · ${stage.physical_item_id ? `id «${stage.physical_item_id}»` : 'sin ID interno'}`,
       nivel: avisosDe('identidad').length ? 'incompleto' : 'ok',
       avisos: avisosDe('identidad'),
@@ -95,7 +95,7 @@ export default function AdminCollectibleEditor({
     {
       id: 'donde',
       titulo: 'Dónde y acceso',
-      icono: '📍',
+      icono: 'llegar_y_escanear',
       resumen: `${isLockedByItem ? `Pide ${stage.required_item_label || stage.required_item_id}` : 'Abierto a todos'}`,
       nivel: avisosDe('donde').length ? 'incompleto' : 'ok',
       avisos: avisosDe('donde'),
@@ -175,7 +175,7 @@ export default function AdminCollectibleEditor({
     {
       id: 'historia',
       titulo: 'Historia y pistas',
-      icono: '📜',
+      icono: 'historia',
       resumen: `${stage.intro_title ? `Historia «${stage.intro_title}»` : 'Sin historia'} · ${stage.content ? 'con mensaje al recoger' : 'sin mensaje'}`,
       abierta: true,
       contenido: (
@@ -211,7 +211,7 @@ export default function AdminCollectibleEditor({
     {
       id: 'recompensas',
       titulo: 'Recompensas',
-      icono: '🎁',
+      icono: 'objetos',
       resumen: 'Vestuario que gana quien supere este nodo',
       abierta: false,
       contenido: (

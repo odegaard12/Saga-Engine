@@ -164,8 +164,8 @@ const linea: CSSProperties = { fontSize: 13, marginTop: 4, overflowWrap: 'anywhe
 const boton: CSSProperties = {
   padding: '6px 12px',
   borderRadius: 8,
-  border: '1px solid rgba(96,165,250,.6)',
-  background: 'rgba(96,165,250,.22)',
+  border: '1px solid rgba(var(--a-acento-rgb, 123, 227, 160), .6)',
+  background: 'rgba(var(--a-acento-rgb, 123, 227, 160), .22)',
   color: '#e2e8f0',
   fontWeight: 700,
   cursor: 'pointer',

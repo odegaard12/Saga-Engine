@@ -73,7 +73,7 @@ NOMBRES_ROPA = (
     "Gris pizarra", "Marrón tierra", "Arena", "Amarillo chubasquero", "Azul marino",
     "Negro", "Naranja", "Rosa palo", "Tartán verde", "Tartán rojo", "Tartán Galicia",
     # 30/11: más colores para combinar con los estilos (sólo se añaden al final: el índice es lo que se guarda).
-    "Azul cielo", "Turquesa", "Lavanda", "Verde menta",
+    "Azul cielo", "Turquesa", "Lavanda", "Verde menta", "Original",
 )
 #: Estilos de camiseta (ESTILOS_DE_ROPA de catalogo.ts, mismo orden; el 0, «Lisa», no es una pieza).
 NOMBRES_ESTILO = (
@@ -81,7 +81,7 @@ NOMBRES_ESTILO = (
     "Vichy", "Leñador", "Cuadros verdes", "Cuadros marino", "Chubasquero",
     "Franja", "Degradado", "Ola da ría", "Monte", "Vikinga", "Equipo 7",
 )
-NOMBRES_PELO = ("Negro", "Castaño oscuro", "Castaño", "Rubio", "Pelirrojo", "Canoso", "Blanco", "Azul fantasía")
+NOMBRES_PELO = ("Negro", "Castaño oscuro", "Castaño", "Rubio", "Pelirrojo", "Canoso", "Blanco", "Azul fantasía", "Original")
 NOMBRES_CALZADO = (
     "Original", "Negro", "Blanco", "Marrón cuero", "Gris", "Azul marino", "Rojo teja", "Verde pino", "Mostaza",
 )
@@ -117,8 +117,8 @@ HUECO_DE_ITEM: dict[str, str] = {
 # libre; lo especial —tocados, objetos, colores especiales y gestos— se gana).
 # ---------------------------------------------------------------------------
 
-ROPA_LIBRE = (0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 13)
-PELO_LIBRE = (0, 1, 2, 3, 4, 5, 6)
+ROPA_LIBRE = (0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 13, 21)
+PELO_LIBRE = (0, 1, 2, 3, 4, 5, 6, 8)
 # 5.52: el sacho y el zurrón vikingo, libres; el hacha y la maza se ganan (pensadas para el nodo vikingo: la regla
 # «Completar un nodo concreto» se pone desde el cajón de ese nodo, porque depende de la ruta).
 # 19/10: la ropa de ruta de hoy, libre (es la que se ve primero en la tienda).
@@ -134,7 +134,7 @@ GESTOS_LIBRES = (
 )
 
 #: El color de serie de un personaje 3D (ASPECTO_BASE): tiene que ser libre.
-BASE = {"top": 0, "pants": 10, "hair": 4}
+BASE = {"top": 21, "pants": 21, "hair": 8}
 
 
 def claves_calzado() -> list[str]:

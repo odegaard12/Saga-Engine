@@ -552,7 +552,7 @@ const studioHeader: CSSProperties = {
   gap: 12,
 }
 const eyebrow: CSSProperties = {
-  color: '#93c5fd',
+  color: 'var(--a-acento, #7be3a0)',
   fontSize: 12,
   fontWeight: 950,
   letterSpacing: '.16em',
@@ -657,8 +657,8 @@ const presetButton: CSSProperties = {
 }
 const presetActive: CSSProperties = {
   ...presetButton,
-  border: '1px solid rgba(96,165,250,.38)',
-  background: 'rgba(37,99,235,.22)',
+  border: '1px solid rgba(var(--a-acento-rgb, 123, 227, 160), .38)',
+  background: 'rgba(var(--a-acento-rgb, 123, 227, 160), .22)',
   color: '#fff',
 }
 const controlRow: CSSProperties = {
@@ -698,7 +698,7 @@ const uploadButton: CSSProperties = {
   display: 'grid',
   placeItems: 'center',
   border: '1px dashed rgba(147,197,253,.34)',
-  background: 'rgba(37,99,235,.12)',
+  background: 'rgba(var(--a-acento-rgb, 123, 227, 160), .12)',
   color: '#dbeafe',
   cursor: 'pointer',
 }
@@ -710,8 +710,8 @@ const secondaryButton: CSSProperties = {
 }
 const validateButton: CSSProperties = {
   ...buttonBase,
-  border: '1px solid rgba(96,165,250,.30)',
-  background: 'rgba(37,99,235,.24)',
+  border: '1px solid rgba(var(--a-acento-rgb, 123, 227, 160), .30)',
+  background: 'rgba(var(--a-acento-rgb, 123, 227, 160), .24)',
   color: '#dbeafe',
 }
 const downloadButton: CSSProperties = {
@@ -740,7 +740,7 @@ const validationHelp: CSSProperties = {
 const noticeStyle: CSSProperties = {
   padding: '9px 11px',
   borderRadius: 13,
-  background: 'rgba(59,130,246,.13)',
+  background: 'rgba(var(--a-acento-rgb, 123, 227, 160), .13)',
   color: '#dbeafe',
   fontSize: 12,
   fontWeight: 850,
@@ -797,7 +797,7 @@ const videoStyle: CSSProperties = {
 const scanInfo: CSSProperties = {
   padding: 10,
   borderRadius: 14,
-  background: 'rgba(59,130,246,.13)',
+  background: 'rgba(var(--a-acento-rgb, 123, 227, 160), .13)',
   color: '#dbeafe',
   fontSize: 12,
   fontWeight: 850,

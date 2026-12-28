@@ -945,6 +945,15 @@ export default function AdminMissionControlShell({
   ]
 
   function pulsarEntrada(entrada: EntradaMenu) {
+    // Con un nodo abierto, el apartado salía DETRÁS del editor y el menú parecía no responder (28/12). Lo escrito en el nodo ya
+    // está aplicado a la ruta: cerrar el editor no pierde nada.
+    if (entrada.panel && selectedStage) {
+      onSelectStage(null)
+      if (entrada.seccion) setSeccionAjustes(entrada.seccion)
+      setGrupoMovil(null)
+      onSetCmsPanel(entrada.panel)
+      return
+    }
     // Historia y textos y Ajustes abren el mismo panel por secciones distintas: con él abierto, pasar de una a otra
     // no lo cierra.
     if (entrada.seccion && entrada.panel) {
@@ -1305,7 +1314,7 @@ export default function AdminMissionControlShell({
                     aria-checked={pendingCreateLocation.tipo === t.id}
                     onClick={() => setPendingCreateLocation({ ...pendingCreateLocation, tipo: t.id })}
                   >
-                    <i aria-hidden="true">{t.icono}</i>
+                    <IconoAdmin id={t.icono} />
                     {t.titulo}
                   </button>
                 ))}

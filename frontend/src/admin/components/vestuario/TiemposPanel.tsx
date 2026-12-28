@@ -15,7 +15,7 @@ import {
 } from './estilos'
 
 // 16/10: en el móvil «0m 00s» se partía en dos líneas y el nombre se separaba de su flecha. La tabla ya se
-// desliza de lado (tablaWrap) cuando no cabe.
+// desliza de lado (tablaWrap) cuando no cabe. 28/12: lo que sobra se esconde según lo que mida la caja, no la pantalla.
 const td = { ...tdBase, whiteSpace: 'nowrap' as const }
 
 const FUENTE: Record<string, string> = {
@@ -94,7 +94,7 @@ export default function TiemposPanel({ onVerificar }: { onVerificar?: () => void
         </div>
         {error ? <p style={notaError}>{error}</p> : null}
 
-        <div style={{ ...tablaWrap, marginTop: 10 }}>
+        <div style={{ ...tablaWrap, marginTop: 10 }} className="saga-tabla-caja">
           <table style={tabla} className="saga-tabla-estrecha">
             <thead>
               <tr>
@@ -168,7 +168,7 @@ export default function TiemposPanel({ onVerificar }: { onVerificar?: () => void
                   </tr>
                   {abierto === j.user ? (
                     <tr>
-                      <td style={td} colSpan={7}>
+                      <td style={tdBase} colSpan={7}>
                         {/* En el móvil esas dos columnas no caben (17/10): van aquí, al abrir al jugador. */}
                         <p style={nota} className="saga-solo-estrecho">
                           Penalización: {formatoTiempo(j.penalties_ms)} · Acabó:{' '}
@@ -177,7 +177,7 @@ export default function TiemposPanel({ onVerificar }: { onVerificar?: () => void
                         {j.nodos.length === 0 ? (
                           <p style={nota}>Aún no ha superado ningún nodo.</p>
                         ) : (
-                          <table style={tabla}>
+                          <table style={tabla} className="saga-tabla-apilada">
                             <thead>
                               <tr>
                                 <th style={th}>Nodo</th>
@@ -193,12 +193,12 @@ export default function TiemposPanel({ onVerificar }: { onVerificar?: () => void
                             <tbody>
                               {j.nodos.map((n) => (
                                 <tr key={n.level}>
-                                  <td style={td}>
+                                  <td data-t="Nodo" style={td}>
                                     {n.level + 1}. {n.title}
                                   </td>
-                                  <td style={td}>{formatoTiempo(n.declared_ms)}</td>
-                                  <td style={td}>{formatoTiempo(n.observed_ms)}</td>
-                                  <td
+                                  <td data-t="Declarado" style={td}>{formatoTiempo(n.declared_ms)}</td>
+                                  <td data-t="Observado" style={td}>{formatoTiempo(n.observed_ms)}</td>
+                                  <td data-t="Aplicado"
                                     style={{
                                       ...td,
                                       fontWeight: 800,
@@ -207,18 +207,19 @@ export default function TiemposPanel({ onVerificar }: { onVerificar?: () => void
                                     title={FUENTE[n.fuente] || n.fuente}
                                   >
                                     {formatoTiempo(n.applied_ms)}
+                                    <small className="saga-solo-estrecho">{FUENTE[n.fuente] || n.fuente}</small>
                                   </td>
-                                  <td style={td}>
+                                  <td data-t="Penaliz." style={td}>
                                     {n.penalty_ms ? formatoTiempo(n.penalty_ms) : '—'}
                                   </td>
-                                  <td style={td}>
+                                  <td data-t="Vía" style={td}>
                                     {n.origen === 'offline'
                                       ? 'sin cobertura'
                                       : n.origen === 'online'
                                         ? 'con red'
                                         : '—'}
                                   </td>
-                                  <td
+                                  <td data-t="Proximidad"
                                     style={{
                                       ...td,
                                       color:
@@ -236,7 +237,7 @@ export default function TiemposPanel({ onVerificar }: { onVerificar?: () => void
                                       ? `${etiquetaVeredicto('modo_prueba')}${n.proximidad === 'lejos' ? ` · ${etiquetaVeredicto('lejos')}` : ''}`
                                       : etiquetaVeredicto(n.proximidad) || '—'}
                                   </td>
-                                  <td
+                                  <td data-t="Sospechas"
                                     style={{
                                       ...td,
                                       color: n.sospechas.length ? '#fbbf24' : '#94a3b8',
@@ -255,7 +256,7 @@ export default function TiemposPanel({ onVerificar }: { onVerificar?: () => void
                         )}
                         <p style={nota}>
                           En amarillo, los nodos donde manda lo que vio el servidor (el móvil
-                          declaró menos). Pasa el ratón por el aplicado para ver por qué.
+                          declaró menos). El porqué, al pasar el ratón por el aplicado; en el móvil sale debajo.
                         </p>
                       </td>
                     </tr>

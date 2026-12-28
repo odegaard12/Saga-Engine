@@ -74,7 +74,7 @@ def test_el_sombreador_del_cuerpo(js):
     assert g["funciones"] == 5 and g["seleccion"] and g["atributo"]
     assert g["antesDeMain"] and g["tintesAntesDelMapa"]
     assert g["llavesIguales"] and g["parentesisIguales"]
-    assert js["claveDeProgramaCuerpo"] == "fcuerpo25"
+    assert js["claveDeProgramaCuerpo"] == "fcuerpo35"
 
 
 def test_el_pelo_conserva_el_sombreador_del_motor_con_el_parche(js):
@@ -92,7 +92,20 @@ def test_es_idempotente_y_las_firmas_distinguen(js):
     assert js["segundaLlamada"] == 0
     assert js["firmas"] == {"igual": True, "otraTextura": True, "conDefineDeDosPartes": True, "pelo": True}
     assert js["concatenar"] == [0, 1, 2, 10, 12, 11]
-    assert js["glslN"] == {"uno": 1, "seis": 6, "uniformes": True, "plano": True, "claveLisa": "fcuerpo21f"}
+    assert js["glslN"] == {"uno": 1, "seis": 6, "uniformes": True, "plano": True, "claveLisa": "fcuerpo31f"}
+
+
+def test_la_cabeza_se_mete_bajo_el_tocado_en_la_tienda_y_en_el_mapa(js):
+    assert all(js["cabezaBajoElTocado"].values()), js["cabezaBajoElTocado"]
+
+
+def test_los_estampados_no_dejan_manchas_en_las_costuras():
+    """28/12: en el hombro y en la espalda la vuelta de la tela salta dentro de un triángulo; con un 0 (el centro del pecho)
+    la franja, el número y la cremallera salían a trozos en el brazo. Tienda y mapa usan el mismo sombreador."""
+    base = Path("frontend/src/player/avatares3d/mixamo")
+    look, fusion = ((base / f).read_text(encoding="utf-8") for f in ("motor/look.ts", "fusionCuerpo.ts"))
+    assert "e.x = 5.0 + vRcF;" in look and "e.x = 0.0;" not in look
+    assert "APRIETA_CABEZA, PATRON } from './motor/look'" in fusion and "const PATRON" not in fusion
 
 
 def test_solo_se_juntan_esqueletos_equivalentes(js):

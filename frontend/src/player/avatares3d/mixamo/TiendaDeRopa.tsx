@@ -9,6 +9,7 @@ import {
   COLORES_DE_PELO,
   COLORES_DE_CALZADO,
   COLORES_DE_ROPA,
+  ORDEN_DE_COLORES_DE_PELO,
   ORDEN_DE_COLORES_DE_ROPA,
   EN_REVISION,
   COMPLEMENTOS,
@@ -908,7 +909,7 @@ export function TiendaDeRopa({
             {t.pelo} <b>{nombreColor(COLORES_DE_PELO[aspecto.hair])}</b>
           </h2>
           <FilaDeColores activo={aspecto.hair}>
-            {COLORES_DE_PELO.map((c, i) => (
+            {ORDEN_DE_COLORES_DE_PELO.map((i) => [COLORES_DE_PELO[i], i] as const).map(([c, i]) => (
               <button
                 key={`h${i}`}
                 type="button"

@@ -237,6 +237,24 @@ out.glslN = {
   plano: F.glslDeTintes(2, true).declaraciones.includes('flat varying float vSlot;') && !F.glslDeTintes(2).declaraciones.includes('flat'),
   claveLisa: F.materialDeCuerpo(mPants, [mPants.userData.rc.a], true).customProgramCacheKey(),
 }
+// 28/12: la cabeza (piel y peinado esculpido) se mete bajo el tocado igual en la tienda (look.ts) que en la malla junta del mapa
+{
+  const mCabeza = new THREE.MeshStandardMaterial({ map: textura, roughnessMap: otraTextura })
+  mCabeza.userData.mascara = true
+  LOOK.recortar(mCabeza, new THREE.Matrix4(), new THREE.Vector3(1, 0, 1), 0.12)
+  const rc = mCabeza.userData.rc
+  const junta = F.materialDeCuerpo(mCabeza, [rc.a], true)
+  const enMapa = sombreador(junta)
+  const enTienda = sombreador(mCabeza)
+  const sinTocado = sombreador(F.materialDeCuerpo(mPants, [mPants.userData.rc.a], true))
+  out.cabezaBajoElTocado = {
+    mapa: enMapa.vertexShader.includes(LOOK.APRIETA_CABEZA) && enMapa.uniforms.uClipM === rc.clipM && enMapa.uniforms.uClipH.value === 0.12,
+    tienda: enTienda.vertexShader.includes(LOOK.APRIETA_CABEZA) && enTienda.uniforms.uClipH === rc.clipH,
+    declara: ['uClipOn', 'uClipM', 'uClipR', 'uClipH'].every((u) => new RegExp('uniform [^;]*\\b' + u + '\\b').test(enMapa.vertexShader)),
+    otraClave: junta.customProgramCacheKey() !== F.materialDeCuerpo(mPants, [mPants.userData.rc.a], true).customProgramCacheKey(),
+    laRopaNo: !sinTocado.vertexShader.includes('uClipOn'),
+  }
+}
 // una malla con los mismos huesos pero girados o con otra escala por eje no se puede juntar
 const skRef = body.skeleton
 const giro = new THREE.Skeleton(huesos, skRef.boneInverses.map((x) => x.clone().multiply(new THREE.Matrix4().makeRotationY(0.3))))

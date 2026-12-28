@@ -26,12 +26,14 @@ import {
 } from 'react'
 import type { NivelNodo, SeccionEditor } from '../../lib/estadoNodo'
 import { ETIQUETA_NIVEL } from '../../lib/estadoNodo'
+import { IconoAdmin } from '../IconosAdmin'
 
 export type EstadoGuardado = 'idle' | 'saving' | 'saved' | 'error' | 'dirty'
 
 export type SeccionDef = {
   id: SeccionEditor
   titulo: string
+  /** Clave de `IconosAdmin`. */
   icono: string
   /** Una línea con lo más importante de lo que hay dentro. */
   resumen: string
@@ -67,7 +69,7 @@ function SeccionEditorVista({ def }: { def: SeccionDef }) {
           onClick={() => contexto.alternar(def.id)}
         >
           <span className="r7-sec-icono" aria-hidden="true">
-            {def.icono}
+            <IconoAdmin id={def.icono} />
           </span>
           <span className="r7-sec-titulos">
             <strong>{def.titulo}</strong>
@@ -306,7 +308,7 @@ export default function NodeEditorFrame({
                 className={`nivel-${seccion.nivel ?? 'ok'}`}
                 onClick={() => irA(seccion.id)}
               >
-                <span aria-hidden="true">{seccion.icono}</span>
+                <IconoAdmin id={seccion.icono} />
                 <span>{seccion.titulo}</span>
                 {seccion.nivel && seccion.nivel !== 'ok' ? (
                   <i aria-label={ETIQUETA_NIVEL[seccion.nivel]} />

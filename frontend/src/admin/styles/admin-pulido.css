@@ -285,3 +285,12 @@
     text-overflow: clip;
   }
 }
+
+/* 28/12: las secciones del editor y los tipos de nodo nuevo llevan los iconos del panel, no emojis. */
+.r7-sec-icono .saga-ico,
+.r7-indice .saga-ico,
+.saga-map-create-mini__tipos .saga-ico {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}

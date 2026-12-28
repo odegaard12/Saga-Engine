@@ -93,9 +93,28 @@ def find_arm():
     return [o for o in bpy.data.objects if o.type == 'ARMATURE'][0]
 
 
+BOCA = {}   # labios de cada cuerpo (espacio armadura, m), si trae gestos de cara
+def arm_m(o): return find_arm().matrix_world.inverted() @ o.matrix_world
+
+
 def load_char(S, ch):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.fbx(filepath=f'{S}/src/chars/{ch}_nonPBR.fbx', automatic_bone_orientation=False, ignore_leaf_bones=True)
+    if os.path.exists(f'{S}/{ch}.glb'):
+        # 27/12: los cuerpos nuevos ya vienen en GLB con la convencion de Mixamo; las manos van en su propia malla
+        bpy.ops.import_scene.gltf(filepath=f'{S}/{ch}.glb', bone_heuristic='BLENDER', guess_original_bind_pose=False)
+        for o in [o for o in bpy.data.objects if o.type == 'MESH' and not o.name.startswith(ch)]: bpy.data.objects.remove(o)   # la bola con la que Blender dibuja los huesos
+        piel = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.split('.')[0].endswith(('_Body', '_BodyManos'))]
+        piel.sort(key=lambda o: o.name.split('.')[0].endswith('_BodyManos'))
+        for o in piel:
+            if not o.data.shape_keys: continue
+            k = o.data.shape_keys.key_blocks; d = [(k['morros'].data[i].co - v.co).length for i, v in enumerate(o.data.vertices)]; m = max(d)   # los labios: lo que mas se mueve al juntarlos
+            q = [(x, (arm_m(o) @ o.data.vertices[i].co) * SC) for i, x in enumerate(d) if x > m * .6]; BOCA[ch] = sum((p * x for x, p in q), Vector()) / sum(x for x, _ in q)
+            o.shape_key_clear()
+        bpy.ops.object.select_all(action='DESELECT')
+        for o in piel: o.select_set(True)
+        bpy.context.view_layer.objects.active = piel[0]; bpy.ops.object.join()
+    else:
+        bpy.ops.import_scene.fbx(filepath=f'{S}/src/chars/{ch}_nonPBR.fbx', automatic_bone_orientation=False, ignore_leaf_bones=True)
     arm = find_arm()
     import re
     for b in arm.data.bones: b.name = re.sub(r'^mixamorig\d*:', PFX, b.name)

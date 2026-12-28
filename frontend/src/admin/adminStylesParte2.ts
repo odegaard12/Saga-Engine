@@ -13,7 +13,7 @@ export const estilosAdminParte2 = `
   padding: 10px;
   background:
     radial-gradient(circle at 18% 12%, rgba(var(--a-ok-rgb, 16, 185, 129), 0.12), transparent 28%),
-    radial-gradient(circle at 84% 10%, rgba(59,130,246,0.10), transparent 30%),
+    radial-gradient(circle at 84% 10%, rgba(var(--a-acento-rgb, 123, 227, 160), 0.10), transparent 30%),
     linear-gradient(180deg, var(--a-fondo, #0b1220) 0%, var(--a-superficie, #0f172a) 58%, var(--a-superficie, #111827) 100%);
 }
 
@@ -59,7 +59,7 @@ export const estilosAdminParte2 = `
 }
 
 .admin-root:not(.admin-root-login-only) .admin-cms-side-action.active {
-  background: rgba(59,130,246,0.22);
+  background: rgba(var(--a-acento-rgb, 123, 227, 160), 0.22);
   color: var(--a-texto, #f8fafc);
   border: 0;
 }

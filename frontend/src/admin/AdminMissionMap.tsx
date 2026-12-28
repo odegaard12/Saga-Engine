@@ -333,19 +333,19 @@ function buildAdminNodePopupHtml(
   return `
     <div class="admin-node-quick-popup" style="padding:10px 12px;min-width:230px;color:#f8fafc;font-family:system-ui,sans-serif;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-        <span style="font-size:12px;font-weight:900;background:rgba(56,189,248,0.22);color:#38bdf8;padding:3px 10px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);letter-spacing:0.5px;">
-          NODO #${index} DE ${totalNodes}
+        <span style="font-size:12px;font-weight:900;background:rgba(var(--a-acento-rgb, 123, 227, 160),0.22);color:var(--a-acento, #7be3a0);padding:3px 10px;border-radius:999px;border:1px solid rgba(var(--a-acento-rgb, 123, 227, 160),0.45);letter-spacing:0.5px;">
+          Nodo ${index} de ${totalNodes}
         </span>
-        <span style="font-size:12px;color:#94a3b8;font-weight:800;background:rgba(15,23,42,0.6);padding:3px 8px;border-radius:6px;">📡 ${radius}m</span>
+        <span style="font-size:12px;color:#94a3b8;font-weight:800;background:rgba(15,23,42,0.6);padding:3px 8px;border-radius:6px;">${radius} m</span>
       </div>
       <strong style="display:block;font-size:15px;font-weight:900;color:#fff;margin-bottom:6px;line-height:1.2;">${title}</strong>
       <div style="font-size:12px;color:#cbd5e1;margin-bottom:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-        <span style="background:rgba(255,255,255,0.08);padding:2px 8px;border-radius:6px;">🎮 ${family}</span>
+        <span style="background:rgba(255,255,255,0.08);padding:2px 8px;border-radius:6px;">${family}</span>
         ${physicalText ? `<span style="color:#34d399;background:rgba(52,211,153,0.14);padding:2px 8px;border-radius:6px;font-weight:700;">${physicalText}</span>` : ''}
       </div>
       <div style="display:flex;gap:6px;margin-top:10px;border-top:1px solid rgba(255,255,255,0.1);padding-top:8px;">
-        <button type="button" class="admin-popup-edit-btn" style="flex:1;padding:8px 14px;border-radius:10px;border:1px solid rgba(56,189,248,0.6);background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(14,165,233,0.35);">
-          ✏️ Editar Nodo
+        <button type="button" class="admin-popup-edit-btn" style="flex:1;padding:8px 14px;border-radius:10px;border:0;background:var(--a-acento, #7be3a0);color:var(--a-acento-texto, #04140b);font-weight:900;font-size:13px;cursor:pointer;">
+          Editar nodo
         </button>
       </div>
     </div>
@@ -577,8 +577,8 @@ export default function AdminMissionMap({
       })
       if (!lineas.length) return
       const comun = { renderer: caminosRendererRef.current ?? undefined, lineCap: 'round', lineJoin: 'round', interactive: false } as const
-      L.polyline(lineas, { ...comun, color: '#ffffff', weight: 7, opacity: 0.35 }).addTo(currentPathsGroup)
-      L.polyline(lineas, { ...comun, color: '#f59e0b', weight: 4, opacity: 0.95, dashArray: '5 7' }).addTo(currentPathsGroup)
+      L.polyline(lineas, { ...comun, color: '#ffffff', weight: 4, opacity: 0.25 }).addTo(currentPathsGroup)
+      L.polyline(lineas, { ...comun, color: '#f59e0b', weight: 2, opacity: 0.8, dashArray: '4 5' }).addTo(currentPathsGroup)
     }
 
     async function fetchTrails() {

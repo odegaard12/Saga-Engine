@@ -54,6 +54,10 @@ def _limites_a_cero():
     if main is not None and hasattr(main, "HEARTBEAT_LAST_SEEN_BY_KEY"):
         main.HEARTBEAT_LAST_SEEN_BY_KEY.clear()
         main.clear_player_rate_limits()
+    # 28/12: un fallo de disco simulado en otro fichero hacía que /api/salud diese 503 en el siguiente.
+    almacen = sys.modules.get("backend.app.storage.json_store")
+    if almacen is not None:
+        almacen._FALLOS["ultima_escritura_fallida"] = None
     yield
 
 

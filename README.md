@@ -7,7 +7,7 @@
 **Un juego de ruta real que se juega con el móvil: GPS, mapa en 2D y 3D, nodos, minijuegos, equipos y clasificación.**
 Pensado para funcionar bien con poca cobertura y con caídas del servidor.
 
-[![Version](https://img.shields.io/badge/version-6.12.93-34d399?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-6.13.0-34d399?style=flat-square)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.13-3776AB?style=flat-square&logo=python)](https://python.org)
 [![React](https://img.shields.io/badge/react-18-61DAFB?style=flat-square&logo=react)](https://react.dev)
@@ -40,7 +40,7 @@ instalable (PWA). Sirve para gymkhanas, rutas guiadas, escape rooms al aire libr
 
 | | |
 |---|---|
-| Versión | **6.12.93**, en producción (dos servidores con IP flotante y réplica de datos cada minuto) |
+| Versión | **6.13.0**, en producción (dos servidores con IP flotante y réplica de datos cada minuto) |
 | Estable | Juego sin red y cola de subida, panel del organizador, 24 juegos, equipos y clasificación, caja negra y antitrampas |
 | En pulido | Mapa 3D con muchos jugadores: cada uno en su sitio sin pisarse ni subirse a la peana del nodo, estable al ampliar y girar |
 
@@ -187,7 +187,7 @@ en el servidor. El servidor es quien decide: valida cada avance, proyecta la mis
 claro) y anota las sospechas para revisarlas.
 
 **Avatares 3D con activos privados.** Los modelos y animaciones de personajes no están en este repositorio ni en la
-imagen Docker: su licencia no permite redistribuirlos. Sin ellos la aplicación funciona igual y cada jugador sale con su
+imagen Docker: parte de las animaciones no se puede redistribuir. Sin ellos la aplicación funciona igual y cada jugador sale con su
 retrato redondo. Ver [`docs/arquitectura.md`](docs/arquitectura.md#avatares-3d-con-activos-privados).
 
 ## Documentación
@@ -213,8 +213,10 @@ El código de SAGA es MIT ([LICENSE](LICENSE)). Usa, entre otras, estas piezas d
   incluye fuentes como SRTM y otras); red de caminos y mapas del panel a partir de © colaboradores de
   OpenStreetMap (ODbL). Estos créditos también salen, discretos, al pie de la pantalla de carga de la aplicación
   (castellano y gallego); el mapa no lleva botón de atribución.
-- **Personajes 3D:** activos de terceros con licencia propia; **no se incluyen** ni se redistribuyen
-  (ver [`docs/arquitectura.md`](docs/arquitectura.md#avatares-3d-con-activos-privados)).
+- **Personajes 3D:** los cuerpos y la mayoría de los movimientos (saludar, aplaudir, andar, correr…) parten de
+  [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (Copyright (c) 2020 Microsoft, licencia MIT),
+  adaptados aquí: texturas, gestos de cara, manos y peso. El reposo, los giros, asentir y negar son de terceros con licencia
+  propia. **Ninguno se incluye** en el repositorio (ver [`docs/arquitectura.md`](docs/arquitectura.md#avatares-3d-con-activos-privados)).
 
 ---
 

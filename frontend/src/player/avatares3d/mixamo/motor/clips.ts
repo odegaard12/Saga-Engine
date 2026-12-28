@@ -17,7 +17,7 @@ const boneOf = t => t.name.split('.')[0]
 export function prep(src, hi) {
   const c = src.clone(); c.tracks = c.tracks.filter(t => !/\.scale$/.test(t.name))
   c.tracks = c.tracks.map(t => { if (!/\.position$/.test(t.name)) return t; if (!/Hips\.position$/.test(t.name)) return null
-    const v = t.values, n = v.length / 3, out = new Float32Array(v.length), y0 = v[1]
+    const v = t.values, n = v.length / 3, out = new Float32Array(v.length), y0 = Math.abs(v[1]) < 0.3 ? 0 : v[1]   // los grabados (27/12) ya traen la altura contada desde la de reposo
     for (let i = 0; i < n; i++) { const dy = v[i * 3 + 1] - y0; out[i * 3] = hi.rest.x + hi.d.x * dy; out[i * 3 + 1] = hi.rest.y + hi.d.y * dy; out[i * 3 + 2] = hi.rest.z + hi.d.z * dy }
     return new THREE.VectorKeyframeTrack(t.name, t.times, out) }).filter(Boolean)
   return c

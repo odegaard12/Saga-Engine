@@ -2,20 +2,25 @@ import * as THREE from 'three'
 import type { AvatarMotor } from './avatar'
 
 /**
- * La cara de cerca (tienda y ficha de jugador): brillo en los ojos y la cabeza que busca la cámara.
+ * La cara de cerca (tienda y ficha de jugador): ojos que brillan y buscan la cámara, parpadeo, humor y boca.
  *
- * Los personajes no traen ni morphs ni huesos de párpado u ojo (sólo `Head`): el párpado se fabrica como morph
- * de la piel (ver `ponerParpados`). Los ojos son dos esferas pintadas dentro de la malla del cuerpo, mates como la piel. Aquí se les pone
- * delante una CÓRNEA: un casquete transparente que sólo suma el reflejo (mezcla aditiva sobre negro), de modo que
- * la luz de estudio deja su puntito de brillo en el ojo. Se busca la posición de los ojos en la geometría una vez
- * por personaje (las dos piezas sueltas pequeñas y simétricas de la cabeza) y la córnea va colgada del hueso de la
- * cabeza, que es el que mueve los ojos.
+ * Desde el 27/12/2026 los personajes traen sus propios gestos de cara (morphs `parpadeo`, `sonrisa`, `boca_a`, `mira_izq`…
+ * en la malla de la cabeza y en la de las pestañas). Antes no traían ninguno y aquí se fabricaban dos moviendo la piel.
+ * Un cuerpo sin ellos (uno viejo guardado en el móvil) sigue valiendo: gira la cabeza y brilla, sin gesticular.
+ * En el mapa no se usan: la cara mide unos píxeles y sin morphs el cuerpo entero va en una sola malla.
+ *
+ * Los ojos son dos esferas mates como la piel. Aquí se les pone delante una CÓRNEA: un casquete transparente que sólo
+ * suma el reflejo (mezcla aditiva sobre negro), de modo que la luz de estudio deja su puntito de brillo en el ojo. Se
+ * busca la posición de los ojos en la geometría una vez por personaje (las dos piezas sueltas pequeñas y simétricas de la
+ * cabeza) y la córnea va colgada del hueso de la cabeza y gira con la mirada.
  */
 
-/** `vertices`: los del globo del ojo en la geometría de la piel (para el párpado). */
-type Ojo = { pos: THREE.Vector3; r: number; adelante: THREE.Vector3; vertices: number[] }
+type Ojo = { pos: THREE.Vector3; r: number; adelante: THREE.Vector3 }
 const OJOS = new Map<string, Ojo[] | null>()
 const CORNEA = new Map<string, { geo: THREE.BufferGeometry; mat: THREE.Material }>()
+
+/** Cuánto hay de cada gesto de cara (0-1). */
+export type Cara = Readonly<Record<string, number>>
 
 /** Las piezas sueltas (conectadas por triángulos o por vértices en el mismo sitio) de una geometría. */
 function piezasSueltas(g: THREE.BufferGeometry): Int32Array {
@@ -84,7 +89,7 @@ function buscarOjos(av: AvatarMotor): Ojo[] | null {
   }
   // En el mundo, con el avatar en reposo; al final se pasa al espacio del hueso de la cabeza.
   const centroCabeza = cabeza.getWorldPosition(new THREE.Vector3())
-  const candidatos: { c: THREE.Vector3; r: number; frente: THREE.Vector3; indice: number }[] = []
+  const candidatos: { c: THREE.Vector3; r: number; frente: THREE.Vector3 }[] = []
   for (const vertices of grupos.values()) {
     if (vertices.length < 30 || vertices.length > 3000) continue
     const puntos = vertices.map((i) =>
@@ -98,7 +103,7 @@ function buscarOjos(av: AvatarMotor): Ojo[] | null {
     const medio = puntos.reduce((s, p) => s.add(p), new THREE.Vector3()).divideScalar(puntos.length)
     const frente = medio.sub(e.c)
     if (frente.length() < e.r * 0.2) continue
-    candidatos.push({ c: e.c, r: e.r, frente: frente.normalize(), indice: vertices[0] })
+    candidatos.push({ c: e.c, r: e.r, frente: frente.normalize() })
   }
   // La pareja más parecida (mismo radio, mirando a lo mismo) a 3,5-9 cm una de otra.
   let mejor: [number, number] | null = null
@@ -123,7 +128,6 @@ function buscarOjos(av: AvatarMotor): Ojo[] | null {
     // El radio en unidades del hueso (la cabeza puede llevar la escala del modelo).
     r: candidatos[k].r / escala,
     adelante: candidatos[k].frente.clone().transformDirection(inv).normalize(),
-    vertices: grupos.get(pieza[candidatos[k].indice]) ?? [],
   }))
 }
 
@@ -174,7 +178,7 @@ function cornea(id: string, r: number) {
       color: 0x000000,
       roughness: 0.06,
       metalness: 0,
-      envMapIntensity: 3,
+      envMapIntensity: 0.8,
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
@@ -197,318 +201,30 @@ export function ponerCorneas(av: AvatarMotor): boolean {
     const { geo, mat } = cornea(av.id, o.r)
     const m = new THREE.Mesh(geo, mat)
     m.name = 'cornea'
+    m.userData.adelante = o.adelante
     m.position.copy(o.pos)
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), o.adelante)
     m.renderOrder = 2
     cabeza.add(m)
   }
-  ponerParpados(av)
   return true
 }
 
-/**
- * El PÁRPADO (17/10/2026: «no se siente vivo»). Los modelos no traen morphs ni huesos de párpado, así que se le
- * fabrica a la piel uno (lo que sería una shape key de Blender): la piel de encima de cada ojo gira alrededor del
- * eje que une los dos ojos hasta tapar el globo, y la de debajo sube un poco a su encuentro. Es la piel de verdad
- * (con su textura, pestañas y sombra) la que baja. Primero se probó una media esfera lisa pegada delante del ojo:
- * con el ojo cerrado la cara quedaba como de maniquí y daba más miedo.
- *
- * Todo en el espacio de la geometría de la piel (la pose de reposo, antes de los huesos): el morph se aplica antes
- * del esqueleto y se mueve con la cabeza.
- */
-const PARPADO = new Map<THREE.BufferGeometry, THREE.BufferGeometry | null>()
+/** Las mallas de este avatar que traen gestos (la cabeza y, si las tiene, las pestañas). */
+const mallasDeCara = (av: AvatarMotor) => av.meshes.filter((m) => m.morphTargetDictionary && m.morphTargetInfluences)
 
-function suave(a: number, b: number, x: number): number {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
-  return t * t * (3 - 2 * t)
-}
-
-type Globo = { c: THREE.Vector3; r: number; frente: THREE.Vector3 }
-
-/**
- * Los ejes de la cara en el espacio de la geometría de la piel: L de un ojo al otro, F adelante, U arriba (hacia el
- * lado contrario del centro del cuerpo), con los dos globos de los ojos. Null si los ojos no salen claros.
- */
-function ejesDeLaCara(g: THREE.BufferGeometry, ojos: number[][]) {
-  const pos = g.attributes.position
-  const n = pos.count
-  const P = (i: number, v = new THREE.Vector3()) => v.fromBufferAttribute(pos, i)
-  const globos = ojos.map((vs) => {
-    const puntos = vs.map((i) => P(i))
-    const e = esfera(puntos)
-    if (!e) return null
-    const medio = puntos.reduce((s, p) => s.add(p), new THREE.Vector3()).divideScalar(puntos.length)
-    return { c: e.c, r: e.r, frente: medio.sub(e.c).normalize() }
-  })
-  if (globos.length !== 2 || !globos[0] || !globos[1]) return null
-  const [A, B] = globos as Globo[]
-  const L = B.c.clone().sub(A.c).normalize()
-  const F = A.frente.clone().add(B.frente).normalize()
-  F.addScaledVector(L, -F.dot(L)).normalize()
-  const U = new THREE.Vector3().crossVectors(L, F).normalize()
-  const centro = new THREE.Vector3()
-  const v = new THREE.Vector3()
-  for (let i = 0; i < n; i += 1) centro.add(P(i, v))
-  centro.divideScalar(n)
-  if (U.dot(A.c.clone().sub(centro)) < 0) U.negate()
-  return { n, P, A, B, L, F, U, enOjo: new Set(ojos.flat()) }
-}
-type Ejes = NonNullable<ReturnType<typeof ejesDeLaCara>>
-
-/**
- * Delta del párpado para cada vértice de la piel, o null si no se encuentran los bordes. En `peso` deja cuánto
- * baja cada vértice del párpado de arriba (0-1), para aclararlo luego (ver `colorDelParpado`).
- */
-export function deltaDeParpados(
-  e: Ejes,
-  peso?: Float32Array,
-  normales?: { base: THREE.BufferAttribute | THREE.InterleavedBufferAttribute; delta: Float32Array },
-  mejilla?: number[]
-): Float32Array | null {
-  const { n, P, A, B, L, F, U, enOjo } = e
-  const nv = new THREE.Vector3()
-  const v = new THREE.Vector3()
-  const delta = new Float32Array(n * 3)
-  for (const { c, r } of [A, B]) {
-    const local = (i: number) => {
-      P(i, v).sub(c)
-      return { x: v.dot(L), y: v.dot(U), z: v.dot(F) }
-    }
-    // Los bordes de la abertura (el canto que se ve: piel por fuera del globo; la de dentro de la cuenca está más
-    // cerca del centro y con ella el párpado se quedaba corto): el ángulo (desde adelante, + arriba) del vértice de
-    // piel más cercano por arriba y por abajo, en la franja central del ojo.
-    let arriba = Infinity
-    let abajo = -Infinity
-    for (let i = 0; i < n; i += 1) {
-      if (enOjo.has(i)) continue
-      const { x, y, z } = local(i)
-      const rho = Math.hypot(y, z)
-      if (Math.abs(x) > r * 0.4 || rho < r * 1.0 || rho > r * 1.35 || z < 0) continue
-      const t = Math.atan2(y, z)
-      if (t > 0 && t < arriba) arriba = t
-      if (t < 0 && t > abajo) abajo = t
-    }
-    if (!Number.isFinite(arriba) || !Number.isFinite(abajo) || arriba - abajo < 0.2) return null
-    // Sólo la piel pegada al ojo: con más (hasta 1,2 rad y 1,85 r) bajaba también la ceja y al de barba le
-    // quedaba una mancha oscura sobre el ojo cerrado.
-    // Se juntan algo por debajo de la mitad, como un párpado de verdad (el de arriba hace casi todo el viaje), y se
-    // pasan un poco uno sobre otro: si sólo se tocan, queda una raya del blanco del ojo.
-    const juntos = abajo + (arriba - abajo) * 0.3
-    const bajada = arriba - juntos + 0.06
-    for (let i = 0; i < n; i += 1) {
-      if (enOjo.has(i)) continue
-      const { x, y, z } = local(i)
-      const rho = Math.hypot(y, z)
-      if (z < -r * 0.3 || rho > r * 2.4 || Math.abs(x) > r * 1.4) continue
-      const t = Math.atan2(y, z)
-      // La mejilla de debajo del ojo: piel sin la sombra pintada de la cuenca, la referencia del color del párpado.
-      if (mejilla && Math.abs(x) < r * 0.6 && rho > r * 1.6 && t > -1.1 && t < -0.5) mejilla.push(i)
-      const enLado = 1 - suave(r * 0.75, r * 1.35, Math.abs(x))
-      const enHondo = 1 - suave(r * 1.15, r * 1.5, rho)
-      let giro = 0
-      if (t >= arriba - 0.05) giro = -bajada * (1 - suave(arriba + 0.4, arriba + 0.75, t))
-      else if (t <= abajo + 0.05) giro = (juntos - abajo + 0.04) * (1 - suave(-abajo + 0.3, -abajo + 0.9, -t))
-      giro *= enLado * enHondo
-      if (Math.abs(giro) < 1e-4) continue
-      if (peso && giro < 0) peso[i] = Math.max(peso[i], -giro / bajada)
-      const t2 = t + giro
-      // Por fuera del globo (en ese corte mide sqrt(r²-x²)), para que no lo atraviese.
-      const corte = Math.sqrt(Math.max(0, r * r - x * x))
-      const rho2 = Math.max(rho, corte * 1.06)
-      const nuevo = c
-        .clone()
-        .addScaledVector(L, x)
-        .addScaledVector(U, rho2 * Math.sin(t2))
-        .addScaledVector(F, rho2 * Math.cos(t2))
-      // La normal gira con la piel: si no, la del párpado sigue mirando hacia dentro de la cuenca y la luz lo pinta
-      // como una sombra negra sobre el ojo cerrado (lo que tenía Ch01).
-      if (normales) {
-        nv.fromBufferAttribute(normales.base, i)
-        nv.applyAxisAngle(L, giro)
-        normales.delta[i * 3] += nv.x - normales.base.getX(i)
-        normales.delta[i * 3 + 1] += nv.y - normales.base.getY(i)
-        normales.delta[i * 3 + 2] += nv.z - normales.base.getZ(i)
-      }
-      P(i, v)
-      delta[i * 3] += nuevo.x - v.x
-      delta[i * 3 + 1] += nuevo.y - v.y
-      delta[i * 3 + 2] += nuevo.z - v.z
+/** Pone la cara tal cual (lo que no se nombre, a cero). Devuelve cuánto ha cambiado lo que más. */
+export function ponerCara(av: AvatarMotor, cara: Cara): number {
+  let cambio = 0
+  for (const m of mallasDeCara(av)) {
+    const pesos = m.morphTargetInfluences as number[]
+    for (const [gesto, i] of Object.entries(m.morphTargetDictionary as Record<string, number>)) {
+      const v = cara[gesto] ?? 0
+      cambio = Math.max(cambio, Math.abs(v - pesos[i]))
+      pesos[i] = v
     }
   }
-  return delta
-}
-
-/**
- * La SONRISA leve (17/10/2026): sin huesos ni morphs de boca, las comisuras suben un poco y se van hacia atrás, y la
- * mejilla las acompaña. La boca se sitúa por proporción (los ojos a un ancho de ojos por encima de ella) y el
- * campo es suave, así que unos milímetros de error no cambian el gesto.
- */
-export function deltaDeSonrisa(e: Ejes): Float32Array {
-  const { n, P, A, B, L, F, U, enOjo } = e
-  const s = A.c.distanceTo(B.c)
-  const boca = A.c.clone().add(B.c).multiplyScalar(0.5).addScaledVector(U, -s * 1.05)
-  const ancho = s * 0.42
-  const delta = new Float32Array(n * 3)
-  const v = new THREE.Vector3()
-  for (let i = 0; i < n; i += 1) {
-    if (enOjo.has(i)) continue
-    P(i, v).sub(boca)
-    const x = v.dot(L)
-    const y = v.dot(U)
-    if (v.dot(F) < -s * 0.6) continue
-    const ax = Math.abs(x)
-    const lado = suave(ancho * 0.15, ancho * 0.95, ax) * (1 - suave(ancho * 1.15, ancho * 2, ax))
-    const alto = 1 - suave(s * 0.22, s * 0.6, Math.abs(y - s * 0.05))
-    const k = lado * alto
-    if (k < 1e-3) continue
-    const d = new THREE.Vector3()
-      .addScaledVector(U, s * 0.055 * k)
-      .addScaledVector(F, -s * 0.02 * k)
-      .addScaledVector(L, Math.sign(x) * s * 0.02 * k)
-    delta[i * 3] = d.x
-    delta[i * 3 + 1] = d.y
-    delta[i * 3 + 2] = d.z
-  }
-  return delta
-}
-
-/**
- * Lo que se aclara la piel del párpado al cerrarse. En algunos (Ch01, el calvo) la piel de junto al ojo es oscura en
- * la textura (sombra pintada de la cuenca) y al bajar dejaba el ojo cerrado como un borrón negro. Se lleva cada
- * vértice que baja hacia el color de la mejilla de debajo del ojo, sólo aclarando (el propio párpado ya es oscuro).
- */
-function colorDelParpado(
-  g: THREE.BufferGeometry,
-  peso: Float32Array,
-  mapa: THREE.Texture | null,
-  mejilla: number[]
-): Float32Array | null {
-  const uv = g.attributes.uv
-  const img = mapa?.image as (CanvasImageSource & { width: number; height: number }) | undefined
-  if (!mapa || !uv || !img?.width) return null
-  const w = Math.min(1024, img.width)
-  const h = Math.min(1024, img.height)
-  const lienzo = document.createElement('canvas')
-  lienzo.width = w
-  lienzo.height = h
-  const ctx = lienzo.getContext('2d', { willReadFrequently: true })
-  if (!ctx) return null
-  ctx.drawImage(img, 0, 0, w, h)
-  const px = ctx.getImageData(0, 0, w, h).data
-  const texel = (i: number): [number, number, number] => {
-    const u = uv.getX(i) - Math.floor(uv.getX(i))
-    const vv = uv.getY(i) - Math.floor(uv.getY(i))
-    const x = Math.min(w - 1, Math.floor(u * w))
-    const y = Math.min(h - 1, Math.floor((mapa.flipY ? 1 - vv : vv) * h))
-    const k = (y * w + x) * 4
-    return [px[k], px[k + 1], px[k + 2]]
-  }
-  const indices: number[] = []
-  for (let i = 0; i < peso.length; i += 1) if (peso[i] > 0.05) indices.push(i)
-  if (indices.length < 10 || mejilla.length < 5) return null
-  // La mitad central de la mejilla por luz (fuera brillos y sombras), un pelín más oscura que ella: un párpado.
-  const luz = (c: number[]) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11
-  const muestras = mejilla.map(texel).sort((a, b) => luz(a) - luz(b))
-  const medio = muestras.slice(Math.floor(muestras.length * 0.25), Math.ceil(muestras.length * 0.75))
-  const meta = [0, 1, 2].map((k) => (medio.reduce((s, c) => s + c[k], 0) / medio.length) * 0.92)
-  const color = new Float32Array(peso.length * 3)
-  for (const i of indices) {
-    const c = texel(i)
-    for (let k = 0; k < 3; k += 1)
-      color[i * 3 + k] = (Math.min(2.5, Math.max(1, meta[k] / Math.max(8, c[k]))) - 1) * Math.min(1, peso[i] * 2)
-  }
-  return color
-}
-
-/** La geometría de la piel con párpado y sonrisa como morphs (comparte todo con la original salvo los morphs). */
-function conMorphs(
-  g: THREE.BufferGeometry,
-  ojos: Ojo[],
-  mapa: THREE.Texture | null,
-  parpadea: boolean
-): THREE.BufferGeometry | null {
-  if (PARPADO.has(g)) return PARPADO.get(g) ?? null
-  let nueva: THREE.BufferGeometry | null = null
-  try {
-    const ejes = ejesDeLaCara(g, ojos.map((o) => o.vertices))
-    const peso = new Float32Array(g.attributes.position.count)
-    const normal = g.attributes.normal
-    const normales = normal ? { base: normal, delta: new Float32Array(peso.length * 3) } : undefined
-    const mejilla: number[] = []
-    // Sin párpado (no se le encuentran los bordes o no le cierra limpio) sigue sonriendo: el morph 0 va a cero.
-    const delta = ejes && parpadea ? deltaDeParpados(ejes, peso, normales, mejilla) : null
-    const parpado = delta ?? new Float32Array(peso.length * 3)
-    if (ejes) {
-      nueva = new THREE.BufferGeometry()
-      nueva.setIndex(g.index)
-      for (const [k, a] of Object.entries(g.attributes)) nueva.setAttribute(k, a)
-      for (const gr of g.groups) nueva.addGroup(gr.start, gr.count, gr.materialIndex)
-      nueva.morphAttributes.position = [
-        new THREE.BufferAttribute(parpado, 3),
-        new THREE.BufferAttribute(deltaDeSonrisa(ejes), 3),
-      ]
-      if (normales)
-        nueva.morphAttributes.normal = [
-          new THREE.BufferAttribute(normales.delta, 3),
-          new THREE.BufferAttribute(new Float32Array(peso.length * 3), 3),
-        ]
-      let color: Float32Array | null = null
-      try {
-        color = colorDelParpado(g, peso, mapa, mejilla)
-      } catch {
-        color = null
-      }
-      if (color) {
-        nueva.setAttribute('color', new THREE.BufferAttribute(new Float32Array(peso.length * 3).fill(1), 3))
-        nueva.morphAttributes.color = [
-          new THREE.BufferAttribute(color, 3),
-          new THREE.BufferAttribute(new Float32Array(peso.length * 3), 3),
-        ]
-      }
-      nueva.morphTargetsRelative = true
-      nueva.userData.parpadea = !!delta
-      nueva.boundingBox = g.boundingBox
-      nueva.boundingSphere = g.boundingSphere
-    }
-  } catch {
-    nueva = null
-  }
-  PARPADO.set(g, nueva)
-  return nueva
-}
-
-/**
- * A quien no le cierra bien (revisado uno a uno en el banco el 17/10/2026): Ch26 se quedaba con el ojo a medio
- * tapar y el blanco a la vista. Mejor sin parpadeo que así. (A Ch23 no se le encuentran los bordes: ya sale sin él.)
- */
-const SIN_PARPADO = new Set<string>(['Ch26'])
-/** Cuánto sonríen en la tienda, la ficha y los retratos (0-1). */
-export const SONRISA = 1.3
-
-/** Pone párpado y sonrisa a la piel de un avatar de la tienda o la ficha. */
-export function ponerParpados(av: AvatarMotor): boolean {
-  const ojos = ojosDe(av)
-  const parte = av.parts.find((p) => p.role === 'skin')
-  const piel = parte?.mesh
-  if (!ojos || !parte || !piel) return false
-  if (piel.morphTargetInfluences) return true
-  const mat = parte.mat as THREE.MeshStandardMaterial
-  const g = conMorphs(piel.geometry, ojos, mat.map ?? null, !SIN_PARPADO.has(av.id))
-  if (!g) return false
-  piel.geometry = g
-  piel.updateMorphTargets()
-  if (g.attributes.color) {
-    mat.vertexColors = true
-    mat.needsUpdate = true
-  }
-  sonreir(av, SONRISA)
-  return true
-}
-
-/** Sonrisa en `s` (0-1). */
-export function sonreir(av: AvatarMotor, s: number): void {
-  const piel = av.parts.find((p) => p.role === 'skin')?.mesh
-  if (piel?.morphTargetInfluences && piel.morphTargetInfluences.length > 1) piel.morphTargetInfluences[1] = s
+  return cambio
 }
 
 /** Cierre del párpado (0 abierto, 1 cerrado) a los `t` segundos de empezar el parpadeo: baja en 70 ms y sube en 110. */
@@ -517,14 +233,51 @@ export function cierre(t: number): number {
   return t < 0.07 ? t / 0.07 : 1 - (t - 0.07) / 0.11
 }
 
-/** Deja los párpados cerrados en `c` (0-1). También para el banco (`retratos(lado, ids, cierre)`). */
-export function cerrarParpados(av: AvatarMotor, c: number): void {
-  const piel = av.parts.find((p) => p.role === 'skin')?.mesh
-  if (!piel?.morphTargetInfluences || !piel.geometry.userData.parpadea) return
-  piel.morphTargetInfluences[0] = c
-  // El brillo de la córnea asomaba por la juntura de los párpados: con el ojo casi cerrado, fuera.
-  for (const h of av.model.getObjectByName('mixamorigHead')?.children ?? []) if (h.name === 'cornea') h.visible = c < 0.4
+/** La cara de estar tranquilo (la de los retratos) y los humores por los que va pasando, sin prisa. */
+export const CARA_TRANQUILA: Cara = { sonrisa: 0.38, mejillas: 0.12 }
+const HUMORES: readonly Cara[] = [
+  CARA_TRANQUILA,
+  { sonrisa: 0.7, mejillas: 0.35, cejas: 0.12 },
+  { sonrisa: 0.24, cejas: 0.4 },
+  { sonrisa: 0.16, labio: 0.35 },
+  CARA_TRANQUILA,
+  { sonrisa: 0.5, mejillas: 0.5 },
+]
+
+/**
+ * Lo que hace la cara en cada gesto del cuerpo: `[segundos desde que empieza, cara]`. Entre un punto y el siguiente se pasa
+ * con suavidad y el último dura hasta que el gesto acaba. Los que hablan llevan la forma de la boca de cada sonido
+ * («¡hola!» = o, l, a), igual en castellano que en gallego.
+ */
+const ALEGRE: Cara = { sonrisa: 0.85, mejillas: 0.5, cejas: 0.25 }
+const RISA: Cara = { risa: 0.75, sonrisa: 0.4, mejillas: 0.6, cejas: 0.3 }
+export const CARA_DE_GESTO: Readonly<Record<string, readonly (readonly [number, Cara])[]>> = {
+  ge__salute: [[0, { sonrisa: 0.5, cejas: 0.5 }], [0.4, { boca_o: 0.85, cejas: 0.6, sonrisa: 0.2 }], [0.54, { boca_e: 0.35, sonrisa: 0.4, cejas: 0.5 }], [0.66, { boca_a: 0.8, sonrisa: 0.45, cejas: 0.5 }], [0.95, ALEGRE]],
+  ge__clapping: [[0, ALEGRE], [0.5, RISA], [1.8, ALEGRE], [2.4, RISA]],
+  ge__happy_hand_gesture: [[0, { cejas: 0.4, sonrisa: 0.4 }], [0.35, { boca_m: 0.9, sonrisa: 0.3 }], [0.47, { boca_e: 0.8, sonrisa: 0.5, cejas: 0.4 }], [0.72, { sonrisa: 0.7, boca_e: 0.2 }], [0.95, ALEGRE], [1.6, { guino: 1, sonrisa: 0.8, mejillas: 0.4 }], [1.85, ALEGRE]],
+  ge__dismissing_gesture: [[0, { cejas: 0.4 }], [0.35, { boca_m: 0.8, cejas: 0.4 }], [0.46, { boca_o: 0.75, cejas: 0.4 }], [0.64, { boca_a: 0.7, cejas: 0.4 }], [0.8, { boca_e: 0.6, sonrisa: 0.3 }], [1.05, CARA_TRANQUILA]],
+  ge__being_cocky: [[0, { cejas: 0.7, labio: 0.4 }], [0.5, { cejas: 0.9, pena: 0.5, morros: 0.35 }], [1.5, { cejas: 0.5, sonrisa: 0.4 }]],
+  ge__head_nod_yes: [[0, { sonrisa: 0.5 }], [0.3, { boca_e: 0.5, sonrisa: 0.5, cejas: 0.2 }], [0.6, { sonrisa: 0.75, mejillas: 0.35, labio: 0.2 }]],
+  ge__shaking_head_no: [[0, { enfado: 0.3, labio: 0.3 }], [0.3, { boca_o: 0.6, enfado: 0.35 }], [0.6, { labio: 0.6, pena: 0.45, enfado: 0.25 }]],
+  ge__otear: [[0, { cejas: 0.2 }], [0.4, { mejillas: 0.9, enfado: 0.45 }], [1.6, { mejillas: 0.6, enfado: 0.3, boca_o: 0.12 }]],
+  ge__reloj: [[0, {}], [0.4, { mira_abj: 0.8, enfado: 0.25 }], [1.5, { sorpresa: 0.35, cejas: 0.6, mira_abj: 0.5 }], [2, { labio: 0.6, pena: 0.3 }]],
+  ge__pensar: [[0, { cejas: 0.2 }], [0.4, { mira_arr: 0.75, mira_der: 0.45, morros: 0.5, enfado: 0.25 }], [1.7, { mira_arr: 0.5, mira_izq: 0.5, labio: 0.5, enfado: 0.3 }], [2.6, { cejas: 0.7, sonrisa: 0.6 }]],
+  ge__festejo: [[0, { cejas: 0.5, sonrisa: 0.5 }], [0.3, { boca_a: 0.95, cejas: 0.6, sonrisa: 0.3 }], [0.5, { boca_e: 0.7, sonrisa: 0.5 }], [0.65, { boca_m: 0.8 }], [0.78, { boca_a: 1, sonrisa: 0.4, cejas: 0.5 }], [1.2, RISA]],
+  ge__ven: [[0, { cejas: 0.5, sonrisa: 0.4 }], [0.35, { boca_f: 0.8, cejas: 0.5 }], [0.47, { boca_e: 0.8, cejas: 0.5 }], [0.72, { boca_e: 0.6, sonrisa: 0.6 }], [1, ALEGRE]],
+  ge__reverencia: [[0, { sonrisa: 0.5 }], [0.5, { sonrisa: 0.45, parpadeo: 0.85, labio: 0.2 }], [1.6, ALEGRE]],
 }
+
+/** La cara que toca `t` segundos después de empezar el gesto `clip`, o null si ese gesto no dice nada de la cara. */
+export function caraDelGesto(clip: string | undefined, t: number): Cara | null {
+  const puntos = clip ? CARA_DE_GESTO[clip] : undefined
+  if (!puntos) return null
+  let cara: Cara = puntos[0][1]
+  for (const [desde, c] of puntos) if (t >= desde) cara = c
+  return cara
+}
+
+const sinMovimiento = () =>
+  typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 /**
  * La cabeza que sigue a la cámara (tienda y ficha): un giro suave del cuello y la cabeza, con tope, que se suma a la
@@ -532,8 +285,28 @@ export function cerrarParpados(av: AvatarMotor, c: number): void {
  */
 const MIRADA = new WeakMap<
   AvatarMotor,
-  { yaw: number; pitch: number; reloj: number; parpadeo: number; vistazo: number; dx: number; dy: number }
+  {
+    yaw: number
+    pitch: number
+    reloj: number
+    parpadeo: number
+    vistazo: number
+    dx: number
+    dy: number
+    /** Los ojos: hacia dónde van (rad) además de la cabeza, y cuándo dan el siguiente saltito. */
+    ox: number
+    oy: number
+    salto: number
+    sx: number
+    sy: number
+    humor: number
+    cambioDeHumor: number
+    /** La cara de ahora mismo (sin el párpado ni la mirada, que van aparte). */
+    cara: Record<string, number>
+  }
 >()
+/** Hasta dónde giran los ojos sin la cabeza (rad): con los morphs de mirada al máximo. */
+const LIMITE_OJOS = 0.42
 const LIMITE_YAW = 0.7
 const LIMITE_ARRIBA = 0.22
 const LIMITE_ABAJO = 0.12
@@ -587,7 +360,7 @@ export function mirarA(av: AvatarMotor, punto: THREE.Vector3, dt: number): boole
   cuello.updateMatrixWorld(true)
   let m = MIRADA.get(av)
   if (!m) {
-    m = { yaw: 0, pitch: 0, reloj: 0, parpadeo: 2.5 + Math.random() * 2, vistazo: 1.5, dx: 0, dy: 0 }
+    m = { yaw: 0, pitch: 0, reloj: 0, parpadeo: 2.5 + Math.random() * 2, vistazo: 1.5, dx: 0, dy: 0, ox: 0, oy: 0, salto: 1, sx: 0, sy: 0, humor: 0, cambioDeHumor: 4, cara: {} }
     MIRADA.set(av, m)
   }
   // Vivo: parpadea cada 2,5-6 s (a veces dos seguidos) y cambia un poco hacia dónde mira cada 1,5-4 s.
@@ -598,10 +371,11 @@ export function mirarA(av: AvatarMotor, punto: THREE.Vector3, dt: number): boole
     m.vistazo = m.reloj + 1.5 + Math.random() * 2.5
     m.dx = (Math.random() - 0.5) * 0.16
     m.dy = (Math.random() - 0.5) * 0.08
+    // Al cambiar de sitio la mirada, muchas veces se parpadea (como hace cualquiera).
+    if (Math.random() < 0.35) m.parpadeo = Math.min(m.parpadeo, m.reloj)
   }
   const cierreAhora = cierre(m.reloj - m.parpadeo)
   const cierreAntes = cierre(m.reloj - dt - m.parpadeo)
-  cerrarParpados(av, cierreAhora)
   // Hacia dónde queda el punto visto desde la cabeza, en el marco del cuerpo (+z = adelante).
   const desde = cabeza.getWorldPosition(_v)
   const d = av.root.worldToLocal(punto.clone()).sub(av.root.worldToLocal(desde.clone()))
@@ -609,8 +383,10 @@ export function mirarA(av: AvatarMotor, punto: THREE.Vector3, dt: number): boole
   const pitch = Math.atan2(d.y, Math.hypot(d.x, d.z))
   // Detrás (más de ~110°): no se retuerce, vuelve al frente.
   const quiere = Math.abs(yaw) < 1.9
-  const yawObj = quiere ? Math.max(-LIMITE_YAW, Math.min(LIMITE_YAW, yaw + m.dx)) : 0
-  const pitchObj = quiere ? Math.max(-LIMITE_ABAJO, Math.min(LIMITE_ARRIBA, pitch + 0.12 + m.dy)) : 0
+  // 27/12: con la gaita en la boca la cabeza se queda en su sitio (si no, el soprete quedaba en el aire) y miran los ojos.
+  const soplando = soplaLaGaita(av)
+  const yawObj = soplando ? 0 : quiere ? Math.max(-LIMITE_YAW, Math.min(LIMITE_YAW, yaw + m.dx)) : 0
+  const pitchObj = soplando ? 0 : quiere ? Math.max(-LIMITE_ABAJO, Math.min(LIMITE_ARRIBA, pitch + 0.12 + m.dy)) : 0
   const k = 1 - Math.exp(-dt * 4)
   const yawAntes = m.yaw
   const pitchAntes = m.pitch
@@ -624,7 +400,75 @@ export function mirarA(av: AvatarMotor, punto: THREE.Vector3, dt: number): boole
   const lado = new THREE.Vector3(-1, 0, 0).transformDirection(av.root.matrixWorld)
   girarEnMundo(cuello, lado, m.pitch * 0.4)
   girarEnMundo(cabeza, lado, m.pitch * 0.6)
+  // El tocado acaba de girar con la cabeza: lo que se aprieta debajo se vuelve a colocar (iba un giro por detrás y asomaba el pelo).
+  cabeza.updateMatrixWorld(true)
+  av.actualizarRecorte()
   anotarPuesta(cuello)
   anotarPuesta(cabeza)
-  return cierreAhora > 0 || cierreAntes > 0 || Math.abs(m.yaw - yawAntes) + Math.abs(m.pitch - pitchAntes) > 2e-4
+  const cambioDeCara = moverCara(av, m, dt, cierreAhora, quiere ? (soplando ? yaw : yawObj) - m.yaw : 0, quiere ? (soplando ? pitch : pitchObj) - m.pitch : 0)
+  return cambioDeCara > 0.004 || cierreAhora > 0 || cierreAntes > 0 || Math.abs(m.yaw - yawAntes) + Math.abs(m.pitch - pitchAntes) > 2e-4
 }
+
+/**
+ * La cara de este fotograma: el gesto en curso (o el humor), la mirada y el párpado. Los ojos llegan antes que la cabeza
+ * (`faltaX`/`faltaY`: lo que a la cabeza le queda por girar) y dan saltitos pequeños; la boca va rápida y el humor, despacio.
+ */
+/** ¿Está tocando la gaita? (Con un gesto, suelta el soprete y vuelve a mirar y a hablar.) */
+function soplaLaGaita(av: AvatarMotor): boolean {
+  const it = (av.items as Record<string, { target?: number } | undefined>).gaita
+  return it?.target === 1 && av.gest.length === 0
+}
+
+function moverCara(
+  av: AvatarMotor,
+  m: NonNullable<ReturnType<typeof MIRADA.get>>,
+  dt: number,
+  parpado: number,
+  faltaX: number,
+  faltaY: number
+): number {
+  const g = av.gest[av.gest.length - 1] as { n?: string; t0: number; dur: number } | undefined
+  const t = g ? av.time - g.t0 : 0
+  const delGesto = g && t < g.dur - 0.35 ? caraDelGesto(g.n, t) : null
+  if (m.reloj > m.cambioDeHumor && !sinMovimiento()) {
+    m.cambioDeHumor = m.reloj + 3.5 + Math.random() * 5
+    m.humor = (m.humor + 1 + Math.floor(Math.random() * (HUMORES.length - 1))) % HUMORES.length
+  }
+  if (m.reloj > m.salto && !sinMovimiento()) {
+    m.salto = m.reloj + 0.7 + Math.random() * 2.2
+    m.sx = (Math.random() - 0.5) * 0.12
+    m.sy = (Math.random() - 0.5) * 0.06
+  }
+  // Soplando: labios juntos y mofletes que se llenan y se vacían despacio.
+  const meta = delGesto ?? (soplaLaGaita(av) ? { morros: 0.75, mejillas: 0.45 + 0.35 * Math.sin(m.reloj * 1.7) } : HUMORES[m.humor])
+  const k = 1 - Math.exp(-dt * (delGesto ? 16 : 3.5))
+  for (const gesto of new Set([...Object.keys(m.cara), ...Object.keys(meta)])) {
+    const v = (m.cara[gesto] ?? 0) + ((meta[gesto] ?? 0) - (m.cara[gesto] ?? 0)) * k
+    if (v < 0.002 && !meta[gesto]) delete m.cara[gesto]
+    else m.cara[gesto] = v
+  }
+  const kOjos = 1 - Math.exp(-dt * 26)
+  const tope = (x: number) => Math.max(-LIMITE_OJOS, Math.min(LIMITE_OJOS, x))
+  m.ox += (tope(faltaX + m.sx) - m.ox) * kOjos
+  m.oy += (tope(faltaY + m.sy) - m.oy) * kOjos
+  const cara: Record<string, number> = { ...m.cara }
+  const suma = (gesto: string, v: number) => (cara[gesto] = Math.min(1, (cara[gesto] ?? 0) + v))
+  // La izquierda del personaje es +x (como `yaw`).
+  suma(m.ox > 0 ? 'mira_izq' : 'mira_der', Math.abs(m.ox) / LIMITE_OJOS)
+  suma(m.oy > 0 ? 'mira_arr' : 'mira_abj', Math.abs(m.oy) / LIMITE_OJOS)
+  cara.parpadeo = Math.max(cara.parpadeo ?? 0, parpado)
+  // Con el ojo cerrado, la sonrisa y la mejilla no empujan más el párpado (se atravesaba con el globo).
+  const cerrado = Math.max(cara.parpadeo, cara.guino ?? 0)
+  if (cerrado > 0 && cara.mejillas) cara.mejillas *= 1 - cerrado
+  // El brillo sigue al ojo, y con el párpado casi cerrado se quita (asomaba por la juntura).
+  const x = ((cara.mira_izq ?? 0) - (cara.mira_der ?? 0)) * LIMITE_OJOS
+  const y = ((cara.mira_arr ?? 0) - (cara.mira_abj ?? 0)) * LIMITE_OJOS
+  for (const h of av.model.getObjectByName('mixamorigHead')?.children ?? []) {
+    if (h.name !== 'cornea') continue
+    h.visible = cerrado < 0.4
+    _v.copy(h.userData.adelante as THREE.Vector3).applyEuler(_giroDelOjo.set(-y, x, 0))
+    h.quaternion.setFromUnitVectors(_eje.set(0, 1, 0), _v)
+  }
+  return ponerCara(av, cara)
+}
+const _giroDelOjo = new THREE.Euler()

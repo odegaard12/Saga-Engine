@@ -30,7 +30,9 @@ const PLAID = `
 // un pixel (lejos en el mapa), se funden en su color medio en vez de hacer muare.
 export const PATRON = `
         if (uPlO > 1.5) { vec2 e = vRcE; float m = 0.0;
-          if (fwidth(e.x) > 40.0 * fwidth(e.y) + 1e-5) e.x = 0.0; // 25/12: costura de la manga (la vuelta salta 10 m)
+          // Costuras (hombro y espalda): la vuelta salta dentro de un triangulo. Ahi se usa la otra coordenada, que es continua, y lejos del
+          // pecho (+5): con un 0 la franja, el numero y la cremallera salian a trozos en los hombros (28/12).
+          if (fwidth(e.x) > 3.5 * (fwidth(e.y) + fwidth(vRcF))) e.x = 5.0 + vRcF;
           l = mix(l, 0.3, 0.97);
           if (uPlO < 5.5) { float per = uPlO < 2.5 ? 0.075 : uPlO < 3.5 ? 0.036 : uPlO < 4.5 ? 0.05 : 0.1;
             float an = uPlO > 2.5 && uPlO < 3.5 ? 0.42 : 0.5;
@@ -91,21 +93,50 @@ const ALFA = `
       #include <alphatest_fragment>
       #endif`
 
+/**
+ * 28/12: la cabeza (piel y peinado esculpido, `mascara`) bajo un tocado: por encima del borde se mete dentro de el y justo debajo
+ * se cine, como el pelo suelto. No se recorta nada: la cabeza sigue cerrada se mire desde donde se mire. Lo usa tambien la
+ * malla junta del mapa (fusionCuerpo.ts).
+ */
+export const APRIETA_CABEZA = `
+      if (uClipOn > 0.5) {
+        vec3 rcP = (uClipM * vec4(transformed, 1.0)).xyz, rcQ = rcP, rcA = vec3(uClipR.x / 2.6, max(uClipH, 0.01), uClipR.z / 2.6);
+        float rcY = rcP.y - uClipR.y, rcS = length(rcP.xz / rcA.xz), rcT = 1.0 - 2.5 * min(rcY, 0.0), rcE = length(vec3(rcP.x, max(rcY, 0.0), rcP.z) / rcA);
+        if (rcY > 0.0) { float rcD = mix(0.96, 0.82, smoothstep(0.0, 0.02, rcY)); if (rcE > rcD) { rcQ.xz *= rcD / rcE; rcQ.y = uClipR.y + rcY * rcD / rcE; } }
+        else if (rcS > rcT) rcQ.xz *= mix(1.0, (rcT + (rcS - rcT) * 0.07) / rcS, smoothstep(-0.08, -0.02, rcY));
+        transformed += inverse(mat3(uClipM)) * (rcQ - rcP);
+      }`
+
 function uniforms() {
   const set = () => ({ hue: { value: 0 }, sat: { value: 1 }, val: { value: 1 }, tint: { value: new THREE.Color('#fff') }, amt: { value: 0 }, plA: { value: new THREE.Color() }, plB: { value: new THREE.Color() }, plC: { value: new THREE.Color() }, plO: { value: 0 }, plS: { value: 6 } })
-  return { a: set(), b: set(), dos: { value: 0 }, clipOn: { value: 0 }, clipM: { value: new THREE.Matrix4() }, clipR: { value: new THREE.Vector3(1, 0, 1) } }
+  return { a: set(), b: set(), dos: { value: 0 }, clipOn: { value: 0 }, clipM: { value: new THREE.Matrix4() }, clipR: { value: new THREE.Vector3(1, 0, 1) }, clipH: { value: 0.1 } }
 }
 
 function preparar(m) {
   if (m.userData.rc) return m.userData.rc
   const U = m.userData.rc = uniforms()
+  if (m.userData.mascara) m.defines = Object.assign({}, m.defines, { RC_MASCARA: 1 })
   m.onBeforeCompile = s => {
     const A = U.a, B = U.b
     Object.assign(s.uniforms, { uHue: A.hue, uSat: A.sat, uVal: A.val, uTint: A.tint, uAmt: A.amt, uPlA: A.plA, uPlB: A.plB, uPlC: A.plC, uPlO: A.plO, uPlS: A.plS,
       uHue2: B.hue, uSat2: B.sat, uVal2: B.val, uTint2: B.tint, uAmt2: B.amt, uPlA2: B.plA, uPlB2: B.plB, uPlC2: B.plC, uPlO2: B.plO, uPlS2: B.plS,
-      uDos: U.dos, uClipOn: U.clipOn, uClipM: U.clipM, uClipR: U.clipR })
-    s.vertexShader = 'uniform mat4 uClipM; uniform float uDos; varying vec3 vRcP; varying float vRopa; attribute vec3 aEst; varying vec2 vRcE; varying float vRcF;\n#ifdef RC_DOS\nattribute float aRopa;\n#endif\n' + s.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+      uDos: U.dos, uClipOn: U.clipOn, uClipM: U.clipM, uClipR: U.clipR, uClipH: U.clipH })
+    s.vertexShader = 'uniform mat4 uClipM; uniform float uDos,uClipOn,uClipH; uniform vec3 uClipR; varying vec3 vRcP; varying float vRopa; attribute vec3 aEst; varying vec2 vRcE; varying float vRcF;\n#ifdef RC_DOS\nattribute float aRopa;\n#endif\n#ifndef RC_MECHON\n#define RC_MECHON true\n#endif\n' + s.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+      #ifdef RC_MASCARA${APRIETA_CABEZA}
+      #endif
       vRcP = (uClipM * vec4(transformed, 1.0)).xyz;
+      #ifdef RC_PELO
+      // 27/12: el tocado APRIETA el pelo. Junto al borde, lo que sobresale del contorno de la cabeza se pega a el y se va
+      // soltando en 8 cm hacia abajo: asi sale de debajo de la boina, y no cortado en el aire a su alrededor.
+      if (uClipOn > 0.5 && RC_MECHON) {
+        float rcS = length(vRcP.xz / (uClipR.xz / 2.6)), rcW = smoothstep(-0.08, -0.008, vRcP.y - uClipR.y);
+        float rcT = 1.03 + 2.5 * max(0.0, uClipR.y - 0.004 - vRcP.y); // mas abajo la frente es mas ancha que el borde
+        if (rcS > rcT) {
+          vec3 rcQ = vRcP; rcQ.xz *= mix(1.0, (rcT + (rcS - rcT) * 0.07) / rcS, rcW);
+          transformed += inverse(mat3(uClipM)) * (rcQ - vRcP); vRcP = rcQ;
+        }
+      }
+      #endif
       vRcE = aEst.xy; vRcF = aEst.z;
       #ifdef RC_DOS
       vRopa = aRopa * uDos;
@@ -121,26 +152,36 @@ function preparar(m) {
     s.fragmentShader = 'uniform float uHue,uSat,uVal,uAmt,uPlO,uPlS,uHue2,uSat2,uVal2,uAmt2,uPlO2,uPlS2,uClipOn;uniform vec3 uTint,uPlA,uPlB,uPlC,uTint2,uPlA2,uPlB2,uPlC2,uClipR;varying vec3 vRcP;varying float vRopa;varying vec2 vRcE; varying float vRcF;\n' +
       s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
       float rcVer = 1.0;
+      #ifndef RC_MASCARA
       if (uClipOn > 0.5) {
         // dentro del tocado = por encima del borde (s1 > 0) Y dentro de su contorno (s2 > 0). Cada borde se funde en
         // un pixel (fwidth): el corte sale suavizado y no en escalera
-        // 19/10: por DELANTE (frente y sienes) el recorte baja 3,5 cm por debajo del borde: ahi quedaban mechones
-        // sueltos cortados a medias (Ch21 con sueste, captura del organizador). Detras (nuca, coletas) el pelo sigue asomando.
-        float s1 = vRcP.y - uClipR.y + 0.035 * smoothstep(-0.02, 0.03, vRcP.z), s2 = 1.0 - sqrt((vRcP.x * vRcP.x) / (uClipR.x * uClipR.x) + (vRcP.z * vRcP.z) / (uClipR.z * uClipR.z));
+        // 27/12: ya no baja por delante; el flequillo y las sienes, apretados (arriba), asoman enteros bajo el borde.
+        float s1 = vRcP.y - uClipR.y - 0.004, s2 = 1.0 - sqrt((vRcP.x * vRcP.x) / (uClipR.x * uClipR.x) + (vRcP.z * vRcP.z) / (uClipR.z * uClipR.z));
         float k1 = clamp(s1 / max(fwidth(s1), 1e-5) + 0.5, 0.0, 1.0), k2 = clamp(s2 / max(fwidth(s2), 1e-5) + 0.5, 0.0, 1.0);
         rcVer = 1.0 - k1 * k2;
         #ifndef RC_PELO
         if (rcVer < 0.5) discard;
         #endif
-      }`)
+      }
+      #endif`)
         .replace('#include <alphatest_fragment>', ALFA)
         .replace('#include <map_fragment>', `#include <map_fragment>
-      { vec3 rc1 = diffuseColor.rgb, rc2 = diffuseColor.rgb;
+      { vec3 rc1 = diffuseColor.rgb, rc2 = diffuseColor.rgb, rcO = diffuseColor.rgb;
         ${una('')}
         if (vRopa > 0.001) ${una('2')}
-        diffuseColor.rgb = mix(rc1, rc2, clamp(vRopa, 0.0, 1.0)); }`)
+        diffuseColor.rgb = mix(rc1, rc2, clamp(vRopa, 0.0, 1.0));
+        #ifdef RC_MASCARA
+        diffuseColor.rgb = mix(rcO, diffuseColor.rgb, texture2D(roughnessMap, vMapUv).r); // 27/12: el rojo del mapa de rugosidad dice donde hay pelo
+        #endif
+      }`)
+        .replace('#include <opaque_fragment>', `
+      #ifdef RC_MASCARA
+      outgoingLight = mix(outgoingLight, diffuseColor.rgb * 1.5, metalnessFactor); // 27/12: dentro de la boca no entra el cielo (salia azul pizarra)
+      #endif
+      #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'rc6' + (m.defines && m.defines.RC_DOS ? 'd' : '') + (m.defines && m.defines.RC_PELO ? 'p' : '') + (m.defines && m.defines.RC_A2C ? 'a' : '')
+  m.customProgramCacheKey = () => 'rc10' + (m.defines && m.defines.RC_MASCARA ? 'm' : '') + (m.defines && m.defines.RC_DOS ? 'd' : '') + (m.defines && m.defines.RC_PELO ? 'p' : '') + (m.defines && m.defines.RC_A2C ? 'a' : '')
   m.needsUpdate = true
   return U
 }
@@ -163,10 +204,10 @@ export function look(m, p, abajo) {
 export function lookDoble(m) { m.defines = Object.assign({}, m.defines, { RC_DOS: 1 }); preparar(m); m.needsUpdate = true }
 
 /** Recorte del pelo bajo un tocado: `M` lleva del espacio de la malla al del tocado; `r` = (semieje x, altura de corte, semieje z). */
-export function recortar(m, M, r) {
+export function recortar(m, M, r, h = 0.1) {
   const U = preparar(m)
   if (!M) { U.clipOn.value = 0; return }
-  U.clipOn.value = 1; U.clipM.value.copy(M); U.clipR.value.copy(r)
+  U.clipOn.value = 1; U.clipM.value.copy(M); U.clipR.value.copy(r); U.clipH.value = h
 }
 
 /**

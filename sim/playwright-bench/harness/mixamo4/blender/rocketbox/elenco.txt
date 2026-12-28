@@ -1,0 +1,10 @@
+Ch01=Male_Adult_05
+Ch02=Sports_Female_02
+Ch08=Male_Adult_04
+Ch21=Female_Adult_12
+Ch22=Female_Adult_08
+Ch23=Male_Adult_10
+Ch26=Female_Adult_04
+Ch28=Male_Adult_12
+Ch31=Male_Adult_06
+Ch37=Female_Adult_01

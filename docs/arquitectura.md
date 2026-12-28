@@ -121,8 +121,9 @@ Con `SAGA_ENABLE_API_DOCS=1` FastAPI publica la referencia completa en `/docs`.
 
 ## Avatares 3D con activos privados
 
-Los modelos y animaciones de los personajes **no están en el repositorio ni en la imagen Docker**: su licencia no
-permite redistribuirlos. Viven fuera (`assets_privados/`, ignorado por git), se preparan con
+Los modelos y animaciones de los personajes **no están en el repositorio ni en la imagen Docker**: los cuerpos y los
+movimientos grabados salen de Microsoft Rocketbox (MIT), pero van en el mismo fichero que otras animaciones cuya licencia no
+permite redistribuirlas. Viven fuera (`assets_privados/`, ignorado por git), se preparan con
 `scripts/hornear_avatares_mixamo.py`, `frontend/scripts/preparar-avatares.mjs` y `frontend/scripts/aligerar-cuerpos.mjs`
 (menos triángulos y normales de 8 bits; los originales, aparte en `assets_privados/avatares_originales/`), y el servidor los sirve desde la
 carpeta que indique `SAGA_AVATAR_DIR` (o un volumen montado en `/app/avatares`). En el repo sólo está el manifiesto

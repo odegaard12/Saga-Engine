@@ -219,11 +219,17 @@ const _e = new THREE.Euler(), _q = new Q4(), _p = new V3()
  * por encima del borde, con `margen` de holgura.
  */
 export function ajusteCabeza(Lm, caida = .085, margen = .012, tx = 0, tz = 0, pelo = 0) {
-  let P = Lm.headPts || new Float32Array(0); const y0 = Lm.topB - caida
+  // 28/12: el craneo de cada uno sale de su CARA (ojos, frente y sienes). Lo que lo sobrepasa es peinado esculpido (la cresta de
+  // Ch26, el afro de Ch08): bajo el tocado se aplasta a un cuarto, aqui para medir y en look.js (APRIETA_CABEZA) al pintar.
+  let P = (Lm.headPts || new Float32Array(0)).slice(), cx = 0, cz = Lm.headZ; const alto0 = Lm.ojosY + .126, menos = (d, r) => Math.sign(d) * Math.min(Math.abs(d), r + Math.max(0, Math.abs(d) - r) * .25)
+  { let a = 9, b = -9, f = -9; for (let i = 0; i < P.length; i += 3) if (P[i + 1] > Lm.ojosY && P[i + 1] < Lm.ojosY + .03) { a = Math.min(a, P[i]); b = Math.max(b, P[i]); f = Math.max(f, P[i + 2]) }
+    if (a < b) { cx = (a + b) / 2; cz = f - .1 } }
+  for (let i = 0; i < P.length; i += 3) { P[i] = cx + menos(P[i] - cx, .08); P[i + 2] = cz + menos(P[i + 2] - cz, .1); P[i + 1] = Math.min(P[i + 1], alto0 + Math.max(0, P[i + 1] - alto0) * .25) }
+  const top = alto0 + Math.max(0, Lm.topB - alto0) * .25, y0 = top - caida
   // 19/10: con `pelo` (0-1) tambien cuenta el volumen del pelo, aplastado hacia el centro de la cabeza a esa fraccion
   // (como bajo una gorra de verdad): el pelo corto no cambia nada; el afro o la melena agrandan el tocado.
-  if (pelo > 0 && Lm.hairPts && Lm.hairPts.length) { const H = Lm.hairPts, cy = Lm.topB - .1, cz = Lm.headZ, Q = new Float32Array(P.length + H.length); Q.set(P)
-    for (let i = 0; i < H.length; i += 3) { Q[P.length + i] = H[i] * pelo; Q[P.length + i + 1] = cy + (H[i + 1] - cy) * pelo; Q[P.length + i + 2] = cz + (H[i + 2] - cz) * pelo }
+  if (pelo > 0 && Lm.hairPts && Lm.hairPts.length) { const H = Lm.hairPts, cy = top - .1, Q = new Float32Array(P.length + H.length); Q.set(P)
+    for (let i = 0; i < H.length; i += 3) { Q[P.length + i] = cx + (H[i] - cx) * pelo; Q[P.length + i + 1] = cy + (H[i + 1] - cy) * pelo; Q[P.length + i + 2] = cz + (H[i + 2] - cz) * pelo }
     P = Q }
   _q.setFromEuler(_e.set(tx, 0, tz)).invert()
   let minx = 9, maxx = -9, minz = 9, maxz = -9
@@ -231,17 +237,21 @@ export function ajusteCabeza(Lm, caida = .085, margen = .012, tx = 0, tz = 0, pe
     if (x < minx) minx = x; if (x > maxx) maxx = x; if (z < minz) minz = z; if (z > maxz) maxz = z }
   if (minx > maxx) { minx = -Lm.headRb; maxx = Lm.headRb; minz = Lm.headZ - Lm.headRb * 1.15; maxz = Lm.headZ + Lm.headRb * 1.15 }
   const pos = new V3((minx + maxx) / 2, y0, (minz + maxz) / 2)
-  const a = (maxx - minx) / 2, c = (maxz - minz) / 2, h = Math.max(.04, Lm.topB - y0)
-  let s = 1
-  for (let i = 0; i < P.length; i += 3) { _p.set(P[i], P[i + 1], P[i + 2]).sub(pos).applyQuaternion(_q); if (_p.y < 0) continue
-    s = Math.max(s, (_p.x / a) ** 2 + (_p.y / h) ** 2 + (_p.z / c) ** 2) }
-  s = Math.sqrt(s)
-  return { pos, rot: new THREE.Euler(tx, 0, tz), a: a * s + margen, h: h * s + margen, c: c * s + margen }
+  const a = (maxx - minx) / 2, c = (maxz - minz) / 2, h = Math.max(.04, caida)
+  // 27/12: lo que falte para envolver la cabeza se da primero en ALTO (hasta un 25 %) y solo el resto en ancho: creciendo
+  // igual por todos lados, el borde quedaba separado de la frente como un plato. 28/12: y como mucho un 6 %: lo que siga fuera es peinado y se aprieta.
+  let s = 1, alto = h
+  for (; s < 1.06; s += .01) { alto = h
+    for (let i = 0; i < P.length; i += 3) { _p.set(P[i], P[i + 1], P[i + 2]).sub(pos).applyQuaternion(_q); if (_p.y < .008) continue
+      const q = (_p.x / (a * s)) ** 2 + (_p.z / (c * s)) ** 2; alto = Math.max(alto, q < 1 ? _p.y / Math.sqrt(1 - q) : 9) }
+    if (alto <= h * 1.25) break }
+  alto = Math.min(alto, h * 1.25)
+  return { pos, rot: new THREE.Euler(tx, 0, tz), a: a * s + margen, h: alto + margen, c: c * s + margen }
 }
 // coloca el grupo del tocado y deja dicho que pelo se recorta (todo lo que quede por encima del borde y dentro de `k` veces su contorno)
 // 19/10: el contorno del recorte, como poco 2,6 veces la cabeza: con 1,5-1,9 el pelo voluminoso (los rizos de Ch26)
 // sobresalia por encima de panuelo y gorra. Lo que queda por debajo del borde no se toca (ver la franja de delante en look.js).
-const tocado = (F, hg, k = 1.7, y = 0) => { hg.position.copy(F.pos); hg.rotation.copy(F.rot); const g = new THREE.Group(); g.add(hg); const kk = Math.max(k, 2.6); return { g, recorte: { pos: F.pos.clone(), rot: F.rot.clone(), r: new V3(F.a * kk, y, F.c * kk) } } }
+const tocado = (F, hg, k = 1.7, y = 0) => { hg.position.copy(F.pos); hg.rotation.copy(F.rot); const g = new THREE.Group(); g.add(hg); const kk = Math.max(k, 2.6); return { g, recorte: { pos: F.pos.clone(), rot: F.rot.clone(), h: F.h, r: new V3(F.a * kk, y, F.c * kk) } } }
 // aro eliptico (cinta, borde) en el plano del tocado
 const aroG = (a, c, y, r, radial = 8, N = 72) => { const pts = []; for (let i = 0; i < N; i++) { const t = i / N * Math.PI * 2; pts.push(new V3(Math.sin(t) * a, y, Math.cos(t) * c)) } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), N * 2, r, radial, true) }
 // cupula: perfil de revolucion de radio unidad escalado a (a, alto, c)
@@ -526,9 +536,12 @@ def('cinta', { label: 'Cinta', slot: 'cabeza', occ: [], mount: 'bone', bone: 'He
     // 25/12: por la nuca el pelo abulta mas que la piel y salia a traves: la cinta sigue el contorno de pelo y piel a su altura
     // (el 92 % de los puntos de cada sector: un mechon suelto no la ensancha), con el tope del 22 % sobre la piel.
     const N = 32, sec = Array.from({ length: N }, () => []), q = new THREE.Quaternion().setFromEuler(F.rot).invert(), v = new V3()
-    for (const P of [Lm.headPts, Lm.hairPts]) for (let i = 0; P && i < P.length; i += 3) { v.set(P[i], P[i + 1], P[i + 2]).sub(F.pos).applyQuaternion(q); if (Math.abs(v.y) > .018) continue
+    for (const P of [Lm.headPts, Lm.hairPts]) for (let i = 0; P && i < P.length; i += 3) { v.set(P[i], P[i + 1], P[i + 2]).sub(F.pos).applyQuaternion(q); if (Math.abs(v.y) > .022) continue
       const x = v.x / a, z = v.z / c; sec[((Math.round(Math.atan2(x, z) / Math.PI / 2 * N) % N) + N) % N].push(Math.hypot(x, z)) }
-    const r0 = sec.map(d => d.length ? Math.min(1.22, Math.max(1, d.sort((m, n) => m - n)[Math.floor((d.length - 1) * .92)])) : 1)
+    // 28/12: tambien se cine por DENTRO de la elipse (con un minimo de 1 quedaba como un aro separado de la frente), y donde la cabeza
+    // no tiene vertices a esa altura se toma la media de los sectores vecinos que si los tienen.
+    const med = sec.map(d => d.length ? Math.min(1.22, Math.max(.78, d.sort((m, n) => m - n)[Math.floor((d.length - 1) * .92)])) : 0), vec = (i, s) => { for (let k = 1; k <= N; k++) { const x = med[(i + s * k + N * N) % N]; if (x) return x } return 1 }
+    const r0 = med.map((x, i) => x || (vec(i, 1) + vec(i, -1)) / 2)
     const r1 = r0.map((x, i) => Math.max(x, (r0[(i + 1) % N] + r0[(i + N - 1) % N]) / 2)), r2 = r1.map((x, i) => (x * 2 + r1[(i + 1) % N] + r1[(i + N - 1) % N]) / 4)
     const R = t => { const f = ((t / Math.PI / 2 * N) % N + N) % N, i = Math.floor(f), u = f - i; return r2[i] * (1 - u) + r2[(i + 1) % N] * u }
     const tira = (n, t0, t1, alto, sale) => rejilla(n, 6, (u, w) => { const t = t0 + (t1 - t0) * u, k = R(t) + sale + .028 * Math.sin(w * Math.PI); return new V3(Math.sin(t) * a * k, alto - 2 * alto * w, Math.cos(t) * c * k) })

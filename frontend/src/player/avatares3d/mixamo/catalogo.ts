@@ -124,7 +124,12 @@ export const COLORES_DE_ROPA: readonly ColorDeRopa[] = [
   C('Turquesa', 'Turquesa', '#1f9a96'),  // no-tema: color de la tela
   C('Lavanda', 'Lavanda', '#8f7cc2'),  // no-tema: color de la tela
   C('Verde menta', 'Verde menta', '#7fc3a0', 0.94),  // no-tema: color de la tela
+  // 27/12 (personajes nuevos): la prenda tal como viene, sin teñir (como el calzado «Original»).
+  C('Original', 'Orixinal', '#8a8178', 0),  // no-tema: color de la muestra
 ]
+/** El índice de «Original» en la ropa y en el pelo. */
+export const ROPA_ORIGINAL = 21
+export const PELO_ORIGINAL = 8
 
 /**
  * Cómo se SIRVEN los colores de ropa en la tienda (2/11): agrupados en neutros, azules, verdes, cálidos y tartanes.
@@ -132,6 +137,7 @@ export const COLORES_DE_ROPA: readonly ColorDeRopa[] = [
  * puede reordenar sin cambiar la ropa de todos los jugadores.
  */
 export const ORDEN_DE_COLORES_DE_ROPA: readonly number[] = [
+  21, // tal como viene
   1, 8, 6, 11, // neutros: blanco, arena, gris, negro
   0, 17, 10, 18, // azules: Galicia, cielo, marino, turquesa
   2, 20, // verdes: pino, menta
@@ -165,7 +171,10 @@ export const COLORES_DE_PELO: readonly ColorDeRopa[] = [
   C('Canoso', 'Canoso', '#8f8f92', 0.9),
   C('Blanco', 'Branco', '#d8d6d0', 0.9),
   C('Azul fantasía', 'Azul fantasía', '#2a5aa8', 0.9),
+  C('Original', 'Orixinal', '#8a8178', 0),  // no-tema: color de la muestra
 ]
+/** En pantalla, el pelo «Original» primero (lo guardado es el índice, que no se reordena). */
+export const ORDEN_DE_COLORES_DE_PELO: readonly number[] = [8, 0, 1, 2, 3, 4, 5, 6, 7]
 
 /**
  * 30/11/2026 (tienda nueva, aprobada por el organizador): ESTILOS de la camiseta, dibujados por sombreado sobre la
@@ -232,22 +241,22 @@ export const ESTILOS_DE_ROPA: readonly EstiloDeRopa[] = [
   E('Equipo 7', 'Equipo 7', 'numero'),
 ]
 /**
- * Los estilos que NO se ofrecen en un personaje porque no aguantan en su ropa (revisados con captura uno a uno, 30/11).
+ * Los estilos que NO se ofrecen en un personaje porque no aguantan en su ropa (revisados con captura uno a uno, 28/12).
  * Uno guardado así se pinta liso (ver `estiloQueSePinta`), nunca roto.
  */
 export const ESTILOS_QUE_NO_VALEN: Readonly<Partial<Record<MxId, readonly Patron[]>>> = {
-  // Martiño lleva la americana abierta: la franja, el escudo y el número caen en la camisa de debajo (que no se tiñe), y
-  // una americana no pasa por chubasquero.
-  Ch23: ['franja', 'escudo', 'numero', 'chubasquero'],
+  // 28/12, personajes nuevos: Xoán (chaleco) y Breixo (cazadora) llevan la prenda abierta, y lo que va en el centro del
+  // pecho cae en la camiseta de debajo; a Brais la sudadera le parte el escudo y el número.
+  Ch01: ['franja', 'escudo', 'numero'],
+  Ch08: ['escudo', 'numero'],
+  Ch28: ['franja', 'escudo', 'numero'],
 }
 /**
- * 30/11: complementos que no se ofrecen en un personaje (revisados con captura, los 25 a la venta en los 10): la cinta
- * de deporte queda tapada por el pelo de Brais, Uxía y Carme. Uno guardado así simplemente no se pinta.
+ * Complementos que no se ofrecen en un personaje (revisados con captura): la cinta de deporte no cabe en el pelo afro de Brais,
+ * que la atraviesa. Uno guardado así simplemente no se pinta.
  */
 export const COMPLEMENTOS_QUE_NO_VALEN: Readonly<Partial<Record<MxId, readonly Complemento[]>>> = {
   Ch08: ['cinta'],
-  Ch21: ['cinta'],
-  Ch26: ['cinta'],
 }
 export function complementoValePara(mx: MxId, c: Complemento): boolean {
   return !(COMPLEMENTOS_QUE_NO_VALEN[mx] ?? []).includes(c)
@@ -600,7 +609,8 @@ export type Aspecto = {
   items: Partial<Record<Hueco, Complemento>>
 }
 
-export const ASPECTO_BASE = { top: 0, pants: 10, hair: 4, shoes: 0 } as const
+/** 27/12: de serie, cada personaje con su propia ropa y su pelo (antes, todos de azul y pelirrojos). */
+export const ASPECTO_BASE = { top: 21, pants: 21, hair: 8, shoes: 0 } as const
 
 export function esMxId(v: unknown): v is MxId {
   return typeof v === 'string' && (MX_IDS as readonly string[]).includes(v)
@@ -766,14 +776,13 @@ function fnv(texto: string): number {
   return h
 }
 
-const PANTALONES_SOBRIOS = [1, 6, 7, 8, 10, 11]
 /**
  * El kit LIBRE de colores (espejo de ROPA_LIBRE y PELO_LIBRE en backend/app/runtime/desbloqueables_catalogo.py):
  * lo que se puede llevar sin ganar nada. El aspecto por defecto sólo elige de aquí, así nadie arranca con algo
  * bloqueado que luego no pueda guardar.
  */
-export const ROPA_LIBRE: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 13]
-export const PELO_LIBRE: readonly number[] = [0, 1, 2, 3, 4, 5, 6]
+export const ROPA_LIBRE: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 13, 21]
+export const PELO_LIBRE: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 8]
 
 /**
  * El aspecto de quien aún no ha elegido: sale de su id, igual en todos los
@@ -784,12 +793,11 @@ export function aspectoPorDefecto(jugadorId: unknown): Aspecto {
   const h = fnv(String(jugadorId ?? '').trim() || 'player')
   return {
     mx: MX_IDS[h % MX_IDS.length],
-    // El de siempre (estable: quien no eligió no cambia de camiseta); si cae en un color que se gana, uno libre.
-    top: ROPA_LIBRE.includes((h >>> 4) % 14)
-      ? (h >>> 4) % 14
-      : ROPA_LIBRE[((h >>> 4) % 14) % ROPA_LIBRE.length],
-    pants: PANTALONES_SOBRIOS[(h >>> 9) % PANTALONES_SOBRIOS.length],
-    hair: PELO_LIBRE[(h >>> 13) % PELO_LIBRE.length],
+    // Su ropa y su pelo de verdad; la mitad, con la parte de arriba de un color libre, para que dos con el mismo
+    // personaje no salgan calcados.
+    top: (h >>> 4) % 2 ? ROPA_ORIGINAL : ROPA_LIBRE[(h >>> 5) % (ROPA_LIBRE.length - 1)],
+    pants: ROPA_ORIGINAL,
+    hair: PELO_ORIGINAL,
     shoes: 0,
     items: {},
   }

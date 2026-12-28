@@ -19,10 +19,18 @@ que no se edita a mano).
 
 ## Activos: NO están en el repositorio
 
-Los personajes y animaciones son de **Mixamo (Adobe)** y su licencia no permite redistribuir los ficheros.
+Desde el 27/12/2026 los diez cuerpos y los movimientos `…@m` / `…@f` (y `ge__dismissing_gesture`) salen de
+**Microsoft Rocketbox** (Copyright (c) 2020 Microsoft, licencia MIT; el aviso va dentro de cada GLB, en `asset.copyright`).
+El reposo, los giros, asentir y negar siguen siendo de **Mixamo (Adobe)**, cuya licencia no permite redistribuir los ficheros.
 En el repo hay sólo código y el manifiesto con los **nombres** (`frontend/src/player/avatares3d/mixamo/manifiesto.json`).
 Los GLB viven en `assets_privados/avatares/` (ignorada por git) y se despliegan con `scripts/desplegar_avatares.ps1`.
-No se usa ninguna animación de otras fuentes sin licencia clara: sólo `lo__*` y `ge__*` de Mixamo.
+No se usa ninguna animación de otras fuentes sin licencia clara.
+
+## Movimiento grabado (27/12/2026)
+
+Los gestos con apellido `@m` (hombre) o `@f` (mujer) son captura de movimiento de Rocketbox, y `clipDe` elige el de cada
+cuerpo. Sólo siguen calculados (`RATOS`) los que no existen grabados: otear, la hora, el pulgar, «venid» y la reverencia; ahí
+la clavícula sube con el brazo y el codo y la mano entran un poco después que el hombro. La cadena está en `blender/rocketbox/`.
 
 ## Cadena de preparación (en un equipo con los FBX descargados)
 

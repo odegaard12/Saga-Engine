@@ -82,7 +82,7 @@ export async function prepararRugosidades(modelo: THREE.Object3D): Promise<void>
     if (!malla.isSkinnedMesh) return
     for (const m of ([] as THREE.Material[]).concat(malla.material)) {
       const mapa = (m as THREE.MeshStandardMaterial).roughnessMap
-      if (mapa && !/lash|hair|beard|brow/i.test(`${malla.name} ${m.name}`) && !rug.has(mapa)) texturas.add(mapa)
+      if (mapa && !m.userData.mascara && !/lash|hair|beard|brow/i.test(`${malla.name} ${m.name}`) && !rug.has(mapa)) texturas.add(mapa)
     }
   })
   for (const t of texturas) {

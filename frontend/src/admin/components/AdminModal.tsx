@@ -59,7 +59,7 @@ function botonEstilo(tone: AdminModalAction['tone']): CSSProperties {
     color: '#e2e8f0',
   }
   if (tone === 'primary') {
-    return { ...base, background: 'linear-gradient(135deg, #7be3a0, #818cf8)', color: '#020617', border: 0 }
+    return { ...base, background: 'var(--a-acento, #7be3a0)', color: 'var(--a-acento-texto, #04140b)', border: 0 }
   }
   if (tone === 'danger') {
     return { ...base, background: 'rgba(239, 68, 68, 0.16)', color: '#fca5a5', border: '1px solid rgba(248, 113, 113, 0.45)' }

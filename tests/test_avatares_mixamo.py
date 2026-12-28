@@ -114,7 +114,7 @@ def test_la_unicidad_mira_la_configuracion_entera(js):
 
 def test_el_movil_rechaza_lo_que_el_servidor_rechaza(js):
     assert all(js["rechazos"].values()), [k for k, v in js["rechazos"].items() if not v]
-    assert js["valido"] and js["deSerie"] == {"mx": "Ch01", "top": 0, "pants": 10, "hair": 4, "shoes": 0, "items": {}}
+    assert js["valido"] and js["deSerie"] == {"mx": "Ch01", "top": 21, "pants": 21, "hair": 8, "shoes": 0, "items": {}}
 
 
 def test_nunca_quedan_dos_objetos_en_la_misma_mano(js):
@@ -133,7 +133,7 @@ def test_nunca_quedan_dos_objetos_en_la_misma_mano(js):
     # Al azar: con cualquier orden de elecciones nunca hay dos objetos en la misma mano.
     assert c["azarSinChoques"] is True
     # Lo guardado por versiones viejas con el choque se sanea al leerlo (no se pierde el aspecto entero).
-    assert c["saneado"] == {"mx": "Ch01", "top": 0, "pants": 10, "hair": 4, "shoes": 0, "items": {"manoD": "bordon"}}
+    assert c["saneado"] == {"mx": "Ch01", "top": 21, "pants": 21, "hair": 8, "shoes": 0, "items": {"manoD": "bordon"}}
 
 
 def test_cada_complemento_lleva_id_y_categoria_estables(js):
@@ -157,10 +157,10 @@ def test_los_conjuntos_son_validos_y_no_cambian_de_personaje(js):
 def test_el_aspecto_por_defecto_es_estable_valido_y_repartido(js):
     assert js["defectoEstable"] and js["defectosValidos"]
     assert js["defectoReparte"] >= 8, "con 300 jugadores salen casi los diez personajes"
-    assert js["defectos"][1] == ["prueba1", {"mx": "Ch23", "top": 1, "pants": 10, "hair": 3, "shoes": 0, "items": {}}]
+    assert js["defectos"][1] == ["prueba1", {"mx": "Ch23", "top": 21, "pants": 21, "hair": 8, "shoes": 0, "items": {}}]
     a = js["aspectoDe"]
     assert a["conAvatar"] == "Ch22" and a["sinElegir"] and a["partsMalos"]
-    assert a["deLaVersion2D"] == {"mx": "Ch31", "top": 0, "pants": 10, "hair": 4, "shoes": 0, "items": {}}
+    assert a["deLaVersion2D"] == {"mx": "Ch31", "top": 21, "pants": 21, "hair": 8, "shoes": 0, "items": {}}
     assert a["deLaVersion2DPlano"] == "Ch21"
 
 
@@ -183,9 +183,9 @@ def test_el_servidor_acepta_un_avatar_3d_bien_formado():
 @pytest.mark.parametrize("malo", [
     {"mx": "Ch99"},
     {"mx": "ch01"},
-    {"mx": "Ch01", "top": 21},
+    {"mx": "Ch01", "top": 22},
     {"mx": "Ch01", "pants": -1},
-    {"mx": "Ch01", "hair": 8},
+    {"mx": "Ch01", "hair": 9},
     {"mx": "Ch01", "top": "0"},
     {"mx": "Ch01", "top": True},
     {"mx": "Ch01", "top": 1.5},
@@ -627,10 +627,10 @@ def test_los_jugadores_de_la_version_2d_compiten_con_el_mismo_aspecto_3d(tmp_pat
     pj.guardar_elegido(ruta, "Vieja", {"character": "vikingo"})
     # Pelayo (Ch31) con los colores de serie es EL MISMO aspecto que el vikingo antiguo.
     with pytest.raises(pj.AvatarOcupado):
-        pj.guardar_elegido(ruta, "Nuevo", {"character": "vikingo", "parts": {"mx": "Ch31", "top": 0, "pants": 10, "hair": 4}})
-    assert pj.guardar_elegido(ruta, "Nuevo", {"character": "vikingo", "parts": {"mx": "Ch31", "top": 1, "pants": 10, "hair": 4}})
+        pj.guardar_elegido(ruta, "Nuevo", {"character": "vikingo", "parts": {"mx": "Ch31", "top": 21, "pants": 21, "hair": 8}})
+    assert pj.guardar_elegido(ruta, "Nuevo", {"character": "vikingo", "parts": {"mx": "Ch31", "top": 1, "pants": 21, "hair": 8}})
     vistos = pj.ocupados_por_otros(pj.cargar_configs(ruta), "Nuevo")
-    assert vistos[0]["avatar"] == {"character": "vikingo", "parts": {"hair": 4, "mx": "Ch31", "pants": 10, "top": 0}}, "el móvil ve al antiguo como lo que es"
+    assert vistos[0]["avatar"] == {"character": "vikingo", "parts": {"hair": 8, "mx": "Ch31", "pants": 21, "top": 21}}, "el móvil ve al antiguo como lo que es"
 
 
 # ---------------------------------------------------------------- 24/10: diseño integrado (personajes, cámara, HUD)

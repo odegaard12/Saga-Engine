@@ -25,7 +25,12 @@ export const OBJETOS_DE_MANO = new Set(Object.keys(HOLD_COVER))
  * Prendas que son UNA malla con dos partes: la de abajo lleva el color del pantalon. `corte` = altura (m, sobre los
  * pies, en reposo) donde cambia de una a otra. Ch02: sudadera y pantalon corto en la misma malla.
  */
-export const DOS_PRENDAS = { Ch02: { Cloth: 0.955 } }
+export const DOS_PRENDAS = {}
+/**
+ * 27/12: de los ojos a lo alto de la cabeza (m), medido en cada cuerpo. En un craneo son unos 12,5 cm; lo que pasa de ahi es
+ * peinado esculpido en la propia cabeza (la cresta de Ch26, el afro de Ch08), y los tocados tienen que contar con el (ajusteCabeza).
+ */
+export const ALTO_DE_OJOS = { Ch01: 0.126, Ch02: 0.142, Ch08: 0.165, Ch21: 0.133, Ch22: 0.143, Ch23: 0.147, Ch26: 0.167, Ch28: 0.136, Ch31: 0.141, Ch37: 0.144 }
 /**
  * Calzado en dos tonos (30/11): la suela es lo que queda por debajo de esta altura (m) sobre el punto mas bajo del
  * zapato. Se puede afinar por personaje si una suela es mas gruesa o mas fina.
@@ -34,7 +39,7 @@ export const SUELA = { _: 0.022 }
 /** Radio con que se cuentan las vueltas de los estampados (ver PATRON en look.js): 2*pi*r da un numero entero de cuadros. */
 const VUELTA_TRONCO = 1 / (2 * Math.PI), VUELTA_BRAZO = 0.3 / (2 * Math.PI)
 /** Prendas que van DEBAJO de otra que ya lleva el color de arriba: conservan el suyo (la camisa bajo la americana). */
-const DEBAJO = { Ch23: ['Shirt'] }
+const DEBAJO = {}
 /**
  * 26/12 «pantalones raros»: al mover la cadera, la cintura del pantalon asomaba a manchas por el polo. Los triangulos del
  * pantalon que quedan enteros DEBAJO de la prenda de arriba no se ven nunca: fuera (ni asoman ni se dibujan). Por sectores
@@ -82,7 +87,7 @@ export class Avatar extends Motor {
     super(id, shared, hold, scene, opts)
     this.clasificar()
     // borde del pelo suavizado; `opts.a2c === false` si quien lo pinta no tiene multimuestreo
-    for (const p of this.parts) if (p.role === 'hair' || p.role === 'lash') suavizar(p.mat, opts.a2c !== false)
+    for (const p of this.parts) if ((p.role === 'hair' || p.role === 'lash') && !p.mat.userData.mascara) suavizar(p.mat, opts.a2c !== false)
     this.acc = []            // complementos fuera de la mano: { name, objs:[Group] }
     this.ocultas = []        // mallas que un complemento esconde (pelo bajo el casco, zapatos bajo las zocas)
     this.post = (dt) => { this.actualizarRecorte(); if (this.cruzando) this.pasoCruce(dt) }
@@ -100,7 +105,8 @@ export class Avatar extends Motor {
       for (const m of [].concat(n.material)) {
         const nm = n.name + ' ' + m.name
         const role = /lash/i.test(nm) ? 'lash' : /hair|beard|brow/i.test(nm) ? 'hair' : (/^body/i.test(key) || (n.name === id && /body$/i.test(m.name))) ? 'skin' : 'cloth'
-        if (role === 'hair') kind = 'h'; else if (role === 'skin') kind = 'k'; else if (role === 'lash') kind = 'x'; else if (/^(Sneakers|Shoes|Heels|Boots?)$/i.test(key)) kind = 's'
+        if (role === 'hair') kind = m.userData.mascara ? 'k' : 'h';   // el cuero cabelludo mide como craneo y no se esconde bajo un casco
+        else if (role === 'skin') kind = 'k'; else if (role === 'lash') kind = 'x'; else if (/^(Sneakers|Shoes|Heels|Boots?)$/i.test(key)) kind = 's'
         this.parts.push({ mesh: n, mat: m, role, key, kind })
       }
       this.piezas.push({ mesh: n, kind, key })
@@ -157,6 +163,7 @@ export class Avatar extends Motor {
     Lm.topShL = Lm.topY(.1, .2, -.05, .05, c0.y - .02); Lm.topShR = Lm.topY(-.2, -.1, -.05, .05, c0.y - .02)
     const hb = box(-.07, .07, neck.y + .05, 9, -.3, .3, 'k'), hh = box(-.07, .07, neck.y + .05, 9, -.3, .3, 'kch')
     Lm.topB = hb.maxy; Lm.topH = hh.maxy; Lm.top = Lm.topH
+    Lm.ojosY = Lm.topB - (ALTO_DE_OJOS[this.id] || 0.128)
     // el pelo de la cabeza (sin barba: por encima de la boca), para encajar los tocados tambien al pelo (ajusteCabeza)
     { const nh = []; for (let i = 0; i < total; i++) if (K[i] === 'h' && Y[i] > Lm.topB - .14) nh.push(X[i], Y[i], Z[i]); Lm.hairPts = Float32Array.from(nh) }
     const band = (top, ks) => box(-1, 1, top - .1, top - .08, -.4, .4, ks); const bB = band(Lm.topB, 'k'), bH = band(Lm.topH, 'kh')
@@ -270,7 +277,8 @@ export class Avatar extends Motor {
   }
   ponerLook(l) {
     const dos = DOS_PRENDAS[this.id] || {}, debajo = DEBAJO[this.id] || []
-    for (const p of this.parts) { if (p.role === 'skin' || p.role === 'lash') continue
+    for (const p of this.parts) { if (p.mat.userData.mascara) { look(p.mat, l.hair); continue }   // el pelo y las cejas pintados en la cabeza (la mascara deja la piel como esta)
+      if (p.role === 'skin' || p.role === 'lash') continue
       if (p.role === 'hair') { look(p.mat, l.hair); continue }
       const k = p.key
       if (debajo.includes(k)) continue
@@ -294,7 +302,7 @@ export class Avatar extends Motor {
       const ceden = []; hd.traverse(m => { if (m.isMesh) { m.castShadow = true; if (m.geometry.attributes.skinIndex) ceden.push(m) } })
       for (const m of ceden) { const s = new THREE.SkinnedMesh(m.geometry, m.material); s.castShadow = true; s.frustumCulled = false; m.removeFromParent(); this.lean.add(s); s.updateWorldMatrix(true, false); s.bind(this.meshes[0].skeleton, this.meshes[0].bindMatrix); rec.objs.push(s) }
       // tocado: el pelo que quedaria dentro no se pinta (ver look.js, recortar)
-      if (res.recorte && !this.recorte) { const marco = new THREE.Object3D(); marco.position.copy(res.recorte.pos); marco.rotation.copy(res.recorte.rot || new THREE.Euler()); hd.add(marco); this.recorte = { marco, r: res.recorte.r } } }
+      if (res.recorte && !this.recorte) { const marco = new THREE.Object3D(); marco.position.copy(res.recorte.pos); marco.rotation.copy(res.recorte.rot || new THREE.Euler()); hd.add(marco); this.recorte = { marco, r: res.recorte.r, h: res.recorte.h } } }
     for (const h of res.hide || []) for (const m of this.piezas) if ((h === 'hair' && m.kind === 'h' && !/beard/i.test(m.key)) || (h === 'shoe' && m.kind === 's' && this.lm.foot.L.hasFoot)) { if (m.mesh.visible) { m.mesh.visible = false; this.ocultas.push(m.mesh) } }
     this.acc.push(rec)
   }
@@ -303,13 +311,13 @@ export class Avatar extends Motor {
     this.acc = []; for (const m of this.ocultas) m.visible = true; this.ocultas = []
     if (this.recorte) { this.recorte = null; for (const p of this.pelo()) recortar(p.mat, null) }
   }
-  /** Las mallas de pelo de cabeza (no la barba, ni las cejas ni las pestanas). */
-  pelo() { return this.parts.filter(p => p.role === 'hair' && /^hair$/i.test(p.key)) }
+  /** Lo que se aprieta bajo un tocado: el pelo (no la barba, las cejas ni las pestanas) y la cabeza con el peinado esculpido. */
+  pelo() { return this.parts.filter(p => p.mat.userData.mascara || (p.role === 'hair' && /^hair$/i.test(p.key))) }
   /** Cada fotograma: lleva el recorte del pelo al sitio del tocado (sigue a la cabeza). */
   actualizarRecorte() {
     const R = this.recorte; if (!R) return
     const inv = R.marco.matrixWorld.clone().invert()
-    for (const p of this.pelo()) recortar(p.mat, inv.clone().multiply(p.mesh.matrixWorld), R.r)
+    for (const p of this.pelo()) recortar(p.mat, inv.clone().multiply(p.mesh.matrixWorld), R.r, R.h)
   }
   /** Los objetos de mano ya puestos del todo (al crear un avatar: que no aparezca guardandolos o sacandolos). */
   fijarObjetos() { for (const it of Object.values(this.items)) it.k = it.target; this.agarres(); for (const g in this.hw) this.hw[g] = this.hwT[g]; this.update(1 / 60) }

@@ -19,6 +19,7 @@ import { recursosDeAvatar } from './cargador'
 import { fusionarCuerpo, concatenarIndices, type AvatarFusionable } from './fusionCuerpo'
 import { Avatar } from './motor/avatar'
 import { baseDe } from './motor/stage'
+import { texturasDeMapa } from './texturasDeMapa'
 
 /**
  * Lo que la aplicación usa del avatar del motor (`motor/`, generado a partir del
@@ -62,6 +63,8 @@ export interface AvatarMotor {
   /** Los objetos de mano ya puestos del todo (sin la animación de sacarlos). */
   fijarObjetos(): void
   update(dt: number): void
+  /** Recoloca lo que se aprieta bajo el tocado (si se gira la cabeza después de `update`). */
+  actualizarRecorte(): void
   advance(segundos: number, dt?: number): void
   gesture(clip: string, opciones?: { fi?: number; fo?: number }): void
 }
@@ -96,7 +99,8 @@ export function vestuarioDeAspecto(a: Aspecto, conManos = true) {
   const opciones: Record<string, unknown> = {}
   return {
     look: {
-      top: patron ? { ...color, patron, color2: estilo.color2 } : color,
+      // Un estampado necesita tela de un color: sobre la prenda «Original» va en blanco lino.
+      top: patron ? { ...(color.amt ? color : COLORES_DE_ROPA[1]), patron, color2: estilo.color2 } : color,
       pants: COLORES_DE_ROPA[a.pants],
       hair: COLORES_DE_PELO[a.hair],
       shoes: a.shoes ? COLORES_DE_CALZADO[a.shoes] : null,
@@ -133,6 +137,7 @@ function nuevo(a: Aspecto, fija: boolean, multimuestreo = true): AvatarMotor {
  */
 export function crearAvatarMapa(a: Aspecto, conManos = true): AvatarMotor {
   const av = nuevo(a, true)
+  for (const p of av.parts) texturasDeMapa(p.mat)
   aplicarAspecto(av, a, conManos)
   // En el mapa aparece ya con sus objetos en la mano (no sacándolos delante de todos).
   av.fijarObjetos()
@@ -147,6 +152,7 @@ export function crearAvatarMapa(a: Aspecto, conManos = true): AvatarMotor {
  */
 export function crearAvatarParaFoto(a: Aspecto): AvatarMotor {
   const av = nuevo(a, true, false)
+  for (const p of av.parts) texturasDeMapa(p.mat)
   aplicarAspecto(av, a, true)
   av.fijarObjetos()
   av.advance(0.1)
@@ -217,8 +223,6 @@ function geometriaBarata(f: THREE.BufferGeometry): THREE.BufferGeometry {
     if (g && simple) {
       b = new THREE.BufferGeometry()
       for (const k in f.attributes) b.setAttribute(k, f.attributes[k])
-      Object.assign(b.morphAttributes, f.morphAttributes)
-      b.morphTargetsRelative = f.morphTargetsRelative
       for (let i = 0; i + 2 < simple.length; i += 3) {
         const t = simple[i + 1]
         simple[i + 1] = simple[i + 2]
@@ -292,8 +296,6 @@ function geometriaDeMapa(g: THREE.BufferGeometry, conPiel: boolean): THREE.Buffe
   if (!f) {
     f = new THREE.BufferGeometry()
     for (const k in g.attributes) f.setAttribute(k, g.attributes[k])
-    Object.assign(f.morphAttributes, g.morphAttributes)
-    f.morphTargetsRelative = g.morphTargetsRelative
     const simple = conPiel ? simplificar(g) : null
     const a = simple ?? g.index.array.slice()
     for (let i = 0; i + 2 < a.length; i += 3) {
@@ -322,7 +324,11 @@ export function prepararCuerpoParaElMapa(id: MxId, hechas: number): number {
   base.traverse((o) => {
     if ((o as THREE.SkinnedMesh).isSkinnedMesh) mallas.push(o as THREE.SkinnedMesh)
   })
-  if (hechas < mallas.length) geometriaBarata(geometriaDeMapa(mallas[hechas].geometry, true))
+  if (hechas < mallas.length) {
+    geometriaBarata(geometriaDeMapa(mallas[hechas].geometry, true))
+    // Sus texturas pequeñas también, sobre una copia: el modelo base se queda con las grandes (las de la tienda).
+    for (const m of ([] as THREE.Material[]).concat(mallas[hechas].material)) texturasDeMapa(m.clone())
+  }
   return Math.max(0, mallas.length - hechas - 1)
 }
 

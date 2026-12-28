@@ -53,7 +53,7 @@ def test_el_pelo_tiene_borde_suave_y_conserva_los_mechones_lejos():
     assert "rcVer = 1.0 - k1 * k2;" in look and "fwidth(s1)" in look and "fwidth(s2)" in look
     # Pelo, barba, cejas y pestañas.
     av = leer(BANCO / "avatar.js")
-    assert "if (p.role === 'hair' || p.role === 'lash') suavizar(p.mat, opts.a2c !== false)" in av
+    assert "(p.role === 'hair' || p.role === 'lash') && !p.mat.userData.mascara) suavizar(p.mat, opts.a2c !== false)" in av
 
 
 def test_el_motor_de_la_app_esta_regenerado_con_el_pelo_nuevo():

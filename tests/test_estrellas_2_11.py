@@ -57,7 +57,7 @@ def test_colores_agrupados_en_pantalla_sin_cambiar_lo_guardado():
     cuerpo = c.split("export const ORDEN_DE_COLORES_DE_ROPA: readonly number[] = [", 1)[1].split("]" + chr(10), 1)[0]
     sin_comentarios = chr(10).join(linea.split("//")[0] for linea in cuerpo.split(chr(10)))
     nums = [int(x) for x in re.findall(r"[0-9]+", sin_comentarios)]
-    assert sorted(nums) == list(range(21)), "los 21 colores, una vez cada uno"
+    assert sorted(nums) == list(range(22)), "los 22 colores, una vez cada uno"
     tienda = leer("avatares3d/mixamo/TiendaDeRopa.tsx")
     assert tienda.count("ORDEN_DE_COLORES_DE_ROPA.map((i) => [COLORES_DE_ROPA[i], i] as const)") == 2
     # El aspecto sigue guardando el índice de siempre.

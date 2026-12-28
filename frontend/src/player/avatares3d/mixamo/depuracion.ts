@@ -1,10 +1,11 @@
 import * as THREE from 'three'
 import { entornoPorMaterial, salaDeEstudio } from '../../components/salaDeEstudio'
 import { crearAvatarTienda, liberarAvatar, type AvatarMotor } from './avatar'
-import { cerrarParpados, mirarA, ojosDe, ponerCorneas, sonreir } from './cara'
+import { mirarA, ojosDe, ponerCara, ponerCorneas, type Cara } from './cara'
 import { cargarPersonaje } from './cargador'
-import { MX_IDS, type Aspecto, type MxId } from './catalogo'
+import { ASPECTO_BASE, MX_IDS, type Aspecto, type MxId } from './catalogo'
 import { lucesDeEstudio } from './escenaTienda'
+import { detalleDeCerca, sombraDeEstudio } from './realismo'
 
 /**
  * Herramientas de desarrollo de los avatares 3D. Sólo se instalan con
@@ -14,10 +15,10 @@ import { lucesDeEstudio } from './escenaTienda'
  *   await __sagaAvataresDev.retratos()  -> las caras de `assets_privados/avatares/` (ver scripts/hornear_avatares_mixamo.py)
  */
 
-const ASPECTO_NEUTRO = (mx: MxId): Aspecto => ({ mx, top: 0, pants: 10, hair: 4, shoes: 0, items: {} })
+const ASPECTO_NEUTRO = (mx: MxId): Aspecto => ({ mx, ...ASPECTO_BASE, items: {} })
 
 /** La cara de cada personaje (webp, cuadrada) con el mismo encuadre del banco (`makeFaces`). */
-async function retratos(lado = 192, ids: readonly MxId[] = MX_IDS, parpado = 0, sonrisa?: number) {
+async function retratos(lado = 192, ids: readonly MxId[] = MX_IDS, cara?: Cara) {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
   r.outputColorSpace = THREE.SRGBColorSpace
   r.toneMapping = THREE.ACESFilmicToneMapping
@@ -48,13 +49,12 @@ async function retratos(lado = 192, ids: readonly MxId[] = MX_IDS, parpado = 0, 
     sc.add(...lucesDeEstudio(), a.root)
     const t = new THREE.Vector3(0, a.lm.topB - 0.11, a.lm.headZ)
     const cm = new THREE.PerspectiveCamera(22, 1, 0.05, 20)
-    cm.position.set(0.25, t.y + 0.02, 1.1)
+    cm.position.set(0.21, t.y + 0.02, 0.92)
     cm.lookAt(t)
     ponerCorneas(a)
     entornoPorMaterial(a.root, entorno)
     mirarA(a, cm.position, 2)
-    if (parpado) cerrarParpados(a, parpado)
-    if (sonrisa !== undefined) sonreir(a, sonrisa)
+    if (cara) ponerCara(a, cara)
     r.render(sc, cm)
     ctx2d.clearRect(0, 0, lado, lado)
     ctx2d.drawImage(r.domElement, 0, 0, lado, lado)
@@ -69,9 +69,7 @@ async function retratos(lado = 192, ids: readonly MxId[] = MX_IDS, parpado = 0, 
  * `az` (rad, 0 = de frente), `el` (rad), `cerca` (encuadre de la mano derecha en vez del cuerpo), `andar` (m/s),
  * `segundos` de animación antes de la foto y `gesto` (clip `ge__*`).
  */
-async function foto(
-  a: Aspecto,
-  o: {
+type OpcionesDeFoto = {
     az?: number
     el?: number
     cerca?: boolean
@@ -89,8 +87,14 @@ async function foto(
     lado?: number
     /** false = sin córneas (para comparar el brillo de los ojos). */
     natural?: boolean
-  } = {}
-) {
+    /** La cara que pone (en vez de la suya). */
+    expresion?: Cara
+    /** Giros locales a mano, por hueso y fotograma (para mirar un movimiento antes de meterlo en el juego). */
+    pose?: Record<string, number[]>[]
+}
+
+/** Una foto… o `cuantas` seguidas, una cada `paso` segundos (para montar un vídeo). */
+async function fotos(a: Aspecto, o: OpcionesDeFoto = {}, cuantas = 1, paso = 1 / 24): Promise<string[]> {
   const lado = o.lado ?? 320
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true })
   r.outputColorSpace = THREE.SRGBColorSpace
@@ -102,7 +106,7 @@ async function foto(
   const av: AvatarMotor = crearAvatarTienda(a)
   av.fijarObjetos()
   if (o.andar) av.setSpeed(o.andar)
-  if (o.gesto) av.gesture(o.gesto)
+  if (o.gesto && cuantas === 1) av.gesture(o.gesto)
   av.advance(o.segundos ?? 0.5)
   // Andando, el avatar de la tienda avanza solo: se devuelve al centro de la foto.
   av.root.position.set(0, 0, 0)
@@ -131,13 +135,31 @@ async function foto(
   cm.lookAt(t)
   // Como en la tienda: córneas y la cabeza buscando la cámara.
   if (o.natural !== false) ponerCorneas(av)
+  detalleDeCerca(av)
+  const llave = sc.children.find((l) => (l as THREE.DirectionalLight).isDirectionalLight) as THREE.DirectionalLight
+  sombraDeEstudio(r, llave)
   entornoPorMaterial(av.root, sc.environment)
   mirarA(av, cm.position, 2)
-  r.render(sc, cm)
-  const url = r.domElement.toDataURL('image/jpeg', 0.85)
+  const urls: string[] = []
+  for (let i = 0; i < cuantas; i += 1) {
+    if (i) {
+      if (i === 24 && cuantas > 1 && o.gesto) av.gesture(o.gesto)
+      av.update(paso)
+      if (o.andar) av.root.position.set(0, 0, 0)
+      mirarA(av, cm.position, paso)
+    }
+    if (o.expresion) ponerCara(av, o.expresion)
+    if (o.pose) {
+      for (const [n, q] of Object.entries(o.pose[Math.min(i, o.pose.length - 1)])) av.model.getObjectByName('mixamorig' + n)?.quaternion.fromArray(q)
+      av.model.updateMatrixWorld(true)
+    }
+    r.render(sc, cm)
+    urls.push(r.domElement.toDataURL('image/jpeg', cuantas > 1 ? 0.92 : 0.85))
+  }
   r.dispose()
-  return url
+  return urls
 }
+const foto = async (a: Aspecto, o: OpcionesDeFoto = {}) => (await fotos(a, o))[0]
 
 const posDe = (av: AvatarMotor, hueso: string, v = new THREE.Vector3()) => {
   const b = av.model.getObjectByName('mixamorig' + hueso)
@@ -241,8 +263,7 @@ function zancada(mx: MxId, v: number) {
   const dt = 1 / 120
   const a = new THREE.Vector3()
   const prevZ = { L: 0, R: 0 }
-  let suma = 0
-  let n = 0
+  const pisadas: [number, number][] = [] // [altura del pie, lo que retrocede (m/s)]
   for (let t = 0; t < 2.4; t += dt) {
     av.update(dt)
     av.root.updateMatrixWorld(true)
@@ -252,14 +273,16 @@ function zancada(mx: MxId, v: number) {
     }
     const lado = p.L.y < p.R.y ? 'L' : 'R'
     if (t > 0) {
-      suma += (prevZ[lado] - p[lado].z) / dt
-      n += 1
+      pisadas.push([p[lado].y, (prevZ[lado] - p[lado].z) / dt])
     }
     prevZ.L = p.L.z
     prevZ.R = p.R.z
   }
   liberarAvatar(av)
-  return Math.round((suma / Math.max(1, n)) * 100) / 100
+  // 27/12: sólo con el pie de verdad en el suelo (corriendo, media zancada va por el aire y la media salía corta)
+  const suelo = Math.min(...pisadas.map((x) => x[0])) + 0.02
+  const enSuelo = pisadas.filter((x) => x[0] < suelo).map((x) => x[1])
+  return Math.round((enSuelo.reduce((s, x) => s + x, 0) / enSuelo.length) * 100) / 100
 }
 
 /** Banco (gaita, 16/10): inclinación de la cabeza (grados respecto a la vertical) cada 0,5 s, girando como en la tienda. */
@@ -289,6 +312,7 @@ export function instalarDepuracion() {
     derivaCabeza,
     retratos,
     foto,
+    fotos,
     medirGesto,
     medirPaso,
     /** Dónde encuentra los ojos de cada personaje (o null). */

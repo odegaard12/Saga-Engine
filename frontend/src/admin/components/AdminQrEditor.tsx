@@ -74,7 +74,7 @@ export default function AdminQrEditor({
     {
       id: 'identidad',
       titulo: 'Datos del QR',
-      icono: '▣',
+      icono: 'plantillas',
       resumen: qrPayload ? `Código ${qrPayload} · ${qrLabel}` : 'Sin código todavía',
       nivel: avisosDe('identidad').length ? 'incompleto' : qrPayload ? 'ok' : 'aviso',
       avisos: avisosDe('identidad'),
@@ -175,7 +175,7 @@ export default function AdminQrEditor({
     {
       id: 'donde',
       titulo: 'Dónde',
-      icono: '📍',
+      icono: 'llegar_y_escanear',
       resumen:
         stage.lat != null && stage.lon != null
           ? `${Number(stage.lat).toFixed(5)}, ${Number(stage.lon).toFixed(5)}`
@@ -200,7 +200,7 @@ export default function AdminQrEditor({
     {
       id: 'historia',
       titulo: 'Historia y pistas',
-      icono: '📜',
+      icono: 'historia',
       resumen: stage.intro_title ? `Historia «${stage.intro_title}»` : 'Sin historia (opcional)',
       abierta: false,
       contenido: (
@@ -235,7 +235,7 @@ export default function AdminQrEditor({
     {
       id: 'recompensas',
       titulo: 'Recompensas',
-      icono: '🎁',
+      icono: 'objetos',
       resumen: 'Vestuario que gana quien supere este nodo',
       abierta: false,
       contenido: (
@@ -247,7 +247,7 @@ export default function AdminQrEditor({
     {
       id: 'avanzado',
       titulo: 'Avanzado',
-      icono: '🛠️',
+      icono: 'ajustes',
       resumen: savedFallbackCode(stage)
         ? `Código de emergencia ${savedFallbackCode(stage)}`
         : 'Sin código de emergencia',

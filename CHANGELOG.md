@@ -19,6 +19,26 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.13.0
+
+**Personajes nuevos**
+- Los diez personajes son otros, mucho más realistas: caras, piel, manos y ropa con textura de verdad. Parten de Microsoft Rocketbox (licencia MIT). Pesan casi lo mismo que los anteriores y tienen cuatro veces menos triángulos, así que al móvil le cuestan menos.
+- Saludar, aplaudir, pensar, festejar, andar y correr son ahora movimiento grabado a personas. Antes el brazo se calculaba desde el codo y salía deforme; ahora se mueve desde el hombro, y los gestos que siguen calculados también suben la clavícula.
+- En la tienda y en la ficha tienen cara: parpadean, mueven los ojos a saltitos, cambian de humor y mueven la boca al llamar o al festejar. Con la gaita, soplan.
+- Al andar y al correr el pie no patina: la zancada de cada uno está medida.
+
+**Tienda**
+- Color «Original» en ropa y pelo: la prenda tal y como es, sin teñir. Es el de serie; quien ya había elegido un color lo conserva.
+- Boina, sombrero, casco, monteira y cinta se ajustan a cada cabeza. El pelo voluminoso se aplasta debajo en vez de agrandar el sombrero o atravesarlo, en la tienda y en el mapa.
+- Retratos nuevos de los diez.
+- Los estampados (franja, número, cremallera, cuadros) ya no dejan manchas en los hombros ni una raya en la espalda.
+
+**Panel**
+- El editor de nodos y la ventana de nodo nuevo llevan los iconos del panel en vez de emojis, y los azules sueltos que quedaban pasan al verde de SAGA.
+- Con un nodo abierto, el menú ya responde: antes el apartado se abría detrás del editor.
+- La tabla de tiempos cabe entera, también en el ordenador, y el detalle de cada jugador se lee en filas.
+- Los caminos de ayuda del mapa se pintan más finos: ya no tapan la ruta ni los nodos.
+
 ## 6.12.93
 
 **Mapa**

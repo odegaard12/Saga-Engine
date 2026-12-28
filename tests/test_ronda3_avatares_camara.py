@@ -127,19 +127,25 @@ def test_los_tocados_se_encajan_en_la_cabeza_de_cada_personaje():
 
 def test_el_pelo_se_recorta_bajo_el_tocado_en_vez_de_atravesarlo():
     look = leer(BANCO / "look.js")
-    assert "export function recortar(m, M, r)" in look and "discard;" in look
+    assert "export function recortar(m, M, r" in look and "discard;" in look
     av = leer(BANCO / "avatar.js")
     assert "this.post = (dt) => { this.actualizarRecorte(); if (this.cruzando) this.pasoCruce(dt) }" in av, "el recorte sigue a la cabeza en cada fotograma"
     assert "/^hair$/i.test(p.key)" in av, "ni la barba, ni las cejas, ni las pestañas"
     assert "hide: ['hair']" not in leer(BANCO / "acc.js"), "el casco ya no deja calvo a nadie"
+    # 28/12: en la tienda la cabeza gira DESPUÉS de colocar el recorte: hay que volver a colocarlo (asomaba el pelo por el casco)
+    cara = leer(MIXAMO / "cara.ts").split("export function mirarA(")[1].split("\n}")[0]
+    assert cara.index("girarEnMundo(cabeza, lado") < cara.index("av.actualizarRecorte()")
+    # y cada cuerpo del catálogo tiene medida la altura de los ojos: de ahí sale el cráneo, sin contar el peinado
+    ojos = av.split("ALTO_DE_OJOS = {")[1].split("}")[0]
+    assert sorted(re.findall(r"Ch\d\d", ojos)) == ["Ch01", "Ch02", "Ch08", "Ch21", "Ch22", "Ch23", "Ch26", "Ch28", "Ch31", "Ch37"]
 
 
 # ---------------------------------------------------------------- 7. colores
 
 def test_la_prenda_de_dos_partes_lleva_dos_colores_y_la_camisa_bajo_la_americana_el_suyo():
     av = leer(BANCO / "avatar.js")
-    assert "export const DOS_PRENDAS = { Ch02: { Cloth:" in av
-    assert "const DEBAJO = { Ch23: ['Shirt'] }" in av
+    assert "export const DOS_PRENDAS = {" in av  # 27/12: los cuerpos de ahora traen cada prenda en su malla; la tabla sigue para los que no
+    assert "const DEBAJO = {" in av
     look = leer(BANCO / "look.js")
     assert "attribute float aRopa;" in look and "export function lookDoble(m)" in look
     app = leer(MIXAMO / "avatar.ts")

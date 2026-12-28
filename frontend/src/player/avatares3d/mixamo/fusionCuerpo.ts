@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { APRIETA_CABEZA, PATRON } from './motor/look'
 
 /**
  * 23/11 «personajes con menos dibujos».
@@ -38,6 +39,10 @@ interface Rc {
   a: ConjuntoDeTinte
   b: ConjuntoDeTinte
   dos: { value: number }
+  clipOn?: { value: number }
+  clipM?: { value: THREE.Matrix4 }
+  clipR?: { value: THREE.Vector3 }
+  clipH?: { value: number }
 }
 const rcDe = (m: THREE.Material): Rc | undefined => (m.userData as { rc?: Rc }).rc
 
@@ -250,40 +255,6 @@ const PLAID = `
           base = mix(base, uPlA, A); base = mix(base, uPlB, B); base = mix(base, uPlC, C); base *= 0.93 + 0.07 * sin((vMapUv.x + vMapUv.y) * uPlS * 40.0); }
         #endif`
 
-/** Idéntico a `PATRON` de motor/look.ts (estampados de la camiseta, 30/11; lo comprueba tests/js/fusion_cuerpo.cjs). */
-export const PATRON = `
-        if (uPlO > 1.5) { vec2 e = vRcE; float m = 0.0;
-          if (fwidth(e.x) > 40.0 * fwidth(e.y) + 1e-5) e.x = 0.0; // 25/12: costura de la manga (la vuelta salta 10 m)
-          l = mix(l, 0.3, 0.97);
-          if (uPlO < 5.5) { float per = uPlO < 2.5 ? 0.075 : uPlO < 3.5 ? 0.036 : uPlO < 4.5 ? 0.05 : 0.1;
-            float an = uPlO > 2.5 && uPlO < 3.5 ? 0.42 : 0.5;
-            vec2 q = e / per, w = max(fwidth(q), vec2(1e-4)), d = abs(fract(q) - 0.5);
-            vec2 ke = clamp((an * 0.5 - d) / w + 0.5, 0.0, 1.0); ke = mix(ke, vec2(an), clamp(w * 2.0 - 0.6, 0.0, 1.0));
-            m = uPlO < 3.5 ? ke.y : 0.5 * (ke.x + ke.y);
-          } else if (uPlO < 6.5) { m = clamp((0.035 - abs(e.x)) / (fwidth(e.x) + 1e-4) + 0.5, 0.0, 1.0);
-          } else if (uPlO < 7.5) { m = smoothstep(0.1, -0.4, e.y);
-          } else if (uPlO < 8.5) { float qo = (e.y + 0.012 * sin(e.x * 62.83185)) / 0.06, wo = max(fwidth(qo), 1e-4);
-            m = mix(clamp((0.16 - abs(fract(qo) - 0.5)) / wo + 0.5, 0.0, 1.0), 0.32, clamp(wo * 2.0 - 0.6, 0.0, 1.0));
-          } else if (uPlO < 9.5) { float nr = 0.0, am = 0.65; vec2 pr = vec2(vRcF, e.y) * 9.0;
-            for (int o = 0; o < 2; o++) { vec2 i0 = floor(pr), f0 = fract(pr); f0 = f0 * f0 * (3.0 - 2.0 * f0);
-              float h00 = fract(sin(dot(i0, vec2(127.1, 311.7))) * 43758.5453), h10 = fract(sin(dot(i0 + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5453);
-              float h01 = fract(sin(dot(i0 + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5453), h11 = fract(sin(dot(i0 + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);
-              nr += am * mix(mix(h00, h10, f0.x), mix(h01, h11, f0.x), f0.y); am = 0.35; pr = pr * 2.3 + 7.1; }
-            m = smoothstep(0.55, 0.58, nr); base = mix(base, base * 0.55, smoothstep(0.4, 0.43, nr) * (1.0 - m));
-          } else if (uPlO < 11.5) { vec2 p = vec2(e.x, e.y + 0.06) / 0.07; float wp = max(fwidth(p.y), 1e-4);
-            if (uPlO < 10.5) { float an2 = p.y > -0.2 ? 1.0 : 1.0 + (p.y + 0.2);
-              float ds = max(max(abs(p.x) - an2, p.y - 1.0), -1.2 - p.y);
-              float dentro = clamp(-ds / wp + 0.5, 0.0, 1.0), borde = clamp((ds + 0.2) / wp + 0.5, 0.0, 1.0);
-              float aspa = clamp((0.16 - min(abs(p.x - p.y * 0.85 + 0.08), abs(p.x + p.y * 0.85 - 0.08))) / wp + 0.5, 0.0, 1.0);
-              base = mix(base, mix(mix(vec3(0.70, 0.2, 0.17), vec3(0.96, 0.95, 0.9), aspa), uPlA, borde), dentro);
-            } else { vec2 a1 = vec2(-0.6, 0.9), b1 = vec2(0.6, 0.9), b2 = vec2(-0.15, -1.1);
-              vec2 pa = p - a1, ba = b1 - a1, pb = p - b1, bb = b2 - b1;
-              float d1 = length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)), d2 = length(pb - bb * clamp(dot(pb, bb) / dot(bb, bb), 0.0, 1.0));
-              m = clamp((0.2 - min(d1, d2)) / wp + 0.5, 0.0, 1.0); }
-          } else { l = min(1.0, pow(max(l, 0.0), 1.5) * 1.35);
-            base = mix(base, vec3(0.1), clamp((0.006 - abs(e.x)) / (fwidth(e.x) + 1e-4) + 0.5, 0.0, 1.0) * step(e.y, 0.25)); }
-          base = mix(base, uPlA, m); c = base * (0.12 + 1.15 * sqrt(max(l, 0.0))); }`
-
 /** El tinte del conjunto `k` como función: la misma matemática que `una()` de motor/look.ts. */
 function funcionDeTinte(k: number): string {
   const sufijo = String(k)
@@ -314,6 +285,10 @@ export function glslDeTintes(n: number, plano = false): { declaraciones: string;
         if (s > 0.001) { vec3 c0 = diffuseColor.rgb; float i0 = floor(s + 0.0001); float f = s - i0; vec3 r = c0;
           ${elige('i0')}
           if (f > 0.0005) { vec3 r1 = r; r = c0; float j0 = i0 + 1.0; ${elige('j0')} r = mix(r1, r, f); }
+
+        #ifdef RC_MASCARA
+          r = mix(c0, r, texture2D(roughnessMap, vMapUv).r); // sólo donde hay pelo pintado (ver motor/look.ts)
+        #endif
           diffuseColor.rgb = r; } }`
   return { declaraciones: decl.join('\n'), funciones: funciones.join('\n'), seleccion }
 }
@@ -331,7 +306,11 @@ export function materialDeCuerpo(base: THREE.Material, conjuntos: ConjuntoDeTint
   m.defines = defines
   if (conjuntos.length === 0) return m
   const { declaraciones, funciones, seleccion } = glslDeTintes(conjuntos.length, plano)
+  // La cabeza (con el peinado esculpido) se mete bajo el tocado: los uniformes son los del motor, que los mueve cada fotograma.
+  const rc = rcDe(base)
+  const aprieta = defines.RC_MASCARA && rc?.clipOn ? rc : null
   m.onBeforeCompile = (s) => {
+    if (aprieta) Object.assign(s.uniforms, { uClipOn: aprieta.clipOn, uClipM: aprieta.clipM, uClipR: aprieta.clipR, uClipH: aprieta.clipH })
     conjuntos.forEach((c, i) => {
       for (const campo of CAMPOS_DE_TINTE) {
         const nombre = 'u' + campo[0].toUpperCase() + campo.slice(1) + (i + 1)
@@ -340,7 +319,11 @@ export function materialDeCuerpo(base: THREE.Material, conjuntos: ConjuntoDeTint
     })
     s.vertexShader =
       'attribute float aSlot; attribute vec3 aEst; varying vec2 vRcE; varying float vRcF; ' + (plano ? 'flat ' : '') + 'varying float vSlot;\n' +
-      s.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n      vSlot = aSlot; vRcE = aEst.xy; vRcF = aEst.z;')
+      (aprieta ? 'uniform mat4 uClipM; uniform vec3 uClipR; uniform float uClipOn, uClipH;\n' : '') +
+      s.vertexShader.replace(
+        '#include <skinning_vertex>',
+        '#include <skinning_vertex>\n      vSlot = aSlot; vRcE = aEst.xy; vRcF = aEst.z;' + (aprieta ? APRIETA_CABEZA : '')
+      )
     s.fragmentShader =
       declaraciones +
       '\n' +
@@ -348,7 +331,7 @@ export function materialDeCuerpo(base: THREE.Material, conjuntos: ConjuntoDeTint
         .replace('void main() {', funciones + '\nvoid main() {')
         .replace('#include <map_fragment>', '#include <map_fragment>\n      ' + seleccion)
   }
-  m.customProgramCacheKey = () => 'fcuerpo2' + conjuntos.length + (plano ? 'f' : '')
+  m.customProgramCacheKey = () => 'fcuerpo3' + conjuntos.length + (plano ? 'f' : '') + (defines.RC_MASCARA ? 'm' : '') + (aprieta ? 'a' : '')
   m.needsUpdate = true
   return m
 }
@@ -361,7 +344,7 @@ const PELO_TINTE_NUEVO = 'diffuseColor.rgb = vHair > 0.5 ? mix(rc1, rc2, clamp(v
 /** Al sombreador del pelo del motor (look.ts) le añade el `aHair` por vértice (ver arriba). */
 function parchearPelo(s: { vertexShader: string; fragmentShader: string }): void {
   s.vertexShader =
-    'attribute float aHair; flat varying float vHair;\n' +
+    'attribute float aHair; flat varying float vHair;\n#define RC_MECHON (aHair > 1.5)\n' +
     s.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n      vHair = aHair;')
   s.fragmentShader =
     'flat varying float vHair;\n' + s.fragmentShader.replace(PELO_RECORTE_VIEJO, PELO_RECORTE_NUEVO).replace(PELO_TINTE_VIEJO, PELO_TINTE_NUEVO)
@@ -474,7 +457,9 @@ export function fusionarCuerpo(av: AvatarFusionable, ganchos: GanchosDeFusion): 
     if (!transformacion.has(malla)) continue
     const parte = av.parts.find((p) => p.mesh === malla)
     if (!parte) continue
-    const tipo = parte.role === 'hair' || parte.role === 'lash' ? 'pelo' : 'cuerpo'
+    // El cuero cabelludo (27/12) es pelo para el tinte, pero va pintado en la cabeza: opaco y en la malla del cuerpo.
+    const enLaCabeza = Boolean((malla.material as THREE.Material).userData.mascara)
+    const tipo = !enLaCabeza && (parte.role === 'hair' || parte.role === 'lash') ? 'pelo' : 'cuerpo'
     const firma = firmaDeMaterial(malla.material as THREE.Material)
     const grupo = grupos[tipo].find(
       (g) => firmaDeMaterial(g[0].malla.material as THREE.Material) === firma && mallasCompatibles(g[0].malla, malla)
