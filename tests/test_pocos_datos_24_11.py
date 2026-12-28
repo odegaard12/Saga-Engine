@@ -241,7 +241,7 @@ def test_la_ficha_no_repide_la_configuracion_y_pocos_datos_quita_fotos_y_caras()
     assert app.count("guardarPublica(") == 2
     jugadores = leer("admin", "components", "PlayersPanel.tsx")
     assert "{pocos ? null : <RetratoDePersonaje" in jugadores
-    assert jugadores.count("&& !pocos ?") == 2
+    assert jugadores.count("&& !pocos ?") == 1  # 28/12: la foto sólo sale en la ficha, no en la fila
 
 
 def test_la_cola_dice_nombres_y_la_lista_dice_de_cuando_son_los_datos():

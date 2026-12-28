@@ -1,5 +1,6 @@
 import { missionTemplates, type MissionTemplateId } from '../lib/gameCatalog'
 import type { AdminReactOverviewStage } from '../lib/adminApi'
+import { Cuenta, Fila } from './Fila'
 
 type MissionBuilderPanelProps = {
   stages: AdminReactOverviewStage[]
@@ -13,43 +14,34 @@ export default function MissionBuilderPanel({
   onApplyTemplate,
 }: MissionBuilderPanelProps) {
   return (
-    <div className="admin-cms-local-panel saga-mission-builder-panel">
-      <span>Empieza una ruta entera desde un modelo.</span>
-      {/* 25/11: crear nodos tiene un solo nombre, «＋ Añadir nodo»; este botón hace lo mismo que el del menú. */}
-      <button type="button" className="admin-inline-soft" onClick={onCreateNode}>
-        ＋ Añadir nodo
-      </button>
-
+    <div className="fl-panel">
+      <Cuenta>{missionTemplates.length}</Cuenta>
       {stages.length > 0 ? (
-        <div className="saga-builder-warning">
+        <p className="fl-suelta" data-tono="aviso">
           Usar una plantilla sustituye la ruta que ves ahora. Hasta que pulses Guardar no cambia nada para los jugadores.
-        </div>
+        </p>
       ) : null}
 
-      <div className="saga-template-grid">
-        {missionTemplates.map((template) => (
-          <article key={template.id} className="saga-template-card">
-            <div className="saga-template-card-head">
-              <span>{template.icon}</span>
-              <div>
-                <strong>{template.title}</strong>
-                <small>{template.goodFor}</small>
-              </div>
-            </div>
-
-            <p>{template.summary}</p>
-
-            <ol>
-              {template.stages.map((stage) => (
-                <li key={`${template.id}-${stage.title}`}>{stage.title}</li>
-              ))}
-            </ol>
-
-            <button type="button" onClick={() => onApplyTemplate(template.id)}>
+      {missionTemplates.map((template) => (
+        <Fila key={template.id} titulo={template.title} nota={template.goodFor} valor={`${template.stages.length} nodos`}>
+          <p>{template.summary}</p>
+          <ol className="fl-orden">
+            {template.stages.map((stage) => (
+              <li key={`${template.id}-${stage.title}`}>{stage.title}</li>
+            ))}
+          </ol>
+          <div className="fl-acciones">
+            <button type="button" className="fl-accion verde" onClick={() => onApplyTemplate(template.id)}>
               Usar plantilla
             </button>
-          </article>
-        ))}
+          </div>
+        </Fila>
+      ))}
+
+      <div className="fl-pie">
+        <button type="button" className="fl-accion" onClick={onCreateNode}>
+          Añadir nodo
+        </button>
       </div>
     </div>
   )

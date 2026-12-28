@@ -1,6 +1,8 @@
 import { fijarSinMapa, sinMapaAhora } from './lib/sinMapa'
 import { leerModo, type ModoDelPanel } from './lib/modoDelPanel'
-import { FormEvent, Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
+import { FormEvent, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+// 28/12: si una pieza no se puede bajar (sin red), falla ella y no el panel entero.
+import { lazySeguro as lazy } from '../shared/lazySeguro'
 
 import { fetchPublicConfig } from '../shared/api'
 import type { PublicConfig } from '../types/player'
@@ -30,6 +32,7 @@ import {
   formatWait,
   isAdminHttpError,
   isPasswordChangeRequired,
+  isSessionExpired,
   lockoutSeconds,
   motivoDelCambioDeClave,
 } from './lib/adminErrors'
@@ -107,7 +110,8 @@ import {
 } from './lib/mensajesDelPanel'
 import { textoDeVestuarioHecho } from './lib/accionesDeVestuario'
 import type { ExtraDeAccion, ExtraDeAjuste } from './components/FichaDeCampo'
-import { refrescarEstadoEnVivo, sembrarEstadoEnVivo } from './lib/estadoEnVivo'
+import { refrescarEstadoEnVivo, sembrarEstadoEnVivo, suscribirEstadoEnVivo, textoDatosDeHace } from './lib/estadoEnVivo'
+import { borrarCopia, guardarCopia, leerCopia, prepararSinConexion, type CopiaDelPanel } from './lib/sinConexion'
 import { huellasConocidas, olvidarArranque, resolverArranque } from './lib/arranque'
 import { guardarPublica } from './lib/publicaDelPanel'
 import { anotarPuerta, recordarClave } from './lib/invitacion'
@@ -146,6 +150,8 @@ const PanelDeCampo = lazy(importarCampo)
 // 24/11 (pocos datos): ya NO al abrir la página: quien sólo mira la pantalla de entrada se bajaba ~380 KB antes de ver el
 // formulario (12,7 s con Slow 3G). Ahora al teclear la primera letra de la clave, o al ver que la sesión sigue abierta.
 let shellPrecargado = false
+/** Lo que se espera a la red al abrir antes de enseñar lo guardado. */
+const ESPERA_ANTES_DE_LA_COPIA_MS = 1200
 function precargarShell() {
   if (shellPrecargado) return
   shellPrecargado = true
@@ -274,6 +280,7 @@ export default function AdminApp() {
   const [seccionAjustesInicial, setSeccionAjustesInicial] = useState<string | undefined>(undefined)
   const [modo, setModoEstado] = useState<ModoDelPanel>(leerModo)
   const cambiarModo = setModoEstado
+  const [pedirNodoAlAbrir, setPedirNodoAlAbrir] = useState(false)
   // 7/12: un panel abierto desde «Más» del campo (Jugadores, Tienda, Ajustes…) es una VISITA: al cerrarlo se vuelve al campo,
   // a «Más». Antes «Cerrar» dejaba el editor entero (el mapa de edición y su barra de 7 botones: «el diseño de PC»).
   const [volverACampo, setVolverACampo] = useState(false)
@@ -327,6 +334,8 @@ export default function AdminApp() {
   const [rememberSession, setRememberSession] = useState(entradaPrevia?.mantener ?? false)
   const [mostrarClave, setMostrarClave] = useState(entradaPrevia?.mostrar ?? false)
   const [sessionWarn, setSessionWarn] = useState<SessionWarning>(null)
+  // 28/12: abierto con lo guardado (sin red): de cuándo es (ms). 0 = lo que se ve es del servidor.
+  const [copiaDesde, setCopiaDesde] = useState(0)
 
   const overviewRef = useRef<AdminReactOverviewResponse | null>(null)
   overviewRef.current = overview
@@ -391,28 +400,93 @@ export default function AdminApp() {
     // la crea, y el 403 de esta comprobación, si llegaba DESPUÉS, se tomaba por «sesión caducada» y echaba del panel.
     if (entradaPrevia?.enviado && entradaPrevia.clave.trim()) return undefined
     let cancelado = false
+    let conCopia = false
+    let plazo = 0
     sessionExpiredRef.current = true
-    fetchHydratedOverview()
-      .then((payload) => {
+    // 28/12 (abrir sin cobertura): si hay una copia que aún vale, se enseña cuando la red no contesta en 1,2 s, y sus huellas
+    // van en la petición: el servidor sólo manda lo que haya cambiado.
+    const abrir = async () => {
+      const copia = await leerCopia()
+      if (cancelado) return
+      const ensenar = () => {
+        if (cancelado || conCopia || !copia) return
+        conCopia = true
+        abrirConLaCopia(copia)
+      }
+      if (copia) {
+        resolverArranque(copia.arranque)
+        plazo = window.setTimeout(ensenar, navigator.onLine === false ? 0 : ESPERA_ANTES_DE_LA_COPIA_MS)
+      }
+      try {
+        const payload = await fetchHydratedOverview()
         if (cancelado) return
+        window.clearTimeout(plazo)
         if (payload.status === 'ok') precargarShell()
         if (payload.status === 'password_change_required') {
+          void borrarCopia()
           setCambioClave({ actual: '' })
           setOverviewState('locked')
           return
         }
-        if (payload.status !== 'ok') return
+        // Con la copia ya en pantalla lo pone al día el sondeo (ver el efecto de `copiaDesde`), sin pisar lo que se edite.
+        if (payload.status !== 'ok' || conCopia) return
         sessionExpiredRef.current = false
         setSessionNotice(null)
         applyEnteredOverview(payload)
         publicaTrasEntrar()
-      })
-      .catch(() => undefined)
+      } catch (err) {
+        window.clearTimeout(plazo)
+        if (isAdminHttpError(err) && isSessionExpired(err.status, err.detail)) {
+          // La sesión ya no vale: la copia tampoco.
+          void borrarCopia()
+          olvidarArranque()
+          if (conCopia) handleSessionExpired()
+        } else ensenar()
+      }
+    }
+    void abrir()
     return () => {
       cancelado = true
+      window.clearTimeout(plazo)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // 28/12: abierto con la copia, en cuanto el sondeo vuelve a tener respuesta se pone todo al día (una vez).
+  const recargarRef = useRef(refreshOverview)
+  recargarRef.current = refreshOverview
+  useEffect(() => {
+    if (!copiaDesde) return undefined
+    const abiertaMs = Date.now()
+    let pidiendo = false
+    return suscribirEstadoEnVivo((e) => {
+      if (pidiendo || e.fallos || e.pedidoMs < abiertaMs) return
+      pidiendo = true
+      void recargarRef.current(true).then((bien) => {
+        pidiendo = false
+        if (bien) setCopiaDesde(0)
+      })
+    })
+  }, [copiaDesde])
+
+  // 28/12: la copia para abrir sin red. Al rato de cada cambio y al esconderse la página (con dónde iba cada uno entonces).
+  // Con nodos a medio editar no se toca: eso lo guardan los borradores.
+  useEffect(() => {
+    if (overviewState !== 'ready' || !overview || (saveState !== 'idle' && saveState !== 'saved')) return undefined
+    const guardar = () => void guardarCopia(overview, copiaDesde || Date.now())
+    const alEsconder = () => {
+      if (document.visibilityState === 'hidden') guardar()
+    }
+    const reloj = window.setTimeout(() => {
+      guardar()
+      if (!copiaDesde) void prepararSinConexion()
+    }, 2000)
+    document.addEventListener('visibilitychange', alEsconder)
+    return () => {
+      window.clearTimeout(reloj)
+      document.removeEventListener('visibilitychange', alEsconder)
+    }
+  }, [overviewState, overview, saveState, copiaDesde])
 
   // 24/11: lo tecleado en el formulario de la página antes de que llegase este código (ver leerEntradaPrevia): se
   // empieza a bajar el panel y, si ya se pulsó Entrar, se entra sin volver a pulsar. Va detrás de la comprobación de
@@ -1297,6 +1371,9 @@ export default function AdminApp() {
     const guardada = bundle ? writeAdminDrafts(bundle) : false
 
     resetSessionClock()
+    void borrarCopia()
+    olvidarArranque()
+    setCopiaDesde(0)
     setSessionNotice(
       bundle
         ? guardada
@@ -1410,6 +1487,22 @@ export default function AdminApp() {
         setConfig(publica)
       })
       .catch(() => undefined)
+  }
+
+  /** Sin red al abrir (28/12): lo último que se vio, mientras dure aquella sesión. Lo que se haga con los jugadores va a la cola. */
+  function abrirConLaCopia(copia: CopiaDelPanel) {
+    precargarShell()
+    noteSessionClock(copia.caducaMs / 1000)
+    sembrarEstadoEnVivo(copia.vivo, copia.vivoMs)
+    publicaDeArranqueRef.current = copia.arranque.config as Record<string, unknown>
+    sessionExpiredRef.current = false
+    setSessionNotice(null)
+    applyEnteredOverview(copia.vista)
+    publicaTrasEntrar()
+    setState('ready')
+    setCopiaDesde(copia.guardadaMs)
+    const hace = textoDatosDeHace(Math.max(1, Math.round((Date.now() - copia.guardadaMs) / 1000)))
+    setLocalNotice(`Sin conexión con el servidor: ${hace}. Lo que hagas con los jugadores se enviará al volver la red.`)
   }
 
   /** Pone en pantalla lo que llegó del servidor al ENTRAR, y ofrece recuperar lo que quedó sin guardar. */
@@ -1614,9 +1707,15 @@ export default function AdminApp() {
    * que el panel entero se cambiaba por la pantalla de entrada, y si la petición
    * fallaba se quedaba ahí con todo lo editado tirado.
    */
-  async function refreshOverview(): Promise<boolean> {
+  async function refreshOverview(alVolverLaRed = false): Promise<boolean> {
+    // Nodos editados sin red: no se pisan. Al guardar, el servidor avisa si la misión cambió entretanto.
+    const editando = () => ['dirty', 'error', 'saving'].includes(latestRef.current.saveState)
     try {
       const payload = await fetchHydratedOverview()
+      if (alVolverLaRed && payload.status === 'ok' && editando()) {
+        setLocalNotice('Ya hay conexión. Tienes nodos sin guardar: pulsa Guardar.')
+        return true
+      }
       const publica =
         (publicaDeArranqueRef.current as unknown as PublicConfig | null) ??
         (await fetchPublicConfig().catch(() => null))
@@ -1653,7 +1752,10 @@ export default function AdminApp() {
       // Los nodos sí se sustituyen (el panel ya avisó de lo que se perdía). Los
       // borradores de jugadores y de ajustes NO se pisan si tienen cambios.
       setOverview(payload)
-      setSelectedStage(null)
+      // Al volver la red no se cierra el nodo que se está mirando.
+      setSelectedStage((actual) =>
+        alVolverLaRed && actual ? (payload.stages?.find((s) => String(s.id) === String(actual.id)) ?? null) : null
+      )
       setSaveState('idle')
       setSaveError(null)
       setSaveConflict(false)
@@ -1674,10 +1776,13 @@ export default function AdminApp() {
           ? 'Datos recargados. Tus borradores de jugadores y ajustes sin guardar se han conservado.'
           : hydrationFailedRef.current
             ? HYDRATION_WARNING
-            : 'Datos recargados desde el servidor.'
+            : alVolverLaRed
+              ? 'Ya hay conexión: datos al día.'
+              : 'Datos recargados desde el servidor.'
       )
       return true
     } catch (err) {
+      if (alVolverLaRed) return false // Se vuelve a intentar con la siguiente respuesta del sondeo.
       setLocalNotice(
         `No se pudo recargar: ${describeAdminError(err, 'cargar')} Sigues con lo que tenías.`
       )
@@ -1696,7 +1801,9 @@ export default function AdminApp() {
 
     clearAdminDrafts()
     resetSessionClock()
+    void borrarCopia()
     olvidarArranque()
+    setCopiaDesde(0)
     pendingRestoreRef.current = null
     setOverview(null)
     setSelectedStage(null)
@@ -2125,11 +2232,11 @@ export default function AdminApp() {
     )
   }
 
-  // 05/12: `conTipo` = el tipo elegido en la ventanita del mapa: el nodo nace ya con él (sin pasar por el selector).
+  // 05/12: `conTipo` = el tipo elegido en la ventanita: el nodo nace ya con él. Sin sitio, en el centro de la ruta.
   function createLocalNodeAt(
-    lat?: number,
-    lon?: number,
-    conTipo?: (stage: EditableAdminStage) => EditableAdminStage
+    lat: number | undefined,
+    lon: number | undefined,
+    conTipo: (stage: EditableAdminStage) => EditableAdminStage
   ) {
     const mapCenter =
       overview?.config?.map_center || config?.map_center || ([40.4168, -3.7038] as [number, number])
@@ -2156,7 +2263,7 @@ export default function AdminApp() {
     const nuevo: EditableAdminStage = {
       id: `local-${Date.now()}`,
       index: nextIndex,
-      title: `NEW NODE ${nextIndex + 1}`,
+      title: `Nuevo nodo ${nextIndex + 1}`,
       type: defaultGamePatch.type,
       label: defaultGamePatch.label,
       lat: nextLat,
@@ -2172,7 +2279,7 @@ export default function AdminApp() {
       config_summary: defaultGamePatch.config_summary,
       messages: defaultGamePatch.messages,
     }
-    const nextStage = conTipo ? conTipo(nuevo) : nuevo
+    const nextStage = conTipo(nuevo)
 
     setCmsPanel('none')
     markStagesEdited()
@@ -2180,68 +2287,9 @@ export default function AdminApp() {
     setSelectedStage(nextStage)
     setLocalNotice(
       typeof lat === 'number' && typeof lon === 'number'
-        ? conTipo
-          ? 'Nodo creado aquí. Complétalo y guarda cuando esté listo.'
-          : 'Nodo creado aquí. Edita el tipo y guarda cuando esté listo.'
-        : 'Nodo creado en el centro de la ruta. Muévelo o edita coordenadas antes de guardar.'
+        ? 'Nodo creado. Complétalo y guarda cuando esté listo.'
+        : 'Nodo creado en el centro de la ruta. Arrástralo a su sitio antes de guardar.'
     )
-  }
-
-  function insertLocalNodeAt(lat: number, lon: number, index: number) {
-    // Un nodo nuevo en mitad de la ruta desplaza a quien ya ha pasado por delante.
-    const aviso = confirmationForStructuralChange('insertar', 'nuevo nodo', profiles, index)
-    if (aviso && !window.confirm(aviso)) return
-
-    const defaultGamePatch = getDefaultAdminStagePatchForGame('shake_charge')
-
-    const nextStage: EditableAdminStage = {
-      id: `local-${Date.now()}`,
-      index: index,
-      title: `NEW NODE ${index + 1}`,
-      type: defaultGamePatch.type,
-      label: defaultGamePatch.label,
-      lat,
-      lon,
-      radius: 50,
-      entry_mode: 'free',
-      require_proximity: false,
-      has_hint: false,
-      has_manual_fallback: false,
-      content: defaultGamePatch.content,
-      objective: defaultGamePatch.objective,
-      config: defaultGamePatch.config,
-      config_summary: defaultGamePatch.config_summary,
-      messages: defaultGamePatch.messages,
-    }
-
-    setOverview((current) => {
-      if (!current) return current
-      const nextStages = [...(current.stages || [])]
-      nextStages.splice(index, 0, nextStage)
-      const reindexedStages = nextStages.map((s, idx) => ({ ...s, index: idx }))
-
-      const familyCounts = reindexedStages.reduce<Record<string, number>>((acc, stage) => {
-        const family = stage.type || 'motion_challenge'
-        acc[family] = (acc[family] || 0) + 1
-        return acc
-      }, {})
-
-      return {
-        ...current,
-        stages: reindexedStages,
-        counts: current.counts
-          ? {
-              ...current.counts,
-              stages: reindexedStages.length,
-              family_counts: familyCounts,
-            }
-          : current.counts,
-      }
-    })
-
-    setCmsPanel('none')
-    markStagesEdited()
-    setLocalNotice('Punto de ruta añadido. Guarda los cambios.')
   }
 
   function createLocalNodesWithItems(itemsToCreate: Array<{ id: string; label: string }>) {
@@ -2607,6 +2655,7 @@ export default function AdminApp() {
           onSaveSettings={saveMissionSettings}
           pestanaInicial={pestanaDeCampo}
           onAbrirEditor={(panel, seccion) => {
+            setPedirNodoAlAbrir(false)
             setSeccionAjustesInicial(seccion)
             setCmsPanel(panel)
             setVolverACampo(panel !== 'none')
@@ -2614,7 +2663,7 @@ export default function AdminApp() {
             cambiarModo('editor')
           }}
           onAnadirNodo={() => {
-            createLocalNodeAt()
+            setPedirNodoAlAbrir(true)
             setCmsPanel('none')
             setVolverACampo(false)
             fijarSinMapa(false)
@@ -2680,9 +2729,8 @@ export default function AdminApp() {
         settingsSaveError={settingsSaveError}
         onRefresh={() => void refreshOverview()}
         onSelectStage={selectLocalStage}
-        onCreateNode={() => createLocalNodeAt()}
+        pedirNodoAlAbrir={pedirNodoAlAbrir}
         onCreateNodeAt={createLocalNodeAt}
-        onInsertNodeAt={insertLocalNodeAt}
         onMoveStage={moveLocalStage}
         onSetLegVia={setLegViaLocal}
         onSetLegTrack={setLegTrackLocal}

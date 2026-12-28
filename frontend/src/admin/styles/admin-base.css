@@ -120,9 +120,9 @@
   --saga-glass-bg: linear-gradient(180deg, var(--theme-glass), var(--theme-glass-soft));
   --saga-glass-border: var(--theme-glass-border);
   --saga-accent-glow: 0 0 20px var(--theme-glow);
-}body[class*='theme-'] button.primary,body[class*='theme-'] .admin-cms-side-action--save{
+}body[class*='theme-'] button.primary{
   background-color: var(--theme-primary);
-}body[class*='theme-'] button.primary:hover,body[class*='theme-'] .admin-cms-side-action--save:hover{
+}body[class*='theme-'] button.primary:hover{
   background-color: var(--theme-primary-hover);
 }:root{
   --saga-dur-rapida: 180ms;

@@ -25,9 +25,8 @@ def test_objetos_del_nodo_pide_da_en_editor_y_ficha():
 
 def test_cabecera_compacta_pestanas_en_una_fila_y_lo_da_el_nodo():
     p = _t("components/vestuario/DesbloqueablesPanel.tsx")
-    assert "desbloqueables-hero" in p  # 08/12: las pestañas van en dos filas, ya sin deslizar de lado
+    assert "<Opciones" in p  # 28/12: las pestañas, en palabras y en una fila
     assert "Lo da el nodo" in p and "Borrar regla" in p
-    assert "desbloqueables-hero" in _t("styles/admin-editor-campo.css")
 
 
 def test_mas_exigir_cerca_corto_y_interruptor_de_44px():

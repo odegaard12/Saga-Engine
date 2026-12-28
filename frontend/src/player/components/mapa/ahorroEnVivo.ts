@@ -1,7 +1,7 @@
 import type * as maplibregl from 'maplibre-gl'
 import { ahorroActivo, EVENTO_AHORRO } from '../conmutadoresMapa'
 import { CAPA_SOMBRAS } from './capas'
-import { ponerDensidad, type LigeroDelMapa } from './movimientoLigero'
+import { ponerDensidad, repintar, type LigeroDelMapa } from './movimientoLigero'
 
 /**
  * 27/12: el ahorro de batería se aplica al mapa YA abierto: tope de densidad 2 (un iPhone dibuja a 3: 2,25 veces más
@@ -21,7 +21,7 @@ export function aplicarAhorroEnVivo(mapa: maplibregl.Map, ligero: Pick<LigeroDel
     ligero.pausar(true) // devuelve su densidad, si la tenía bajada
     if (mapa.getPixelRatio() !== quiere) {
       ponerDensidad(mapa, ahorro ? quiere : null)
-      mapa.redraw()
+      repintar(mapa)
     }
     ligero.pausar(false)
   }

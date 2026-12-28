@@ -1,14 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Crear un nodo pulsando en el mapa del panel (05/12).
+"""Crear un nodo desde el panel (05/12, y 28/12 «¿Qué va aquí?»).
 
-Antes, al aceptar «¿Crear nodo aquí?» el nodo ya existía y se abría el selector de tipo, sin X ni Escape. Ahora el tipo
-se elige en la misma ventanita y NO se crea nada hasta «Crear»; X, Escape, pulsar fuera y «Descartar» cierran sin dejar
-rastro.
+El tipo se elige una sola vez, en una ventanita junto al punto del mapa: tocar un tipo crea el nodo; «Cancelar», Escape o
+pulsar fuera la cierran sin dejar rastro. La misma ventanita sirve para «Añadir nodo» y para cambiarle el tipo a uno.
 
-Comportamiento: tests/js/crear_nodo_en_mapa.cjs (lib/nodoPorCrear.ts tal cual). Cableado: código fuente del panel.
+Comportamiento: tests/js/crear_nodo_en_mapa.cjs (nodoPorCrear.ts y tipoDeNodo.ts tal cual). Cableado: código del panel.
 """
 import json
-import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -39,19 +37,22 @@ def js():
     return json.loads(r.stdout)
 
 
-def test_abrir_y_cancelar_no_crea_nada(js):
-    assert js["abrirYCancelar"] == {"creados": [], "abierta": False}
-    assert js["elegirYCancelar"] == {"creados": [], "abierta": False}
+def test_sin_ventanita_abierta_no_se_crea_nada(js):
+    assert js["sinAbrir"] == {"creo": False, "lista": []}
 
 
-def test_sin_tipo_crear_no_hace_nada(js):
-    assert js["confirmarSinTipo"]["creados"] == []
-    assert js["confirmarSinAbrir"]["creados"] == []
-
-
-def test_crear_crea_uno_con_su_tipo_y_cierra(js):
-    assert js["confirmarConTipo"] == {"creados": [{"lat": 42.6, "lon": -3.7, "tipo": "llegada"}], "abierta": False}
+def test_tocar_un_tipo_crea_uno_y_solo_uno(js):
+    assert js["enElMapa"] == {"creo": True, "lista": [{"lat": 42.6, "lon": -3.7, "tipo": "llegada"}]}
+    assert js["sinSitio"] == {"creo": True, "lista": [{"tipo": "minijuego"}]}  # nace en el centro de la ruta
     assert js["tipos"] == ["llegada", "minijuego", "coleccionable", "qr"]
+
+
+def test_cambiar_de_tipo_no_pisa_lo_escrito(js):
+    for caso in ("propioAColeccionable", "propioALlegada"):
+        assert (js[caso]["titulo"], js[caso]["texto"]) == ("La fuente", "Mira detrás."), caso
+    # Lo que puso el panel solo («Nuevo nodo 4», el texto de relleno) sí se cambia por lo del tipo nuevo.
+    assert js["nuevoAColeccionable"]["titulo"] == "Objeto coleccionable"
+    assert js["llegadaYLuegoColeccionable"]["texto"].startswith("Un objeto coleccionable")
 
 
 def _funcion(codigo: str, nombre: str) -> str:
@@ -60,28 +61,26 @@ def _funcion(codigo: str, nombre: str) -> str:
     return codigo[inicio:fin]
 
 
-def test_el_panel_solo_crea_al_confirmar_y_todo_lo_demas_cancela():
+def test_el_panel_solo_crea_al_elegir_el_tipo_y_todo_lo_demas_cancela():
     c = leer(ADMIN / "components" / "AdminMissionControlShell.tsx")
-    # Un único sitio llama a crear, y es «Crear».
+    # Un único sitio llama a crear, y es el de elegir el tipo.
     assert c.count("onCreateNodeAt(") == 1
     assert "onCreateNodeAt(" in _funcion(c, "confirmPendingCreateNode")
     assert "onCreateNodeAt" not in _funcion(c, "requestCreateNodeAt")
-    ventanita = c[c.index('className={`saga-map-create-mini'):c.index("{localNotice ?")]
-    # X y «Descartar» dentro; el velo de fuera, justo antes.
-    assert ventanita.count("onClick={cancelPendingCreateNode}") == 2
-    velo = c[c.index('className="saga-map-create-scrim"'):c.index('className={`saga-map-create-mini')]
-    assert "onClick={cancelPendingCreateNode}" in velo
-    assert "disabled={!pendingCreateLocation.tipo}" in ventanita
-    # Escape cierra la ventanita (sin crear) o el selector de tipo.
+    assert c.count("<VentanitaDeTipo") == 1
+    # Escape cierra la ventanita, también cuando es la de cambiar el tipo.
     escape = c[c.index("const cerrarVentanitaRef"):c.index("}, [hayVentanitaDeNodo])")]
     assert "cancelPendingCreateNode()" in escape and "'Escape'" in escape
 
 
-def test_el_selector_de_tipo_se_puede_cerrar():
-    shell = leer(ADMIN / "components" / "AdminMissionControlShell.tsx")
-    assert "onClose={cerrarSelectorDeTipo}" in shell
-    panel = leer(ADMIN / "components" / "NodePhysicalTypePanel.tsx")
-    assert 'aria-label="Cerrar selector de tipo"' in panel
-    # Los botones del selector y la ventanita aplican el tipo por el mismo camino.
-    assert len(re.findall(r"onApplyLocal\(etapaConTipo\(stage, 'llegada'\)\)", panel)) == 1
-    assert "export function etapaConTipo(" in panel
+def test_la_ventanita_se_cancela_por_dentro_y_por_fuera_y_se_anuncia():
+    v = leer(ADMIN / "components" / "VentanitaDeTipo.tsx")
+    assert v.count("onClick={onCancelar}") == 2  # el velo y «Cancelar»
+    assert 'role="dialog"' in v and 'aria-modal="true"' in v and "autoFocus" in v
+    assert "onPulsar={() => onElegir(t.id)}" in v
+
+
+def test_anadir_nodo_desde_el_campo_tambien_pregunta_que_es():
+    app = leer(ADMIN / "AdminApp.tsx")
+    assert "setPedirNodoAlAbrir(true)" in app and "pedirNodoAlAbrir={pedirNodoAlAbrir}" in app
+    assert "createLocalNodeAt()" not in app

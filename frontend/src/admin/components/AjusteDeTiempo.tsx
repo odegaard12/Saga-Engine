@@ -31,23 +31,19 @@ export default function AjusteDeTiempo({ nombre, tiempo, ocupado, onAjustar }: P
   const mal = texto.trim() !== '' && segundos === null
 
   return (
-    <div className="admin-player-progress-controls" data-ajuste-de-tiempo>
-      <div className="admin-player-progress-copy">
-        <strong>Tiempo de {nombre}</strong>
-        <span>
-          {tiempo
-            ? `Total ${formatoTiempo(tiempo.total_time_ms)} · penalizaciones ${formatoTiempo(tiempo.penalties_ms)} · ajuste manual ${ajusteConSigno(tiempo.ajuste_admin_ms)}`
-            : 'Suma o resta tiempo si comprobaste su juego y algo falló.'}
-        </span>
-        {mal ? <small>Escribe segundos («45», «-30») o minutos y segundos («1:30»).</small> : null}
-      </div>
-
-      <div className="admin-player-progress-buttons">
+    <section className="fl-ajuste" aria-label={`Tiempo de ${nombre}`} data-ajuste-de-tiempo>
+      <span className="fl-titulo">Ajustar su tiempo</span>
+      <span className="fl-nota">
+        {tiempo
+          ? `Total ${formatoTiempo(tiempo.total_time_ms)} · penalizaciones ${formatoTiempo(tiempo.penalties_ms)} · ajuste manual ${ajusteConSigno(tiempo.ajuste_admin_ms)}`
+          : 'Suma o resta tiempo si comprobaste su juego y algo falló.'}
+      </span>
+      <div className="fl-acciones">
         {ATAJOS.map(([etiqueta, valor]) => (
           <button
             key={etiqueta}
             type="button"
-            className="admin-inline-soft"
+            className="fl-accion"
             disabled={ocupado}
             onClick={() => setTexto(String(valor))}
             aria-label={`${valor > 0 ? 'Sumar' : 'Restar'} ${etiquetaDeSegundos(valor)}`}
@@ -56,31 +52,32 @@ export default function AjusteDeTiempo({ nombre, tiempo, ocupado, onAjustar }: P
           </button>
         ))}
       </div>
-
-      <label>
-        Segundos a sumar (con «−» para restar)
-        <input
-          value={texto}
-          inputMode="text"
-          placeholder="45, -30 o 1:30"
-          aria-invalid={mal}
-          onChange={(event) => setTexto(event.target.value)}
-        />
-      </label>
-      <label>
-        Motivo (opcional)
-        <input
-          value={motivo}
-          maxLength={120}
-          placeholder="Ej.: falló el mosaico"
-          onChange={(event) => setMotivo(event.target.value)}
-        />
-      </label>
-
-      <div className="admin-player-progress-buttons">
+      <div className="fl-campos">
+        <label>
+          Segundos a sumar (con «−» para restar)
+          <input
+            value={texto}
+            inputMode="text"
+            placeholder="45, -30 o 1:30"
+            aria-invalid={mal}
+            onChange={(event) => setTexto(event.target.value)}
+          />
+          {mal ? <small>Escribe segundos («45», «-30») o minutos y segundos («1:30»).</small> : null}
+        </label>
+        <label>
+          Motivo (opcional)
+          <input
+            value={motivo}
+            maxLength={120}
+            placeholder="Ej.: falló el mosaico"
+            onChange={(event) => setMotivo(event.target.value)}
+          />
+        </label>
+      </div>
+      <div className="fl-acciones">
         <button
           type="button"
-          className="admin-inline-soft"
+          className="fl-accion verde"
           disabled={ocupado || segundos === null}
           onClick={() => {
             if (segundos === null) return
@@ -93,6 +90,6 @@ export default function AjusteDeTiempo({ nombre, tiempo, ocupado, onAjustar }: P
           {segundos !== null ? ` · ${etiquetaDeSegundos(segundos)}` : ''}
         </button>
       </div>
-    </div>
+    </section>
   )
 }

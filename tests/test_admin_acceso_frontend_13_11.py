@@ -95,7 +95,7 @@ def test_las_cabeceras_del_servidor_y_del_panel_se_llaman_igual():
 def test_el_panel_entra_solo_con_una_sesion_valida_y_el_login_es_comodo_en_el_movil():
     app = (ADMIN / "AdminApp.tsx").read_text(encoding="utf-8")
     # Prueba silenciosa al montar, antes de enseñar el login.
-    assert re.search(r"useEffect\(\(\) => \{\s*installAdminFetchClock\(\)[\s\S]{0,400}fetchHydratedOverview\(\)", app)
+    assert re.search(r"useEffect\(\(\) => \{\s*installAdminFetchClock\(\)[\s\S]{0,1600}fetchHydratedOverview\(\)", app)
     # 15/11: el login pide ya el arranque (una ronda menos con poca cobertura).
     assert "loginAdmin(typedPassword, rememberSession, arranqueDisponible)" in app
     for cosa in ('autoComplete="username"', 'enterKeyHint="go"', 'autoCapitalize="off"', "Mantener la sesión", "Seguir conectado"):
@@ -113,7 +113,7 @@ def test_el_panel_se_baja_al_entrar_y_los_paneles_pesados_al_abrirlos():
     shell = (ADMIN / "components" / "AdminMissionControlShell.tsx").read_text(encoding="utf-8")
     # 03/12: también el mapa (Leaflet), el editor de nodos y el resto de paneles.
     for panel in ("MatchLogPanel", "SettingsPanel", "SimulationBenchPanel", "AdminMissionMap", "NodeDetailDrawer",
-                  "NodePhysicalTypePanel", "PlayersPanel", "ObjectsPanel", "DesbloqueablesPanel", "ActivityPanel"):
+                  "PlayersPanel", "ObjectsPanel", "DesbloqueablesPanel", "ActivityPanel"):
         assert f"const {panel} = lazy(" in shell and f"import {panel} from" not in shell
     assert "from 'leaflet'" not in shell, "el editor no carga Leaflet para medir distancias (metrosEntre)"
     # Y se precargan con el navegador libre, para que abierto el panel todo siga sin red.

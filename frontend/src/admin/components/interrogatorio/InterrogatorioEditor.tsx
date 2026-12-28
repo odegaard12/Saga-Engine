@@ -41,27 +41,6 @@ const CASO_VACIO: Caso = {
   culpable: 0,
 }
 
-const CSS = `
-.itg,.itg *{box-sizing:border-box}
-.itg{display:grid;gap:14px;padding:17px;border:1px solid var(--r7-borde);border-radius:20px;background:var(--je-tarjeta);color:var(--r7-texto)}
-.itg h4{margin:0;font-size:20px;letter-spacing:-.03em}
-.itg p{margin:4px 0 0;color:var(--r7-texto-3);font-size:13px;line-height:1.45;max-width:68ch}
-.itg-aviso{padding:10px;border:1px solid var(--je-aviso-borde);border-radius:13px;background:var(--je-aviso-suave);color:var(--r7-aviso);font-size:12px;font-weight:700;line-height:1.45}
-.itg-caso{display:grid;gap:10px;padding:14px;border:1px solid var(--r7-borde);border-radius:14px;background:var(--r7-fondo-2)}
-.itg-caso label{display:grid;gap:5px;color:var(--r7-texto-2);font-size:12px;font-weight:850}
-.itg input{width:100%;padding:8px 10px;border:1px solid var(--r7-borde-fuerte);border-radius:11px;background:var(--r7-fondo);color:var(--r7-texto);font:inherit}
-.itg-arriba{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.itg-arriba b{color:var(--r7-acento);font-size:13px}
-.itg-sosp{display:grid;grid-template-columns:1fr 2fr auto auto;gap:8px;align-items:center}
-.itg-culpable{display:flex!important;align-items:center;gap:5px;white-space:nowrap}
-.itg-culpable input{width:auto}
-.itg-quitar{min-height:36px;padding:0 10px;border:1px solid var(--je-error-borde);border-radius:11px;background:var(--je-error-suave);color:var(--r7-error);font-weight:800;cursor:pointer}
-.itg-mas{justify-self:start;padding:8px 13px;border:1px dashed var(--je-acento-borde);border-radius:11px;background:var(--je-acento-suave);color:var(--r7-acento);font-weight:800;cursor:pointer}
-.itg-quitar:disabled,.itg-mas:disabled{opacity:.4;cursor:not-allowed}
-.itg-botones{display:flex;flex-wrap:wrap;gap:8px}
-@media (max-width:560px){.itg-sosp{grid-template-columns:1fr 1fr}}
-`
-
 function leerCasos(config: Record<string, unknown>): Caso[] {
   const lista = Array.isArray(config.casos_propios) ? config.casos_propios : []
   return lista
@@ -90,29 +69,26 @@ export function InterrogatorioEditor({ config, onChange }: Props) {
     })
 
   return (
-    <div className="itg">
-      <style>{CSS}</style>
-      <div>
-        <h4>Casos propios (opcional)</h4>
-        <p>
+    <div className="je">
+      <h4 className="fl-grupo">Casos propios (opcional)</h4>
+      <p className="fl-nota">
           Si no escribes ninguno, cada jugador recibe casos generados distintos, con la dificultad
           del nivel. Si escribes los tuyos, se juegan éstos en orden y el número de casos es el de
           la lista. Un fallo suma la penalización y repite el mismo caso.
         </p>
-      </div>
       {casos.length ? (
-        <div className="itg-aviso">
+        <p className="fl-nota" data-tono="aviso">
           Con casos propios todos los jugadores ven los mismos: se pueden pasar la respuesta.
           Comprueba que sólo un sospechoso encaja con la regla.
-        </div>
+        </p>
       ) : null}
       {casos.map((caso, i) => (
-        <div className="itg-caso" key={i}>
-          <div className="itg-arriba">
+        <div className="je-item" key={i}>
+          <div className="je-cab">
             <b>Caso {i + 1}</b>
             <button
               type="button"
-              className="itg-quitar"
+              className="fl-accion peligro"
               onClick={() => guardar(casos.filter((_, k) => k !== i))}
             >
               Quitar caso
@@ -137,7 +113,7 @@ export function InterrogatorioEditor({ config, onChange }: Props) {
             />
           </label>
           {caso.sospechosos.map((s, j) => (
-            <div className="itg-sosp" key={j}>
+            <div className="je-sospechoso" key={j}>
               <input
                 value={s.nombre}
                 maxLength={24}
@@ -152,7 +128,7 @@ export function InterrogatorioEditor({ config, onChange }: Props) {
                 aria-label={`Lo que dice el sospechoso ${j + 1}`}
                 onChange={(e) => cambiarSosp(i, j, { frase: e.target.value })}
               />
-              <label className="itg-culpable">
+              <label className="checkbox">
                 <input
                   type="radio"
                   name={`itg-culpable-${i}`}
@@ -163,7 +139,7 @@ export function InterrogatorioEditor({ config, onChange }: Props) {
               </label>
               <button
                 type="button"
-                className="itg-quitar"
+                className="fl-accion peligro"
                 disabled={caso.sospechosos.length <= MIN_SOSPECHOSOS}
                 aria-label={`Quitar sospechoso ${j + 1}`}
                 onClick={() =>
@@ -178,13 +154,13 @@ export function InterrogatorioEditor({ config, onChange }: Props) {
                   })
                 }
               >
-                ✕
+                Quitar
               </button>
             </div>
           ))}
           <button
             type="button"
-            className="itg-mas"
+            className="fl-accion verde"
             disabled={caso.sospechosos.length >= MAX_SOSPECHOSOS}
             onClick={() =>
               cambiarCaso(i, { sospechosos: [...caso.sospechosos, { nombre: '', frase: '' }] })
@@ -194,10 +170,10 @@ export function InterrogatorioEditor({ config, onChange }: Props) {
           </button>
         </div>
       ))}
-      <div className="itg-botones">
+      <div className="fl-acciones">
         <button
           type="button"
-          className="itg-mas"
+          className="fl-accion verde"
           disabled={casos.length >= MAX_CASOS}
           onClick={() => guardar([...casos, structuredClone(CASO_VACIO)])}
         >
@@ -205,14 +181,14 @@ export function InterrogatorioEditor({ config, onChange }: Props) {
         </button>
         <button
           type="button"
-          className="itg-mas"
+          className="fl-accion verde"
           disabled={casos.length >= MAX_CASOS}
           onClick={() => guardar([...casos, structuredClone(EJEMPLO)])}
         >
           + Ejemplo inventado
         </button>
         {casos.length ? (
-          <button type="button" className="itg-quitar" onClick={() => guardar([])}>
+          <button type="button" className="fl-accion peligro" onClick={() => guardar([])}>
             Volver a casos generados
           </button>
         ) : null}

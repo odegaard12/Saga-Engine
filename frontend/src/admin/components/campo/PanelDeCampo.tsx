@@ -1,4 +1,6 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+// 28/12: si una pieza no se puede bajar (sin red), falla ella y no el panel entero.
+import { lazySeguro as lazy } from '../../../shared/lazySeguro'
 import { textoPorSubir } from '../../lib/porSubir'
 import {
   fetchAntiCheatFlags,
@@ -524,7 +526,6 @@ export default function PanelDeCampo(props: Props) {
             </header>
             <div className="campo-hoja-cuerpo">
               <FichaDeCampo
-                variante="campo"
                 foto={String(fichaPerfil?.avatar_url || '')}
                 fotoBloqueada={Boolean(congelada)}
                 profileId={fichaJugador.id}
@@ -679,10 +680,10 @@ export default function PanelDeCampo(props: Props) {
           <section className="campo-panel campo-mas" aria-label="¿Listo para salir?">
             <header className="campo-panel-cabeza">
               <div className="campo-panel-titulo">
-                <h2>¿Listo para salir?</h2>
-                <button type="button" className="campo-boton campo-volver" onClick={() => setPestana('mas')}>
+                <button type="button" className="campo-volver" onClick={() => setPestana('mas')}>
                   ‹ Más
                 </button>
+                <h2>¿Listo para salir?</h2>
               </div>
             </header>
             <div className="campo-panel-cuerpo campo-listos">

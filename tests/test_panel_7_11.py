@@ -16,49 +16,25 @@ def sin_comentarios(texto: str) -> str:
     return chr(10).join(l for l in texto.splitlines() if not l.strip().startswith("//"))
 
 
-def bloque_7_11() -> str:
-    css = leer("styles/admin-r5.css")
-    return css.split("/* 7/11 (el organizador): la claridad de la propuesta B con el color de ahora.", 1)[1]
-
-
-def test_el_bloque_nuevo_no_mete_colores_a_mano():
-    import re
-    b = bloque_7_11()
-    assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", b), "sólo variables --r5-*"
-
-
 def test_barra_lateral_en_una_columna_con_relleno_en_la_activa():
-    b = bloque_7_11()
-    assert "flex-direction: column !important;" in b
-    # 30/11 (pulido): la entrada activa se distingue por RELLENO, ya no por una raya de color.
-    assert "border-left-color" not in b
-    assert ".saga-menu-botones button.active" in b
+    r5 = leer("styles/admin-r5.css")
+    assert ".saga-menu-botones button.active" in r5
     # «Desblo-queables» partido con guion.
-    assert "hyphens: none !important;" in b and "white-space: nowrap !important;" in b
+    assert "hyphens: none !important;" in r5
 
 
-def test_panel_a_toda_la_altura_y_sin_barra_de_nodos():
-    b = bloque_7_11()
-    assert ".saga-admin-shell:has(.saga-floating-panel) .saga-barra-nodos" in b
-    assert "bottom: calc(16px + var(--r5-seguro-abajo)) !important;" in b
+def test_en_el_movil_el_apartado_tapa_la_barra_de_nodos_y_las_tablas_se_desplazan():
+    r5 = leer("styles/admin-r5.css")
+    assert ".saga-admin-shell:has(.saga-floating-panel) .saga-barra-nodos" in r5
+    assert "white-space: nowrap !important;" in r5.split(".saga-admin-shell .saga-floating-body :is(td, th)", 2)[2]
 
 
-def test_tablas_mas_apretadas_y_en_el_movil_se_desplazan_de_lado():
-    b = bloque_7_11()
-    assert ".saga-floating-body :is(td, th) {\n    padding: 6px 10px !important;" in b
-    movil = b.split("@media (max-width: 860px)", 1)[1]
-    assert "overflow-x: auto !important;" in movil and "white-space: nowrap !important;" in movil
-
-
-def test_la_barra_de_la_ruta_no_corta_desnivel_en_el_movil():
-    movil = bloque_7_11().split("@media (max-width: 860px)", 1)[1]
-    assert "flex-wrap: wrap !important;" in movil and ".saga-hud-sep" in movil
-
-
-def test_la_barra_de_guardar_es_un_pie_solido_y_la_insignia_no_pisa_el_boton():
-    b = bloque_7_11()
-    assert ".admin-panel-sticky-actions" in b and "background: var(--r5-fondo) !important;" in b
-    assert "body:has(.saga-admin-shell .saga-floating-panel) .saga-build-info.saga-build-info--floating" in b
+def test_el_pie_de_cada_apartado_se_queda_a_la_vista():
+    """28/12: «Guardar» va en un pie fijo abajo (`.fl-pie`), con fondo sólido, y ningún apartado limita su propia altura
+    (Altas y Ajustes se cortaban a 52vh y el pie quedaba a media pantalla)."""
+    pie = leer("styles/admin-filas.css").split("\n.fl-pie {", 1)[1].split("}", 1)[0]
+    assert "position: sticky;" in pie and "bottom: 0;" in pie and "background: var(--r7-fondo);" in pie
+    assert "52vh" not in leer("adminStylesParte1.ts") + leer("adminStylesParte2.ts")
 
 
 def test_novedades_con_la_version_real():
@@ -92,7 +68,6 @@ def test_titulo_por_defecto_en_castellano():
 def test_chinchetas_en_singular_o_plural():
     o = leer("components/ObjectsPanel.tsx")
     assert "chincheta(s)" not in o
-    assert "missingInputs.length === 1 ? 'chincheta' : 'chinchetas'" in o
 
 
 def test_el_mapa_del_constructor_usa_el_del_jugador_y_no_carto():

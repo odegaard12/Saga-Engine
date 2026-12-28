@@ -1,4 +1,6 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { Suspense, useMemo, useState } from 'react'
+// 28/12: si una pieza no se puede bajar (sin red), falla ella y no el panel entero.
+import { lazySeguro as lazy } from '../../../shared/lazySeguro'
 import { createPortal } from 'react-dom'
 import type { AdminReactOverviewStage } from '../../lib/adminApi'
 import {

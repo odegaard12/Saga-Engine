@@ -188,17 +188,6 @@
   font-weight: var(--fw-b);
 }
 
-/* ------------------------------------------------------------------ tira de pestañas del editor de nodo: se ve entera */
-
-.saga-node-editor-host .r7-indice {
-  flex-wrap: wrap;
-  overflow: visible;
-}
-
-.saga-node-editor-host .r7-indice button {
-  flex: 1 1 auto;
-}
-
 /* ------------------------------------------------------------------ escala de letra y pesos */
 
 .saga-floating-head strong,
@@ -255,12 +244,6 @@
     gap: 6px;
   }
 
-  .saga-admin-shell .saga-rail-brand .saga-brand-mark {
-    flex-shrink: 0;
-    width: 30px;
-    height: 30px;
-  }
-
   .saga-admin-shell .saga-rail-brand small {
     font-size: 12px;
   }
@@ -284,13 +267,4 @@
   .saga-admin-shell .saga-nav-movil button > span:last-child {
     text-overflow: clip;
   }
-}
-
-/* 28/12: las secciones del editor y los tipos de nodo nuevo llevan los iconos del panel, no emojis. */
-.r7-sec-icono .saga-ico,
-.r7-indice .saga-ico,
-.saga-map-create-mini__tipos .saga-ico {
-  width: 18px;
-  height: 18px;
-  flex: none;
 }

@@ -201,9 +201,11 @@ def _build_success_conditions(raw):
     # valdría sin cobertura y no con ella.
     editor_code = _clean_code(cfg.get("success_code"))
 
-    if manual_code:
+    # 28/12: el aviso interno de «superado» no vale como código de respaldo. El panel lo ponía de serie en los
+    # coleccionables de mapa y cualquiera los pasaba escribiéndolo, sin llegar.
+    if manual_code and manual_code != MINIGAME_OK_CODE:
         conditions.append({"kind": "answer", "value": manual_code})
-    if editor_code and editor_code != manual_code:
+    if editor_code and editor_code not in (manual_code, MINIGAME_OK_CODE):
         conditions.append({"kind": "answer", "value": editor_code})
     if rune:
         conditions.append({"kind": "rune", "value": rune})

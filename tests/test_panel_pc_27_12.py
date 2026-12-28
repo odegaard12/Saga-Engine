@@ -10,7 +10,8 @@ def test_el_apartado_y_el_editor_estrechan_el_mapa():
     assert "gradient(" not in css
     shell = (ADMIN / "components" / "AdminMissionControlShell.tsx").read_text(encoding="utf-8")
     estilos = [li for li in shell.splitlines() if li.startswith("import '../styles/")]
-    assert "admin-pc.css" in estilos[-1]
+    # 28/12: detrás sólo va la hoja de las filas, que no toca el sitio del apartado ni del mapa.
+    assert "admin-pc.css" in estilos[-2] and "admin-filas.css" in estilos[-1]
 
 
 def test_los_caminos_van_en_un_lienzo_que_no_coge_el_raton():

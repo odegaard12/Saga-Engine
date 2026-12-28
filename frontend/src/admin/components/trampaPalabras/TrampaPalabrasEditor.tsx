@@ -34,35 +34,6 @@ const MAX_ROUNDS = 12
 const MIN_TIME_LIMIT_S = 4
 const MAX_TIME_LIMIT_S = 30
 
-const CSS = `
-.wtp-ed,.wtp-ed *{box-sizing:border-box}
-.wtp-ed{display:grid;gap:15px;padding:17px;border:1px solid var(--r7-borde);border-radius:20px;background:var(--je-tarjeta);color:var(--r7-texto)}
-.wtp-ed-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
-.wtp-ed-head h4{margin:0;font-size:21px;letter-spacing:-.035em}
-.wtp-ed-head p{max-width:66ch;margin:5px 0 0;color:var(--r7-texto-3);font-size:13px;line-height:1.45}
-.wtp-ed-badge{padding:7px 10px;border-radius:999px;background:var(--je-acento-suave);color:var(--r7-acento);font-size:12px;font-weight:900;white-space:nowrap}
-.wtp-ed-guide{padding:11px;border:1px solid var(--je-aviso-borde);border-radius:13px;background:var(--je-aviso-suave);color:var(--r7-aviso);font-size:12px;font-weight:700;line-height:1.45}
-.wtp-ed-settings{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.wtp-ed-settings label{display:grid;gap:6px;color:var(--r7-texto-2);font-size:12px;font-weight:850}
-.wtp-ed-settings input{width:100%;padding:8px 10px;border:1px solid var(--r7-borde-fuerte);border-radius:11px;background:var(--r7-fondo);color:var(--r7-texto);font:inherit}
-.wtp-ed-total{grid-column:1 / -1;font-size:12px;font-weight:800;color:var(--r7-acento)}
-.wtp-ed-questions{display:grid;gap:12px}
-.wtp-ed-question{display:grid;gap:10px;padding:14px;border:1px solid var(--r7-borde);border-radius:14px;background:var(--r7-fondo-2)}
-.wtp-ed-question label{display:grid;gap:6px;color:var(--r7-texto-2);font-size:12px;font-weight:850}
-.wtp-ed-question input,.wtp-ed-question textarea{width:100%;padding:8px 10px;border:1px solid var(--r7-borde-fuerte);border-radius:11px;background:var(--r7-fondo);color:var(--r7-texto);font:inherit}
-.wtp-ed-question textarea{min-height:44px;resize:vertical}
-.wtp-ed-options{display:grid;gap:8px}
-.wtp-ed-option{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center}
-.wtp-ed-option input[type=radio]{width:18px;height:18px}
-.wtp-ed-toprow{display:flex;justify-content:space-between;align-items:center}
-.wtp-ed-toprow b{font-size:13px;color:var(--r7-acento)}
-.wtp-ed-remove{min-height:38px;padding:0 12px;border:1px solid var(--je-error-borde);border-radius:11px;background:var(--je-error-suave);color:var(--r7-error);font-weight:800;cursor:pointer}
-.wtp-ed-remove:disabled{opacity:.4;cursor:not-allowed}
-.wtp-ed-add{justify-self:start;padding:9px 14px;border:1px dashed var(--je-acento-borde);border-radius:11px;background:var(--je-acento-suave);color:var(--r7-acento);font-weight:800;cursor:pointer}
-.wtp-ed-add:disabled{opacity:.4;cursor:not-allowed}
-.wtp-ed-note{padding:11px;border:1px solid var(--r7-borde);border-radius:13px;background:var(--je-acento-suave);color:var(--r7-texto-2);font-size:12px;line-height:1.45}
-`
-
 function clampInt(value: unknown, min: number, max: number, fallback: number): number {
   const num = Number(value)
   if (!Number.isFinite(num)) return fallback
@@ -135,27 +106,20 @@ export function TrampaPalabrasEditor({ config, onChange }: Props) {
   }
 
   return (
-    <div className="wtp-ed">
-      <style>{CSS}</style>
-
-      <div className="wtp-ed-head">
-        <div>
-          <h4>Trampa de palabras</h4>
-          <p>
-            Escribe un banco de preguntas trampa: cada una con 4 opciones casi idénticas y solo una
-            correcta. Cada partida usa solo {nRounds} de las {questions.length} preguntas del banco -si
-            escribes más de las que se juegan por partida, no es memorizable con una sola partida-.
+    <div className="je">
+      <p className="fl-nota">
+        Cada pregunta lleva 4 opciones casi iguales y una sola correcta.{' '}
+        {questions.length > nRounds
+          ? `A cada jugador le tocan ${nRounds} de tus ${questions.length} preguntas.`
+          : `Tienes ${questions.length}: con más de ${nRounds}, cada jugador recibe unas distintas.`}
           </p>
-        </div>
-        <span className="wtp-ed-badge">Desafío</span>
-      </div>
 
-      <div className="wtp-ed-guide">
+      <p className="fl-nota" data-tono="aviso">
         Escribe preguntas con truco: una opción casi igual a la correcta, una negación escondida, un
         número cambiado.
-      </div>
+      </p>
 
-      <div className="wtp-ed-settings">
+      <div className="fl-campos">
         <label>
           <span>Rondas por partida (4-8)</span>
           <input
@@ -180,20 +144,20 @@ export function TrampaPalabrasEditor({ config, onChange }: Props) {
             }
           />
         </label>
-        <div className="wtp-ed-total">
+        <p className="fl-nota fl-ancho">
           Duración mínima aproximada: {nRounds} rondas × {timeLimitS}s = {totalSeconds}s (
           {Math.round((totalSeconds / 60) * 10) / 10} min)
-        </div>
+        </p>
       </div>
 
-      <div className="wtp-ed-questions">
+      <div className="je">
         {questions.map((question, index) => (
-          <div className="wtp-ed-question" key={index}>
-            <div className="wtp-ed-toprow">
+          <div className="je-item" key={index}>
+            <div className="je-cab">
               <b>Pregunta {index + 1}</b>
               <button
                 type="button"
-                className="wtp-ed-remove"
+                className="fl-accion peligro"
                 disabled={questions.length <= MIN_QUESTIONS}
                 onClick={() => removeQuestion(index)}
               >
@@ -211,15 +175,15 @@ export function TrampaPalabrasEditor({ config, onChange }: Props) {
               />
             </label>
 
-            <div className="wtp-ed-options">
+            <div className="je-respuestas" role="group" aria-label="Opciones: marca la correcta">
               {question.options.map((option, optionIndex) => (
-                <div className="wtp-ed-option" key={optionIndex}>
+                <div className="je-respuesta" key={optionIndex}>
                   <input
                     type="radio"
                     name={`wtp-correct-${index}`}
                     checked={question.correct_index === optionIndex}
                     onChange={() => updateQuestion(index, { correct_index: optionIndex })}
-                    title="Marca la opción correcta"
+                    aria-label={`La opción ${optionIndex + 1} es la correcta`}
                   />
                   <input
                     type="text"
@@ -244,16 +208,16 @@ export function TrampaPalabrasEditor({ config, onChange }: Props) {
           </div>
         ))}
 
-        <button type="button" className="wtp-ed-add" disabled={questions.length >= MAX_QUESTIONS} onClick={addQuestion}>
+        <button type="button" className="fl-accion verde" disabled={questions.length >= MAX_QUESTIONS} onClick={addQuestion}>
           + Añadir pregunta {questions.length >= MAX_QUESTIONS ? '(máximo 40)' : ''}
         </button>
       </div>
 
-      <div className="wtp-ed-note">
+      <p className="fl-nota">
         Mínimo 4 preguntas en el banco. La opción correcta nunca se guarda en claro en el móvil del
         jugador: el servidor sustituye la respuesta por un hash antes de enviarla, y cada jugador recibe
         solo las rondas que le tocan (nunca el banco completo).
-      </div>
+      </p>
     </div>
   )
 }

@@ -19,7 +19,6 @@ type AdminMissionMapProps = {
   selectedStage: AdminReactOverviewStage | null
   onSelectStage?: (stage: AdminReactOverviewStage) => void
   onCreateStageAt?: (lat: number, lon: number, pos: { x: number; y: number }) => void
-  onInsertStageAt?: (lat: number, lon: number, index: number) => void
   onMoveStage?: (
     stage: AdminReactOverviewStage, lat: number, lon: number, options?: { select?: boolean }) => void
   onSetLegVia?: (stage: AdminReactOverviewStage, via: [number, number] | null) => void
@@ -357,7 +356,6 @@ export default function AdminMissionMap({
   selectedStage,
   onSelectStage,
   onCreateStageAt,
-  onInsertStageAt,
   onMoveStage,
   onSetLegVia,
   onSetLegTrack,

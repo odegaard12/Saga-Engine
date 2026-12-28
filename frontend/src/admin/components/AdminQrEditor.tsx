@@ -74,7 +74,6 @@ export default function AdminQrEditor({
     {
       id: 'identidad',
       titulo: 'Datos del QR',
-      icono: 'plantillas',
       resumen: qrPayload ? `Código ${qrPayload} · ${qrLabel}` : 'Sin código todavía',
       nivel: avisosDe('identidad').length ? 'incompleto' : qrPayload ? 'ok' : 'aviso',
       avisos: avisosDe('identidad'),
@@ -85,7 +84,7 @@ export default function AdminQrEditor({
             El código es exactamente el que se imprime y el que debe leer la cámara. Si ya tienes
             las pegatinas impresas, escribe aquí el mismo texto que llevan.
           </p>
-            <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', padding: '0 12px 12px', alignItems: 'flex-start' }}>
+            <div className="wide" style={{ display: 'flex', gap: 18, flexWrap: 'wrap', alignItems: 'flex-start' }}>
               <div
                 style={{
                   display: 'flex',
@@ -163,8 +162,8 @@ export default function AdminQrEditor({
                   />
                 </label>
 
-                <p style={{ margin: 0, color: '#fbbf24', fontSize: 12, fontWeight: 700, lineHeight: 1.4 }}>
-                  ⚠️ Si cambias el código, las pegatinas ya impresas dejarán de funcionar.
+                <p className="fl-nota" data-tono="aviso">
+                  Si cambias el código, las pegatinas ya impresas dejarán de funcionar.
                   Reimprímelas desde el botón de imprimir QRs.
                 </p>
               </div>
@@ -175,7 +174,6 @@ export default function AdminQrEditor({
     {
       id: 'donde',
       titulo: 'Dónde',
-      icono: 'llegar_y_escanear',
       resumen:
         stage.lat != null && stage.lon != null
           ? `${Number(stage.lat).toFixed(5)}, ${Number(stage.lon).toFixed(5)}`
@@ -200,7 +198,6 @@ export default function AdminQrEditor({
     {
       id: 'historia',
       titulo: 'Historia y pistas',
-      icono: 'historia',
       resumen: stage.intro_title ? `Historia «${stage.intro_title}»` : 'Sin historia (opcional)',
       abierta: false,
       contenido: (
@@ -208,7 +205,7 @@ export default function AdminQrEditor({
           <p className="r7-ayuda-seccion">
             Texto que se muestra al jugador ANTES de pedirle que escanee el QR.
           </p>
-            <div style={{ padding: '0 12px 12px' }}>
+            <div className="wide" style={{ display: 'grid', gap: 14 }}>
               <label className="wide">
                 <span>Título de la historia</span>
                 <input 
@@ -216,7 +213,6 @@ export default function AdminQrEditor({
                   value={stage.intro_title || ''} 
                   onChange={(e) => onPatch({ intro_title: e.target.value })}
                   placeholder="Ej: El cofre secreto"
-                  style={{ marginBottom: 8 }}
                 />
               </label>
               <label className="wide">
@@ -235,7 +231,6 @@ export default function AdminQrEditor({
     {
       id: 'recompensas',
       titulo: 'Recompensas',
-      icono: 'objetos',
       resumen: 'Vestuario que gana quien supere este nodo',
       abierta: false,
       contenido: (
@@ -247,7 +242,6 @@ export default function AdminQrEditor({
     {
       id: 'avanzado',
       titulo: 'Avanzado',
-      icono: 'ajustes',
       resumen: savedFallbackCode(stage)
         ? `Código de emergencia ${savedFallbackCode(stage)}`
         : 'Sin código de emergencia',
@@ -258,7 +252,7 @@ export default function AdminQrEditor({
             Si la cámara del jugador falla o el QR se rompe, puede escribir este código a mano.
           </p>
             <label>
-              <span>Código Alfanumérico Corto</span>
+              <span>Código de emergencia</span>
               {/* Solo se enseña el código que está GUARDADO; sin él, el campo sale
                   vacío. Antes salía un `SAGA-NN` inventado que no se guardaba. */}
               <input
@@ -288,15 +282,9 @@ export default function AdminQrEditor({
       numero={Number(stage.index ?? 0) + 1}
       titulo={String(stage.title ?? stage.physical_item_label ?? '').replace(/^\d+\.\s*/, '')}
       onTitulo={(valor) => onPatch({ title: valor, physical_item_label: valor })}
-      tipoIcono="▣"
       tipoTexto="QR físico"
       nivel={estadoEditor.nivel}
       motivos={estadoEditor.motivos}
-      coordenadas={
-        stage.lat != null && stage.lon != null
-          ? `${Number(stage.lat).toFixed(5)}, ${Number(stage.lon).toFixed(5)}`
-          : ''
-      }
       estadoGuardado={estadoGuardado}
       onGuardar={onGuardar}
       onCerrar={onClose}
@@ -313,7 +301,6 @@ export default function AdminQrEditor({
         <MaquetaMovil
           titulo={qrLabel}
           tipo="QR físico"
-          tipoIcono="▣"
           prologoTitulo={String(stage.intro_title || '')}
           prologo={String(stage.intro_body || '')}
           accion="Escanear el QR"

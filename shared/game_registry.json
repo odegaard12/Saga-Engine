@@ -1033,11 +1033,18 @@
       "node_kind": "minijuego",
       "custom_editor": false,
       "hide_guided_keys": false,
+      "extra_guided_keys": [
+        "dinamo_fases",
+        "dinamo_segundos"
+      ],
       "config_keys": [
         "allow_touch_fallback",
         "calibration_ms",
         "charge_rate",
         "difficulty",
+        "dinamo_ancho",
+        "dinamo_fases",
+        "dinamo_segundos",
         "duration_mode",
         "energy_target",
         "game_id",
@@ -1057,7 +1064,7 @@
       "offline_note": "El acelerómetro y la validación funcionan offline en local, con reserva táctil si el sensor falla o no existe.",
       "summary": "Sacudir el móvil en pulsos cortos y separados para cargar una antena, sin sobrecalentarla.",
       "player_goal": "Cargar la antena con pulsos de movimiento cortos, sin pasarse de fuerte.",
-      "editor_hint": "Dificultad y tiempo límite se aplican de verdad. El resto de números (energía objetivo, calor, ritmo de carga...) todavía los decide el propio motor del juego, no el editor -pendiente de conectar, no se muestran para no prometer un control que no hay-.",
+      "editor_hint": "El nivel fija fases, segundos y margen. Las fases y los segundos se pueden retocar a mano.",
       "default_config": {
         "objective": "shake_charge",
         "game_id": "shake_charge",
@@ -1074,7 +1081,9 @@
         "idle_decay": 0.15,
         "charge_rate": 2.4,
         "stability_min": 35,
-        "use_vibration": true
+        "use_vibration": true,
+        "dinamo_fases": 3,
+        "dinamo_segundos": 12
       },
       "content": "Sacude el móvil para cargar la antena. Pulsos cortos, no aporrees.",
       "messages": {

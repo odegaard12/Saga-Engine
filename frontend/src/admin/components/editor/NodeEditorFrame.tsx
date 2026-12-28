@@ -4,13 +4,10 @@
  * Antes: tres pestañas («1. Tipo y Reglas», «2. Ajustes», «3. Historia») con una
  * pila plana de campos iguales. Ahora:
  *
- *  - cabecera FIJA con nombre, tipo, estado, «cambios sin guardar» y las
- *    acciones jerarquizadas (Guardar primaria; Cerrar, Cambiar tipo y Eliminar
- *    detrás);
- *  - índice lateral de secciones con su estado (escritorio);
- *  - secciones colapsables con un RESUMEN visible cuando están cerradas;
- *  - vista previa del móvil del jugador a la derecha (pantallas anchas);
- *  - en el móvil, pantalla completa por secciones y barra inferior.
+ *  - cabecera FIJA con nombre, tipo, estado y «cambios sin guardar»; detrás de «Más», cambiar el tipo y eliminar;
+ *  - una fila por sección con su RESUMEN debajo; las propias filas son el índice (28/12: antes iba además repetido en
+ *    una tira de botones que en el ordenador ocupaba dos líneas);
+ *  - pie FIJO con la vista previa del móvil y «Guardar», igual en el ordenador y en el móvil.
  *
  * No toca datos: cada editor sigue parcheando el nodo con sus mismas claves.
  */
@@ -26,15 +23,12 @@ import {
 } from 'react'
 import type { NivelNodo, SeccionEditor } from '../../lib/estadoNodo'
 import { ETIQUETA_NIVEL } from '../../lib/estadoNodo'
-import { IconoAdmin } from '../IconosAdmin'
 
 export type EstadoGuardado = 'idle' | 'saving' | 'saved' | 'error' | 'dirty'
 
 export type SeccionDef = {
   id: SeccionEditor
   titulo: string
-  /** Clave de `IconosAdmin`. */
-  icono: string
   /** Una línea con lo más importante de lo que hay dentro. */
   resumen: string
   nivel?: NivelNodo
@@ -58,29 +52,27 @@ function SeccionEditorVista({ def }: { def: SeccionDef }) {
   return (
     <section
       id={`r7-sec-${def.id}`}
-      className={`r7-sec ${abierta ? 'abierta' : ''} nivel-${nivel}`}
+      className={`r7-sec ${abierta ? 'abierta' : ''}`}
       aria-labelledby={`r7-sec-t-${def.id}`}
     >
       <h3 className="r7-sec-cabeza" id={`r7-sec-t-${def.id}`}>
         <button
           type="button"
+          className="fl-linea"
           aria-expanded={abierta}
           aria-controls={`r7-sec-c-${def.id}`}
           onClick={() => contexto.alternar(def.id)}
         >
-          <span className="r7-sec-icono" aria-hidden="true">
-            <IconoAdmin id={def.icono} />
-          </span>
-          <span className="r7-sec-titulos">
-            <strong>{def.titulo}</strong>
-            {!abierta ? <small>{def.resumen}</small> : null}
+          <span className="fl-texto">
+            <span className="fl-titulo">{def.titulo}</span>
+            {!abierta ? <span className="fl-nota">{def.resumen}</span> : null}
           </span>
           {nivel !== 'ok' ? (
-            <span className={`r7-pildora ${nivel}`}>{ETIQUETA_NIVEL[nivel]}</span>
+            <span className="fl-valor" data-tono={nivel === 'aviso' ? 'aviso' : 'error'}>
+              {ETIQUETA_NIVEL[nivel]}
+            </span>
           ) : null}
-          <span className="r7-sec-flecha" aria-hidden="true">
-            ›
-          </span>
+          <span className="fl-flecha" aria-hidden="true" />
         </button>
       </h3>
       {abierta ? (
@@ -104,12 +96,10 @@ export type NodeEditorFrameProps = {
   numero: number
   titulo: string
   onTitulo: (valor: string) => void
-  tipoIcono: string
   tipoTexto: string
   nivel: NivelNodo
   /** Frases de estado (los avisos accionables de `estadoNodo`). */
   motivos: string[]
-  coordenadas: string
   estadoGuardado: EstadoGuardado
   onGuardar?: () => void
   onCerrar: () => void
@@ -124,6 +114,7 @@ export type NodeEditorFrameProps = {
   etiquetaTipoEditor?: string
 }
 
+const TONO_GUARDADO: Partial<Record<EstadoGuardado, string>> = { saved: 'bien', error: 'error', dirty: 'aviso' }
 const TEXTO_GUARDADO: Record<EstadoGuardado, string> = {
   idle: 'Sin cambios',
   saving: 'Guardando…',
@@ -136,11 +127,9 @@ export default function NodeEditorFrame({
   numero,
   titulo,
   onTitulo,
-  tipoIcono,
   tipoTexto,
   nivel,
   motivos,
-  coordenadas,
   estadoGuardado,
   onGuardar,
   onCerrar,
@@ -212,129 +201,82 @@ export default function NodeEditorFrame({
 
   return (
     <ContextoSecciones.Provider value={contexto}>
-      <div className="r7-editor" onKeyDown={alTeclear} aria-label={etiquetaTipoEditor}>
+      <div className="r7-editor fl-panel" onKeyDown={alTeclear} aria-label={etiquetaTipoEditor}>
         <header className="r7-cabecera">
-          <div className="r7-cabecera-nombre">
-            <span className="r7-cabecera-numero" aria-hidden="true">
-              {numero}
-            </span>
-            <div className="r7-cabecera-campo">
-              <label htmlFor="r7-nombre-nodo">Nombre del nodo</label>
-              <input
-                id="r7-nombre-nodo"
-                type="text"
-                value={titulo}
-                onChange={(evento) => onTitulo(evento.target.value)}
-                placeholder="Ej. Senda forestal norte"
-              />
-            </div>
+          <span className="r7-cabecera-numero" aria-hidden="true">
+            {numero}
+          </span>
+          <input
+            type="text"
+            aria-label="Nombre del nodo"
+            value={titulo}
+            onChange={(evento) => onTitulo(evento.target.value)}
+            placeholder="Nombre del nodo"
+          />
+          <button type="button" className="fl-accion" onClick={onCerrar} title="Cerrar (Esc)">
+            Cerrar
+          </button>
+          <div className="r7-mas">
+            <button
+              type="button"
+              className="fl-accion"
+              aria-haspopup="menu"
+              aria-expanded={menuMas}
+              onClick={() => setMenuMas((valor) => !valor)}
+            >
+              Más
+            </button>
+            {menuMas ? (
+              <div className="r7-mas-menu" role="menu">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuMas(false)
+                    onCambiarTipo()
+                  }}
+                >
+                  Cambiar tipo de nodo
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="peligro"
+                  onClick={() => {
+                    setMenuMas(false)
+                    onEliminar()
+                  }}
+                >
+                  Eliminar nodo
+                </button>
+              </div>
+            ) : null}
           </div>
-
-          <div className="r7-cabecera-meta">
-            <span className="r7-chip">
-              <span aria-hidden="true">{tipoIcono}</span> {tipoTexto}
-            </span>
-            <span className={`r7-pildora ${nivel}`} title={motivos.join(' · ')}>
-              {ETIQUETA_NIVEL[nivel]}
-            </span>
-            {coordenadas ? <span className="r7-chip suave">{coordenadas}</span> : null}
-            <span className={`r7-guardado ${estadoGuardado}`} role="status" aria-live="polite">
-              <i aria-hidden="true" />
+          <p className="fl-nota r7-cabecera-meta">
+            {tipoTexto}
+            {nivel === 'ok' ? null : (
+              <span data-tono={nivel === 'aviso' ? 'aviso' : 'error'} title={motivos.join(' · ')}>
+                {ETIQUETA_NIVEL[nivel]}
+              </span>
+            )}
+            <span role="status" aria-live="polite" data-tono={TONO_GUARDADO[estadoGuardado]}>
               {TEXTO_GUARDADO[estadoGuardado]}
             </span>
-          </div>
-
-          <div className="r7-cabecera-acciones">
-            {onGuardar ? (
-              <button
-                type="button"
-                className="r7-boton primario"
-                onClick={onGuardar}
-                disabled={estadoGuardado === 'saving'}
-                title="Guardar la ruta: nodos, orden y sus textos (Ctrl+S). Los ajustes de la misión se guardan aparte."
-              >
-                {estadoGuardado === 'saving' ? 'Guardando…' : 'Guardar'}
-              </button>
-            ) : null}
-            <button type="button" className="r7-boton" onClick={onCerrar} title="Cerrar (Esc)">
-              Cerrar
-            </button>
-            <div className="r7-mas">
-              <button
-                type="button"
-                className="r7-boton suave"
-                aria-haspopup="menu"
-                aria-expanded={menuMas}
-                aria-label="Más acciones"
-                onClick={() => setMenuMas((valor) => !valor)}
-              >
-                ⋯
-              </button>
-              {menuMas ? (
-                <div className="r7-mas-menu" role="menu">
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuMas(false)
-                      onCambiarTipo()
-                    }}
-                  >
-                    Cambiar tipo de nodo
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="peligro"
-                    onClick={() => {
-                      setMenuMas(false)
-                      onEliminar()
-                    }}
-                  >
-                    Eliminar nodo
-                  </button>
-                </div>
-              ) : null}
-            </div>
-          </div>
+          </p>
         </header>
 
         <div className="r7-cuerpo-editor">
-          <nav className="r7-indice" aria-label="Secciones del editor">
-            {secciones.map((seccion) => (
-              <button
-                key={seccion.id}
-                type="button"
-                className={`nivel-${seccion.nivel ?? 'ok'}`}
-                onClick={() => irA(seccion.id)}
-              >
-                <IconoAdmin id={seccion.icono} />
-                <span>{seccion.titulo}</span>
-                {seccion.nivel && seccion.nivel !== 'ok' ? (
-                  <i aria-label={ETIQUETA_NIVEL[seccion.nivel]} />
-                ) : null}
-              </button>
-            ))}
-            {vistaPrevia ? (
-              <button
-                type="button"
-                className="r7-indice-previa"
-                onClick={() => setVerPrevia((v) => !v)}
-              >
-                <span>Vista previa</span>
-              </button>
-            ) : null}
-          </nav>
-
           <div className="r7-secciones" ref={cuerpoRef}>
             {aviso ? (
-              <div className="r7-resumen-estado aviso" role="alert">
-                <strong>{aviso}</strong>
-              </div>
+              <p className="fl-suelta" data-tono="aviso" role="alert">
+                {aviso}
+              </p>
             ) : null}
             {motivos.length > 0 ? (
-              <div className={`r7-resumen-estado ${nivel}`} role="status">
-                <strong>{nivel === 'aviso' ? 'Revisa este nodo' : 'Falta por completar'}</strong>
+              <div className="r7-resumen-estado" role="status">
+                <span data-tono={nivel === 'aviso' ? 'aviso' : 'error'}>
+                  {nivel === 'aviso' ? 'Revisa este nodo' : 'Falta por completar'}
+                </span>
                 <ul>
                   {motivos.map((motivo) => (
                     <li key={motivo}>{motivo}</li>
@@ -356,10 +298,10 @@ export default function NodeEditorFrame({
                 <strong>Así lo ve el jugador</strong>
                 <button
                   type="button"
-                  className="r7-previa-cerrar"
+                  className="fl-accion"
                   onClick={() => setVerPrevia(false)}
                 >
-                  Cerrar vista previa
+                  Cerrar
                 </button>
               </div>
               {vistaPrevia}
@@ -367,21 +309,19 @@ export default function NodeEditorFrame({
           ) : null}
         </div>
 
-        <footer className="r7-pie-movil">
+        <footer className="fl-pie r7-pie">
           {vistaPrevia ? (
-            <button type="button" className="r7-boton" onClick={() => setVerPrevia((v) => !v)}>
-              Vista previa
+            <button type="button" className="fl-accion" aria-expanded={verPrevia} onClick={() => setVerPrevia((v) => !v)}>
+              Verlo como el jugador
             </button>
           ) : null}
-          <button type="button" className="r7-boton" onClick={onCerrar}>
-            Cerrar
-          </button>
           {onGuardar ? (
             <button
               type="button"
-              className="r7-boton primario"
+              className="fl-guardar"
               onClick={onGuardar}
               disabled={estadoGuardado === 'saving'}
+              title="Guardar la ruta: nodos, orden y sus textos (Ctrl+S). Los ajustes de la misión se guardan aparte."
             >
               {estadoGuardado === 'saving' ? 'Guardando…' : 'Guardar'}
             </button>
@@ -441,7 +381,6 @@ export function CampoTexto({
 export function MaquetaMovil({
   titulo,
   tipo,
-  tipoIcono,
   prologoTitulo,
   prologo,
   texto,
@@ -450,7 +389,6 @@ export function MaquetaMovil({
 }: {
   titulo: string
   tipo: string
-  tipoIcono: string
   prologoTitulo?: string
   prologo?: string
   texto?: string
@@ -461,9 +399,7 @@ export function MaquetaMovil({
     <div className="r7-movil" aria-hidden="true">
       <div className="r7-movil-barra" />
       <div className="r7-movil-pantalla">
-        <div className="r7-movil-tipo">
-          {tipoIcono} {tipo}
-        </div>
+        <div className="r7-movil-tipo">{tipo}</div>
         <h4>{titulo || 'Nodo sin nombre'}</h4>
         {prologoTitulo ? <h5>{prologoTitulo}</h5> : null}
         {prologo ? <p className="prologo">{prologo}</p> : null}

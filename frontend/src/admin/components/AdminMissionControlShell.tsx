@@ -1,4 +1,6 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+// 28/12: si una pieza no se puede bajar (sin red), falla ella y no el panel entero.
+import { lazySeguro as lazy } from '../../shared/lazySeguro'
 import BarraDeNodos from './BarraDeNodos'
 import AvisoNodosCercanos from './AvisoNodosCercanos'
 import { metrosEntre } from '../lib/nodosCercanos'
@@ -21,7 +23,9 @@ import HojaDeConfirmacion from './HojaDeConfirmacion'
 import type { MissionTemplateId } from '../lib/gameCatalog'
 import type { PlayerDraft } from '../lib/playerDrafts'
 import type { EditableAdminStage } from '../lib/familyConfigs'
-import { TIPOS_DE_NODO_NUEVO, confirmarNodoPorCrear, type NodoPorCrear } from '../lib/nodoPorCrear'
+import { confirmarNodoPorCrear, type NodoPorCrear } from '../lib/nodoPorCrear'
+import type { TipoDeNodoNuevo } from '../lib/tipoDeNodo'
+import VentanitaDeTipo from './VentanitaDeTipo'
 import { useI18n } from '../../i18n/useI18n'
 import { usePocosDatos } from '../lib/pocosDatos'
 import { TEXTO_POCOS_DATOS } from '../lib/textosDeAjustes'
@@ -36,6 +40,8 @@ import '../styles/admin-r8-ficha.css'
 import '../styles/admin-pulido.css'
 import '../styles/admin-editor-campo.css'
 import '../styles/admin-pc.css'
+// 28/12: el diseño de los apartados (filas sin cajas) manda sobre todo lo anterior.
+import '../styles/admin-filas.css'
 
 import type { ExtraDeAccion, ExtraDeAjuste } from './FichaDeCampo'
 
@@ -59,7 +65,7 @@ const imprimirQrs = (stages: Parameters<typeof import('../utils/printQrs').print
 const partes = {
   mapa: () => import('../AdminMissionMap'),
   nodo: () => import('./NodeDetailDrawer'),
-  tipoDeNodo: () => import('./NodePhysicalTypePanel'),
+  tipoDeNodo: () => import('../lib/tipoDeNodo'),
   jugadores: () => import('./PlayersPanel'),
   objetos: () => import('./ObjectsPanel'),
   plantillas: () => import('./MissionBuilderPanel'),
@@ -79,7 +85,6 @@ const partes = {
 }
 const AdminMissionMap = lazy(partes.mapa)
 const NodeDetailDrawer = lazy(partes.nodo)
-const NodePhysicalTypePanel = lazy(partes.tipoDeNodo)
 const PlayersPanel = lazy(partes.jugadores)
 const ObjectsPanel = lazy(partes.objetos)
 const MissionBuilderPanel = lazy(partes.plantillas)
@@ -182,13 +187,13 @@ type AdminMissionControlShellProps = {
   onSelectStage: (stage: AdminReactOverviewStage | null) => void
   /** 8/12: «Historia y textos» abre un nodo en el editor completo (sale de la visita del campo). */
   onAbrirNodoEnEditor?: (stage: AdminReactOverviewStage) => void
-  onCreateNode: () => void
+  /** 28/12: «＋ Añadir nodo» del panel de campo abre el editor ya con la ventanita del tipo. */
+  pedirNodoAlAbrir?: boolean
   onCreateNodeAt: (
-    lat: number,
-    lon: number,
-    conTipo?: (stage: EditableAdminStage) => EditableAdminStage
+    lat: number | undefined,
+    lon: number | undefined,
+    conTipo: (stage: EditableAdminStage) => EditableAdminStage
   ) => void
-  onInsertNodeAt?: (lat: number, lon: number, index: number) => void
   onMoveStage: (stage: AdminReactOverviewStage, lat: number, lon: number) => void
   onSetLegVia?: (stage: AdminReactOverviewStage, via: [number, number] | null) => void
   onSetLegTrack?: (stage: AdminReactOverviewStage, track: Array<[number, number]>) => void
@@ -298,9 +303,8 @@ export default function AdminMissionControlShell({
   onRefresh,
   onSelectStage,
   onAbrirNodoEnEditor,
-  onCreateNode,
+  pedirNodoAlAbrir = false,
   onCreateNodeAt,
-  onInsertNodeAt,
   onMoveStage,
   onSetLegVia,
   onSetLegTrack,
@@ -378,7 +382,9 @@ export default function AdminMissionControlShell({
       onRefresh()
     }
   }
-  const [pendingCreateLocation, setPendingCreateLocation] = useState<NodoPorCrear | null>(null)
+  const [pendingCreateLocation, setPendingCreateLocation] = useState<NodoPorCrear | null>(() =>
+    pedirNodoAlAbrir ? normalizeCreatePopoverPoint() : null
+  )
   const [pendingPinQueue, setPendingPinQueue] = useState<
     Array<{ label: string; item: { id: string; label: string } }>
   >([])
@@ -404,13 +410,10 @@ export default function AdminMissionControlShell({
       (liveSelectedStage as any).config?.reward_item_id)
   )
 
-  const shouldShowTypeChooser = Boolean(
-    liveSelectedStage &&
-    (typeChooserStageKey === selectedKey ||
-      (typeof liveSelectedStage.id === 'string' &&
-        liveSelectedStage.id.startsWith('local-') &&
-        !hasTypeAssigned))
-  )
+  // Un nodo recién hecho y todavía sin tipo no abre el editor: primero se le pregunta qué es.
+  const sinTipo =
+    typeof liveSelectedStage?.id === 'string' && liveSelectedStage.id.startsWith('local-') && !hasTypeAssigned
+  const shouldShowTypeChooser = Boolean(liveSelectedStage && (typeChooserStageKey === selectedKey || sinTipo))
 
   useEffect(() => {
     if (!liveSelectedStage) {
@@ -418,14 +421,8 @@ export default function AdminMissionControlShell({
       return
     }
 
-    if (
-      typeof liveSelectedStage.id === 'string' &&
-      liveSelectedStage.id.startsWith('local-') &&
-      !hasTypeAssigned
-    ) {
-      setTypeChooserStageKey(selectedStageKey(liveSelectedStage))
-    }
-  }, [selectedKey, hasTypeAssigned])
+    if (sinTipo) setTypeChooserStageKey(selectedStageKey(liveSelectedStage))
+  }, [selectedKey, sinTipo])
 
   function handleCreateNodesWithItemsBatch(items: Array<{ id: string; label: string }>) {
     if (!onCreateNodesWithItems || !items.length) return
@@ -699,21 +696,22 @@ export default function AdminMissionControlShell({
 
     // 05/12: la ventanita mide ~300 px de alto con los tipos: sin sitio encima del punto, sale debajo.
     return {
-      clientX: Math.min(Math.max(rawX, 118), Math.max(118, width - 118)),
+      clientX: Math.min(Math.max(rawX, 153), Math.max(153, width - 153)),
       clientY: Math.min(Math.max(rawY, 12), Math.max(12, height - 12)),
     }
   }
 
-  function requestCreateNodeAt(lat: number, lon: number, clientPoint?: { x: number; y: number }) {
-    const point = normalizeCreatePopoverPoint(clientPoint)
-    setPendingCreateLocation({ lat, lon, ...point, tipo: null })
+  /** Sin sitio (botón «Añadir nodo»): la ventanita sale en el centro y el nodo nace en el centro de la ruta. */
+  function requestCreateNodeAt(lat?: number, lon?: number, clientPoint?: { x: number; y: number }) {
+    onSetCmsPanel('none')
+    setPendingCreateLocation({ lat, lon, ...normalizeCreatePopoverPoint(clientPoint) })
     void partes.tipoDeNodo()
   }
 
   /** Cerrar el selector de tipo: un nodo nuevo que aún no tiene tipo se deja sin abrir (sigue en la edición local). */
   function cerrarSelectorDeTipo() {
     setTypeChooserStageKey(null)
-    if (!hasTypeAssigned) onSelectStage(null)
+    if (sinTipo) onSelectStage(null)
   }
 
   function cancelPendingCreateNode() {
@@ -721,8 +719,8 @@ export default function AdminMissionControlShell({
   }
 
   // Sólo aquí se crea el nodo (ver lib/nodoPorCrear.ts): todo lo demás cierra la ventanita sin crear nada.
-  function confirmPendingCreateNode() {
-    confirmarNodoPorCrear(pendingCreateLocation, (lat, lon, tipo) => {
+  function confirmPendingCreateNode(elegido: TipoDeNodoNuevo) {
+    confirmarNodoPorCrear(pendingCreateLocation, elegido, (lat, lon, tipo) => {
       void partes.tipoDeNodo().then(({ etapaConTipo }) =>
         onCreateNodeAt(lat, lon, (stage) => etapaConTipo(stage, tipo) as EditableAdminStage)
       )
@@ -730,7 +728,20 @@ export default function AdminMissionControlShell({
     setPendingCreateLocation(null)
   }
 
-  // Escape cierra la ventanita de crear nodo (sin crear) y el selector de tipo.
+  /** El mismo sitio para «Cambiar tipo»: aplica el elegido al nodo abierto. */
+  function cambiarTipoDelNodo(elegido: TipoDeNodoNuevo) {
+    const nodo = liveSelectedStage
+    if (!nodo) return
+    void partes.tipoDeNodo().then(({ etapaConTipo }) => {
+      onApplyStage({
+        ...(etapaConTipo(nodo, elegido) as unknown as Record<string, unknown>),
+        _type_choice_done: true,
+      } as unknown as AdminReactOverviewStage)
+      setTypeChooserStageKey(null)
+    })
+  }
+
+  // Escape cierra la ventanita: sin crear y sin cambiar nada.
   const hayVentanitaDeNodo = Boolean(pendingCreateLocation) || typeChooserStageKey !== null
   const cerrarVentanitaRef = useRef<() => void>(() => undefined)
   cerrarVentanitaRef.current = () => {
@@ -831,7 +842,7 @@ export default function AdminMissionControlShell({
           icono: 'anadir',
           etiqueta: t('admin.addNode'),
           detalle: 'Un nodo nuevo en el centro de la ruta',
-          accion: onCreateNode,
+          accion: () => requestCreateNodeAt(),
           // 27/12: en el ordenador ya está en la barra de arriba.
           soloMovil: true,
         },
@@ -1079,7 +1090,7 @@ export default function AdminMissionControlShell({
             <button
               type="button"
               className="saga-command-primary saga-admin-add-node-action"
-              onClick={onCreateNode}
+              onClick={() => requestCreateNodeAt()}
               disabled={Boolean(congelada)}
               title={congelada ? MOTIVO_CONGELADA : undefined}
             >
@@ -1211,7 +1222,6 @@ export default function AdminMissionControlShell({
             selectedStage={selectedStage}
             onSelectStage={onSelectStage}
             onCreateStageAt={requestCreateNodeAt}
-            onInsertStageAt={onInsertNodeAt}
             onMoveStage={onMoveStage}
             onSetLegVia={onSetLegVia}
             onSetLegTrack={onSetLegTrack}
@@ -1276,65 +1286,6 @@ export default function AdminMissionControlShell({
             <ReleaseNotesModal onClose={() => setShowReleaseNotes(false)} />
           </Suspense>
         ) : null}
-        {pendingCreateLocation ? (
-          <>
-            <button
-              type="button"
-              className="saga-map-create-scrim"
-              aria-label="Descartar creación de nodo"
-              onClick={cancelPendingCreateNode}
-            />
-            <section
-              className={`saga-map-create-mini${pendingCreateLocation.clientY < 320 ? ' is-debajo' : ''}`}
-              role="dialog"
-              aria-modal="true"
-              aria-label="Crear nodo aquí"
-              style={{ left: pendingCreateLocation.clientX, top: pendingCreateLocation.clientY }}
-            >
-              <header>
-                <strong>Nuevo nodo aquí</strong>
-                <button
-                  type="button"
-                  className="saga-map-create-mini__cerrar"
-                  aria-label="Cerrar sin crear"
-                  onClick={cancelPendingCreateNode}
-                >
-                  ×
-                </button>
-              </header>
-              <small>
-                {pendingCreateLocation.lat.toFixed(5)}, {pendingCreateLocation.lon.toFixed(5)}
-              </small>
-              <div className="saga-map-create-mini__tipos" role="radiogroup" aria-label="Tipo de nodo">
-                {TIPOS_DE_NODO_NUEVO.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={pendingCreateLocation.tipo === t.id}
-                    onClick={() => setPendingCreateLocation({ ...pendingCreateLocation, tipo: t.id })}
-                  >
-                    <IconoAdmin id={t.icono} />
-                    {t.titulo}
-                  </button>
-                ))}
-              </div>
-              <div className="saga-map-create-mini__acciones">
-                <button
-                  type="button"
-                  onClick={confirmPendingCreateNode}
-                  disabled={!pendingCreateLocation.tipo}
-                >
-                  Crear
-                </button>
-                <button type="button" onClick={cancelPendingCreateNode}>
-                  Descartar
-                </button>
-              </div>
-            </section>
-          </>
-        ) : null}
-
         {localNotice ? (
           <div className="saga-toast" role="status">
             {localNotice}
@@ -1342,26 +1293,9 @@ export default function AdminMissionControlShell({
         ) : null}
       </section>
 
-      {liveSelectedStage && pendingPinQueue.length === 0 ? (
+      {liveSelectedStage && !sinTipo && pendingPinQueue.length === 0 ? (
         <aside className="saga-node-editor-host is-open" aria-label="Editor de nodo">
           <Suspense fallback={<p role="status">Cargando…</p>}>
-          {shouldShowTypeChooser ? (
-            <div className="saga-node-type-choice-screen">
-              <NodePhysicalTypePanel
-                stage={liveSelectedStage}
-                chooserOnly
-                onApplyLocal={(nextStage) => {
-                  onApplyStage({
-                    ...(nextStage as unknown as Record<string, unknown>),
-                    _type_choice_done: true,
-                  } as unknown as AdminReactOverviewStage)
-                }}
-                onFinishChoice={() => setTypeChooserStageKey(null)}
-                onDeleteLocal={onDeleteStage}
-                onClose={cerrarSelectorDeTipo}
-              />
-            </div>
-          ) : (
             <NodeDetailDrawer
               stage={liveSelectedStage}
               stages={stages}
@@ -1374,19 +1308,28 @@ export default function AdminMissionControlShell({
                 setTypeChooserStageKey(selectedStageKey(liveSelectedStage))
               }
             />
-          )}
           </Suspense>
         </aside>
+      ) : null}
+
+      {pendingCreateLocation || shouldShowTypeChooser ? (
+        <VentanitaDeTipo
+          titulo={pendingCreateLocation ? '¿Qué va aquí?' : '¿Qué es este nodo?'}
+          punto={typeof pendingCreateLocation?.lat === 'number' ? pendingCreateLocation : undefined}
+          onElegir={pendingCreateLocation ? confirmPendingCreateNode : cambiarTipoDelNodo}
+          onCancelar={pendingCreateLocation ? cancelPendingCreateNode : cerrarSelectorDeTipo}
+        />
       ) : null}
 
       {cmsPanel !== 'none' ? (
         <aside className="saga-floating-panel" aria-label="Panel de gestión">
           <div className="saga-floating-head">
-            <strong>
+            <strong role="heading" aria-level={2}>
               {/* 26/12: el nombre sale del propio menú: escrito aparte acababa siendo otro («Banco de pruebas»). */}
               {gruposMenu.flatMap((grupo) => grupo.entradas).find((entrada) => entrada.panel === cmsPanel)?.etiqueta ??
                 'Actividad'}
             </strong>
+            <span id="fl-cuenta" />
             <button type="button" className="saga-floating-cerrar" onClick={cerrarPanel}>
               {desdeCampo ? '‹ Más' : t('common.close')}
             </button>
@@ -1397,10 +1340,7 @@ export default function AdminMissionControlShell({
             {cmsPanel === 'builder' ? (
               <MissionBuilderPanel
                 stages={stages}
-                onCreateNode={() => {
-                  onSetCmsPanel('none')
-                  onCreateNode()
-                }}
+                onCreateNode={() => requestCreateNodeAt()}
                 onApplyTemplate={onApplyMissionTemplate}
               />
             ) : null}

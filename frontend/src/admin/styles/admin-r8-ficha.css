@@ -65,29 +65,6 @@
   align-content: start;
 }
 
-.r8-seccion {
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-  border: 1px solid var(--r7-borde);
-  border-radius: var(--r7-radio);
-  background: var(--r7-fondo-2);
-}
-
-.r8-seccion > h4 {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  color: var(--r7-texto-3);
-}
-
-.r8-seccion p {
-  margin: 0;
-  color: var(--r7-texto-2);
-  font-size: 14px;
-}
-
 .r8-fila-botones {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
@@ -154,56 +131,6 @@
   min-height: 48px;
   justify-items: center;
   text-align: center;
-}
-
-.r8-enlace {
-  justify-self: start;
-  min-height: 44px;
-  padding: 8px 4px;
-  border: 0;
-  background: none;
-  color: var(--r7-acento);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.r8-mas {
-  display: grid;
-  gap: 8px;
-  padding-top: 4px;
-}
-
-/* Mochila ----------------------------------------------------------------------------------------------------------- */
-.r8-mochila {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.r8-mochila li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 44px;
-  padding: 4px 6px 4px 12px;
-  border-radius: 10px;
-  background: var(--r7-fondo-3);
-  font-size: 14px;
-}
-
-.r8-mochila li span {
-  font-variant-numeric: tabular-nums;
-  color: var(--r7-texto-3);
-}
-
-.r8-vacio {
-  color: var(--r7-texto-3);
-  font-size: 14px;
 }
 
 /* «Deshacer» (+1 min, etc.) ------------------------------------------------------------------------------------------ */
@@ -538,70 +465,6 @@
   color: var(--r7-texto-3);
 }
 
-/* Lista de jugadores: resumen y filas con prioridad ------------------------------------------------------------------------- */
-.r8-resumen {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0 0 12px;
-}
-
-.r8-resumen > div {
-  display: grid;
-  gap: 1px;
-  padding: 10px 12px;
-  border: 1px solid var(--r7-borde);
-  border-radius: 12px;
-  background: var(--r7-fondo-2);
-}
-
-.r8-resumen strong {
-  font-size: 22px;
-  line-height: 1.1;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.r8-resumen span {
-  font-size: 12.5px;
-  color: var(--r7-texto-3);
-  line-height: 1.25;
-}
-
-.r8-resumen .aviso strong {
-  color: color-mix(in srgb, var(--r7-aviso) 60%, var(--r7-texto));
-}
-.r8-resumen .error strong {
-  color: color-mix(in srgb, var(--r7-error) 60%, var(--r7-texto));
-}
-
-.r8-barra-compacta {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.r8-barra-compacta input[type='search'] {
-  width: 100%;
-  max-width: none;
-  min-height: 44px;
-}
-
-.r8-barra-compacta .r7-filtros {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  padding-bottom: 2px;
-  scrollbar-width: none;
-}
-
-.r8-barra-compacta .r7-filtros::-webkit-scrollbar {
-  display: none;
-}
-
-.r8-barra-compacta .r7-filtros button {
-  flex: 0 0 auto;
-}
-
 .r8-fila {
   display: grid;
   gap: 8px;
@@ -619,114 +482,8 @@
   border-color: color-mix(in srgb, var(--r7-error) 40%, var(--r7-borde));
 }
 
-.r8-fila-principal {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--r7-texto);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.r8-fila-texto {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.r8-fila-texto strong {
-  font-size: 16px;
-  font-weight: 650;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.r8-fila-nodo {
-  font-size: 14px;
-  color: var(--r7-texto-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.r8-fila-pie {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.r8-fila-acciones {
-  display: flex;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.r8-fila-acciones .r8-boton {
-  min-height: 44px;
-  padding: 6px 14px;
-  justify-items: center;
-}
-
 /* Móvil: cabecera y resumen en poco alto, para que quepan 3-4 jugadores sin bajar (390 x 844). */
 @media (max-width: 860px) {
-  .saga-floating-body .r8-cabeza-compacta {
-    align-items: center;
-    padding: 4px 4px 0;
-    margin: 0 0 8px;
-    background: none !important;
-    border: 0 !important;
-  }
-  .saga-floating-body .r8-cabeza-compacta p {
-    display: none;
-  }
-  .saga-floating-body .r8-cabeza-compacta h2 {
-    margin: 0;
-    font-size: 19px;
-  }
-  .saga-floating-body .r8-cabeza-compacta .r7-contador {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-    min-width: 0;
-    padding: 4px 12px;
-  }
-  .saga-floating-body .r8-cabeza-compacta .r7-contador strong {
-    display: inline;
-    font-size: 17px;
-  }
-
-  .r8-resumen {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
-    margin-bottom: 8px;
-  }
-  .r8-resumen > div {
-    padding: 6px 8px;
-    border-radius: 10px;
-  }
-  .r8-resumen strong {
-    font-size: 18px;
-  }
-  .r8-resumen span {
-    font-size: 12px;
-  }
-  .r8-barra-compacta {
-    gap: 6px;
-    margin-bottom: 8px;
-  }
-  /* Una fila = nombre + [+1 min][Ficha] arriba, y debajo los chips + «⋯»: 3 jugadores caben a la vista en 390 x 844. */
-  .saga-floating-body .r8-cabeza-compacta {
-    display: none;
-  }
   .r8-fila {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -735,48 +492,6 @@
     align-items: center;
     padding: 8px 10px;
     gap: 4px 8px;
-  }
-  .r8-fila-pie {
-    display: contents;
-  }
-  .r8-fila-principal {
-    grid-area: principal;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 10px;
-  }
-  .r8-fila-principal .r7-avatar {
-    width: 40px;
-    height: 40px;
-    font-size: 15px;
-  }
-  .r8-fila-pie > .r8-chips {
-    grid-area: chips;
-  }
-  .r8-fila-acciones {
-    grid-area: acciones;
-    margin: 0;
-  }
-  /* En el móvil «Eliminar jugador» está en la ficha («Datos del jugador»): la fila no gasta un renglón en «⋯». */
-  .r8-fila-pie > .r7-menu-fila {
-    display: none;
-  }
-  .r8-fila-texto strong {
-    font-size: 15px;
-  }
-  .r8-fila-nodo {
-    white-space: normal;
-    font-size: 13px;
-    line-height: 1.25;
-  }
-  .r8-fila-acciones {
-    gap: 6px;
-  }
-  .r8-fila-acciones .r8-boton {
-    min-width: 0;
-    padding: 6px 10px;
-  }
-  .r8-fila-texto .r7-barra-progreso {
-    height: 4px;
   }
 }
 
@@ -787,18 +502,6 @@
       'principal principal'
       'chips chips'
       'acciones acciones';
-  }
-  .r8-fila-acciones {
-    width: 100%;
-  }
-  .r8-fila-acciones .r8-boton {
-    flex: 1 1 0;
-  }
-}
-
-@media (max-width: 359px) {
-  .r8-resumen {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

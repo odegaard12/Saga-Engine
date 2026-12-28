@@ -6,7 +6,8 @@ import {
   type DesbloqueablesResponse,
 } from '../../lib/adminApi'
 import { describeAdminError } from '../../lib/adminErrors'
-import { boton, botonPrincipal, caja, chip, fila, nota, notaError, notaOk } from './estilos'
+import { Fila } from '../Fila'
+import { ETIQUETA_TIPO_PIEZA } from './estilos'
 import { idDeRegla, reglaDelNodo, resumenDeEnsayo } from './vestuarioComun'
 
 /**
@@ -20,7 +21,6 @@ export default function RecompensaDeVestuario({ nodeId }: { nodeId: string }) {
   const [elegidas, setElegidas] = useState<string[]>([])
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
-  const [abierta, setAbierta] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   const nodoGuardado = Boolean(nodeId) && !nodeId.startsWith('local-')
 
@@ -35,9 +35,9 @@ export default function RecompensaDeVestuario({ nodeId }: { nodeId: string }) {
   }
 
   useEffect(() => {
-    if (abierta && nodoGuardado) void cargar()
+    if (nodoGuardado) void cargar()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [abierta, nodeId])
+  }, [nodeId])
 
   async function guardar() {
     if (!datos) return
@@ -92,61 +92,56 @@ export default function RecompensaDeVestuario({ nodeId }: { nodeId: string }) {
 
   const piezas = (datos?.catalogo || []).filter((p) => !p.libre)
 
+  const tipos = [...new Set(piezas.map((p) => p.tipo))]
+  const nombres = piezas.filter((p) => elegidas.includes(p.clave)).map((p) => p.nombre)
+
   return (
-    <div style={{ ...caja, margin: '0 0 12px' }}>
-      <button
-        type="button"
-        style={{ ...boton, width: '100%', textAlign: 'left' }}
-        onClick={() => setAbierta(!abierta)}
-      >
-        {abierta ? '▾' : '▸'} 🎁 Recompensa de vestuario
-      </button>
-      {abierta ? (
-        !nodoGuardado ? (
-          <p style={nota}>Guarda el nodo primero: la recompensa va por su id.</p>
-        ) : !datos ? (
-          <p style={error ? notaError : nota}>{error || 'Cargando…'}</p>
-        ) : (
-          <>
-            <p style={nota}>
-              Quien supere este nodo gana estas piezas
-              {datos.config.activos
-                ? '.'
-                : ' (los desbloqueables están apagados: se guardará para cuando se enciendan).'}
-            </p>
-            <div style={{ ...fila, marginTop: 8 }}>
-              {piezas.map((p) => {
-                const marcada = elegidas.includes(p.clave)
-                return (
-                  <button
-                    key={p.clave}
-                    type="button"
-                    style={chip(marcada)}
-                    onClick={() =>
-                      setElegidas(
-                        marcada ? elegidas.filter((c) => c !== p.clave) : [...elegidas, p.clave]
-                      )
-                    }
-                  >
-                    
+    <Fila
+      titulo="Vestuario que gana quien lo supere"
+      nota={
+        !nodoGuardado
+          ? 'Guarda antes el nodo'
+          : !datos
+            ? error || 'Cargando…'
+            : nombres.join(', ') || (datos.config.activos ? 'Nada' : 'Nada · se gana jugando está apagado')
+      }
+    >
+      {nodoGuardado && datos ? (
+        <>
+          {tipos.map((tipo) => (
+            <fieldset key={tipo} className="fl-marcas">
+              <legend>{ETIQUETA_TIPO_PIEZA[tipo] || tipo}</legend>
+              {piezas
+                .filter((p) => p.tipo === tipo)
+                .map((p) => (
+                  <label key={p.clave} className="fl-casilla">
+                    <input
+                      type="checkbox"
+                      checked={elegidas.includes(p.clave)}
+                      onChange={(e) => setElegidas(e.target.checked ? [...elegidas, p.clave] : elegidas.filter((c) => c !== p.clave))}
+                    />
                     {p.nombre}
-                  </button>
-                )
-              })}
-            </div>
-            <button
-              type="button"
-              style={{ ...botonPrincipal, marginTop: 10 }}
-              disabled={ocupado}
-              onClick={() => void guardar()}
-            >
-              Guardar recompensa
+                  </label>
+                ))}
+            </fieldset>
+          ))}
+          {datos.config.activos ? null : <p>Lo de ganar vestuario jugando está apagado: se guarda para cuando se encienda.</p>}
+          <div className="fl-acciones">
+            <button type="button" className="fl-accion verde" disabled={ocupado} onClick={() => void guardar()}>
+              {ocupado ? 'Guardando…' : 'Guardar la recompensa'}
             </button>
-            {error ? <p style={notaError}>{error}</p> : null}
-            {aviso ? <p style={notaOk}>{aviso}</p> : null}
-          </>
-        )
-      ) : null}
-    </div>
+            {error ? (
+              <span data-tono="error" role="alert">
+                {error}
+              </span>
+            ) : aviso ? (
+              <span data-tono="bien" role="status">
+                {aviso}
+              </span>
+            ) : null}
+          </div>
+        </>
+      ) : undefined}
+    </Fila>
   )
 }

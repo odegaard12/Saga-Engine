@@ -32,30 +32,6 @@ type Props = {
 const MIN_QUESTIONS = 2
 const MAX_QUESTIONS = 5
 
-const CSS = `
-.csn,.csn *{box-sizing:border-box}
-.csn{display:grid;gap:15px;padding:17px;border:1px solid var(--r7-borde);border-radius:20px;background:var(--je-tarjeta);color:var(--r7-texto)}
-.csn-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
-.csn-head h4{margin:0;font-size:21px;letter-spacing:-.035em}
-.csn-head p{max-width:66ch;margin:5px 0 0;color:var(--r7-texto-3);font-size:13px;line-height:1.45}
-.csn-badge{padding:7px 10px;border-radius:999px;background:var(--je-acento-suave);color:var(--r7-acento);font-size:12px;font-weight:900;white-space:nowrap}
-.csn-guide{padding:11px;border:1px solid var(--je-aviso-borde);border-radius:13px;background:var(--je-aviso-suave);color:var(--r7-aviso);font-size:12px;font-weight:700;line-height:1.45}
-.csn-questions{display:grid;gap:12px}
-.csn-question{display:grid;gap:10px;padding:14px;border:1px solid var(--r7-borde);border-radius:14px;background:var(--r7-fondo-2)}
-.csn-question label{display:grid;gap:6px;color:var(--r7-texto-2);font-size:12px;font-weight:850}
-.csn-question input,.csn-question textarea{width:100%;padding:8px 10px;border:1px solid var(--r7-borde-fuerte);border-radius:11px;background:var(--r7-fondo);color:var(--r7-texto);font:inherit}
-.csn-question textarea{min-height:44px;resize:vertical}
-.csn-row{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
-.csn-toprow{display:flex;justify-content:space-between;align-items:center}
-.csn-toprow b{font-size:13px;color:var(--r7-acento)}
-.csn-remove{min-height:38px;padding:0 12px;border:1px solid var(--je-error-borde);border-radius:11px;background:var(--je-error-suave);color:var(--r7-error);font-weight:800;cursor:pointer}
-.csn-remove:disabled{opacity:.4;cursor:not-allowed}
-.csn-add{justify-self:start;padding:9px 14px;border:1px dashed var(--je-acento-borde);border-radius:11px;background:var(--je-acento-suave);color:var(--r7-acento);font-weight:800;cursor:pointer}
-.csn-add:disabled{opacity:.4;cursor:not-allowed}
-.csn-preview{max-width:140px;margin-top:6px;border-radius:8px}
-.csn-note{padding:11px;border:1px solid var(--r7-borde);border-radius:13px;background:var(--je-acento-suave);color:var(--r7-texto-2);font-size:12px;line-height:1.45}
-`
-
 function clampInt(value: unknown, min: number, max: number, fallback: number): number {
   const num = Number(value)
   if (!Number.isFinite(num)) return fallback
@@ -131,34 +107,24 @@ export function CuentaSenalesEditor({ config, onChange }: Props) {
   }
 
   return (
-    <div className="csn">
-      <style>{CSS}</style>
-
-      <div className="csn-head">
-        <div>
-          <h4>Cuenta las señales</h4>
-          <p>
-            El jugador tiene que estar en el punto real para ver la pregunta (llega igual que a un
-            checkpoint) y contar algo que se ve desde ahí: bancos, ventanas, farolas... Escribe entre
-            2 y 5 preguntas; cada jugador recibe SOLO una, siempre la misma, para que no se puedan
-            pasar la respuesta entre ellos.
+    <div className="je">
+      <p className="fl-nota">
+        El jugador llega al punto y cuenta algo que se ve desde ahí: bancos, ventanas, farolas… Escribe entre 2 y 5
+        preguntas: a cada uno le tocan unas, siempre las mismas, para que no se pasen la respuesta.
           </p>
-        </div>
-        <span className="csn-badge">Llegar y escanear</span>
-      </div>
 
-      <div className="csn-guide">
+      <p className="fl-nota" data-tono="aviso">
         Escríbelas recorriendo la ruta: cuenta tú primero lo que ve el jugador desde el nodo.
-      </div>
+      </p>
 
-      <div className="csn-questions">
+      <div className="je">
         {questions.map((question, index) => (
-          <div className="csn-question" key={index}>
-            <div className="csn-toprow">
+          <div className="je-item" key={index}>
+            <div className="je-cab">
               <b>Pregunta {index + 1}</b>
               <button
                 type="button"
-                className="csn-remove"
+                className="fl-accion peligro"
                 disabled={questions.length <= MIN_QUESTIONS}
                 onClick={() => removeQuestion(index)}
               >
@@ -176,7 +142,7 @@ export function CuentaSenalesEditor({ config, onChange }: Props) {
               />
             </label>
 
-            <div className="csn-row">
+            <div className="fl-campos">
               <label>
                 <span>Respuesta correcta</span>
                 <input
@@ -212,32 +178,25 @@ export function CuentaSenalesEditor({ config, onChange }: Props) {
             </div>
 
             {photoNotice && photoNotice.index === index ? (
-              <div
-                role={photoNotice.failed ? 'alert' : 'status'}
-                style={{
-                  fontSize: 12,
-                  fontWeight: 700,
-                  color: photoNotice.failed ? '#b91c1c' : '#0369a1',
-                }}
-              >
+              <p className="fl-nota" role={photoNotice.failed ? 'alert' : 'status'} data-tono={photoNotice.failed ? 'error' : undefined}>
                 {photoNotice.text}
-              </div>
+              </p>
             ) : null}
 
             {question.hint_image_data_url ? (
-              <img className="csn-preview" src={question.hint_image_data_url} alt={`Pista de la pregunta ${index + 1}`} />
+              <img className="je-foto" src={question.hint_image_data_url} alt={`Pista de la pregunta ${index + 1}`} />
             ) : null}
           </div>
         ))}
 
-        <button type="button" className="csn-add" disabled={questions.length >= MAX_QUESTIONS} onClick={addQuestion}>
+        <button type="button" className="fl-accion verde" disabled={questions.length >= MAX_QUESTIONS} onClick={addQuestion}>
           + Añadir pregunta {questions.length >= MAX_QUESTIONS ? '(máximo 5)' : ''}
         </button>
       </div>
 
       {/* 5/11: cuántas responde cada jugador seguidas (el nivel también lo fija: 1, 2 o 3). */}
-      <label className="csn-question" style={{ gridTemplateColumns: '1fr auto', alignItems: 'center' }}>
-        Preguntas que responde cada jugador, seguidas
+      <label>
+        <span>Preguntas que responde cada jugador, seguidas</span>
         <select
           value={clampInt(config.preguntas_por_jugador, 1, 3, 2)}
           onChange={(event) => onChange({ preguntas_por_jugador: clampInt(event.target.value, 1, 3, 2) })}
@@ -248,11 +207,11 @@ export function CuentaSenalesEditor({ config, onChange }: Props) {
         </select>
       </label>
 
-      <div className="csn-note">
+      <p className="fl-nota">
         2-5 preguntas, mínimo 2. La respuesta nunca se guarda en claro en el móvil del jugador: el
         servidor sustituye la respuesta por un hash antes de enviarla, y cada jugador recibe sólo sus
         preguntas (una, dos o tres seguidas, nunca más de las que hay escritas; cada fallo cuesta lo mismo).
-      </div>
+      </p>
     </div>
   )
 }

@@ -26,73 +26,39 @@ import AccionesDeMision, { puertaDe } from './AccionesDeMision'
 import CongelarMision from './CongelarMision'
 import ContrasenaDelPanel from './ContrasenaDelPanel'
 import { MOTIVO_CONGELADA, useCongelada } from '../lib/congelacion'
+import { Fila, Grupo, type TonoDeFila } from './Fila'
 import '../styles/congelar.css'
-
-const botonClave: React.CSSProperties = {
-  minHeight: 44,
-  padding: '6px 14px',
-  borderRadius: 10,
-  border: '1px solid rgba(148,163,184,.4)',
-  background: 'rgba(148,163,184,.12)',
-  color: '#e2e8f0',
-  fontWeight: 700,
-  fontSize: 13,
-  cursor: 'pointer',
-}
 
 /**
  * Qué significa, para la partida, el valor que hay en «La misión empieza el».
  * Sin fecha no se anota ni el Registro de partida ni los rastros GPS (A13).
  */
-function describeLaunchState(valor: string) {
+function describeLaunchState(valor: string): { valor: string; texto: string; tono?: TonoDeFila } {
   const texto = String(valor || '').trim()
   const instante = texto ? Date.parse(texto) : Number.NaN
 
   if (!texto || !Number.isFinite(instante)) {
     return {
+      valor: 'Sin fecha',
+      tono: 'aviso',
       texto:
         'Sin fecha de inicio: el Registro de partida y los rastros GPS («Ver rastros») están APAGADOS y no se anota nada de lo que se juegue. Pon la hora de salida (vale una que ya haya pasado) para activarlos.',
-      color: '#fde68a',
-      fondo: 'rgba(250, 204, 21, 0.1)',
-      borde: 'rgba(250, 204, 21, 0.45)',
     }
   }
 
+  const cuando = new Date(instante).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })
   if (instante > Date.now()) {
     return {
-      texto: `La misión queda bloqueada hasta el ${new Date(instante).toLocaleString('es-ES')}: hasta entonces nadie podrá completar ningún nodo. Se anota el Registro de partida desde esa hora.`,
-      color: '#bae6fd',
-      fondo: 'rgba(123, 227, 160, 0.1)',
-      borde: 'rgba(123, 227, 160, 0.4)',
+      valor: cuando,
+      texto: `La misión queda bloqueada hasta el ${cuando}: hasta entonces nadie podrá completar ningún nodo. Se anota el Registro de partida desde esa hora.`,
     }
   }
 
   return {
-    texto: `✓ En marcha desde el ${new Date(instante).toLocaleString('es-ES')}: se anota el Registro de partida y los rastros GPS.`,
-    color: '#86efac',
-    fondo: 'rgba(34, 197, 94, 0.1)',
-    borde: 'rgba(34, 197, 94, 0.4)',
+    valor: 'En marcha',
+    texto: `En marcha desde el ${cuando}: se anota el Registro de partida y los rastros GPS.`,
   }
 }
-
-/**
- * Las secciones de Ajustes, en el orden en que salen (23/11): misión, mapa, acceso, fotos y datos. El menú de arriba
- * sale de esta lista y cada sección lleva su `data-seccion`: antes el menú iba por posición y se dejaba cinco fuera.
- */
-export const SECCIONES: ReadonlyArray<readonly [id: string, etiqueta: string]> = [
-  ['identidad', 'Identidad'],
-  ['prologo', 'Prólogo'],
-  ['inicio', 'Fecha de inicio'],
-  ['proximidad', 'Exigir estar cerca'],
-  ['mapa', 'Centro del mapa'],
-  ['mapa3d', 'Mapa 3D'],
-  ['red', 'Red de caminos'],
-  ['precalentar', 'Precalentar mapa'],
-  ['panel', 'Contraseña del panel'],
-  ['clave', 'Clave de los jugadores'],
-  ['acceso', 'Pantalla de acceso'],
-  ['fotos', 'Fotos de las pruebas'],
-]
 
 export default function SettingsPanel({
   missionDraft,
@@ -114,41 +80,11 @@ export default function SettingsPanel({
   const [verClave, setVerClave] = useStateRed(false)
   const [copiada, setCopiada] = useStateRed(false)
 
-  // Buscador de ajustes: oculta las secciones cuyo título, ayuda o etiquetas no
-  // contienen lo escrito (sólo mira textos, nunca valores de los campos).
-  const [buscar, setBuscar] = useStateRed('')
-  const [ningunaCoincide, setNingunaCoincide] = useStateRed(false)
   const raizRef = useRefRed<HTMLDivElement>(null)
-  useEffectRed(() => {
-    const raiz = raizRef.current
-    if (!raiz) return
-    const consulta = buscar.trim().toLowerCase()
-    const secciones = Array.from(raiz.querySelectorAll<HTMLElement>('.admin-settings-section-modern'))
-    let visibles = 0
-    secciones.forEach((seccion) => {
-      const textos = Array.from(
-        seccion.querySelectorAll('strong, h3, label, small, span, p')
-      )
-        .map((nodo) => {
-          // Sólo el texto propio de la etiqueta, no lo que haya en sus campos.
-          return Array.from(nodo.childNodes)
-            .filter((hijo) => hijo.nodeType === 3)
-            .map((hijo) => hijo.textContent || '')
-            .join(' ')
-        })
-        .join(' ')
-        .toLowerCase()
-      const coincide = !consulta || textos.includes(consulta)
-      seccion.hidden = !coincide
-      if (coincide) visibles += 1
-    })
-    setNingunaCoincide(Boolean(consulta) && visibles === 0)
-  }, [buscar])
-
   function irASeccion(id: string) {
-    const destino = raizRef.current?.querySelector<HTMLElement>(`[data-seccion="${id}"]`)
+    const destino = raizRef.current?.querySelector<HTMLDetailsElement>(`[data-seccion="${id}"]`)
     if (destino) {
-      destino.hidden = false
+      destino.open = true
       destino.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
   }
@@ -159,67 +95,20 @@ export default function SettingsPanel({
   }, [seccion])
 
   const congelada = useCongelada()
+  const salida = describeLaunchState(missionDraft.mission_launch_at || '')
+  const exigirCerca = missionDraft.require_server_proximity === 'true'
+  const conCentro = missionDraft.map_center_lat && missionDraft.map_center_lon
+  const generar = () => {
+    onUpdateMissionDraft('mission_pass', generarClave(10))
+    setVerClave(true)
+    setCopiada(false)
+  }
   return (
-    <div ref={raizRef} className="admin-cms-local-panel admin-settings-panel admin-panel-modern r7-panel">
-      <div className="admin-panel-hero">
-        <div>
-          <h2>{t('admin.settingsPanel.title')}</h2>
-          <p>{t('admin.settingsPanel.subtitle')}</p>
-        </div>
+    <div ref={raizRef} className="fl-panel">
+      <Grupo>Misión</Grupo>
 
-        <div className="admin-panel-count admin-settings-tema">
-          <span>{t('admin.settingsPanel.themeLabel')}</span>
-          <select
-            aria-label="Tema de los jugadores"
-            value={missionDraft.player_theme || TEMA_POR_DEFECTO}
-            onChange={(event) => onUpdateMissionDraft('player_theme', event.target.value)}
-          >
-            {/* De la lista canonica: escritas a mano se quedaban atras. */}
-            {TEMAS.map((tema) => (
-              <option key={tema.id} value={tema.id}>
-                {tema.etiqueta}
-              </option>
-            ))}
-          </select>
-          <small>Se aplica al recargar la app.</small>
-        </div>
-      </div>
-
-      <div className="r7-barra-filtros" role="search">
-        <input
-          type="search"
-          value={buscar}
-          onChange={(event) => setBuscar(event.target.value)}
-          placeholder="Buscar un ajuste…"
-          aria-label="Buscar ajustes"
-        />
-        {!buscar ? (
-          <div className="r7-filtros" role="group" aria-label="Ir a una sección">
-            {SECCIONES.map(([id, etiqueta]) => (
-              <button key={id} type="button" onClick={() => irASeccion(id)}>
-                {etiqueta}
-              </button>
-            ))}
-          </div>
-        ) : null}
-      </div>
-      {ningunaCoincide ? (
-        <div className="r7-vacio">
-          <strong>Ningún ajuste coincide con «{buscar}»</strong>
-          <span>Prueba con otra palabra.</span>
-          <button type="button" className="r7-btn" onClick={() => setBuscar('')}>Quitar la búsqueda</button>
-        </div>
-      ) : null}
-
-      {!buscar ? <h3 className="admin-settings-grupo">Misión</h3> : null}
-
-      <section className="admin-settings-section-modern" data-seccion="identidad">
-        <div className="admin-settings-section-head">
-          <strong>{t('admin.settingsPanel.identity')}</strong>
-          <span>{t('admin.settingsPanel.identitySubtitle')}</span>
-        </div>
-
-        <div className="admin-settings-grid-modern">
+      <Fila titulo="Nombre e idioma" valor={missionDraft.ui_lang === 'gl' ? 'Galego' : 'Castellano'} seccion="identidad">
+        <div className="fl-campos">
           <label>
             {t('admin.settingsPanel.siteName')}
             <input
@@ -227,6 +116,17 @@ export default function SettingsPanel({
               placeholder="SAGA Engine"
               onChange={(event) => onUpdateMissionDraft('site_name', event.target.value)}
             />
+          </label>
+
+          <label>
+            Idioma de la misión
+            <select
+              value={missionDraft.ui_lang === 'gl' ? 'gl' : 'es'}
+              onChange={(event) => onUpdateMissionDraft('ui_lang', event.target.value)}
+            >
+              <option value="es">Castellano</option>
+              <option value="gl">Galego</option>
+            </select>
           </label>
 
           <label>
@@ -246,31 +146,33 @@ export default function SettingsPanel({
               onChange={(event) => onUpdateMissionDraft('admin_subtitle', event.target.value)}
             />
           </label>
-
-          <label>
-            Idioma de la misión
-            <select
-              value={missionDraft.ui_lang === 'gl' ? 'gl' : 'es'}
-              onChange={(event) => onUpdateMissionDraft('ui_lang', event.target.value)}
-            >
-              <option value="es">Castellano</option>
-              <option value="gl">Galego</option>
-            </select>
-            <small>Es el idioma de quien no ha elegido otro. Se aplica al recargar la app.</small>
-          </label>
         </div>
-      </section>
+        <p className="fl-nota">El idioma es el de quien no ha elegido otro. Se aplica al recargar la app.</p>
+      </Fila>
 
-      <section className="admin-settings-section-modern" data-seccion="prologo">
-        <div className="admin-settings-section-head">
-          <strong>Prólogo e historia inicial</strong>
-          <span>
-            Configura el título, subtítulo e historia del prólogo que ven los jugadores al iniciar
-            la misión
-          </span>
-        </div>
+      <Fila
+        titulo={t('admin.settingsPanel.themeLabel')}
+        nota="Se aplica al recargar la app"
+        accion={
+          <select
+            className="fl-corto"
+            aria-label="Tema de los jugadores"
+            value={missionDraft.player_theme || TEMA_POR_DEFECTO}
+            onChange={(event) => onUpdateMissionDraft('player_theme', event.target.value)}
+          >
+            {/* De la lista canonica: escritas a mano se quedaban atras. */}
+            {TEMAS.map((tema) => (
+              <option key={tema.id} value={tema.id}>
+                {tema.etiqueta}
+              </option>
+            ))}
+          </select>
+        }
+      />
 
-        <div className="admin-settings-grid-modern">
+      <Fila titulo="Prólogo" valor={missionDraft.prologue_body?.trim() ? 'Escrito' : 'Sin escribir'} seccion="prologo">
+        <p>Lo primero que leen los jugadores al empezar la misión.</p>
+        <div className="fl-campos">
           <label>
             Título del prólogo
             <input
@@ -289,104 +191,68 @@ export default function SettingsPanel({
             />
           </label>
 
-          <label className="admin-wide-field">
+          <label className="fl-ancho">
             Historia del prólogo
             <textarea
               rows={6}
               value={missionDraft.prologue_body || ''}
               onChange={(event) => onUpdateMissionDraft('prologue_body', event.target.value)}
               placeholder="Escribe aquí la historia inicial. Puedes usar Markdown para dar formato: **texto en negrita**, *cursiva*, o imágenes ![Descripción](https://url-de-la-imagen.jpg)..."
-              style={{
-                minHeight: '120px',
-                fontFamily: 'inherit',
-                fontSize: '13px',
-                lineHeight: '1.5',
-              }}
             />
           </label>
         </div>
-      </section>
+      </Fila>
 
-      <section className="admin-settings-section-modern" data-seccion="inicio">
-        <div className="admin-settings-section-head">
-          <strong>Fecha y hora de inicio</strong>
-          <span>
-            Deja que la gente descargue la misión y conceda permisos con días de antelación, pero no
-            dejes que se complete ningún nodo hasta esta fecha. Sin fecha, la misión se puede jugar
-            en cuanto se entra, y además NO se anota el Registro de partida ni los rastros GPS de
-            los jugadores. Si ya hay gente jugando, una fecha futura los bloquea a todos hasta esa
-            hora.
-          </span>
+      <Fila titulo="Fecha de inicio" valor={salida.valor} tono={salida.tono} seccion="inicio">
+        <div className="fl-acciones">
+          <input
+            className="fl-corto"
+            type="datetime-local"
+            aria-label="La misión empieza el"
+            value={missionDraft.mission_launch_at || ''}
+            onChange={(event) => onUpdateMissionDraft('mission_launch_at', event.target.value)}
+          />
+          {missionDraft.mission_launch_at ? (
+            <button type="button" className="fl-accion verde" onClick={() => onUpdateMissionDraft('mission_launch_at', '')}>
+              Quitar fecha
+            </button>
+          ) : null}
         </div>
+        <p role="status">{salida.texto}</p>
+        <p className="fl-nota">
+          Antes de esa hora la misión se descarga y se dan los permisos, pero no se juega. El servidor la aplica al guardar; a
+          quien ya está jugando le llega al recargar la app.
+        </p>
+        <AccionesDeMision puerta={puerta} mostrar="salida" />
+      </Fila>
 
-        <div className="admin-settings-grid-modern">
-          <label>
-            La misión empieza el
-            <input
-              type="datetime-local"
-              value={missionDraft.mission_launch_at || ''}
-              onChange={(event) => onUpdateMissionDraft('mission_launch_at', event.target.value)}
-            />
-            <small>El servidor la aplica al momento; a quien ya está jugando le llega al recargar la app.</small>
-          </label>
-        </div>
-
-        {(() => {
-          const estado = describeLaunchState(missionDraft.mission_launch_at || '')
-          return (
-            <div
-              role="status"
-              style={{
-                margin: '10px 0 0',
-                padding: '10px 14px',
-                borderRadius: 8,
-                fontSize: 13,
-                lineHeight: 1.5,
-                color: estado.color,
-                background: estado.fondo,
-                border: `1px solid ${estado.borde}`,
-              }}
-            >
-              {estado.texto}
-            </div>
-          )
-        })()}
-        <div style={{ marginTop: 10 }}>
-          <AccionesDeMision puerta={puerta} mostrar="salida" />
-        </div>
-      </section>
-
-      <section className="admin-settings-section-modern" data-seccion="proximidad">
-        <div className="admin-settings-section-head">
-          <strong>Exigir estar cerca</strong>
-          <span>{TEXTO_EXIGIR_CERCA}</span>
-        </div>
-        <label style={{ display: 'flex', gap: 12, alignItems: 'center', minHeight: 44 }}>
+      <Fila titulo="Exigir estar cerca" valor={encendidoApagado(exigirCerca)} seccion="proximidad">
+        <label className="fl-casilla">
           <input
             type="checkbox"
-            style={{ width: 22, height: 22 }}
             aria-label="Exigir estar cerca"
-            checked={missionDraft.require_server_proximity === 'true'}
-            onChange={(event) =>
-              onUpdateMissionDraft(
-                'require_server_proximity',
-                event.target.checked ? 'true' : 'false'
-              )
-            }
+            checked={exigirCerca}
+            onChange={(event) => onUpdateMissionDraft('require_server_proximity', event.target.checked ? 'true' : 'false')}
           />
-          <span style={{ fontSize: 15 }}>{encendidoApagado(missionDraft.require_server_proximity === 'true')}</span>
+          Comprobar que el jugador está en el nodo
         </label>
-      </section>
+        <p>{TEXTO_EXIGIR_CERCA}</p>
+      </Fila>
 
-      {!buscar ? <h3 className="admin-settings-grupo">Mapa</h3> : null}
+      {/* 04/12: congelar la misión (bloquea la edición, también en el servidor). */}
+      <Fila titulo="Congelar la misión" valor={congelada ? 'Congelada' : 'Se puede editar'} seccion="congelar">
+        <CongelarMision />
+      </Fila>
 
-      <section className="admin-settings-section-modern" data-seccion="mapa">
-        <div className="admin-settings-section-head">
-          <strong>{t('admin.settingsPanel.mapDefaults')}</strong>
-          <span>{t('admin.settingsPanel.mapDefaultsSubtitle')}</span>
-        </div>
+      <Grupo>Mapa</Grupo>
 
-        <div className="admin-settings-map-grid">
+      <Fila
+        titulo={t('admin.settingsPanel.mapDefaults')}
+        valor={conCentro ? `${missionDraft.map_center_lat}, ${missionDraft.map_center_lon}` : 'Sin poner'}
+        seccion="mapa"
+      >
+        <p>{t('admin.settingsPanel.mapDefaultsSubtitle')}</p>
+        <div className="fl-campos">
           <label>
             {t('admin.settingsPanel.latitude')}
             <input
@@ -402,9 +268,8 @@ export default function SettingsPanel({
               onChange={(event) => onUpdateMissionDraft('map_center_lon', event.target.value)}
             />
           </label>
-
         </div>
-      </section>
+      </Fila>
 
       <MapaTresDeLaZona />
 
@@ -412,148 +277,92 @@ export default function SettingsPanel({
 
       <PrecalentarMapa />
 
-      {!buscar ? <h3 className="admin-settings-grupo">Acceso</h3> : null}
+      <Grupo>Acceso</Grupo>
 
-      {/* 04/12: congelar la misión (bloquea la edición, también en el servidor). */}
-      <CongelarMision />
+      <Fila
+        titulo="Clave de los jugadores"
+        valor={missionPassEnabled ? 'Con clave' : 'Sin clave'}
+        tono={missionPassEnabled ? undefined : 'aviso'}
+        seccion="clave"
+      >
+        <p>
+          {missionPassEnabled
+            ? 'Los jugadores tienen que teclear la clave para entrar.'
+            : 'Una sola clave para todo el grupo. Sin ella, cualquiera que sepa un nombre puede entrar y ver el mapa y las fotos.'}
+        </p>
+        {missionDraft.mission_pass_from_env ? (
+          <p role="note" data-tono="aviso">
+            La clave la fija el servidor por entorno (SAGA_CLAVE_TEMPORAL): si la cambias o la quitas aquí, se vuelve a la del
+            entorno en el próximo reinicio del servidor.
+          </p>
+        ) : null}
 
-      <ContrasenaDelPanel />
+        <label>
+          {missionPassEnabled ? 'Nueva clave (deja en blanco para no cambiarla)' : 'Clave de misión'}
+          <input
+            type={verClave ? 'text' : 'password'}
+            value={missionDraft.mission_pass || ''}
+            placeholder={missionPassEnabled ? '••••••••' : 'Escribe una clave para activar'}
+            autoComplete="new-password"
+            autoCapitalize="characters"
+            spellCheck={false}
+            style={verClave ? { fontFamily: 'ui-monospace, monospace', letterSpacing: '.15em' } : undefined}
+            onChange={(event) => onUpdateMissionDraft('mission_pass', event.target.value)}
+          />
+        </label>
 
-      <section className="admin-settings-section-modern" data-seccion="clave">
-        <div className="admin-settings-section-head">
-          <strong>Contraseña de misión</strong>
-          <span>
-            Una sola clave para todo el grupo. Cierra la entrada: sin ella, saber un nombre bastaba
-            para colarse y ver el mapa y las fotos del grupo.
-          </span>
-        </div>
-
-        <div className="admin-settings-grid-modern" style={{ gridTemplateColumns: '1fr' }}>
-          <div
-            style={{
-              padding: '10px 14px',
-              borderRadius: '8px',
-              background: missionPassEnabled
-                ? 'rgba(34, 197, 94, 0.12)'
-                : 'rgba(148, 163, 184, 0.12)',
-              border: `1px solid ${
-                missionPassEnabled ? 'rgba(34,197,94,0.35)' : 'rgba(148,163,184,0.3)'
-              }`,
-              color: missionPassEnabled ? '#4ade80' : '#cbd5e1',
-              fontSize: '13px',
-              fontWeight: 600,
+        <div className="fl-acciones">
+          <button type="button" className="fl-accion verde" onClick={generar}>
+            Generar clave
+          </button>
+          <button type="button" className="fl-accion" aria-pressed={verClave} onClick={() => setVerClave((valor) => !valor)}>
+            {verClave ? 'Ocultar' : 'Mostrar'}
+          </button>
+          <button
+            type="button"
+            className="fl-accion"
+            disabled={!missionDraft.mission_pass}
+            onClick={() => {
+              const texto = missionDraft.mission_pass || ''
+              void navigator.clipboard
+                ?.writeText(texto)
+                .then(() => setCopiada(true))
+                .catch(() => setCopiada(false))
             }}
           >
-            {missionPassEnabled
-              ? '● Activa — los jugadores tienen que teclear la clave para entrar.'
-              : '○ Desactivada — cualquiera con un nombre puede entrar.'}
-          </div>
-          {missionDraft.mission_pass_from_env ? (
-            <div role="note" style={{ fontSize: 13, opacity: 0.85 }}>
-              La clave la fija el servidor por entorno (SAGA_CLAVE_TEMPORAL): si la cambias o la quitas aquí, se vuelve a la
-              del entorno en el próximo reinicio del servidor.
-            </div>
-          ) : null}
-
-          <label className="admin-wide-field">
-            {missionPassEnabled
-              ? 'Nueva clave (deja en blanco para no cambiarla)'
-              : 'Clave de misión'}
-            <input
-              type={verClave ? 'text' : 'password'}
-              value={missionDraft.mission_pass || ''}
-              placeholder={missionPassEnabled ? '••••••••' : 'Escribe una clave para activar'}
-              autoComplete="new-password"
-              autoCapitalize="characters"
-              spellCheck={false}
-              style={verClave ? { fontFamily: 'ui-monospace, monospace', letterSpacing: '.15em' } : undefined}
-              onChange={(event) => onUpdateMissionDraft('mission_pass', event.target.value)}
-            />
-          </label>
-
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              style={botonClave}
-              onClick={() => {
-                onUpdateMissionDraft('mission_pass', generarClave(10))
-                setVerClave(true)
-                setCopiada(false)
-              }}
-            >
-              Generar clave
-            </button>
-            <button
-              type="button"
-              style={botonClave}
-              aria-pressed={verClave}
-              onClick={() => setVerClave((valor) => !valor)}
-            >
-              {verClave ? 'Ocultar' : 'Mostrar'}
-            </button>
-            <button
-              type="button"
-              style={botonClave}
-              disabled={!missionDraft.mission_pass}
-              onClick={() => {
-                const texto = missionDraft.mission_pass || ''
-                void navigator.clipboard
-                  ?.writeText(texto)
-                  .then(() => setCopiada(true))
-                  .catch(() => setCopiada(false))
-              }}
-            >
-              {copiada ? '✓ Copiada' : 'Copiar'}
-            </button>
-          </div>
-          {missionDraft.mission_pass ? (
-            <div style={{ fontSize: 12, color: '#fde68a' }} role="note">
-              Los jugadores tendrán que escribir esta clave para entrar. Anótala ahora: no se puede
-              volver a ver una vez guardada.
-            </div>
-          ) : null}
-          {missionDraft.mission_pass && missionDraft.mission_pass.trim().length < 10 ? (
-            <div style={{ fontSize: 12, color: '#fca5a5' }} role="alert">
-              La clave tiene que tener al menos 10 caracteres: con menos, el servidor no la guarda.
-            </div>
-          ) : null}
-
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '12px', color: '#94a3b8' }}>
-              Mínimo 10 caracteres. Se guarda cifrada, nunca viaja de vuelta. Al cambiarla, las sesiones
-              abiertas caducan y hay que volver a teclearla.
-            </span>
-          </div>
-          {/* 03/12: el botón de quitar la clave es ahora la salida de emergencia, con cobertura mínima (ver AccionesDeMision). */}
-          {/* Siempre: tras quitarla se queda el «Confirmado…» a la vista. */}
-          <InvitarJugadores
-            borrador={missionDraft.mission_pass || ''}
-            onGenerarClave={() => {
-              onUpdateMissionDraft('mission_pass', generarClave(10))
-              setVerClave(true)
-              setCopiada(false)
-            }}
-          />
-          <AccionesDeMision puerta={puerta} mostrar="clave" />
-          <PinesDeJugador />
+            {copiada ? 'Copiada' : 'Copiar'}
+          </button>
         </div>
-      </section>
+        {missionDraft.mission_pass && missionDraft.mission_pass.trim().length < 10 ? (
+          <p data-tono="error" role="alert">
+            La clave tiene que tener al menos 10 caracteres: con menos, el servidor no la guarda.
+          </p>
+        ) : missionDraft.mission_pass ? (
+          <p data-tono="aviso" role="note">
+            Anótala ahora y guarda los ajustes: una vez guardada no se puede volver a ver.
+          </p>
+        ) : null}
+        <p className="fl-nota">
+          Mínimo 10 caracteres. Se guarda cifrada. Al cambiarla, las sesiones abiertas caducan y hay que volver a teclearla.
+        </p>
+        {/* 03/12: el botón de quitar la clave es ahora la salida de emergencia, con cobertura mínima (ver AccionesDeMision). */}
+        {/* Siempre: tras quitarla se queda el «Confirmado…» a la vista. */}
+        <AccionesDeMision puerta={puerta} mostrar="clave" />
+      </Fila>
 
-      <section className="admin-settings-section-modern" data-seccion="acceso">
-        <div className="admin-settings-section-head">
-          <strong>Pantalla de acceso del jugador</strong>
-          <span>
-            Personaliza el texto de bienvenida, subtítulo e instrucciones que ven los jugadores al
-            entrar
-          </span>
-        </div>
+      <Fila titulo="Invitar jugadores" nota="Enlace y QR para entrar" seccion="invitar">
+        <InvitarJugadores borrador={missionDraft.mission_pass || ''} onGenerarClave={generar} />
+      </Fila>
 
-        <div className="admin-settings-grid-modern">
+      <PinesDeJugador />
+
+      <Fila titulo="Pantalla de acceso" nota="Lo que se lee al entrar" seccion="acceso">
+        <div className="fl-campos">
           <label>
             Título de bienvenida
             <input
               value={missionDraft.login_title || ''}
-              placeholder="Ej: Bienvenidos a la ruta (vacío = el nombre de la misión)"
+              placeholder="Vacío: el nombre de la misión"
               onChange={(event) => onUpdateMissionDraft('login_title', event.target.value)}
             />
           </label>
@@ -562,68 +371,67 @@ export default function SettingsPanel({
             Subtítulo
             <input
               value={missionDraft.login_subtitle || ''}
-              placeholder="Ej: Elige tu nombre para entrar (vacío = el título de la historia)"
+              placeholder="Vacío: el título de la historia"
               onChange={(event) => onUpdateMissionDraft('login_subtitle', event.target.value)}
             />
           </label>
 
-          <label className="admin-wide-field">
+          <label className="fl-ancho">
             Instrucciones o mensaje
             <textarea
               rows={3}
               value={missionDraft.login_instructions || ''}
               onChange={(event) => onUpdateMissionDraft('login_instructions', event.target.value)}
-              placeholder="Mensaje corto para los jugadores al iniciar sesión (vacío = el texto de la historia)"
-              style={{ minHeight: '80px', fontFamily: 'inherit', fontSize: '13px' }}
+              placeholder="Vacío: el texto de la historia"
             />
           </label>
         </div>
-      </section>
+      </Fila>
 
-      {!buscar ? <h3 className="admin-settings-grupo">Fotos y datos</h3> : null}
+      <ContrasenaDelPanel />
 
-      <section className="admin-settings-section-modern" data-seccion="fotos">
-        <div className="admin-settings-section-head">
-          <strong>Fotos de las pruebas</strong>
-          <span>
-            Las fotos, con dónde se hicieron y su nota, se borran solas pasados estos días (0 = no se
-            borran). Con menores, 7 días. La posición en vivo de quien termina la ruta se borra al
-            terminar.{' '}
-            {missionDraft.position_expiry_active
-              ? 'Los rastros GPS del Registro de partida caducan en el servidor con este mismo plazo (activo).'
-              : 'Los rastros GPS del Registro de partida solo caducan si el servidor lo activa por entorno (ahora está apagado).'}{' '}
-            Se activa en el servidor, no desde este panel.
-          </span>
-        </div>
-        <label style={{ display: 'flex', gap: 12, alignItems: 'center', minHeight: 44 }}>
+      <Grupo>Fotos y datos</Grupo>
+
+      <Fila
+        titulo="Fotos de las pruebas"
+        valor={Number(missionDraft.field_proof_retention_days ?? '30') === 0 ? 'No se borran' : `${missionDraft.field_proof_retention_days ?? '30'} días`}
+        seccion="fotos"
+      >
+        <label className="fl-casilla">
+          Se borran solas a los
           <input
             type="number"
             min={0}
             max={365}
-            style={{ width: 90 }}
+            className="fl-numero"
             value={missionDraft.field_proof_retention_days ?? '30'}
             onChange={(event) => onUpdateMissionDraft('field_proof_retention_days', event.target.value)}
           />
-          <span>días (se aplica al guardar los ajustes)</span>
+          días
         </label>
+        <p>
+          Con ellas se borra dónde se hicieron y su nota (0 = no se borran). Con menores, 7 días. La posición en vivo de quien
+          termina la ruta se borra al terminar.{' '}
+          {missionDraft.position_expiry_active
+            ? 'Los rastros GPS del Registro de partida caducan en el servidor con este mismo plazo (activo).'
+            : 'Los rastros GPS del Registro de partida solo caducan si el servidor lo activa por entorno (ahora está apagado).'}{' '}
+          Se activa en el servidor, no desde este panel.
+        </p>
         <FotosDeLasPruebas />
-      </section>
+      </Fila>
 
-      {settingsSaveState === 'error' && settingsSaveError ? (
-        <div className="admin-save-error">
-          <strong>{t('admin.settingsPanel.saveFailed')}</strong>
-          <span>{settingsSaveError}</span>
-        </div>
-      ) : null}
-
-      <p className="admin-settings-ayuda-guardar">Esto guarda solo los ajustes de la misión (historia inicial, fecha, mapa, contraseña). La ruta y los nodos se guardan con «Guardar», abajo.</p>
-      <div className="admin-local-actions admin-panel-sticky-actions">
+      <div className="fl-pie">
+        {settingsSaveState === 'error' && settingsSaveError ? (
+          <p data-tono="error" role="alert">
+            {t('admin.settingsPanel.saveFailed')}. {settingsSaveError}
+          </p>
+        ) : null}
         <button
           type="button"
-          className="admin-cms-side-action admin-cms-side-action--save"
+          className="fl-guardar"
           onClick={onSaveSettings}
           disabled={settingsSaveState === 'saving' || Boolean(congelada)}
-          title={congelada ? MOTIVO_CONGELADA : undefined}
+          title={congelada ? MOTIVO_CONGELADA : 'La ruta y los nodos se guardan aparte, con su propio «Guardar».'}
         >
           {settingsSaveState === 'saving'
             ? t('admin.settingsPanel.saving')
@@ -736,60 +544,45 @@ function RedDeCaminos() {
   }
 
   const mb = estado?.bytes ? (estado.bytes / 1024 / 1024).toFixed(1) : null
+  const c = estado?.construccion
+  const avance = `${c?.fase || 'Preparando'}${c?.total ? ` · ${Math.round(((c.hechas || 0) / c.total) * 100)} %` : ''}…`
 
   return (
-    <section className="admin-settings-section-modern" data-seccion="red">
-      <div className="admin-settings-section-head">
-        <strong>Red de caminos (para redirigir fuera del trazado)</strong>
-        <span>
-          Baja el extracto de OpenStreetMap de Galicia (Geofabrik, una vez, ~250 MB en el servidor),
-          recorta las carreteras y caminos alrededor de la ruta y los guarda como grafo. Con esto,
-          si un jugador se sale del trazado, la guía le lleva de vuelta por caminos reales, sin
-          cobertura. Se prepara una vez por ruta; la primera vez tarda unos minutos (descarga +
-          lectura). El margen debe cubrir desde donde la gente llega a la ruta: 40 km suelen bastar
-          (unos 15-20 MB en el paquete de cada móvil).
-        </span>
+    <Fila
+      titulo="Red de caminos"
+      valor={ocupado || enCurso ? avance : estado === null ? 'Comprobando…' : estado.hay ? 'Preparada' : 'Sin preparar'}
+      tono={estado && !estado.hay && !enCurso ? 'aviso' : undefined}
+      seccion="red"
+    >
+      <p>
+        Si un jugador se sale del trazado, la guía le lleva de vuelta por caminos reales, también sin cobertura. Se prepara una
+        vez por ruta y tarda unos minutos.
+      </p>
+      <label className="fl-casilla">
+        Margen alrededor de la ruta
+        <input
+          type="number"
+          min={3}
+          max={45}
+          className="fl-numero"
+          value={margen}
+          onChange={(event) => setMargen(Number(event.target.value) || 12)}
+        />
+        km
+      </label>
+      <div className="fl-acciones">
+        <button type="button" className="fl-accion verde" disabled={ocupado || enCurso} onClick={preparar}>
+          {ocupado || enCurso ? avance : estado?.hay ? 'Volver a preparar' : 'Preparar red de caminos'}
+        </button>
       </div>
-
-      <div className="admin-settings-grid-modern">
-        <label>
-          Margen alrededor de la ruta (km)
-          <input
-            type="number"
-            min={3}
-            max={45}
-            value={margen}
-            onChange={(event) => setMargen(Number(event.target.value) || 12)}
-          />
-        </label>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, justifyContent: 'end' }}>
-          <button
-            type="button"
-            className="admin-btn-modern"
-            disabled={ocupado || enCurso}
-            onClick={preparar}
-          >
-            {ocupado || enCurso
-              ? `${estado?.construccion?.fase || 'Preparando'}${
-                  estado?.construccion?.total
-                    ? ` · ${Math.round(((estado.construccion.hechas || 0) / estado.construccion.total) * 100)} %`
-                    : ''
-                }…`
-              : estado?.hay
-                ? 'Volver a preparar'
-                : 'Preparar red de caminos'}
-          </button>
-          <span style={{ fontSize: 12, opacity: 0.8 }}>
-            {estado === null
-              ? 'Comprobando…'
-              : estado.hay
-                ? `Preparada el ${fechaDelServidor(estado.built_at) || '?'} · ${estado.tramos ?? '?'} tramos · ${estado.nodos ?? '?'} cruces · ${mb ?? '?'} MB · margen ${estado.margen_km ?? '?'} km`
-                : 'Sin preparar: fuera del trazado la guía irá en línea recta.'}
-          </span>
-          {aviso ? <span style={{ fontSize: 12 }}>{aviso}</span> : null}
-        </div>
-      </div>
-    </section>
+      <p className="fl-nota">
+        {estado?.hay
+          ? `Preparada el ${fechaDelServidor(estado.built_at) || '?'} · ${estado.tramos ?? '?'} tramos · ${estado.nodos ?? '?'} cruces · ${mb ?? '?'} MB · margen ${estado.margen_km ?? '?'} km`
+          : 'Sin preparar, fuera del trazado la guía irá en línea recta.'}{' '}
+        El margen debe cubrir desde donde la gente llega a la ruta: 40 km suelen bastar (15-20 MB en cada móvil).
+      </p>
+      {aviso ? <p role="status">{aviso}</p> : null}
+    </Fila>
   )
 }
 
@@ -878,38 +671,33 @@ function MapaTresDeLaZona() {
   }
 
   const c = estado?.construccion
+  const avance = `${c?.fase || 'Preparando'}${c?.total ? ` · ${Math.round(((c.hechas || 0) / c.total) * 100)} %` : ''}…`
   const mb = estado?.relieve?.bytes ? (estado.relieve.bytes / 1048576).toFixed(1) : null
   const avisos = estado?.avisos?.length ? ` · avisos: ${estado.avisos.join('; ')}` : ''
 
   return (
-    <section className="admin-settings-section-modern" data-seccion="mapa3d">
-      <div className="admin-settings-section-head">
-        <strong>Mapa 3D de la zona (relieve IGN y casas del Catastro)</strong>
-        <span>
-          Baja el relieve de 5 m del IGN (MDT05) y los edificios del Catastro de la zona de la
-          misión, y deja en el servidor la foto aérea que bajará cada móvil (así la primera carga no
-          espera al IGN tesela a tesela). Se prepara una vez por misión,
-          con los nodos ya colocados y ANTES de que los jugadores bajen el mapa. Tarda unos minutos.
-        </span>
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <button type="button" className="admin-btn-modern" disabled={enCurso} onClick={preparar}>
-          {enCurso
-            ? `${c?.fase || 'Preparando'}${c?.total ? ` · ${Math.round(((c.hechas || 0) / c.total) * 100)} %` : ''}…`
-            : estado?.hay
-              ? 'Volver a preparar el mapa 3D de la zona'
-              : 'Preparar mapa 3D de la zona'}
+    <Fila
+      titulo="Mapa 3D de la zona"
+      valor={enCurso ? avance : estado === null ? 'Comprobando…' : estado.hay ? 'Preparado' : 'Sin preparar'}
+      tono={estado && !estado.hay && !enCurso ? 'aviso' : undefined}
+      seccion="mapa3d"
+    >
+      <p>
+        El relieve del IGN, los edificios del Catastro y la foto aérea que bajará cada móvil. Se prepara una vez por misión, con
+        los nodos ya colocados y ANTES de que los jugadores bajen el mapa. Tarda unos minutos.
+      </p>
+      <div className="fl-acciones">
+        <button type="button" className="fl-accion verde" disabled={enCurso} onClick={preparar}>
+          {enCurso ? avance : estado?.hay ? 'Volver a preparar el mapa 3D de la zona' : 'Preparar mapa 3D de la zona'}
         </button>
-        <span style={{ fontSize: 12, opacity: 0.8 }}>
-          {estado === null
-            ? 'Comprobando…'
-            : estado.hay
-              ? `Preparado el ${fechaDelServidor(estado.built_at) || '?'} · relieve ${estado.relieve?.teselas ?? 0} teselas (${mb ?? '?'} MB) · ${estado.edificios?.edificios ?? 0} edificios (${(estado.edificios?.municipios || []).join(', ') || '—'})${avisos}`
-              : 'Sin preparar: el mapa usa el relieve de 30 m de Terrarium y no tiene casas.'}
-        </span>
-        {aviso ? <span style={{ fontSize: 12 }}>{aviso}</span> : null}
       </div>
-    </section>
+      <p className="fl-nota">
+        {estado?.hay
+          ? `Preparado el ${fechaDelServidor(estado.built_at) || '?'} · relieve ${estado.relieve?.teselas ?? 0} teselas (${mb ?? '?'} MB) · ${estado.edificios?.edificios ?? 0} edificios (${(estado.edificios?.municipios || []).join(', ') || '—'})${avisos}`
+          : 'Sin preparar, el mapa usa el relieve de 30 m de Terrarium y no tiene casas.'}
+      </p>
+      {aviso ? <p role="status">{aviso}</p> : null}
+    </Fila>
   )
 }
 
@@ -975,39 +763,32 @@ function PinesDeJugador() {
     }
   }
 
-  const boton = {
-    padding: '6px 12px',
-    borderRadius: '6px',
-    border: '1px solid rgba(148,163,184,0.35)',
-    background: 'rgba(148,163,184,0.12)',
-    color: 'inherit',
-    fontWeight: 700,
-    fontSize: '12px',
-    cursor: 'pointer',
-  } as const
-
   return (
-    <div style={{ display: 'grid', gap: 8, marginTop: 12 }}>
-      <div style={{ fontWeight: 800, fontSize: 13 }}>PIN por jugador</div>
-      <span style={{ fontSize: '12px', color: '#94a3b8' }}>
+    <Fila
+      titulo="PIN por jugador"
+      valor={estado === null ? undefined : estado.activos ? `${estado.con_pin.length} con PIN` : 'Apagado'}
+      tono={estado?.activos && estado.sin_pin.length ? 'aviso' : undefined}
+      seccion="pin"
+    >
+      <p>
         {estado?.activos
           ? `Activo: ${estado.con_pin.length} jugadores con PIN. Sin el suyo no se entra.`
           : 'Apagado: se entra tocando el nombre. Con PIN, cada uno necesita el suyo (se entra una vez con red y luego se juega sin cobertura).'}
-      </span>
+      </p>
       {estado?.activos && estado.sin_pin.length ? (
-        <span role="alert" style={{ fontSize: '12px', color: '#fde68a' }}>
+        <p role="alert" data-tono="aviso">
           Sin PIN (no pueden entrar): {estado.sin_pin.join(', ')}. Pulsa «Generar PIN para los que faltan».
-        </span>
+        </p>
       ) : null}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button type="button" style={boton} disabled={ocupado} onClick={() => void accion({ accion: 'generar' })}>
+      <div className="fl-acciones">
+        <button type="button" className="fl-accion verde" disabled={ocupado} onClick={() => void accion({ accion: 'generar' })}>
           Generar PIN para los que faltan
         </button>
         {estado?.activos ? (
           <>
             <button
               type="button"
-              style={boton}
+              className="fl-accion"
               disabled={ocupado}
               onClick={() =>
                 void accion({ accion: 'generar', todos: true }, 'Cambiar el PIN de TODOS cierra sus sesiones. ¿Seguro?')
@@ -1015,36 +796,9 @@ function PinesDeJugador() {
             >
               Rehacer todos
             </button>
-            {/* 4/12: móvil perdido o PIN olvidado: uno nuevo sólo para ese jugador (los demás siguen dentro). */}
-            <select
-              aria-label="Jugador para un PIN nuevo"
-              value={pinDeUno}
-              onChange={(ev) => setPinDeUno(ev.target.value)}
-              style={{ ...boton, fontWeight: 600 }}
-            >
-              <option value="">PIN nuevo para…</option>
-              {estado.con_pin.map((id) => (
-                <option key={id} value={id}>
-                  {id}
-                </option>
-              ))}
-            </select>
             <button
               type="button"
-              style={boton}
-              disabled={ocupado || !pinDeUno}
-              onClick={() =>
-                void accion(
-                  { accion: 'generar', ids: [pinDeUno] },
-                  `PIN nuevo para ${pinDeUno}: su PIN viejo deja de valer y su sesión en el otro móvil se cierra. ¿Seguro?`
-                )
-              }
-            >
-              Cambiar su PIN
-            </button>
-            <button
-              type="button"
-              style={{ ...boton, color: '#fca5a5', borderColor: 'rgba(248,113,113,0.4)' }}
+              className="fl-accion peligro"
               disabled={ocupado}
               onClick={() => void accion({ accion: 'quitar' }, 'Quitar los PIN: se volverá a entrar sólo con el nombre. ¿Seguro?')}
             >
@@ -1053,18 +807,47 @@ function PinesDeJugador() {
           </>
         ) : null}
       </div>
+      {estado?.activos ? (
+        <div className="fl-acciones">
+          {/* 4/12: móvil perdido o PIN olvidado: uno nuevo sólo para ese jugador (los demás siguen dentro). */}
+          <select
+            className="fl-corto"
+            aria-label="Jugador para un PIN nuevo"
+            value={pinDeUno}
+            onChange={(ev) => setPinDeUno(ev.target.value)}
+          >
+            <option value="">PIN nuevo para…</option>
+            {estado.con_pin.map((id) => (
+              <option key={id} value={id}>
+                {id}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="fl-accion"
+            disabled={ocupado || !pinDeUno}
+            onClick={() =>
+              void accion(
+                { accion: 'generar', ids: [pinDeUno] },
+                `PIN nuevo para ${pinDeUno}: su PIN viejo deja de valer y su sesión en el otro móvil se cierra. ¿Seguro?`
+              )
+            }
+          >
+            Cambiar su PIN
+          </button>
+        </div>
+      ) : null}
       {Object.keys(nuevos).length ? (
-        <div role="note" style={{ fontSize: 13, color: '#fde68a', display: 'grid', gap: 2 }}>
-          <div>Anótalos ahora: no se pueden volver a ver.</div>
+        <div role="note">
+          <p data-tono="aviso">Anótalos ahora: no se pueden volver a ver.</p>
           {Object.entries(nuevos).map(([jugador, pin]) => (
-            <div key={jugador} style={{ fontFamily: 'monospace' }}>
-              {jugador}: <b>{pin}</b>
-            </div>
+            <Fila key={jugador} titulo={jugador} valor={<b className="fl-codigo">{pin}</b>} />
           ))}
         </div>
       ) : null}
-      {aviso ? <div style={{ fontSize: 12, color: '#94a3b8' }}>{aviso}</div> : null}
-    </div>
+      {aviso ? <p role="status">{aviso}</p> : null}
+    </Fila>
   )
 }
 
@@ -1113,36 +896,34 @@ function FotosDeLasPruebas() {
 
   if (pruebas === null)
     return (
-      <div style={{ display: 'grid', gap: 6 }}>
-        <button type="button" className="admin-btn-modern" onClick={() => void cargar()} style={{ justifySelf: 'start' }}>
-          Ver las fotos guardadas
-        </button>
-        {aviso ? <span style={{ fontSize: 12, color: '#94a3b8' }}>{aviso}</span> : null}
-      </div>
+      <>
+        <div className="fl-acciones">
+          <button type="button" className="fl-accion verde" onClick={() => void cargar()}>
+            Ver las fotos guardadas
+          </button>
+        </div>
+        {aviso ? <p role="status">{aviso}</p> : null}
+      </>
     )
 
   return (
-    <div style={{ display: 'grid', gap: 8 }}>
-      <span style={{ fontSize: 12, color: '#94a3b8' }}>
-        {textoFotosGuardadas(pruebas.length)}
-      </span>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 8 }}>
+    <>
+      <p className="fl-nota">{textoFotosGuardadas(pruebas.length)}</p>
+      <div className="fl-fotos">
         {pruebas.map((p) => (
-          <div key={p.id} style={{ display: 'grid', gap: 4, fontSize: 12 }}>
-            {p.thumbnail_url ? (
-              <img src={p.thumbnail_url} alt="" loading="lazy" decoding="async" style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 6 }} />
-            ) : null}
-            <span>
+          <figure key={p.id}>
+            {p.thumbnail_url ? <img src={p.thumbnail_url} alt="" loading="lazy" decoding="async" /> : null}
+            <figcaption>
               {p.display_name} · {p.stage_title}
               {p.created_at ? ` · ${new Date(p.created_at * 1000).toLocaleDateString()}` : ''}
-            </span>
-            <button type="button" className="admin-inline-danger" disabled={borrando !== null} onClick={() => void borrar(p)}>
+            </figcaption>
+            <button type="button" className="fl-accion peligro" disabled={borrando !== null} onClick={() => void borrar(p)}>
               {borrando === p.id ? 'Borrando…' : 'Borrar'}
             </button>
-          </div>
+          </figure>
         ))}
       </div>
-      {aviso ? <span style={{ fontSize: 12, color: '#94a3b8' }}>{aviso}</span> : null}
-    </div>
+      {aviso ? <p role="status">{aviso}</p> : null}
+    </>
   )
 }

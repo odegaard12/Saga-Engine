@@ -1,32 +1,31 @@
-import type { TipoDeNodoNuevo } from '../components/NodePhysicalTypePanel'
+import type { TipoDeNodoNuevo } from './tipoDeNodo'
 
 /**
- * La ventanita de «crear nodo aquí» del mapa (05/12). Antes, al pulsar en el mapa salía «¿Crear nodo aquí?» y al
- * aceptar el nodo YA existía y se abría el selector de tipo, sin forma de cerrarlo. Ahora el tipo se elige en la misma
- * ventanita y no se crea nada hasta «Crear»: cerrarla (X, Escape, pulsar fuera o «Descartar») no deja rastro.
+ * La ventanita «¿Qué va aquí?» (28/12): el tipo de un nodo se elige una sola vez y en un solo sitio, también al añadirlo
+ * desde la barra o al cambiarle el tipo a uno que ya está. Tocar un tipo ES crear; cerrarla («Cancelar», Escape o pulsar
+ * fuera) no deja rastro. Sin `lat`/`lon`, el nodo nace en el centro de la ruta.
  */
 export type NodoPorCrear = {
-  lat: number
-  lon: number
+  lat?: number
+  lon?: number
   clientX: number
   clientY: number
-  tipo: TipoDeNodoNuevo | null
 }
 
-/** Los mismos cuatro tipos (y textos) que el selector de tipo de nodo, en corto. */
-export const TIPOS_DE_NODO_NUEVO: Array<{ id: TipoDeNodoNuevo; icono: string; titulo: string }> = [
-  { id: 'llegada', icono: 'llegar_y_escanear', titulo: 'Llegada / Pista' },
-  { id: 'minijuego', icono: 'juegos', titulo: 'Minijuego o desafío' },
-  { id: 'coleccionable', icono: 'desafio', titulo: 'Coleccionable (GPS)' },
-  { id: 'qr', icono: 'plantillas', titulo: 'Tarjeta QR física' },
+export const TIPOS_DE_NODO_NUEVO: Array<{ id: TipoDeNodoNuevo; icono: string; titulo: string; nota: string }> = [
+  { id: 'llegada', icono: 'llegar_y_escanear', titulo: 'Llegada o pista', nota: 'Llegar y leer' },
+  { id: 'minijuego', icono: 'juegos', titulo: 'Juego', nota: 'Se elige cuál después' },
+  { id: 'coleccionable', icono: 'desafio', titulo: 'Coleccionable', nota: 'Se recoge al pasar cerca' },
+  { id: 'qr', icono: 'plantillas', titulo: 'Tarjeta QR', nota: 'Hay que escanear un papel' },
 ]
 
-/** «Crear»: el único sitio que crea. Sin tipo elegido no hace nada. Devuelve si creó. */
+/** El único sitio que crea. Sin ventanita abierta no hace nada. Devuelve si creó. */
 export function confirmarNodoPorCrear(
   pendiente: NodoPorCrear | null,
-  crear: (lat: number, lon: number, tipo: TipoDeNodoNuevo) => void
+  tipo: TipoDeNodoNuevo,
+  crear: (lat: number | undefined, lon: number | undefined, tipo: TipoDeNodoNuevo) => void
 ): boolean {
-  if (!pendiente || !pendiente.tipo) return false
-  crear(pendiente.lat, pendiente.lon, pendiente.tipo)
+  if (!pendiente) return false
+  crear(pendiente.lat, pendiente.lon, tipo)
   return true
 }

@@ -11,24 +11,8 @@ import { describeAdminError } from '../../lib/adminErrors'
 import { suscribirOperaciones } from '../../lib/accionesDeJugador'
 import { darEstrellasPorCola, darPieza, darPiezasATodos, quitarPieza, quitarPiezaATodos } from '../../lib/accionesDeVestuario'
 import { recordarDesbloqueables } from '../../lib/estrellasEnCache'
-import {
-  boton,
-  botonPeligro,
-  botonPrincipal,
-  caja,
-  chip,
-  ETIQUETA_TIPO_PIEZA,
-  fila,
-  formatoHora,
-  nota,
-  notaError,
-  notaOk,
-  selector,
-  tabla,
-  tablaWrap,
-  td,
-  th,
-} from './estilos'
+import { Cuenta, Fila, Grupo, Opciones } from '../Fila'
+import { ETIQUETA_TIPO_PIEZA, formatoHora } from './estilos'
 import { EN_REVISION, type Complemento } from '../../../player/avatares3d/mixamo/catalogo'
 import { idDeRegla, nombreDePieza, resumenDeEnsayo, seccionesGuardadas } from './vestuarioComun'
 import CampoNumero from '../CampoNumero'
@@ -52,7 +36,6 @@ export default function DesbloqueablesPanel() {
   const [aviso, setAviso] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [seccion, setSeccion] = useState<Seccion>('jugadores')
-  const [abierto, setAbierto] = useState('')
   const [borradorBloqueados, setBorradorBloqueados] = useState<string[] | null>(null)
   const [borradorReglas, setBorradorReglas] = useState<ReglaVestuario[] | null>(null)
   const [aplicarALoJugado, setAplicarALoJugado] = useState(true)
@@ -325,8 +308,10 @@ export default function DesbloqueablesPanel() {
 
   if (!datos) {
     return (
-      <div className="admin-cms-local-panel admin-settings-panel admin-panel-modern">
-        <p style={error ? notaError : nota}>{error || 'Cargando…'}</p>
+      <div className="fl-panel">
+        <p className="fl-suelta" data-tono={error ? 'error' : undefined} role={error ? 'alert' : 'status'}>
+          {error || 'Cargando…'}
+        </p>
       </div>
     )
   }
@@ -341,174 +326,259 @@ export default function DesbloqueablesPanel() {
       })
 
   const piezasBloqueadas = catalogo.filter((p) => bloqueados.includes(p.clave))
+  const deTipo = (piezas: typeof catalogo) =>
+    TIPOS_PIEZA.map((tipo) => ({ tipo, piezas: piezas.filter((p) => p.tipo === tipo) })).filter((x) => x.piezas.length)
 
   return (
-    <div className="admin-cms-local-panel admin-settings-panel admin-panel-modern">
-      <div className="admin-panel-hero desbloqueables-hero">
-        <div>
-          <h2 className="saga-oculto-visual">Objetos de los jugadores</h2>
-          <p>
-            Lo especial de la tienda (tocados, objetos, colores y gestos) se gana jugando. Los 10
-            personajes son libres siempre. Lo ganado es para siempre; con sospecha se concede igual
-            (sin regla) y en modo prueba no se gana nada.
-          </p>
-        </div>
-      </div>
-
-      <section className="admin-settings-section-modern">
-        <div style={fila}>
-          <button
-            type="button"
-            style={activos ? botonPeligro : botonPrincipal}
-            disabled={ocupado}
-            onClick={() => void cambiarInterruptor()}
-          >
-            {activos ? 'Apagar desbloqueables' : 'Encender desbloqueables'}
+    <div className="fl-panel">
+      <Cuenta>{datos.jugadores.length} jugadores</Cuenta>
+      <Opciones
+        etiqueta="Qué ver"
+        opciones={
+          [
+            ['jugadores', 'Jugadores'],
+            ['objetos', 'Objetos'],
+            ['reglas', 'Reglas'],
+            ['catalogo', 'Bloqueos'],
+            ['estrellas', 'Estrellas'],
+            ['eventos', 'Historial'],
+          ] as const
+        }
+        valor={seccion}
+        onCambiar={setSeccion}
+      />
+      <Fila
+        titulo="Se gana jugando"
+        nota={activos ? `Encendido desde las ${formatoHora(datos.config.activado_ms)}` : 'Apagado: en la tienda todo está libre'}
+        accion={
+          <button type="button" className={activos ? 'fl-accion peligro' : 'fl-accion verde'} disabled={ocupado} onClick={() => void cambiarInterruptor()}>
+            {activos ? 'Apagar' : 'Encender'}
           </button>
-          <span style={{ ...nota, margin: 0 }}>
-            {activos
-              ? `Activos desde ${formatoHora(datos.config.activado_ms)}`
-              : 'Apagados: a los jugadores no les cambia nada (todo libre).'}
-          </span>
-        </div>
-        {error ? <p style={notaError}>{error}</p> : null}
-        {aviso ? <p style={notaOk}>{aviso}</p> : null}
-        <div style={{ ...fila, marginTop: 12, flexWrap: 'wrap' }}>
-          {(['jugadores', 'objetos', 'reglas', 'catalogo', 'estrellas', 'eventos'] as Seccion[]).map((s) => (
-            <button
-              key={s}
-              type="button"
-              style={{ ...(seccion === s ? botonPrincipal : boton), flex: '1 1 auto', whiteSpace: 'nowrap', minHeight: 44 }}
-              onClick={() => setSeccion(s)}
-            >
-              {
-                {
-                  jugadores: 'Jugadores',
-                  objetos: 'Objetos',
-                  reglas: 'Reglas',
-                  catalogo: 'Bloqueos',
-                  estrellas: 'Estrellas',
-                  eventos: 'Historial',
-                }[s]
-              }
-            </button>
-          ))}
-        </div>
-      </section>
+        }
+      />
+      {error ? (
+        <p className="fl-suelta" data-tono="error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {aviso ? (
+        <p className="fl-suelta" data-tono="bien" role="status">
+          {aviso}
+        </p>
+      ) : null}
 
-      {seccion === 'catalogo' ? (
-        <section className="admin-settings-section-modern">
-          <p style={nota}>
-            Toca una pieza para pasarla de libre (verde) a «se gana jugando» (gris). Los personajes
-            no se bloquean.
-          </p>
-          {TIPOS_PIEZA.map((tipo) => (
-            <div key={tipo} style={caja}>
-              <strong style={{ color: '#e2e8f0', fontSize: 13 }}>
-                {ETIQUETA_TIPO_PIEZA[tipo]}
-              </strong>
-              <div style={{ ...fila, marginTop: 8 }}>
-                {catalogo
-                  .filter((p) => p.tipo === tipo)
-                  .map((p) => {
-                    const libre = !bloqueados.includes(p.clave)
-                    return (
-                      <button
+      {seccion === 'jugadores'
+        ? datos.jugadores.map((j) => {
+            const tiene = piezasBloqueadas.filter((p) => j.piezas[p.clave] && !j.piezas[p.clave].retirado)
+            const regalos = tiene.filter((p) => j.piezas[p.clave].por === 'admin').length
+            return (
+              <Fila
+                key={j.user}
+                perezosa
+                titulo={j.display_name}
+                nota={
+                  tiene.length
+                    ? `${tiene.length - regalos} ganados, ${regalos} regalados · ${(j.metros / 1000).toFixed(1)} km`
+                    : `Nada todavía · ${(j.metros / 1000).toFixed(1)} km`
+                }
+                valor={`${tiene.length} de ${piezasBloqueadas.length}`}
+              >
+                {deTipo(piezasBloqueadas).map(({ tipo, piezas }) => (
+                  <div key={tipo}>
+                    <Grupo>{ETIQUETA_TIPO_PIEZA[tipo]}</Grupo>
+                    {piezas.map((p) => (
+                      <FilaDePieza
                         key={p.clave}
-                        type="button"
-                        style={{
-                          ...chip(libre, !libre && Boolean(p.sin_regla)),
-                          cursor: p.bloqueable ? 'pointer' : 'default',
-                        }}
-                        disabled={!p.bloqueable}
-                        title={libre ? 'Libre' : p.se_consigue || ''}
-                        onClick={() =>
-                          setBorradorBloqueados(
-                            libre
-                              ? [...bloqueados, p.clave]
-                              : bloqueados.filter((c) => c !== p.clave)
-                          )
-                        }
-                      >
-                        {p.nombre} · {libre ? 'libre' : p.sin_regla ? 'sin regla' : 'bloqueada'}
+                        nombre={p.nombre}
+                        pieza={j.piezas[p.clave]}
+                        onCambiar={(tieneAhora) => void alternarPieza(j.user, j.display_name, p.clave, tieneAhora)}
+                      />
+                    ))}
+                  </div>
+                ))}
+              </Fila>
+            )
+          })
+        : null}
+
+      {seccion === 'objetos'
+        ? deTipo(piezasBloqueadas).map(({ tipo, piezas }) => (
+            <div key={tipo}>
+              <Grupo>{ETIQUETA_TIPO_PIEZA[tipo]}</Grupo>
+              {piezas.map((p) => {
+                const con = datos.jugadores.filter((j) => j.piezas[p.clave] && !j.piezas[p.clave].retirado)
+                return (
+                  <Fila
+                    key={p.clave}
+                    perezosa
+                    titulo={p.nombre}
+                    nota={[p.se_consigue || 'Solo se regala', ...nodosQueLoDan(p.clave)].join(' · ')}
+                    valor={`${con.length} de ${datos.jugadores.length}`}
+                  >
+                    <div>
+                      {datos.jugadores.map((j) => (
+                        <FilaDePieza
+                          key={j.user}
+                          nombre={j.display_name}
+                          pieza={j.piezas[p.clave]}
+                          onCambiar={(tieneAhora) => void alternarPieza(j.user, j.display_name, p.clave, tieneAhora)}
+                        />
+                      ))}
+                    </div>
+                    <div className="fl-acciones">
+                      <button type="button" className="fl-accion peligro" disabled={ocupado || !con.length} onClick={() => void quitarATodos([p.clave])}>
+                        Quitar a todos
                       </button>
-                    )
-                  })}
-              </div>
+                    </div>
+                  </Fila>
+                )
+              })}
             </div>
+          ))
+        : null}
+
+      {seccion === 'reglas' ? (
+        <>
+          {reglas.length === 0 ? <p className="fl-suelta">Sin reglas todavía.</p> : null}
+          {reglas.map((r) => (
+            <Fila
+              key={r.id}
+              titulo={textoDeRegla(r, datos)}
+              nota={`El jugador recibe: ${r.da.map((c) => nombreDePieza(catalogo, c)).join(', ')}`}
+            >
+              <div className="fl-acciones">
+                {r.cuando.tipo === 'regalo_admin' ? (
+                  <>
+                    <button type="button" className="fl-accion verde" disabled={ocupado || !activos} onClick={() => void regalarATodos(r)}>
+                      Regalar a todos
+                    </button>
+                    <button type="button" className="fl-accion" disabled={ocupado || !activos} onClick={() => void quitarATodos(r.da)}>
+                      Quitar a todos
+                    </button>
+                  </>
+                ) : null}
+                <button type="button" className="fl-accion peligro" onClick={() => setBorradorReglas(reglas.filter((x) => x.id !== r.id))}>
+                  Borrar regla
+                </button>
+              </div>
+            </Fila>
           ))}
-          <p style={nota}>
-            «Sin regla» = bloqueada y ninguna regla la da (se podrá regalar o, más adelante, ganar en un
-            cofre).
-          </p>
-          <div style={{ ...fila, marginTop: 10 }}>
-            <button
-              type="button"
-              style={botonPrincipal}
-              disabled={ocupado || borradorBloqueados === null}
-              onClick={() => void guardarCatalogo()}
-            >
-              Guardar catálogo
+          <NuevaRegla
+            datos={datos}
+            piezas={piezasBloqueadas}
+            onAnadir={(r) => setBorradorReglas([...reglas, { ...r, id: idDeRegla(r, reglas) }])}
+          />
+          <Fila
+            titulo="Aplicar también a lo ya jugado"
+            accion={
+              <input
+                type="checkbox"
+                aria-label="Aplicar también a lo ya jugado"
+                checked={aplicarALoJugado}
+                onChange={(e) => setAplicarALoJugado(e.target.checked)}
+              />
+            }
+          />
+          <div className="fl-acciones fl-suelta">
+            <button type="button" className="fl-accion" onClick={() => void quienLoRecibiria()}>
+              ¿Quién lo recibiría?
             </button>
-            <button
-              type="button"
-              style={boton}
-              disabled={borradorBloqueados === null}
-              onClick={() => setBorradorBloqueados(null)}
-            >
-              Descartar
+            <button type="button" className="fl-accion" onClick={() => setBorradorReglas(fusionarPropuesta(reglas, datos.propuesta))}>
+              Usar la propuesta inicial
             </button>
           </div>
-        </section>
+          {ensayo ? <pre className="fl-orden-de-consola">{ensayo}</pre> : null}
+          <p className="fl-nota fl-suelta">Las de un nodo concreto también se ponen en el editor del nodo («Recompensa de vestuario»).</p>
+          <Pie
+            texto="Guardar reglas"
+            sinCambios={borradorReglas === null}
+            ocupado={ocupado}
+            onGuardar={() => void guardarReglas()}
+            onDescartar={() => setBorradorReglas(null)}
+          />
+        </>
+      ) : null}
+
+      {seccion === 'catalogo' ? (
+        <>
+          <p className="fl-suelta">
+            Marca lo que está libre para todos; lo que no, se gana jugando. Los personajes no se bloquean. «Sin regla»: bloqueada y
+            ninguna regla la da (se puede regalar).
+          </p>
+          {deTipo(catalogo).map(({ tipo, piezas }) => (
+            <Fila
+              key={tipo}
+              perezosa
+              titulo={ETIQUETA_TIPO_PIEZA[tipo]}
+              valor={`${piezas.filter((p) => !bloqueados.includes(p.clave)).length} de ${piezas.length} libres`}
+            >
+              <div>
+                {piezas.map((p) => {
+                  const libre = !bloqueados.includes(p.clave)
+                  return (
+                    <Fila
+                      key={p.clave}
+                      titulo={p.nombre}
+                      nota={libre ? undefined : p.se_consigue || undefined}
+                      valor={libre ? 'libre' : p.sin_regla ? 'sin regla' : 'bloqueada'}
+                      tono={!libre && p.sin_regla ? 'aviso' : undefined}
+                      accion={
+                        <input
+                          type="checkbox"
+                          aria-label={`${p.nombre}, libre`}
+                          checked={libre}
+                          disabled={!p.bloqueable}
+                          onChange={() => setBorradorBloqueados(libre ? [...bloqueados, p.clave] : bloqueados.filter((c) => c !== p.clave))}
+                        />
+                      }
+                    />
+                  )
+                })}
+              </div>
+            </Fila>
+          ))}
+          <Pie
+            texto="Guardar bloqueos"
+            sinCambios={borradorBloqueados === null}
+            ocupado={ocupado}
+            onGuardar={() => void guardarCatalogo()}
+            onDescartar={() => setBorradorBloqueados(null)}
+          />
+        </>
       ) : null}
 
       {seccion === 'estrellas' ? (
-        <section className="admin-settings-section-modern">
-          <p style={nota}>
-            Las estrellas se ganan por cada nodo superado (no por rapidez: ir deprisa no da ventaja)
-            y se gastan en la tienda comprando piezas que están bloqueadas. Sin precio, la pieza no
-            se compra: sólo se gana por reglas o se regala. Retirar una pieza comprada devuelve sus
-            estrellas.
-          </p>
-          <div style={{ ...fila, marginTop: 8 }}>
-            <label style={{ fontSize: 13 }}>
-              Estrellas por nodo superado{' '}
+        <>
+          <Fila
+            titulo="Estrellas por nodo superado"
+            nota={`Una partida completa da ${datos.nodos.length * estrellas.por_nodo}. No dependen de la rapidez.`}
+            accion={
               <CampoNumero
+                className="fl-numero"
+                ariaLabel="Estrellas por nodo superado"
                 min={0}
                 max={20}
                 value={estrellas.por_nodo}
-                style={{ ...selector, width: 70 }}
                 onCommit={(n) => setBorradorEstrellas({ ...estrellas, por_nodo: n })}
               />
-            </label>
-            <span style={{ ...nota, margin: 0 }}>
-              Con {datos.nodos.length} nodos, una partida completa da{' '}
-              {datos.nodos.length * estrellas.por_nodo} estrellas.
-            </span>
-          </div>
-          {TIPOS_PIEZA.map((tipo) => {
-            // Sólo lo que el servidor vende: lo oculto en la tienda (en revisión) no lleva precio y no sale aquí.
-            const piezas = piezasBloqueadas.filter(
-              (p) => p.tipo === tipo && p.clave in estrellas.precios
-            )
-            if (!piezas.length) return null
-            return (
-              <div key={tipo} style={caja}>
-                <strong style={{ color: '#e2e8f0', fontSize: 13 }}>
-                  {ETIQUETA_TIPO_PIEZA[tipo]} · precio (0 = no se compra)
-                </strong>
-                <div style={{ ...fila, marginTop: 8 }}>
-                  {piezas.map((p) => (
-                    <label
-                      key={p.clave}
-                      style={{ fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 6 }}
-                    >
-                      {p.nombre}
+            }
+          />
+          <Grupo dato="0 = no se compra">Precios</Grupo>
+          {/* Sólo lo que el servidor vende: lo oculto en la tienda (en revisión) no lleva precio y no sale aquí. */}
+          {deTipo(piezasBloqueadas.filter((p) => p.clave in estrellas.precios)).map(({ tipo, piezas }) => (
+            <Fila key={tipo} perezosa titulo={ETIQUETA_TIPO_PIEZA[tipo]} valor={piezas.length}>
+              <div>
+                {piezas.map((p) => (
+                  <Fila
+                    key={p.clave}
+                    titulo={p.nombre}
+                    accion={
                       <CampoNumero
+                        className="fl-numero"
+                        ariaLabel={`Precio de ${p.nombre}`}
                         min={0}
                         max={99}
                         value={estrellas.precios[p.clave] ?? 0}
-                        style={{ ...selector, width: 62 }}
                         onCommit={(n) => {
                           const precios = { ...estrellas.precios }
                           // 0 se guarda tal cual (no se compra); un campo vacío NO es 0: vuelve al valor anterior al salir.
@@ -516,346 +586,119 @@ export default function DesbloqueablesPanel() {
                           setBorradorEstrellas({ ...estrellas, precios })
                         }}
                       />
-                    </label>
-                  ))}
-                </div>
+                    }
+                  />
+                ))}
               </div>
-            )
-          })}
+            </Fila>
+          ))}
           {piezasBloqueadas.length === 0 ? (
-            <p style={nota}>
-              No hay piezas bloqueadas: bloquea alguna en «Catálogo» para ponerle precio.
-            </p>
+            <p className="fl-suelta">No hay piezas bloqueadas: bloquea alguna en «Bloqueos» para ponerle precio.</p>
           ) : null}
-          <div style={{ ...fila, marginTop: 10 }}>
-            <button
-              type="button"
-              style={botonPrincipal}
-              disabled={ocupado || borradorEstrellas === null}
-              onClick={() => void guardarEstrellas()}
-            >
-              Guardar estrellas
-            </button>
-            <button
-              type="button"
-              style={boton}
-              disabled={borradorEstrellas === null}
-              onClick={() => setBorradorEstrellas(null)}
-            >
-              Descartar
-            </button>
-            <button type="button" style={boton} disabled={ocupado} onClick={() => void preciosDeSerie()}>
-              Precios de serie
+          <div className="fl-acciones">
+            <button type="button" className="fl-accion" disabled={ocupado} onClick={() => void preciosDeSerie()}>
+              Volver a los precios de serie
             </button>
           </div>
 
-          <div style={{ ...caja, marginTop: 14 }}>
-            <strong style={{ color: '#e2e8f0', fontSize: 13 }}>Monedero de cada jugador</strong>
-            <div style={{ ...fila, marginTop: 8 }}>
-              <label style={{ fontSize: 13 }}>
-                Cantidad{' '}
+          <Grupo>Monedero de cada jugador</Grupo>
+          <Fila
+            titulo="Dar o quitar de"
+            accion={
+              <>
                 <input
                   type="number"
+                  className="fl-numero"
+                  aria-label="Cuántas estrellas dar o quitar"
                   min={1}
                   max={99}
                   value={regalo}
-                  style={{ ...selector, width: 62 }}
-                  onChange={(e) =>
-                    setRegalo(Math.max(1, Math.min(99, Math.round(Number(e.target.value)) || 1)))
-                  }
+                  onChange={(e) => setRegalo(Math.max(1, Math.min(99, Math.round(Number(e.target.value)) || 1)))}
                 />
-              </label>
-              <button
-                type="button"
-                style={boton}
-                disabled={ocupado}
-                onClick={() => void darEstrellas(regalo)}
-              >
-                Dar a todos
-              </button>
-            </div>
-            <div style={tablaWrap}>
-              <table style={tabla}>
-                <thead>
-                  <tr>
-                    <th style={th}>Jugador</th>
-                    <th style={th}>Saldo</th>
-                    <th style={th}>Ganadas</th>
-                    <th style={th}>Regalo</th>
-                    <th style={th}>Gastadas</th>
-                    <th style={th} />
-                  </tr>
-                </thead>
-                <tbody>
-                  {datos.jugadores.map((j) => (
-                    <tr key={j.user}>
-                      <td style={td}>{j.display_name}</td>
-                      <td style={{ ...td, fontWeight: 700 }}>{j.estrellas?.saldo ?? 0}</td>
-                      <td style={td}>{j.estrellas?.ganadas ?? 0}</td>
-                      <td style={td}>{j.estrellas?.extra ?? 0}</td>
-                      <td style={td}>{j.estrellas?.gastadas ?? 0}</td>
-                      <td style={td}>
-                        <button
-                          type="button"
-                          style={boton}
-                          disabled={ocupado}
-                          onClick={() => void darEstrellas(regalo, [j.user])}
-                        >
-                          +{regalo}
-                        </button>{' '}
-                        <button
-                          type="button"
-                          style={boton}
-                          disabled={ocupado}
-                          onClick={() => void darEstrellas(-regalo, [j.user])}
-                        >
-                          -{regalo}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      {seccion === 'reglas' ? (
-        <section className="admin-settings-section-modern">
-          {reglas.length === 0 ? <p style={nota}>Sin reglas todavía.</p> : null}
-          {reglas.map((r) => (
-            <div
-              key={r.id}
-              style={{
-                ...caja,
-                display: 'flex',
-                gap: 8,
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <div style={{ color: '#e2e8f0', fontSize: 13 }}>
-                <strong>{textoDeRegla(r, datos)}</strong>
-                <br />
-                El jugador recibe: {r.da.map((c) => nombreDePieza(catalogo, c)).join(', ')}
-              </div>
-              <div style={fila}>
-                {r.cuando.tipo === 'regalo_admin' ? (
-                  <button
-                    type="button"
-                    style={boton}
-                    disabled={ocupado || !activos}
-                    onClick={() => void regalarATodos(r)}
-                  >
-                    Regalar a todos
-                  </button>
-                ) : null}
-                {r.cuando.tipo === 'regalo_admin' ? (
-                  <button type="button" style={boton} disabled={ocupado || !activos} onClick={() => void quitarATodos(r.da)}>
-                    Quitar a todos
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  style={botonPeligro}
-                  onClick={() => setBorradorReglas(reglas.filter((x) => x.id !== r.id))}
-                >
-                  Borrar regla
+                <button type="button" className="fl-accion verde" disabled={ocupado} onClick={() => void darEstrellas(regalo)}>
+                  Dar a todos
                 </button>
-              </div>
-            </div>
-          ))}
-
-          <NuevaRegla
-            datos={datos}
-            piezas={piezasBloqueadas}
-            onAnadir={(r) => setBorradorReglas([...reglas, { ...r, id: idDeRegla(r, reglas) }])}
+              </>
+            }
           />
-
-          <div style={{ ...fila, marginTop: 12 }}>
-            <button
-              type="button"
-              style={boton}
-              onClick={() => setBorradorReglas(fusionarPropuesta(reglas, datos.propuesta))}
-            >
-              Usar la propuesta inicial
-            </button>
-            <button type="button" style={boton} onClick={() => void quienLoRecibiria()}>
-              ¿Quién lo recibiría?
-            </button>
-            <label
-              style={{ ...nota, margin: 0, display: 'inline-flex', gap: 6, alignItems: 'center' }}
-            >
-              <input
-                type="checkbox"
-                checked={aplicarALoJugado}
-                onChange={(e) => setAplicarALoJugado(e.target.checked)}
-              />
-              Aplicar también a lo ya jugado
-            </label>
-            <button
-              type="button"
-              style={botonPrincipal}
-              disabled={ocupado || borradorReglas === null}
-              onClick={() => void guardarReglas()}
-            >
-              Guardar reglas
-            </button>
-            <button
-              type="button"
-              style={boton}
-              disabled={borradorReglas === null}
-              onClick={() => setBorradorReglas(null)}
-            >
-              Descartar
-            </button>
-          </div>
-          {ensayo ? (
-            <pre style={{ ...caja, whiteSpace: 'pre-wrap', color: '#cbd5e1', fontSize: 12 }}>
-              {ensayo}
-            </pre>
-          ) : null}
-          <p style={nota}>
-            Las reglas de un nodo concreto también se ponen desde el cajón del nodo («Recompensa de
-            vestuario»).
-          </p>
-        </section>
-      ) : null}
-
-      {seccion === 'jugadores' ? (
-        <section className="admin-settings-section-modern">
-          <p style={nota}>Toca un jugador para ver y cambiar lo que tiene. Ganado = lo consiguió jugando · Regalo = se lo diste · Quitado = se lo retiraste.</p>
-          {datos.jugadores.map((j) => {
-            const tiene = piezasBloqueadas.filter((p) => j.piezas[p.clave] && !j.piezas[p.clave].retirado)
-            const regalos = tiene.filter((p) => j.piezas[p.clave].por === 'admin').length
-            return (
-              <div key={j.user} style={{ borderTop: '1px solid rgba(148,163,184,.3)' }}>
-                <button
-                  type="button"
-                  style={{ ...fila, width: '100%', justifyContent: 'space-between', background: 'none', border: 0, color: 'inherit', minHeight: 52, cursor: 'pointer', textAlign: 'left' }}
-                  aria-expanded={abierto === j.user}
-                  onClick={() => setAbierto(abierto === j.user ? '' : j.user)}
-                >
-                  <span>
-                    <strong>{j.display_name}</strong>
-                    <br />
-                    <span style={{ ...nota, margin: 0 }}>
-                      {tiene.length ? `Tiene ${tiene.length} de ${piezasBloqueadas.length} · ${tiene.length - regalos} ganados, ${regalos} regalados` : 'No tiene nada de lo bloqueado'} · {(j.metros / 1000).toFixed(1)} km
-                    </span>
-                  </span>
-                  <span aria-hidden="true">{abierto === j.user ? '−' : '+'}</span>
-                </button>
-                {abierto === j.user
-                  ? TIPOS_PIEZA.map((tipo) => {
-                      const deTipo = piezasBloqueadas.filter((p) => (p as { tipo?: string }).tipo === tipo)
-                      if (!deTipo.length) return null
-                      return (
-                        <div key={tipo} style={{ padding: '0 4px 8px' }}>
-                          <div style={{ ...nota, margin: '6px 0 2px', fontWeight: 800 }}>{ETIQUETA_TIPO_PIEZA[tipo]}</div>
-                          {deTipo.map((p) => (
-                            <FilaDePieza
-                              key={p.clave}
-                              nombre={p.nombre}
-                              pieza={j.piezas[p.clave]}
-                              onCambiar={(tieneAhora) => void alternarPieza(j.user, j.display_name, p.clave, tieneAhora)}
-                            />
-                          ))}
-                        </div>
-                      )
-                    })
-                  : null}
-              </div>
-            )
-          })}
-        </section>
-      ) : null}
-
-      {seccion === 'objetos' ? (
-        <section className="admin-settings-section-modern">
-          <p style={nota}>Lo que se gana jugando, por tipo. Toca un objeto para ver quién lo tiene y darlo o quitarlo.</p>
-          {TIPOS_PIEZA.map((tipo) => {
-            const deTipo = piezasBloqueadas.filter((p) => (p as { tipo?: string }).tipo === tipo)
-            if (!deTipo.length) return null
-            return (
-              <div key={tipo}>
-                <div style={{ ...nota, margin: '10px 0 2px', fontWeight: 800 }}>{ETIQUETA_TIPO_PIEZA[tipo]}</div>
-                {deTipo.map((p) => {
-                  const con = datos.jugadores.filter((j) => j.piezas[p.clave] && !j.piezas[p.clave].retirado)
-                  return (
-                    <div key={p.clave} style={{ borderTop: '1px solid rgba(148,163,184,.3)' }}>
-                      <button
-                        type="button"
-                        style={{ ...fila, width: '100%', justifyContent: 'space-between', background: 'none', border: 0, color: 'inherit', minHeight: 52, cursor: 'pointer', textAlign: 'left' }}
-                        aria-expanded={abierto === p.clave}
-                        onClick={() => setAbierto(abierto === p.clave ? '' : p.clave)}
-                      >
-                        <span>
-                          <strong>{p.nombre}</strong>
-                          <br />
-                          <span style={{ ...nota, margin: 0 }}>{[p.se_consigue || 'Solo se regala', ...nodosQueLoDan(p.clave)].join(' · ')}</span>
-                        </span>
-                        <strong>
-                          {con.length} de {datos.jugadores.length}
-                        </strong>
-                      </button>
-                      {abierto === p.clave ? (
-                        <div style={{ padding: '0 4px 8px' }}>
-                          <button
-                            type="button"
-                            style={{ ...boton, minHeight: 44, marginBottom: 6 }}
-                            disabled={ocupado || !con.length}
-                            onClick={() => void quitarATodos([p.clave])}
-                          >
-                            Quitar a todos
-                          </button>
-                          {datos.jugadores.map((j) => (
-                            <FilaDePieza
-                              key={j.user}
-                              nombre={j.display_name}
-                              pieza={j.piezas[p.clave]}
-                              onCambiar={(tieneAhora) => void alternarPieza(j.user, j.display_name, p.clave, tieneAhora)}
-                            />
-                          ))}
-                        </div>
-                      ) : null}
-                    </div>
-                  )
-                })}
-              </div>
-            )
-          })}
-        </section>
+          {datos.jugadores.map((j) => (
+            <Fila
+              key={j.user}
+              titulo={j.display_name}
+              nota={`${j.estrellas?.ganadas ?? 0} ganadas · ${j.estrellas?.extra ?? 0} de regalo · ${j.estrellas?.gastadas ?? 0} gastadas`}
+              valor={j.estrellas?.saldo ?? 0}
+              accion={
+                <>
+                  <button type="button" className="fl-accion" aria-label={`Quitar ${regalo} a ${j.display_name}`} disabled={ocupado} onClick={() => void darEstrellas(-regalo, [j.user])}>
+                    −{regalo}
+                  </button>
+                  <button type="button" className="fl-accion verde" aria-label={`Dar ${regalo} a ${j.display_name}`} disabled={ocupado} onClick={() => void darEstrellas(regalo, [j.user])}>
+                    +{regalo}
+                  </button>
+                </>
+              }
+            />
+          ))}
+          <Pie
+            texto="Guardar estrellas"
+            sinCambios={borradorEstrellas === null}
+            ocupado={ocupado}
+            onGuardar={() => void guardarEstrellas()}
+            onDescartar={() => setBorradorEstrellas(null)}
+          />
+        </>
       ) : null}
 
       {seccion === 'eventos' ? (
-        <section className="admin-settings-section-modern">
-          {datos.eventos.length === 0 ? <p style={nota}>Aún no se ha concedido nada.</p> : null}
-          <div style={tablaWrap}>
-            <table style={tabla}>
-              <tbody>
-                {datos.eventos.map((e) => (
-                  <tr key={e.id}>
-                    <td style={td}>{formatoHora(e.creado_ms)}</td>
-                    <td style={td}>
-                      {datos.jugadores.find((j) => j.user === e.jugador)?.display_name || e.jugador}
-                    </td>
-                    <td style={{ ...td, color: e.accion === 'retirado' ? '#fca5a5' : '#86efac' }}>
-                      {e.accion}
-                    </td>
-                    <td style={td}>{nombreDePieza(catalogo, e.clave)}</td>
-                    <td style={td}>
-                      {e.fuente}
-                      {e.sospecha ? ' · con sospecha' : ''}
-                      {e.motivo ? ` · ${e.motivo}` : ''}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+        <>
+          {datos.eventos.length === 0 ? <p className="fl-suelta">Aún no se ha concedido nada.</p> : null}
+          {datos.eventos.map((e) => (
+            <Fila
+              key={e.id}
+              titulo={nombreDePieza(catalogo, e.clave)}
+              nota={[
+                formatoHora(e.creado_ms),
+                datos.jugadores.find((j) => j.user === e.jugador)?.display_name || e.jugador,
+                e.fuente,
+                e.sospecha ? 'con sospecha' : '',
+                e.motivo || '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+              valor={e.accion}
+              tono={e.accion === 'retirado' ? 'error' : undefined}
+            />
+          ))}
+        </>
       ) : null}
+    </div>
+  )
+}
+
+/** El pie de las tres pestañas que se guardan: sin cambios pendientes no hay nada que descartar ni que guardar. */
+function Pie({
+  texto,
+  sinCambios,
+  ocupado,
+  onGuardar,
+  onDescartar,
+}: {
+  texto: string
+  sinCambios: boolean
+  ocupado: boolean
+  onGuardar: () => void
+  onDescartar: () => void
+}) {
+  return (
+    <div className="fl-pie">
+      {sinCambios ? null : (
+        <button type="button" className="fl-accion" onClick={onDescartar}>
+          Descartar
+        </button>
+      )}
+      <button type="button" className="fl-guardar" disabled={ocupado || sinCambios} onClick={onGuardar}>
+        {texto}
+      </button>
     </div>
   )
 }
@@ -910,83 +753,72 @@ function NuevaRegla({
   }
 
   return (
-    <div style={caja}>
-      <strong style={{ color: '#e2e8f0', fontSize: 13 }}>Nueva regla</strong>
-      <div style={{ ...fila, marginTop: 8 }}>
-        <span style={{ ...nota, margin: 0 }}>Cuando</span>
-        <select style={selector} value={tipo} onChange={(e) => setTipo(e.target.value)}>
-          {datos.tipos.map((t) => (
-            <option key={t.tipo} value={t.tipo}>
-              {t.etiqueta}
-            </option>
-          ))}
-        </select>
-        {parametros.includes('nodo') ? (
-          <select style={selector} value={nodo} onChange={(e) => setNodo(e.target.value)}>
-            <option value="">— elige nodo —</option>
-            {datos.nodos.map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.title}
+    <Fila titulo="Nueva regla" nota="Cuando pasa esto, el jugador recibe aquello">
+      <div className="fl-campos">
+        <label>
+          Cuando
+          <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
+            {datos.tipos.map((t) => (
+              <option key={t.tipo} value={t.tipo}>
+                {t.etiqueta}
               </option>
             ))}
           </select>
+        </label>
+        {parametros.includes('nodo') ? (
+          <label>
+            Nodo
+            <select value={nodo} onChange={(e) => setNodo(e.target.value)}>
+              <option value="">Elige un nodo</option>
+              {datos.nodos.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.title}
+                </option>
+              ))}
+            </select>
+          </label>
         ) : null}
         {parametros.includes('n') ? (
-          <input
-            style={{ ...selector, width: 64 }}
-            type="number"
-            min={1}
-            value={n}
-            onChange={(e) => setN(Number(e.target.value))}
-          />
+          <label>
+            Cuántos
+            <input type="number" min={1} value={n} onChange={(e) => setN(Number(e.target.value))} />
+          </label>
         ) : null}
         {parametros.includes('km') ? (
-          <input
-            style={{ ...selector, width: 72 }}
-            type="number"
-            min={0.1}
-            step={0.5}
-            value={km}
-            onChange={(e) => setKm(Number(e.target.value))}
-          />
+          <label>
+            Kilómetros
+            <input type="number" min={0.1} step={0.5} value={km} onChange={(e) => setKm(Number(e.target.value))} />
+          </label>
         ) : null}
       </div>
-      <p style={{ ...nota, marginTop: 10 }}>
-        El jugador recibe: {da.length ? da.map((c) => piezas.find((p) => p.clave === c)?.nombre || c).join(', ') : 'elige abajo lo que recibe'}
-      </p>
       {TIPOS_PIEZA.map((tipo) => {
         const deTipo = piezas.filter((p) => (p as { tipo?: string }).tipo === tipo)
         if (!deTipo.length) return null
         return (
-          <div key={tipo} style={{ marginTop: 8 }}>
-            <span style={{ ...nota, margin: 0 }}>{ETIQUETA_TIPO_PIEZA[tipo]}</span>
-            <div style={{ ...fila, marginTop: 4 }}>
-              {deTipo.map((p) => {
-                const marcada = da.includes(p.clave)
-                return (
-                  <button
-                    key={p.clave}
-                    type="button"
-                    style={chip(marcada)}
-                    onClick={() => setDa(marcada ? da.filter((c) => c !== p.clave) : [...da, p.clave])}
-                  >
-                    {p.nombre}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+          <fieldset key={tipo} className="fl-marcas">
+            <legend>{ETIQUETA_TIPO_PIEZA[tipo]}</legend>
+            {deTipo.map((p) => (
+              <label key={p.clave} className="fl-casilla">
+                <input
+                  type="checkbox"
+                  checked={da.includes(p.clave)}
+                  onChange={(e) => setDa(e.target.checked ? [...da, p.clave] : da.filter((c) => c !== p.clave))}
+                />
+                {p.nombre}
+              </label>
+            ))}
+          </fieldset>
         )
       })}
-      <button
-        type="button"
-        style={{ ...boton, marginTop: 8 }}
-        disabled={!da.length}
-        onClick={anadir}
-      >
-        Añadir regla
-      </button>
-    </div>
+      <p role="status">
+        El jugador recibe: {da.length ? da.map((c) => piezas.find((p) => p.clave === c)?.nombre || c).join(', ') : 'marca arriba lo que recibe'}
+      </p>
+      <div className="fl-acciones">
+        <button type="button" className="fl-accion verde" disabled={!da.length || (parametros.includes('nodo') && !nodo)} onClick={anadir}>
+          Añadir regla
+        </button>
+      </div>
+    </Fila>
   )
 }
 
@@ -1011,15 +843,14 @@ function FilaDePieza({
           ? 'Ganado, con sospecha'
           : 'Ganado'
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 48, padding: '2px 0' }}>
-      <span style={{ flex: 1 }}>
-        {nombre}
-        <br />
-        <span style={{ fontSize: 13, fontWeight: tiene ? 800 : 500, opacity: tiene ? 1 : 0.7 }}>{estado}</span>
-      </span>
-      <button type="button" style={{ ...(tiene ? botonPeligro : boton), minHeight: 44, minWidth: 80 }} onClick={() => onCambiar(tiene)}>
-        {tiene ? 'Quitar' : 'Dar'}
-      </button>
-    </div>
+    <Fila
+      titulo={nombre}
+      nota={estado}
+      accion={
+        <button type="button" className={tiene ? 'fl-accion peligro' : 'fl-accion verde'} onClick={() => onCambiar(tiene)}>
+          {tiene ? 'Quitar' : 'Dar'}
+        </button>
+      }
+    />
   )
 }

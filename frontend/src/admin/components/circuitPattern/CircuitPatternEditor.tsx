@@ -4,260 +4,17 @@ import {
   isCircuitPathValid,
   type CellKey,
 } from '../../../player/minigames/families/circuitMatrix/circuitPath'
+import { Opciones } from '../Fila'
+
+const PATRONES = [
+  ['random_each_game', 'Distinto en cada partida'],
+  ['fixed', 'El mismo para todos'],
+] as const
 
 type Props = {
   config: Record<string, unknown>
   onChange: (values: Record<string, unknown>) => void
 }
-
-const CSS = `
-.cpe,
-.cpe * {
-  box-sizing: border-box !important;
-}
-
-.cpe {
-  width: 100% !important;
-  max-width: none !important;
-  min-width: 0 !important;
-  display: grid !important;
-  gap: 9px !important;
-  padding: 11px !important;
-  overflow: hidden !important;
-  border: 1px solid var(--r7-borde) !important;
-  border-radius: 16px !important;
-  background: var(--je-tarjeta) !important;
-}
-
-.cpe > div:first-child {
-  min-width: 0 !important;
-}
-
-.cpe h4 {
-  margin: 0 !important;
-  color: var(--r7-texto) !important;
-  font-size: 15px !important;
-  line-height: 1.1 !important;
-}
-
-.cpe p {
-  margin: 3px 0 0 !important;
-  color: var(--r7-texto-3) !important;
-  font-size: 12px !important;
-  line-height: 1.25 !important;
-}
-
-.cpe-modes {
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(0,1fr)) !important;
-  gap: 7px !important;
-}
-
-.cpe-mode {
-  min-width: 0 !important;
-  min-height: 58px !important;
-  padding: 8px 9px !important;
-  border: 1px solid var(--r7-borde-fuerte) !important;
-  border-radius: 12px !important;
-  background: var(--r7-fondo-3) !important;
-  color: var(--r7-texto) !important;
-  text-align: left !important;
-  cursor: pointer !important;
-}
-
-.cpe-mode.active {
-  border-color: var(--r7-acento) !important;
-  background: var(--je-acento-suave) !important;
-}
-
-.cpe-mode b,
-.cpe-mode small {
-  display: block !important;
-}
-
-.cpe-mode b {
-  font-size: 12px !important;
-  line-height: 1.15 !important;
-}
-
-.cpe-mode small {
-  margin-top: 3px !important;
-  color: var(--r7-texto-3) !important;
-  font-size: 12px !important;
-  line-height: 1.2 !important;
-}
-
-.cpe-tools {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  gap: 6px !important;
-}
-
-.cpe-tools button {
-  min-height: 32px !important;
-  padding: 6px 9px !important;
-  border: 1px solid var(--r7-borde-fuerte) !important;
-  border-radius: 10px !important;
-  background: var(--r7-fondo-3) !important;
-  color: var(--r7-texto) !important;
-  font-size: 12px !important;
-  font-weight: 850 !important;
-  cursor: pointer !important;
-}
-
-.cpe-tools .primary {
-  border-color: transparent !important;
-  background: var(--r7-acento) !important;
-  color: var(--je-sobre-acento) !important;
-}
-
-.cpe-tools button:disabled {
-  opacity: .42 !important;
-  cursor: default !important;
-}
-
-.cpe-board-shell {
-  width: min(100%, 330px) !important;
-  max-width: 330px !important;
-  min-width: 0 !important;
-  padding: 6px !important;
-  overflow: hidden !important;
-  border-radius: 14px !important;
-  background: var(--r7-fondo) !important;
-}
-
-.cpe-board {
-  display: grid !important;
-  gap: 4px !important;
-  width: 100% !important;
-  min-width: 0 !important;
-}
-
-.cpe-cell {
-  display: grid !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  min-height: 0 !important;
-  aspect-ratio: 1 !important;
-  place-items: center !important;
-  padding: 0 !important;
-  border: 1px solid var(--r7-borde) !important;
-  border-radius: 8px !important;
-  background: var(--r7-fondo-3) !important;
-  color: var(--r7-texto) !important;
-  font-size: 12px !important;
-  font-weight: 900 !important;
-  cursor: pointer !important;
-}
-
-.cpe-cell.on {
-  border-color: var(--r7-ok) !important;
-  background: var(--je-ok-borde) !important;
-}
-
-.cpe-cell.last {
-  box-shadow: 0 0 0 2px var(--je-ok-borde) !important;
-}
-
-.cpe-info {
-  display: grid !important;
-  grid-template-columns: 1fr !important;
-  gap: 3px !important;
-  color: var(--r7-texto-3) !important;
-  font-size: 12px !important;
-}
-
-.cpe-info b {
-  color: var(--r7-texto) !important;
-}
-
-.cpe-msg {
-  min-height: 14px !important;
-  color: var(--r7-aviso) !important;
-  font-size: 12px !important;
-  line-height: 1.2 !important;
-}
-
-.cpe-note {
-  padding: 10px !important;
-  border-radius: 12px !important;
-  background: var(--je-acento-suave) !important;
-  color: var(--r7-texto-2) !important;
-  font-size: 12px !important;
-  line-height: 1.3 !important;
-}
-
-/*
- * Patrón fijo en escritorio:
- * controles a la izquierda y tablero completo a la derecha.
- */
-@media (min-width: 901px) {
-  .cpe:has(.cpe-board-shell) {
-    grid-template-columns:
-      minmax(245px, .8fr)
-      minmax(290px, 1.2fr) !important;
-
-    grid-template-areas:
-      "head board"
-      "modes board"
-      "tools board"
-      "info board"
-      "message board" !important;
-
-    grid-template-rows:
-      auto
-      auto
-      auto
-      auto
-      minmax(14px,1fr) !important;
-
-    align-items: start !important;
-  }
-
-  .cpe:has(.cpe-board-shell) > div:first-child {
-    grid-area: head !important;
-  }
-
-  .cpe:has(.cpe-board-shell) .cpe-modes {
-    grid-area: modes !important;
-    grid-template-columns: 1fr !important;
-  }
-
-  .cpe:has(.cpe-board-shell) .cpe-tools {
-    grid-area: tools !important;
-  }
-
-  .cpe:has(.cpe-board-shell) .cpe-board-shell {
-    grid-area: board !important;
-    justify-self: center !important;
-    align-self: center !important;
-  }
-
-  .cpe:has(.cpe-board-shell) .cpe-info {
-    grid-area: info !important;
-  }
-
-  .cpe:has(.cpe-board-shell) .cpe-msg {
-    grid-area: message !important;
-  }
-}
-
-@media (max-width: 900px) {
-  .cpe {
-    overflow: visible !important;
-  }
-
-  .cpe-modes {
-    grid-template-columns: 1fr !important;
-  }
-
-  .cpe-board-shell {
-    width: min(100%, 360px) !important;
-    max-width: 360px !important;
-    margin: 0 auto !important;
-  }
-}
-`
 
 function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value))
@@ -289,8 +46,8 @@ export default function CircuitPatternEditor({ config, onChange }: Props) {
   const [message, setMessage] = useState('')
 
   // 6×6 por defecto, como el servidor (minigames.py): antes se pintaba 5×5.
-  const rows = clamp(numberOf(config.grid_rows, 6), 4, 6)
-  const cols = clamp(numberOf(config.grid_cols, 6), 4, 6)
+  const rows = clamp(numberOf(config.grid_rows, 6), 4, 7)
+  const cols = clamp(numberOf(config.grid_cols, 6), 4, 7)
   const length = clamp(numberOf(config.path_length, 10), 4, rows * cols)
 
   const mode = config.pattern_mode === 'fixed' ? 'fixed' : 'random_each_game'
@@ -377,49 +134,25 @@ export default function CircuitPatternEditor({ config, onChange }: Props) {
   }
 
   return (
-    <section className="cpe">
-      <style>{CSS}</style>
+    <section className="je">
+      <p className="fl-nota">Elige si cambia en cada partida o si todos juegan el mismo.</p>
 
-      <div>
-        <h4>Patrón del circuito</h4>
-        <p>Elige si cambia en cada partida o si todos juegan el mismo.</p>
-      </div>
-
-      <div className="cpe-modes">
-        <button
-          type="button"
-          className={['cpe-mode', mode === 'random_each_game' ? 'active' : '']
-            .filter(Boolean)
-            .join(' ')}
-          onClick={() => chooseMode('random_each_game')}
-        >
-          <b>Aleatorio en cada partida</b>
-          <small>Cambia cada vez que el jugador pulsa Iniciar.</small>
-        </button>
-
-        <button
-          type="button"
-          className={['cpe-mode', mode === 'fixed' ? 'active' : ''].filter(Boolean).join(' ')}
-          onClick={() => chooseMode('fixed')}
-        >
-          <b>Patrón fijo</b>
-          <small>Lo generas o dibujas aquí y será igual para todos.</small>
-        </button>
-      </div>
+      <Opciones etiqueta="Patrón del circuito" opciones={PATRONES} valor={mode} onCambiar={chooseMode} />
 
       {mode === 'random_each_game' ? (
-        <div className="cpe-note">
+        <p className="fl-nota">
           Cada inicio crea una ruta nueva. La ruta no cambia mientras se memoriza o resuelve.
-        </div>
+        </p>
       ) : (
         <>
-          <div className="cpe-tools">
-            <button type="button" className="primary" onClick={generate}>
+          <div className="fl-acciones">
+            <button type="button" className="fl-accion verde" onClick={generate}>
               Generar otro patrón
             </button>
 
             <button
               type="button"
+              className="fl-accion"
               disabled={!path.length}
               onClick={() => {
                 const next = path.slice(0, -1)
@@ -440,6 +173,7 @@ export default function CircuitPatternEditor({ config, onChange }: Props) {
 
             <button
               type="button"
+              className="fl-accion"
               disabled={!path.length}
               onClick={() => {
                 onChange({
@@ -457,8 +191,8 @@ export default function CircuitPatternEditor({ config, onChange }: Props) {
             </button>
           </div>
 
-          <div className="cpe-board-shell">
-            <div className="cpe-board" style={boardStyle}>
+          <div className="je-circuito">
+            <div className="je-celdas" style={boardStyle}>
               {Array.from({ length: rows * cols }, (_, index) => {
                 const row = Math.floor(index / cols)
                 const col = index % cols
@@ -470,7 +204,7 @@ export default function CircuitPatternEditor({ config, onChange }: Props) {
                     key={key}
                     type="button"
                     className={[
-                      'cpe-cell',
+                      'je-celda',
                       order >= 0 ? 'on' : '',
                       order === path.length - 1 ? 'last' : '',
                     ]
@@ -485,26 +219,13 @@ export default function CircuitPatternEditor({ config, onChange }: Props) {
             </div>
           </div>
 
-          <div className="cpe-info">
-            <span>
-              Tablero:{' '}
-              <b>
-                {rows} × {cols}
-              </b>
-            </span>
-
-            <span>
-              Ruta: <b>{path.length}</b>
-            </span>
-
-            <span>
-              Estado: <b>{valid ? 'válido' : 'incompleto'}</b>
-            </span>
-          </div>
+          <p className="fl-nota">
+            Tablero {rows} × {cols} · ruta de {path.length} · {valid ? 'válida' : 'incompleta'}
+          </p>
         </>
       )}
 
-      <div className="cpe-msg">{message}</div>
+      <p className="fl-nota" role="status">{message}</p>
     </section>
   )
 }

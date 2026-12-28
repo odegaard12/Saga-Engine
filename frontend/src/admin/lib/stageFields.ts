@@ -148,7 +148,9 @@ export function savedFallbackCode(stage: unknown): string {
     config.success_code,
     config.fallback_code,
   ].find((valor) => typeof valor === 'string' && valor.trim())
-  return texto(primero).toUpperCase()
+  const codigo = texto(primero).toUpperCase()
+  // «OK» lo ponía el panel de serie en los coleccionables de mapa; el servidor no lo acepta (core_engine.py).
+  return codigo === 'OK' ? '' : codigo
 }
 
 /**

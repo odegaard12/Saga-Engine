@@ -152,7 +152,7 @@ def test_la_ficha_del_movil_deja_ver_el_mapa():
     plegada = movil[movil.index(".campo-ficha.ficha-tira .r8-ficha > :not(.campo-acciones):not(.r8-estado)"):]
     assert "display: none" in plegada[:plegada.index("}")]
     ficha = _sin_comentarios(_leer("admin/components/FichaDeCampo.tsx"))
-    assert "<summary>Otras acciones</summary>" in ficha and "<summary>Más</summary>" not in ficha
+    assert 'titulo="Otras acciones"' in ficha
     escritorio = css[css.index("@media (min-width: 900px)"):]
     assert ".campo-ver-mapa" in escritorio
 

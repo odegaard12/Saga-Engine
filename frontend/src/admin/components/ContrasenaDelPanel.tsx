@@ -1,3 +1,4 @@
+import { Fila } from './Fila'
 import { useState, type FormEvent } from 'react'
 import { changeAdminPassword } from '../lib/adminApi'
 import { motivoDelCambioDeClave } from '../lib/adminErrors'
@@ -40,14 +41,10 @@ export default function ContrasenaDelPanel() {
   ] as const
 
   return (
-    <section className="admin-settings-section-modern" data-seccion="panel">
-      <div className="admin-settings-section-head">
-        <strong>Contraseña del panel</strong>
-        <span>La que usas tú para entrar aquí. Tres palabras con guiones valen y se recuerdan bien. Al cambiarla se cierran las demás sesiones abiertas.</span>
-      </div>
-      <form className="admin-settings-grid-modern" style={{ gridTemplateColumns: '1fr' }} onSubmit={(e) => void cambiar(e)}>
+    <Fila titulo="Contraseña del panel" nota="La que usas tú para entrar aquí" seccion="panel">
+      <form className="fl-cuerpo" onSubmit={(e) => void cambiar(e)}>
         {campos.map(([etiqueta, valor, poner, autocompletar]) => (
-          <label key={etiqueta} className="admin-wide-field">
+          <label key={etiqueta}>
             {etiqueta}
             <input
               type="password"
@@ -58,15 +55,18 @@ export default function ContrasenaDelPanel() {
             />
           </label>
         ))}
-        <button type="submit" disabled={enviando || !actual || !nueva || !repetida}>
-          {enviando ? 'Cambiando…' : 'Cambiar la contraseña del panel'}
-        </button>
+        <p className="fl-nota">Tres palabras con guiones valen y se recuerdan bien. Al cambiarla se cierran las demás sesiones abiertas.</p>
+        <div className="fl-acciones">
+          <button type="submit" className="fl-accion verde" disabled={enviando || !actual || !nueva || !repetida}>
+            {enviando ? 'Cambiando…' : 'Cambiar la contraseña del panel'}
+          </button>
+        </div>
         {aviso ? (
-          <div role={aviso.ok ? 'status' : 'alert'} style={{ color: aviso.ok ? 'var(--s-ok)' : 'var(--s-error)' }}>
+          <p role={aviso.ok ? 'status' : 'alert'} data-tono={aviso.ok ? 'bien' : 'error'}>
             {aviso.texto}
-          </div>
+          </p>
         ) : null}
       </form>
-    </section>
+    </Fila>
   )
 }

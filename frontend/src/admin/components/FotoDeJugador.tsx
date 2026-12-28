@@ -74,23 +74,20 @@ export default function FotoDeJugador({ profileId, nombre, foto, bloqueada = fal
   }
 
   return (
-    <section className="r8-seccion r8-foto" aria-label="Foto de perfil">
-      <h4>Foto de perfil</h4>
+    <section className="r8-foto" aria-label="Foto de perfil">
       <div className="r8-foto-fila">
         <span className="r8-foto-imagen" aria-hidden="true">
           {actual ? <img src={actual} alt="" decoding="async" /> : <i>{nombre.slice(0, 2).toUpperCase()}</i>}
         </span>
         <p>{actual ? 'La que ve en el login y en la partida.' : 'Sin foto: ve sus iniciales.'}</p>
       </div>
-      <div className="r8-fila-botones">
-        <button type="button" className="r8-boton" disabled={trabajando || bloqueada} onClick={() => entrada.current?.click()}>
-          <strong>{actual ? 'Cambiar foto' : 'Poner foto'}</strong>
-          <small>de la galería o la cámara</small>
+      <div className="fl-acciones">
+        <button type="button" className="fl-accion verde" disabled={trabajando || bloqueada} onClick={() => entrada.current?.click()}>
+          {actual ? 'Cambiar foto' : 'Poner foto'}
         </button>
         {actual ? (
-          <button type="button" className="r8-boton peligro" disabled={trabajando || bloqueada} onClick={() => setQuitando(true)}>
-            <strong>Quitar foto</strong>
-            <small>vuelve a las iniciales</small>
+          <button type="button" className="fl-accion" disabled={trabajando || bloqueada} onClick={() => setQuitando(true)}>
+            Quitar foto
           </button>
         ) : null}
       </div>
@@ -101,7 +98,7 @@ export default function FotoDeJugador({ profileId, nombre, foto, bloqueada = fal
           {aviso.tipo === 'ok' && anterior !== null ? (
             <>
               {' '}
-              <button type="button" className="r8-enlace" disabled={trabajando} onClick={() => void deshacer()}>
+              <button type="button" className="fl-accion" disabled={trabajando} onClick={() => void deshacer()}>
                 Deshacer
               </button>
             </>

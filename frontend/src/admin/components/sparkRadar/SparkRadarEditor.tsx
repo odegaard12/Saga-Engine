@@ -22,22 +22,6 @@ const LIMITS = {
   echo_penalty_s: { min: 0, max: 10, fallback: 2 },
 } as const
 
-const CSS = `
-.spr,.spr *{box-sizing:border-box}
-.spr{display:grid;gap:15px;padding:17px;border:1px solid var(--r7-borde);border-radius:20px;background:var(--je-tarjeta);color:var(--r7-texto)}
-.spr-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
-.spr-head h4{margin:0;font-size:21px;letter-spacing:-.035em}
-.spr-head p{max-width:66ch;margin:5px 0 0;color:var(--r7-texto-3);font-size:13px;line-height:1.45}
-.spr-badge{padding:7px 10px;border-radius:999px;background:var(--je-acento-suave);color:var(--r7-acento);font-size:12px;font-weight:900;white-space:nowrap}
-.spr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
-.spr-grid label{display:grid;gap:6px;color:var(--r7-texto-2);font-size:12px;font-weight:850}
-.spr-grid input,.spr-grid select{width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--r7-borde-fuerte);border-radius:11px;background:var(--r7-fondo);color:var(--r7-texto);font:inherit}
-.spr-grid small{color:var(--r7-texto-3);font-size:12px;font-weight:600}
-.spr-note{padding:11px;border:1px solid var(--r7-borde);border-radius:13px;background:var(--je-acento-suave);color:var(--r7-texto-2);font-size:12px;line-height:1.45}
-.spr-warn{border-color:var(--je-aviso-borde);background:var(--je-aviso-suave);color:var(--r7-aviso)}
-@media(max-width:860px){.spr-grid{grid-template-columns:1fr}}
-`
-
 function readInt(config: Record<string, unknown>, key: keyof typeof LIMITS): number {
   const value = Number(config[key])
   return Number.isFinite(value) ? value : LIMITS[key].fallback
@@ -93,21 +77,13 @@ export function SparkRadarEditor({ config, onChange }: Props) {
   }
 
   return (
-    <div className="spr">
-      <style>{CSS}</style>
-
-      <div className="spr-head">
-        <div>
-          <h4>📡 Chispas</h4>
-          <p>
+    <div className="je">
+      <p className="fl-nota">
             Aparecen chispas verdes durante un instante y el jugador debe tocarlas. Las rojas
             son señales falsas: restan tiempo. Sin GPS, sin sensores y sin conexión.
           </p>
-        </div>
-        <span className="spr-badge">Reflejos</span>
-      </div>
 
-      <div className="spr-grid">
+      <div className="fl-campos">
         <label>
           <span>Señales para ganar</span>
           <input
@@ -192,10 +168,10 @@ export function SparkRadarEditor({ config, onChange }: Props) {
         </label>
       </div>
 
-      <div className={preview.tone === 'warn' ? 'spr-note spr-warn' : 'spr-note'}>
+      <p className="fl-nota" data-tono={preview.tone === 'warn' ? 'aviso' : undefined}>
         <strong>Con estos ajustes:</strong> aparecerán unas {preview.spawned} chispas, de las que
         ~{preview.greens} serán verdes, para un objetivo de {targetHits}. {preview.verdict}
-      </div>
+      </p>
     </div>
   )
 }

@@ -7,7 +7,7 @@ import {
   type TipoDeAvisoNtfy,
 } from '../lib/adminApi'
 import { describeAdminError } from '../lib/adminErrors'
-import { boton, botonPrincipal, caja, fila, nota, notaError, notaOk } from './vestuario/estilos'
+import { Fila, Grupo } from './Fila'
 
 const TIPOS: { id: TipoDeAvisoNtfy; texto: string; ayuda: string }[] = [
   { id: 'fin', texto: 'Jugador que termina la misión', ayuda: 'Uno por jugador.' },
@@ -59,7 +59,7 @@ export default function AvisosPanel() {
     setHecho('')
     try {
       setEstado(await guardarAvisosNtfy({ activo: siguiente.activo, tipos: siguiente.tipos }))
-      setHecho('✓ Guardado')
+      setHecho('Guardado')
     } catch (e) {
       // El interruptor vuelve a como está en el servidor: si no, se quedaba encendido (o apagado) con el error
       // al lado, y lo que se veía no era lo guardado (revisión 23/10).
@@ -76,7 +76,7 @@ export default function AvisosPanel() {
     setHecho('')
     try {
       const respuesta = await probarAvisosNtfy()
-      if (respuesta.status === 'ok') setHecho('✓ Aviso de prueba enviado. Mira el móvil.')
+      if (respuesta.status === 'ok') setHecho('Aviso de prueba enviado. Mira el móvil.')
       else setError(PRUEBA[respuesta.detail] || `ntfy no aceptó el aviso (${respuesta.detail}).`)
     } catch (e) {
       setError(describeAdminError(e, 'accion'))
@@ -85,80 +85,78 @@ export default function AvisosPanel() {
     }
   }
 
-  if (!estado) return <p style={error ? notaError : nota}>{error || 'Cargando…'}</p>
+  if (!estado)
+    return (
+      <div className="fl-panel">
+        <p className="fl-suelta" data-tono={error ? 'error' : undefined} role={error ? 'alert' : 'status'}>
+          {error || 'Cargando…'}
+        </p>
+      </div>
+    )
 
   return (
-    <div data-saga-panel="avisos">
-      <p style={nota}>
-        Notificaciones al móvil del organizador por <b>ntfy</b>. Se agrupan (una cada minuto como
-        mucho) y hay un límite por hora para no inundar.
-      </p>
-
-      <div style={caja}>
-        <strong>Servidor ntfy: </strong>
+    <div className="fl-panel" data-saga-panel="avisos">
+      <Fila
+        titulo="Servidor ntfy"
+        nota={estado.con_token ? 'Con token' : undefined}
+        valor={estado.configurado ? 'Configurado' : 'Sin configurar'}
+        tono={estado.configurado ? undefined : 'aviso'}
+      >
         {estado.configurado ? (
-          <span style={{ color: '#86efac' }}>
-            configurado{estado.con_token ? ' (con token)' : ''}
-          </span>
+          <p>Los avisos se agrupan (uno cada minuto como mucho) y hay un límite por hora para no inundar.</p>
         ) : (
-          <span style={{ color: '#fca5a5' }}>sin configurar</span>
-        )}
-        {!estado.configurado ? (
-          <p style={nota}>
-            Pon <code>SAGA_NTFY_URL</code> y <code>SAGA_NTFY_TOPIC</code> (y{' '}
-            <code>SAGA_NTFY_TOKEN</code> si el tema está protegido) en el entorno del servidor y
-            reinícialo.
+          <p>
+            Pon <code>SAGA_NTFY_URL</code> y <code>SAGA_NTFY_TOPIC</code> (y <code>SAGA_NTFY_TOKEN</code> si el tema está
+            protegido) en el entorno del servidor y reinícialo.
           </p>
-        ) : null}
-      </div>
-
-      <div style={caja}>
-        <label style={{ ...fila, fontWeight: 800 }}>
+        )}
+      </Fila>
+      <Fila
+        titulo="Mandar avisos"
+        nota="Al móvil del organizador"
+        accion={
           <input
             type="checkbox"
+            aria-label="Mandar avisos"
             checked={estado.activo}
             disabled={ocupado}
             onChange={(e) => void guardar({ ...estado, activo: e.target.checked })}
           />
-          Mandar avisos
-        </label>
-        <div style={{ display: 'grid', gap: 8, marginTop: 10, opacity: estado.activo ? 1 : 0.55 }}>
-          {TIPOS.map((tipo) => (
-            <label
-              key={tipo.id}
-              style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '0 8px', alignItems: 'center' }}
-            >
-              <input
-                type="checkbox"
-                checked={estado.tipos[tipo.id]}
-                disabled={ocupado || !estado.activo}
-                onChange={(e) =>
-                  void guardar({
-                    ...estado,
-                    tipos: { ...estado.tipos, [tipo.id]: e.target.checked },
-                  })
-                }
-              />
-              <span>{tipo.texto}</span>
-              <span />
-              <span style={{ ...nota, margin: 0 }}>{tipo.ayuda}</span>
-            </label>
-          ))}
-        </div>
-      </div>
+        }
+      />
 
-      <div style={{ ...fila, marginTop: 12 }}>
-        <button
-          type="button"
-          style={estado.configurado ? botonPrincipal : boton}
-          disabled={ocupado || !estado.configurado}
-          onClick={() => void probar()}
-        >
+      <Grupo>Qué se avisa</Grupo>
+      {TIPOS.map((tipo) => (
+        <Fila
+          key={tipo.id}
+          titulo={tipo.texto}
+          nota={tipo.ayuda}
+          accion={
+            <input
+              type="checkbox"
+              aria-label={tipo.texto}
+              checked={estado.tipos[tipo.id]}
+              disabled={ocupado || !estado.activo}
+              onChange={(e) => void guardar({ ...estado, tipos: { ...estado.tipos, [tipo.id]: e.target.checked } })}
+            />
+          }
+        />
+      ))}
+
+      <div className="fl-pie">
+        {error ? (
+          <p data-tono="error" role="alert">
+            {error}
+          </p>
+        ) : hecho ? (
+          <p data-tono="bien" role="status">
+            {hecho}
+          </p>
+        ) : null}
+        <button type="button" className="fl-accion verde" disabled={ocupado || !estado.configurado} onClick={() => void probar()}>
           Enviar aviso de prueba
         </button>
       </div>
-      {hecho ? <p style={notaOk}>{hecho}</p> : null}
-      {error ? <p style={notaError}>{error}</p> : null}
     </div>
   )
 }

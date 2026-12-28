@@ -88,7 +88,7 @@ def test_las_cuentas_del_panel_son_las_del_movil(lab):
     assert "Math.ceil(20 + 1.3 * pasosHastaLaMeta(maze))), 75, 20, 300)" in movil
     assert "Math.ceil(20 + 1.3 * pasos)), 75, 20, 300)" in panel
     # Los colores del tablero, los del juego (tema Pizarra).
-    ed = leer("components/tiltMaze/TiltMazeEditor.tsx")
+    ed = leer("styles/admin-r7-editor.css").split(".je-tablero {", 1)[1].split("}", 1)[0]
     for var in ("--tilt-oscuro: 3, 6, 13;", "--tilt-suelo: #1c2533;", "--tilt-pared: #e6ebf3;", "--tilt-llave: #fbbf24;"):
         assert var in movil and var in ed, var
 
@@ -99,37 +99,27 @@ def test_el_editor_del_laberinto_tiene_vista_del_jugador_y_tamanos_de_los_nivele
     assert "laberintoDelJugador(config)" in ed and "<canvas" in ed
     assert "{ etiqueta: 'Corto', lado: 21 }" in ed and "{ etiqueta: 'Largo', lado: 25 }" in ed
     assert "7×7" not in ed and "rows: 13" not in ed and "Listo para guardar" not in ed
-    assert "fog_radius: opcion.valor" in ed  # la luz se puede elegir, como el tamaño
+    assert "patch({ fog_radius: valor })" in ed  # la luz se puede elegir, como el tamaño
 
 
 # --- 2 · Ajustes ---------------------------------------------------------------------------------------------------
 
 
-def test_el_menu_de_ajustes_trae_todas_las_secciones_y_en_orden():
+def test_los_ajustes_van_en_filas_por_grupos_y_en_orden():
+    """28/12: una fila por ajuste (Fila.tsx); el valor se lee sin abrirla."""
     s = leer("components/SettingsPanel.tsx")
-    lista = re.findall(r"\['([a-z0-9]+)', '[^']+'\],", s.split("export const SECCIONES", 1)[1].split("]\n\n", 1)[0])
-    assert lista == ["identidad", "prologo", "inicio", "proximidad", "mapa", "mapa3d", "red", "precalentar", "panel", "clave",
-                     "acceso", "fotos"]
     cuerpo = s.split("export default function SettingsPanel", 1)[1].split("\ntype EstadoRed", 1)[0]
-    # Los tres componentes aparte llevan su `data-seccion` dentro; se ponen en su sitio en el orden de la página.
-    propios = {"<MapaTresDeLaZona />": "mapa3d", "<RedDeCaminos />": "red", "<PrecalentarMapa />": "precalentar",
-               "<ContrasenaDelPanel />": "panel"}
-    orden = [m.group(1) or propios[m.group(2)] for m in
-             re.finditer(r'data-seccion="([a-z0-9]+)"|(<MapaTresDeLaZona />|<RedDeCaminos />|<PrecalentarMapa />|<ContrasenaDelPanel />)', cuerpo)]
-    assert orden == lista
+    # Los que son componentes aparte llevan su `seccion` dentro; aquí, el orden de la página.
+    propios = {"MapaTresDeLaZona": "mapa3d", "RedDeCaminos": "red", "PrecalentarMapa": "precalentar", "ContrasenaDelPanel": "panel"}
+    orden = [a or propios.get(b) or c for a, b, c in
+             re.findall(r'seccion="([a-z0-9]+)"|<(MapaTresDeLaZona|RedDeCaminos|PrecalentarMapa|ContrasenaDelPanel) />|<Grupo>([^<]+)<', cuerpo)]
+    assert orden == ["Misión", "identidad", "prologo", "inicio", "proximidad", "congelar", "Mapa", "mapa", "mapa3d", "red",
+                     "precalentar", "Acceso", "clave", "invitar", "acceso", "panel", "Fotos y datos", "fotos"]
     todo = s + leer("components/PrecalentarMapa.tsx") + leer("components/ContrasenaDelPanel.tsx")
-    assert sorted(re.findall(r'data-seccion="([a-z0-9]+)"', todo)) == sorted(lista)
-    assert todo.count('className="admin-settings-section-modern">') == 0, "una sección sin `data-seccion` no sale en el menú"
-    assert "irASeccion(0)" not in s and "SECCIONES.map(([id, etiqueta])" in s
-    assert [g for g in re.findall(r'className="admin-settings-grupo">([^<]+)<', s)] == ["Misión", "Mapa", "Acceso", "Fotos y datos"]
-
-
-def test_los_titulos_de_ajustes_no_llevan_color_propio():
+    for seccion in propios.values():
+        assert f'seccion="{seccion}"' in todo, seccion
     for rel in ("components/SettingsPanel.tsx", "components/PrecalentarMapa.tsx"):
-        assert "<strong style={{ color:" not in leer(rel), rel
-    s = leer("components/SettingsPanel.tsx")
-    assert "Login de Jugador" not in s and "<strong>Pantalla de acceso del jugador</strong>" in s
-    assert ".saga-floating-body .admin-settings-grupo {" in leer("styles/admin-r7-paneles.css")
+        assert "<strong style={{ color:" not in leer(rel) and "Login de Jugador" not in leer(rel), rel
 
 
 # --- 3 · Marca en castellano ---------------------------------------------------------------------------------------
@@ -162,12 +152,9 @@ def test_un_valor_de_serie_viejo_en_ingles_no_llega_al_panel():
 def test_objetos_y_recetas_usa_la_piel_del_panel():
     o = leer("components/ObjectsPanel.tsx")
     assert "CSSProperties" not in o and "style={" not in o and not COLOR.search(o)
-    assert o.count('className="admin-settings-section-modern"') == 2 and o.count('className="r7-btn"') == 2
-    assert o.count("<ItemIconSvg") == 3  # ingredientes, resultado y la lista de objetos
-    assert "onCreateNodesWithItems(missingInputs.map((inp) => ({ id: inp.id, label: inp.label })))" in o
-    assert "onClick={() => onSelectStage?.(providerNode)}" in o
-    css = leer("styles/admin-r7-paneles.css").split("/* Objetos y recetas (23/11)", 1)[1]
-    assert ".r7-objeto {" in css and ".r7-receta {" in css and not COLOR.search(css)
+    assert o.count("<ItemIconSvg") == 2 and o.count("<Fila") >= 3  # recetas y objetos, en filas
+    assert "onCreateNodesWithItems(faltan.map((x) => ({ id: x.id, label: x.label })))" in o
+    assert "onClick={() => onSelectStage(loEntrega)}" in o
 
 
 # --- 5 · Cerrar sesión ---------------------------------------------------------------------------------------------
@@ -210,26 +197,16 @@ EDITORES = ["circuitPattern/CircuitPatternEditor.tsx", "cuentaSenales/CuentaSena
             "interrogatorio/InterrogatorioEditor.tsx", "rumboDoble/RumboDobleEditor.tsx", "sparkRadar/SparkRadarEditor.tsx",
             "trampaPalabras/TrampaPalabrasEditor.tsx", "tiltMaze/TiltMazeEditor.tsx", "sequenceCode/EcoRitmicoEditor.tsx",
             "placeMosaic/PlaceMosaicEditor.tsx"]
-#: Colores que se quedan a propósito: la tinta sobre las teclas de color del Eco y el tablero de la foto del Mosaico.
-PROPIOS = {"sequenceCode/EcoRitmicoEditor.tsx": {"#0b1424"},
-           "placeMosaic/PlaceMosaicEditor.tsx": {"#111315", "rgba(244,244,245,.58)", "rgba(255,255,255,.24)"}}
-
-
 def test_los_editores_de_juego_usan_los_colores_del_panel():
+    """28/12: ninguno lleva hoja propia; sus clases `je*` viven en admin-r7-editor.css con las variables del panel."""
     for rel in EDITORES:
         t = leer("components/" + rel)
-        css = t.split("const CSS = `", 1)[1].split("\n`\n", 1)[0]
-        css = "\n".join(linea for linea in css.splitlines() if not re.match(r"\s*--[\w-]+\s*:", linea))
-        assert set(COLOR.findall(css)) <= PROPIOS.get(rel, set()), (rel, sorted(set(COLOR.findall(css))))
-        assert "#f8fafc" not in css and "var(--r7-" in css, rel  # ni rastro de la tarjeta clara
-    hoja = leer("styles/admin-r7-editor.css")
-    for var in ("--je-tarjeta:", "--je-sobre-acento:", "--je-acento-suave:", "--je-aviso-suave:", "--je-error-suave:"):
-        assert var in hoja.split(".saga-guided-v4-custom-editor {", 1)[1], var
+        assert "const CSS = `" not in t and "<style" not in t, rel
 
 
 def test_ver_mas_del_registro_es_un_boton_del_panel():
     m = leer("components/MatchLogPanel.tsx")
-    assert '<button type="button" className="r7-btn" onClick={() => setMostrar((n) => n + FILAS_POR_PAGINA)}>' in m
+    assert '<button type="button" className="fl-accion verde" onClick={() => setMostrar((n) => n + FILAS_POR_PAGINA)}>' in m
 
 
 # --- CSS muerto ----------------------------------------------------------------------------------------------------

@@ -21,7 +21,6 @@
   font-family: inherit;
 }
 
-
 :root {
   --r5-fondo: #0c1715;
   --r5-fondo-2: #13231f;
@@ -454,143 +453,6 @@
   font-size: 13px;
   padding: 0 8px;
   white-space: normal;
-}
-
-/* ------------------------------------------------------------------ */
-/* Exportar partida                                                    */
-/* ------------------------------------------------------------------ */
-
-.saga-exportar-partida {
-  display: grid;
-  gap: 14px;
-  color: var(--r5-texto);
-}
-
-.saga-exportar-intro h3 {
-  margin: 4px 0 6px;
-  font-size: 18px;
-}
-
-.saga-exportar-intro p {
-  margin: 0;
-  color: var(--r5-texto-2);
-  line-height: 1.5;
-  font-size: 13px;
-}
-
-.saga-exportar-cifras {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 8px;
-  margin: 0;
-}
-
-.saga-exportar-cifras div {
-  background: var(--r5-fondo-2);
-  border: 1px solid var(--r5-borde);
-  border-radius: 12px;
-  padding: 8px 10px;
-}
-
-.saga-exportar-cifras dt {
-  font-size: 12px;
-  color: var(--r5-texto-3);
-  font-weight: 700;
-}
-
-.saga-exportar-cifras dd {
-  margin: 2px 0 0;
-  font-size: 20px;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-}
-
-.saga-exportar-anonimo {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  background: var(--r5-fondo-2);
-  border: 1px solid var(--r5-borde);
-  border-radius: 12px;
-  padding: 12px;
-  cursor: pointer;
-}
-
-.saga-exportar-anonimo input {
-  width: 22px;
-  height: 22px;
-  margin-top: 1px;
-  flex: 0 0 auto;
-}
-
-.saga-exportar-anonimo span {
-  display: grid;
-  gap: 2px;
-}
-
-.saga-exportar-anonimo small {
-  color: var(--r5-texto-3);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.saga-admin-shell .saga-exportar-boton {
-  min-height: 48px;
-  border-radius: 14px;
-  border: 0;
-  background: var(--a-acento, #e0f2fe);
-  color: var(--a-acento-texto, #0c1715);
-  font-weight: 900;
-  font-size: 15px;
-  cursor: pointer;
-}
-
-.saga-exportar-aviso {
-  margin: 0;
-  background: #422006;
-  border: 1px solid #a16207;
-  color: var(--a-aviso, #fde68a);
-  border-radius: 12px;
-  padding: 10px 12px;
-  font-size: 13px;
-}
-
-.saga-exportar-ok {
-  margin: 0;
-  color: var(--a-ok, #86efac);
-  font-weight: 700;
-}
-
-.saga-exportar-error {
-  margin: 0;
-  color: var(--a-error, #fca5a5);
-  font-weight: 700;
-}
-
-.saga-exportar-estado,
-.saga-exportar-privacidad {
-  margin: 0;
-  color: var(--r5-texto-3);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.saga-exportar-cli summary {
-  cursor: pointer;
-  font-weight: 700;
-  min-height: 32px;
-  color: var(--r5-texto-2);
-}
-
-.saga-exportar-cli pre {
-  white-space: pre-wrap;
-  word-break: break-all;
-  background: var(--a-fondo, #020617);
-  border: 1px solid var(--r5-borde);
-  border-radius: 10px;
-  padding: 10px;
-  font-size: 12px;
-  color: var(--a-texto, #e2e8f0);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1068,15 +930,6 @@
     font-size: max(16px, 1em);
   }
 }
-
-/* Los paneles que traen su propia caja con altura fija (p. ej. el Registro de
-   partida) hacían un scroll dentro de otro scroll y dejaban media pantalla
-   vacía: dentro del panel flotante, la caja crece y desplaza el panel. */
-.saga-admin-shell .saga-floating-body > .admin-cms-local-panel {
-  max-height: none !important;
-  height: auto !important;
-  overflow: visible !important;
-}
 /* 16/10: la hoja de un grupo (móvil) y los paneles aparecían de golpe. Entrada corta, sin rebotes. */
 @keyframes sagaR5HojaSube {
   from { opacity: 0; transform: translateY(16px); }
@@ -1096,30 +949,11 @@
 .saga-admin-shell .saga-hoja-grupo-velo {
   animation: sagaR5Velo 160ms ease-out both;
 }
-.saga-admin-shell .saga-floating-body > .admin-cms-local-panel {
-  /* 31/10: `backwards`, no `both`: con el relleno final el panel se quedaba con un `transform` y la ficha del
-     jugador (position: fixed) se colocaba respecto a él: en el móvil salía corrida a la izquierda y sin poder bajar. */
-  animation: sagaR5PanelEntra 200ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-}
 @media (prefers-reduced-motion: reduce) {
   .saga-admin-shell .saga-hoja-grupo,
-  .saga-admin-shell .saga-hoja-grupo-velo,
-  .saga-admin-shell .saga-floating-body > .admin-cms-local-panel {
+  .saga-admin-shell .saga-hoja-grupo-velo {
     animation: none;
   }
-}
-
-/* ------------------------------------------------------------------ */
-/* 7/11 (el organizador): la claridad de la propuesta B con el color de ahora.  */
-/* Sólo variables --r5-*: el color lo pondrá el sistema de temas.      */
-/* ------------------------------------------------------------------ */
-
-/* La barra de guardar de Jugadores y Ajustes: un pie sólido. Con el degradado transparente, la fila de debajo se
-   veía a través y parecía que los botones la tapaban; el hueco de abajo ya lo reserva `padding-bottom`. */
-.saga-admin-shell .admin-panel-sticky-actions,
-.saga-admin-shell .admin-local-actions {
-  background: var(--r5-fondo) !important;
-  border-top: 1px solid var(--r5-borde) !important;
 }
 
 /* La insignia de versión pisaba el botón de guardar del panel abierto: con un panel abierto, fuera. */

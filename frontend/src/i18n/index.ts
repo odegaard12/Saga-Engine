@@ -46,11 +46,7 @@ export const messages = {
       emptyRouteHelp: 'Pulsa Añadir nodo para crear un nodo suelto o arrancar una plantilla.',
       builder: 'Crear',
       settingsPanel: {
-        title: 'Ajustes',
-        subtitle: 'Configura textos del admin, introducción para jugadores y mapa.',
         themeLabel: 'tema',
-        identity: 'Identidad',
-        identitySubtitle: 'Nombres visibles y etiquetas del admin',
         siteName: 'Nombre del sitio',
         adminTitle: 'Título admin',
         adminSubtitle: 'Subtítulo admin',
@@ -196,11 +192,7 @@ export const messages = {
       emptyRouteHelp: 'Preme Engadir nodo para crear un nodo solto ou arrancar unha plantilla.',
       builder: 'Crear',
       settingsPanel: {
-        title: 'Axustes',
-        subtitle: 'Configura textos do admin, introdución para xogadores e mapa.',
         themeLabel: 'tema',
-        identity: 'Identidade',
-        identitySubtitle: 'Nomes visibles e etiquetas do admin',
         siteName: 'Nome do sitio',
         adminTitle: 'Título admin',
         adminSubtitle: 'Subtítulo admin',

@@ -20,13 +20,13 @@ def test_historia_en_orden_de_lectura_y_abre_el_nodo_en_su_historia():
 
 
 def test_editor_de_nodo_sin_el_indice_repetido_ni_iconos_de_colores_en_movil():
-    css = _t("styles/admin-editor-campo.css")
-    assert ".saga-admin-shell .r7-indice," in css and ".saga-admin-shell .r7-sec-icono" in css
+    marco = _t("components/editor/NodeEditorFrame.tsx")
+    assert "r7-indice" not in marco and "r7-sec-icono" not in marco and "IconoAdmin" not in marco
 
 
 def test_guardar_ruta_y_guardar_ajustes_se_explican():
     assert "Guarda la ruta" in _t("components/AdminMissionControlShell.tsx")
-    assert "Esto guarda solo los ajustes de la misión" in _t("components/SettingsPanel.tsx")
+    assert "La ruta y los nodos se guardan aparte" in _t("components/SettingsPanel.tsx")
     assert "Guardar la ruta" in _t("components/editor/NodeEditorFrame.tsx")
 
 
@@ -38,7 +38,7 @@ def test_avisos_tienen_lo_ultimo_en_vez_de_notas():
 def test_cobertura_franja_filtros_y_ficha():
     p = _t("components/campo/PanelDeCampo.tsx")
     assert "Filtrar por cobertura" in p and "sin señal" in p and "por subir" in p and "pasaCobertura" in p
-    assert "aria-label=\"Cobertura\"" in _t("components/FichaDeCampo.tsx")
+    assert "etiqueta=\"Cobertura\"" in _t("components/FichaDeCampo.tsx")
 
 
 def test_hoja_de_qrs_se_parsea_como_html_y_no_como_xml():
@@ -48,25 +48,20 @@ def test_hoja_de_qrs_se_parsea_como_html_y_no_como_xml():
 
 
 def test_invitar_en_ajustes_no_va_metido_hacia_dentro() -> None:
-    css = _t("styles/invitar.css")
-    bloque = css.split(".admin-settings-section-modern .invitar {")[1].split("}")[0]
-    assert "padding: 0" in bloque and "background: none" in bloque
+    # 28/12: va dentro de una fila del panel, en Ajustes y en «Listos para salir»: sin caja propia en ninguno.
+    bloque = _t("styles/invitar.css").split(".invitar {")[1].split("}")[0]
+    assert "padding" not in bloque and "background" not in bloque and "border" not in bloque
 
 
 def test_plantillas_y_tiempos_sin_textos_pegados_ni_botones_torcidos() -> None:
-    assert "display: block" in _t("styles/admin-editor-campo.css").split(".saga-template-card-head > div > small")[1]
     assert "Para un nodo" not in _t("components/MissionBuilderPanel.tsx")
     t = _t("components/vestuario/TiemposPanel.tsx")
-    assert "marginLeft: 8" not in t and "flexWrap: 'wrap'" in t
+    assert "marginLeft: 8" not in t and "<Fila" in t
 
 
 def test_dudosos_del_repaso_08_12() -> None:
-    css = _t("styles/admin-editor-campo.css")
-    assert "text-decoration: none" in css.split("Historia, «Editar» como botón")[1]
-    assert "table.saga-tabla-estrecha" in css and "display: table !important" in css
-    assert ".equipos-acciones button" in css and "min-height: 48px" in css.split(".equipos-acciones button")[1]
-    assert ".saga-tabla-registro" in css
-    assert "saga-pista-scroll" in _t("components/ActivityPanel.tsx")
-    assert "equipos-acciones" in _t("components/EquiposPanel.tsx")
+    # 28/12: sin tablas que haya que deslizar de lado: todo son filas.
+    for panel in ("ActivityPanel", "MatchLogPanel", "EquiposPanel", "HistoriaPanel"):
+        assert "<table" not in _t(f"components/{panel}.tsx"), panel
     d = _t("components/vestuario/DesbloqueablesPanel.tsx")
     assert "flexWrap: 'nowrap', overflowX: 'auto'" not in d

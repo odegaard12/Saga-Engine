@@ -117,7 +117,7 @@ def test_el_mapa_y_la_lista_usan_el_sondeo_ligero():
     assert "setInterval(() => {\n      if (showHeatmap)" not in mapa
     jugadores = _leer("components/PlayersPanel.tsx")
     assert "useEstadoEnVivo()" in jugadores
-    assert "['atascado', 'Atascados']" in jugadores
+    assert '<option value="atascado">Atascados</option>' in jugadores
     assert "'/api/admin/mission-status'" in _leer("lib/adminApi.ts")
 
 

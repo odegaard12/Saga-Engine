@@ -1,5 +1,6 @@
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import { cleanupSimulationBench, runLongSessionPauseBench, runSimulationBench } from '../lib/adminApi'
+import { Fila, Grupo } from './Fila'
 
 interface InformeJugador {
   nombre: string
@@ -134,405 +135,189 @@ export default function SimulationBenchPanel() {
   }
 
   return (
-    <div className="admin-cms-local-panel admin-settings-panel admin-panel-modern">
-      <div className="admin-panel-hero">
-        <div>
-          <h2>Simular jugadores</h2>
-          <p>
-            Recorre la misión real con jugadores de mentira -prefijo SIM_-, cada uno con su
-            móvil y su cobertura, para ver cómo se comporta de verdad antes de que lo haga
-            gente real.
-          </p>
-        </div>
+    <div className="fl-panel">
+      <p className="fl-suelta">
+        Recorre la misión real con jugadores de mentira (SIM_…), cada uno con su móvil y su cobertura, para ver cómo aguanta antes
+        de que salga gente de verdad.
+      </p>
+      <div className="fl-campos">
+        <label>
+          Jugadores (1-20)
+          <input
+            type="number"
+            min={1}
+            max={20}
+            value={playerCount}
+            onChange={(event) => setPlayerCount(Math.max(1, Math.min(20, Number(event.target.value) || 1)))}
+          />
+        </label>
+        <label>
+          Dispositivo
+          <select value={device} onChange={(event) => setDevice(event.target.value)}>
+            <option value="mixed">Mezclado (iPhone + Android)</option>
+            <option value="iphone">iPhone</option>
+            <option value="android">Android</option>
+          </select>
+        </label>
+        <label className="fl-ancho">
+          Cobertura
+          {/* Agrupado por qué variable se está probando, no por orden de
+              creación -antes eran 8 opciones seguidas sin ningún criterio
+              visual, y encontrar "el perfil GPS" entre "cliente viejo" y
+              "corte a mitad de ruta" costaba más de lo que debería-. */}
+          <select value={network} onChange={(event) => setNetwork(event.target.value)}>
+            <optgroup label="Con cobertura de sobra">
+              <option value="buena">Buena</option>
+              <option value="mala">Mala (lenta, algún eco)</option>
+              <option value="inestable">Inestable (lenta y con ecos)</option>
+            </optgroup>
+            <optgroup label="Cortes de cobertura">
+              <option value="corte">Corte a mitad de ruta (vaguada, tramo sin señal)</option>
+              <option value="a_saltos">A saltos (entra y sale de cobertura toda la ruta)</option>
+              <option value="sin_cobertura">Sin cobertura (todo por la cola offline)</option>
+            </optgroup>
+            <optgroup label="GPS, no la red">
+              <option value="gps_degradado">GPS malo, cobertura buena (sin fix / desviado, aislado)</option>
+            </optgroup>
+            <optgroup label="Casos especiales">
+              <option value="cliente_antiguo">Móvil viejo (no manda level_before)</option>
+              <option value="ruta_larga_caotica">Ruta larga y caótica (todas las variables a la vez)</option>
+            </optgroup>
+          </select>
+        </label>
       </div>
 
-      <section className="admin-settings-section-modern">
-        <div className="admin-settings-section-head">
-          <strong>Parámetros</strong>
-          <span>Cuántos, con qué móvil, y con qué cobertura.</span>
-        </div>
-
-        <div className="admin-settings-grid-modern">
-          <label>
-            Jugadores (1-20)
-            <input
-              type="number"
-              min={1}
-              max={20}
-              value={playerCount}
-              onChange={(event) => setPlayerCount(Math.max(1, Math.min(20, Number(event.target.value) || 1)))}
-            />
-          </label>
-
-          <label>
-            Dispositivo
-            <select value={device} onChange={(event) => setDevice(event.target.value)}>
-              <option value="mixed">Mezclado (iPhone + Android)</option>
-              <option value="iphone">iPhone</option>
-              <option value="android">Android</option>
-            </select>
-          </label>
-
-          <label>
-            Cobertura
-            {/* Agrupado por qué variable se está probando, no por orden de
-                creación -antes eran 8 opciones seguidas sin ningún criterio
-                visual, y encontrar "el perfil GPS" entre "cliente viejo" y
-                "corte a mitad de ruta" costaba más de lo que debería-. */}
-            <select value={network} onChange={(event) => setNetwork(event.target.value)}>
-              <optgroup label="Con cobertura de sobra">
-                <option value="buena">Buena</option>
-                <option value="mala">Mala (lenta, algún eco)</option>
-                <option value="inestable">Inestable (lenta y con ecos)</option>
-              </optgroup>
-              <optgroup label="Cortes de cobertura">
-                <option value="corte">Corte a mitad de ruta (vaguada, tramo sin señal)</option>
-                <option value="a_saltos">A saltos (entra y sale de cobertura toda la ruta)</option>
-                <option value="sin_cobertura">Sin cobertura (todo por la cola offline)</option>
-              </optgroup>
-              <optgroup label="GPS, no la red">
-                <option value="gps_degradado">GPS malo, cobertura buena (sin fix / desviado, aislado)</option>
-              </optgroup>
-              <optgroup label="Casos especiales">
-                <option value="cliente_antiguo">Móvil viejo (no manda level_before)</option>
-                <option value="ruta_larga_caotica">Ruta larga y caótica (todas las variables a la vez)</option>
-              </optgroup>
-            </select>
-          </label>
-        </div>
-
-        <div style={filaBotones}>
-          <button type="button" style={botonPrimario} disabled={estado === 'running'} onClick={() => ejecutar(false)}>
-            {estado === 'running' ? 'Corriendo…' : `Ejecutar con estos parámetros (${playerCount} · ${network})`}
+      {estado === 'blocked' ? (
+        <div className="fl-suelta" role="alert">
+          <p data-tono="aviso">
+            Hay jugadores de verdad con la ruta empezada: {jugadoresEnMarcha.join(', ')}. Lanzar el banco ahora metería jugadores de
+            mentira en medio de la partida real.
+          </p>
+          <button type="button" className="fl-accion peligro" onClick={() => ejecutar(true)}>
+            Lanzar de todos modos
           </button>
         </div>
+      ) : null}
 
-        {/* Separado de "Ejecutar": estos ya traen sus propios parámetros
-            fijos -pulsar aquí cambia lo elegido arriba, no lo respeta-, así
-            que iban confusos en la misma fila que un botón que sí lee el
-            formulario. */}
-        <div style={filaAccesosRapidos}>
-          <span style={etiquetaAccesosRapidos}>Accesos rápidos:</span>
+      <Grupo>Pruebas hechas</Grupo>
+      {/* Éstas ya traen sus propios parámetros: pulsar aquí cambia lo elegido arriba, no lo respeta. */}
+      <Fila
+        titulo="Un día de verdad"
+        nota="15 jugadores, cobertura a saltos"
+        accion={
           <button
             type="button"
-            style={botonSecundario}
+            className="fl-accion verde"
             disabled={estado === 'running'}
-            title="15 jugadores, cobertura a saltos: el escenario más parecido a un día de verdad con todo el grupo en el monte."
             onClick={() => {
               setPlayerCount(15)
               setNetwork('a_saltos')
               void ejecutar(false, 15, 'a_saltos')
             }}
           >
-            Grande (15 · a saltos)
+            Lanzar
           </button>
+        }
+      />
+      <Fila
+        titulo="GPS malo"
+        nota="5 jugadores con buena cobertura: dice si el fallo es del GPS o de la red"
+        accion={
           <button
             type="button"
-            style={botonSecundario}
+            className="fl-accion verde"
             disabled={estado === 'running'}
-            title="5 jugadores, GPS malo con cobertura buena: aísla si un fallo es del GPS o de la red."
             onClick={() => {
               setPlayerCount(5)
               setNetwork('gps_degradado')
               void ejecutar(false, 5, 'gps_degradado')
             }}
           >
-            GPS malo (5)
+            Lanzar
           </button>
-          <button type="button" style={botonSecundario} disabled={limpiando} onClick={limpiar}>
-            {limpiando ? 'Limpiando…' : 'Limpiar rastro (SIM_*)'}
+        }
+      />
+      <Fila
+        titulo="Pausa y retomar"
+        nota="Uno llega a la mitad, se queda sin batería y vuelve con otra sesión"
+        accion={
+          <button type="button" className="fl-accion verde" disabled={estadoLarga === 'running'} onClick={() => ejecutarPartidaLarga(false)}>
+            {estadoLarga === 'running' ? 'Corriendo…' : 'Lanzar'}
+          </button>
+        }
+      />
+      {estadoLarga === 'blocked' ? (
+        <div className="fl-suelta" role="alert">
+          <p data-tono="aviso">Hay jugadores de verdad con la ruta empezada: {jugadoresEnMarchaLarga.join(', ')}.</p>
+          <button type="button" className="fl-accion peligro" onClick={() => ejecutarPartidaLarga(true)}>
+            Lanzar de todos modos
           </button>
         </div>
+      ) : null}
+      {estadoLarga === 'error' ? (
+        <p className="fl-suelta" data-tono="error" role="alert">
+          {avisoLarga}
+        </p>
+      ) : null}
+      {informeLarga ? (
+        <Fila
+          titulo={informeLarga.errores.length ? 'La pausa ha fallado' : 'Se guardó bien'}
+          nota={`Pausa en el nodo ${informeLarga.punto_de_pausa}, retomó en el ${informeLarga.nivel_tras_pausa} y acabó en el ${informeLarga.nivel_final} de ${informeLarga.stage_count}`}
+          valor={informeLarga.errores.length ? informeLarga.errores.join(' · ') : undefined}
+          tono="error"
+        />
+      ) : null}
 
-        {limpiado !== null && (
-          <p style={notaOk}>
-            {limpiado.length === 0
-              ? 'No había nada que limpiar.'
-              : `Limpiado: ${limpiado.join(', ')}`}
+      {informe ? (
+        <>
+          <Grupo dato={`${informe.stage_count} nodos · ${informe.device} · ${informe.network} · ${(informe.duration_ms / 1000).toFixed(1)} s`}>
+            Informe
+          </Grupo>
+          <Fila
+            titulo="Jugadores con errores"
+            valor={`${informe.players_with_errors} de ${informe.player_count}`}
+            tono={informe.players_with_errors ? 'error' : 'bien'}
+          />
+          <Fila titulo="Peticiones" valor={informe.total_requests} />
+          <Fila
+            titulo="Lo que tarda el servidor"
+            nota="La mitad de las veces, y en el peor 5 %"
+            valor={`${informe.latency_p50_ms.toFixed(0)} ms · ${informe.latency_p95_ms.toFixed(0)} ms`}
+          />
+          {informe.players.map((jugador) => (
+            <Fila
+              key={jugador.nombre}
+              titulo={jugador.nombre}
+              nota={[
+                `Nivel ${jugador.nivel_final} de ${jugador.nodos_esperados}`,
+                `${(jugador.duracion_ms / 1000).toFixed(1)} s`,
+                `${jugador.peticiones.length} peticiones`,
+                jugador.nodos_en_corte?.length ? `sin cobertura en ${jugador.nodos_en_corte.map((n) => n + 1).join(', ')}` : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+              valor={jugador.errores.length ? jugador.errores.join(' · ') : 'Sin errores'}
+              tono={jugador.errores.length ? 'error' : undefined}
+            />
+          ))}
+        </>
+      ) : null}
+
+      <div className="fl-pie">
+        {estado === 'error' ? (
+          <p data-tono="error" role="alert">
+            {aviso}
           </p>
-        )}
-
-        {estado === 'blocked' && (
-          <div style={avisoBloqueo}>
-            <strong>Hay jugadores de verdad con la ruta empezada:</strong> {jugadoresEnMarcha.join(', ')}.
-            <br />
-            Lanzar el banco ahora metería jugadores de mentira en medio de la partida real.
-            <div style={{ marginTop: 8 }}>
-              <button type="button" style={botonSecundario} onClick={() => ejecutar(true)}>
-                Lanzar de todos modos
-              </button>
-            </div>
-          </div>
-        )}
-
-        {estado === 'error' && <p style={notaError}>{aviso}</p>}
-      </section>
-
-      {informe && (
-        <section className="admin-settings-section-modern">
-          <div className="admin-settings-section-head">
-            <strong>Informe</strong>
-            <span>
-              {informe.player_count} jugadores · {informe.stage_count} nodos · {informe.device} ·{' '}
-              {informe.network} · {(informe.duration_ms / 1000).toFixed(1)} s en total
-            </span>
-          </div>
-
-          <div style={resumenGrid}>
-            <div style={tarjetaResumen}>
-              <div style={tarjetaLabel}>Peticiones</div>
-              <div style={tarjetaValor}>{informe.total_requests}</div>
-            </div>
-            <div style={tarjetaResumen}>
-              <div style={tarjetaLabel}>Latencia p50</div>
-              <div style={tarjetaValor}>{informe.latency_p50_ms.toFixed(0)} ms</div>
-            </div>
-            <div style={tarjetaResumen}>
-              <div style={tarjetaLabel}>Latencia p95</div>
-              <div style={tarjetaValor}>{informe.latency_p95_ms.toFixed(0)} ms</div>
-            </div>
-            <div style={{ ...tarjetaResumen, ...(informe.players_with_errors ? tarjetaResumenMal : tarjetaResumenBien) }}>
-              <div style={tarjetaLabel}>Con errores</div>
-              <div style={tarjetaValor}>{informe.players_with_errors} / {informe.player_count}</div>
-            </div>
-          </div>
-
-          <div style={tablaWrap}>
-            <table style={tabla}>
-              <thead>
-                <tr>
-                  <th style={th}>Jugador</th>
-                  <th style={th}>Nivel final</th>
-                  <th style={th}>Corte</th>
-                  <th style={th}>Duración</th>
-                  <th style={th}>Peticiones</th>
-                  <th style={th}>Errores</th>
-                </tr>
-              </thead>
-              <tbody>
-                {informe.players.map((jugador) => (
-                  <tr key={jugador.nombre}>
-                    <td style={td}>{jugador.nombre}</td>
-                    <td style={td}>
-                      {jugador.nivel_final} / {jugador.nodos_esperados}
-                    </td>
-                    <td style={td}>
-                      {jugador.nodos_en_corte && jugador.nodos_en_corte.length > 0
-                        ? `nodos ${jugador.nodos_en_corte.map((n) => n + 1).join(', ')}`
-                        : '—'}
-                    </td>
-                    <td style={td}>{(jugador.duracion_ms / 1000).toFixed(1)} s</td>
-                    <td style={td}>{jugador.peticiones.length}</td>
-                    <td style={{ ...td, color: jugador.errores.length ? '#f87171' : '#4ade80' }}>
-                      {jugador.errores.length ? jugador.errores.join(' · ') : '✓ sin errores'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
-      <section className="admin-settings-section-modern">
-        <div className="admin-settings-section-head">
-          <strong>¿Se guarda bien todo?</strong>
-          <span>
-            Partida larga con una pausa real en medio: un jugador llega hasta la mitad de la
-            ruta, cierra esa sesión -como quien se queda sin batería-, y retoma con una sesión
-            nueva desde donde dice el servidor que se quedó. Usa el dispositivo elegido arriba.
-          </span>
-        </div>
-
-        <div style={filaBotones}>
-          <button
-            type="button"
-            style={botonSecundario}
-            disabled={estadoLarga === 'running'}
-            onClick={() => ejecutarPartidaLarga(false)}
-          >
-            {estadoLarga === 'running' ? 'Corriendo…' : '⏸️ Probar pausa y retomar'}
-          </button>
-        </div>
-
-        {estadoLarga === 'blocked' && (
-          <div style={avisoBloqueo}>
-            <strong>Hay jugadores de verdad con la ruta empezada:</strong>{' '}
-            {jugadoresEnMarchaLarga.join(', ')}.
-            <div style={{ marginTop: 8 }}>
-              <button type="button" style={botonSecundario} onClick={() => ejecutarPartidaLarga(true)}>
-                Lanzar de todos modos
-              </button>
-            </div>
-          </div>
-        )}
-
-        {estadoLarga === 'error' && <p style={notaError}>{avisoLarga}</p>}
-
-        {informeLarga && (
-          <div style={resumenGrid}>
-            <div style={tarjetaResumen}>
-              <div style={tarjetaLabel}>Pausa en el nodo</div>
-              <div style={tarjetaValor}>{informeLarga.punto_de_pausa}</div>
-            </div>
-            <div style={tarjetaResumen}>
-              <div style={tarjetaLabel}>Nivel tras la pausa</div>
-              <div style={tarjetaValor}>
-                {informeLarga.nivel_tras_pausa} / {informeLarga.punto_de_pausa}
-              </div>
-            </div>
-            <div style={tarjetaResumen}>
-              <div style={tarjetaLabel}>Nivel final</div>
-              <div style={tarjetaValor}>
-                {informeLarga.nivel_final} / {informeLarga.stage_count}
-              </div>
-            </div>
-            <div
-              style={{
-                ...tarjetaResumen,
-                ...(informeLarga.errores.length ? tarjetaResumenMal : tarjetaResumenBien),
-              }}
-            >
-              <div style={tarjetaLabel}>Resultado</div>
-              <div style={{ ...tarjetaValor, fontSize: 14 }}>
-                {informeLarga.errores.length ? informeLarga.errores.join(' · ') : '✓ se guardó bien'}
-              </div>
-            </div>
-          </div>
-        )}
-      </section>
+        ) : limpiado !== null ? (
+          <p role="status">{limpiado.length === 0 ? 'No había nada que limpiar.' : `Limpiado: ${limpiado.join(', ')}`}</p>
+        ) : null}
+        <button type="button" className="fl-accion" disabled={limpiando} onClick={limpiar}>
+          {limpiando ? 'Limpiando…' : 'Borrar los jugadores de mentira'}
+        </button>
+        <button type="button" className="fl-guardar" disabled={estado === 'running'} onClick={() => ejecutar(false)}>
+          {estado === 'running' ? 'Corriendo…' : 'Lanzar'}
+        </button>
+      </div>
     </div>
   )
-}
-
-const filaBotones: CSSProperties = {
-  display: 'flex',
-  gap: 10,
-  marginTop: 14,
-  flexWrap: 'wrap',
-}
-
-const filaAccesosRapidos: CSSProperties = {
-  display: 'flex',
-  gap: 10,
-  marginTop: 10,
-  flexWrap: 'wrap',
-  alignItems: 'center',
-  paddingTop: 10,
-  borderTop: '1px dashed rgba(255,255,255,.12)',
-}
-
-const etiquetaAccesosRapidos: CSSProperties = {
-  fontSize: 12,
-  fontWeight: 800,
-  letterSpacing: '.04em',
-  textTransform: 'uppercase',
-  color: '#94a3b8',
-}
-
-const botonPrimario: CSSProperties = {
-  padding: '10px 18px',
-  borderRadius: 8,
-  border: 0,
-  background: 'var(--r5-acento)',
-  color: 'var(--s-acento-texto)',
-  fontWeight: 800,
-  cursor: 'pointer',
-}
-
-const botonSecundario: CSSProperties = {
-  padding: '10px 18px',
-  borderRadius: 8,
-  border: '1px solid rgba(255,255,255,.2)',
-  background: 'rgba(255,255,255,.06)',
-  color: '#e2e8f0',
-  fontWeight: 700,
-  cursor: 'pointer',
-}
-
-const avisoBloqueo: CSSProperties = {
-  marginTop: 14,
-  padding: '12px 14px',
-  borderRadius: 8,
-  border: '1px solid rgba(251,191,36,.4)',
-  background: 'rgba(251,191,36,.1)',
-  color: '#fde68a',
-  fontSize: 13,
-  lineHeight: 1.5,
-}
-
-const notaError: CSSProperties = {
-  marginTop: 12,
-  color: '#f87171',
-  fontSize: 13,
-}
-
-const notaOk: CSSProperties = {
-  marginTop: 12,
-  color: '#94a3b8',
-  fontSize: 13,
-}
-
-const resumenGrid: CSSProperties = {
-  display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
-  gap: 10,
-  marginTop: 4,
-}
-
-const tarjetaResumen: CSSProperties = {
-  padding: '10px 12px',
-  borderRadius: 8,
-  background: 'rgba(255,255,255,.05)',
-  border: '1px solid rgba(255,255,255,.1)',
-}
-
-const tarjetaResumenBien: CSSProperties = {
-  borderColor: 'rgba(74,222,128,.4)',
-}
-
-const tarjetaResumenMal: CSSProperties = {
-  borderColor: 'rgba(248,113,113,.4)',
-}
-
-const tarjetaLabel: CSSProperties = {
-  fontSize: 12,
-  fontWeight: 800,
-  letterSpacing: '.05em',
-  color: '#94a3b8',
-  textTransform: 'uppercase',
-}
-
-const tarjetaValor: CSSProperties = {
-  fontSize: 20,
-  fontWeight: 900,
-  color: '#fff',
-  marginTop: 2,
-}
-
-const tablaWrap: CSSProperties = {
-  marginTop: 14,
-  overflowX: 'auto',
-}
-
-const tabla: CSSProperties = {
-  width: '100%',
-  borderCollapse: 'collapse',
-  fontSize: 12.5,
-}
-
-const th: CSSProperties = {
-  textAlign: 'left',
-  padding: '6px 10px',
-  borderBottom: '1px solid rgba(255,255,255,.15)',
-  color: '#94a3b8',
-  fontSize: 12,
-  textTransform: 'uppercase',
-  letterSpacing: '.04em',
-}
-
-const td: CSSProperties = {
-  padding: '7px 10px',
-  borderBottom: '1px solid rgba(255,255,255,.06)',
-  color: '#e2e8f0',
 }

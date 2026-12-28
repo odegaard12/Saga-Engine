@@ -65,8 +65,10 @@ def test_los_buscadores_del_panel():
                             encoding="utf-8", timeout=60)
     assert salida.returncode == 0, salida.stderr
     assert json.loads(salida.stdout) == [True, True, True, True, False, True]
-    for panel in ("BarraDeNodos", "FamiliesPanel", "ObjectsPanel"):
-        assert 'role="search"' in (ADMIN / "components" / f"{panel}.tsx").read_text(encoding="utf-8")
+    leer = lambda nombre: (ADMIN / "components" / f"{nombre}.tsx").read_text(encoding="utf-8")  # noqa: E731
+    assert 'role="search"' in leer("BarraDeNodos") and 'role="search"' in leer("Fila")  # `Buscador`, el de los apartados
+    for panel in ("FamiliesPanel", "ObjectsPanel", "PlayersPanel"):
+        assert "<Buscador" in leer(panel), panel
 
 
 def test_el_panel_no_baja_de_12_px():

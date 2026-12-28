@@ -183,11 +183,20 @@ def test_revisado_y_penalizar_van_por_la_cola_con_op_id():
 
 def test_la_ficha_de_campo_reutiliza_la_de_siempre_con_botones_grandes():
     ficha = leer("components", "FichaDeCampo.tsx")
-    assert "variante === 'campo'" in ficha and 'className="campo-cuatro"' in ficha
+    assert 'className="campo-cuatro"' in ficha and "variante" not in ficha  # 28/12: la misma en el móvil y en Altas
     campo = leer("components", "campo", "PanelDeCampo.tsx")
-    assert 'variante="campo"' in campo and "<Deshacer" in campo
-    css = leer("styles", "admin-campo.css")
-    assert "min-height: 68px" in css and "min-height: 52px" in css  # para el pulgar
+    assert "<FichaDeCampo" in campo and "<Deshacer" in campo
+    assert "min-height: 68px" in leer("styles", "admin-filas.css").split(".campo-cuatro button {", 1)[1].split("}", 1)[0]
+    assert "min-height: 52px" in leer("styles", "admin-campo.css")  # para el pulgar
+
+
+def test_la_ficha_dice_como_desatascar_a_alguien_en_su_nodo():
+    """28/12: el objeto que le falta, el código para dictárselo y su cobertura, antes que lo demás."""
+    ficha = leer("components", "FichaDeCampo.tsx")
+    orden = [ficha.index(x) for x in ("campo-cuatro", "Si está atascado en", "`Le falta ${pide}`", 'titulo="Código de respaldo"',
+                                      'etiqueta="Cobertura"', "Sus cosas", 'titulo="Otras acciones"')]
+    assert orden == sorted(orden)
+    assert "savedFallbackCode(stage)" in ficha  # el mismo que enseña el editor y acepta el servidor
 
 
 def test_el_mapa_de_campo_no_pide_nada_fuera_y_agrupa_alejado():

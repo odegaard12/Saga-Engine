@@ -271,6 +271,11 @@ export function sembrarEstadoEnVivo(vivo: AdminArranqueVivo | null | undefined, 
   oyentes.forEach((oyente) => oyente(estado))
 }
 
+/** Lo último que se sabe de los jugadores, sin pedir nada. */
+export function ultimoEstadoEnVivo(): EstadoEnVivo {
+  return estado
+}
+
 function alCambiarVisibilidad() {
   if (oculta()) parar()
   else void pedir()

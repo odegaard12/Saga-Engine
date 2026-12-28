@@ -27,28 +27,6 @@ const LIMITS = {
   hold_ms: { min: 100, max: 8000, fallback: 1200 },
 } as const
 
-const CSS = `
-.rdb,.rdb *{box-sizing:border-box}
-.rdb{display:grid;gap:15px;padding:17px;border:1px solid var(--r7-borde);border-radius:20px;background:var(--je-tarjeta);color:var(--r7-texto)}
-.rdb-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
-.rdb-head h4{margin:0;font-size:21px;letter-spacing:-.035em}
-.rdb-head p{max-width:66ch;margin:5px 0 0;color:var(--r7-texto-3);font-size:13px;line-height:1.45}
-.rdb-badge{padding:7px 10px;border-radius:999px;background:var(--je-acento-suave);color:var(--r7-acento);font-size:12px;font-weight:900;white-space:nowrap}
-.rdb-targets{display:grid;gap:10px}
-.rdb-target{display:grid;grid-template-columns:1fr 130px auto;gap:10px;align-items:end;padding:12px;border:1px solid var(--r7-borde);border-radius:14px;background:var(--r7-fondo-2)}
-.rdb-target label{display:grid;gap:6px;color:var(--r7-texto-2);font-size:12px;font-weight:850}
-.rdb-target input{width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--r7-borde-fuerte);border-radius:11px;background:var(--r7-fondo);color:var(--r7-texto);font:inherit}
-.rdb-remove{min-height:42px;padding:0 12px;border:1px solid var(--je-error-borde);border-radius:11px;background:var(--je-error-suave);color:var(--r7-error);font-weight:800;cursor:pointer}
-.rdb-remove:disabled{opacity:.4;cursor:not-allowed}
-.rdb-add{justify-self:start;padding:9px 14px;border:1px dashed var(--je-acento-borde);border-radius:11px;background:var(--je-acento-suave);color:var(--r7-acento);font-weight:800;cursor:pointer}
-.rdb-add:disabled{opacity:.4;cursor:not-allowed}
-.rdb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
-.rdb-grid label{display:grid;gap:6px;color:var(--r7-texto-2);font-size:12px;font-weight:850}
-.rdb-grid input{width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--r7-borde-fuerte);border-radius:11px;background:var(--r7-fondo);color:var(--r7-texto);font:inherit}
-.rdb-grid small{color:var(--r7-texto-3);font-size:12px;font-weight:600}
-.rdb-note{padding:11px;border:1px solid var(--r7-borde);border-radius:13px;background:var(--je-acento-suave);color:var(--r7-texto-2);font-size:12px;line-height:1.45}
-`
-
 function clampNumber(value: number, min: number, max: number, fallback: number): number {
   if (!Number.isFinite(value)) return fallback
   return Math.max(min, Math.min(max, value))
@@ -112,25 +90,17 @@ export function RumboDobleEditor({ config, onChange }: Props) {
   }
 
   return (
-    <div className="rdb">
-      <style>{CSS}</style>
-
-      <div className="rdb-head">
-        <div>
-          <h4>🧭 Rumbo doble</h4>
-          <p>
+    <div className="je">
+      <p className="fl-nota">
             El jugador apunta el móvil, uno tras otro, a cada objetivo de la lista y mantiene el
             rumbo el tiempo pedido. Escribe una pista corta por objetivo (lo único que ve el
             jugador para orientarse: no hay pin en el mapa) y su rumbo en grados. Perder el rumbo
             de un objetivo solo reinicia ESE objetivo, nunca los ya conseguidos.
           </p>
-        </div>
-        <span className="rdb-badge">Orientación</span>
-      </div>
 
-      <div className="rdb-targets">
+      <div className="je">
         {targets.map((target, index) => (
-          <div className="rdb-target" key={index}>
+          <div className="je-objetivo" key={index}>
             <label>
               <span>Pista del objetivo {index + 1}</span>
               <input
@@ -155,7 +125,7 @@ export function RumboDobleEditor({ config, onChange }: Props) {
             </label>
             <button
               type="button"
-              className="rdb-remove"
+              className="fl-accion peligro"
               disabled={targets.length <= MIN_TARGETS}
               onClick={() => removeTarget(index)}
             >
@@ -164,12 +134,12 @@ export function RumboDobleEditor({ config, onChange }: Props) {
           </div>
         ))}
 
-        <button type="button" className="rdb-add" disabled={targets.length >= MAX_TARGETS} onClick={addTarget}>
+        <button type="button" className="fl-accion verde" disabled={targets.length >= MAX_TARGETS} onClick={addTarget}>
           + Añadir objetivo {targets.length >= MAX_TARGETS ? '(máximo 3)' : ''}
         </button>
       </div>
 
-      <div className="rdb-grid">
+      <div className="fl-campos">
         <label>
           <span>Tolerancia de rumbo</span>
           <input
@@ -213,10 +183,10 @@ export function RumboDobleEditor({ config, onChange }: Props) {
         </label>
       </div>
 
-      <div className="rdb-note">
+      <p className="fl-nota">
         2-3 objetivos, mínimo 2. El mapa de la mochila no marca ningún pin para este juego: la
         única guía del jugador es la pista de texto que escribas aquí.
-      </div>
+      </p>
     </div>
   )
 }

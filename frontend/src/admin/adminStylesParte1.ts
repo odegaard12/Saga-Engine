@@ -57,8 +57,7 @@ export const estilosAdminParte1 = `
   gap: 9px;
 }
 
-.admin-login-form label,
-.admin-kicker {
+.admin-login-form label {
   color: var(--a-acento-fuerte, #7dd3fc);
   font-size: 12px;
   font-weight: 950;
@@ -76,8 +75,7 @@ export const estilosAdminParte1 = `
   outline: none;
 }
 
-.admin-login-form button,
-.admin-drawer-head button {
+.admin-login-form button {
   min-height: 42px;
   border: 0;
   border-radius: 999px;
@@ -137,26 +135,6 @@ export const estilosAdminParte1 = `
   border-left: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.22);
   background: rgba(var(--a-superficie-rgb, 15, 23, 42), 0.94);
   box-shadow: -24px 0 80px rgba(0,0,0,0.40);
-}
-
-.admin-drawer-head {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 20px;
-  border-bottom: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.18);
-  background: rgba(var(--a-superficie-rgb, 15, 23, 42), 0.92);
-  backdrop-filter: blur(18px);
-}
-
-.admin-drawer-head h2 {
-  margin: 6px 0 0;
-  font-size: 26px;
-  line-height: 1.05;
-  letter-spacing: -0.05em;
 }
 
 .admin-drawer-body {
@@ -506,16 +484,6 @@ export const estilosAdminParte1 = `
   color: #0369a1;
 }
 
-.admin-root:not(.admin-root-login-only) .admin-drawer-head button {
-  min-height: 38px;
-  border-radius: 999px;
-  border: 1px solid rgba(var(--a-superficie-rgb, 15, 23, 42), 0.08);
-}
-
-.admin-root:not(.admin-root-login-only) .admin-kicker {
-  color: #0369a1;
-}
-
 .admin-root:not(.admin-root-login-only) .pill.ok {
   color: #166534;
   background: rgba(187,247,208,0.62);
@@ -539,12 +507,6 @@ export const estilosAdminParte1 = `
     rgba(var(--a-texto-rgb, 255, 255, 255), 0.54);
   color: #102033;
   border-left: 1px solid rgba(var(--a-texto-rgb, 255, 255, 255), 0.64);
-}
-
-.admin-root:not(.admin-root-login-only) .admin-drawer-head {
-  background: rgba(var(--a-texto-rgb, 255, 255, 255), 0.70);
-  border-bottom-color: rgba(var(--a-superficie-rgb, 15, 23, 42), 0.08);
-  color: var(--a-acento-texto, #0f172a);
 }
 
 @media (max-width: 1200px) {

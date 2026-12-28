@@ -138,6 +138,6 @@ def test_cada_filtro_vacio_dice_lo_suyo(js):
 
 def test_el_panel_tiene_el_filtro_sin_actividad():
     p = leer(SRC / "admin" / "components" / "PlayersPanel.tsx")
-    assert "['inactivo', 'Sin actividad']" in p
+    assert '<option value="inactivo">Sin actividad</option>' in p
     assert "estaSinActividad(vivo?.last_seen" in p
     assert "textoSinJugadores(filtro, busqueda.trim() !== '')" in p

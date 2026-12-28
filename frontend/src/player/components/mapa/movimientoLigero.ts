@@ -52,6 +52,7 @@ export function escalonInicialDelSiguiente(alcanzado: number, medianaMs: number)
 type MapaConPrivados = maplibregl.Map & {
   _overridePixelRatio?: number | null
   _resizeInternal?: (constrain?: boolean) => void
+  _renderTaskQueue?: { _currentlyRunning?: unknown }
 }
 
 /**
@@ -66,6 +67,15 @@ export function ponerDensidad(mapa: maplibregl.Map, ratio: number | null): void 
   } else {
     mapa.setPixelRatio(ratio as number)
   }
+}
+
+/**
+ * Pinta ya: el lienzo se vacía al cambiar de tamaño y, si no, enseñaría un fotograma en blanco hasta el siguiente.
+ * 28/12: el `movestart`/`moveend` de un gesto sale DENTRO de un repintado de MapLibre, antes de pintar. Pedir otro ahí
+ * lanzaba «Attempting to run()» y se perdían ese fotograma y el arranque del gesto; ya se pinta él solo con el tamaño nuevo.
+ */
+export function repintar(mapa: maplibregl.Map): void {
+  if (!(mapa as MapaConPrivados)._renderTaskQueue?._currentlyRunning) mapa.redraw()
 }
 
 export interface LigeroDelMapa {
@@ -100,8 +110,7 @@ export function aligerarMientrasSeMueve(mapa: maplibregl.Map): LigeroDelMapa {
     const objetivo = pixelRatioDelEscalon(densidadBase, n)
     if (objetivo === mapa.getPixelRatio()) return
     ponerDensidad(mapa, objetivo)
-    // Sin esto, el lienzo (que se vacía al cambiar de tamaño) enseñaría un fotograma en blanco hasta el siguiente.
-    mapa.redraw()
+    repintar(mapa)
   }
 
   const restaurar = () => {
@@ -110,7 +119,7 @@ export function aligerarMientrasSeMueve(mapa: maplibregl.Map): LigeroDelMapa {
     bajado = false
     if (densidadBase !== mapa.getPixelRatio()) {
       ponerDensidad(mapa, densidadOriginal)
-      mapa.redraw()
+      repintar(mapa)
     }
   }
 

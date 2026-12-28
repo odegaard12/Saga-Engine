@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { IconoAdmin } from './IconosAdmin'
+import { Buscador, Cuenta, Fila, Grupo } from './Fila'
 import { familyCards } from '../lib/familyConfigs'
 import { adminGameCatalog, sortedByCategoryForDisplay } from '../lib/gameCatalog'
 import { displayFamilyCards, getDisplayFamily } from '../lib/displayFamilies'
@@ -11,99 +11,64 @@ const familias = displayFamilyCards.filter((f) => juegosOrdenados.some((g) => ge
 
 const tituloDeFamilia = (id: string) => familias.find((f) => f.id === getDisplayFamily(id))?.title
 
-/**
- * Catálogo de minijuegos por familia (ronda 7): cada familia es una sección con
- * su icono y su descripción corta, y cada juego una tarjeta con dificultad,
- * duración y resumen. Es sólo consulta: no cambia ningún id guardado en la misión.
- */
+/** Catálogo de minijuegos por familia, sólo para consultarlo: la descripción sale al abrir cada juego. */
 export default function FamiliesPanel() {
   const [busqueda, setBusqueda] = useState('')
   const vistos = juegosOrdenados.filter((g) => 
     coincide(busqueda, g.title, g.summary, g.difficulty, g.duration, tituloDeFamilia(g.id))
   )
   return (
-    <div className="admin-cms-local-panel r7-panel">
-      <div className="r7-panel-cabeza">
-        <div>
-          <h2 className="saga-oculto-visual">Juegos</h2>
-          <p>
-            {juegosOrdenados.length} plantillas editables, agrupadas en {familias.length}{' '}
-            familias. Para usar una, elige el tipo del nodo en su editor. Esta vista es sólo de
-            consulta: no cambia ningún juego guardado en la misión.
-          </p>
-        </div>
-        <div className="r7-contador">
-          <strong>{juegosOrdenados.length}</strong>
-          <span>juegos</span>
-        </div>
-      </div>
+    <div className="fl-panel">
+      <Cuenta>{juegosOrdenados.length}</Cuenta>
+      <Buscador valor={busqueda} onCambiar={setBusqueda} texto="Buscar por nombre o dificultad" etiqueta="Buscar juegos" />
+      {vistos.length === 0 ? (
+        <p className="fl-suelta" role="status">
+          Ningún juego coincide con «{busqueda.trim()}».
+        </p>
+      ) : null}
 
-      <div className="r7-barra-filtros" role="search">
-        <input
-          type="search"
-          value={busqueda}
-          onChange={(event) => setBusqueda(event.target.value)}
-          placeholder="Nombre, familia o dificultad…"
-          aria-label="Buscar juegos"
-        />
-        <span role="status">{busqueda.trim() ? `${vistos.length} de ${juegosOrdenados.length}` : ''}</span>
-      </div>
-      {vistos.length === 0 ? <p>Ningún juego coincide con «{busqueda.trim()}».</p> : null}
-
-      {familias.map((familyCard) => {
-        const games = vistos.filter((game) => getDisplayFamily(game.id) === familyCard.id)
-        if (games.length === 0) return null
+      {familias.map((familia) => {
+        const juegos = vistos.filter((game) => getDisplayFamily(game.id) === familia.id)
+        if (juegos.length === 0) return null
         return (
-          <section key={familyCard.id} className="r7-familia" aria-label={familyCard.title}>
-            <header className="r7-familia-cabeza">
-              <span className="r7-familia-icono" aria-hidden="true">
-                <IconoAdmin id={familyCard.id} />
-              </span>
-              <div>
-                <h3>
-                  {familyCard.title} <small>({games.length})</small>
-                </h3>
-                <p>{familyCard.description}</p>
-              </div>
-            </header>
-            <ul className="r7-rejilla-juegos">
-              {games.map((game) => (
-                <li key={game.id} className="r7-tarjeta-juego">
-                  <div>
-                    <strong>{game.title}</strong>
-                    <p>{game.summary}</p>
-                    <span className="r7-etiquetas">
-                      {game.difficulty ? <span className="r7-chip">{game.difficulty}</span> : null}
-                      {game.duration ? (
-                        <span className="r7-chip suave">{game.duration}</span>
-                      ) : null}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
+          <section key={familia.id} aria-label={familia.title}>
+            <Grupo>
+              {familia.title} · {juegos.length}
+            </Grupo>
+            {juegos.map((game) => (
+              <Fila
+                key={game.id}
+                titulo={game.title}
+                valor={
+                  <>
+                    <span className="fl-columna">{game.difficulty}</span>
+                    <span className="fl-columna">{game.duration}</span>
+                  </>
+                }
+              >
+                <p>{game.summary}</p>
+              </Fila>
+            ))}
           </section>
         )
       })}
 
-      <details className="r7-detalle">
-        <summary>Motores internos (lo que ejecuta el móvil)</summary>
-        <ul className="r7-rejilla-juegos">
-          {familyCards.map((family) => (
-            <li key={family.id} className="r7-tarjeta-juego">
-              <span className="r7-tarjeta-juego-icono" aria-hidden="true">
-                {family.icon}
-              </span>
-              <div>
-                <strong>{family.title}</strong>
-                <p>
-                  {family.id} · {family.detail}
-                </p>
+      <p className="fl-nota fl-suelta">Para poner uno, elige el juego en el editor del nodo.</p>
+
+      {busqueda ? null : (
+        <Fila titulo="Motores internos" nota="Lo que ejecuta el móvil">
+          <dl className="fl-definiciones">
+            {familyCards.map((family) => (
+              <div key={family.id}>
+                <dt>
+                  {family.title} <small>{family.id}</small>
+                </dt>
+                <dd>{family.detail}</dd>
               </div>
-            </li>
-          ))}
-        </ul>
-      </details>
+            ))}
+          </dl>
+        </Fila>
+      )}
     </div>
   )
 }

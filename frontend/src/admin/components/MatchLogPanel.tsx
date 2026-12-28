@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   downloadMatchLogExport,
   fetchAdminReactOverview,
@@ -8,6 +8,7 @@ import {
 } from '../lib/adminApi'
 import { describeAdminError } from '../lib/adminErrors'
 import { etiquetaProximidad } from '../lib/etiquetasProximidad'
+import { Cuenta, Fila, Grupo, Opciones } from './Fila'
 import IncidenciasDeLaApp from './IncidenciasDeLaApp'
 
 type Estado = 'idle' | 'loading' | 'done' | 'error'
@@ -417,209 +418,114 @@ export default function MatchLogPanel({ missionLaunchAt = '' }: { missionLaunchA
   const grupos = useMemo(() => agrupar(entradas), [entradas])
 
   return (
-    <div className="admin-cms-local-panel admin-settings-panel admin-panel-modern">
+    <div className="fl-panel">
+      {entradas.length ? <Cuenta>{entradas.length === 1 ? '1 fila' : `${entradas.length} filas`}</Cuenta> : null}
       {sinFechaDeInicio ? (
-        <div
-          role="status"
-          style={{
-            margin: '12px 0',
-            padding: '12px 14px',
-            borderRadius: 10,
-            border: '1px solid rgba(250, 204, 21, 0.45)',
-            background: 'rgba(250, 204, 21, 0.1)',
-            color: '#fde68a',
-            fontSize: 13,
-            lineHeight: 1.5,
-          }}
-        >
-          <strong>El Registro de partida está apagado.</strong> La misión no tiene fecha de
-          inicio y, sin ella, no se anota nada: ni este registro ni los rastros GPS («Ver rastros»
-          en el mapa). Pon la fecha en Ajustes → «Fecha y Hora de Inicio» (vale una hora que ya haya
-          pasado) para que empiece a anotar. Lo que se juegue mientras tanto no se podrá revisar
-          después.
-        </div>
+        <p className="fl-suelta" data-tono="aviso" role="status">
+          El Registro de partida está apagado: la misión no tiene fecha de inicio y, sin ella, no se anota nada (ni esto ni los
+          rastros GPS). Ponla en Ajustes, en «Fecha de inicio»; vale una hora que ya haya pasado.
+        </p>
       ) : null}
 
-      <section className="admin-settings-section-modern">
-        <div className="admin-settings-section-head">
-          <strong>Qué hizo cada jugador</strong>
-          <span>Con la hora de su móvil. Sólo se anota con la partida en marcha.</span>
-        </div>
+      <Opciones
+        etiqueta="Cómo ordenarlo"
+        opciones={[['nodos', 'Por nodo'], ['cronologica', 'Por hora']] as const}
+        valor={vista}
+        onCambiar={setVista}
+      />
+      <div className="fl-filtros">
+        <select className="fl-corto" value={jugadorId} onChange={(event) => setJugadorId(event.target.value)} aria-label="Jugador">
+          <option value="">Todos los jugadores</option>
+          {jugadores.map((jugador) => (
+            <option key={jugador.id} value={jugador.id}>
+              {jugador.display_name || jugador.id}
+            </option>
+          ))}
+        </select>
+        <label className="fl-casilla">
+          <input type="checkbox" checked={soloSospechas} onChange={(event) => setSoloSospechas(event.target.checked)} />
+          Sólo sospechas
+        </label>
+        <label className="fl-casilla">
+          <input type="checkbox" checked={soloSinCobertura} onChange={(event) => setSoloSinCobertura(event.target.checked)} />
+          Sólo sin cobertura
+        </label>
+        {estado === 'loading' ? <small role="status">Cargando…</small> : null}
+      </div>
 
-        <div style={filaFiltros}>
-          <select
-            value={jugadorId}
-            onChange={(event) => setJugadorId(event.target.value)}
-            style={selector}
-            aria-label="Jugador"
-          >
-            <option value="">Todos los jugadores</option>
-            {jugadores.map((jugador) => (
-              <option key={jugador.id} value={jugador.id}>
-                {jugador.display_name || jugador.id}
-              </option>
-            ))}
-          </select>
-
-          <label style={casilla}>
-            <input
-              type="checkbox"
-              style={casillaInput}
-              checked={soloSospechas}
-              onChange={(event) => setSoloSospechas(event.target.checked)}
-            />
-            Sólo sospechas
+      {/* 26/12: lo que se usa de vez en cuando, plegado; ocupaba una pantalla entera del móvil antes de la primera fila. */}
+      <Fila titulo="Fechas y exportar">
+        <div className="fl-campos">
+          <label>
+            Desde
+            <input type="datetime-local" value={desde} onChange={(event) => setDesde(event.target.value)} />
           </label>
-
-          <label style={casilla}>
-            <input
-              type="checkbox"
-              style={casillaInput}
-              checked={soloSinCobertura}
-              onChange={(event) => setSoloSinCobertura(event.target.checked)}
-            />
-            Sólo sin cobertura
+          <label>
+            Hasta
+            <input type="datetime-local" value={hasta} onChange={(event) => setHasta(event.target.value)} />
           </label>
-
         </div>
-
-        <div style={filaBotones}>
-          <button
-            type="button"
-            aria-pressed={vista === 'nodos'}
-            style={vista === 'nodos' ? botonActivo : botonSecundario}
-            onClick={() => setVista('nodos')}
-          >
-            Por nodo
+        <div className="fl-acciones">
+          <button type="button" className="fl-accion verde" disabled={estado === 'loading'} onClick={() => void cargar()}>
+            Aplicar fechas
           </button>
-          <button
-            type="button"
-            aria-pressed={vista === 'cronologica'}
-            style={vista === 'cronologica' ? botonActivo : botonSecundario}
-            onClick={() => setVista('cronologica')}
-          >
-            Por hora
+          <button type="button" className="fl-accion" disabled={exportando !== ''} onClick={() => void exportar('json')}>
+            {exportando === 'json' ? 'Exportando…' : 'Exportar JSON'}
           </button>
-          {estado === 'loading' ? <span role="status">Cargando…</span> : null}
+          <button type="button" className="fl-accion" disabled={exportando !== ''} onClick={() => void exportar('csv')}>
+            {exportando === 'csv' ? 'Exportando…' : 'Exportar CSV'}
+          </button>
         </div>
+      </Fila>
 
-        {/* 26/12: lo que se usa de vez en cuando, plegado; ocupaba una pantalla entera del móvil antes de la primera fila. */}
-        <details>
-          <summary style={{ cursor: 'pointer', minHeight: 40, display: 'list-item', lineHeight: '40px' }}>
-            Fechas y exportar
-          </summary>
-          <div style={{ ...filaFiltros, marginBottom: 12 }}>
-            <label style={etiquetaFecha}>
-              Desde
-              <input
-                type="datetime-local"
-                value={desde}
-                onChange={(event) => setDesde(event.target.value)}
-                style={inputFecha}
-              />
-            </label>
-            <label style={etiquetaFecha}>
-              Hasta
-              <input
-                type="datetime-local"
-                value={hasta}
-                onChange={(event) => setHasta(event.target.value)}
-                style={inputFecha}
-              />
-            </label>
-            <button
-              type="button"
-              style={botonSecundario}
-              disabled={estado === 'loading'}
-              onClick={() => void cargar()}
-            >
-              Aplicar fechas
-            </button>
-          </div>
-          <div style={filaBotones}>
-            <button
-              type="button"
-              style={botonSecundario}
-              disabled={exportando !== ''}
-              onClick={() => void exportar('json')}
-            >
-              {exportando === 'json' ? 'Exportando…' : 'Exportar JSON'}
-            </button>
-            <button
-              type="button"
-              style={botonSecundario}
-              disabled={exportando !== ''}
-              onClick={() => void exportar('csv')}
-            >
-              {exportando === 'csv' ? 'Exportando…' : 'Exportar CSV'}
-            </button>
-          </div>
-        </details>
+      {estado === 'error' ? (
+        <p className="fl-suelta" data-tono="error" role="alert">
+          {aviso}
+        </p>
+      ) : null}
+      {entradas.length >= TOPE_DEL_SERVIDOR ? (
+        <p className="fl-suelta" data-tono="aviso" role="status">
+          Hay más filas de las que caben: el servidor devuelve como mucho las {TOPE_DEL_SERVIDOR} más recientes. Filtra por
+          jugador o por fechas para ver el resto.
+        </p>
+      ) : null}
 
-        {estado === 'error' && <p style={notaError}>{aviso}</p>}
-      </section>
-
-      <section className="admin-settings-section-modern">
-        {entradas.length > 0 && (
-          <div style={filaResumen} data-testid="match-log-resumen">
-            <span style={chip}>{entradas.length} filas</span>
-            <span style={chip}>{nodosCompletados} nodos completados</span>
-            <span style={sinRed > 0 ? chipSinRed : chip}>{sinRed} sin cobertura</span>
-            <span style={sospechas > 0 ? chipSospecha : chip}>{sospechas} sospechas</span>
-          </div>
-        )}
-
-        {entradas.length >= TOPE_DEL_SERVIDOR ? (
-          <p role="status" style={notaError}>
-            Hay más filas de las que caben: el servidor devuelve como mucho las {TOPE_DEL_SERVIDOR} más recientes.
-            Filtra por jugador o por fechas para ver el resto.
-          </p>
-        ) : null}
-
-        {entradas.length === 0 ? (
-          <div className="admin-empty-panel admin-empty-panel-modern">
-            <strong>Sin filas</strong>
-            <span>
-              No hay nada anotado con este filtro, o la misión no estaba activa en ese rango.
-            </span>
-          </div>
-        ) : vista === 'cronologica' ? (
-          <TablaDeFilas entradas={entradas} />
-        ) : (
-          grupos.map((jugador) => (
-            <div key={jugador.user} style={bloqueJugador}>
-              <h3 style={tituloJugador}>{jugador.nombre}</h3>
-
-              {jugador.nodos.map((nodo, indice) => {
-                const nSospechas = nodo.entradas.filter(esSospecha).length
-                const nSinRed = nodo.entradas.filter(sinCobertura).length
-                const retrasoMax = nodo.entradas.reduce(
-                  (max, entrada) => Math.max(max, retrasoMs(entrada)),
-                  0
-                )
-                return (
-                  <details key={`${nodo.clave}-${indice}`} style={bloqueNodo}>
-                    <summary style={cabeceraNodo}>
-                      <strong>{nodo.titulo}</strong>
-                      <span style={chip}>{nodo.entradas.length} filas</span>
-                      {nSinRed > 0 && (
-                        <span style={chipSinRed}>
-                          {nSinRed} sin cobertura
-                          {retrasoMax > 0 ? ` · subido ${formatDuracion(retrasoMax)} después` : ''}
-                        </span>
-                      )}
-                      {nSospechas > 0 && (
-                        <span style={chipSospecha}>{nSospechas} sospechas</span>
-                      )}
-                    </summary>
-                    <TablaDeFilas entradas={nodo.entradas} />
-                  </details>
-                )
-              })}
-            </div>
-          ))
-        )}
-      </section>
+      {entradas.length === 0 ? (
+        estado === 'done' ? <p className="fl-suelta">No hay nada anotado con este filtro.</p> : null
+      ) : (
+        <Grupo dato={`${nodosCompletados} nodos hechos · ${sinRed} sin cobertura · ${sospechas} sospechas`}>Qué hizo cada jugador</Grupo>
+      )}
+      {vista === 'cronologica' ? (
+        entradas.length ? <Sucesos entradas={entradas} conNombre /> : null
+      ) : (
+        grupos.map((jugador) => (
+          <section key={jugador.user} aria-label={jugador.nombre}>
+            <Grupo>{jugador.nombre}</Grupo>
+            {jugador.nodos.map((nodo, indice) => {
+              const nSospechas = nodo.entradas.filter(esSospecha).length
+              const nSinRed = nodo.entradas.filter(sinCobertura).length
+              const retrasoMax = nodo.entradas.reduce((max, entrada) => Math.max(max, retrasoMs(entrada)), 0)
+              return (
+                <Fila
+                  key={`${nodo.clave}-${indice}`}
+                  perezosa
+                  titulo={nodo.titulo}
+                  nota={[
+                    nodo.entradas.length === 1 ? '1 fila' : `${nodo.entradas.length} filas`,
+                    nSinRed > 0 ? `${nSinRed} sin cobertura${retrasoMax > 0 ? `, subidas ${formatDuracion(retrasoMax)} después` : ''}` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  valor={nSospechas > 0 ? `${nSospechas} ${nSospechas === 1 ? 'sospecha' : 'sospechas'}` : undefined}
+                  tono="aviso"
+                >
+                  <Sucesos entradas={nodo.entradas} />
+                </Fila>
+              )
+            })}
+          </section>
+        ))
+      )}
 
       <IncidenciasDeLaApp />
     </div>
@@ -631,257 +537,49 @@ const FILAS_POR_PAGINA = 200
 /** Lo máximo que devuelve el servidor por consulta (las más recientes): ver `limit` en /api/admin/match-log. */
 const TOPE_DEL_SERVIDOR = 5000
 
-function TablaDeFilas({ entradas: todas }: { entradas: MatchLogEntry[] }) {
+/** Una línea por suceso, con la hora del móvil; si llegó tarde (sin cobertura), se dice cuánto. Sin tabla: cabe en el móvil. */
+function Sucesos({ entradas: todas, conNombre }: { entradas: MatchLogEntry[]; conNombre?: boolean }) {
   const [mostrar, setMostrar] = useState(FILAS_POR_PAGINA)
   // Orden cronológico (las más viejas primero): se enseñan las más RECIENTES y «Ver más» añade las anteriores.
   const entradas = todas.length > mostrar ? todas.slice(todas.length - mostrar) : todas
   return (
-    <div style={tablaWrap}>
+    <div>
       {todas.length > mostrar ? (
-        <div role="status" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 }}>
-          <span>
-            Mostrando las {mostrar} más recientes de {todas.length}.
-          </span>
-          <button type="button" className="r7-btn" onClick={() => setMostrar((n) => n + FILAS_POR_PAGINA)}>
+        <div className="fl-acciones" role="status">
+          <small>
+            Las {mostrar} más recientes de {todas.length}.
+          </small>
+          <button type="button" className="fl-accion verde" onClick={() => setMostrar((n) => n + FILAS_POR_PAGINA)}>
             Ver {Math.min(FILAS_POR_PAGINA, todas.length - mostrar)} más
           </button>
         </div>
       ) : null}
-      <table style={tabla}>
-        <thead>
-          <tr>
-            <th style={th}>Ocurrió</th>
-            <th style={th}>Llegó al servidor</th>
-            <th style={th}>Jugador</th>
-            <th style={th}>Evento</th>
-            <th style={th}>Detalle</th>
-          </tr>
-        </thead>
-        <tbody>
-          {entradas.map((entrada) => {
-            const sospecha = esSospecha(entrada)
-            const diferido = sinCobertura(entrada)
-            const retraso = retrasoMs(entrada)
-            const rechazado = entrada.type === 'advance_rejected'
-            const estilo = sospecha
-              ? filaSospecha
-              : rechazado
-                ? filaRechazo
-                : diferido
-                  ? filaSinCobertura
-                  : undefined
-            return (
-              <tr key={entrada.id} style={estilo} data-sin-cobertura={diferido ? 'si' : undefined}>
-                <td style={td}>{formatFecha(cuando(entrada))}</td>
-                <td style={td}>
-                  {formatHora(entrada.created_at)}
-                  {diferido && retraso > 0 ? (
-                    <span style={notaRetraso}> · +{formatDuracion(retraso)}</span>
-                  ) : null}
-                </td>
-                <td style={td}>{entrada.display_name || entrada.user}</td>
-                <td style={{ ...td, fontWeight: 700, color: sospecha ? '#fbbf24' : undefined }}>
-                  {TIPOS_CON_PROBLEMA.has(entrada.type) ? '!' : '·'}{' '}
+      <ol className="fl-pasos">
+        {entradas.map((entrada) => {
+          const diferido = sinCobertura(entrada)
+          const retraso = retrasoMs(entrada)
+          const detalle = detalleDe(entrada)
+          return (
+            <li key={entrada.id} data-sin-cobertura={diferido ? 'si' : undefined}>
+              <time title={formatFecha(cuando(entrada))}>{formatHora(cuando(entrada))}</time>
+              <div>
+                <strong data-tono={esSospecha(entrada) ? 'aviso' : TIPOS_CON_PROBLEMA.has(entrada.type) ? 'error' : undefined}>
+                  {conNombre ? `${entrada.display_name || entrada.user}: ` : ''}
                   {ETIQUETA_POR_TIPO[entrada.type] || entrada.type}
-                  {diferido ? <span style={marcaSinCobertura}> sin cobertura</span> : null}
-                </td>
-                <td style={td}>{detalleDe(entrada)}</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
+                </strong>
+                <p className="fl-nota">
+                  {[
+                    detalle === '—' ? '' : detalle,
+                    diferido ? `sin cobertura${retraso > 0 ? `, llegó ${formatDuracion(retraso)} después` : ''}` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+              </div>
+            </li>
+          )
+        })}
+      </ol>
     </div>
   )
-}
-
-const filaFiltros: CSSProperties = {
-  display: 'flex',
-  gap: 10,
-  flexWrap: 'wrap',
-  alignItems: 'flex-end',
-}
-
-const filaBotones: CSSProperties = {
-  display: 'flex',
-  gap: 10,
-  flexWrap: 'wrap',
-  alignItems: 'center',
-}
-
-const filaResumen: CSSProperties = {
-  display: 'flex',
-  gap: 8,
-  flexWrap: 'wrap',
-  marginBottom: 14,
-}
-
-const etiquetaFecha: CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 4,
-  fontSize: 12,
-  color: '#94a3b8',
-  textTransform: 'uppercase',
-  letterSpacing: '.04em',
-}
-
-const casilla: CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 6,
-  fontSize: 12.5,
-  color: '#e2e8f0',
-  paddingBottom: 8,
-}
-
-const casillaInput: CSSProperties = {
-  width: 18,
-  height: 18,
-  minWidth: 18,
-  padding: 0,
-  accentColor: 'var(--a-acento, #7be3a0)',
-}
-
-const inputFecha: CSSProperties = {
-  padding: '8px 10px',
-  borderRadius: 8,
-  border: '1px solid rgba(255,255,255,.2)',
-  background: 'rgba(0,0,0,.3)',
-  color: '#e2e8f0',
-}
-
-const selector: CSSProperties = {
-  padding: '8px 10px',
-  borderRadius: 8,
-  border: '1px solid rgba(255,255,255,.2)',
-  background: 'rgba(0,0,0,.3)',
-  color: '#e2e8f0',
-}
-
-const botonSecundario: CSSProperties = {
-  padding: '8px 14px',
-  borderRadius: 8,
-  border: '1px solid rgba(255,255,255,.2)',
-  background: 'rgba(255,255,255,.06)',
-  color: '#e2e8f0',
-  fontWeight: 700,
-  cursor: 'pointer',
-}
-
-const botonActivo: CSSProperties = {
-  ...botonSecundario,
-  background: 'rgba(var(--a-acento-rgb, 123, 227, 160), .22)',
-  border: '1px solid rgba(var(--a-acento-rgb, 123, 227, 160), .6)',
-}
-
-const notaError: CSSProperties = {
-  marginTop: 12,
-  color: '#f87171',
-  fontSize: 13,
-}
-
-const chip: CSSProperties = {
-  padding: '3px 10px',
-  borderRadius: 999,
-  background: 'rgba(255,255,255,.08)',
-  color: '#e2e8f0',
-  fontSize: 12,
-  fontWeight: 700,
-}
-
-const chipSinRed: CSSProperties = {
-  ...chip,
-  background: 'rgba(var(--a-acento-rgb, 123, 227, 160), .2)',
-  color: '#bfdbfe',
-}
-
-const chipSospecha: CSSProperties = {
-  ...chip,
-  background: 'rgba(251,191,36,.22)',
-  color: '#fde68a',
-}
-
-const bloqueJugador: CSSProperties = {
-  marginBottom: 22,
-}
-
-const tituloJugador: CSSProperties = {
-  margin: '0 0 8px',
-  fontSize: 16,
-  color: '#f1f5f9',
-}
-
-const bloqueNodo: CSSProperties = {
-  marginBottom: 10,
-  border: '1px solid rgba(255,255,255,.1)',
-  borderRadius: 10,
-  padding: '8px 10px',
-  background: 'rgba(255,255,255,.02)',
-}
-
-const cabeceraNodo: CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 8,
-  flexWrap: 'wrap',
-  cursor: 'pointer',
-  color: '#e2e8f0',
-  fontSize: 13,
-  // 24/11 (panel 2): medía 23 px de alto, imposible de acertar con el dedo.
-  minHeight: 44,
-}
-
-const tablaWrap: CSSProperties = {
-  overflowX: 'auto',
-  marginTop: 8,
-}
-
-const tabla: CSSProperties = {
-  width: '100%',
-  borderCollapse: 'collapse',
-  fontSize: 12.5,
-}
-
-const th: CSSProperties = {
-  textAlign: 'left',
-  padding: '6px 10px',
-  borderBottom: '1px solid rgba(255,255,255,.15)',
-  color: '#94a3b8',
-  fontSize: 12,
-  textTransform: 'uppercase',
-  letterSpacing: '.04em',
-}
-
-const td: CSSProperties = {
-  padding: '7px 10px',
-  borderBottom: '1px solid rgba(255,255,255,.06)',
-  color: '#e2e8f0',
-}
-
-const filaSospecha: CSSProperties = {
-  background: 'rgba(251,191,36,.12)',
-  boxShadow: 'inset 3px 0 0 #fbbf24',
-}
-
-const filaRechazo: CSSProperties = {
-  background: 'rgba(248,113,113,.1)',
-  boxShadow: 'inset 3px 0 0 #f87171',
-}
-
-const filaSinCobertura: CSSProperties = {
-  background: 'rgba(var(--a-acento-rgb, 123, 227, 160), .08)',
-  boxShadow: 'inset 3px 0 0 var(--a-acento, #7be3a0)',
-}
-
-const marcaSinCobertura: CSSProperties = {
-  marginLeft: 6,
-  fontSize: 12,
-  fontWeight: 600,
-  color: 'var(--a-acento, #7be3a0)',
-}
-
-const notaRetraso: CSSProperties = {
-  color: 'var(--a-acento, #7be3a0)',
-  fontSize: 12,
 }

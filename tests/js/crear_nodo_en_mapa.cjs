@@ -1,34 +1,34 @@
-// 05/12: la ventanita de «crear nodo aquí» del panel (frontend/src/admin/lib/nodoPorCrear.ts), tal cual, transpilada.
-// Abre, elige o no tipo, cancela o confirma, y cuenta cuántas veces se habría creado un nodo. Lo lee
+// La ventanita «¿Qué va aquí?» del panel (frontend/src/admin/lib/{nodoPorCrear,tipoDeNodo}.ts), tal cual, transpiladas.
+// Cuenta cuántas veces se habría creado un nodo y mira que cambiar de tipo no pisa lo que ya estaba escrito. Lo lee
 // tests/test_crear_nodo_en_mapa_05_12.py.
 'use strict'
 
 const { crearCargador } = require('./cargarTs.cjs')
 
-const m = crearCargador()('src/admin/lib/nodoPorCrear.ts')
+// El código de respaldo de un nodo nuevo sale al azar del generador del navegador.
+const cargar = crearCargador({ crypto: globalThis.crypto })
+const m = cargar('src/admin/lib/nodoPorCrear.ts')
+const { etapaConTipo } = cargar('src/admin/lib/tipoDeNodo.ts')
 
-function caso(pasos) {
-  const creados = []
-  const crear = (lat, lon, tipo) => creados.push({ lat, lon, tipo })
-  let pendiente = null
-  for (const paso of pasos) {
-    if (paso === 'abrir') pendiente = { lat: 42.6, lon: -3.7, clientX: 300, clientY: 400, tipo: null }
-    else if (paso === 'cancelar') pendiente = null // X, Escape, pulsar fuera y «Descartar»: cancelPendingCreateNode
-    else if (paso === 'confirmar') {
-      m.confirmarNodoPorCrear(pendiente, crear)
-      pendiente = null
-    } else if (paso.startsWith('tipo:')) pendiente = { ...pendiente, tipo: paso.slice(5) }
-  }
-  return { creados, abierta: pendiente !== null }
+function creados(pendiente, tipo) {
+  const lista = []
+  const creo = m.confirmarNodoPorCrear(pendiente, tipo, (lat, lon, t) => lista.push({ lat, lon, tipo: t }))
+  return { creo, lista }
 }
+
+const propio = { id: 'n1', index: 0, title: 'La fuente', content: 'Mira detrás.', config: {} }
+const nuevo = { id: 'local-1', index: 3, title: 'Nuevo nodo 4', content: '', config: {} }
+const resumen = (s) => ({ titulo: s.title, texto: s.content, tipo: s.game_type })
 
 console.log(
   JSON.stringify({
     tipos: m.TIPOS_DE_NODO_NUEVO.map((t) => t.id),
-    abrirYCancelar: caso(['abrir', 'cancelar']),
-    elegirYCancelar: caso(['abrir', 'tipo:qr', 'cancelar']),
-    confirmarSinTipo: caso(['abrir', 'confirmar']),
-    confirmarConTipo: caso(['abrir', 'tipo:llegada', 'confirmar']),
-    confirmarSinAbrir: caso(['confirmar']),
+    sinAbrir: creados(null, 'qr'),
+    enElMapa: creados({ lat: 42.6, lon: -3.7, clientX: 300, clientY: 400 }, 'llegada'),
+    sinSitio: creados({ clientX: 300, clientY: 400 }, 'minijuego'),
+    propioAColeccionable: resumen(etapaConTipo(propio, 'coleccionable')),
+    propioALlegada: resumen(etapaConTipo(propio, 'llegada')),
+    nuevoAColeccionable: resumen(etapaConTipo(nuevo, 'coleccionable')),
+    llegadaYLuegoColeccionable: resumen(etapaConTipo(etapaConTipo(nuevo, 'llegada'), 'coleccionable')),
   })
 )

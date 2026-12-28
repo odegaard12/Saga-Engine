@@ -57,6 +57,13 @@ def test_un_salto_corto_no_toca_la_densidad(js):
     assert c["tamanos"] == [] and c["redibujos"] == 0 and c["estado"]["gestos"] == 0, "un jumpTo de seguirte no puede parpadear"
 
 
+def test_un_gesto_que_arranca_en_pleno_repintado_no_revienta_el_mapa(js):
+    assert js["enPlenoRepintado"] == {"error": "", "otros": 2, "escalon": 1, "pixelRatio": 2, "redibujosDeMas": 0}
+    for fichero in ("movimientoLigero.ts", "ahorroEnVivo.ts"):
+        codigo = leer(COMP / "mapa" / fichero)
+        assert codigo.count("mapa.redraw()") == (1 if fichero == "movimientoLigero.ts" else 0), "siempre por repintar()"
+
+
 def test_un_movil_que_va_sobrado_nunca_ve_ningun_cambio(js):
     s = js["sobrado"]
     assert s["tamanos"] == [] and s["redibujos"] == 0, "a 16 ms por fotograma el mapa se queda exactamente como está, también en movimiento"

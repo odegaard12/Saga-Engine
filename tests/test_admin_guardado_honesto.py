@@ -454,7 +454,6 @@ def test_a12_mover_un_nodo_ya_hecho_pide_confirmacion_explicita(js):
     for funcion, cambio in (
         ("function deleteLocalStage", "'borrar'"),
         ("function reorderLocalStage", "'reordenar'"),
-        ("function insertLocalNodeAt", "'insertar'"),
     ):
         cuerpo = app[app.index(funcion): app.index("\n  }\n", app.index(funcion))]
         assert f"confirmationForStructuralChange(" in cuerpo and cambio in cuerpo, funcion

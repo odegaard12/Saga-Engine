@@ -111,7 +111,7 @@ def test_revisar_codigos_deducibles_o_raros(js):
 
 def test_los_paneles_proponen_codigos_al_azar():
     for ruta in [
-        SRC / "admin" / "components" / "NodePhysicalTypePanel.tsx",
+        SRC / "admin" / "lib" / "tipoDeNodo.ts",
         SRC / "admin" / "components" / "PhysicalQrCardsPanel.tsx",
         SRC / "admin" / "components" / "guided-editor" / "guidedEditorUtils.ts",
         SRC / "admin" / "lib" / "adminHelpers.tsx",
@@ -119,7 +119,7 @@ def test_los_paneles_proponen_codigos_al_azar():
         codigo = sin_comentarios(ruta)
         assert "generarPayloadQr" in codigo, ruta.name
         assert "SAGA1:ITEM:${" not in codigo, f"{ruta.name} metía el título del nodo en el código"
-    nodo = sin_comentarios(SRC / "admin" / "components" / "NodePhysicalTypePanel.tsx")
+    nodo = sin_comentarios(SRC / "admin" / "lib" / "tipoDeNodo.ts")
     assert "`SAGA-${String(" not in nodo, "el respaldo SAGA-01, SAGA-02… se adivinaba"
 
 

@@ -72,7 +72,7 @@ def test_tanda3_el_panel_ya_no_sigue_el_tema_del_jugador():
     raiz = CSS[: CSS.index("html.theme-dia,")]
     assert "--a-" not in re.sub(r"/\*.*?\*/", "", raiz, flags=re.DOTALL), "los --a-* no pueden existir en Pizarra"
     shell = (RAIZ / "frontend/src/admin/styles/admin-modern-shell.css").read_text(encoding="utf-8")
-    assert shell.count("var(--a-") > 250
+    assert shell.count("var(--a-") > 80  # 28/12: la hoja perdió los estilos que ya no usaba nadie
     assert not re.search(r"var\(--a-[a-z0-9-]+\)", shell), "siempre con el color de hoy de respaldo"
 
 

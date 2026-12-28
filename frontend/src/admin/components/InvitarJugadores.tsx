@@ -1,4 +1,6 @@
-import { Suspense, lazy, useEffect, useState, useSyncExternalStore } from 'react'
+import { Suspense, useEffect, useState, useSyncExternalStore } from 'react'
+// 28/12: si una pieza no se puede bajar (sin red), falla ella y no el panel entero.
+import { lazySeguro as lazy } from '../../shared/lazySeguro'
 import {
   EVENTO_INVITACION,
   enlaceDeInvitacion,
@@ -85,7 +87,6 @@ export default function InvitarJugadores({ borrador = '', onGenerarClave }: Prop
   if (!puerta || !estado) {
     return (
       <section className="invitar" aria-label="Invitar jugadores">
-        <strong>Invitar jugadores</strong>
         <p className="invitar-suave">
           Aún no se ha leído la configuración de la misión. Vuelve a abrir esto con cobertura.
         </p>
@@ -97,7 +98,6 @@ export default function InvitarJugadores({ borrador = '', onGenerarClave }: Prop
 
   return (
     <section className="invitar" aria-label="Invitar jugadores">
-      <strong>Invitar jugadores</strong>
 
       {borrador.trim() ? (
         <p className="invitar-aviso" role="note">
@@ -205,7 +205,7 @@ export default function InvitarJugadores({ borrador = '', onGenerarClave }: Prop
               aria-pressed={qr}
               onClick={() => setQr((v) => !v)}
             >
-              {qr ? 'Ocultar QR' : '▦ Enseñar QR'}
+              {qr ? 'Ocultar QR' : 'Enseñar QR'}
             </button>
             {clave ? (
               <button

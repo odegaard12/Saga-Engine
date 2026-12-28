@@ -23,7 +23,7 @@ def test_el_panel_tiene_el_selector_y_marca_los_retoques_a_mano():
     sel = leer("admin", "components", "niveles", "SelectorDeNivel.tsx")
     assert "Como está" in sel and "estimacionDeNivel" in sel and "textoDeNivel" in sel
     assert "nivel_a_mano: false" in sel and "{ ...siguiente, nivel_a_mano: true }" in sel
-    assert "Si lo cambias con gente jugando" in sel
+    assert "no con gente jugando" in sel
 
 
 def test_laberinto_a_oscuras_y_25x25():

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import ItemIconSvg from '../../player/components/ItemIconSvg'
 import type { AdminReactOverviewStage } from '../lib/adminApi'
 import { coincide } from '../lib/filtrarTexto'
+import { Buscador, Cuenta, Fila, Opciones } from './Fila'
 
 export type AdminItem = {
   id: string
@@ -175,7 +176,7 @@ export default function ObjectsPanel({
   onSelectStage,
 }: ObjectsPanelProps) {
   const [busqueda, setBusqueda] = useState('')
-  const [uso, setUso] = useState<'todos' | 'puestos' | 'libres'>('todos')
+  const [pestana, setPestana] = useState<'recetas' | 'ingredientes' | 'resultados'>('recetas')
 
   function findNodeForItem(itemId: string) {
     return stages.find((s) => {
@@ -196,178 +197,99 @@ export default function ObjectsPanel({
     })
   }
 
-  const objetosVistos = ITEMS.filter((item) => {
-    if (!coincide(busqueda, item.label, item.id, item.description)) return false
-    if (uso === 'todos') return true
-    const enLaRuta = Boolean(findNodeForItem(item.id)) || findNodesRequiringItem(item.id).length > 0
-    return enLaRuta === (uso === 'puestos')
-  })
+  // Lo que sale de una receta es un resultado; lo demás, ingredientes.
+  const resultados = new Set(RECIPES.flatMap((r) => r.outputs.map((o) => o.id)))
+  const recetasVistas = RECIPES.filter((r) => coincide(busqueda, r.label, ...r.inputs.map((x) => x.label), ...r.outputs.map((x) => x.label)))
+  const objetosVistos = ITEMS.filter(
+    (item) => resultados.has(item.id) === (pestana === 'resultados') && coincide(busqueda, item.label, item.id, item.description)
+  )
 
-  // 23/11: misma piel que el resto de paneles (tarjetas de Ajustes, botones `r7-btn`, píldoras de estado); los estilos,
-  // en admin-r7-paneles.css. Antes llevaba los suyos en línea, con letra de 10-11 px y botones dorados.
+  // 28/12: una fila por receta u objeto; lo que falta y el botón, a la derecha.
   return (
-    <div className="r7-objetos">
-      {/* 1. Mesa de Trabajo y Recetas PRIMERO */}
-      <section className="admin-settings-section-modern">
-        <div className="admin-settings-section-head">
-          <strong>Mesa de trabajo y recetas</strong>
-          <span>
-            Cada receta combina ingredientes para dar un objeto. «Generar chinchetas» coloca en el mapa los ingredientes
-            que todavía no entrega ningún nodo.
-          </span>
-        </div>
-        <div className="r7-objetos-lista">
-          {RECIPES.map((recipe) => {
-            const missingInputs = recipe.inputs.filter((inp) => !findNodeForItem(inp.id))
+    <div className="fl-panel">
+      <Cuenta>{RECIPES.length} recetas</Cuenta>
+      <Opciones
+        etiqueta="Qué objetos ver"
+        opciones={[['recetas', 'Recetas'], ['ingredientes', 'Ingredientes'], ['resultados', 'Resultados']] as const}
+        valor={pestana}
+        onCambiar={setPestana}
+      />
+      <Buscador valor={busqueda} onCambiar={setBusqueda} texto="Buscar un objeto" etiqueta="Buscar objetos" />
 
+      {pestana === 'recetas'
+        ? recetasVistas.map((receta) => {
+            const faltan = receta.inputs.filter((x) => !findNodeForItem(x.id))
             return (
-              <article key={recipe.id} className="r7-objeto">
-                <div className="r7-objeto-cabeza">
-                  <h4>{recipe.label}</h4>
-                  {missingInputs.length > 0 && onCreateNodesWithItems ? (
+              <Fila
+                key={receta.id}
+                delante={<ItemIconSvg itemId={receta.outputs[0]?.id || receta.id} size={28} />}
+                titulo={receta.outputs[0]?.label || receta.label}
+                nota={receta.inputs.map((x) => (x.quantity > 1 ? `${x.label} ×${x.quantity}` : x.label)).join(', ')}
+                valor={faltan.length ? `Faltan ${faltan.length}` : 'En el mapa'}
+                tono={faltan.length ? 'aviso' : 'bien'}
+              >
+                {receta.inputs.map((x) => {
+                  const nodo = findNodeForItem(x.id)
+                  return (
+                    <Fila
+                      key={x.id}
+                      titulo={`${x.label} ×${x.quantity}`}
+                      valor={nodo ? nodo.title || `Nodo ${nodo.index + 1}` : 'Sin nodo'}
+                      tono={nodo ? undefined : 'aviso'}
+                    />
+                  )
+                })}
+                {faltan.length && onCreateNodesWithItems ? (
+                  <div className="fl-acciones">
                     <button
                       type="button"
-                      className="r7-btn"
-                      onClick={() => {
-                        onCreateNodesWithItems(missingInputs.map((inp) => ({ id: inp.id, label: inp.label })))
-                      }}
+                      className="fl-accion verde"
+                      onClick={() => onCreateNodesWithItems(faltan.map((x) => ({ id: x.id, label: x.label })))}
                     >
-                      Generar {missingInputs.length} {missingInputs.length === 1 ? 'chincheta' : 'chinchetas'} en el mapa
+                      Poner en el mapa {faltan.length === 1 ? 'el que falta' : `los ${faltan.length} que faltan`}
                     </button>
-                  ) : missingInputs.length === 0 ? (
-                    <span className="r7-pildora ok">Todos los ingredientes en el mapa</span>
-                  ) : null}
-                </div>
-
-                <div className="r7-receta">
-                  <div className="r7-receta-lado">
-                    <span className="r7-receta-rotulo">Ingredientes</span>
-                    {recipe.inputs.map((input, idx) => {
-                      const hasNode = Boolean(findNodeForItem(input.id))
-                      return (
-                        <div key={idx} className="r7-receta-fila">
-                          <ItemIconSvg itemId={input.id} size={24} className="admin-obj-icon" />
-                          <span>{input.label}</span>
-                          <b>×{input.quantity}</b>
-                          <span className={hasNode ? 'r7-pildora ok' : 'r7-pildora incompleto'}>
-                            {hasNode ? 'En el mapa' : 'Falta'}
-                          </span>
-                        </div>
-                      )
-                    })}
                   </div>
-                  <div className="r7-receta-flecha" aria-hidden="true">
-                    ➔
-                  </div>
-                  <div className="r7-receta-lado">
-                    <span className="r7-receta-rotulo">Resultado</span>
-                    {recipe.outputs.map((output, idx) => (
-                      <div key={idx} className="r7-receta-fila">
-                        <ItemIconSvg itemId={output.id} size={24} className="admin-obj-icon" />
-                        <strong>{output.label}</strong>
-                        <b>×{output.quantity}</b>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </article>
+                ) : null}
+              </Fila>
             )
-          })}
-        </div>
-      </section>
-
-      {/* 2. Objetos y Coleccionables SEGUNDO */}
-      <section className="admin-settings-section-modern">
-        <div className="admin-settings-section-head">
-          <strong>Objetos y coleccionables</strong>
-          <span>
-            Las piezas que se pueden entregar o pedir en un nodo. «Crear chincheta» coloca una en el mapa para
-            arrastrarla a su sitio.
-          </span>
-        </div>
-        <div className="r7-barra-filtros" role="search">
-          <input
-            type="search"
-            value={busqueda}
-            onChange={(event) => setBusqueda(event.target.value)}
-            placeholder="Buscar un objeto…"
-            aria-label="Buscar objetos"
-          />
-          <div className="r7-filtros" role="group" aria-label="Filtrar objetos">
-            {(
-              [
-                ['todos', 'Todos'],
-                ['puestos', 'En la ruta'],
-                ['libres', 'Sin usar'],
-              ] as const
-            ).map(([id, texto]) => (
-              <button
-                key={id}
-                type="button"
-                className={uso === id ? 'activo' : ''}
-                aria-pressed={uso === id}
-                onClick={() => setUso(id)}
-              >
-                {texto}
-              </button>
-            ))}
-          </div>
-        </div>
-        {objetosVistos.length === 0 ? <p role="status">Ningún objeto coincide.</p> : null}
-        <div className="r7-objetos-lista">
-          {objetosVistos.map((item) => {
-            const providerNode = findNodeForItem(item.id)
-            const requiringNodes = findNodesRequiringItem(item.id)
-
+          })
+        : objetosVistos.map((item) => {
+            const loEntrega = findNodeForItem(item.id)
+            const loPiden = findNodesRequiringItem(item.id).length
             return (
-              <article key={item.id} className="r7-objeto">
-                <div className="r7-objeto-cabeza">
-                  <ItemIconSvg itemId={item.id} size={32} className="admin-obj-icon" />
-                  <div className="r7-objeto-nombre">
-                    <h4>{item.label}</h4>
-                    <code>{item.id}</code>
-                  </div>
-
+              <Fila
+                key={item.id}
+                delante={<ItemIconSvg itemId={item.id} size={28} />}
+                titulo={item.label}
+                nota={loPiden ? `Lo ${loPiden === 1 ? 'pide 1 nodo' : `piden ${loPiden} nodos`}` : undefined}
+                valor={loEntrega ? loEntrega.title || `Nodo ${loEntrega.index + 1}` : 'Sin nodo'}
+                tono={loPiden && !loEntrega ? 'aviso' : undefined}
+              >
+                <p>{item.description}</p>
+                <div className="fl-acciones">
+                  {loEntrega && onSelectStage ? (
+                    <button type="button" className="fl-accion" onClick={() => onSelectStage(loEntrega)}>
+                      Abrir el nodo que lo entrega
+                    </button>
+                  ) : null}
                   {onCreateNodesWithItems ? (
                     <button
                       type="button"
-                      className="r7-btn"
+                      className="fl-accion verde"
                       onClick={() => onCreateNodesWithItems([{ id: item.id, label: item.label }])}
-                      title={`Colocar chincheta en el mapa para ${item.label}`}
                     >
-                      Crear chincheta
+                      Poner en el mapa
                     </button>
                   ) : null}
                 </div>
-
-                <p>{item.description}</p>
-
-                {/* Node status info */}
-                <div className="r7-objeto-estado">
-                  {providerNode ? (
-                    <button
-                      type="button"
-                      className="r7-pildora ok"
-                      onClick={() => onSelectStage?.(providerNode)}
-                      title="Pulsa para seleccionar en el editor"
-                    >
-                      Lo entrega: {providerNode.title || `Nodo #${providerNode.index + 1}`}
-                    </button>
-                  ) : (
-                    <span className="r7-pildora aviso">Sin nodo en el mapa (nadie lo entrega)</span>
-                  )}
-
-                  {requiringNodes.length > 0 ? (
-                    <span className="r7-pildora">
-                      Lo piden {requiringNodes.length} {requiringNodes.length === 1 ? 'nodo' : 'nodos'}
-                    </span>
-                  ) : null}
-                </div>
-              </article>
+              </Fila>
             )
           })}
-        </div>
-      </section>
+      {(pestana === 'recetas' ? recetasVistas : objetosVistos).length === 0 ? (
+        <p className="fl-suelta" role="status">
+          Ningún objeto coincide.
+        </p>
+      ) : null}
     </div>
   )
 }

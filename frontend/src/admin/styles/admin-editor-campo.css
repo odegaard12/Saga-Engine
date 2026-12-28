@@ -33,21 +33,6 @@
     border-radius: 0 !important;
   }
 
-  .saga-admin-shell .saga-brand-mark {
-    background: var(--e-sup) !important;
-    background-image: none !important;
-    box-shadow: none !important;
-    color: var(--e-tinta) !important;
-    display: grid;
-    place-items: center;
-  }
-
-  .saga-admin-shell .saga-brand-mark svg {
-    width: 22px;
-    height: 22px;
-    stroke: currentColor;
-  }
-
   .saga-admin-shell .saga-rail-brand strong,
   .saga-admin-shell .saga-centered-route-hud strong,
   .saga-admin-shell .saga-mini-stats b {
@@ -77,10 +62,7 @@
     border-radius: 10px;
   }
 
-  .saga-admin-shell .saga-floating-body,
-  .saga-admin-shell .admin-panel-modern,
-  .saga-admin-shell .admin-settings-section-modern,
-  .saga-admin-shell .admin-panel-hero {
+  .saga-admin-shell .saga-floating-body {
     background: var(--e-fondo) !important;
     background-image: none !important;
     box-shadow: none !important;
@@ -117,168 +99,6 @@
   .saga-admin-shell .saga-ficha-nodo-icono {
     display: none;
   }
-
-  /* «Jugadores y objetos»: sin la cabecera con texto largo, la pantalla es para la lista. */
-  .saga-admin-shell .desbloqueables-hero {
-    display: none;
-  }
-}
-
-/* 8/12: en el móvil el editor de nodo tiene el menú de secciones UNA vez (las secciones desplegables con su resumen):
-   fuera el índice de arriba, que las repetía, y fuera los iconos de colores. */
-@media (max-width: 860px) {
-  .saga-admin-shell .r7-indice,
-  .saga-admin-shell .r7-sec-icono {
-    display: none;
-  }
-}
-
-.admin-settings-ayuda-guardar {
-  margin: 8px 0;
-  font-size: 13px;
-  opacity: 0.8;
-}
-
-.historia-lista {
-  padding: 12px;
-  display: grid;
-  gap: 12px;
-  color: inherit;
-}
-.historia-lista ol {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 2px;
-}
-.historia-lista li {
-  display: grid;
-  gap: 4px;
-  padding: 8px 0;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 30%, transparent);
-}
-.historia-orden {
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  opacity: 0.75;
-}
-.historia-lista li button,
-.historia-aparte {
-  display: grid;
-  gap: 2px;
-  min-height: 44px;
-  text-align: left;
-  padding: 8px 0;
-  background: none;
-  border: 0;
-  color: inherit;
-  font: inherit;
-}
-.historia-lista li button small {
-  opacity: 0.75;
-  font-size: 13px;
-}
-.historia-lista li button span:last-child {
-  font-weight: 700;
-  text-decoration: underline;
-}
-.historia-aparte {
-  border: 1.5px solid color-mix(in srgb, currentColor 45%, transparent);
-  border-radius: 10px;
-  padding: 0 14px;
-  text-align: center;
-  font-weight: 700;
-}
-
-/* 8/12: barra de guardar coherente en el móvil. Los paneles con su propio guardado (Ajustes, Jugadores, Tiempos…) usan
-   el mismo molde que el editor de nodo: un botón a todo el ancho, 48 px, esquinas de 12 px y relleno de acento. La barra
-   ya va fija abajo (admin-modern-shell.css), así que no salta con el teclado. */
-@media (max-width: 860px) {
-  .saga-admin-shell .admin-panel-sticky-actions {
-    display: flex !important;
-    grid-template-columns: none !important;
-  }
-
-  .saga-admin-shell .admin-panel-sticky-actions button {
-    flex: 1 1 0;
-    width: 100%;
-    min-height: 48px;
-    border-radius: 12px !important;
-    font-size: 15px;
-    font-weight: 700 !important;
-  }
-}
-
-/* 08/12: plantillas de misión: título y descripción en líneas distintas (iban pegados). */
-.saga-template-card-head > div > strong,
-.saga-template-card-head > div > small {
-  display: block;
-}
-
-/* 8/12: Historia, «Editar» como botón con el mismo molde que «Nombre de la misión y pantalla de acceso». */
-.historia-lista li button span:last-child {
-  justify-self: start;
-  margin-top: 6px;
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 18px;
-  border: 1.5px solid color-mix(in srgb, currentColor 45%, transparent);
-  border-radius: 10px;
-  text-decoration: none;
-  font-weight: 700;
-}
-
-/* Pista de desplazamiento de las tablas que no caben en el móvil. */
-.saga-pista-scroll {
-  display: none;
-}
-@media (max-width: 860px) {
-  .saga-pista-scroll {
-    display: block;
-    margin: 4px 0 6px;
-    opacity: 0.75;
-    font-size: 12px;
-  }
-}
-
-/* 8/12: Equipos: «Repartir al azar» y «Guardar equipos» con el molde de la barra de guardar (48 px, 12 px, ancho completo). */
-@media (max-width: 860px) {
-  .equipos-acciones {
-    flex-wrap: nowrap !important;
-    gap: 10px !important;
-  }
-  .equipos-acciones .equipos-hueco {
-    display: none;
-  }
-  .equipos-acciones button {
-    flex: 1 1 0;
-    min-height: 48px;
-    border-radius: 12px;
-    font-size: 14px;
-    padding: 0 8px;
-    white-space: nowrap;
-    font-weight: 700;
-  }
-}
-
-/* Cabecera de la tabla de sospechas: sin mayúsculas ni espaciado para que quepa más y no se corte a media palabra. */
-@media (max-width: 860px) {
-  .saga-floating-body .saga-tabla-registro :is(th, td) {
-    font-size: 13px !important;
-    padding: 8px 6px !important;
-  }
-  .saga-floating-body .saga-tabla-registro th {
-    text-transform: none !important;
-    letter-spacing: 0 !important;
-  }
-}
-
-/* Tiempos: la tabla se comportaba como bloque y no repartía el ancho sobrante; así llena la tarjeta (si no cabe, la envoltura se desliza). */
-.saga-floating-body table.saga-tabla-estrecha {
-  display: table !important;
 }
 
 /* 26/12: apartado abierto desde «Más» del panel de campo: a pantalla entera, con la vuelta atrás a la izquierda. */
@@ -295,12 +115,24 @@
   }
 
   .saga-admin-shell.desde-campo .saga-floating-head {
-    flex-direction: row-reverse;
-    justify-content: flex-end !important;
-    gap: 10px;
+    justify-content: flex-start !important;
+  }
+
+  .saga-admin-shell.desde-campo .saga-floating-head strong {
+    min-width: 0;
+    margin-left: 6px;
+  }
+
+  .saga-admin-shell.desde-campo .saga-floating-head #fl-cuenta {
+    margin: 0 0 0 auto;
+    padding-left: 10px;
+    text-align: right;
+    white-space: nowrap;
   }
 
   .saga-admin-shell.desde-campo .saga-floating-head .saga-floating-cerrar {
+    order: -1;
+    flex: none;
     background: transparent !important;
     border: 0 !important;
     padding: 8px !important;

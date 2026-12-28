@@ -104,17 +104,6 @@
   padding: 4px 2px 8px;
 }
 
-.saga-brand-mark {
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 14px;
-  background: linear-gradient(135deg, rgba(var(--a-acento-rgb, 14, 165, 233), 0.95), rgba(168, 85, 247, 0.92));
-  box-shadow: 0 12px 30px rgba(var(--a-acento-rgb, 14, 165, 233), 0.24);
-  font-weight: 950;
-}
-
 .saga-rail-brand strong {
   display: block;
   font-size: 13px;
@@ -133,8 +122,7 @@
   background: rgba(var(--a-superficie-rgb, 15, 28, 25), 0.58);
 }
 
-.saga-eyebrow,
-.admin-kicker {
+.saga-eyebrow {
   display: block;
   margin-bottom: 7px;
   color: var(--a-acento-fuerte, #7dd3fc);
@@ -209,10 +197,7 @@
 }
 
 .saga-command-bar button,
-.saga-floating-head button,
-.admin-local-actions button,
-.admin-cms-side-action,
-.admin-inline-danger {
+.saga-floating-head button {
   min-height: 38px;
   padding: 0 12px;
   border-radius: 999px;
@@ -231,17 +216,13 @@
 
 .saga-panel-switcher button:hover,
 .saga-command-bar button:hover,
-.saga-floating-head button:hover,
-.admin-local-actions button:hover,
-.admin-cms-side-action:hover {
+.saga-floating-head button:hover {
   transform: translateY(-1px);
   background: rgba(var(--a-superficie-rgb, 27, 48, 43), 0.86);
   border: 0;
 }
 
-.saga-command-bar button:disabled,
-.admin-local-actions button:disabled,
-.admin-cms-side-action:disabled {
+.saga-command-bar button:disabled {
   opacity: 0.62;
   cursor: not-allowed;
   transform: none;
@@ -251,12 +232,6 @@
   background: linear-gradient(135deg, var(--a-acento, #e0f2fe), var(--a-acento, #bae6fd)) !important;
   color: var(--a-acento-texto, #020617) !important;
   border-color: transparent !important;
-}
-
-.admin-cms-side-action--save {
-  color: var(--a-ok, #bbf7d0) !important;
-  background: rgba(20, 83, 45, 0.22) !important;
-  border: 0;
 }
 
 .saga-panel-switcher button.active {
@@ -377,7 +352,6 @@
 /* Nombre y acciones en filas distintas: en una sola línea el nombre se comía
    los botones de Editar / Foto / Mochila y quedaba todo montado. */
 
-
 .saga-floating-body > * {
   max-width: none;
   margin: 0;
@@ -471,83 +445,6 @@
   background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
 }
 
-/* =========================
-   MODERN PLAYERS / SETTINGS
-   ========================= */
-
-.admin-panel-modern {
-  display: grid;
-  gap: 16px;
-}
-
-.admin-panel-hero {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 14px;
-  border: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.16);
-  border-radius: 16px;
-  background:
-    radial-gradient(circle at top left, rgba(var(--a-acento-rgb, 125, 211, 252), 0.1), transparent 34%),
-    rgba(var(--a-superficie-rgb, 15, 28, 25), 0.52);
-}
-
-.admin-panel-hero h2 {
-  margin: 4px 0 6px;
-  font-size: 24px;
-  line-height: 1;
-  letter-spacing: -0.06em;
-}
-
-.admin-panel-hero p {
-  margin: 0;
-  max-width: 560px;
-  color: var(--a-texto-3, #94a3b8);
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.admin-panel-count {
-  min-width: 94px;
-  padding: 10px;
-  border: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.15);
-  border-radius: 14px;
-  background: rgba(var(--a-fondo-rgb, 2, 6, 23), 0.45);
-  text-align: center;
-}
-
-/* 14/11: el selector de tema de Ajustes llevaba el estilo en línea (fondo y texto fijos, y un `display:flex` que ganaba al
-   `display:none` del móvil): a 320 px invadía el título. Ahora es una clase, con los colores del tema. */
-.admin-settings-tema {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
-.admin-settings-tema select {
-  min-height: 44px;
-  padding: 4px 8px;
-  border-radius: 8px;
-  background: rgba(var(--a-superficie-rgb, 15, 28, 25), 0.9);
-  color: var(--a-texto, inherit);
-  border: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.4);
-}
-
-.admin-panel-count strong {
-  display: block;
-  color: var(--a-texto, #f8fafc);
-  font-size: 22px;
-  letter-spacing: -0.04em;
-}
-
-.admin-panel-count span {
-  color: var(--a-texto-3, #94a3b8);
-  font-size: 12px;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
 .admin-player-avatar {
   width: 40px;
   height: 40px;
@@ -559,17 +456,7 @@
   font-weight: 950;
 }
 
-.admin-inline-danger {
-  min-height: 34px;
-  padding: 0 12px;
-  background: rgba(var(--a-error-rgb, 127, 29, 29), 0.18);
-  color: var(--a-error, #fecaca);
-  border: 0;
-}
-
-.admin-player-form-grid,
-.admin-settings-grid-modern,
-.admin-settings-map-grid {
+.admin-player-form-grid {
   display: grid;
   gap: 12px;
 }
@@ -583,58 +470,6 @@
   gap: 8px;
 }
 
-.admin-settings-section-modern {
-  display: grid;
-  gap: 14px;
-  min-width: 0;
-  padding: 12px;
-  border: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.16);
-  border-radius: 14px;
-  background: rgba(var(--a-superficie-rgb, 15, 28, 25), 0.52);
-}
-
-.admin-settings-section-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.admin-settings-section-head strong {
-  font-size: 16px;
-  letter-spacing: -0.03em;
-}
-
-.admin-settings-section-head span {
-  color: var(--a-texto-3, #94a3b8);
-  font-size: 12px;
-  font-weight: 750;
-}
-
-.admin-settings-grid-modern {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.admin-settings-map-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.admin-wide-field {
-  grid-column: 1 / -1;
-}
-
-.admin-panel-modern label,
-.admin-settings-panel label {
-  display: grid;
-  gap: 8px;
-  color: var(--a-texto-2, #cbd5e1);
-  font-size: 12px;
-  font-weight: 850;
-}
-
-.admin-panel-modern input,
-.admin-panel-modern textarea,
-.admin-panel-modern select,
 .saga-admin-shell input,
 .saga-admin-shell textarea,
 .saga-admin-shell select {
@@ -650,36 +485,10 @@
   font-size: 13px;
 }
 
-.admin-panel-modern textarea,
 .saga-admin-shell textarea {
   min-height: 112px;
   padding-top: 12px;
   resize: vertical;
-}
-
-.admin-panel-sticky-actions,
-.admin-local-actions {
-  display: flex !important;
-  justify-content: flex-end;
-  gap: 10px;
-  padding-top: 4px;
-}
-
-.admin-panel-sticky-actions button,
-.admin-local-actions button {
-  min-width: 130px;
-}
-
-.admin-empty-panel-modern,
-.admin-empty-panel {
-  display: grid;
-  gap: 6px;
-  min-height: 140px;
-  place-content: center;
-  text-align: center;
-  border: 1px dashed rgba(var(--a-linea-rgb, 148, 163, 184), 0.2);
-  border-radius: 22px;
-  color: var(--a-texto-3, #94a3b8);
 }
 
 /* =========================
@@ -704,23 +513,6 @@
   .saga-admin-shell {
     --saga-inspector-w: 580px;
   }
-}
-
-.admin-drawer-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.admin-drawer-meta span {
-  min-width: 0;
-  padding: 7px 10px;
-  border: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.14);
-  border-radius: 999px;
-  background: rgba(var(--a-superficie-rgb, 15, 28, 25), 0.52);
-  color: var(--a-texto-2, #cbd5e1);
-  font-size: 12px;
-  font-weight: 800;
 }
 
 .admin-drawer-body--modern {
@@ -761,11 +553,6 @@
 
   .saga-rail-brand {
     padding: 0;
-  }
-
-  .saga-brand-mark {
-    width: 38px;
-    height: 38px;
   }
 
   .saga-rail-brand strong {
@@ -819,62 +606,7 @@
     padding: 12px;
   }
 
-  .admin-panel-modern {
-    gap: 12px;
-  }
-
-  .admin-panel-hero {
-    padding: 12px;
-    border-radius: 20px;
-  }
-
-  .admin-panel-hero h2 {
-    font-size: 18px;
-  }
-
-  .admin-panel-hero p,
-  .admin-panel-count {
-    display: none;
-  }
-
-  /* Ajustes: el selector de tema SÍ se queda (es un ajuste), en una fila de ancho completo bajo el título; y el título
-     de la ventana ya dice «Ajustes», así que el h2 de dentro no se repite. */
-  .admin-panel-hero:has(.admin-settings-tema) {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .admin-panel-hero:has(.admin-settings-tema) h2 {
-    display: none;
-  }
-  .admin-panel-count.admin-settings-tema {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px 10px;
-    width: 100%;
-    box-sizing: border-box;
-  }
-  .admin-settings-tema select {
-    flex: 1 1 140px;
-    min-width: 140px;
-  }
-  /* La nota «se aplica al recargar» baja a su propia línea, bajo el selector (no lo aprieta). */
-  .admin-settings-tema small {
-    flex-basis: 100%;
-    order: 3;
-    text-align: left;
-  }
-
-  .admin-settings-section-modern {
-    padding: 12px !important;
-    border-radius: 20px !important;
-  }
-
-  .admin-player-form-grid,
-  .admin-settings-grid-modern,
-  .admin-settings-map-grid {
+  .admin-player-form-grid {
     grid-template-columns: 1fr !important;
   }
 
@@ -883,47 +615,11 @@
     height: 36px;
   }
 
-  .admin-inline-danger {
-    min-height: 32px;
-    padding: 0 10px;
-    font-size: 12px;
-  }
-
-  .admin-panel-modern input,
-  .admin-panel-modern textarea,
-  .admin-panel-modern select,
   .saga-admin-shell input,
   .saga-admin-shell textarea,
   .saga-admin-shell select {
     min-height: 40px;
     border-radius: 14px;
-    font-size: 12px;
-  }
-
-  .admin-panel-sticky-actions,
-  .admin-local-actions {
-    position: sticky;
-    bottom: -12px;
-    z-index: 4;
-    margin: 0 -12px -12px;
-    padding: 10px 12px 12px;
-    background: rgba(var(--a-fondo-rgb, 2, 6, 23), 0.9);
-    border-top: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.12);
-  }
-
-  .admin-panel-sticky-actions button,
-  .admin-local-actions button {
-    flex: 1;
-    min-width: 0;
-    min-height: 38px;
-  }
-
-  .admin-drawer-meta {
-    gap: 6px;
-  }
-
-  .admin-drawer-meta span {
-    padding: 6px 8px;
     font-size: 12px;
   }
 
@@ -948,9 +644,7 @@
 /* Global overflow guard */
 .saga-admin-shell,
 .saga-floating-panel,
-.saga-floating-body,
-.admin-panel-modern,
-.admin-settings-section-modern {
+.saga-floating-body {
   max-width: 100%;
   overflow-x: hidden !important;
 }
@@ -999,63 +693,16 @@
     overflow-x: hidden !important;
   }
 
-  .admin-panel-sticky-actions,
-  .admin-local-actions {
-    position: sticky;
-    bottom: 0;
-    z-index: 4;
-    margin: 0 !important;
-    padding: 14px 0 0 !important;
-    background: linear-gradient(180deg, rgba(var(--a-fondo-rgb, 2, 6, 23), 0), rgba(var(--a-fondo-rgb, 2, 6, 23), 0.92) 38%);
-  }
-
-  .admin-panel-sticky-actions button,
-  .admin-local-actions button {
-    width: auto;
-    min-width: 150px;
-  }
-
   /* When the node inspector is open, command bar must not fight for width. */
 
 }
 
-/* Make Players/Settings cards consume available panel width cleanly. */
-.admin-panel-hero,
-.admin-settings-section-modern {
-  width: 100%;
-}
-
-.admin-player-form-grid,
-.admin-settings-grid-modern,
-.admin-settings-map-grid {
+.admin-player-form-grid {
   min-width: 0;
 }
 
-.admin-player-form-grid > *,
-.admin-settings-grid-modern > *,
-.admin-settings-map-grid > * {
+.admin-player-form-grid > * {
   min-width: 0;
-}
-
-/* Stop native-looking buttons inside forms. */
-.admin-local-actions button,
-.admin-panel-sticky-actions button {
-  appearance: none;
-  -webkit-appearance: none;
-  border-radius: 999px !important;
-  background: rgba(var(--a-superficie-rgb, 15, 28, 25), 0.82) !important;
-  color: var(--a-texto, #e2e8f0) !important;
-  font-weight: 900 !important;
-  border: 0;
-}
-
-.admin-local-actions button:last-child,
-.admin-panel-sticky-actions button:last-child,
-.admin-local-actions .admin-cms-side-action--save,
-.admin-panel-sticky-actions .admin-cms-side-action--save {
-  background: rgba(20, 83, 45, 0.34) !important;
-  color: var(--a-ok, #bbf7d0) !important;
-  border: 0;
 }
 
 /* Node editor: less visual dead space and better contained body. */
@@ -1069,11 +716,6 @@
     height: 68px !important;
     max-height: 68px !important;
     border-radius: 20px !important;
-  }
-
-  .saga-brand-mark {
-    width: 34px !important;
-    height: 34px !important;
   }
 
   .saga-rail-brand strong {
@@ -1109,63 +751,8 @@
     padding: 12px !important;
   }
 
-  .admin-panel-hero {
-    padding: 12px !important;
-  }
-
-  .admin-panel-hero h2 {
-    margin: 2px 0 0 !important;
-    font-size: 17px !important;
-  }
-
-  .admin-settings-section-modern {
-    padding: 12px !important;
-  }
-
-  .admin-player-form-grid,
-  .admin-settings-grid-modern,
-  .admin-settings-map-grid {
+  .admin-player-form-grid {
     grid-template-columns: 1fr !important;
-  }
-
-  .admin-panel-sticky-actions,
-  .admin-local-actions {
-    position: sticky;
-    bottom: -12px;
-    z-index: 5;
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    margin: 0 -12px -12px !important;
-    padding: 10px 12px 12px !important;
-    border-top: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.12);
-    background: rgba(var(--a-fondo-rgb, 2, 6, 23), 0.92);
-  }
-
-  .admin-panel-sticky-actions button,
-  .admin-local-actions button {
-    min-width: 0 !important;
-    width: 100%;
-    min-height: 38px !important;
-    font-size: 12px !important;
-  }
-
-  /* Node editor mobile: no giant fixed empty block. */
-
-  .admin-drawer-meta {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto;
-    padding-bottom: 2px;
-    scrollbar-width: none;
-  }
-
-  .admin-drawer-meta::-webkit-scrollbar {
-    display: none;
-  }
-
-  .admin-drawer-meta span {
-    flex: 0 0 auto;
   }
 
   .admin-drawer-body--modern {
@@ -1175,9 +762,6 @@
     padding: 12px 14px !important;
   }
 
-  .admin-panel-modern input,
-  .admin-panel-modern textarea,
-  .admin-panel-modern select,
   .saga-admin-shell input,
   .saga-admin-shell textarea,
   .saga-admin-shell select {
@@ -1197,9 +781,7 @@
    Keep the desktop command bar fully outside the node editor.
    ========================================================= */
 
-
 /* i18n admin language toggle */
-
 
 /* =========================
    ADMIN POLISH V1
@@ -1240,20 +822,6 @@
   position: relative;
 }
 
-.saga-brand-mark {
-  position: relative;
-  overflow: hidden;
-}
-
-.saga-brand-mark::after {
-  content: '';
-  position: absolute;
-  inset: -40%;
-  background: linear-gradient(90deg, transparent, rgba(var(--a-texto-rgb, 255, 255, 255), 0.34), transparent);
-  transform: rotate(25deg) translateX(-120%);
-  animation: saga-admin-brand-sheen 6s ease-in-out infinite;
-}
-
 .saga-mission-card {
   background:
     radial-gradient(circle at top right, rgba(var(--a-acento-rgb, 14, 165, 233), 0.14), transparent 36%),
@@ -1273,7 +841,6 @@
   background: rgba(var(--a-superficie-rgb, 15, 28, 25), 0.7);
   border-color: rgba(var(--a-acento-rgb, 125, 211, 252), 0.18);
 }
-
 
 .saga-toast {
   animation: saga-admin-toast-in 180ms ease-out both;
@@ -1328,7 +895,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .saga-brand-mark::after,
   .saga-floating-panel,
   .saga-toast {
     animation: none !important;
@@ -1337,63 +903,6 @@
   .saga-mini-stats span {
     transition: none !important;
   }
-}
-
-/* saga-physical-node-route-badge-v1 */
-
-/* saga-physical-node-route-badge-v2 */
-
-/* saga-node-flow-polish-v1 */
-.saga-node-type-choice-screen {
-  height: 100%;
-  padding: 14px;
-  overflow-y: auto;
-}
-
-/* saga-node-editor-type-button-v2 */
-
-/* saga-requirement-simple-v1 */
-
-/* saga-node-delete-visible-v1 */
-
-.admin-node-delete-visible {
-  border-color: rgba(var(--a-error-rgb, 248, 113, 113), 0.28) !important;
-  background: rgba(var(--a-error-rgb, 127, 29, 29), 0.18) !important;
-  color: var(--a-error, #fecaca) !important;
-}
-
-.admin-node-delete-visible:hover {
-  background: rgba(var(--a-error-rgb, 185, 28, 28), 0.3) !important;
-  border-color: rgba(var(--a-error-rgb, 248, 113, 113), 0.46) !important;
-  color: var(--a-error, #fee2e2) !important;
-}
-
-/* saga-node-delete-visible-v2 */
-
-.admin-node-delete-visible {
-  border-color: rgba(var(--a-error-rgb, 248, 113, 113), 0.28) !important;
-  background: rgba(var(--a-error-rgb, 127, 29, 29), 0.18) !important;
-  color: var(--a-error, #fecaca) !important;
-}
-
-.admin-node-delete-visible:hover {
-  background: rgba(var(--a-error-rgb, 185, 28, 28), 0.3) !important;
-  border-color: rgba(var(--a-error-rgb, 248, 113, 113), 0.46) !important;
-  color: var(--a-error, #fee2e2) !important;
-}
-
-/* saga-node-delete-and-requirement-fix-v1 */
-
-.admin-node-delete-visible {
-  border-color: rgba(var(--a-error-rgb, 248, 113, 113), 0.28) !important;
-  background: rgba(var(--a-error-rgb, 127, 29, 29), 0.18) !important;
-  color: var(--a-error, #fecaca) !important;
-}
-
-.admin-node-delete-visible:hover {
-  background: rgba(var(--a-error-rgb, 185, 28, 28), 0.3) !important;
-  border-color: rgba(var(--a-error-rgb, 248, 113, 113), 0.46) !important;
-  color: var(--a-error, #fee2e2) !important;
 }
 
 /* saga-player-avatars-v1 */
@@ -1443,233 +952,11 @@
   font-size: 12px;
 }
 
-.admin-player-avatar-upload span {
-  color: rgba(var(--a-texto-rgb, 226, 232, 240), 0.56);
-  font-size: 12px;
-  line-height: 1.35;
-}
-
-.admin-inline-soft {
-  min-height: 34px;
-  border-radius: 14px;
-  background: rgba(var(--a-texto-rgb, 255, 255, 255), 0.08);
-  color: var(--a-texto, #e2e8f0);
-  font-size: 12px;
-  font-weight: 900;
-  cursor: pointer;
-  border: 0;
-}
-
-/* saga-mission-builder-v1 */
-.saga-mission-builder-panel {
-  gap: 14px;
-}
-
-.saga-builder-warning {
-  border: 1px solid rgba(var(--a-aviso-rgb, 251, 191, 36), 0.24);
-  background: rgba(var(--a-aviso-rgb, 251, 191, 36), 0.1);
-  color: var(--a-aviso, #fde68a);
-  border-radius: 16px;
-  padding: 10px 12px;
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.saga-template-grid {
-  display: grid;
-  gap: 10px;
-}
-
-.saga-template-card {
-  border: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.16);
-  background: rgba(var(--a-superficie-rgb, 15, 28, 25), 0.72);
-  border-radius: 18px;
-  padding: 12px;
-  color: #e5e7eb;
-}
-
-.saga-template-card {
-  display: grid;
-  gap: 10px;
-}
-
-.saga-template-card-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.saga-template-card-head > span {
-  width: 34px;
-  height: 34px;
-  border-radius: 14px;
-  display: grid;
-  place-items: center;
-  background: rgba(var(--a-texto-rgb, 255, 255, 255), 0.08);
-  flex: 0 0 auto;
-}
-
-.saga-template-card p {
-  margin: 0;
-  color: var(--a-texto-3, #94a3b8);
-  font-size: 12px;
-  line-height: 1.35;
-}
-
-.saga-template-card ol {
-  margin: 0;
-  padding-left: 18px;
-  color: var(--a-texto-2, #cbd5e1);
-  font-size: 12px;
-}
-
-.saga-template-card button {
-  cursor: pointer;
-}
-
-.saga-template-card button {
-  min-height: 38px;
-  border-radius: 14px;
-  border: 1px solid rgba(var(--a-acento-rgb, 14, 165, 233), 0.35);
-  background: rgba(var(--a-acento-rgb, 14, 165, 233), 0.14);
-  color: var(--a-acento-fuerte, #e0f2fe);
-  font-weight: 950;
-}
-
-/* saga-builder-single-node-v1 */
-.saga-builder-single-node {
-  width: 100%;
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  text-align: left;
-  border-radius: 18px;
-  border: 1px solid rgba(var(--a-acento-rgb, 123, 227, 160), 0.32);
-  background: linear-gradient(135deg, rgba(var(--a-acento-rgb, 14, 165, 233), 0.18), rgba(var(--a-superficie-rgb, 15, 28, 25), 0.76));
-  color: var(--a-acento-fuerte, #e0f2fe);
-  padding: 14px;
-  cursor: pointer;
-}
-
-.saga-builder-single-node > span {
-  width: 38px;
-  height: 38px;
-  border-radius: 16px;
-  display: grid;
-  place-items: center;
-  background: rgba(var(--a-texto-rgb, 255, 255, 255), 0.1);
-  font-size: 20px;
-  flex: 0 0 auto;
-}
-
-.saga-builder-single-node strong {
-  display: block;
-  font-size: 14px;
-  font-weight: 950;
-}
-
-.saga-builder-single-node small {
-  display: block;
-  margin-top: 4px;
-  color: var(--a-acento-fuerte, #bae6fd);
-  line-height: 1.35;
-}
-
 /* admin-game-editor-help-v1 */
 
 /* admin-node-editor-organized-topbar-v1 */
 .admin-drawer-editable {
   overflow: hidden !important;
-}
-
-.admin-node-editor-topbar {
-  display: grid !important;
-  gap: 10px !important;
-  padding: 18px 20px 12px !important;
-  border-bottom: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.12) !important;
-}
-
-.admin-node-editor-kicker-row {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 12px !important;
-}
-
-.admin-node-editor-kicker-row .admin-kicker {
-  font-size: 12px !important;
-  letter-spacing: 0.22em !important;
-  line-height: 1 !important;
-}
-
-.admin-node-editor-close {
-  min-height: 34px !important;
-  padding: 0 16px !important;
-  border-radius: 999px !important;
-  border: 1px solid rgba(var(--a-texto-rgb, 226, 232, 240), 0.18) !important;
-  background: rgba(var(--a-texto-rgb, 226, 232, 240), 0.92) !important;
-  color: var(--a-acento-texto, #020617) !important;
-  font-size: 12px !important;
-  font-weight: 950 !important;
-}
-
-.admin-node-editor-title-row {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) auto !important;
-  align-items: end !important;
-  gap: 14px !important;
-}
-
-.admin-node-editor-title-copy {
-  min-width: 0 !important;
-}
-
-.admin-node-editor-title-copy h2 {
-  margin: 0 0 8px !important;
-  font-size: clamp(24px, 3.2vw, 34px) !important;
-  line-height: 0.98 !important;
-  letter-spacing: -0.055em !important;
-}
-
-.admin-node-editor-meta {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  gap: 8px !important;
-  margin: 0 !important;
-}
-
-.admin-node-editor-meta span {
-  min-height: 30px !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  max-width: 100% !important;
-  padding: 0 10px !important;
-  border-radius: 999px !important;
-  font-size: 12px !important;
-  line-height: 1 !important;
-  white-space: nowrap !important;
-}
-
-.admin-node-editor-actions {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  justify-content: flex-end !important;
-  gap: 8px !important;
-  max-width: 260px !important;
-}
-
-.admin-node-editor-actions button {
-  min-height: 32px !important;
-  padding: 0 12px !important;
-  border-radius: 999px !important;
-  font-size: 12px !important;
-  font-weight: 950 !important;
-}
-
-.admin-node-editor-actions .admin-node-delete-visible {
-  background: rgba(var(--a-error-rgb, 127, 29, 29), 0.22) !important;
-  color: var(--a-error, #fecaca) !important;
-  border: 0;
 }
 
 .admin-drawer-body--modern {
@@ -1678,151 +965,13 @@
 }
 
 @media (max-width: 860px) {
-  .admin-node-editor-topbar {
-    padding: 14px 14px 10px !important;
-  }
-
-  .admin-node-editor-title-row {
-    grid-template-columns: 1fr !important;
-    align-items: stretch !important;
-    gap: 10px !important;
-  }
-
-  .admin-node-editor-title-copy h2 {
-    font-size: 25px !important;
-  }
-
-  .admin-node-editor-actions {
-    justify-content: flex-start !important;
-    max-width: none !important;
-  }
 
   .admin-drawer-body--modern {
     max-height: calc(100vh - 250px) !important;
   }
 }
 
-/* admin-node-editor-layout-fix-v4 */
-
-/* ===== Cabecera del editor: ordenada, compacta y sin solapes ===== */
-.admin-drawer-head--modern.admin-node-editor-topbar {
-  display: grid !important;
-  grid-template-columns: 1fr !important;
-  gap: 10px !important;
-  padding: 14px 16px 10px !important;
-  border-bottom: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.12) !important;
-  position: relative !important;
-  overflow: visible !important;
-}
-
-.admin-node-editor-kicker-row {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 10px !important;
-  position: static !important;
-}
-
-.admin-node-editor-kicker-row .admin-kicker {
-  position: static !important;
-  display: block !important;
-  margin: 0 !important;
-  font-size: 12px !important;
-  line-height: 1 !important;
-  letter-spacing: 0.2em !important;
-  white-space: nowrap !important;
-}
-
-.admin-node-editor-close {
-  position: static !important;
-  margin: 0 !important;
-  min-height: 32px !important;
-  height: 32px !important;
-  padding: 0 14px !important;
-  border-radius: 999px !important;
-  font-size: 12px !important;
-  font-weight: 950 !important;
-  flex: 0 0 auto !important;
-}
-
-.admin-node-editor-title-row {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-  gap: 10px !important;
-  align-items: start !important;
-  position: static !important;
-}
-
-.admin-node-editor-title-copy {
-  min-width: 0 !important;
-}
-
-.admin-node-editor-title-copy h2 {
-  margin: 0 0 8px 0 !important;
-  font-size: clamp(22px, 4vw, 32px) !important;
-  line-height: 1 !important;
-  letter-spacing: -0.045em !important;
-}
-
-.admin-node-editor-meta {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  gap: 8px !important;
-  margin: 0 !important;
-  min-width: 0 !important;
-}
-
-.admin-node-editor-meta span {
-  display: inline-flex !important;
-  align-items: center !important;
-  min-height: 28px !important;
-  padding: 0 10px !important;
-  border-radius: 999px !important;
-  font-size: 12px !important;
-  line-height: 1 !important;
-  white-space: nowrap !important;
-}
-
-.admin-node-editor-actions {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  gap: 8px !important;
-  justify-content: flex-start !important;
-  align-items: center !important;
-  min-width: 0 !important;
-  max-width: none !important;
-}
-
-.admin-node-editor-actions button {
-  min-height: 34px !important;
-  height: 34px !important;
-  padding: 0 14px !important;
-  border-radius: 999px !important;
-  font-size: 12px !important;
-  font-weight: 950 !important;
-  white-space: nowrap !important;
-}
-
-.admin-node-editor-actions .admin-node-delete-visible {
-  background: rgba(var(--a-error-rgb, 127, 29, 29), 0.2) !important;
-  color: var(--a-error, #fecaca) !important;
-  border: 0;
-}
-
-/* En pantallas medianas/grandes: título a la izquierda y acciones a la derecha */
-@media (min-width: 760px) {
-  .admin-node-editor-title-row {
-    grid-template-columns: minmax(0, 1fr) auto !important;
-    align-items: end !important;
-  }
-
-  .admin-node-editor-actions {
-    justify-content: flex-end !important;
-  }
-}
-
 /* ===== Tabs: siempre visibles, sin scroll horizontal ===== */
-
 
 /* ===== Más espacio útil para el cuerpo ===== */
 .admin-drawer-body--modern {
@@ -1834,71 +983,6 @@
   .admin-drawer-body--modern {
     max-height: calc(100vh - 230px) !important;
   }
-}
-
-/* ===== Evitar solapes raros heredados ===== */
-.admin-drawer-head--modern > *,
-.admin-node-editor-kicker-row > *,
-.admin-node-editor-title-row > * {
-  position: static !important;
-}
-
-.admin-drawer-head--modern button {
-  transform: none !important;
-}
-
-/* admin-game-offline-status-v1 */
-
-/* admin-player-progress-controls-v1 */
-.admin-player-progress-controls {
-  display: grid;
-  gap: 10px;
-  margin: 12px 0;
-  padding: 12px;
-  border-radius: 18px;
-  border: 1px solid rgba(var(--a-acento-rgb, 125, 211, 252), 0.16);
-  background:
-    radial-gradient(circle at top left, rgba(var(--a-acento-rgb, 14, 165, 233), 0.12), transparent 44%),
-    rgba(var(--a-superficie-rgb, 15, 28, 25), 0.28);
-}
-
-.admin-player-progress-copy {
-  display: grid;
-  gap: 3px;
-}
-
-.admin-player-progress-copy strong {
-  color: var(--a-acento-fuerte, #e0f2fe);
-  font-size: 12px;
-  font-weight: 950;
-}
-
-.admin-player-progress-copy span {
-  color: rgba(var(--a-texto-rgb, 226, 232, 240), 0.76);
-  font-size: 12px;
-  font-weight: 850;
-}
-
-.admin-player-progress-copy small {
-  color: var(--a-error, #fecaca);
-  font-size: 12px;
-  font-weight: 850;
-}
-
-.admin-player-progress-buttons {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.admin-player-progress-buttons button {
-  min-height: 34px;
-  padding: 0 10px;
-  border-radius: 13px;
-  font-size: 12px;
-  font-weight: 950;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 /* admin-toast-bottom-polish-v2 */
@@ -1944,100 +1028,6 @@
   display: none !important;
 }
 
-/* Normal drawer close: visible inside its own header. */
-.admin-root:not(.admin-root-login-only) .admin-node-editor-close {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  min-width: 84px !important;
-  min-height: 40px !important;
-  padding: 9px 13px !important;
-  border: 1px solid rgba(var(--a-texto-rgb, 248, 250, 252), 0.28) !important;
-  border-radius: 999px !important;
-  background: rgba(var(--a-error-rgb, 127, 29, 29), 0.88) !important;
-  color: var(--a-texto, #ffffff) !important;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34) !important;
-  font-size: 12px !important;
-  font-weight: 950 !important;
-  line-height: 1 !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-  pointer-events: auto !important;
-  touch-action: manipulation;
-}
-
-/* Physical QR editor topbar: the real close lives here. */
-.saga-physical-editor-topbar {
-  position: sticky !important;
-  top: 0 !important;
-  z-index: 900 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 12px !important;
-  margin: -2px -2px 14px !important;
-  padding: 12px 12px !important;
-  border: 1px solid rgba(var(--a-acento-rgb, 125, 211, 252), 0.28) !important;
-  border-radius: 20px !important;
-  background: linear-gradient(180deg, rgba(8, 16, 32, 0.99), rgba(8, 16, 32, 0.92)) !important;
-  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.32) !important;
-  backdrop-filter: blur(16px);
-}
-
-.saga-physical-editor-topbar__copy {
-  min-width: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 2px !important;
-}
-
-.saga-physical-editor-topbar__copy span {
-  color: #67e8f9 !important;
-  font-size: 0.75rem !important;
-  font-weight: 950 !important;
-  letter-spacing: 0.14em !important;
-  text-transform: uppercase !important;
-}
-
-.saga-physical-editor-topbar__copy strong {
-  display: block !important;
-  max-width: 100% !important;
-  overflow: hidden !important;
-  color: var(--a-texto, #f8fafc) !important;
-  font-size: 1rem !important;
-  line-height: 1.05 !important;
-  letter-spacing: -0.035em !important;
-  text-overflow: ellipsis !important;
-  white-space: nowrap !important;
-}
-
-.saga-physical-editor-topbar__close {
-  flex: 0 0 auto !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  min-width: 82px !important;
-  min-height: 40px !important;
-  padding: 9px 13px !important;
-  border: 1px solid rgba(var(--a-texto-rgb, 248, 250, 252), 0.36) !important;
-  border-radius: 999px !important;
-  background: rgba(var(--a-error-rgb, 127, 29, 29), 0.9) !important;
-  color: var(--a-texto, #ffffff) !important;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34) !important;
-  font-size: 12px !important;
-  font-weight: 950 !important;
-  line-height: 1 !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-  pointer-events: auto !important;
-  touch-action: manipulation;
-}
-
-.saga-physical-editor-topbar__close:active,
-.admin-root:not(.admin-root-login-only) .admin-node-editor-close:active {
-  transform: translateY(1px) scale(0.98);
-}
-
 /* Admin mobile rescue: bottom nav spacing and no accidental add-node button. */
 @media (max-width: 760px), (pointer: coarse) {
   .admin-root:not(.admin-root-login-only) {
@@ -2065,33 +1055,6 @@
     padding: 12px 12px calc(132px + env(safe-area-inset-bottom, 0px)) !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch;
-  }
-
-  .admin-root:not(.admin-root-login-only) .admin-drawer-head,
-  .admin-root:not(.admin-root-login-only) .admin-node-editor-topbar {
-    position: sticky !important;
-    top: 0 !important;
-    z-index: 120 !important;
-    background: rgba(var(--a-superficie-rgb, 15, 28, 25), 0.94) !important;
-    backdrop-filter: blur(14px);
-  }
-
-  .saga-physical-editor-topbar {
-    margin: -4px -4px 12px !important;
-    padding: 10px 10px !important;
-    border-radius: 18px !important;
-  }
-
-  .saga-physical-editor-topbar__copy strong {
-    font-size: 0.9rem !important;
-  }
-
-  .saga-physical-editor-topbar__close,
-  .admin-root:not(.admin-root-login-only) .admin-node-editor-close {
-    min-width: 78px !important;
-    min-height: 38px !important;
-    padding: 8px 11px !important;
-    font-size: 12px !important;
   }
 
   .admin-root:not(.admin-root-login-only) [class*='notice'],
@@ -2141,15 +1104,6 @@
   .admin-root:not(.admin-root-login-only) [class*='Overview'][class*='Header'] {
     min-height: 0 !important;
   }
-
-  /* Physical QR editor: topbar is the only mode/title header in edit mode. */
-  .saga-physical-editor-topbar + div {
-    margin-top: 0 !important;
-  }
-
-  .saga-physical-editor-topbar + div [style] {
-    max-width: 100%;
-  }
 }
 
 /* #233 Mobile UX rescue v13b: safe cleanup after failed add-node JSX patch */
@@ -2198,36 +1152,6 @@
   opacity: 0 !important;
 }
 
-.saga-physical-editor-topbar__actions {
-  flex: 0 0 auto !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: flex-end !important;
-  gap: 8px !important;
-}
-
-.saga-physical-editor-topbar__delete {
-  flex: 0 0 auto !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  min-width: 82px !important;
-  min-height: 40px !important;
-  padding: 9px 13px !important;
-  border: 1px solid rgba(251, 146, 60, 0.42) !important;
-  border-radius: 999px !important;
-  background: rgba(124, 45, 18, 0.92) !important;
-  color: #ffedd5 !important;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3) !important;
-  font-size: 12px !important;
-  font-weight: 950 !important;
-  line-height: 1 !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-  pointer-events: auto !important;
-  touch-action: manipulation;
-}
-
 @media (max-width: 900px), (pointer: coarse) {
   .admin-root:not(.admin-root-login-only) .saga-admin-add-node-action,
   .admin-root:not(.admin-root-login-only) .saga-command-primary.saga-admin-add-node-action,
@@ -2240,231 +1164,6 @@
     visibility: hidden !important;
     opacity: 0 !important;
   }
-
-  .saga-physical-editor-topbar__actions {
-    gap: 6px !important;
-  }
-
-  .saga-physical-editor-topbar__delete,
-  .saga-physical-editor-topbar__close {
-    min-width: 72px !important;
-    min-height: 38px !important;
-    padding: 8px 10px !important;
-    font-size: 12px !important;
-  }
-}
-
-/* #233 v14c physical editor integrated delete/close actions */
-.saga-physical-editor-topbar__actions {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: flex-end !important;
-  gap: 8px !important;
-  flex-wrap: wrap !important;
-}
-
-.saga-physical-editor-topbar__delete {
-  min-height: 38px !important;
-  border: 1px solid rgba(var(--a-error-rgb, 248, 113, 113), 0.34) !important;
-  border-radius: 999px !important;
-  padding: 0 13px !important;
-  background: rgba(var(--a-error-rgb, 127, 29, 29), 0.36) !important;
-  color: var(--a-error, #fecaca) !important;
-  font-weight: 950 !important;
-  letter-spacing: -0.01em !important;
-  cursor: pointer !important;
-  box-shadow: 0 12px 28px rgba(var(--a-error-rgb, 127, 29, 29), 0.16) !important;
-}
-
-.saga-physical-editor-topbar__delete:active {
-  transform: translateY(1px) !important;
-}
-
-@media (max-width: 760px), (pointer: coarse) {
-  .saga-physical-editor-topbar {
-    gap: 10px !important;
-  }
-
-  .saga-physical-editor-topbar__actions {
-    width: 100% !important;
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
-    gap: 8px !important;
-  }
-
-  .saga-physical-editor-topbar__delete,
-  .saga-physical-editor-topbar__close {
-    width: 100% !important;
-    min-height: 44px !important;
-    max-width: none !important;
-    justify-content: center !important;
-    text-align: center !important;
-  }
-}
-
-/* #233 v15 safe map node creation confirmation */
-
-
-/* #233 v16 tiny map create popover */
-.saga-map-create-scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 84;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  cursor: default;
-}
-
-.saga-map-create-mini {
-  position: fixed;
-  z-index: 85;
-  width: 220px;
-  transform: translate(-50%, calc(-100% - 14px));
-  border: 1px solid rgba(var(--a-acento-rgb, 125, 211, 252), 0.32);
-  border-radius: 18px;
-  padding: 10px;
-  background: rgba(var(--a-superficie-rgb, 15, 28, 25), 0.97);
-  color: var(--a-texto, #f8fafc);
-  box-shadow: 0 18px 52px rgba(0, 0, 0, 0.38);
-  backdrop-filter: blur(14px);
-}
-
-.saga-map-create-mini::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -7px;
-  width: 12px;
-  height: 12px;
-  transform: translateX(-50%) rotate(45deg);
-  border-right: 1px solid rgba(var(--a-acento-rgb, 125, 211, 252), 0.32);
-  border-bottom: 1px solid rgba(var(--a-acento-rgb, 125, 211, 252), 0.32);
-  background: rgba(var(--a-superficie-rgb, 15, 28, 25), 0.97);
-}
-
-.saga-map-create-mini.is-debajo {
-  transform: translate(-50%, 14px);
-}
-
-.saga-map-create-mini.is-debajo::after {
-  top: -7px;
-  bottom: auto;
-  transform: translateX(-50%) rotate(-135deg);
-}
-
-.saga-map-create-mini header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.saga-map-create-mini strong {
-  display: block;
-  font-size: 0.95rem;
-  line-height: 1.1;
-  letter-spacing: -0.025em;
-}
-
-.saga-map-create-mini small {
-  display: block;
-  margin-top: 2px;
-  color: rgba(var(--a-texto-rgb, 226, 232, 240), 0.72);
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-}
-
-/* 05/12: el tipo se elige aquí; no se crea nada hasta «Crear». */
-.saga-map-create-mini__tipos {
-  display: grid;
-  gap: 5px;
-  margin-top: 9px;
-}
-
-.saga-map-create-mini button {
-  min-height: 36px;
-  border-radius: 12px;
-  padding: 7px 10px;
-  background: rgba(var(--a-texto-rgb, 226, 232, 240), 0.08);
-  color: var(--a-texto, #f8fafc);
-  font-size: 0.8rem;
-  font-weight: 800;
-  text-align: left;
-  cursor: pointer;
-  border: 0;
-}
-
-.saga-map-create-mini__tipos button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.saga-map-create-mini__tipos button[aria-checked='true'] {
-  background: rgba(var(--a-acento-rgb, 123, 227, 160), 0.26);
-  box-shadow: inset 0 0 0 2px rgba(var(--a-acento-rgb, 123, 227, 160), 0.85);
-}
-
-.saga-map-create-mini__acciones {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 7px;
-  margin-top: 9px;
-}
-
-.saga-map-create-mini__acciones button {
-  text-align: center;
-  font-weight: 900;
-}
-
-.saga-map-create-mini__acciones button:first-child {
-  background: linear-gradient(135deg, rgba(22, 163, 74, 0.96), rgba(5, 150, 105, 0.94));
-}
-
-.saga-map-create-mini__acciones button:first-child:disabled {
-  background: rgba(var(--a-texto-rgb, 226, 232, 240), 0.08);
-  color: rgba(var(--a-texto-rgb, 226, 232, 240), 0.5);
-  cursor: not-allowed;
-}
-
-.saga-map-create-mini__acciones button:last-child {
-  color: var(--a-texto-2, #cbd5e1);
-}
-
-.saga-map-create-mini .saga-map-create-mini__cerrar,
-.saga-type-chooser-v4-cerrar {
-  flex: 0 0 auto;
-  width: 34px;
-  min-height: 34px;
-  height: 34px;
-  padding: 0;
-  border-radius: 999px;
-  text-align: center;
-  font-size: 1.15rem;
-  line-height: 1;
-}
-
-.saga-type-chooser-v4-cerrar {
-  width: 40px;
-  height: 40px;
-  border: 0;
-  background: rgba(var(--a-texto-rgb, 226, 232, 240), 0.1);
-  color: var(--a-texto, #f8fafc);
-  font-size: 1.4rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-@media (max-width: 760px), (pointer: coarse) {
-  .saga-map-create-mini {
-    padding: 9px;
-    border-radius: 16px;
-  }
-
-  .saga-map-create-mini button {
-    min-height: 40px;
-  }
 }
 
 /* #233 v17 node editor action cleanup */
@@ -2476,67 +1175,6 @@
   pointer-events: none !important;
   visibility: hidden !important;
   opacity: 0 !important;
-}
-
-/* QR physical editor: delete/discard must be visible next to close. */
-.saga-physical-editor-topbar {
-  align-items: center !important;
-}
-
-.saga-physical-editor-topbar__actions {
-  flex: 0 0 auto !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: flex-end !important;
-  gap: 8px !important;
-  margin-left: auto !important;
-}
-
-.saga-physical-editor-topbar__delete,
-.saga-physical-editor-topbar__close {
-  flex: 0 0 auto !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  min-height: 40px !important;
-  border-radius: 999px !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-  pointer-events: auto !important;
-  touch-action: manipulation;
-}
-
-.saga-physical-editor-topbar__delete {
-  min-width: 82px !important;
-  border: 1px solid rgba(251, 146, 60, 0.42) !important;
-  padding: 9px 13px !important;
-  background: rgba(124, 45, 18, 0.92) !important;
-  color: #ffedd5 !important;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3) !important;
-  font-size: 12px !important;
-  font-weight: 950 !important;
-}
-
-@media (max-width: 760px), (pointer: coarse) {
-  .saga-physical-editor-topbar {
-    gap: 8px !important;
-  }
-
-  .saga-physical-editor-topbar__copy {
-    min-width: 0 !important;
-  }
-
-  .saga-physical-editor-topbar__actions {
-    gap: 6px !important;
-  }
-
-  .saga-physical-editor-topbar__delete,
-  .saga-physical-editor-topbar__close {
-    min-width: 68px !important;
-    min-height: 38px !important;
-    padding: 8px 10px !important;
-    font-size: 12px !important;
-  }
 }
 
 /* #233 v18 remove Advanced tab/menu from node editor */
@@ -2571,74 +1209,6 @@ button[title*='Avanzado'] {
     radial-gradient(circle at 100% 0%, rgba(168, 85, 247, 0.1), transparent 26%),
     rgba(var(--a-fondo-rgb, 2, 6, 23), 0.94) !important;
   box-shadow: 0 30px 110px rgba(0, 0, 0, 0.48) !important;
-}
-
-/* Header: compact but clear. */
-.admin-root:not(.admin-root-login-only) .admin-node-editor-topbar,
-.admin-root:not(.admin-root-login-only) .admin-drawer-head--modern.admin-node-editor-topbar {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) auto !important;
-  gap: 14px !important;
-  align-items: start !important;
-  padding: 18px 20px 14px !important;
-  background: linear-gradient(180deg, rgba(var(--a-fondo-rgb, 2, 6, 23), 0.98), rgba(var(--a-superficie-rgb, 15, 28, 25), 0.94)) !important;
-  border-bottom: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.14) !important;
-}
-
-.admin-root:not(.admin-root-login-only) .admin-node-editor-title-row {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) auto !important;
-  gap: 14px !important;
-  align-items: center !important;
-}
-
-.admin-root:not(.admin-root-login-only) .admin-node-editor-title-copy h2 {
-  margin: 6px 0 8px !important;
-  font-size: clamp(1.35rem, 3.2vw, 2rem) !important;
-  line-height: 1.02 !important;
-  letter-spacing: -0.055em !important;
-  white-space: normal !important;
-  overflow: visible !important;
-  text-overflow: initial !important;
-}
-
-.admin-root:not(.admin-root-login-only) .admin-node-editor-meta {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  gap: 8px !important;
-}
-
-.admin-root:not(.admin-root-login-only) .admin-node-editor-meta span {
-  min-height: 32px !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  border-radius: 999px !important;
-  padding: 7px 11px !important;
-  background: rgba(var(--a-superficie-rgb, 15, 28, 25), 0.72) !important;
-  border: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.2) !important;
-  color: rgba(var(--a-texto-rgb, 226, 232, 240), 0.92) !important;
-  font-size: 0.78rem !important;
-  font-weight: 850 !important;
-}
-
-/* Top actions: visible, tidy, not massive. */
-.admin-root:not(.admin-root-login-only) .admin-node-editor-actions {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  justify-content: flex-end !important;
-  gap: 10px !important;
-  align-items: center !important;
-}
-
-.admin-root:not(.admin-root-login-only) .admin-node-editor-actions button,
-.admin-root:not(.admin-root-login-only) .admin-node-delete-visible,
-.admin-root:not(.admin-root-login-only) .admin-node-editor-close {
-  min-height: 42px !important;
-  border-radius: 999px !important;
-  padding: 10px 15px !important;
-  font-size: 0.9rem !important;
-  font-weight: 950 !important;
-  letter-spacing: -0.02em !important;
 }
 
 /* Tabs/chips: stop ugly truncation. */
@@ -2705,24 +1275,6 @@ button[title*='Avanzado'] {
   scroll-margin-top: 128px !important;
 }
 
-/* QR physical editor: match the new editor language. */
-.saga-physical-editor-topbar {
-  border-radius: 24px !important;
-  border: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.16) !important;
-  background: linear-gradient(135deg, rgba(var(--a-superficie-rgb, 15, 28, 25), 0.96), rgba(var(--a-superficie-rgb, 27, 48, 43), 0.86)) !important;
-  padding: 12px !important;
-}
-
-.saga-physical-editor-topbar__copy strong {
-  font-size: clamp(1rem, 2.4vw, 1.25rem) !important;
-  line-height: 1.08 !important;
-  letter-spacing: -0.035em !important;
-}
-
-.saga-physical-editor-topbar__actions {
-  gap: 8px !important;
-}
-
 /* Mobile: use full width, readable chips, less cramped cards. */
 @media (max-width: 760px), (pointer: coarse) {
   .admin-root:not(.admin-root-login-only) .admin-drawer,
@@ -2732,29 +1284,6 @@ button[title*='Avanzado'] {
     height: calc(100dvh - 12px - env(safe-area-inset-bottom, 0px)) !important;
     max-height: calc(100dvh - 12px - env(safe-area-inset-bottom, 0px)) !important;
     border-radius: 22px !important;
-  }
-
-  .admin-root:not(.admin-root-login-only) .admin-node-editor-topbar,
-  .admin-root:not(.admin-root-login-only) .admin-drawer-head--modern.admin-node-editor-topbar {
-    padding: 14px 14px 10px !important;
-    gap: 10px !important;
-  }
-
-  .admin-root:not(.admin-root-login-only) .admin-node-editor-title-row {
-    grid-template-columns: 1fr !important;
-    gap: 10px !important;
-  }
-
-  .admin-root:not(.admin-root-login-only) .admin-node-editor-actions {
-    justify-content: flex-start !important;
-  }
-
-  .admin-root:not(.admin-root-login-only) .admin-node-editor-actions button,
-  .admin-root:not(.admin-root-login-only) .admin-node-delete-visible,
-  .admin-root:not(.admin-root-login-only) .admin-node-editor-close {
-    min-height: 38px !important;
-    padding: 8px 12px !important;
-    font-size: 0.82rem !important;
   }
 
   .admin-root:not(.admin-root-login-only) .admin-drawer-body,
@@ -2876,129 +1405,6 @@ button[title*='Avanzado'] {
   }
 }
 
-/* #234 v3 — real normal node editor layout
-   This targets the actual NodeDetailDrawer markup instead of broad drawer wrappers. */
-
-.admin-node-editor-redesign {
-  width: min(1040px, calc(100vw - 18px)) !important;
-  max-width: min(1040px, calc(100vw - 18px)) !important;
-}
-
-/* Header more editorial, less stacked. */
-.admin-node-editor-redesign .admin-node-editor-topbar {
-  padding: 16px 18px 10px !important;
-}
-
-.admin-node-editor-redesign .admin-node-editor-title-row {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) auto !important;
-  gap: 14px !important;
-  align-items: center !important;
-}
-
-.admin-node-editor-redesign .admin-node-editor-title-copy h2 {
-  margin: 4px 0 8px !important;
-  font-size: clamp(1.35rem, 3.6vw, 2.1rem) !important;
-  line-height: 1.02 !important;
-  letter-spacing: -0.055em !important;
-}
-
-/* Tabs: full-width segmented control on normal editor. */
-
-/* Body: remove v1/v2 card-on-card effect for normal nodes. */
-.admin-node-editor-redesign .admin-drawer-body--modern {
-  padding: 12px 14px calc(84px + env(safe-area-inset-bottom, 0px)) !important;
-}
-
-.admin-node-editor-redesign .admin-drawer-body--modern > div,
-.admin-node-editor-redesign .admin-drawer-body--modern > section {
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-  margin: 0 !important;
-}
-
-.admin-node-editor-redesign input,
-.admin-node-editor-redesign select {
-  min-height: 42px !important;
-  border-radius: 16px !important;
-}
-
-.admin-node-editor-redesign textarea {
-  min-height: 86px !important;
-  border-radius: 16px !important;
-}
-
-/* Mobile: tabs full but horizontally scroll if tight, no old Bási... chips. */
-@media (max-width: 760px), (pointer: coarse) {
-  .admin-node-editor-redesign {
-    width: calc(100vw - 8px) !important;
-    max-width: calc(100vw - 8px) !important;
-  }
-
-  .admin-node-editor-redesign .admin-node-editor-title-row {
-    grid-template-columns: 1fr !important;
-    gap: 10px !important;
-  }
-
-}
-
-/* #234 v4b — remove Location tab safely; activation lives conceptually in Basics */
-
-.admin-node-editor-redesign button[aria-label*='Ubicación'],
-.admin-node-editor-redesign button[title*='Ubicación'] {
-  display: none !important;
-}
-
-
-/* #234 v4b — remove Location tab safely; activation lives conceptually in Basics */
-
-.admin-node-editor-redesign button[aria-label*='Ubicación'],
-.admin-node-editor-redesign button[title*='Ubicación'] {
-  display: none !important;
-}
-
-
-/* #234 v5b — activation controls inside Basics */
-
-.admin-node-editor-redesign button[aria-label*='Ubicación'],
-.admin-node-editor-redesign button[title*='Ubicación'] {
-  display: none !important;
-}
-
-
-/* #234 v5d — responsive containment for normal node editor
-   Fixes clipped activation card, section headings, footer status and narrow editor widths. */
-
-.admin-node-editor-redesign,
-.admin-node-editor-redesign *,
-.admin-node-editor-redesign *::before,
-.admin-node-editor-redesign *::after {
-  box-sizing: border-box !important;
-}
-
-.admin-node-editor-redesign {
-  overflow: hidden !important;
-}
-
-.admin-node-editor-redesign .admin-drawer-body,
-.admin-node-editor-redesign .admin-drawer-body--modern {
-  overflow-x: hidden !important;
-}
-
-/* Activation card: fluid grid, not three fixed columns that overflow. */
-
-/* Form fields should never force horizontal scroll. */
-.admin-node-editor-redesign input,
-.admin-node-editor-redesign select,
-.admin-node-editor-redesign textarea,
-.admin-node-editor-redesign button {
-  max-width: 100% !important;
-  min-width: 0 !important;
-}
-
 /* Badge bottom-right must not invade editor footer in narrow layouts. */
 @media (max-width: 760px), (pointer: coarse) {
   .admin-root:not(.admin-root-login-only) .saga-build-info--floating {
@@ -3009,7 +1415,6 @@ button[title*='Avanzado'] {
 /* #235a — explain main node copy before guided game config */
 
 /* #235 — guided game template configuration */
-
 
 /* #235b — guided game editor polish */
 
@@ -3093,7 +1498,6 @@ button[title*='Avanzado'] {
 
 /* Mobile: panel stays within drawer width, never darkens whole editor. */
 
-
 /* #235e — admin mobile safe area + no floating badge */
 @media (max-width: 760px), (pointer: coarse) {
   .admin-root {
@@ -3111,23 +1515,6 @@ button[title*='Avanzado'] {
   .admin-root button {
     font-size: 16px !important;
   }
-}
-
-/* #235f — game guide lives inline under its button, not as a drawer/footer overlay */
-
-
-/* #235g — external guided game wizard
-   Opens from Juego but renders as a large app-level wizard, not a compact drawer card. */
-
-/* While wizard is open, floating version badge must not compete with it. */
-
-/* Mobile wizard: full-height sheet with safe areas. */
-
-
-/* #235g — keep technical game implementation fields out of normal editing path */
-.admin-node-editor-redesign [class*='game-technical'],
-.admin-node-editor-redesign [data-technical='true'] {
-  display: none !important;
 }
 
 /* #235h — node editor as large centered modal, not lateral drawer
@@ -3149,8 +1536,7 @@ button[title*='Avanzado'] {
 }
 
 .admin-root:not(.admin-root-login-only) .admin-drawer-overlay--nonblocking .admin-drawer,
-.admin-root:not(.admin-root-login-only) .admin-drawer-overlay--nonblocking .admin-drawer-editable,
-.admin-root:not(.admin-root-login-only) .admin-node-editor-redesign {
+.admin-root:not(.admin-root-login-only) .admin-drawer-overlay--nonblocking .admin-drawer-editable {
   pointer-events: auto !important;
   position: relative !important;
   inset: auto !important;
@@ -3184,95 +1570,6 @@ button[title*='Avanzado'] {
   box-shadow: 0 34px 110px rgba(0, 0, 0, 0.58) !important;
 }
 
-/* Bigger header layout: title and actions get real space. */
-.admin-root:not(.admin-root-login-only) .admin-node-editor-redesign .admin-drawer-head,
-.admin-root:not(.admin-root-login-only) .admin-node-editor-redesign .admin-node-editor-topbar {
-  position: sticky !important;
-  top: 0 !important;
-  z-index: 30 !important;
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) auto !important;
-  gap: 16px !important;
-  align-items: start !important;
-  padding: 22px 24px 16px !important;
-  border-bottom: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.14) !important;
-  background: linear-gradient(180deg, rgba(var(--a-fondo-rgb, 2, 6, 23), 0.98), rgba(var(--a-fondo-rgb, 2, 6, 23), 0.88)) !important;
-  backdrop-filter: blur(14px) !important;
-}
-
-/* Header copy can wrap instead of getting cut. */
-.admin-root:not(.admin-root-login-only) .admin-node-editor-redesign .admin-node-editor-title-copy,
-.admin-root:not(.admin-root-login-only)
-  .admin-node-editor-redesign
-  .admin-node-editor-title-copy
-  h2,
-.admin-root:not(.admin-root-login-only) .admin-node-editor-redesign .admin-node-editor-meta,
-.admin-root:not(.admin-root-login-only) .admin-node-editor-redesign .admin-node-editor-meta span {
-  min-width: 0 !important;
-  max-width: 100% !important;
-  white-space: normal !important;
-  overflow: visible !important;
-  text-overflow: initial !important;
-  overflow-wrap: anywhere !important;
-}
-
-.admin-root:not(.admin-root-login-only)
-  .admin-node-editor-redesign
-  .admin-node-editor-title-copy
-  h2 {
-  font-size: clamp(1.8rem, 4vw, 3rem) !important;
-  line-height: 0.98 !important;
-  letter-spacing: -0.065em !important;
-}
-
-.admin-root:not(.admin-root-login-only) .admin-node-editor-redesign .admin-node-editor-actions {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  justify-content: flex-end !important;
-  gap: 10px !important;
-  min-width: 0 !important;
-}
-
-.admin-root:not(.admin-root-login-only)
-  .admin-node-editor-redesign
-  .admin-node-editor-actions
-  button,
-.admin-root:not(.admin-root-login-only) .admin-node-editor-redesign .admin-node-editor-close,
-.admin-root:not(.admin-root-login-only) .admin-node-editor-redesign .admin-node-delete-visible {
-  min-height: 44px !important;
-  border-radius: 18px !important;
-  font-size: 0.98rem !important;
-}
-
-/* Tabs use full modal width and stop looking cramped. */
-
-/* Body becomes a proper editor canvas. */
-.admin-root:not(.admin-root-login-only) .admin-node-editor-redesign .admin-drawer-body,
-.admin-root:not(.admin-root-login-only) .admin-node-editor-redesign .admin-drawer-body--modern {
-  min-width: 0 !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  height: auto !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  -webkit-overflow-scrolling: touch !important;
-  padding: 22px 24px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
-}
-
-.admin-root:not(.admin-root-login-only) .admin-node-editor-redesign textarea {
-  grid-column: 1 / -1 !important;
-}
-
-/* Game guide can now be inline and wide inside the large modal. */
-
-/* QR physical editor also benefits from the modal width. */
-.admin-root:not(.admin-root-login-only) .saga-physical-editor-topbar {
-  position: sticky !important;
-  top: 0 !important;
-  z-index: 28 !important;
-  border-radius: 22px !important;
-}
-
 /* Phone: full-screen-ish modal sheet, still not under notch. */
 @media (max-width: 760px), (pointer: coarse) {
   .admin-root:not(.admin-root-login-only) .admin-drawer-overlay--nonblocking {
@@ -3282,8 +1579,7 @@ button[title*='Avanzado'] {
   }
 
   .admin-root:not(.admin-root-login-only) .admin-drawer-overlay--nonblocking .admin-drawer,
-  .admin-root:not(.admin-root-login-only) .admin-drawer-overlay--nonblocking .admin-drawer-editable,
-  .admin-root:not(.admin-root-login-only) .admin-node-editor-redesign {
+  .admin-root:not(.admin-root-login-only) .admin-drawer-overlay--nonblocking .admin-drawer-editable {
     width: calc(100vw - 16px) !important;
     max-width: calc(100vw - 16px) !important;
     height: calc(
@@ -3293,38 +1589,6 @@ button[title*='Avanzado'] {
       100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px
     ) !important;
     border-radius: 26px !important;
-  }
-
-  .admin-root:not(.admin-root-login-only) .admin-node-editor-redesign .admin-drawer-head,
-  .admin-root:not(.admin-root-login-only) .admin-node-editor-redesign .admin-node-editor-topbar {
-    grid-template-columns: 1fr !important;
-    padding: 18px 16px 12px !important;
-  }
-
-  .admin-root:not(.admin-root-login-only)
-    .admin-node-editor-redesign
-    .admin-node-editor-title-copy
-    h2 {
-    font-size: clamp(2rem, 12vw, 2.8rem) !important;
-  }
-
-  .admin-root:not(.admin-root-login-only) .admin-node-editor-redesign .admin-node-editor-actions {
-    justify-content: stretch !important;
-  }
-
-  .admin-root:not(.admin-root-login-only)
-    .admin-node-editor-redesign
-    .admin-node-editor-actions
-    button,
-  .admin-root:not(.admin-root-login-only) .admin-node-editor-redesign .admin-node-editor-close,
-  .admin-root:not(.admin-root-login-only) .admin-node-editor-redesign .admin-node-delete-visible {
-    flex: 1 1 120px !important;
-    font-size: 16px !important;
-  }
-
-  .admin-root:not(.admin-root-login-only) .admin-node-editor-redesign .admin-drawer-body,
-  .admin-root:not(.admin-root-login-only) .admin-node-editor-redesign .admin-drawer-body--modern {
-    padding: 16px !important;
   }
 
   .admin-root .saga-build-info--floating,
@@ -3350,12 +1614,7 @@ button[title*='Avanzado'] {
 }
 
 .admin-root:not(.admin-root-login-only) .admin-drawer-overlay--nonblocking > .admin-drawer,
-.admin-root:not(.admin-root-login-only) .admin-drawer-overlay--nonblocking > .admin-drawer-editable,
-.admin-root:not(.admin-root-login-only)
-  .admin-drawer-overlay--nonblocking
-  .admin-node-editor-large-modal,
-.admin-root:not(.admin-root-login-only)
-  .admin-drawer.admin-drawer-editable.admin-node-editor-large-modal {
+.admin-root:not(.admin-root-login-only) .admin-drawer-overlay--nonblocking > .admin-drawer-editable {
   pointer-events: auto !important;
   position: relative !important;
   inset: auto !important;
@@ -3390,84 +1649,6 @@ button[title*='Avanzado'] {
   box-shadow: 0 34px 110px rgba(0, 0, 0, 0.6) !important;
 }
 
-/* Header inside the large modal */
-.admin-root:not(.admin-root-login-only) .admin-node-editor-large-modal .admin-drawer-head,
-.admin-root:not(.admin-root-login-only) .admin-node-editor-large-modal .admin-node-editor-topbar {
-  position: relative !important;
-  top: auto !important;
-  z-index: 30 !important;
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) auto !important;
-  gap: 18px !important;
-  align-items: start !important;
-  padding: 22px 26px 16px !important;
-  border-bottom: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.14) !important;
-  background: rgba(var(--a-fondo-rgb, 2, 6, 23), 0.92) !important;
-}
-
-.admin-root:not(.admin-root-login-only)
-  .admin-node-editor-large-modal
-  .admin-node-editor-title-copy
-  h2 {
-  font-size: clamp(2rem, 4.5vw, 3.2rem) !important;
-  line-height: 0.98 !important;
-  letter-spacing: -0.065em !important;
-  white-space: normal !important;
-  overflow: visible !important;
-  text-overflow: initial !important;
-}
-
-.admin-root:not(.admin-root-login-only)
-  .admin-node-editor-large-modal
-  .admin-node-editor-title-copy,
-.admin-root:not(.admin-root-login-only) .admin-node-editor-large-modal .admin-node-editor-meta,
-.admin-root:not(.admin-root-login-only)
-  .admin-node-editor-large-modal
-  .admin-node-editor-meta
-  span {
-  min-width: 0 !important;
-  max-width: 100% !important;
-  white-space: normal !important;
-  overflow-wrap: anywhere !important;
-}
-
-/* Actions */
-.admin-root:not(.admin-root-login-only) .admin-node-editor-large-modal .admin-node-editor-actions {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  justify-content: flex-end !important;
-  gap: 10px !important;
-}
-
-.admin-root:not(.admin-root-login-only)
-  .admin-node-editor-large-modal
-  .admin-node-editor-actions
-  button,
-.admin-root:not(.admin-root-login-only) .admin-node-editor-large-modal .admin-node-editor-close,
-.admin-root:not(.admin-root-login-only) .admin-node-editor-large-modal .admin-node-delete-visible {
-  min-height: 46px !important;
-  border-radius: 18px !important;
-  font-size: 1rem !important;
-}
-
-/* Tabs */
-
-/* Body */
-.admin-root:not(.admin-root-login-only) .admin-node-editor-large-modal .admin-drawer-body,
-.admin-root:not(.admin-root-login-only) .admin-node-editor-large-modal .admin-drawer-body--modern {
-  min-height: 0 !important;
-  max-height: none !important;
-  height: auto !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  -webkit-overflow-scrolling: touch !important;
-  padding: 22px 26px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
-}
-
-.admin-root:not(.admin-root-login-only) .admin-node-editor-large-modal textarea {
-  grid-column: 1 / -1 !important;
-}
-
 /* Mobile: full screen editor sheet */
 @media (max-width: 760px), (pointer: coarse) {
   .admin-root:not(.admin-root-login-only) .admin-drawer-overlay--nonblocking {
@@ -3479,12 +1660,7 @@ button[title*='Avanzado'] {
   .admin-root:not(.admin-root-login-only) .admin-drawer-overlay--nonblocking > .admin-drawer,
   .admin-root:not(.admin-root-login-only)
     .admin-drawer-overlay--nonblocking
-    > .admin-drawer-editable,
-  .admin-root:not(.admin-root-login-only)
-    .admin-drawer-overlay--nonblocking
-    .admin-node-editor-large-modal,
-  .admin-root:not(.admin-root-login-only)
-    .admin-drawer.admin-drawer-editable.admin-node-editor-large-modal {
+    > .admin-drawer-editable {
     width: calc(100vw - 16px) !important;
     max-width: calc(100vw - 16px) !important;
     height: calc(
@@ -3494,44 +1670,6 @@ button[title*='Avanzado'] {
       100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px
     ) !important;
     border-radius: 26px !important;
-  }
-
-  .admin-root:not(.admin-root-login-only) .admin-node-editor-large-modal .admin-drawer-head,
-  .admin-root:not(.admin-root-login-only) .admin-node-editor-large-modal .admin-node-editor-topbar {
-    grid-template-columns: 1fr !important;
-    padding: 18px 16px 12px !important;
-  }
-
-  .admin-root:not(.admin-root-login-only)
-    .admin-node-editor-large-modal
-    .admin-node-editor-title-copy
-    h2 {
-    font-size: clamp(2rem, 12vw, 2.8rem) !important;
-  }
-
-  .admin-root:not(.admin-root-login-only)
-    .admin-node-editor-large-modal
-    .admin-node-editor-actions {
-    justify-content: stretch !important;
-  }
-
-  .admin-root:not(.admin-root-login-only)
-    .admin-node-editor-large-modal
-    .admin-node-editor-actions
-    button,
-  .admin-root:not(.admin-root-login-only) .admin-node-editor-large-modal .admin-node-editor-close,
-  .admin-root:not(.admin-root-login-only)
-    .admin-node-editor-large-modal
-    .admin-node-delete-visible {
-    flex: 1 1 120px !important;
-    font-size: 16px !important;
-  }
-
-  .admin-root:not(.admin-root-login-only) .admin-node-editor-large-modal .admin-drawer-body,
-  .admin-root:not(.admin-root-login-only)
-    .admin-node-editor-large-modal
-    .admin-drawer-body--modern {
-    padding: 16px !important;
   }
 
   .admin-root .saga-build-info--floating,
@@ -3616,9 +1754,7 @@ button[title*='Avanzado'] {
 }
 
 .saga-node-editor-host .admin-drawer,
-.saga-node-editor-host .admin-drawer-editable,
-.saga-node-editor-host .admin-node-editor-large-modal,
-.saga-node-editor-host .admin-node-editor-redesign {
+.saga-node-editor-host .admin-drawer-editable {
   pointer-events: auto !important;
   position: relative !important;
   inset: auto !important;
@@ -3652,53 +1788,6 @@ button[title*='Avanzado'] {
   box-shadow: 0 34px 110px rgba(0, 0, 0, 0.6) !important;
 }
 
-.saga-node-editor-host .admin-drawer-head,
-.saga-node-editor-host .admin-node-editor-topbar {
-  position: relative !important;
-  top: auto !important;
-  z-index: 30 !important;
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) auto !important;
-  gap: 18px !important;
-  align-items: start !important;
-  padding: 22px 26px 16px !important;
-  border-bottom: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.14) !important;
-  background: rgba(var(--a-fondo-rgb, 2, 6, 23), 0.92) !important;
-}
-
-.saga-node-editor-host .admin-node-editor-title-copy,
-.saga-node-editor-host .admin-node-editor-title-copy h2,
-.saga-node-editor-host .admin-node-editor-meta,
-.saga-node-editor-host .admin-node-editor-meta span {
-  min-width: 0 !important;
-  max-width: 100% !important;
-  white-space: normal !important;
-  overflow: visible !important;
-  text-overflow: initial !important;
-  overflow-wrap: anywhere !important;
-}
-
-.saga-node-editor-host .admin-node-editor-title-copy h2 {
-  font-size: clamp(2rem, 4.5vw, 3.2rem) !important;
-  line-height: 0.98 !important;
-  letter-spacing: -0.065em !important;
-}
-
-.saga-node-editor-host .admin-node-editor-actions {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  justify-content: flex-end !important;
-  gap: 10px !important;
-}
-
-.saga-node-editor-host .admin-node-editor-actions button,
-.saga-node-editor-host .admin-node-editor-close,
-.saga-node-editor-host .admin-node-delete-visible {
-  min-height: 46px !important;
-  border-radius: 18px !important;
-  font-size: 1rem !important;
-}
-
 .saga-node-editor-host .admin-drawer-body,
 .saga-node-editor-host .admin-drawer-body--modern {
   min-height: 0 !important;
@@ -3721,9 +1810,7 @@ button[title*='Avanzado'] {
   }
 
   .saga-node-editor-host .admin-drawer,
-  .saga-node-editor-host .admin-drawer-editable,
-  .saga-node-editor-host .admin-node-editor-large-modal,
-  .saga-node-editor-host .admin-node-editor-redesign {
+  .saga-node-editor-host .admin-drawer-editable {
     width: calc(100vw - 16px) !important;
     max-width: calc(100vw - 16px) !important;
     height: calc(
@@ -3733,27 +1820,6 @@ button[title*='Avanzado'] {
       100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px
     ) !important;
     border-radius: 26px !important;
-  }
-
-  .saga-node-editor-host .admin-drawer-head,
-  .saga-node-editor-host .admin-node-editor-topbar {
-    grid-template-columns: 1fr !important;
-    padding: 18px 16px 12px !important;
-  }
-
-  .saga-node-editor-host .admin-node-editor-title-copy h2 {
-    font-size: clamp(2rem, 12vw, 2.8rem) !important;
-  }
-
-  .saga-node-editor-host .admin-node-editor-actions {
-    justify-content: stretch !important;
-  }
-
-  .saga-node-editor-host .admin-node-editor-actions button,
-  .saga-node-editor-host .admin-node-editor-close,
-  .saga-node-editor-host .admin-node-delete-visible {
-    flex: 1 1 120px !important;
-    font-size: 16px !important;
   }
 
   .saga-node-editor-host .admin-drawer-body,
@@ -3773,9 +1839,7 @@ button[title*='Avanzado'] {
 
 /* #235k — real guided game wizard */
 
-
 /* #236a-fix — guided node editor integration */
-
 
 /* #236b — compact node editor visual redesign.
    Goal: match the clean mockups: no giant guided banner, no duplicated actions,
@@ -3790,9 +1854,7 @@ button[title*='Avanzado'] {
 }
 
 .saga-node-editor-host .admin-drawer,
-.saga-node-editor-host .admin-drawer-editable,
-.saga-node-editor-host .admin-node-editor-large-modal,
-.saga-node-editor-host .admin-node-editor-redesign {
+.saga-node-editor-host .admin-drawer-editable {
   width: min(1120px, calc(100vw - 28px)) !important;
   max-width: min(1120px, calc(100vw - 28px)) !important;
   height: auto !important;
@@ -3802,69 +1864,6 @@ button[title*='Avanzado'] {
   ) !important;
   grid-template-rows: auto auto minmax(0, 1fr) !important;
   border-radius: 24px !important;
-}
-
-/* Compact main header. */
-.saga-node-editor-host .admin-node-editor-topbar,
-.saga-node-editor-host .admin-drawer-head--modern.admin-node-editor-topbar {
-  padding: 14px 18px 12px !important;
-  min-height: 0 !important;
-  background: linear-gradient(180deg, rgba(var(--a-fondo-rgb, 2, 6, 23), 0.96), rgba(var(--a-fondo-rgb, 2, 6, 23), 0.88)) !important;
-}
-
-.saga-node-editor-host .admin-node-editor-kicker-row {
-  margin: 0 0 4px !important;
-}
-
-.saga-node-editor-host .admin-kicker {
-  font-size: 0.75rem !important;
-  letter-spacing: 0.12em !important;
-}
-
-.saga-node-editor-host .admin-node-editor-title-row {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) auto !important;
-  gap: 12px !important;
-  align-items: center !important;
-}
-
-.saga-node-editor-host .admin-node-editor-title-copy h2 {
-  font-size: clamp(1.75rem, 3.2vw, 2.55rem) !important;
-  line-height: 0.98 !important;
-  letter-spacing: -0.055em !important;
-  margin: 0 !important;
-}
-
-.saga-node-editor-host .admin-node-editor-meta {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  gap: 6px !important;
-  margin-top: 6px !important;
-}
-
-.saga-node-editor-host .admin-node-editor-meta span {
-  padding: 5px 9px !important;
-  font-size: 0.75rem !important;
-  line-height: 1 !important;
-  border-radius: 999px !important;
-}
-
-.saga-node-editor-host .admin-node-editor-actions {
-  display: flex !important;
-  flex-wrap: nowrap !important;
-  gap: 8px !important;
-  align-items: center !important;
-  justify-content: flex-end !important;
-}
-
-.saga-node-editor-host .admin-node-editor-actions button,
-.saga-node-editor-host .admin-node-editor-close,
-.saga-node-editor-host .admin-node-delete-visible {
-  min-height: 40px !important;
-  padding: 0 14px !important;
-  border-radius: 14px !important;
-  font-size: 0.9rem !important;
-  line-height: 1 !important;
 }
 
 /* Compact tab bar. */
@@ -3877,91 +1876,6 @@ button[title*='Avanzado'] {
   overflow-x: hidden !important;
 }
 
-/* QR / physical editor compact redesign. */
-.saga-node-physical-type-panel {
-  width: min(620px, calc(100vw - 28px)) !important;
-  max-width: min(620px, calc(100vw - 28px)) !important;
-  max-height: calc(
-    100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 28px
-  ) !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  border-radius: 24px !important;
-  padding: 14px !important;
-}
-
-.saga-node-physical-type-panel .saga-physical-editor-topbar,
-.saga-physical-editor-topbar {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) auto !important;
-  gap: 12px !important;
-  align-items: center !important;
-  padding: 12px !important;
-  border-radius: 18px !important;
-  margin-bottom: 12px !important;
-}
-
-.saga-physical-editor-topbar__copy span {
-  font-size: 0.75rem !important;
-  letter-spacing: 0.12em !important;
-}
-
-.saga-physical-editor-topbar__copy strong {
-  font-size: clamp(1.2rem, 4vw, 1.55rem) !important;
-  line-height: 1.02 !important;
-  overflow-wrap: anywhere !important;
-}
-
-.saga-physical-editor-topbar__actions {
-  display: flex !important;
-  flex-wrap: nowrap !important;
-  gap: 8px !important;
-  justify-content: flex-end !important;
-  align-items: center !important;
-}
-
-.saga-physical-editor-topbar__change,
-.saga-physical-editor-topbar__delete,
-.saga-physical-editor-topbar__close {
-  min-height: 38px !important;
-  padding: 0 12px !important;
-  border-radius: 14px !important;
-  font-size: 0.82rem !important;
-  font-weight: 950 !important;
-  white-space: nowrap !important;
-}
-
-.saga-physical-editor-topbar__change {
-  border: 1px solid rgba(96, 165, 250, 0.46) !important;
-  background: linear-gradient(
-    135deg,
-    rgba(var(--a-acento-rgb, 14, 165, 233), 0.95),
-    rgba(99, 102, 241, 0.86)
-  ) !important;
-  color: var(--a-texto, #f8fafc) !important;
-}
-
-.saga-physical-editor-topbar__delete {
-  border-color: rgba(var(--a-error-rgb, 248, 113, 113), 0.38) !important;
-  background: rgba(var(--a-error-rgb, 127, 29, 29), 0.34) !important;
-}
-
-.saga-physical-editor-topbar__close {
-  border-color: rgba(var(--a-texto-rgb, 248, 250, 252), 0.2) !important;
-  background: rgba(var(--a-texto-rgb, 248, 250, 252), 0.1) !important;
-}
-
-/* The blue "Configurar objeto físico" row should be compact, not a giant banner. */
-.saga-node-physical-type-panel > div {
-  max-width: 100% !important;
-}
-
-.saga-node-physical-type-panel input,
-.saga-node-physical-type-panel textarea,
-.saga-node-physical-type-panel button {
-  font-size: 15px !important;
-}
-
 /* Mobile: compact and usable, no giant stacked duplicated top actions. */
 @media (max-width: 760px), (pointer: coarse) {
   .saga-node-editor-host {
@@ -3970,9 +1884,7 @@ button[title*='Avanzado'] {
   }
 
   .saga-node-editor-host .admin-drawer,
-  .saga-node-editor-host .admin-drawer-editable,
-  .saga-node-editor-host .admin-node-editor-large-modal,
-  .saga-node-editor-host .admin-node-editor-redesign {
+  .saga-node-editor-host .admin-drawer-editable {
     width: calc(100vw - 16px) !important;
     max-width: calc(100vw - 16px) !important;
     height: calc(
@@ -3984,69 +1896,9 @@ button[title*='Avanzado'] {
     border-radius: 22px !important;
   }
 
-  .saga-node-editor-host .admin-node-editor-topbar,
-  .saga-node-editor-host .admin-drawer-head--modern.admin-node-editor-topbar {
-    padding: 12px 12px 10px !important;
-  }
-
-  .saga-node-editor-host .admin-node-editor-title-row {
-    grid-template-columns: 1fr !important;
-    gap: 10px !important;
-  }
-
-  .saga-node-editor-host .admin-node-editor-title-copy h2 {
-    font-size: clamp(1.55rem, 8.5vw, 2.25rem) !important;
-  }
-
-  .saga-node-editor-host .admin-node-editor-actions {
-    display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    width: 100% !important;
-  }
-
-  .saga-node-editor-host .admin-node-editor-actions button,
-  .saga-node-editor-host .admin-node-editor-close,
-  .saga-node-editor-host .admin-node-delete-visible {
-    width: 100% !important;
-    min-height: 38px !important;
-    padding: 0 8px !important;
-    font-size: 0.86rem !important;
-  }
-
   .saga-node-editor-host .admin-drawer-body,
   .saga-node-editor-host .admin-drawer-body--modern {
     padding: 12px !important;
-  }
-
-  .saga-node-physical-type-panel {
-    width: calc(100vw - 16px) !important;
-    max-width: calc(100vw - 16px) !important;
-    max-height: calc(
-      100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px
-    ) !important;
-    border-radius: 22px !important;
-    padding: 12px !important;
-  }
-
-  .saga-physical-editor-topbar {
-    grid-template-columns: 1fr !important;
-    gap: 10px !important;
-  }
-
-  .saga-physical-editor-topbar__actions {
-    display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    width: 100% !important;
-    gap: 7px !important;
-  }
-
-  .saga-physical-editor-topbar__change,
-  .saga-physical-editor-topbar__delete,
-  .saga-physical-editor-topbar__close {
-    width: 100% !important;
-    min-height: 36px !important;
-    padding: 0 6px !important;
-    font-size: 0.76rem !important;
   }
 }
 
@@ -4063,9 +1915,7 @@ button[title*='Avanzado'] {
 }
 
 .saga-node-editor-host .admin-drawer,
-.saga-node-editor-host .admin-drawer-editable,
-.saga-node-editor-host .admin-node-editor-large-modal,
-.saga-node-editor-host .admin-node-editor-redesign {
+.saga-node-editor-host .admin-drawer-editable {
   width: min(1100px, calc(100vw - 20px)) !important;
   max-width: min(1100px, calc(100vw - 20px)) !important;
   height: auto !important;
@@ -4077,85 +1927,6 @@ button[title*='Avanzado'] {
   grid-template-rows: auto auto minmax(0, 1fr) !important;
   overflow: hidden !important;
   border-radius: 22px !important;
-}
-
-/* Compact top header. */
-.saga-node-editor-host .admin-drawer-head--modern.admin-node-editor-topbar,
-.saga-node-editor-host .admin-node-editor-topbar {
-  padding: 11px 16px 10px !important;
-  min-height: 0 !important;
-}
-
-.saga-node-editor-host .admin-node-editor-kicker-row {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 10px !important;
-  margin: 0 0 5px !important;
-}
-
-.saga-node-editor-host .admin-kicker {
-  font-size: 0.75rem !important;
-  line-height: 1 !important;
-  letter-spacing: 0.14em !important;
-  color: rgba(var(--a-acento-rgb, 125, 211, 252), 0.98) !important;
-}
-
-.saga-node-editor-host .admin-node-editor-kicker-row .admin-node-editor-close {
-  width: auto !important;
-  max-width: max-content !important;
-  min-height: 32px !important;
-  padding: 0 12px !important;
-  border-radius: 13px !important;
-  font-size: 0.78rem !important;
-}
-
-.saga-node-editor-host .admin-node-editor-title-row {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) auto !important;
-  gap: 10px !important;
-  align-items: center !important;
-}
-
-.saga-node-editor-host .admin-node-editor-title-copy h2 {
-  margin: 0 !important;
-  font-size: clamp(1.55rem, 3vw, 2.35rem) !important;
-  line-height: 0.98 !important;
-  letter-spacing: -0.055em !important;
-}
-
-.saga-node-editor-host .admin-node-editor-meta {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  gap: 5px !important;
-  margin-top: 5px !important;
-}
-
-.saga-node-editor-host .admin-node-editor-meta span {
-  min-height: 24px !important;
-  padding: 4px 8px !important;
-  border-radius: 999px !important;
-  font-size: 0.75rem !important;
-  line-height: 1 !important;
-}
-
-/* One action row only. */
-.saga-node-editor-host .admin-node-editor-actions {
-  display: flex !important;
-  flex-wrap: nowrap !important;
-  gap: 7px !important;
-  align-items: center !important;
-  justify-content: flex-end !important;
-}
-
-.saga-node-editor-host .admin-node-editor-actions button,
-.saga-node-editor-host .admin-node-delete-visible {
-  min-height: 36px !important;
-  padding: 0 12px !important;
-  border-radius: 13px !important;
-  font-size: 0.82rem !important;
-  line-height: 1 !important;
-  white-space: nowrap !important;
 }
 
 /* Guided stepper: replaces classic tabs, no giant label. */
@@ -4183,64 +1954,6 @@ button[title*='Avanzado'] {
   border-radius: 11px !important;
 }
 
-/* QR physical editor: same responsive idea, no overlap. */
-.saga-node-physical-type-panel {
-  width: min(600px, calc(100vw - 20px)) !important;
-  max-width: min(600px, calc(100vw - 20px)) !important;
-  max-height: calc(
-    100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 20px
-  ) !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  border-radius: 22px !important;
-  padding: 12px !important;
-}
-
-.saga-physical-editor-topbar {
-  display: grid !important;
-  grid-template-columns: 1fr !important;
-  gap: 8px !important;
-  padding: 10px !important;
-  border-radius: 16px !important;
-  margin-bottom: 10px !important;
-}
-
-.saga-physical-editor-topbar__copy {
-  min-width: 0 !important;
-}
-
-.saga-physical-editor-topbar__copy span {
-  font-size: 0.75rem !important;
-  letter-spacing: 0.13em !important;
-}
-
-.saga-physical-editor-topbar__copy strong {
-  font-size: clamp(1.05rem, 4vw, 1.4rem) !important;
-  line-height: 1.05 !important;
-  overflow-wrap: anywhere !important;
-}
-
-.saga-physical-editor-topbar__actions {
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 6px !important;
-  width: 100% !important;
-}
-
-.saga-physical-editor-topbar__change,
-.saga-physical-editor-topbar__delete,
-.saga-physical-editor-topbar__close {
-  width: 100% !important;
-  min-width: 0 !important;
-  min-height: 34px !important;
-  padding: 0 6px !important;
-  border-radius: 12px !important;
-  font-size: 0.75rem !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  white-space: nowrap !important;
-}
-
 /* Phone: header must not eat the screen. Content visible immediately. */
 @media (max-width: 760px), (pointer: coarse) {
   .saga-node-editor-host {
@@ -4249,9 +1962,7 @@ button[title*='Avanzado'] {
   }
 
   .saga-node-editor-host .admin-drawer,
-  .saga-node-editor-host .admin-drawer-editable,
-  .saga-node-editor-host .admin-node-editor-large-modal,
-  .saga-node-editor-host .admin-node-editor-redesign {
+  .saga-node-editor-host .admin-drawer-editable {
     width: calc(100vw - 12px) !important;
     max-width: calc(100vw - 12px) !important;
     height: calc(
@@ -4263,73 +1974,10 @@ button[title*='Avanzado'] {
     border-radius: 18px !important;
   }
 
-  .saga-node-editor-host .admin-drawer-head--modern.admin-node-editor-topbar,
-  .saga-node-editor-host .admin-node-editor-topbar {
-    padding: 8px 10px 8px !important;
-  }
-
-  .saga-node-editor-host .admin-node-editor-kicker-row {
-    margin-bottom: 5px !important;
-  }
-
-  .saga-node-editor-host .admin-node-editor-title-row {
-    grid-template-columns: 1fr !important;
-    gap: 7px !important;
-  }
-
-  .saga-node-editor-host .admin-node-editor-title-copy h2 {
-    font-size: clamp(1.35rem, 7vw, 1.95rem) !important;
-  }
-
-  .saga-node-editor-host .admin-node-editor-meta span {
-    min-height: 22px !important;
-    padding: 4px 7px !important;
-    font-size: 0.75rem !important;
-  }
-
-  .saga-node-editor-host .admin-node-editor-actions {
-    display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    width: 100% !important;
-    gap: 6px !important;
-  }
-
-  .saga-node-editor-host .admin-node-editor-actions button,
-  .saga-node-editor-host .admin-node-delete-visible {
-    min-height: 32px !important;
-    padding: 0 6px !important;
-    font-size: 0.75rem !important;
-    border-radius: 11px !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-  }
-
   .saga-node-editor-host .admin-drawer-body,
   .saga-node-editor-host .admin-drawer-body--modern {
     padding: 9px 10px 10px !important;
   }
-
-  .saga-node-physical-type-panel {
-    width: calc(100vw - 12px) !important;
-    max-width: calc(100vw - 12px) !important;
-    max-height: calc(
-      100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 12px
-    ) !important;
-    padding: 9px !important;
-    border-radius: 18px !important;
-  }
-}
-
-/* Very short screens: hide less-critical meta so form starts above the fold. */
-@media (max-height: 700px) and (max-width: 760px) {
-  .saga-node-editor-host .admin-node-editor-meta {
-    display: none !important;
-  }
-
-  .saga-node-editor-host .admin-node-editor-title-copy h2 {
-    font-size: 1.32rem !important;
-  }
-
 }
 
 /* #236e — real guided node editor. This REPLACES the classic editor. */
@@ -4347,7 +1995,6 @@ button[title*='Avanzado'] {
   }
 
 }
-
 
 /* #236f — final guided wizard editor.
    This replaces the classic node editor inside the modal.
@@ -4381,7 +2028,6 @@ button[title*='Avanzado'] {
 
 /* Short phones: keep the edited content immediately visible. */
 
-
 /* #236g — one real guided wizard for normal nodes and physical QR nodes. */
 
 /* Kill previous fake/old stepper and any classic tabs that survived. */
@@ -4406,9 +2052,7 @@ button[title*='Avanzado'] {
 
 /* Mobile: full-height sheet, no cutoff. */
 
-
 /* Very small phones: reduce header but keep content visible. */
-
 
 /* #236h — final polish: only one guided editor, QR included, no old editor underneath. */
 
@@ -4436,9 +2080,7 @@ button[title*='Avanzado'] {
 
 /* Mobile: full guided sheet, footer visible, no old content below. */
 
-
 /* Short phones: keep step content visible. */
-
 
 /* #236i-fix — viewport-safe guided wizard. Footer visible, no legacy content below. */
 
@@ -4466,15 +2108,12 @@ button[title*='Avanzado'] {
 
 /* Mobile: full-height sheet, no clipped footer. */
 
-
 /* Very short heights: remove extras to fit. */
-
 
 /* #236jkl — guided catalog editor v4.
    Uses adminGameCatalog for all games, guided settings, compact QR with visible download. */
 
 /* Hide all previous editor variants and classic drawer content inside v4. */
-.admin-guided-v4-shell .admin-drawer-head,
 .admin-guided-v4-body-host > :not(.saga-guided-editor-v4):not(.saga-guided-v4-flow-container) {
   display: none !important;
   visibility: hidden !important;
@@ -4504,8 +2143,7 @@ button[title*='Avanzado'] {
 }
 
 .saga-node-editor-host .admin-guided-v4-shell,
-.admin-drawer-overlay--nonblocking .admin-guided-v4-shell,
-.saga-physical-guided-v4-shell {
+.admin-drawer-overlay--nonblocking .admin-guided-v4-shell {
   margin: auto !important;
   width: min(1120px, calc(100vw - 20px)) !important;
   max-width: min(1120px, calc(100vw - 20px)) !important;
@@ -4520,98 +2158,6 @@ button[title*='Avanzado'] {
   overflow: hidden !important;
 }
 
-.saga-physical-guided-v4-shell {
-  width: min(960px, calc(100vw - 20px)) !important;
-  max-width: min(960px, calc(100vw - 20px)) !important;
-  padding: 0 !important;
-}
-
-.saga-guided-v4-catalog-grid {
-  display: grid !important;
-  gap: 9px !important;
-  min-height: 0 !important;
-}
-
-.saga-guided-v4-catalog-grid {
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) !important;
-  overflow-y: auto !important;
-  padding-right: 4px !important;
-}
-
-.saga-guided-v4-catalog-family {
-  display: grid !important;
-  gap: 6px !important;
-  margin-bottom: 4px !important;
-}
-
-.saga-guided-v4-catalog-family-title {
-  margin: 0 !important;
-  color: var(--a-texto, #f8fafc) !important;
-  font-size: 0.86rem !important;
-  font-weight: 800 !important;
-  letter-spacing: 0.01em !important;
-}
-
-.saga-guided-v4-catalog-family-desc {
-  margin: 0 0 2px !important;
-  color: rgba(var(--a-texto-rgb, 203, 213, 225), 0.76) !important;
-  font-size: 0.76rem !important;
-  line-height: 1.32 !important;
-}
-
-.saga-guided-v4-catalog-grid button,
-.saga-guided-v4-note {
-  min-width: 0 !important;
-  border: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.16) !important;
-  border-radius: 15px !important;
-  background:
-    radial-gradient(circle at 50% 0%, rgba(var(--a-acento-rgb, 14, 165, 233), 0.08), transparent 42%),
-    rgba(var(--a-superficie-rgb, 15, 28, 25), 0.48) !important;
-  color: var(--a-texto, #f8fafc) !important;
-}
-
-.saga-guided-v4-catalog-grid button {
-  min-height: 96px !important;
-  padding: 10px !important;
-  text-align: left !important;
-  cursor: pointer !important;
-  display: grid !important;
-  gap: 5px !important;
-}
-
-.saga-guided-v4-catalog-grid button.active,
-.saga-guided-v4-catalog-grid button:hover {
-  background:
-    radial-gradient(circle at 50% 0%, rgba(var(--a-acento-rgb, 14, 165, 233), 0.2), transparent 44%),
-    rgba(var(--a-superficie-rgb, 15, 28, 25), 0.7) !important;
-  border: 0;
-}
-
-.saga-guided-v4-catalog-grid i {
-  font-style: normal !important;
-  font-size: 1.35rem !important;
-}
-
-.saga-guided-v4-catalog-grid strong,
-.saga-guided-v4-note b {
-  display: block !important;
-  font-size: 0.92rem !important;
-  line-height: 1.1 !important;
-}
-
-.saga-guided-v4-catalog-grid small,
-.saga-guided-v4-note span,
-.saga-guided-v4-catalog-grid em {
-  color: rgba(var(--a-texto-rgb, 203, 213, 225), 0.74) !important;
-  font-size: 0.75rem !important;
-  line-height: 1.25 !important;
-  font-style: normal !important;
-}
-
-.saga-guided-v4-note {
-  padding: 10px !important;
-}
-
 /* QR compact panel with visible download */
 
 /* Mobile */
@@ -4624,8 +2170,7 @@ button[title*='Avanzado'] {
   }
 
   .saga-node-editor-host .admin-guided-v4-shell,
-  .admin-drawer-overlay--nonblocking .admin-guided-v4-shell,
-  .saga-physical-guided-v4-shell {
+  .admin-drawer-overlay--nonblocking .admin-guided-v4-shell {
     width: calc(100vw - 12px) !important;
     max-width: calc(100vw - 12px) !important;
     height: calc(
@@ -4637,328 +2182,6 @@ button[title*='Avanzado'] {
     border-radius: 20px !important;
   }
 
-  .saga-guided-v4-catalog-grid {
-    grid-template-columns: 1fr !important;
-  }
-
-  .saga-guided-v4-catalog-grid button {
-    min-height: 74px !important;
-    padding: 8px !important;
-  }
-
-  .saga-guided-v4-catalog-grid {
-    overflow-y: auto !important;
-  }
-
-}
-
-@media (max-height: 720px) {
-
-  .saga-guided-v4-catalog-grid button {
-    min-height: 64px !important;
-  }
-
-}
-
-/* #236m-fix — PNG QR download and modern node type chooser. */
-
-.saga-type-chooser-v4,
-.saga-type-chooser-v4 * {
-  box-sizing: border-box !important;
-}
-
-.saga-type-chooser-v4 {
-  display: grid !important;
-  gap: 14px !important;
-  width: min(880px, calc(100vw - 24px)) !important;
-  max-width: min(880px, calc(100vw - 24px)) !important;
-  max-height: calc(100dvh - 24px) !important;
-  overflow: hidden !important;
-  border-radius: 24px !important;
-  border: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.16) !important;
-  background:
-    radial-gradient(circle at 0 0, rgba(var(--a-acento-rgb, 14, 165, 233), 0.14), transparent 34%),
-    radial-gradient(circle at 100% 0, rgba(99, 102, 241, 0.13), transparent 36%),
-    linear-gradient(180deg, rgba(var(--a-fondo-rgb, 2, 6, 23), 0.96), rgba(var(--a-superficie-rgb, 15, 28, 25), 0.92)) !important;
-  color: var(--a-texto, #f8fafc) !important;
-  padding: 18px !important;
-}
-
-.saga-type-chooser-v4-head {
-  display: flex !important;
-  justify-content: space-between !important;
-  align-items: flex-start !important;
-  gap: 14px !important;
-}
-
-.saga-type-chooser-v4-head span {
-  display: block !important;
-  color: rgba(var(--a-acento-rgb, 125, 211, 252), 0.98) !important;
-  font-size: 0.75rem !important;
-  font-weight: 950 !important;
-  letter-spacing: 0.14em !important;
-  text-transform: uppercase !important;
-}
-
-.saga-type-chooser-v4-head h2 {
-  margin: 4px 0 0 !important;
-  color: var(--a-texto, #ffffff) !important;
-  font-size: clamp(1.45rem, 3vw, 2.1rem) !important;
-  line-height: 1 !important;
-  letter-spacing: -0.04em !important;
-}
-
-.saga-type-chooser-v4-head p {
-  margin: 6px 0 0 !important;
-  color: rgba(var(--a-texto-rgb, 203, 213, 225), 0.78) !important;
-  font-size: 0.9rem !important;
-  line-height: 1.35 !important;
-}
-
-.saga-type-chooser-v4-head b {
-  display: inline-flex !important;
-  align-items: center !important;
-  min-height: 34px !important;
-  padding: 0 13px !important;
-  border-radius: 999px !important;
-  border: 1px solid rgba(96, 165, 250, 0.26) !important;
-  background: rgba(var(--a-superficie-rgb, 15, 28, 25), 0.64) !important;
-  color: rgba(var(--a-texto-rgb, 226, 232, 240), 0.96) !important;
-  font-size: 0.75rem !important;
-  white-space: nowrap !important;
-}
-
-.saga-type-chooser-v4-grid {
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 10px !important;
-  min-height: 0 !important;
-}
-
-.saga-type-chooser-v4-grid button {
-  min-height: 112px !important;
-  display: grid !important;
-  place-items: center !important;
-  align-content: center !important;
-  gap: 6px !important;
-  padding: 12px !important;
-  border-radius: 18px !important;
-  background:
-    radial-gradient(circle at 50% 0%, rgba(var(--a-acento-rgb, 14, 165, 233), 0.08), transparent 45%),
-    rgba(var(--a-superficie-rgb, 15, 28, 25), 0.5) !important;
-  color: var(--a-texto, #f8fafc) !important;
-  text-align: center !important;
-  cursor: pointer !important;
-  border: 0;
-}
-
-.saga-type-chooser-v4-grid button.active,
-.saga-type-chooser-v4-grid button:hover {
-  background:
-    radial-gradient(circle at 50% 0%, rgba(var(--a-acento-rgb, 14, 165, 233), 0.22), transparent 45%),
-    rgba(var(--a-superficie-rgb, 15, 28, 25), 0.72) !important;
-  border: 0;
-}
-
-.saga-type-chooser-v4-grid button i {
-  font-style: normal !important;
-  font-size: 1.55rem !important;
-}
-
-.saga-type-chooser-v4-grid button strong {
-  font-size: 1rem !important;
-  line-height: 1.12 !important;
-}
-
-.saga-type-chooser-v4-grid button small {
-  color: rgba(var(--a-texto-rgb, 203, 213, 225), 0.76) !important;
-  font-size: 0.75rem !important;
-  line-height: 1.25 !important;
-}
-
-@media (max-width: 760px), (pointer: coarse) {
-  /* 25/11: el ancho es el del hueco (la pantalla de elección ya deja 14 px a cada lado); con 100vw − 12 px se salía
-     16 px por la derecha. */
-  .saga-type-chooser-v4 {
-    width: 100% !important;
-    max-width: 100% !important;
-    max-height: calc(100dvh - 12px) !important;
-    border-radius: 20px !important;
-    padding: 12px !important;
-  }
-
-  .saga-type-chooser-v4-head {
-    display: grid !important;
-    gap: 8px !important;
-  }
-
-  .saga-type-chooser-v4-grid {
-    grid-template-columns: 1fr !important;
-    gap: 8px !important;
-    overflow-y: auto !important;
-  }
-
-  .saga-type-chooser-v4-grid button {
-    min-height: 76px !important;
-    /* Columna del icono fija: los cuatro títulos empiezan a la misma altura. */
-    grid-template-columns: 2rem minmax(0, 1fr) !important;
-    place-items: center start !important;
-    text-align: left !important;
-  }
-
-  .saga-type-chooser-v4-grid button i {
-    font-size: 1.28rem !important;
-    /* 25/11: el icono ocupa las dos filas y el título y la explicación van juntos a su derecha. Sin esto la explicación
-       caía en la columna del icono, la ensanchaba y dejaba el título en una tira de 50 px cortada por la derecha. */
-    grid-row: 1 / span 2 !important;
-    justify-self: center !important;
-  }
-
-  .saga-type-chooser-v4-grid button strong,
-  .saga-type-chooser-v4-grid button small {
-    grid-column: 2 !important;
-  }
-}
-
-/* #236n — legacy guided cleanup.
-   Normal nodes were blank because v3 body classes hid the v4 wizard. */
-
-/* If a cached/old class slips into the DOM, v4 still wins. */
-
-.admin-guided-v4-shell .admin-drawer-head {
-  display: none !important;
-}
-
-/* #236o — catalog polish: only playable by default, compact cards, cleaner mobile. */
-
-.saga-guided-v4-toggle-row {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 10px !important;
-  min-height: 34px !important;
-  padding: 7px 9px !important;
-  border: 1px solid rgba(var(--a-linea-rgb, 148, 163, 184), 0.14) !important;
-  border-radius: 13px !important;
-  background: rgba(var(--a-superficie-rgb, 15, 28, 25), 0.48) !important;
-}
-
-.saga-guided-v4-toggle-row span {
-  color: rgba(var(--a-texto-rgb, 203, 213, 225), 0.78) !important;
-  font-size: 0.76rem !important;
-  line-height: 1.2 !important;
-}
-
-.saga-guided-v4-toggle-row button {
-  min-height: 28px !important;
-  border-radius: 999px !important;
-  background: rgba(var(--a-acento-rgb, 14, 165, 233), 0.13) !important;
-  color: rgba(var(--a-acento-rgb, 224, 242, 254), 0.96) !important;
-  padding: 0 10px !important;
-  font-size: 0.75rem !important;
-  font-weight: 900 !important;
-  cursor: pointer !important;
-  white-space: nowrap !important;
-  border: 0;
-}
-
-.saga-guided-v4-catalog-grid {
-  align-content: start !important;
-}
-
-.saga-guided-v4-catalog-grid button {
-  min-height: 136px !important;
-  align-content: start !important;
-  grid-template-rows: auto auto minmax(0, auto) auto !important;
-  overflow: hidden !important;
-}
-
-.saga-guided-v4-catalog-grid button small {
-  display: -webkit-box !important;
-  -webkit-line-clamp: 3 !important;
-  -webkit-box-orient: vertical !important;
-  overflow: hidden !important;
-}
-
-.saga-guided-v4-catalog-grid button em {
-  margin-top: auto !important;
-  padding-top: 3px !important;
-}
-
-.saga-guided-v4-catalog-grid button em.warning {
-  color: rgba(253, 186, 116, 0.92) !important;
-}
-
-/* Hide noisy config helper for filtered technical fields and make visible guided fields cleaner. */
-
-/* Phone: center, denser cards, less empty space. */
-@media (max-width: 760px), (pointer: coarse) {
-
-  .saga-guided-v4-toggle-row {
-    display: grid !important;
-    grid-template-columns: 1fr !important;
-    gap: 6px !important;
-    padding: 7px !important;
-  }
-
-  .saga-guided-v4-toggle-row button {
-    width: 100% !important;
-  }
-
-  .saga-guided-v4-catalog-grid {
-    gap: 6px !important;
-    padding-right: 2px !important;
-  }
-
-  .saga-guided-v4-catalog-grid button {
-    min-height: 86px !important;
-    padding: 8px !important;
-    display: grid !important;
-    grid-template-columns: auto minmax(0, 1fr) !important;
-    grid-template-areas:
-      'icon title'
-      'icon desc'
-      'meta meta' !important;
-    column-gap: 8px !important;
-    row-gap: 3px !important;
-  }
-
-  .saga-guided-v4-catalog-grid button i {
-    grid-area: icon !important;
-    align-self: start !important;
-    font-size: 1.15rem !important;
-  }
-
-  .saga-guided-v4-catalog-grid button strong {
-    grid-area: title !important;
-    align-self: end !important;
-  }
-
-  .saga-guided-v4-catalog-grid button small {
-    grid-area: desc !important;
-    -webkit-line-clamp: 2 !important;
-  }
-
-  .saga-guided-v4-catalog-grid button em {
-    grid-area: meta !important;
-    margin-top: 0 !important;
-  }
-
-}
-
-/* Very short screens: keep useful content visible. */
-@media (max-height: 720px) {
-  .saga-guided-v4-toggle-row span {
-    display: none !important;
-  }
-
-  .saga-guided-v4-catalog-grid button {
-    min-height: 72px !important;
-  }
-
-  .saga-guided-v4-catalog-grid button small {
-    -webkit-line-clamp: 2 !important;
-  }
 }
 
 /* #circuit-pattern-desktop-fit-v1
@@ -5002,103 +2225,6 @@ button[title*='Avanzado'] {
    * El editor visual usa todo el ancho, pero no toda la altura.
    */
 
-}
-
-/* #246-custom-game-desktop-scroll
- * Desktop game editors use one natural content scrollbar.
- * Nothing inside Mosaico, Laberinto, Código or Matriz is clipped.
- */
-
-.saga-guided-v4-custom-editor {
-  min-width: 0 !important;
-  min-height: 0 !important;
-}
-
-@media (min-width: 901px) and (pointer: fine) {
-  .saga-node-editor-host .admin-guided-v4-shell,
-  .admin-drawer-overlay--nonblocking .admin-guided-v4-shell {
-    width: min(1500px, calc(100vw - 24px)) !important;
-    max-width: min(1500px, calc(100vw - 24px)) !important;
-    height: min(
-      920px,
-      calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px)
-    ) !important;
-    max-height: calc(
-      100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px
-    ) !important;
-  }
-
-  .saga-guided-v4-custom-editor > .tme,
-  .saga-guided-v4-custom-editor > .pme,
-  .saga-guided-v4-custom-editor > .cpe {
-    width: 100% !important;
-    height: auto !important;
-    max-height: none !important;
-    min-height: 0 !important;
-    overflow: visible !important;
-  }
-
-  .saga-guided-v4-custom-editor .tme-layout,
-  .saga-guided-v4-custom-editor .pme-layout {
-    height: auto !important;
-    min-height: 0 !important;
-    align-items: start !important;
-  }
-
-  .saga-guided-v4-custom-editor .tme-layout {
-    grid-template-columns:
-      minmax(340px, 1fr)
-      minmax(360px, 1fr) !important;
-  }
-
-  .saga-guided-v4-custom-editor .pme-layout {
-    grid-template-columns:
-      minmax(320px, 0.85fr)
-      minmax(480px, 1.15fr) !important;
-  }
-
-  .saga-guided-v4-custom-editor .tme-card,
-  .saga-guided-v4-custom-editor .pme-card {
-    min-width: 0 !important;
-    height: auto !important;
-    max-height: none !important;
-    overflow: visible !important;
-  }
-
-  .saga-guided-v4-custom-editor .pme-photo,
-  .saga-guided-v4-custom-editor .pme-board,
-  .saga-guided-v4-custom-editor .pme-empty {
-    width: min(100%, 360px) !important;
-    max-width: 360px !important;
-    max-height: none !important;
-    margin-inline: auto !important;
-  }
-
-  .saga-guided-v4-custom-editor .cpe {
-    height: auto !important;
-    max-height: none !important;
-    overflow: visible !important;
-  }
-
-  .saga-guided-v4-custom-editor .cpe-board-shell {
-    width: min(100%, 360px) !important;
-    max-width: 360px !important;
-  }
-}
-
-@media (min-width: 901px) and (pointer: fine) and (max-height: 820px) {
-
-  .saga-guided-v4-custom-editor .pme-photo,
-  .saga-guided-v4-custom-editor .pme-board,
-  .saga-guided-v4-custom-editor .pme-empty {
-    width: min(100%, 300px) !important;
-    max-width: 300px !important;
-  }
-
-  .saga-guided-v4-custom-editor .cpe-board-shell {
-    width: min(100%, 310px) !important;
-    max-width: 310px !important;
-  }
 }
 
 /* =========================================
@@ -5214,16 +2340,6 @@ button[title*='Avanzado'] {
   }
 }
 
-.saga-guided-v4-note.warning {
-  border-color: rgba(251, 146, 60, 0.4);
-  background: rgba(251, 146, 60, 0.08);
-  color: var(--a-aviso, #fdba74);
-}
-
-.saga-guided-v4-note.warning b {
-  color: var(--a-aviso, #fb923c);
-}
-
 /* ============================================================
    #iphone-safe-area-v1
    Fixes for iPhone Dynamic Island / notch.
@@ -5243,8 +2359,7 @@ button[title*='Avanzado'] {
 
   /* Shell itself: shrink height to fit real visible area including bars */
   .saga-node-editor-host .admin-guided-v4-shell,
-  .admin-drawer-overlay--nonblocking .admin-guided-v4-shell,
-  .saga-physical-guided-v4-shell {
+  .admin-drawer-overlay--nonblocking .admin-guided-v4-shell {
     height: calc(
       100dvh
       - env(safe-area-inset-top, 0px)
@@ -5301,17 +2416,6 @@ button[title*='Avanzado'] {
   transition: opacity 0.18s ease-out !important;
 }
 
-/* Collectible icon in node sidebar — use full label, not badge-only */
-
-/* Premium How-To-Play Card */
-
-/* Responsive Scroll and Notch Fixes */
-
-.saga-guided-v4-catalog-grid {
-  overflow-y: auto !important;
-  padding-right: 4px !important;
-}
-
 /* Custom scroll view for QR and Collectible editors */
 
 .saga-guided-v4-flow-container {
@@ -5320,39 +2424,12 @@ button[title*='Avanzado'] {
   width: 100% !important;
 }
 
-/* Feedback táctil de los botones de progreso del jugador.
-   En el monte, con la petición tardando segundos, sin respuesta visual se
-   acababa pulsando tres veces y avanzando tres nodos. */
-.admin-player-progress-buttons .admin-inline-soft {
-  transition: transform .08s ease-out, box-shadow .12s ease-out, opacity .12s;
-}
-
-.admin-player-progress-buttons .admin-inline-soft:active:not(:disabled) {
-  transform: scale(.94);
-}
-
-.admin-player-progress-buttons .admin-inline-soft[data-busy='true'] {
-  position: relative;
-  opacity: 1 !important;
-  background: #dcfce7;
-  color: #14532d;
-  animation: sagaBtnBusy 1s ease-in-out infinite;
-  border: 0;
-}
-
 @keyframes sagaBtnBusy {
   0%, 100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, .35); }
   50% { box-shadow: 0 0 0 5px rgba(22, 163, 74, 0); }
 }
 
-/* Los que NO se pulsaron se apagan de verdad, para que se vea cuál está
-   trabajando. */
-.admin-player-progress-buttons .admin-inline-soft:disabled:not([data-busy='true']) {
-  opacity: .45;
-}
-
 /* La ficha abierta se destaca para no perderla entre las demás. */
-
 
 /* Menú por grupos (Misión · Contenido · Personas y pruebas). */
 .saga-panel-switcher.saga-menu-agrupado {
@@ -5402,25 +2479,4 @@ button[title*='Avanzado'] {
   line-height: 1.25;
   white-space: normal;
   opacity: 0.72;
-}
-
-/* 30/10: nodo con un juego retirado (Audio, Caza de rumbo). Ámbar como los avisos de «no listo». */
-.saga-guided-v4-note.saga-juego-retirado {
-  display: grid !important;
-  gap: 6px !important;
-  padding: 14px !important;
-  margin-bottom: 12px !important;
-  border-left: 3px solid #f59e0b !important;
-  background: rgba(var(--a-aviso-rgb, 245, 158, 11), 0.1) !important;
-}
-.saga-juego-retirado button {
-  justify-self: start;
-  min-height: 40px;
-  padding: 8px 14px;
-  border: 0;
-  border-radius: 10px;
-  background: #f59e0b;
-  color: #1c1203;
-  font-weight: 800;
-  cursor: pointer;
 }

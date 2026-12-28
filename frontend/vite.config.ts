@@ -220,7 +220,23 @@ function paginaDelPanel(): Plugin {
           js.forEach((f) => extra.push(`<link rel="modulepreload" crossorigin href="/${f}" fetchpriority="low">`))
           css.forEach((f) => extra.push(`<link rel="preload" as="style" crossorigin href="/${f}" fetchpriority="low">`))
         }
-        return html.replace('</body>', `${[...hojas, ...extra].join('\n    ')}\n  </body>`)
+        // 28/12 (abrir sin conexión): los ficheros del panel, para que sw-panel.js los guarde (lib/sinConexion.ts). Los
+        // import() sólo se siguen si llevan código del panel: la vista previa de los juegos no se guarda entera.
+        const delPanel = /[\\/]src[\\/]admin[\\/]/
+        const ficheros = new Set<string>()
+        const seguir = (nombre: string) => {
+          const chunk = porNombre.get(nombre)
+          if (!chunk || ficheros.has(nombre)) return
+          ficheros.add(nombre)
+          ;((chunk as any).viteMetadata?.importedCss ?? []).forEach((f: string) => ficheros.add(f))
+          chunk.imports.forEach(seguir)
+          for (const hijo of chunk.dynamicImports) {
+            if (Object.keys(porNombre.get(hijo)?.modules ?? {}).some((id) => delPanel.test(id))) seguir(hijo)
+          }
+        }
+        chunks.filter((c) => /[\\/]frontend[\\/]admin\.html$/.test(c.facadeModuleId ?? '')).forEach((c) => seguir(c.fileName))
+        const lista = `<meta name="panel-ficheros" content="${[...ficheros].map((f) => '/' + f).join(' ')}">`
+        return html.replace('</body>', `${[...hojas, ...extra, lista].join('\n    ')}\n  </body>`)
       },
     },
   }

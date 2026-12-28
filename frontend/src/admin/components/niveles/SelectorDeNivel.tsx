@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { Opciones } from '../Fila'
 import {
   estimacionDeNivel,
   nivelesDe,
@@ -40,26 +40,14 @@ export function SelectorDeNivel({
   }
 
   return (
-    <div className="wide" style={caja}>
-      <strong style={{ fontSize: 13 }}>Nivel de dificultad</strong>
-      <div role="radiogroup" aria-label="Nivel de dificultad" style={fila}>
-        <button type="button" role="radio" aria-checked={actual === null} style={pastilla(actual === null)} onClick={() => elegir(null)}>
-          Como está
-        </button>
-        {nivelesDe(juego).map((n) => (
-          <button
-            key={n}
-            type="button"
-            role="radio"
-            aria-checked={actual === n}
-            style={pastilla(actual === n)}
-            onClick={() => elegir(n)}
-            title={textoDeNivel(juego, n)}
-          >
-            {n} · {nombreDeNivel(n)}
-          </button>
-        ))}
-      </div>
+    <div className="wide fl-nivel">
+      <span className="r7-campo-etiqueta">Nivel de dificultad</span>
+      <Opciones
+        etiqueta="Nivel de dificultad"
+        opciones={[['', 'Como está'] as const, ...nivelesDe(juego).map((n) => [String(n), nombreDeNivel(n)] as const)]}
+        valor={actual === null ? '' : String(actual)}
+        onCambiar={(n) => elegir(n ? (Number(n) as Nivel) : null)}
+      />
       {actual === null ? (
         <small>Sin nivel: se juega con los números de abajo, como hasta ahora.</small>
       ) : (
@@ -69,10 +57,7 @@ export function SelectorDeNivel({
           {aMano ? ' · Has retocado números a mano: mandan los que están escritos abajo, no los del nivel.' : ''}
         </small>
       )}
-      <small style={{ color: '#fbbf24' }}>
-        Todos juegan este nodo al mismo nivel. Si lo cambias con gente jugando, los que lleguen después tardarán
-        distinto que los que ya pasaron: cámbialo antes de empezar.
-      </small>
+      <small data-tono="aviso">Vale para todos: cámbialo antes de empezar, no con gente jugando.</small>
     </div>
   )
 }
@@ -90,23 +75,3 @@ export function marcarNivelAMano(
   const retocado = claves.some((k) => k in siguiente && String(siguiente[k]) !== String(anterior[k]))
   return retocado ? { ...siguiente, nivel_a_mano: true } : siguiente
 }
-
-const caja: CSSProperties = {
-  display: 'grid',
-  gap: 8,
-  padding: 12,
-  borderRadius: 14,
-  border: '1px solid rgba(148,163,184,.25)',
-  background: 'rgba(148,163,184,.08)',
-}
-const fila: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 6 }
-const pastilla = (activa: boolean): CSSProperties => ({
-  minHeight: 44,
-  padding: '6px 12px',
-  borderRadius: 999,
-  border: activa ? '1px solid #7be3a0' : '1px solid rgba(148,163,184,.35)',
-  background: activa ? '#7be3a0' : 'transparent',
-  color: activa ? '#0b2440' : 'inherit',
-  fontWeight: 800,
-  cursor: 'pointer',
-})

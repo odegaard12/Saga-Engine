@@ -386,7 +386,9 @@ export async function procesarCola(): Promise<void> {
       }
       const actual = cola().find((o) => o.opId === op.opId)
       if (!actual) continue
-      const intento = await unIntento({ ...actual, intentos: actual.intentos + 1 })
+      // 28/12: lo que ha esperado en la cola va como reenvío: con `nivel_antes`, un «+1 nodo» pulsado sin cobertura no le
+      // salta otro nodo a quien ya lo pasó jugando mientras tanto (el servidor lo rechaza sin tocar nada).
+      const intento = await unIntento({ ...actual, intentos: actual.intentos + 1, cuerpo: { ...actual.cuerpo, reenvio: true } })
       if (intento.tipo === 'ok' || intento.tipo === 'definitivo') {
         terminar(actual, intento)
         esperaDeCola = ESPERA_COLA_MIN_MS

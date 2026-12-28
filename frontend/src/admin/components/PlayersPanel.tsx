@@ -22,7 +22,7 @@ import {
 import { RetratoDePersonaje } from './RetratoDePersonaje'
 import AjusteDeTiempo from './AjusteDeTiempo'
 import EquiposPanel from './EquiposPanel'
-import { Chips } from './Chip'
+import { Buscador, Cuenta, Fila, Grupo } from './Fila'
 import Deshacer from './Deshacer'
 import FichaDeCampo, { type ExtraDeAccion, type ExtraDeAjuste } from './FichaDeCampo'
 import { estaSinActividad, textoSinJugadores, type FiltroDeJugadores } from '../lib/adminRouteGuards'
@@ -33,6 +33,7 @@ import {
   resumenDeLista,
   textoDeNodo,
   type Atencion,
+  type ResumenDeLista,
 } from '../lib/estadoDeJugador'
 import {
   datosViejosS,
@@ -96,6 +97,19 @@ type PlayersPanelProps = {
 function isActionInFlight(raw: string) {
   // `pendiente:` = sin cobertura, ya en la cola: no bloquea los botones (se pueden encolar más, en orden).
   return Boolean(raw) && raw !== 'error' && !raw.startsWith('saved') && !raw.startsWith('pendiente')
+}
+
+/** «3 jugando · 1 sin conexión»: sólo lo que no es cero. */
+function textoDelResumen(r: ResumenDeLista): string {
+  return [
+    [r.jugando, 'jugando'],
+    [r.atencion, r.atencion === 1 ? 'necesita atención' : 'necesitan atención'],
+    [r.sinConexion, 'sin conexión'],
+    [r.terminados, r.terminados === 1 ? 'terminó' : 'terminaron'],
+  ]
+    .filter(([n]) => n)
+    .map(([n, texto]) => `${n} ${texto}`)
+    .join(' · ')
 }
 
 const TEXTO_DE_ESPERA: Record<string, string> = {
@@ -235,7 +249,6 @@ Para confirmar, escribe BORRAR:`)
 
   const [busqueda, setBusqueda] = useState('')
   const [filtro, setFiltro] = useState<FiltroDeJugadores>('todos')
-  const [menuFila, setMenuFila] = useState<number | null>(null)
 
   /**
    * Quién va por dónde, al momento (revisión 24/10/2026): con el panel abierto se sondea el estado de la partida
@@ -550,95 +563,45 @@ Para confirmar, escribe BORRAR:`)
   }, [fichaIndex])
 
   return (
-    <div className="admin-cms-local-panel admin-players-panel admin-panel-modern r7-panel">
-      <div className="r7-panel-cabeza r8-cabeza-compacta">
-        <div>
-          <h2 className="saga-oculto-visual">Altas y equipos</h2>
-          <p>Quién puede jugar esta misión, dónde va cada uno y qué se le puede hacer. Pulsa «Guardar jugadores» para conservar los cambios.</p>
-        </div>
-        <div className="r7-contador">
-          <strong>{playerDrafts.length}</strong>
-          <span>{playerDrafts.length === 1 ? 'perfil' : 'perfiles'}</span>
-        </div>
-      </div>
+    <div className="fl-panel">
+      <Cuenta>{playerDrafts.length === 1 ? '1 jugador' : `${playerDrafts.length} jugadores`}</Cuenta>
 
       <PendientesDeEnvio pendientes={pendientes} nombreDe={nombreDe} />
 
       <EquiposPanel />
 
+      <Grupo dato={playerDrafts.length ? textoDelResumen(resumen) : null}>Jugadores</Grupo>
+
       {viejosS !== null ? (
-        <p className="r8-estado espera" role="status">
+        <p className="fl-suelta" data-tono="aviso" role="status">
           Sin conexión con el servidor: lo que ves son {textoDatosDeHace(viejosS)}.
         </p>
       ) : null}
 
-      <div className="r8-resumen" role="group" aria-label="Resumen de jugadores">
-        <div>
-          <strong>{resumen.jugando}</strong>
-          <span>jugando</span>
+      {/* Con pocos jugadores se ven todos de un vistazo: el buscador sólo estorbaría. */}
+      {playerDrafts.length > 8 || filtro !== 'todos' || busqueda ? (
+        <div className="fl-buscar-y-filtrar">
+          <Buscador valor={busqueda} onCambiar={setBusqueda} texto="Buscar por nombre" etiqueta="Buscar jugadores" />
+          <select className="fl-corto" aria-label="Filtrar jugadores" value={filtro} onChange={(e) => setFiltro(e.target.value as FiltroDeJugadores)}>
+            <option value="todos">Todos</option>
+            <option value="solo">Individuales</option>
+            <option value="team">Equipos</option>
+            <option value="vivo">En vivo</option>
+            <option value="fin">Finalizados</option>
+            <option value="inactivo">Sin actividad</option>
+            <option value="atascado">Atascados</option>
+          </select>
         </div>
-        <div className={resumen.atencion > 0 ? 'aviso' : ''}>
-          <strong>{resumen.atencion}</strong>
-          <span>necesitan atención</span>
-        </div>
-        <div className={resumen.sinConexion > 0 ? 'error' : ''}>
-          <strong>{resumen.sinConexion}</strong>
-          <span>sin conexión</span>
-        </div>
-        <div>
-          <strong>{resumen.terminados}</strong>
-          <span>terminados</span>
-        </div>
-      </div>
-
-      <div className="r7-barra-filtros r8-barra-compacta" role="search">
-        <input
-          type="search"
-          value={busqueda}
-          onChange={(event) => setBusqueda(event.target.value)}
-          placeholder="Buscar por nombre, ID o miembro…"
-          aria-label="Buscar jugadores"
-        />
-        <div className="r7-filtros" role="group" aria-label="Filtrar jugadores">
-          {(
-            [
-              ['todos', 'Todos'],
-              ['solo', 'Individuales'],
-              ['team', 'Equipos'],
-              ['vivo', 'En vivo'],
-              ['fin', 'Finalizados'],
-              ['inactivo', 'Sin actividad'],
-              ['atascado', 'Atascados'],
-            ] as const
-          ).map(([clave, texto]) => (
-            <button
-              key={clave}
-              type="button"
-              className={filtro === clave ? 'activo' : ''}
-              aria-pressed={filtro === clave}
-              onClick={() => setFiltro(clave)}
-            >
-              {texto}
-            </button>
-          ))}
-        </div>
-      </div>
+      ) : null}
 
       {playerDrafts.length === 0 ? (
-        <div className="r7-vacio">
-          <strong>Todavía no hay jugadores</strong>
-          <span>Añade un jugador o un equipo para empezar a probar la misión.</span>
-          <button type="button" className="r7-btn primario" onClick={onAddPlayer}>
-            Añadir jugador
-          </button>
-        </div>
+        <p className="fl-suelta">Todavía no hay jugadores. Añade el primero abajo.</p>
       ) : filas.length === 0 ? (
-        <div className="r7-vacio">
-          <strong>{textoSinJugadores(filtro, busqueda.trim() !== '').titulo}</strong>
-          <span>{textoSinJugadores(filtro, busqueda.trim() !== '').ayuda}</span>
+        <div className="fl-suelta">
+          <p>{textoSinJugadores(filtro, busqueda.trim() !== '').titulo}</p>
           <button
             type="button"
-            className="r7-btn"
+            className="fl-accion verde"
             onClick={() => {
               setBusqueda('')
               setFiltro('todos')
@@ -648,114 +611,34 @@ Para confirmar, escribe BORRAR:`)
           </button>
         </div>
       ) : (
-        <ul className="r7-lista-jugadores">
-          {filasOrdenadas.map(({ draft, index }) => {
-            const id = String(draft.id)
-            const progreso = progresoDe(draft.id)
-            const nivel = progreso?.level ?? 0
-            const total = Math.max(1, stages.length)
-            const terminado = Boolean(progreso?.finished)
-            const porcentaje = terminado ? 100 : Math.min(100, Math.round((nivel / total) * 100))
-            const ocupado = isActionInFlight(profileActionState[draft.id] || '')
-            const nombre = draft.display_name || draft.id || `Jugador ${index + 1}`
-            const personajeInicial = draft.avatar_initials || getPlayerInitials(draft.display_name || draft.id)
-            const atencion = atencionDeJugador(draft)
-            const clase =
-              atencion === 'sin_conexion' ? ' sin_conexion' : atencion === 'atascado' || atencion === 'senal_floja' ? ' atencion' : ''
-            return (
-              <li key={`jugador-${index}`} className={`r8-fila${clase}${fichaIndex === index ? ' abierto' : ''}`}>
-                <button
-                  type="button"
-                  className="r8-fila-principal"
-                  onClick={() => setExpandedPlayer(fichaIndex === index ? null : index)}
-                  aria-label={`Abrir la ficha de ${nombre}`}
-                >
-                  <span
-                    className="r7-avatar"
-                    style={{
-                      background: draft.color || getStablePlayerColor(draft.id || draft.display_name),
-                      color: tintaSobre(draft.color || getStablePlayerColor(draft.id || draft.display_name)),
-                    }}
-                  >
-                    {fotoVigente(String(draft.id), draft.avatar_url) && !pocos ? <img src={fotoVigente(String(draft.id), draft.avatar_url)} alt="" /> : personajeInicial}
-                  </span>
-                  <span className="r8-fila-texto">
-                    <strong>{nombre}</strong>
-                    <span className="r8-fila-nodo">
-                      {textoDeNodo(nivel, stages.length, stages[nivel]?.title ? String(stages[nivel].title) : null, terminado)}
-                    </span>
-                    <span className="r7-barra-progreso" aria-hidden="true">
-                      <i style={{ width: `${porcentaje}%` }} />
-                    </span>
-                  </span>
-                </button>
-                <div className="r8-fila-pie">
-                  <Chips
-                    chips={chipsDeFila({ vivo: vivoDe(draft), serverTs: enVivo.serverTs, terminado, datosViejosS: viejosS })}
-                    etiqueta={`Estado de ${nombre}`}
-                  />
-                  <div className="r8-fila-acciones">
-                    {!terminado ? (
-                      <button
-                        type="button"
-                        className="r8-boton corto"
-                        disabled={ocupado}
-                        aria-label={`Sumar 1 minuto a ${nombre}`}
-                        onClick={() => onAjustarTiempo(id, 60, '', { confirmado: true, retenerMs: 6000 })}
-                      >
-                        <strong>+1 min</strong>
-                      </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      className="r8-boton corto"
-                      onClick={() => setExpandedPlayer(fichaIndex === index ? null : index)}
-                    >
-                      <strong>Ficha</strong>
-                    </button>
-                  </div>
-                  <div className="r7-menu-fila">
-                      <button
-                        type="button"
-                        className="r7-btn suave"
-                        aria-haspopup="menu"
-                        aria-expanded={menuFila === index}
-                        aria-label={`Más acciones de ${nombre}`}
-                        onClick={() => setMenuFila(menuFila === index ? null : index)}
-                      >
-                        ⋯
-                      </button>
-                      {menuFila === index ? (
-                        <div className="r7-menu" role="menu">
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => {
-                              setMenuFila(null)
-                              setExpandedPlayer(index)
-                            }}
-                          >
-                            Abrir la ficha (mover de nodo, dar, terminar…)
-                          </button>
-                          <button
-                            type="button"
-                            role="menuitem"
-                            className="peligro"
-                            onClick={() => {
-                              setMenuFila(null)
-                              onDeletePlayer(index)
-                            }}
-                          >
-                            Eliminar jugador
-                          </button>
-                        </div>
-                      ) : null}
-                  </div>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
+        filasOrdenadas.map(({ draft, index }) => {
+          const progreso = progresoDe(draft.id)
+          const nivel = progreso?.level ?? 0
+          const terminado = Boolean(progreso?.finished)
+          const nombre = draft.display_name || draft.id || `Jugador ${index + 1}`
+          const vivo = vivoDe(draft)
+          const estado = chipsDeFila({ vivo, serverTs: enVivo.serverTs, terminado, datosViejosS: viejosS })
+          const nunca = !terminado && vivo?.presence === 'offline' && !vivo.last_seen && viejosS === null
+          return (
+            <Fila
+              key={`jugador-${index}`}
+              etiqueta={`Abrir la ficha de ${nombre}`}
+              titulo={nombre}
+              nota={textoDeNodo(nivel, stages.length, stages[nivel]?.title ? String(stages[nivel].title) : null, terminado)}
+              valor={nunca ? 'Nunca ha conectado' : estado.map((c) => c.texto).join(' · ')}
+              tono={
+                nunca
+                  ? undefined
+                  : estado.some((c) => c.tono === 'error')
+                    ? 'error'
+                    : estado.some((c) => c.tono === 'aviso')
+                      ? 'aviso'
+                      : undefined
+              }
+              onPulsar={() => setExpandedPlayer(fichaIndex === index ? null : index)}
+            />
+          )
+        })
       )}
 
       {/* Con la ficha abierta, su «Deshacer» ya sale dentro de ella. */}
@@ -808,31 +691,20 @@ Para confirmar, escribe BORRAR:`)
         </>
       ) : null}
 
-      <section
-        className="admin-cms-local-panel admin-panel-modern"
-        style={{ marginTop: '1.25rem', padding: '1rem', border: '1px solid rgba(239, 68, 68, 0.35)', borderRadius: 10 }}
-      >
-        <div className="admin-panel-hero">
-          <div>
-            <span className="admin-kicker" style={{ color: '#fca5a5' }}>Datos personales</span>
-            <h2>Fotos de campo y posiciones GPS</h2>
-            <p>
-              SAGA guarda las fotos que hacen los jugadores y el rastro GPS de cada latido. Aquí se
-              puede ver cuánto hay guardado y borrarlo. NO toca la misión, ni la configuración, ni
-              el progreso o los tiempos de partida -para eso está Reset.
-            </p>
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
-          <button type="button" className="admin-inline-soft" disabled={cargandoPersonales} onClick={() => void verDatosPersonales()}>
+      <Grupo>Privacidad</Grupo>
+      <Fila titulo="Fotos y posiciones GPS" valor={conteoPersonales ? `${conteoPersonales.fotos} fotos` : undefined}>
+        <p>
+          Las fotos de los jugadores y el rastro GPS de cada uno. Aquí se ve cuánto hay guardado y se borra. No toca la misión, el
+          progreso ni los tiempos.
+        </p>
+        <div className="fl-acciones">
+          <button type="button" className="fl-accion verde" disabled={cargandoPersonales} onClick={() => void verDatosPersonales()}>
             {cargandoPersonales ? 'Consultando…' : 'Ver qué hay guardado'}
           </button>
-
           {conteoPersonales ? (
             <button
               type="button"
-              className="admin-inline-danger"
+              className="fl-accion peligro"
               disabled={cargandoPersonales || (conteoPersonales.fotos === 0 && conteoPersonales.posiciones_gps === 0)}
               onClick={() => void borrarDatosPersonales()}
             >
@@ -840,47 +712,38 @@ Para confirmar, escribe BORRAR:`)
             </button>
           ) : null}
         </div>
-
-        {avisoPersonales ? <p style={{ color: '#f87171', fontSize: 13, marginTop: 8 }}>{avisoPersonales}</p> : null}
-
+        {avisoPersonales ? <p data-tono="error">{avisoPersonales}</p> : null}
         {conteoPersonales ? (
-          <p style={{ color: '#94a3b8', fontSize: 13, marginTop: 8 }}>
-            Guardado ahora: {conteoPersonales.fotos} fotos ({conteoPersonales.ficheros_de_imagen} ficheros de
-            imagen) · {conteoPersonales.posiciones_gps} posiciones GPS.
+          <p role="status">
+            Guardado ahora: {conteoPersonales.fotos} fotos ({conteoPersonales.ficheros_de_imagen} ficheros de imagen) ·{' '}
+            {conteoPersonales.posiciones_gps} posiciones GPS.
           </p>
         ) : null}
-
         {borradoPersonales ? (
-          <p style={{ color: '#4ade80', fontSize: 13, marginTop: 8 }}>
-            ✓ Borrado: {borradoPersonales.fotos} fotos · {borradoPersonales.imagenes} ficheros de imagen ·{' '}
-            {borradoPersonales.posiciones_gps} posiciones GPS.
+          <p data-tono="bien" role="status">
+            Borrado: {borradoPersonales.fotos} fotos · {borradoPersonales.imagenes} ficheros de imagen · {borradoPersonales.posiciones_gps}{' '}
+            posiciones GPS.
           </p>
         ) : null}
-      </section>
+      </Fila>
 
-      {playerSaveState === 'error' && playerSaveError ? (
-        <div className="admin-save-error" role="alert">
-          <strong>No se han guardado los jugadores</strong>
-          <span>{playerSaveError}</span>
-        </div>
-      ) : null}
-
-      <div className="admin-local-actions admin-panel-sticky-actions">
-        <button type="button" onClick={onAddPlayer}>
+      <div className="fl-pie">
+        {playerSaveState === 'error' && playerSaveError ? (
+          <p data-tono="error" role="alert">
+            No se han guardado los jugadores. {playerSaveError}
+          </p>
+        ) : null}
+        <button type="button" className="fl-accion" onClick={onAddPlayer}>
           Añadir jugador
         </button>
         <button
           type="button"
-          className="admin-cms-side-action--save"
+          className="fl-guardar"
           onClick={onSavePlayers}
           disabled={playerSaveState === 'saving' || Boolean(congelada)}
           title={congelada ? MOTIVO_CONGELADA : undefined}
         >
-          {playerSaveState === 'saving'
-            ? 'Guardando jugadores…'
-            : playerSaveState === 'saved'
-              ? 'Jugadores guardados'
-              : 'Guardar jugadores'}
+          {playerSaveState === 'saving' ? 'Guardando jugadores…' : playerSaveState === 'saved' ? 'Jugadores guardados' : 'Guardar jugadores'}
         </button>
       </div>
     </div>

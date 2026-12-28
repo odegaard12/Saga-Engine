@@ -39,10 +39,9 @@ export default function AdminCollectibleEditor({
       .map((s) => {
         const sId = s.physical_item_id ?? s.physical_qr?.item_id ?? s.config?.physical_item_id ?? ''
         const sLabel = s.physical_item_label ?? s.physical_qr?.label ?? s.title ?? `Nodo ${s.index + 1}`
-        const icon = (s.physical_node_kind === 'collectible' || s.is_map_collectible || s.config?.is_map_collectible) ? '🎁' : '🔑'
         return {
           id: sId,
-          label: `${icon} ${sLabel} (del Nodo ${s.index + 1})`,
+          label: `${sLabel} (del nodo ${s.index + 1})`,
         }
       })
   }, [stages, stage.id])
@@ -68,7 +67,6 @@ export default function AdminCollectibleEditor({
     {
       id: 'identidad',
       titulo: 'Identidad y tipo',
-      icono: 'desafio',
       resumen: `Coleccionable · ${stage.physical_item_id ? `id «${stage.physical_item_id}»` : 'sin ID interno'}`,
       nivel: avisosDe('identidad').length ? 'incompleto' : 'ok',
       avisos: avisosDe('identidad'),
@@ -95,7 +93,6 @@ export default function AdminCollectibleEditor({
     {
       id: 'donde',
       titulo: 'Dónde y acceso',
-      icono: 'llegar_y_escanear',
       resumen: `${isLockedByItem ? `Pide ${stage.required_item_label || stage.required_item_id}` : 'Abierto a todos'}`,
       nivel: avisosDe('donde').length ? 'incompleto' : 'ok',
       avisos: avisosDe('donde'),
@@ -128,7 +125,7 @@ export default function AdminCollectibleEditor({
                     requires_item: true,
                     required_item_label:
                       REQUIRED_ITEM_LABELS[val] ||
-                      collectibleItems.find((item) => item.id === val)?.label.replace(/^\S+\s+/, '').replace(/\s*\(del Nodo \d+\)\s*$/, '') ||
+                      collectibleItems.find((item) => item.id === val)?.label.replace(/\s*\(del nodo \d+\)\s*$/, '') ||
                       val,
                   })
                 }
@@ -175,12 +172,11 @@ export default function AdminCollectibleEditor({
     {
       id: 'historia',
       titulo: 'Historia y pistas',
-      icono: 'historia',
       resumen: `${stage.intro_title ? `Historia «${stage.intro_title}»` : 'Sin historia'} · ${stage.content ? 'con mensaje al recoger' : 'sin mensaje'}`,
       abierta: true,
       contenido: (
         <>
-            <label className="wide" style={{ marginTop: 12 }}>
+            <label className="wide">
               <span>Historia / Introducción (Opcional)</span>
               <input 
                 type="text" 
@@ -196,7 +192,7 @@ export default function AdminCollectibleEditor({
                 rows={3}
               />
             </label>
-            <label className="wide" style={{ marginTop: 12 }}>
+            <label className="wide">
               <span>Mensaje al recoger</span>
               <textarea 
                 value={stage.content || ''} 
@@ -211,7 +207,6 @@ export default function AdminCollectibleEditor({
     {
       id: 'recompensas',
       titulo: 'Recompensas',
-      icono: 'objetos',
       resumen: 'Vestuario que gana quien supere este nodo',
       abierta: false,
       contenido: (
@@ -227,15 +222,9 @@ export default function AdminCollectibleEditor({
       numero={Number(stage.index ?? 0) + 1}
       titulo={String(stage.title || stage.physical_item_label || '').replace(/^\d+\.\s*/, '')}
       onTitulo={(valor) => onPatch({ title: valor, physical_item_label: valor })}
-      tipoIcono="⭐"
       tipoTexto="Coleccionable de mapa"
       nivel={estadoEditor.nivel}
       motivos={estadoEditor.motivos}
-      coordenadas={
-        stage.lat != null && stage.lon != null
-          ? `${Number(stage.lat).toFixed(5)}, ${Number(stage.lon).toFixed(5)}`
-          : ''
-      }
       estadoGuardado={estadoGuardado}
       onGuardar={onGuardar}
       onCerrar={onClose}
@@ -252,7 +241,6 @@ export default function AdminCollectibleEditor({
         <MaquetaMovil
           titulo={String(stage.title || stage.physical_item_label || '').replace(/^\d+\.\s*/, '')}
           tipo="Coleccionable"
-          tipoIcono="⭐"
           prologoTitulo={String(stage.intro_title || '')}
           prologo={String(stage.intro_body || '')}
           texto={String(stage.content || '')}

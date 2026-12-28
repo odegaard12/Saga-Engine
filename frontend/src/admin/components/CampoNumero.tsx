@@ -7,6 +7,7 @@ type Props = {
   max: number
   onCommit: (n: number) => void
   style?: CSSProperties
+  className?: string
   ariaLabel?: string
 }
 
@@ -15,7 +16,7 @@ type Props = {
  * lo devolvía al instante a 50 (o a 0) y no había forma de teclear «80». Aquí el texto es del campo; sólo se guarda
  * un número válido y, al salir, un campo vacío o con letras vuelve al último valor bueno (nunca se guarda 0 por vacío).
  */
-export default function CampoNumero({ value, min, max, onCommit, style, ariaLabel }: Props) {
+export default function CampoNumero({ value, min, max, onCommit, style, className, ariaLabel }: Props) {
   const [texto, setTexto] = useState(String(value))
   const [enfocado, setEnfocado] = useState(false)
 
@@ -33,6 +34,7 @@ export default function CampoNumero({ value, min, max, onCommit, style, ariaLabe
       max={max}
       value={texto}
       style={style}
+      className={className}
       aria-label={ariaLabel}
       onFocus={() => setEnfocado(true)}
       onChange={(event) => {

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Opciones } from '../Fila'
 import { WALL_DOWN, WALL_LEFT, WALL_RIGHT, WALL_UP } from '../../../shared/tiltMaze'
 import {
   VISTA_DEL_JUGADOR,
@@ -18,46 +19,6 @@ type Props = {
  * sobre el panel oscuro. Los colores del tablero (--tilt-*) son los del juego en el móvil (RuntimeScreen.tsx, tema
  * Pizarra): la vista previa enseña lo que se juega.
  */
-const CSS = `
-.tme,.tme *{box-sizing:border-box}
-.tme{display:grid;gap:14px;padding:14px;border:1px solid var(--r7-borde);border-radius:var(--r7-radio);background:var(--je-tarjeta);color:var(--r7-texto)}
-.tme-head h4{margin:0;font-size:17px}
-.tme-head p{max-width:66ch;margin:4px 0 0;color:var(--r7-texto-3);font-size:13px;line-height:1.45}
-.tme-layout{display:grid;grid-template-columns:minmax(290px,1.1fr) minmax(260px,.9fr);gap:14px;align-items:start}
-.tme-card{display:grid;gap:12px;min-width:0;padding:14px;border:1px solid var(--r7-borde);border-radius:var(--r7-radio);background:var(--r7-fondo-2)}
-.tme-card h5{margin:0;font-size:15px}
-.tme-cabeza{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
-.tme-tablero{
-  --tilt-oscuro: 3, 6, 13;
-  --tilt-luz: rgba(210, 225, 255, 0.07);
-  --tilt-suelo: #1c2533;
-  --tilt-pared: #e6ebf3;
-  --tilt-agujero: #2a0b10;
-  --tilt-agujero-borde: #f87171;
-  --tilt-llave: #fbbf24;
-  --tilt-meta: #7dd3fc;
-  --tilt-bola: #34d399;
-  display:block;width:100%;max-width:520px;height:auto;margin:auto;border:3px solid var(--r7-borde-fuerte);border-radius:14px;background:var(--r7-fondo)
-}
-.tme-datos{display:flex;flex-wrap:wrap;gap:6px}
-.tme-leyenda{margin:0;color:var(--r7-texto-3);font-size:12.5px;line-height:1.45}
-.tme-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.tme-controls label,.tme-grupo{display:grid;gap:6px;min-width:0;color:var(--r7-texto-2);font-size:13px;font-weight:700}
-.tme-controls input{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--r7-borde-fuerte);border-radius:var(--r7-radio-chico);background:var(--r7-fondo);color:var(--r7-texto);font:inherit}
-.tme-wide{grid-column:1/-1}
-.tme-opciones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.tme-opciones.dos{grid-template-columns:repeat(2,minmax(0,1fr))}
-.tme button{min-height:44px;padding:8px 10px;border:1px solid var(--r7-borde-fuerte);border-radius:var(--r7-radio-chico);background:var(--r7-fondo-3);color:var(--r7-texto);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
-.tme button:hover{border-color:var(--r7-acento)}
-.tme button.active,.tme button[aria-pressed="true"]{border-color:var(--r7-acento);background:var(--r7-acento);color:var(--je-sobre-acento)}
-.tme button small{display:block;font-weight:600;opacity:.85}
-.tme-note{padding:10px 12px;border:1px solid var(--r7-borde);border-radius:var(--r7-radio-chico);background:var(--je-acento-suave);color:var(--r7-texto-2);font-size:12.5px;line-height:1.45}
-.tme-toggle{display:flex!important;grid-column:1/-1!important;align-items:center;gap:10px;min-height:44px}
-.tme-toggle input{width:22px!important;min-height:22px!important;accent-color:var(--r7-acento)}
-.tme-message{min-height:18px;color:var(--r7-ok);font-size:12.5px;font-weight:700}
-@media(max-width:860px){.tme-layout{grid-template-columns:1fr}.tme-tablero{max-width:430px}}
-`
-
 function clamp(value: unknown, fallback: number, minimum: number, maximum: number) {
   const parsed = Number(value)
 
@@ -80,6 +41,11 @@ const TAMANOS = [
 ]
 
 // `fog_radius`: el radio de la luz alrededor de la bola.
+const VARIACIONES = [
+  ['fixed', 'El mismo en cada intento'],
+  ['random_each_game', 'Nuevo en cada intento'],
+] as const
+
 const LUCES = [
   { etiqueta: 'Grande', valor: 3 },
   { etiqueta: 'Media', valor: 2 },
@@ -250,31 +216,23 @@ export default function TiltMazeEditor({ config, onChange }: Props) {
   }
 
   return (
-    <section className="tme" aria-label="Editor de Laberinto de equilibrio">
-      <style>{CSS}</style>
-
-      <header className="tme-head">
-        <h4>Laberinto de equilibrio</h4>
-
-        <p>
+    <section className="je" aria-label="Editor de Laberinto de equilibrio">
+      <p className="fl-nota">
           El laberinto se genera solo, no hay que dibujar paredes. El jugador lo recorre a oscuras: sólo ve el círculo
           de luz alrededor de la bola.
         </p>
-      </header>
 
-      <div className="tme-layout">
-        <article className="tme-card">
-          <div className="tme-cabeza">
-            <h5>Vista previa</h5>
+          <div className="je-cab">
+            <b>Vista previa</b>
 
-            <button type="button" aria-pressed={comoJugador} onClick={() => setComoJugador((valor) => !valor)}>
+            <button type="button" className="fl-accion" aria-pressed={comoJugador} onClick={() => setComoJugador((valor) => !valor)}>
               Ver como el jugador
             </button>
           </div>
 
           <canvas
             ref={lienzo}
-            className="tme-tablero"
+            className="je-tablero"
             role="img"
             aria-label={
               comoJugador
@@ -283,19 +241,19 @@ export default function TiltMazeEditor({ config, onChange }: Props) {
             }
           />
 
-          <div className="tme-datos" aria-label="Lo que se juega">
-            <span className="r7-chip">
-              {lab.columnas}×{lab.filas}
-            </span>
-            <span className="r7-chip">{lab.llaves === 1 ? '1 llave' : `${lab.llaves} llaves`}</span>
-            <span className="r7-chip">{lab.vidas === 1 ? '1 vida' : `${lab.vidas} vidas`}</span>
-            <span className="r7-chip">{lab.agujeros} agujeros</span>
-            <span className="r7-chip">{textoDeTiempo(lab.tiempoS)}</span>
-            <span className="r7-chip">{textoDeLuz(lab.luz)}</span>
-            <span className="r7-chip suave">{lab.pasos} pasos hasta la meta</span>
-          </div>
+          <p className="fl-nota" aria-label="Lo que se juega">
+            {[
+              `${lab.columnas}×${lab.filas}`,
+              lab.llaves === 1 ? '1 llave' : `${lab.llaves} llaves`,
+              lab.vidas === 1 ? '1 vida' : `${lab.vidas} vidas`,
+              `${lab.agujeros} agujeros`,
+              textoDeTiempo(lab.tiempoS),
+              textoDeLuz(lab.luz),
+              `${lab.pasos} pasos hasta la meta`,
+            ].join(' · ')}
+          </p>
 
-          <p className="tme-leyenda">
+          <p className="fl-nota">
             {QUIEN[lab.quien]} Bola verde: salida · ⚑ meta · rombo: llave · círculo rojo: agujero
             {comoJugador
               ? `. El jugador ve ${VISTA_DEL_JUGADOR}×${VISTA_DEL_JUGADOR} casillas de las ${lab.columnas}×${lab.filas}.`
@@ -304,6 +262,7 @@ export default function TiltMazeEditor({ config, onChange }: Props) {
 
           <button
             type="button"
+            className="fl-accion verde"
             onClick={() => {
               patch({
                 maze_seed: randomSeed(),
@@ -315,74 +274,35 @@ export default function TiltMazeEditor({ config, onChange }: Props) {
           >
             Generar otro laberinto
           </button>
-        </article>
-
-        <article className="tme-card">
-          <h5>Ajustes del reto</h5>
-
-          <div className="tme-controls">
-            <div className="tme-grupo tme-wide" role="group" aria-label="Tamaño">
+          <div className="fl-campos">
+            <div className="je-grupo fl-ancho">
               Tamaño
-              <div className="tme-opciones">
-                {TAMANOS.map((opcion) => (
-                  <button
-                    key={opcion.lado}
-                    type="button"
-                    className={lab.filas === opcion.lado && lab.columnas === opcion.lado ? 'active' : ''}
-                    onClick={() => patch({ grid_rows: opcion.lado, grid_cols: opcion.lado })}
-                  >
-                    {opcion.etiqueta}
-                    <small>
-                      {opcion.lado}×{opcion.lado}
-                    </small>
-                  </button>
-                ))}
-              </div>
+              <Opciones
+                etiqueta="Tamaño"
+                opciones={TAMANOS.map((o) => [o.lado, `${o.etiqueta} ${o.lado}×${o.lado}`] as const)}
+                valor={lab.filas === lab.columnas ? lab.filas : 0}
+                onCambiar={(lado) => patch({ grid_rows: lado, grid_cols: lado })}
+              />
             </div>
 
-            <div className="tme-grupo tme-wide" role="group" aria-label="Luz del jugador">
+            <div className="je-grupo fl-ancho">
               Luz del jugador
-              <div className="tme-opciones">
-                {LUCES.map((opcion) => (
-                  <button
-                    key={opcion.valor}
-                    type="button"
-                    className={lab.luz === opcion.valor ? 'active' : ''}
-                    onClick={() => patch({ fog_radius: opcion.valor })}
-                  >
-                    {opcion.etiqueta}
-                  </button>
-                ))}
-              </div>
+              <Opciones
+                etiqueta="Luz del jugador"
+                opciones={LUCES.map((o) => [o.valor, o.etiqueta] as const)}
+                valor={lab.luz}
+                onCambiar={(valor) => patch({ fog_radius: valor })}
+              />
             </div>
 
-            <div className="tme-grupo tme-wide" role="group" aria-label="Variación">
+            <div className="je-grupo fl-ancho">
               Variación
-              <div className="tme-opciones dos">
-                <button
-                  type="button"
-                  className={mode === 'fixed' ? 'active' : ''}
-                  onClick={() =>
-                    patch({
-                      pattern_mode: 'fixed',
-                    })
-                  }
-                >
-                  El mismo en cada intento
-                </button>
-
-                <button
-                  type="button"
-                  className={mode === 'random_each_game' ? 'active' : ''}
-                  onClick={() =>
-                    patch({
-                      pattern_mode: 'random_each_game',
-                    })
-                  }
-                >
-                  Nuevo en cada intento
-                </button>
-              </div>
+              <Opciones
+                etiqueta="Variación"
+                opciones={VARIACIONES}
+                valor={mode}
+                onCambiar={(pattern_mode) => patch({ pattern_mode })}
+              />
             </div>
 
             <label>
@@ -445,7 +365,7 @@ export default function TiltMazeEditor({ config, onChange }: Props) {
               />
             </label>
 
-            <label className="tme-toggle">
+            <label className="checkbox fl-ancho">
               <input
                 type="checkbox"
                 checked={config.sensor_enabled !== false}
@@ -459,16 +379,14 @@ export default function TiltMazeEditor({ config, onChange }: Props) {
             </label>
           </div>
 
-          <div className="tme-note">
+          <p className="fl-nota">
             Los botones táctiles siempre están disponibles como respaldo. La meta queda a los pasos que caben en el
             reloj, y con un nivel elegido el reloj nunca baja de lo que pide el recorrido.
-          </div>
+          </p>
 
-          <div className="tme-message" role="status">
+          <p className="fl-nota" role="status">
             {message}
-          </div>
-        </article>
-      </div>
+          </p>
     </section>
   )
 }

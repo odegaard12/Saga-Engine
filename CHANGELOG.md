@@ -19,6 +19,28 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.14.0
+
+**Panel nuevo**
+- Todos los apartados comparten un diseño, en el ordenador y en el móvil: una fila por cosa, el dato a la derecha y el detalle al abrirla. Fuera las tarjetas dentro de tarjetas, las explicaciones siempre a la vista y la veintena de tamaños de letra. Ajustes ocupa la cuarta parte que antes; Objetos de la ruta, la décima.
+- El editor de nodo y los editores de cada juego siguen el mismo diseño.
+- Un nodo nuevo pregunta «¿Qué va aquí?» en el propio mapa y se crea al tocar una de las cuatro opciones.
+
+**En ruta y con poca cobertura**
+- El panel se abre sin conexión con lo último que se vio y avisa de cuánto hace. En las pruebas, en una décima de segundo. La copia se borra al cerrar la sesión.
+- Lo que se hace sin red (sumar tiempo, pasar de nodo, dar un objeto) espera y se envía solo al volver. Si mientras tanto el jugador ya avanzó, esa acción no se aplica.
+- La ficha del jugador reúne lo que hace falta para desatascarlo: las cuatro acciones rápidas, el objeto que le falta con su botón «Dar», el código de respaldo del nodo en grande para dictárselo, su cobertura y los fallos que registró su móvil, con el botón para devolverle ese tiempo.
+
+**Juegos**
+- Dinamo deja cambiar las fases y los segundos de cada una. Los tres números que enseñaba antes no los leía el juego. Lo mismo en Mapa mudo.
+- Mastermind y Balanza dejan cambiar los intentos y las rondas, y todos los ajustes tienen nombre y explicación.
+- El dibujo fijo del circuito se hace sobre la misma cuadrícula que se juega en los niveles altos (7×7).
+- Un número se puede borrar y volver a escribir sin que salte al mínimo.
+- El código de respaldo de un coleccionable del mapa es propio de cada nodo.
+
+**Mapa**
+- Arreglado un fallo del mapa en iPhone al mover la cámara mientras se dibujaba.
+
 ## 6.13.1
 
 **Personajes**

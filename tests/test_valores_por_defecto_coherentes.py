@@ -15,6 +15,7 @@ enseña campos que nadie lee.
 """
 import copy
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -118,7 +119,10 @@ def test_panel_guarda_los_numeros_del_registro(frontend, game_id):
     [
         ("pulso_hierro", {"difficulty"}),
         ("logic_circuit", {"difficulty"}),
-        ("spark_radar", {"difficulty"}),
+        ("spark_radar", {"difficulty", "time_limit_ms", "stabilize_ms"}),
+        # 28/12: Dinamo enseñaba tres números que el juego no lee, y Mapa mudo otros tres.
+        ("shake_charge", {"difficulty", "time_limit_ms", "stabilize_ms", "energy_target"}),
+        ("mapa_mudo", {"source_radius_m", "lock_threshold", "hold_ms"}),
     ],
 )
 def test_panel_no_ensena_campos_que_nadie_lee(frontend, game_id, muertos):
@@ -126,3 +130,22 @@ def test_panel_no_ensena_campos_que_nadie_lee(frontend, game_id, muertos):
     assert not (claves & muertos), f"{game_id}: el panel enseña {sorted(claves & muertos)}"
 
 
+def test_panel_deja_tocar_lo_que_si_se_juega(frontend):
+    """28/12: las fases y los segundos de Dinamo, y los intentos y rondas de los juegos de lógica, no salían."""
+    for juego, claves in {
+        "shake_charge": {"dinamo_fases", "dinamo_segundos"},
+        "mastermind": {"code_length", "symbols", "max_attempts", "repeats", "rounds", "penalty_s"},
+        "balanza": {"balls", "weighings", "rounds", "penalty_s"},
+    }.items():
+        assert claves <= set(frontend["juegos"][juego]["clavesGuiadas"]), juego
+
+
+def test_todo_ajuste_que_ensena_el_panel_tiene_nombre(frontend):
+    """Un ajuste sin nombre salía como `time_limit_ms` en la pantalla del organizador."""
+    guia = (RAIZ / "frontend" / "src" / "admin" / "components" / "guided-editor" / "guidedEditorUtils.ts").read_text(encoding="utf-8")
+    con_nombre = set(re.findall(r"^  (\w+): \{", guia, re.M))
+    for juego, ficha in frontend["juegos"].items():
+        if POR_ID.get(juego, {}).get("retired_for"):
+            continue
+        sin = set(ficha["clavesGuiadas"] or []) - con_nombre
+        assert not sin, f"{juego}: {sorted(sin)}"

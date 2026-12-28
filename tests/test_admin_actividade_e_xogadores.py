@@ -98,6 +98,7 @@ def test_node_detail_drawer_sen_cabeceira_duplicada_nin_close_en_ingles() -> Non
     assert ">Close<" not in drawer
     assert "DrawerTab" not in drawer
     assert "renderActivationPanel" not in drawer
-    # La cabecera que sí se ve (con "Cerrar ×") se queda.
-    assert 'className="admin-drawer-head admin-drawer-head--modern admin-node-editor-topbar"' in drawer
-    assert drawer.count("Cerrar ×") >= 1
+    # 28/12: la única cabecera es la del marco del editor, con su «Cerrar».
+    assert "<header" not in drawer
+    marco = _leer("components", "editor", "NodeEditorFrame.tsx")
+    assert marco.count("<header") == 1 and 'onClick={onCerrar} title="Cerrar (Esc)"' in marco

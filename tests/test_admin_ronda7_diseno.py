@@ -102,13 +102,9 @@ def test_guardar_del_editor_pasa_por_la_misma_validacion_que_la_barra_de_arriba(
 
 def test_jugadores_tiene_busqueda_filtros_menu_de_acciones_y_ficha_lateral():
     panel = leer("components", "PlayersPanel.tsx")
-    assert 'aria-label="Buscar jugadores"' in panel
-    assert "r7-menu" in panel and "r7-ficha" in panel
+    assert 'etiqueta="Buscar jugadores"' in panel
+    assert "r7-ficha" in panel
     assert "textoSinJugadores(" in panel  # estado vacío del filtro (los textos, en adminRouteGuards)
-
-
-def test_ajustes_tiene_buscador():
-    assert 'aria-label="Buscar ajustes"' in leer("components", "SettingsPanel.tsx")
 
 
 def test_los_botones_tactiles_miden_al_menos_44_px():

@@ -101,4 +101,4 @@ def test_el_panel_quita_a_todos_por_la_cola_y_la_ficha_quita_lo_que_tiene():
     hoja = (FRONT / "components" / "HojaDar.tsx").read_text(encoding="utf-8")
     assert "Dar o quitar a {nombre}" in hoja and "quitarPieza(profileId, nombre, p.clave, p.nombre)" in hoja
     assert "peligro={verbo === 'Quitar'}" in hoja
-    assert "<strong>Dar o quitar…</strong>" in (FRONT / "components" / "FichaDeCampo.tsx").read_text(encoding="utf-8")
+    assert 'titulo="Dar o quitar…"' in (FRONT / "components" / "FichaDeCampo.tsx").read_text(encoding="utf-8")

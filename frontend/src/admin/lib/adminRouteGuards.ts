@@ -46,7 +46,7 @@ export function describePlayersPast(players: PlayerPastNode[], max = 6): string 
   return nombres.join(', ') + resto
 }
 
-export type StructuralChange = 'reordenar' | 'borrar' | 'insertar'
+export type StructuralChange = 'reordenar' | 'borrar'
 
 /**
  * El texto de la confirmación, o cadena vacía si no hay nadie a quien afecte.
@@ -61,12 +61,7 @@ export function confirmationForStructuralChange(
   const afectados = playersPastIndex(profiles, index)
   if (afectados.length === 0) return ''
 
-  const accion =
-    change === 'reordenar'
-      ? `Reordenar «${nodeTitle}»`
-      : change === 'borrar'
-        ? `Borrar «${nodeTitle}»`
-        : 'Insertar un nodo aquí'
+  const accion = change === 'reordenar' ? `Reordenar «${nodeTitle}»` : `Borrar «${nodeTitle}»`
 
   return (
     `${accion} afecta a ${afectados.length} jugador(es) que ya han pasado por esta zona de la ruta:\n\n` +

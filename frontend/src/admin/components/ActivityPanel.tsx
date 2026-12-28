@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   fetchAdminEvents,
   fetchAntiCheatFlags,
@@ -11,6 +11,7 @@ import { describeAdminError } from '../lib/adminErrors'
 import { tituloDeMotivo } from '../lib/campo'
 import { etiquetaProximidad } from '../lib/etiquetasProximidad'
 import { useEstadoEnVivo } from '../lib/estadoEnVivo'
+import { Fila, Grupo } from './Fila'
 import {
   EVENTS_PAGE_LIMIT,
   describePendingCount,
@@ -170,232 +171,86 @@ export default function ActivityPanel() {
     pendientesServidor !== null || !filtroEstado || filtroEstado === 'pending'
 
   return (
-    <div className="admin-cms-local-panel admin-settings-panel admin-panel-modern">
-      <section className="admin-settings-section-modern">
-        <div className="admin-settings-section-head">
-          <strong>Avisos de trampas</strong>
-          <span>Los pone el servidor solo y no cambian la clasificación: lo decides tú.</span>
-        </div>
+    <div className="fl-panel">
+      <Grupo dato="No cambian la clasificación: lo decides tú">Avisos de trampas</Grupo>
+      {estadoSospechas === 'loading' && sospechas.length === 0 ? (
+        <p className="fl-suelta" role="status">
+          Cargando…
+        </p>
+      ) : estadoSospechas === 'error' ? (
+        <p className="fl-suelta" data-tono="error" role="alert">
+          No se han podido cargar los avisos.
+        </p>
+      ) : sospechas.length === 0 ? (
+        <p className="fl-suelta">Sin sospechas de momento.</p>
+      ) : (
+        sospechas.map((jugador) => {
+          const ultima = jugador.suspicions[0]
+          return (
+            <Fila
+              key={jugador.user}
+              titulo={jugador.display_name}
+              nota={
+                ultima
+                  ? `${etiquetaProximidad(ultima.reason) || ETIQUETA_MOTIVO[ultima.reason] || tituloDeMotivo(ultima.reason)} · ${formatFechaMs(ultima.at)}`
+                  : undefined
+              }
+              valor={
+                jugador.suspicion_count
+                  ? `${jugador.suspicion_count} ${jugador.suspicion_count === 1 ? 'sospecha' : 'sospechas'}`
+                  : `${jugador.info_count} ${jugador.info_count === 1 ? 'nota' : 'notas'}`
+              }
+              tono={jugador.suspicion_count ? 'aviso' : undefined}
+            />
+          )
+        })
+      )}
 
-        {estadoSospechas === 'loading' && sospechas.length === 0 ? (
-          <p style={notaError}>Cargando…</p>
-        ) : sospechas.length === 0 ? (
-          <div className="admin-empty-panel admin-empty-panel-modern">
-            <strong>Sin sospechas</strong>
-            <span>De momento no hay ninguna anotación.</span>
-          </div>
-        ) : (
-          <div style={tablaWrap}>
-            <small className="saga-pista-scroll">Desliza de lado para ver todas las columnas.</small>
-            <table style={tabla} className="saga-tabla-registro">
-              <thead>
-                <tr>
-                  <th style={th}>Jugador</th>
-                  <th style={th}>Sospechas</th>
-                  <th style={th}>Notas neutras</th>
-                  <th style={th}>Último motivo</th>
-                  <th style={th}>Cuándo</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sospechas.map((jugador) => {
-                  const ultima = jugador.suspicions[0]
-                  const ultimaEsInfo = ultima?.severity === 'info'
-                  return (
-                    <tr key={jugador.user}>
-                      <td style={td}>{jugador.display_name}</td>
-                      <td
-                        style={{
-                          ...td,
-                          color: jugador.suspicion_count > 0 ? '#fbbf24' : '#94a3b8',
-                          fontWeight: 800,
-                        }}
-                      >
-                        {jugador.suspicion_count}
-                      </td>
-                      <td style={{ ...td, color: '#94a3b8', fontWeight: 600 }}>
-                        {jugador.info_count}
-                      </td>
-                      <td style={{ ...td, color: ultimaEsInfo ? '#94a3b8' : undefined }}>
-                        {ultima
-                          ? etiquetaProximidad(ultima.reason) ||
-                            ETIQUETA_MOTIVO[ultima.reason] ||
-                            tituloDeMotivo(ultima.reason)
-                          : '—'}
-                      </td>
-                      <td style={td}>{formatFechaMs(ultima?.at)}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      <section className="admin-settings-section-modern">
-        <div className="admin-settings-section-head">
-          <strong>
-            Eventos del servidor
-            {contarPendientes ? ` · ${pendientes.text} sin leer` : ''}
-          </strong>
-          <span
-            title={
-              pendientes.exact
-                ? undefined
-                : `Solo se cargan los ${EVENTS_PAGE_LIMIT} eventos más recientes: puede haber más pendientes.`
+      <Grupo dato={contarPendientes ? `${pendientes.text} sin leer` : null}>Eventos del servidor</Grupo>
+      <div className="fl-filtros">
+        <select
+          className="fl-corto"
+          value={filtroEstado}
+          onChange={(event) => setFiltroEstado(event.target.value as '' | AdminEventStatus)}
+          aria-label="Estado de los eventos"
+        >
+          <option value="">Todos los estados</option>
+          <option value="pending">Pendientes</option>
+          <option value="synced">Leídos</option>
+          <option value="failed">Fallidos</option>
+          <option value="ignored">Ignorados</option>
+        </select>
+        <button type="button" className="fl-accion" disabled={estado === 'loading'} onClick={() => void cargar()}>
+          {estado === 'loading' ? 'Cargando…' : 'Recargar'}
+        </button>
+      </div>
+      {pendientes.exact ? null : (
+        <p className="fl-nota">Sólo se cargan los {EVENTS_PAGE_LIMIT} más recientes: puede haber más pendientes.</p>
+      )}
+      {estado === 'error' ? (
+        <p className="fl-suelta" data-tono="error" role="alert">
+          {aviso}
+        </p>
+      ) : eventos.length === 0 ? (
+        <p className="fl-suelta">No hay actividad que mostrar con este filtro.</p>
+      ) : (
+        eventos.map((evento) => (
+          <Fila
+            key={evento.id}
+            titulo={evento.type}
+            nota={[formatFecha(evento.created_at), evento.user, evento.source, evento.error].filter(Boolean).join(' · ')}
+            valor={ETIQUETA_ESTADO[evento.status] || evento.status}
+            tono={evento.status === 'failed' ? 'error' : evento.status === 'pending' ? 'aviso' : undefined}
+            accion={
+              evento.status === 'pending' || evento.status === 'failed' ? (
+                <button type="button" className="fl-accion" disabled={marcando === evento.id} onClick={() => void marcarLeido(evento)}>
+                  {marcando === evento.id ? 'Marcando…' : 'Marcar leído'}
+                </button>
+              ) : null
             }
-          >
-            Señales de los móviles, QR y acciones del panel.
-          </span>
-        </div>
-
-        <div style={filaBotones}>
-          <select
-            value={filtroEstado}
-            onChange={(event) => setFiltroEstado(event.target.value as '' | AdminEventStatus)}
-            style={selector}
-            aria-label="Estado de los eventos"
-          >
-            <option value="">Todos los estados</option>
-            <option value="pending">Pendientes</option>
-            <option value="synced">Leídos</option>
-            <option value="failed">Fallidos</option>
-            <option value="ignored">Ignorados</option>
-          </select>
-          <button
-            type="button"
-            style={botonSecundario}
-            disabled={estado === 'loading'}
-            onClick={() => void cargar()}
-          >
-            {estado === 'loading' ? 'Cargando…' : 'Recargar'}
-          </button>
-        </div>
-
-        {estado === 'error' && <p style={notaError}>{aviso}</p>}
-      </section>
-
-      <section className="admin-settings-section-modern">
-        {eventos.length === 0 ? (
-          <div className="admin-empty-panel admin-empty-panel-modern">
-            <strong>Sin eventos</strong>
-            <span>No hay actividad que mostrar con este filtro.</span>
-          </div>
-        ) : (
-          <div style={tablaWrap}>
-            <table style={tabla}>
-              <thead>
-                <tr>
-                  <th style={th}>Fecha</th>
-                  <th style={th}>Tipo</th>
-                  <th style={th}>Usuario</th>
-                  <th style={th}>Origen</th>
-                  <th style={th}>Estado</th>
-                  <th style={th}>Detalle</th>
-                  <th style={th}></th>
-                </tr>
-              </thead>
-              <tbody>
-                {eventos.map((evento) => (
-                  <tr key={evento.id}>
-                    <td style={td}>{formatFecha(evento.created_at)}</td>
-                    <td style={td}>{evento.type}</td>
-                    <td style={td}>{evento.user || '—'}</td>
-                    <td style={td}>{evento.source}</td>
-                    <td
-                      style={{
-                        ...td,
-                        color:
-                          evento.status === 'failed'
-                            ? '#f87171'
-                            : evento.status === 'pending'
-                              ? '#fbbf24'
-                              : '#94a3b8',
-                      }}
-                    >
-                      {ETIQUETA_ESTADO[evento.status] || evento.status}
-                    </td>
-                    <td style={td}>{evento.error || '—'}</td>
-                    <td style={td}>
-                      {evento.status === 'pending' || evento.status === 'failed' ? (
-                        <button
-                          type="button"
-                          style={botonSecundario}
-                          disabled={marcando === evento.id}
-                          onClick={() => void marcarLeido(evento)}
-                        >
-                          {marcando === evento.id ? 'Marcando…' : 'Marcar leído'}
-                        </button>
-                      ) : (
-                        '✓'
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+          />
+        ))
+      )}
     </div>
   )
-}
-
-const filaBotones: CSSProperties = {
-  display: 'flex',
-  gap: 10,
-  marginTop: 14,
-  flexWrap: 'wrap',
-  alignItems: 'center',
-}
-
-const selector: CSSProperties = {
-  padding: '8px 10px',
-  borderRadius: 8,
-  border: '1px solid rgba(255,255,255,.2)',
-  background: 'rgba(0,0,0,.3)',
-  color: '#e2e8f0',
-}
-
-const botonSecundario: CSSProperties = {
-  padding: '8px 14px',
-  borderRadius: 8,
-  border: '1px solid rgba(255,255,255,.2)',
-  background: 'rgba(255,255,255,.06)',
-  color: '#e2e8f0',
-  fontWeight: 700,
-  cursor: 'pointer',
-}
-
-const notaError: CSSProperties = {
-  marginTop: 12,
-  color: '#f87171',
-  fontSize: 13,
-}
-
-const tablaWrap: CSSProperties = {
-  overflowX: 'auto',
-}
-
-const tabla: CSSProperties = {
-  width: '100%',
-  borderCollapse: 'collapse',
-  fontSize: 12.5,
-}
-
-const th: CSSProperties = {
-  textAlign: 'left',
-  padding: '6px 10px',
-  borderBottom: '1px solid rgba(255,255,255,.15)',
-  color: '#94a3b8',
-  fontSize: 12,
-  textTransform: 'uppercase',
-  letterSpacing: '.04em',
-}
-
-const td: CSSProperties = {
-  padding: '7px 10px',
-  borderBottom: '1px solid rgba(255,255,255,.06)',
-  color: '#e2e8f0',
 }

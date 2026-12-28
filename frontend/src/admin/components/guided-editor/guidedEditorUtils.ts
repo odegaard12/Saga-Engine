@@ -48,7 +48,6 @@ export const TECHNICAL_CONFIG_KEYS = new Set([
   'pattern_mode',
   'shuffle_choices',
   'hint_text',
-  'max_attempts',
   'image_data_url',
   'image_alt',
   'grid_size',
@@ -70,7 +69,6 @@ export const TECHNICAL_CONFIG_KEYS = new Set([
   // TrampaPalabrasEditor.tsx, igual que `targets`/`questions` de arriba.
   'n_rounds',
   'time_limit_s',
-  'rounds',
 ])
 
 export const LEGACY_MESSAGE_FALLBACKS: Record<string, string> = {
@@ -103,6 +101,11 @@ export const CONFIG_FIELD_META: Record<
     help: string
     type: 'text' | 'number' | 'select' | 'sequence' | 'boolean'
     options?: Array<{ value: string; label: string }>
+    /** Topes del servidor (minigames.py). Con ellos el número se teclea en `CampoNumero`: se puede vaciar y no se guarda 0. */
+    min?: number
+    max?: number
+    /** Lo que se juega si el nodo no lo trae escrito. */
+    defecto?: number
   }
 > = {
   objective: {
@@ -128,16 +131,6 @@ export const CONFIG_FIELD_META: Record<
       { value: 'motion', label: 'Movimiento / sensor' },
       { value: 'quiz', label: 'Cuestionario' },
     ],
-  },
-  source_radius_m: {
-    label: 'Radio de señal',
-    help: 'Zona aproximada donde la señal empieza a funcionar.',
-    type: 'number',
-  },
-  lock_threshold: {
-    label: 'Umbral de bloqueo',
-    help: 'Valor de señal o precisión necesario para dar el nodo por válido.',
-    type: 'number',
   },
   volume_threshold: {
     label: 'Umbral de volumen',
@@ -166,13 +159,17 @@ export const CONFIG_FIELD_META: Record<
   },
   grid_cols: {
     label: 'Columnas',
-    help: 'Tamaño horizontal del puzzle lógico.',
+    help: 'Casillas a lo ancho (4-7).',
     type: 'number',
+    min: 4,
+    max: 7,
   },
   grid_rows: {
     label: 'Filas',
-    help: 'Tamaño vertical del puzzle lógico.',
+    help: 'Casillas a lo alto (4-7).',
     type: 'number',
+    min: 4,
+    max: 7,
   },
   difficulty: {
     label: 'Dificultad',
@@ -196,7 +193,7 @@ export const CONFIG_FIELD_META: Record<
   },
   clue_text: {
     label: 'Pista (texto)',
-    help: 'Lo único que ve el jugador para orientarse: no hay pin, así que la pista tiene que bastar.',
+    help: 'Es lo único que orienta al jugador: en el mapa no hay pin.',
     type: 'text',
   },
   // 6/12: juegos de grupo (backend/app/runtime/grupo.py: normalizar_config acota cada uno).
@@ -236,15 +233,33 @@ export const CONFIG_FIELD_META: Record<
     type: 'number',
   },
   search_radius_m: {
-    label: 'Radio del círculo de búsqueda',
-    help: 'Tamaño del círculo difuso que ve el jugador (150-400 m). El servidor ya lo usa como centro/radio difusos, no es el radio real de entrada.',
+    label: 'Círculo de búsqueda (m)',
+    help: 'El círculo que ve el jugador en el mapa, de 150 a 400 m.',
     type: 'number',
+    min: 150,
+    max: 400,
   },
   hot_cold_hint: {
     label: 'Pista frío/caliente',
-    help: 'Si se activa, el jugador ve una palabra (frío/templado/caliente) en vez de distancia exacta.',
+    help: 'El jugador ve frío, templado o caliente en vez de los metros.',
     type: 'boolean',
   },
+  // Dinamo: lo que lee el juego (DinamoRuntimeScreen.tsx). Antes salían su dificultad y dos tiempos que nadie usaba.
+  dinamo_fases: { label: 'Fases', help: 'Veces que hay que llenar la carga, cada una a un ritmo (1-6).', type: 'number', min: 1, max: 6, defecto: 3 },
+  dinamo_segundos: { label: 'Segundos por fase', help: 'Lo que hay que aguantar a buen ritmo para llenar cada fase (5-90).', type: 'number', min: 5, max: 90, defecto: 12 },
+  penalty_s: { label: 'Castigo por fallo (s)', help: 'Segundos que se suman en cada fallo (10-120).', type: 'number', min: 10, max: 120, defecto: 30 },
+  rounds: { label: 'Rondas', help: 'Cuántas hay que resolver para pasar.', type: 'number', min: 1, max: 5 },
+  code_length: { label: 'Largo del código', help: 'Símbolos que hay que adivinar (3-5).', type: 'number', min: 3, max: 5 },
+  symbols: { label: 'Símbolos distintos', help: 'Entre cuántos se elige (4-8).', type: 'number', min: 4, max: 8 },
+  max_attempts: { label: 'Intentos', help: 'Antes de que cuente como fallo (6-12).', type: 'number', min: 6, max: 12 },
+  repeats: { label: 'Puede repetir símbolos', help: 'Más difícil: el mismo símbolo puede salir dos veces.', type: 'boolean' },
+  balls: { label: 'Bolas', help: 'Entre ellas está la distinta. Con 2 pesadas, 9 como mucho; con 3, 27.', type: 'number', min: 4, max: 27 },
+  weighings: { label: 'Pesadas', help: 'Las que se pueden hacer en cada ronda (2-4).', type: 'number', min: 2, max: 4 },
+  suspects: { label: 'Sospechosos', help: 'En cada caso (3-5).', type: 'number', min: 3, max: 5 },
+  cases: { label: 'Casos', help: 'Cuántos hay que resolver (1-8). Con casos escritos por ti, mandan los tuyos.', type: 'number', min: 1, max: 8 },
+  meta: { label: 'Se acusan entre ellos', help: 'Salen frases del tipo «el otro miente».', type: 'boolean' },
+  regla_mixta: { label: 'La regla cambia de un caso a otro', help: 'Más difícil: a veces uno dice la verdad y a veces uno miente.', type: 'boolean' },
+  premio_equipo: { label: 'Extra si se abre entera', help: 'Estrellas de más para cada uno si el grupo la completa (0-3).', type: 'number', min: 0, max: 3 },
   game_id: {
     label: 'ID de juego',
     help: 'Identificador del catálogo. No suele hacer falta tocarlo.',
@@ -262,7 +277,7 @@ export function configOf(stage: StageLike): Record<string, unknown> {
 }
 
 export function titleOf(stage: StageLike) {
-  return String(stage.title || stage.name || 'NEW NODE')
+  return String(stage.title || stage.name || 'Nuevo nodo')
 }
 
 export function nodeNumber(stage: StageLike) {
@@ -477,9 +492,9 @@ export function isValidFixedCircuitConfig(config: Record<string, unknown>) {
   if (!Array.isArray(config.path_cells)) return false
   if (config.path_cells.length < 4) return false
 
-  const rows = Math.max(4, Math.min(6, Number(config.grid_rows || 5)))
+  const rows = Math.max(4, Math.min(7, Number(config.grid_rows || 6)))
 
-  const cols = Math.max(4, Math.min(6, Number(config.grid_cols || 5)))
+  const cols = Math.max(4, Math.min(7, Number(config.grid_cols || 6)))
 
   const seen = new Set<string>()
   let previous: [number, number] | null = null
@@ -654,9 +669,7 @@ export function hasCustomGameEditor(game: AdminGameCatalogItem) {
  *   resueltos (circuito) o no la emite (Caza-Señales); Pulso de hierro no la lee.
  */
 export const GUIDED_KEYS_SIN_EFECTO: Record<string, ReadonlySet<string>> = {
-  pulso_hierro: new Set(['difficulty']),
   logic_circuit: new Set(['difficulty']),
-  spark_radar: new Set(['difficulty']),
 }
 
 export function guidedConfigKeysForGame(game: AdminGameCatalogItem, config: Record<string, unknown>) {
@@ -668,17 +681,6 @@ export function guidedConfigKeysForGame(game: AdminGameCatalogItem, config: Reco
   }
 
   const keys = new Set<string>()
-
-  if (
-    game.category === 'gps' ||
-    game.completionMethod === 'proximity' ||
-    game.completionMethod === 'hold' ||
-    game.completionMethod === 'team'
-  ) {
-    for (const key of ['source_radius_m', 'lock_threshold', 'hold_ms']) {
-      if (key in config) keys.add(key)
-    }
-  }
 
   if (game.category === 'compass' || game.completionMethod === 'bearing') {
     for (const key of ['target_bearing_deg', 'tolerance_deg', 'hold_ms']) {
@@ -692,17 +694,11 @@ export function guidedConfigKeysForGame(game: AdminGameCatalogItem, config: Reco
     }
   }
 
-  if (game.category === 'motion' || game.completionMethod === 'motion') {
-    for (const key of ['difficulty', 'time_limit_ms', 'stabilize_ms']) {
-      if (key in config) keys.add(key)
-    }
-  }
-
   // extra_guided_keys (registro): campos planos de un juego concreto que el
   // editor genérico ya sabe renderizar, sin necesidad de un editor propio
   // (p. ej. los knobs pulso_* de "Pulso de hierro").
   for (const key of registryGame?.extra_guided_keys || []) {
-    if (key in config) keys.add(key)
+    if (key in config || CONFIG_FIELD_META[key]?.defecto !== undefined) keys.add(key)
   }
 
   if (game.completionMethod === 'manual_code') {

@@ -91,9 +91,9 @@ def test_la_ficha_aplica_con_deshacer_y_confirma_con_hoja():
 def test_la_lista_se_ordena_por_atencion_y_tiene_resumen():
     j = leer("components", "PlayersPanel.tsx")
     assert "ordenarPorAtencion(" in j and "resumenDeLista(" in j and "filasOrdenadas.map(" in j
-    for etiqueta in ("jugando", "necesitan atención", "sin conexión", "terminados"):
-        assert f"<span>{etiqueta}</span>" in j
-    assert "Sumar 1 minuto a" in j  # +1 min rápido en cada fila
+    for etiqueta in ("'jugando'", "'necesitan atención'", "'sin conexión'", "'terminaron'"):
+        assert etiqueta in j
+    assert "Sumar 1 minuto a" in leer("components", "campo", "PanelDeCampo.tsx")  # +1 min rápido en cada fila de «En directo»
 
 
 def test_las_acciones_de_vestuario_van_por_la_cola_con_op_id():

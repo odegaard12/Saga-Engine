@@ -2,10 +2,6 @@
 .invitar {
   display: grid;
   gap: 10px;
-  margin-top: 14px;
-  padding: 14px;
-  border-radius: var(--r7-radio);
-  background: var(--r7-fondo-2);
   color: var(--r7-texto);
 }
 
@@ -131,12 +127,4 @@
   font-size: 12px;
   text-decoration: underline;
   cursor: pointer;
-}
-
-/* 08/12: dentro de Ajustes ya hay una sección con su relleno: sin caja propia para no quedar metido hacia dentro. */
-.admin-settings-section-modern .invitar {
-  margin-top: 6px;
-  padding: 0;
-  background: none;
-  border-radius: 0;
 }

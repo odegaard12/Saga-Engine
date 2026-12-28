@@ -44,6 +44,7 @@ RUTAS = [
     ("GET", "/api/player-avatar/Abeleira"),
     ("GET", "/manifest.webmanifest"),
     ("GET", "/sw.js"),
+    ("GET", "/sw-panel.js"),
     ("GET", "/service-worker.js"),
     ("GET", "/favicon.ico"),
     ("GET", "/saga-app-icon.svg"),

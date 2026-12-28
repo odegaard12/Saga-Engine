@@ -123,6 +123,29 @@ const salida = {}
     salida.limites = { tras40, traslosDiezMinutos: s.mod.operacionesConfirmadas().length }
   }
 
+  // 4. 28/12: «+1 nodo» pulsado sin cobertura. Si al volver la red el jugador ya pasó ese nodo jugando, no se le salta otro;
+  // si sigue en él, se aplica, y dos pulsaciones seguidas suben dos.
+  {
+    const yaPaso = montar()
+    yaPaso.ctx.navigator.onLine = false
+    await yaPaso.mod.lanzarOperacion(nodo(2))
+    yaPaso.servidor.niveles.ANA = 3
+    yaPaso.ctx.navigator.onLine = true
+    await yaPaso.mod.procesarCola()
+    const sigue = montar()
+    sigue.ctx.navigator.onLine = false
+    await sigue.mod.lanzarOperacion(nodo(2))
+    await sigue.mod.lanzarOperacion(nodo(3))
+    sigue.servidor.niveles.ANA = 2
+    sigue.ctx.navigator.onLine = true
+    await sigue.mod.procesarCola()
+    salida.sinCobertura = {
+      yaPaso: yaPaso.servidor.niveles.ANA,
+      sigue: sigue.servidor.niveles.ANA,
+      pendientes: yaPaso.mod.operacionesPendientes().length + sigue.mod.operacionesPendientes().length,
+    }
+  }
+
   console.log(JSON.stringify(salida))
   process.exit(0)
 })().catch((e) => { console.error(e); process.exit(1) })

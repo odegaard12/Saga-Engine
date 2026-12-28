@@ -171,6 +171,35 @@ const salida = {}
   salida.siguiente = { segundo, holgado, tercero, tamanos: w.registro.tamanos }
 }
 
+// 28/12: el gesto que empieza antes del reposo sale DENTRO de un repintado de MapLibre, que no admite otro: ni lanza ni corta a los demás oyentes
+{
+  const w = mundo()
+  const l = w.m.aligerarMientrasSeMueve(w.mapa)
+  w.mapa._renderTaskQueue = { _currentlyRunning: false }
+  w.mapa.redraw = () => {
+    if (w.mapa._renderTaskQueue._currentlyRunning) throw new Error('Attempting to run(), but is already running.')
+    w.registro.redibujos++
+  }
+  let otros = 0
+  w.mapa.on('movestart', () => otros++)
+  empezar(w)
+  fotogramas(w, 17, 100)
+  fotogramas(w, 12, 10) // holgado: el siguiente empieza un escalón más abajo y cambia la densidad al arrancar
+  acabar(w)
+  w.avanzar(100)
+  const antes = w.registro.redibujos
+  let error = ''
+  w.mapa._renderTaskQueue._currentlyRunning = []
+  try {
+    w.mapa._movimiento = true
+    w.emitir('movestart')
+  } catch (e) {
+    error = e.message
+  }
+  w.mapa._renderTaskQueue._currentlyRunning = false
+  salida.enPlenoRepintado = { error, otros, escalon: l.estado().escalon, pixelRatio: l.estado().pixelRatio, redibujosDeMas: w.registro.redibujos - antes }
+}
+
 // Un gesto que empieza otro antes del reposo NO restaura entre los dos (sin parpadeo)
 {
   const w = mundo()

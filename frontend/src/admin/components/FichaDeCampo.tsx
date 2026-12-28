@@ -1,11 +1,14 @@
-import { lazy, Suspense, useState } from 'react'
+import { Suspense, useState } from 'react'
+// 28/12: si una pieza no se puede bajar (sin red), falla ella y no el panel entero.
+import { lazySeguro as lazy } from '../../shared/lazySeguro'
 import type { AdminPerfilEnVivo, AdminReactOverviewStage } from '../lib/adminApi'
 import type { Operacion } from '../lib/accionesDeJugador'
 import { etiquetaDeSegundos } from '../lib/ajusteDeTiempo'
-import { chipsDeJugador, entregaDeNodo, textoDeNodo } from '../lib/estadoDeJugador'
+import { chipsDeJugador, entregaDeNodo } from '../lib/estadoDeJugador'
 import { saldoDeEstrellas } from '../lib/estrellasEnCache'
-import { textoDeTiempoElegido, type TiempoDeSalto } from '../lib/mensajesDelPanel'
-import { Chips } from './Chip'
+import type { TiempoDeSalto } from '../lib/mensajesDelPanel'
+import { savedFallbackCode } from '../lib/stageFields'
+import { Fila, Grupo } from './Fila'
 import Deshacer from './Deshacer'
 import FotoDeJugador from './FotoDeJugador'
 import { objetosDeNodo } from '../lib/objetosDeNodo'
@@ -15,6 +18,7 @@ import HojaDeConfirmacion from './HojaDeConfirmacion'
 
 // La hoja «Dar…» (buscador + accesorios + estrellas) solo se descarga al abrirla: no pesa en el panel.
 const HojaDar = lazy(() => import('./HojaDar'))
+const IncidenciasDeLaApp = lazy(() => import('./IncidenciasDeLaApp'))
 
 /** Lo que acompaña a una acción sobre el jugador (ver `runPlayerProfileAction` en AdminApp). */
 export type ExtraDeAccion = {
@@ -56,11 +60,7 @@ type Props = {
   onAjustar: (segundos: number, motivo: string, extra?: ExtraDeAjuste) => void
   /** El ajuste de tiempo libre (cifra y motivo escritos a mano), plegado bajo «Otras acciones». */
   ajusteLibre: React.ReactNode
-  /**
-   * 24/11, panel de campo: «campo» pone las cuatro acciones de siempre en una rejilla de botones grandes (+1 min, +30 s,
-   * nodo atrás, nodo adelante) para el pulgar, y `trasAcciones` (los avisos del jugador) justo debajo.
-   */
-  variante?: 'lista' | 'campo'
+  /** Los avisos del antitrampa de este jugador, justo debajo de las cuatro acciones (panel de campo). */
   trasAcciones?: React.ReactNode
   /** 7/12: su foto de perfil (URL del panel, '' sin foto) para poder cambiarla o quitarla desde la ficha. */
   foto?: string
@@ -90,11 +90,21 @@ function segundosEnElNodo(
     : null
 }
 
+/** Lo que se sabe de la cobertura de su móvil (8/12), en una frase. */
+function fraseDeCobertura(vivo: AdminPerfilEnVivo | undefined, serverTs: number | null): string {
+  if (!vivo) return 'Su móvil todavía no ha avisado.'
+  const subir = textoPorSubir(vivo.por_subir)
+  if (subir) return `Tiene ${subir}: están guardados en su móvil y suben solos cuando vuelva la cobertura.`
+  const edad = textoDeAntiguedad(antiguedadDeLaSenalS(vivo.pos_at ?? vivo.last_seen ?? null, serverTs))
+  if (!edad) return 'No ha mandado su posición. No tiene avances pendientes de subir.'
+  return `${edad === 'ahora' ? 'Con señal ahora' : `Última señal ${edad}`}. No tiene avances pendientes de subir.`
+}
+
 /**
- * La ficha de un jugador como tarjeta de campo: quién es y en qué estado está (chips), lo que más se usa en el monte
- * (+1 min, +30 s, un nodo atrás/adelante, dar algo) a un toque y lo menos frecuente (restaurar, reiniciar, terminar)
- * en «Más». Lo reversible se aplica y deja «Deshacer» 6 s; lo que mueve al jugador pregunta qué se le da y qué
- * tiempo cuesta.
+ * La ficha de un jugador. 28/12: en filas, y ordenada por lo que hace falta cuando alguien se queda parado en la ruta: las
+ * cuatro acciones de siempre a un toque, después lo que lo desatasca en ESTE nodo (el objeto que le falta, el código para
+ * dictárselo por teléfono, su cobertura) y lo demás plegado. Lo reversible se aplica y deja «Deshacer» 6 s; lo que mueve
+ * al jugador pregunta qué se le da y qué tiempo cuesta. Sin red todo va a la cola.
  */
 export default function FichaDeCampo(props: Props) {
   const {
@@ -115,7 +125,6 @@ export default function FichaDeCampo(props: Props) {
     onAccion,
     onAjustar,
     ajusteLibre,
-    variante = 'lista',
     trasAcciones,
     foto = '',
     fotoBloqueada = false,
@@ -135,7 +144,10 @@ export default function FichaDeCampo(props: Props) {
     estrellas: saldoDeEstrellas(profileId),
   })
   const aLaVez = ocupado
-  const nodoLinea = textoDeNodo(nivel, total, stage?.title ? String(stage.title) : null, terminado)
+  const minutos = Math.floor((segundosEnElNodo(vivo, serverTs) ?? 0) / 60)
+  const { pide, pideId, da } = stage ? objetosDeNodo(stage) : { pide: '', pideId: '', da: '' }
+  const falta = Boolean(pideId) && !inventario.some((i) => String(i.item_id || '') === pideId)
+  const codigo = savedFallbackCode(stage)
 
   function confirmar(c: Confirmacion, tiempo: TiempoDeSalto) {
     setConfirmando(null)
@@ -247,8 +259,14 @@ export default function FichaDeCampo(props: Props) {
   const hoja = confirmando ? hojaDe(confirmando) : null
 
   return (
-    <div className="r8-ficha">
-      <Chips chips={chips} etiqueta={`Estado de ${nombre}`} />
+    <div className="r8-ficha fl-panel">
+      <p className="ficha-situacion" aria-label={`Estado de ${nombre}`}>
+        {chips.map((chip) => (
+          <span key={chip.clave} data-tono={chip.tono}>
+            {chip.texto}
+          </span>
+        ))}
+      </p>
 
       {aviso ? (
         <p className={`r8-estado ${aviso.tipo}`} role={aviso.tipo === 'error' ? 'alert' : 'status'}>
@@ -256,267 +274,141 @@ export default function FichaDeCampo(props: Props) {
         </p>
       ) : null}
 
-      {variante === 'campo' ? (
-        <section className="r8-seccion campo-acciones" aria-label="Acciones">
-          <h4>Acciones</h4>
-          <div className="campo-cuatro">
+      <section className="campo-acciones" aria-label="Acciones">
+        <div className="campo-cuatro">
+          {[60, 30].map((segundos) => (
             <button
+              key={segundos}
               type="button"
-              className="r8-boton primario"
               disabled={aLaVez}
-              onClick={() => onAjustar(60, '', { confirmado: true, retenerMs: PLAZO_DESHACER_MS })}
+              onClick={() => onAjustar(segundos, '', { confirmado: true, retenerMs: PLAZO_DESHACER_MS })}
             >
-              <strong>+1 min</strong>
-              <small>se puede deshacer</small>
+              <strong>{segundos === 60 ? '+1 min' : '+30 s'}</strong>
+              <small>a su tiempo</small>
             </button>
-            <button
-              type="button"
-              className="r8-boton"
-              disabled={aLaVez}
-              onClick={() => onAjustar(30, '', { confirmado: true, retenerMs: PLAZO_DESHACER_MS })}
-            >
-              <strong>+30 s</strong>
-              <small>se puede deshacer</small>
-            </button>
-            <button
-              type="button"
-              className="r8-boton"
-              disabled={aLaVez || (!terminado && nivel <= 0)}
-              onClick={() => setConfirmando({ accion: 'level_prev' })}
-            >
-              <strong>‹ Nodo atrás</strong>
-              <small>{terminado ? 'reabre el último' : `vuelve al ${Math.max(1, nivel)}`}</small>
-            </button>
-            <button
-              type="button"
-              className="r8-boton"
-              disabled={aLaVez || terminado}
-              onClick={() => setConfirmando({ accion: 'level_next' })}
-            >
-              <strong>Nodo adelante ›</strong>
-              <small>
-                {terminado
-                  ? 'ya terminó'
-                  : nivel + 1 >= total
-                    ? 'termina la ruta'
-                    : `pasa al ${nivel + 2}`}
-              </small>
-            </button>
-          </div>
-          <Deshacer pendientes={pendientes} jugador={profileId} />
-          {trasAcciones}
-        </section>
-      ) : null}
-
-      {variante === 'campo' ? null : (
-        <section className="r8-seccion" aria-label="Tiempo">
-          <h4>Tiempo</h4>
-          <div className="r8-fila-botones">
-            <button
-              type="button"
-              className="r8-boton primario"
-              disabled={aLaVez}
-              onClick={() => onAjustar(60, '', { confirmado: true, retenerMs: PLAZO_DESHACER_MS })}
-            >
-              <strong>+1 min</strong>
-              <small>Se aplica y puedes deshacerlo</small>
-            </button>
-            <button
-              type="button"
-              className="r8-boton"
-              disabled={aLaVez}
-              onClick={() => onAjustar(30, '', { confirmado: true, retenerMs: PLAZO_DESHACER_MS })}
-            >
-              <strong>+30 s</strong>
-              <small>Se aplica y puedes deshacerlo</small>
-            </button>
-          </div>
-        </section>
-      )}
-
-      {variante === 'campo' ? null : <Deshacer pendientes={pendientes} jugador={profileId} />}
-
-      {variante === 'campo' ? null : (
-        <section className="r8-seccion" aria-label="Nodo">
-          <h4>{nodoLinea}</h4>
-          <div className="r8-fila-botones">
-            <button
-              type="button"
-              className="r8-boton"
-              disabled={aLaVez || (!terminado && nivel <= 0)}
-              onClick={() => setConfirmando({ accion: 'level_prev' })}
-            >
-              <strong>Un nodo atrás</strong>
-              <small>
-                {terminado ? 'reabre el último nodo' : `vuelve al nodo ${Math.max(1, nivel)}`}
-              </small>
-            </button>
-            <button
-              type="button"
-              className="r8-boton"
-              disabled={aLaVez || terminado}
-              onClick={() => setConfirmando({ accion: 'level_next' })}
-            >
-              <strong>Un nodo adelante</strong>
-              <small>
-                {terminado
-                  ? 'ya terminó'
-                  : `${nivel + 1 >= total ? 'termina la ruta' : `pasa al nodo ${nivel + 2}`} · ${textoDeTiempoElegido({ modo: 'ninguno', ms: 0 })}`}
-              </small>
-            </button>
-          </div>
-        </section>
-      )}
-
-      {(() => {
-        // 8/12 (Cobertura C): cómo está de cobertura este móvil, dicho en una frase.
-        const edad = textoDeAntiguedad(
-          antiguedadDeLaSenalS(vivo?.pos_at ?? vivo?.last_seen ?? null, serverTs)
-        )
-        const subir = textoPorSubir(vivo?.por_subir)
-        const frase = !vivo
-          ? 'Sin señal: este móvil todavía no ha avisado.'
-          : subir
-            ? `Tiene ${subir}: están guardados en su móvil y suben solos cuando vuelva la cobertura.`
-            : !edad
-              ? 'Sin señal reciente: no ha mandado su posición. No tiene avances pendientes de subir.'
-              : edad !== 'ahora'
-                ? `Última señal ${edad}. No tiene avances pendientes de subir.`
-                : 'Con señal ahora. No tiene avances pendientes de subir.'
-        return (
-          <section className="r8-seccion" aria-label="Cobertura">
-            <h4>Cobertura</h4>
-            <p className="r8-vacio">{frase}</p>
-          </section>
-        )
-      })()}
-
-      {(() => {
-        const aqui = stages[nivel]
-        if (!aqui || terminado) return null
-        const { pide, pideId, da } = objetosDeNodo(aqui)
-        if (!pide && !da) return null
-        const falta = Boolean(pideId) && !inventario.some((i) => String(i.item_id || '') === pideId)
-        return (
-          <section className="r8-seccion" aria-label="Objetos de este nodo">
-            <h4>Objetos de este nodo</h4>
-            <p className="r8-vacio">
-              Aquí pide: <strong>{pide || 'nada'}</strong> · Da: <strong>{da || 'nada'}</strong>
-            </p>
-            {pide ? (
-              <p className="r8-vacio">{falta ? `Le falta ${pide}.` : `Ya tiene ${pide}.`}</p>
-            ) : null}
-            {falta ? (
-              <button
-                type="button"
-                className="r8-boton"
-                disabled={aLaVez}
-                onClick={() =>
-                  setConfirmando({
-                    accion: 'give_item',
-                    itemId: String(pideId),
-                    etiqueta: String(pide),
-                  })
-                }
-              >
-                Dar {pide}
-              </button>
-            ) : null}
-          </section>
-        )
-      })()}
-
-      <section className="r8-seccion" aria-label="Mochila">
-        <h4>Mochila ({inventario.length})</h4>
-        {inventario.length === 0 ? (
-          <p className="r8-vacio">La mochila está vacía.</p>
-        ) : (
-          <ul className="r8-mochila">
-            {inventario.map((item, i) => {
-              const etiqueta = String(item.label || item.item_id || 'objeto')
-              return (
-                <li key={`${item.item_id}-${i}`}>
-                  <strong>{etiqueta}</strong>
-                  <span>
-                    {Number(item.quantity) > 1 ? `× ${item.quantity}` : ''}
-                    <button
-                      type="button"
-                      className="r8-enlace"
-                      disabled={aLaVez || !item.item_id}
-                      aria-label={`Quitar ${etiqueta} a ${nombre}`}
-                      onClick={() =>
-                        setConfirmando({
-                          accion: 'remove_item',
-                          itemId: String(item.item_id),
-                          etiqueta,
-                        })
-                      }
-                    >
-                      Quitar
-                    </button>
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-        <button
-          type="button"
-          className="r8-boton primario"
-          disabled={aLaVez}
-          onClick={() => setDando(true)}
-        >
-          <strong>Dar o quitar…</strong>
-          <small>Objetos, accesorios y estrellas, con buscador</small>
-        </button>
+          ))}
+          <button
+            type="button"
+            disabled={aLaVez || (!terminado && nivel <= 0)}
+            onClick={() => setConfirmando({ accion: 'level_prev' })}
+          >
+            <strong>{terminado ? '‹ Reabrir' : `‹ Nodo ${Math.max(1, nivel)}`}</strong>
+            <small>{terminado ? 'el último nodo' : 'nodo atrás'}</small>
+          </button>
+          <button
+            type="button"
+            disabled={aLaVez || terminado}
+            onClick={() => setConfirmando({ accion: 'level_next' })}
+          >
+            <strong>{terminado ? 'Terminó' : nivel + 1 >= total ? 'Final ›' : `Nodo ${nivel + 2} ›`}</strong>
+            <small>{terminado ? 'la ruta' : 'nodo adelante'}</small>
+          </button>
+        </div>
+        <Deshacer pendientes={pendientes} jugador={profileId} />
+        {trasAcciones}
       </section>
 
-      <FotoDeJugador profileId={profileId} nombre={nombre} foto={foto} bloqueada={fotoBloqueada} />
-
-      <details className="r8-datos">
-        <summary>Otras acciones</summary>
-        <div className="r8-mas">
-          <button
-            type="button"
-            className="r8-boton"
-            disabled={aLaVez || nivel <= 0}
-            onClick={() => setConfirmando({ accion: 'restore_node' })}
-          >
-            <strong>Restaurar nodo</strong>
-            <small>baja un nodo y quita su tiempo y penalización</small>
-          </button>
-          <button
-            type="button"
-            className="r8-boton"
-            disabled={aLaVez || terminado}
-            onClick={() => setConfirmando({ accion: 'mark_finished' })}
-          >
-            <strong>Terminar partida</strong>
-            <small>la da por acabada ahora</small>
-          </button>
-          <button
-            type="button"
-            className="r8-boton peligro"
-            disabled={aLaVez}
-            onClick={() => setConfirmando({ accion: 'reset_profile' })}
-          >
-            <strong>Reiniciar partida</strong>
-            <small>vuelve al primer nodo y pierde sus tiempos</small>
-          </button>
-          {inventario.length > 0 ? (
-            <button
-              type="button"
-              className="r8-boton peligro"
-              disabled={aLaVez}
-              onClick={() => setConfirmando({ accion: 'clear_inventory' })}
-            >
-              <strong>Vaciar mochila</strong>
-              <small>quita todos los objetos</small>
-            </button>
+      {stage && !terminado ? (
+        <>
+          <Grupo dato={minutos > 0 ? `lleva ${minutos} min` : undefined}>
+            Si está atascado en {String(stage.title || `el nodo ${nivel + 1}`)}
+          </Grupo>
+          {pide || da ? (
+            <Fila
+              titulo={falta ? `Le falta ${pide}` : 'Objetos de este nodo'}
+              nota={`Aquí pide: ${pide ? pide + (falta ? '' : ' (ya lo tiene)') : 'nada'} · Da: ${da || 'nada'}`}
+              tono={falta ? 'aviso' : undefined}
+              accion={
+                falta ? (
+                  <button
+                    type="button"
+                    className="fl-accion verde"
+                    disabled={aLaVez}
+                    aria-label={`Dar ${pide} a ${nombre}`}
+                    onClick={() => setConfirmando({ accion: 'give_item', itemId: pideId, etiqueta: pide })}
+                  >
+                    Dar
+                  </button>
+                ) : undefined
+              }
+            />
           ) : null}
-          {ajusteLibre}
-        </div>
-      </details>
+          <Fila
+            titulo="Código de respaldo"
+            nota={
+              codigo
+                ? 'Díctaselo: lo escribe en «Escribir el código» y pasa el nodo, también sin cobertura.'
+                : 'Este nodo no tiene. Pásale el nodo con «nodo adelante».'
+            }
+            valor={codigo ? <span className="ficha-codigo">{codigo}</span> : 'No hay'}
+          />
+          <Fila etiqueta="Cobertura" titulo="Cobertura" nota={fraseDeCobertura(vivo, serverTs)} />
+          <Fila titulo="Fallos de su app" nota="Lo que registró su móvil y el tiempo que perdió por ello" perezosa>
+            <Suspense fallback={<p className="fl-nota" role="status">Cargando…</p>}>
+              <IncidenciasDeLaApp key={profileId} de={profileId} />
+            </Suspense>
+          </Fila>
+        </>
+      ) : null}
+
+      <Grupo>Sus cosas</Grupo>
+      <Fila titulo="Dar o quitar…" nota="Objetos, accesorios y estrellas, con buscador" onPulsar={() => setDando(true)} deshabilitada={aLaVez} />
+      <Fila titulo="Mochila" valor={inventario.length || 'Vacía'}>
+        {inventario.length === 0 ? <p className="fl-nota">No lleva nada.</p> : null}
+        {inventario.map((item, i) => {
+          const etiqueta = String(item.label || item.item_id || 'objeto')
+          return (
+            <Fila
+              key={`${item.item_id}-${i}`}
+              titulo={etiqueta}
+              valor={Number(item.quantity) > 1 ? `× ${item.quantity}` : undefined}
+              accion={
+                <button
+                  type="button"
+                  className="fl-accion"
+                  disabled={aLaVez || !item.item_id}
+                  aria-label={`Quitar ${etiqueta} a ${nombre}`}
+                  onClick={() => setConfirmando({ accion: 'remove_item', itemId: String(item.item_id), etiqueta })}
+                >
+                  Quitar
+                </button>
+              }
+            />
+          )
+        })}
+      </Fila>
+      <Fila titulo="Foto de perfil" valor={foto ? undefined : 'Sin foto'} perezosa>
+        <FotoDeJugador profileId={profileId} nombre={nombre} foto={foto} bloqueada={fotoBloqueada} />
+      </Fila>
+      <Fila titulo="Otras acciones" nota="Restaurar, terminar, reiniciar o ajustar su tiempo a mano">
+        <Fila
+          titulo="Restaurar nodo"
+          nota="Baja un nodo y quita su tiempo y su penalización"
+          onPulsar={() => setConfirmando({ accion: 'restore_node' })}
+          deshabilitada={aLaVez || nivel <= 0}
+        />
+        <Fila
+          titulo="Terminar partida"
+          nota="La da por acabada ahora"
+          onPulsar={() => setConfirmando({ accion: 'mark_finished' })}
+          deshabilitada={aLaVez || terminado}
+        />
+        <Fila
+          titulo="Reiniciar partida"
+          nota="Vuelve al primer nodo y pierde sus tiempos"
+          onPulsar={() => setConfirmando({ accion: 'reset_profile' })}
+          deshabilitada={aLaVez}
+        />
+        {inventario.length > 0 ? (
+          <Fila
+            titulo="Vaciar mochila"
+            nota="Quita todos los objetos"
+            onPulsar={() => setConfirmando({ accion: 'clear_inventory' })}
+            deshabilitada={aLaVez}
+          />
+        ) : null}
+        {ajusteLibre}
+      </Fila>
 
       {confirmando && hoja ? (
         <HojaDeConfirmacion

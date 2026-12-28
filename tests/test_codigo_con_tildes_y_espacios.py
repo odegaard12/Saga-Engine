@@ -76,3 +76,13 @@ def test_el_movil_canoniza_igual_que_el_servidor(js):
 
 def test_sin_red_vale_igual(js):
     assert js["sinRed"] == {"portico viejo": True, "PORTICO-VIEJO": True, "portico": False, "OK": False}
+
+
+def test_el_aviso_interno_de_superado_no_vale_como_codigo_de_respaldo():
+    """28/12: el panel ponía «OK» de serie en los coleccionables de mapa; escrito a mano se pasaban sin llegar."""
+    from backend.app.runtime.core_engine import normalize_stage
+
+    for campo in ({"fallback_code": "OK", "physical_fallback_code": "ok "}, {"config": {"success_code": "OK"}}, {"answer": "OK"}):
+        nodo = normalize_stage({"id": 1, "title": "Objeto", "type": "gps", "lat": 40.4, "lon": -3.7, **campo})
+        assert not mision.stage_accepts_code(nodo, "ok", manual=True), campo
+        assert mision.stage_accepts_code(nodo, "OK"), campo  # el móvil sí avisa de que lo ha recogido

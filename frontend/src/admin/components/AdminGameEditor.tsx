@@ -39,6 +39,7 @@ const CUSTOM_EDITOR_COMPONENTS: Record<string, ComponentType<CustomEditorProps>>
 }
 import { displayFamilyCards, getDisplayFamily } from '../lib/displayFamilies'
 import CampoNumero from './CampoNumero'
+import { Fila, Grupo } from './Fila'
 
 import {
   type StageLike,
@@ -158,10 +159,9 @@ export default function AdminGameEditor({
       .map((s) => {
         const sId = s.physical_item_id ?? s.physical_qr?.item_id ?? s.config?.physical_item_id ?? ''
         const sLabel = s.physical_item_label ?? s.physical_qr?.label ?? s.title ?? `Nodo ${s.index + 1}`
-        const icon = (s.physical_node_kind === 'collectible' || s.is_map_collectible || s.config?.is_map_collectible) ? '🎁' : '🔑'
         return {
           id: sId,
-          label: `${icon} ${sLabel} (del Nodo ${s.index + 1})`,
+          label: `${sLabel} (del nodo ${s.index + 1})`,
         }
       })
   }, [stages, stage.id])
@@ -400,46 +400,6 @@ export default function AdminGameEditor({
     }
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  function applyMapCollectible() {
-    const baseCheckpoint = getDefaultAdminStagePatchForGame('simple_checkpoint')
-    setEditorMode('map_collectible')
-    onPatch({
-      type: baseCheckpoint.type,
-      label: 'Coleccionable de mapa',
-      title: 'Objeto Coleccionable',
-      physical_qr: null,
-      physical_node_kind: 'collectible',
-      physical_item_kind: 'collectible',
-      physical_item_id: stage.physical_item_id || qrItemId(stage),
-      physical_item_label: stage.physical_item_label || qrLabel(stage),
-      game_family: 'physical_qr',
-      game_type: 'qr_collectible',
-      game_template_id: 'qr_collectible',
-      entry_mode: 'gps',
-      completion_method: 'proximity',
-      require_proximity: true,
-      qr_payload: '',
-      fallback_code: 'OK',
-      physical_fallback_code: 'OK',
-      config: {
-        ...config,
-        is_map_collectible: true,
-        completion_method: 'proximity',
-        game_id: 'qr_collectible',
-        game_title: 'Objeto de mapa',
-      },
-      messages: {
-        hint: 'Acércate para recoger este objeto.',
-        gps_unavailable: 'Activa GPS para poder recoger el objeto.',
-        locked: 'Muévete al punto para recoger el objeto.',
-      },
-      content: 'Un objeto coleccionable se encuentra en esta ubicación. Acércate para recogerlo.',
-      description: 'Objeto coleccionable de mapa.',
-    })
-    goTo('config')
-  }
-
   function applyQr(game: AdminGameCatalogItem) {
     setEditorMode('qr')
     onPatch(buildQrPatch(game))
@@ -473,7 +433,7 @@ export default function AdminGameEditor({
   function requiredItemLabel(itemId: string) {
     if (REQUIRED_ITEM_LABELS[itemId]) return REQUIRED_ITEM_LABELS[itemId]
     const nodo = collectibleItems.find((item) => item.id === itemId)
-    return nodo ? nodo.label.replace(/^\S+\s+/, '').replace(/\s*\(del Nodo \d+\)\s*$/, '') : itemId
+    return nodo ? nodo.label.replace(/\s*\(del nodo \d+\)\s*$/, '') : itemId
   }
 
   // La foto de pista de «Mapa mudo» se recorta en cuadrado y se comprime hasta
@@ -515,7 +475,7 @@ export default function AdminGameEditor({
     mode === 'qr'
       ? selectedQr
       : mode === 'map_collectible'
-        ? { icon: '⭐', title: 'Pegatina QR' }
+        ? { title: 'Pegatina QR' }
         : selectedGame
   const radioActual = Number(stage.radius_m || stage.proximity_radius_m || stage.radius || 0)
   const codigoEmergencia = savedFallbackCode(stage)
@@ -532,8 +492,7 @@ export default function AdminGameEditor({
     {
       id: 'identidad',
       titulo: 'Identidad y tipo',
-      icono: 'campo',
-      resumen: `${tipoActual.icon} ${tipoActual.title} · ${
+      resumen: `${tipoActual.title} · ${
         mode === 'map_collectible' ? 'Jugable' : statusLabel(mode === 'qr' ? selectedQr : selectedGame)
       }`,
       nivel: avisosDe('identidad').length ? 'incompleto' : 'ok',
@@ -543,69 +502,32 @@ export default function AdminGameEditor({
         <>
                         {/* Selector de plantilla de juego o QR */}
               {mode === 'game' && isCheckpointStage(stage) ? (
-                <div className="wide">
-                  <article
-                    className="saga-guided-v4-note wide"
-                    style={{
-                      borderLeft: '3px solid #34d399',
-                      background: 'rgba(52, 211, 153, 0.06)',
-                      padding: 14,
-                      borderRadius: 8,
-                      marginBottom: 12,
-                    }}
-                  >
-                    <b>Nodo de llegada / Pista</b>
-                    <span>
-                      Este nodo solo muestra un texto, historia o pista cuando el jugador llega al
-                      punto. No tiene minijuego. Escribe el texto en el paso 3 (Historia y Pistas).
-                      Si quieres convertirlo en minijuego, elige una plantilla debajo.
-                    </span>
-                  </article>
-                </div>
+                <p className="wide">
+                  Solo enseña un texto, historia o pista cuando el jugador llega al punto: se escribe en «Historia y pistas». Para que
+                  se juegue, elige un juego de la lista.
+                </p>
               ) : null}
               {mode === 'game' ? (
                 <div className="wide">
-                  <div className="saga-guided-v4-toggle-row" style={{ marginBottom: 12 }}>
-                    <span>
-                      {showExperimentalGames
-                        ? 'Mostrando también juegos experimentales/no listos.'
-                        : 'Mostrando solo juegos jugables ahora.'}
-                    </span>
-                    <button type="button" onClick={() => setShowExperimentalGames((value) => !value)}>
-                      {showExperimentalGames ? 'Ocultar no listos' : 'Mostrar experimentales'}
-                    </button>
-                  </div>
-
-                  {mode === 'game' && selectedGame.retiredFor ? (
-                    <article className="saga-guided-v4-note wide saga-juego-retirado" role="alert">
-                      <b>
-                        Juego retirado: cámbialo por {getAdminGame(selectedGame.retiredFor).title}
-                      </b>
-                      <span>
-                        Este nodo sigue funcionando, pero «{selectedGame.title}» ya no se ofrece al crear o cambiar un
-                        juego.
-                      </span>
-                      <button type="button" onClick={() => applyGame(getAdminGame(selectedGame.retiredFor))}>
-                        {getAdminGame(selectedGame.retiredFor).icon} Cambiar por{' '}
-                        {getAdminGame(selectedGame.retiredFor).title}
+                  {selectedGame.retiredFor ? (
+                    <div className="fl-suelta" role="alert">
+                      <p data-tono="aviso">Juego retirado: cámbialo por {getAdminGame(selectedGame.retiredFor).title}</p>
+                      <p>
+                        Este nodo sigue funcionando, pero «{selectedGame.title}» ya no se ofrece al crear o cambiar un juego.
+                      </p>
+                      <button type="button" className="fl-accion verde" onClick={() => applyGame(getAdminGame(selectedGame.retiredFor))}>
+                        Cambiar por {getAdminGame(selectedGame.retiredFor).title}
                       </button>
-                    </article>
+                    </div>
                   ) : null}
 
-                  {mode === 'game' && isExperimentalOrPlanned(selectedGame) ? (
-                    <article
-                      className="saga-guided-v4-note wide"
-                      style={{
-                        borderLeft: '3px solid #f59e0b',
-                        background: 'rgba(245, 158, 11, 0.08)',
-                        padding: 14,
-                        borderRadius: 8,
-                        marginBottom: 12,
-                      }}
-                    >
-                      <b>{selectedGame.title}: {statusLabel(selectedGame)}</b>
-                      <span>{selectedGame.offlineNote}</span>
-                    </article>
+                  {isExperimentalOrPlanned(selectedGame) ? (
+                    <div className="fl-suelta" role="status">
+                      <p data-tono="aviso">
+                        {selectedGame.title}: {statusLabel(selectedGame)}
+                      </p>
+                      <p>{selectedGame.offlineNote}</p>
+                    </div>
                   ) : null}
 
                   {/* Agrupado en las 5 familias del admin: cada juego cae en
@@ -617,33 +539,33 @@ export default function AdminGameEditor({
                     )
                     if (gamesInFamily.length === 0) return null
                     return (
-                      <div key={familyCard.id} className="saga-guided-v4-catalog-family wide">
-                        <h4 className="saga-guided-v4-catalog-family-title">
-                          {familyCard.icon} {familyCard.title}
-                        </h4>
-                        <p className="saga-guided-v4-catalog-family-desc">
-                          {familyCard.description}
-                        </p>
-                        <div className="saga-guided-v4-catalog-grid">
-                          {gamesInFamily.map((game) => (
-                            <button
+                      <section key={familyCard.id} aria-label={familyCard.title}>
+                        <Grupo>{familyCard.title}</Grupo>
+                        {gamesInFamily.map((game) => {
+                          const puesto = !esCheckpoint && selectedGame.id === game.id
+                          return (
+                            <Fila
                               key={game.id}
-                              type="button"
-                              className={selectedGame.id === game.id ? 'active' : ''}
-                              onClick={() => applyGame(game)}
-                            >
-                              <i>{game.icon}</i>
-                              <strong>{game.title}</strong>
-                              <small>{game.summary}</small>
-                              <em className={isExperimentalOrPlanned(game) ? 'warning' : ''}>
-                                {statusLabel(game)} · {offlineLabel(game)} · {game.duration}
-                              </em>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
+                              titulo={game.title}
+                              nota={
+                                isExperimentalOrPlanned(game)
+                                  ? `${game.summary} ${statusLabel(game)}, ${offlineLabel(game).toLowerCase()}.`
+                                  : game.summary
+                              }
+                              valor={puesto ? 'Elegido' : game.duration}
+                              tono={puesto ? 'bien' : undefined}
+                              onPulsar={() => applyGame(game)}
+                            />
+                          )
+                        })}
+                      </section>
                     )
                   })}
+                  <div className="fl-acciones">
+                    <button type="button" className="fl-accion" onClick={() => setShowExperimentalGames((value) => !value)}>
+                      {showExperimentalGames ? 'Ocultar los que no están listos' : 'Ver también los que no están listos'}
+                    </button>
+                  </div>
                 </div>
               ) : null}
 
@@ -656,7 +578,7 @@ export default function AdminGameEditor({
                     <select value={selectedQr.id} onChange={(event) => applyQr(getAdminGame(event.target.value))}>
                       {qrOptions().map((game) => (
                         <option key={game.id} value={game.id}>
-                          {game.icon} {(game.title.split(' · ')[1] || 'objeto').replace(/^./, (c) => c.toUpperCase())}
+                          {(game.title.split(' · ')[1] || 'objeto').replace(/^./, (c) => c.toUpperCase())}
                         </option>
                       ))}
                     </select>
@@ -668,12 +590,7 @@ export default function AdminGameEditor({
               ) : null}
 
               {mode === 'map_collectible' ? (
-                <div className="wide">
-                  <article className="saga-guided-v4-note wide" style={{ borderLeft: '3px solid var(--saga-primary)', background: 'rgba(14, 165, 233, 0.04)', padding: 14, borderRadius: 8 }}>
-                    <b>Coleccionable Digital en Mapa</b>
-                    <span>El jugador recoge este objeto automáticamente al estar físicamente en la ubicación GPS.</span>
-                  </article>
-                </div>
+                <p className="wide">El jugador lo recoge al llegar al punto, sin tocar nada.</p>
               ) : null}
 
                         {/* Título e Identificador */}
@@ -776,7 +693,6 @@ export default function AdminGameEditor({
     {
       id: 'donde',
       titulo: 'Dónde y acceso',
-      icono: 'llegar_y_escanear',
       resumen: `${radioAplica && radioActual ? `Radio ${radioActual} m` : 'Sin radio GPS'} · ${
         stage.required_item_id ? `Pide ${stage.required_item_label || stage.required_item_id}` : 'Abierto a todos'
       }`,
@@ -911,7 +827,6 @@ export default function AdminGameEditor({
           {
             id: 'juego',
             titulo: 'Cómo se juega',
-            icono: 'juegos',
             resumen:
               mode === 'game'
                 ? `${selectedGame.title} · ${configKeys.length} ajustes`
@@ -922,13 +837,32 @@ export default function AdminGameEditor({
             contenido: <>              {/* Ajustes específicos del Minijuego */}
               {mode === 'game' ? (
                 <>
+                  <SelectorDeNivel
+                    juego={selectedGame.id}
+                    config={config}
+                    onChange={(nextConfig) => onPatch({ config: nextConfig })}
+                  />
                   {configKeys.map((key) => {
                     const meta = CONFIG_FIELD_META[key] || {
-                      label: key,
-                      help: 'Ajuste avanzado',
+                      label: key.replace(/_/g, ' '),
+                      help: '',
                       type: 'text' as const,
                     }
                     if (key === 'completion_method' || key === 'nivel' || key === 'nivel_a_mano') return null
+                    if (meta.type === 'boolean')
+                      return (
+                        <label key={key} className="checkbox wide">
+                          <input
+                            type="checkbox"
+                            checked={String(config[key]) === 'true'}
+                            onChange={(event) => patchConfig(key, event.target.checked ? 'true' : 'false')}
+                          />
+                          <span>
+                            {meta.label}
+                            {meta.help ? <small>{meta.help}</small> : null}
+                          </span>
+                        </label>
+                      )
                     return (
                       <label key={key} className={key === 'objective' ? 'wide' : ''}>
                         <span>{meta.label}</span>
@@ -938,31 +872,26 @@ export default function AdminGameEditor({
                               <option key={option.value} value={option.value}>{option.label}</option>
                             ))}
                           </select>
-                        ) : meta.type === 'boolean' ? (
-                          <input
-                            type="checkbox"
-                            checked={String(config[key]) === 'true'}
-                            onChange={(event) => patchConfig(key, event.target.checked ? 'true' : 'false')}
-                          />
                         ) : key === 'clue_text' ? (
                           <textarea rows={3} value={formatConfigValue(config[key])} onChange={(event) => patchConfig(key, event.target.value)} />
+                        ) : meta.min !== undefined && meta.max !== undefined ? (
+                          <CampoNumero
+                            value={Number(config[key] ?? meta.defecto ?? meta.min)}
+                            min={meta.min}
+                            max={meta.max}
+                            onCommit={(n) => patchConfig(key, String(n))}
+                          />
                         ) : (
                           <input
                             type={meta.type === 'number' ? 'number' : 'text'}
-                            {...(key === 'search_radius_m' ? { min: 150, max: 400 } : {})}
                             value={formatConfigValue(config[key])}
                             onChange={(event) => patchConfig(key, event.target.value)}
                           />
                         )}
-                        <small>{meta.help}</small>
+                        {meta.help ? <small>{meta.help}</small> : null}
                       </label>
                     )
                   })}
-                  <SelectorDeNivel
-                    juego={selectedGame.id}
-                    config={config}
-                    onChange={(nextConfig) => onPatch({ config: nextConfig })}
-                  />
                   {(() => {
                     const CustomEditor = CUSTOM_EDITOR_COMPONENTS[selectedGame.id]
                     if (!CustomEditor) return null
@@ -988,13 +917,12 @@ export default function AdminGameEditor({
                           void handleClueFile(event.target.files?.[0], event.currentTarget)
                         }
                       />
-                      <small>JPG, PNG o WebP. Se recorta en cuadrado y se reduce hasta unos 380 KB. Reutiliza el mismo campo de foto que el resto de nodos (image_data_url); no hace falta ninguna foto para que el nodo funcione.</small>
+                      <small>JPG, PNG o WebP. Se recorta en cuadrado y se comprime sola.</small>
                       {clueNotice ? (
                         <small
                           role={clueNotice.failed ? 'alert' : 'status'}
-                          style={{ color: clueNotice.failed ? '#f87171' : '#7dd3fc', fontWeight: 700 }}
+                          data-tono={clueNotice.failed ? 'error' : 'bien'}
                         >
-                          {clueNotice.failed ? '' : ''}
                           {clueNotice.text}
                         </small>
                       ) : null}
@@ -1011,7 +939,6 @@ export default function AdminGameEditor({
     {
       id: 'historia',
       titulo: 'Historia y pistas',
-      icono: 'historia',
       resumen: `${
         stage.intro_title ? `Historia «${stage.intro_title}»` : 'Sin título de historia'
       } · ${textoPista ? 'con pista' : 'sin pista'}`,
@@ -1077,7 +1004,6 @@ export default function AdminGameEditor({
     {
       id: 'recompensas',
       titulo: 'Recompensas',
-      icono: 'objetos',
       resumen: premioActual ? `Entrega: ${premioActual}` : 'Sin objeto de premio',
       abierta: false,
       contenido: (
@@ -1138,7 +1064,6 @@ export default function AdminGameEditor({
     {
       id: 'avanzado',
       titulo: 'Avanzado',
-      icono: 'ajustes',
       resumen: codigoEmergencia
         ? `Código de emergencia ${codigoEmergencia}`
         : 'Sin código de emergencia',
@@ -1180,7 +1105,7 @@ export default function AdminGameEditor({
                   })
                 return (
                   <label className="wide">
-                    <span>🆘 Código SAGA de emergencia (Fallback)</span>
+                    <span>Código de emergencia</span>
                     <input
                       value={codigoGuardado}
                       placeholder={`Sin código · por ejemplo ${sugerido}`}
@@ -1188,13 +1113,13 @@ export default function AdminGameEditor({
                     />
                     {codigoGuardado ? (
                       <small>
-                        ✓ Este código se guarda con el nodo. Permite superarlo escribiéndolo a mano si
+                        Este código se guarda con el nodo. Permite superarlo escribiéndolo a mano si
                         falla el GPS o la cámara (cuesta una penalización de tiempo).
                       </small>
                     ) : (
-                      <small style={{ color: '#fbbf24' }}>
+                      <small data-tono="aviso">
                         Sin código: si falla el GPS o la cámara, este nodo no tiene salida manual.{' '}
-                        <button type="button" className="admin-inline-soft" onClick={() => ponerCodigo(sugerido)}>
+                        <button type="button" className="fl-accion verde" onClick={() => ponerCodigo(sugerido)}>
                           Usar {sugerido}
                         </button>
                       </small>
@@ -1213,15 +1138,9 @@ export default function AdminGameEditor({
       numero={Number(stage.index ?? 0) + 1}
       titulo={String(stage.title || '').replace(/^\d+\.\s*/, '')}
       onTitulo={(valor) => onPatch({ title: valor })}
-      tipoIcono={String(tipoActual.icon)}
       tipoTexto={tipoActual.title}
       nivel={estadoEditor.nivel}
       motivos={estadoEditor.motivos}
-      coordenadas={
-        stage.lat != null && stage.lon != null
-          ? `${Number(stage.lat).toFixed(5)}, ${Number(stage.lon).toFixed(5)}`
-          : ''
-      }
       estadoGuardado={estadoGuardado}
       onGuardar={onGuardar}
       onCerrar={finalizeAndClose}
@@ -1240,7 +1159,6 @@ export default function AdminGameEditor({
         <MaquetaMovil
           titulo={displayTitle(stage)}
           tipo={tipoActual.title}
-          tipoIcono={String(tipoActual.icon)}
           prologoTitulo={String(stage.intro_title || '')}
           prologo={String(stage.intro_body || '')}
           texto={mode === 'qr' ? '' : textoDescripcion}

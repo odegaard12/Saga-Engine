@@ -4,6 +4,7 @@ import { fijarVersionDelMapa3d, tiempoMaximoDelLote, TESELAS_POR_LOTE, urlsDeLot
 import type { PlayerStage } from '../../types/player'
 import { httpErrorFrom } from '../lib/adminApi'
 import { describeAdminError } from '../lib/adminErrors'
+import { Fila } from './Fila'
 
 /** Lo acordado con infraestructura: como mucho 2 peticiones a la vez. */
 const A_LA_VEZ = 2
@@ -234,88 +235,91 @@ export default function PrecalentarMapa() {
         .join(' · ') || '—'
     : ''
 
+  const estadoAutomatico = t(ESTADOS_AUTOMATICO[auto?.estado as keyof typeof ESTADOS_AUTOMATICO] ?? ESTADOS_AUTOMATICO.desactivado)
+
   return (
-    <section className="admin-settings-section-modern" data-seccion="precalentar">
-      <div className="admin-settings-section-head">
-        <strong>{t('admin.settingsPanel.prewarmTitle')}</strong>
-        <span>{t('admin.settingsPanel.prewarmHelp')}</span>
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" className="admin-btn-modern" disabled={enCurso} onClick={precalentar}>
-            {t('admin.settingsPanel.prewarmStart')}
+    <Fila
+      titulo={t('admin.settingsPanel.prewarmTitle')}
+      valor={
+        progreso && enCurso
+          ? `${progreso.hechos} de ${progreso.total}`
+          : auto
+            ? auto.estado === 'desactivado'
+              ? 'Sin hacer'
+              : estadoAutomatico
+            : undefined
+      }
+      seccion="precalentar"
+    >
+      <p>{t('admin.settingsPanel.prewarmHelp')}</p>
+      <div className="fl-acciones">
+        <button type="button" className="fl-accion verde" disabled={enCurso} onClick={precalentar}>
+          {t('admin.settingsPanel.prewarmStart')}
+        </button>
+        {enCurso ? (
+          <button type="button" className="fl-accion" onClick={() => control.current?.abort()}>
+            {t('admin.settingsPanel.prewarmCancel')}
           </button>
-          {enCurso ? (
-            <button type="button" className="admin-btn-modern" onClick={() => control.current?.abort()}>
-              {t('admin.settingsPanel.prewarmCancel')}
-            </button>
-          ) : null}
-        </div>
-        {info ? (
-          <span style={{ fontSize: 12, opacity: 0.8 }}>
-            {rellenar(t('admin.settingsPanel.prewarmDisk'), {
-              libre: info.libre_mb ?? '?',
-              dem: info.dem_webp_mb,
-              tope: info.dem_webp_tope_mb,
-            })}
-          </span>
         ) : null}
-        {progreso ? (
-          <>
-            <span style={{ fontSize: 12 }}>
-              {rellenar(t('admin.settingsPanel.prewarmProgress'), {
-                hechos: progreso.hechos,
-                total: progreso.total,
-                mb: (progreso.bytes / 1048576).toFixed(1),
-              })}
-            </span>
-            <span style={{ fontSize: 12 }}>{rellenar(t('admin.settingsPanel.prewarmCache'), { estados })}</span>
-            {progreso.incompletos ? (
-              <span style={{ fontSize: 12, color: 'var(--s-aviso)' }}>
-                {rellenar(t('admin.settingsPanel.prewarmIncomplete'), { n: progreso.incompletos })}
-              </span>
-            ) : null}
-            {progreso.errores ? (
-              <span style={{ fontSize: 12, color: 'var(--s-error)' }}>
-                {rellenar(t('admin.settingsPanel.prewarmErrors'), { n: progreso.errores, ultimo: progreso.ultimoError })}
-              </span>
-            ) : null}
-          </>
-        ) : null}
-        {aviso ? <span style={{ fontSize: 12 }}>{aviso}</span> : null}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8 }} data-saga-precalentado-auto>
-          <strong style={{ fontSize: 13 }}>{t('admin.settingsPanel.prewarmAutoTitle')}</strong>
-          {auto && !auto.activo ? (
-            <span style={{ fontSize: 12, opacity: 0.8 }}>{t('admin.settingsPanel.prewarmAutoOff')}</span>
-          ) : null}
-          {auto && auto.estado !== 'desactivado' ? (
-            <span style={{ fontSize: 12 }}>
-              {rellenar(t('admin.settingsPanel.prewarmAutoLine'), {
-                estado: t(ESTADOS_AUTOMATICO[auto.estado as keyof typeof ESTADOS_AUTOMATICO] ?? ESTADOS_AUTOMATICO.desactivado),
-                hecho: auto.hecho ?? 0,
-                total: auto.total ?? 0,
-                hit: auto.hit ?? 0,
-                miss: auto.miss ?? 0,
-                otros: auto.otros ?? 0,
-              })}
-            </span>
-          ) : auto?.activo ? (
-            <span style={{ fontSize: 12 }}>{t('admin.settingsPanel.prewarmAutoEstado_desactivado')}</span>
-          ) : null}
-          {auto?.errores ? (
-            <span style={{ fontSize: 12, color: 'var(--s-error)' }}>
-              {rellenar(t('admin.settingsPanel.prewarmAutoError'), { n: auto.errores, ultimo: auto.ultimo_error ?? '' })}
-            </span>
-          ) : null}
-          {auto?.activo ? (
-            <div>
-              <button type="button" className="admin-btn-modern" onClick={() => void reiniciarAutomatico()}>
-                {t('admin.settingsPanel.prewarmAutoRestart')}
-              </button>
-            </div>
-          ) : null}
-        </div>
       </div>
-    </section>
+      {info ? (
+        <p className="fl-nota">
+          {rellenar(t('admin.settingsPanel.prewarmDisk'), {
+            libre: info.libre_mb ?? '?',
+            dem: info.dem_webp_mb,
+            tope: info.dem_webp_tope_mb,
+          })}
+        </p>
+      ) : null}
+      {progreso ? (
+        <div>
+          <p>
+            {rellenar(t('admin.settingsPanel.prewarmProgress'), {
+              hechos: progreso.hechos,
+              total: progreso.total,
+              mb: (progreso.bytes / 1048576).toFixed(1),
+            })}
+          </p>
+          <p className="fl-nota">{rellenar(t('admin.settingsPanel.prewarmCache'), { estados })}</p>
+          {progreso.incompletos ? (
+            <p data-tono="aviso">{rellenar(t('admin.settingsPanel.prewarmIncomplete'), { n: progreso.incompletos })}</p>
+          ) : null}
+          {progreso.errores ? (
+            <p data-tono="error">
+              {rellenar(t('admin.settingsPanel.prewarmErrors'), { n: progreso.errores, ultimo: progreso.ultimoError })}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+      {aviso ? <p role="status">{aviso}</p> : null}
+      <div data-saga-precalentado-auto>
+        <p>{t('admin.settingsPanel.prewarmAutoTitle')}</p>
+        {auto && !auto.activo ? <p className="fl-nota">{t('admin.settingsPanel.prewarmAutoOff')}</p> : null}
+        {auto && auto.estado !== 'desactivado' ? (
+          <p className="fl-nota">
+            {rellenar(t('admin.settingsPanel.prewarmAutoLine'), {
+              estado: estadoAutomatico,
+              hecho: auto.hecho ?? 0,
+              total: auto.total ?? 0,
+              hit: auto.hit ?? 0,
+              miss: auto.miss ?? 0,
+              otros: auto.otros ?? 0,
+            })}
+          </p>
+        ) : auto?.activo ? (
+          <p className="fl-nota">{t('admin.settingsPanel.prewarmAutoEstado_desactivado')}</p>
+        ) : null}
+        {auto?.errores ? (
+          <p data-tono="error">
+            {rellenar(t('admin.settingsPanel.prewarmAutoError'), { n: auto.errores, ultimo: auto.ultimo_error ?? '' })}
+          </p>
+        ) : null}
+        {auto?.activo ? (
+          <button type="button" className="fl-accion" onClick={() => void reiniciarAutomatico()}>
+            {t('admin.settingsPanel.prewarmAutoRestart')}
+          </button>
+        ) : null}
+      </div>
+    </Fila>
   )
 }

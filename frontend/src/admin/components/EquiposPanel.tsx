@@ -1,4 +1,5 @@
-import { useEffect, useState, type CSSProperties, type DragEvent } from 'react'
+import { useEffect, useState, type DragEvent } from 'react'
+import { Fila, Grupo, Opciones } from './Fila'
 import { MOTIVO_CONGELADA, useCongelada } from '../lib/congelacion'
 import { describeAdminError } from '../lib/adminErrors'
 import { avisoPorSubirAlCerrar } from '../lib/porSubir'
@@ -42,7 +43,11 @@ function barajar<T>(lista: T[]): T[] {
   return copia
 }
 
-const ESTADO_COFRE: Record<string, string> = { confirmado: '✓', pendiente: '…', dudoso: '⚠' }
+const ESTADO_COFRE: Record<string, string> = {
+  confirmado: 'confirmado',
+  pendiente: 'falta el dato de un compañero',
+  dudoso: 'dudoso, sin premio',
+}
 const MOTIVO_COFRE: Record<string, string> = {
   antes_de_tiempo: 'abrió antes de que su compañero tuviera la llave',
   llave_lejos: 'una llave se ganó lejos del cofre',
@@ -95,12 +100,7 @@ export default function EquiposPanel() {
   }, [])
 
   if (!borrador || !datos) {
-    return (
-      <section style={caja} aria-label="Equipos">
-        <h3 style={titulo}>Equipos</h3>
-        <p style={nota}>{aviso || 'Cargando…'}</p>
-      </section>
-    )
+    return <Fila titulo="Equipos" nota={aviso || 'Cargando…'} />
   }
 
   // «Peor por nodo» sólo con equipos iguales: si dejan de serlo, vuelve a «Media» (el servidor tampoco lo acepta).
@@ -232,83 +232,56 @@ ${porSubir}
   const clasif = datos.clasificacion
 
   return (
-    <section style={caja} aria-label="Equipos" data-panel="equipos">
-      <div style={fila}>
-        <h3 style={titulo}>Equipos</h3>
-        <span style={{ flex: 1 }} />
-        <span style={nota}>Número de equipos</span>
-        <div role="group" aria-label="Número de equipos" style={segmentos}>
-          {([0, 2, 3, 4] as const).map((n) => (
-            <button
-              key={n}
-              type="button"
-              aria-pressed={borrador.lista.length === n}
-              style={borrador.lista.length === n ? { ...segmento, ...segmentoActivo } : segmento}
-              onClick={() => numero(n)}
-            >
-              {n === 0 ? 'Sin' : n}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {datos.bloqueados ? (
-        <p className="r8-estado espera" role="status">
-          La misión ya está en marcha: el reparto está congelado. Cambiarlo pide confirmar (cambia
-          las llaves de los cofres).
-        </p>
-      ) : null}
+    <section aria-label="Equipos" data-panel="equipos">
+      <Fila
+        titulo="Equipos"
+        nota={
+          datos.bloqueados
+            ? 'Partida en marcha: cambiarlo pide confirmar'
+            : borrador.lista.length
+              ? undefined
+              : 'Sin equipos, la clasificación es individual'
+        }
+        accion={
+          <Opciones
+            etiqueta="Número de equipos"
+            opciones={[[0, 'Sin'], [2, '2'], [3, '3'], [4, '4']] as const}
+            valor={borrador.lista.length as 0 | 2 | 3 | 4}
+            onCambiar={numero}
+          />
+        }
+      />
 
       {borrador.lista.length ? (
         <>
-          <span style={nota}>Tiempo del equipo</span>
-          {(
-            [
-              ['media', 'Media', 'recomendado: justo con equipos de distinto tamaño'],
-              ['peor', 'Peor por nodo', 'exigente: el equipo va al ritmo del más lento'],
-            ] as const
-          ).map(([modo, nombre, detalle]) => {
-            const deshabilitado = modo === 'peor' && !iguales(borrador)
-            return (
-              <label
-                key={modo}
-                data-modo={modo}
-                style={{
-                  ...opcion,
-                  ...(borrador.modo === modo ? opcionActiva : null),
-                  ...(deshabilitado ? { opacity: 0.55, cursor: 'not-allowed' } : null),
-                }}
+          <Fila
+            titulo="Tiempo del equipo"
+            nota={borrador.modo === 'peor' ? 'Exigente: el equipo va al ritmo del más lento' : 'La media de todos: justo con equipos distintos'}
+            accion={
+              <select
+                className="fl-corto"
+                aria-label="Tiempo del equipo"
+                value={borrador.modo}
+                onChange={(ev) => cambiar({ ...borrador, modo: ev.target.value as AdminEquipos['modo'] })}
               >
-                <input
-                  type="radio"
-                  name="modo-equipos"
-                  checked={borrador.modo === modo}
-                  disabled={deshabilitado}
-                  onChange={() => cambiar({ ...borrador, modo })}
-                />
-                <span style={{ display: 'grid', gap: 2 }}>
-                  <strong>{nombre}</strong>
-                  <small style={nota}>{deshabilitado ? 'Solo con equipos iguales' : detalle}</small>
-                </span>
-              </label>
-            )
-          })}
-          <small style={nota}>
-            Quien no acaba: sus nodos sin hacer cuentan como la mediana de los demás + 2 min (y
-            nunca menos que el más lento + 1 min).
-          </small>
+                <option value="media">Media</option>
+                <option value="peor" disabled={!iguales(borrador)}>
+                  {iguales(borrador) ? 'Peor por nodo' : 'Peor por nodo (sólo con equipos iguales)'}
+                </option>
+              </select>
+            }
+          />
 
-          <div style={columnasEstilo}>
+          <div className="fl-equipos">
             {columnas.map((e, i) => (
               <div
                 key={e.id || 'sin'}
                 data-columna={e.id || 'sin'}
-                style={{ ...columna, borderColor: e.color || 'var(--r7-borde)' }}
                 onDragOver={(ev) => ev.preventDefault()}
                 onDrop={soltar(e.id)}
                 onClick={() => elegido && mover(elegido, e.id)}
               >
-                <div style={fila}>
+                <div className="fl-equipo-cabeza">
                   {e.id ? (
                     <input
                       type="color"
@@ -323,7 +296,6 @@ ${porSubir}
                           ),
                         })
                       }
-                      style={colorEstilo}
                     />
                   ) : null}
                   {e.id ? (
@@ -340,17 +312,17 @@ ${porSubir}
                           ),
                         })
                       }
-                      style={nombreEstilo}
                     />
                   ) : (
-                    <strong style={{ flex: 1 }}>{e.nombre}</strong>
+                    <span>{e.nombre}</span>
                   )}
-                  <span style={nota}>{deEquipo(e.id).length}</span>
+                  <small>{deEquipo(e.id).length}</small>
                 </div>
                 {deEquipo(e.id).map((j) => (
                   <button
                     key={j.id}
                     type="button"
+                    className="fl-accion"
                     draggable
                     onDragStart={(ev) => ev.dataTransfer.setData('text/plain', j.id)}
                     onClick={(ev) => {
@@ -358,284 +330,151 @@ ${porSubir}
                       setElegido(elegido === j.id ? null : j.id)
                     }}
                     aria-pressed={elegido === j.id}
-                    style={{
-                      ...ficha,
-                      ...(elegido === j.id ? fichaElegida : null),
-                      borderColor: e.color || 'var(--r7-borde)',
-                    }}
                   >
-                    <span style={{ ...inicial, background: e.color || 'var(--r7-fondo-3)' }}>
-                      {(j.display_name || j.id).slice(0, 1)}
-                    </span>
-                    <span style={recorte}>{j.display_name}</span>
-                    <span aria-hidden="true" style={nota}>
-                      ⠿
-                    </span>
+                    {j.display_name || j.id}
                   </button>
                 ))}
               </div>
             ))}
           </div>
+          <p className="fl-nota" role="status">
+            {elegido
+              ? `Toca el equipo al que va ${nombreDe(elegido)}.`
+              : 'Para cambiar a alguien de equipo, tócalo y luego toca el equipo (o arrástralo).'}
+          </p>
+          <div className="fl-acciones">
+            <button type="button" className="fl-accion" disabled={ocupado} onClick={repartir}>
+              Repartir al azar
+            </button>
+          </div>
         </>
-      ) : (
-        <p style={nota}>
-          Sin equipos: la clasificación es sólo individual y los cofres se abren con cualquiera del
-          grupo.
-        </p>
-      )}
+      ) : null}
 
-      <div style={fila} className="equipos-acciones">
-        <button
-          type="button"
-          className="r7-btn"
-          disabled={ocupado || !borrador.lista.length}
-          onClick={repartir}
-        >
-          Repartir al azar
-        </button>
-        <span style={{ flex: 1 }} className="equipos-hueco" />
-        <button
-          type="button"
-          className="r7-btn primario"
-          disabled={ocupado || !cambiado || Boolean(congelada)}
-          title={congelada ? MOTIVO_CONGELADA : undefined}
-          onClick={() => void guardar()}
-        >
-          {ocupado ? 'Guardando equipos…' : 'Guardar equipos'}
-        </button>
-      </div>
-      <small style={{ ...nota, textAlign: 'center' }}>
-        {elegido
-          ? `Toca la columna a la que va ${nombreDe(elegido)}.`
-          : 'Arrastra (o toca y elige columna) para cambiar de equipo · se congela con la misión'}
-      </small>
+      {cambiado ? (
+        <div className="fl-acciones">
+          <button
+            type="button"
+            className="fl-accion verde"
+            disabled={ocupado || Boolean(congelada)}
+            title={congelada ? MOTIVO_CONGELADA : undefined}
+            onClick={() => void guardar()}
+          >
+            {ocupado ? 'Guardando equipos…' : 'Guardar equipos'}
+          </button>
+          <button
+            type="button"
+            className="fl-accion"
+            disabled={ocupado}
+            onClick={() => {
+              setBorrador(datos.equipos)
+              setCambiado(false)
+              setElegido(null)
+            }}
+          >
+            Descartar
+          </button>
+        </div>
+      ) : null}
       {aviso ? (
-        <p role="status" style={nota}>
+        <p role="status" className="fl-suelta">
           {aviso}
         </p>
       ) : null}
 
       {cierre ? (
-        <div style={fila} data-panel="cierre-clasificacion">
-          <span style={{ display: 'grid', minWidth: 0 }}>
-            <strong>Clasificación {cierre.cerrada ? 'cerrada' : 'abierta'}</strong>
-            <small style={nota}>
-              {cierre.cerrada
-                ? `Individual y equipos, definitiva desde las ${new Date(cierre.cerrada_ms).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} · ${cierre.acabados} de ${cierre.jugadores} acabaron`
-                : `${cierre.acabados} de ${cierre.jugadores} han acabado · al cerrar, quien falte queda como no terminado`}
-            </small>
-            {!cierre.cerrada && avisoPorSubirAlCerrar(cierre.por_subir) ? (
-              <small style={nota} data-panel="por-subir" role="status">
-                {avisoPorSubirAlCerrar(cierre.por_subir)}
-              </small>
-            ) : null}
-          </span>
-          <span style={{ flex: 1 }} />
-          <button
-            type="button"
-            className="r7-btn"
-            disabled={ocupado}
-            onClick={() => void cerrar(!cierre.cerrada)}
-          >
-            {cierre.cerrada ? 'Reabrir' : 'Cerrar clasificación'}
-          </button>
+        <div data-panel="cierre-clasificacion">
+          <Fila
+            titulo={cierre.cerrada ? 'Clasificación cerrada' : 'Clasificación'}
+            nota={
+              <>
+                {cierre.cerrada
+                  ? `Definitiva desde las ${new Date(cierre.cerrada_ms).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} · ${cierre.acabados} de ${cierre.jugadores} acabaron`
+                  : `${cierre.acabados} de ${cierre.jugadores} han acabado`}
+                {!cierre.cerrada && avisoPorSubirAlCerrar(cierre.por_subir) ? (
+                  <span data-panel="por-subir" data-tono="aviso" role="status">
+                    {' '}
+                    · {avisoPorSubirAlCerrar(cierre.por_subir)}
+                  </span>
+                ) : null}
+              </>
+            }
+            accion={
+              <button type="button" className="fl-accion verde" disabled={ocupado} onClick={() => void cerrar(!cierre.cerrada)}>
+                {cierre.cerrada ? 'Reabrir' : 'Cerrar clasificación'}
+              </button>
+            }
+          />
         </div>
       ) : null}
 
       {clasif.activos && clasif.equipos?.length ? (
-        <div style={{ display: 'grid', gap: 6 }} data-panel="clasificacion-equipos">
-          <div style={fila}>
-            <strong>Clasificación de equipos</strong>
-            <span style={nota}>{clasif.definitiva ? 'definitiva' : 'provisional'}</span>
-          </div>
+        <div data-panel="clasificacion-equipos">
+          <Grupo dato={clasif.definitiva ? 'definitiva' : 'provisional'}>Clasificación de equipos</Grupo>
           {clasif.equipos.map((f) => (
-            <div key={f.id} style={filaClasif}>
-              <span style={{ ...inicial, background: f.color }}>{f.puesto}</span>
-              <span style={{ display: 'grid', minWidth: 0 }}>
-                <strong>{f.nombre}</strong>
-                <small style={nota}>
-                  {f.faltan.length
-                    ? `sin datos al día de ${f.faltan.map((x) => x.nombre).join(', ')}`
-                    : `${f.terminados}/${f.miembros.length} acabados`}
-                </small>
-              </span>
-              <strong>
-                {f.tiempo_ms === null
-                  ? '—'
-                  : tiempoDeEquipo(f.tiempo_ms)}
-              </strong>
-            </div>
+            <Fila
+              key={f.id}
+              titulo={`${f.puesto}. ${f.nombre}`}
+              nota={
+                f.faltan.length
+                  ? `sin datos al día de ${f.faltan.map((x) => x.nombre).join(', ')}`
+                  : `${f.terminados}/${f.miembros.length} acabados`
+              }
+              valor={f.tiempo_ms === null ? '—' : tiempoDeEquipo(f.tiempo_ms)}
+            />
           ))}
         </div>
       ) : null}
 
       {datos.cofres?.length ? (
-        <div style={{ display: 'grid', gap: 4 }} data-panel="cofres">
-          <strong>Cofres (Cerradura de tres llaves)</strong>
-          <small style={nota}>✓ confirmado · … falta el dato de un compañero · ⚠ dudoso (sin premio)</small>
+        <div data-panel="cofres">
+          <Grupo>Cofres (Cerradura de tres llaves)</Grupo>
           {datos.cofres.map((c) => (
-            <div key={`${c.nodo}:${c.equipo}`} style={{ display: 'grid', gap: 2 }}>
-              <span style={nota}>
-                {c.titulo || `Nodo ${c.nodo}`} ·{' '}
-                {borrador.lista.find((e) => e.id === c.equipo)?.nombre || (c.equipo.startsWith('solo:') ? 'sin equipo' : 'todo el grupo')}
-                {c.completo ? ' · completo' : ''}
-              </span>
-              <span>
-                {Object.entries(c.aperturas).length
-                  ? Object.entries(c.aperturas).map(([j, a]) => (
-                      <span
-                        key={j}
-                        title={a.motivos.map((m) => MOTIVO_COFRE[m] || m).join(', ')}
-                        style={{ marginRight: 10 }}
-                      >
-                        {ESTADO_COFRE[a.estado] || a.estado} {nombreDe(j)}
-                        {a.motivos.length
-                          ? ` (${a.motivos.map((m) => MOTIVO_COFRE[m] || m).join(', ')})`
-                          : ''}
-                      </span>
-                    ))
-                  : 'nadie lo ha abierto aún'}
-              </span>
-            </div>
+            <Fila
+              key={`${c.nodo}:${c.equipo}`}
+              titulo={c.titulo || `Nodo ${c.nodo}`}
+              nota={
+                <>
+                  {borrador.lista.find((e) => e.id === c.equipo)?.nombre || (c.equipo.startsWith('solo:') ? 'sin equipo' : 'todo el grupo')}
+                  {Object.entries(c.aperturas).map(([j, a]) => (
+                    <span key={j} className="fl-renglon" data-tono={a.estado === 'dudoso' ? 'aviso' : undefined}>
+                      {nombreDe(j)}: {ESTADO_COFRE[a.estado] || a.estado}
+                      {a.motivos.length ? ` (${a.motivos.map((m) => MOTIVO_COFRE[m] || m).join(', ')})` : ''}
+                    </span>
+                  ))}
+                </>
+              }
+              valor={c.completo ? 'Completo' : Object.keys(c.aperturas).length ? undefined : 'Nadie lo ha abierto'}
+            />
           ))}
         </div>
       ) : null}
 
       {datos.juegos_grupo?.length ? (
-        <div style={{ display: 'grid', gap: 4 }} data-panel="juegos-grupo">
-          <strong>Juegos de grupo</strong>
-          <small style={nota}>
-            ✓ confirmado por el servidor · … falta el dato de alguien · ⚠ dudoso (sin premio; el organizador decide)
-          </small>
+        <div data-panel="juegos-grupo">
+          <Grupo>Juegos de grupo</Grupo>
           {datos.juegos_grupo.map((c) => (
-            <div key={`${c.nodo}:${c.equipo}`} style={{ display: 'grid', gap: 2 }}>
-              <span style={nota}>
-                {c.titulo || JUEGO_DE_GRUPO[c.juego] || `Nodo ${c.nodo}`} ·{' '}
-                {borrador.lista.find((e) => e.id === c.equipo)?.nombre || (c.equipo.startsWith('solo:') ? 'sin equipo' : 'todo el grupo')}
-              </span>
-              <span>
-                {c.miembros.map((j) => {
-                  const a = c.jugadores[j]
-                  const motivos = (a?.motivos ?? []).map((m) => MOTIVO_COFRE[m] || m)
-                  return (
-                    <span key={j} title={motivos.join(', ')} style={{ marginRight: 10 }}>
-                      {a && a.estado !== 'sin_datos' ? ESTADO_COFRE[a.estado] || a.estado : '·'} {nombreDe(j)}
-                      {motivos.length ? ` (${motivos.join(', ')})` : ''}
-                    </span>
-                  )
-                })}
-              </span>
-            </div>
+            <Fila
+              key={`${c.nodo}:${c.equipo}`}
+              titulo={c.titulo || JUEGO_DE_GRUPO[c.juego] || `Nodo ${c.nodo}`}
+              nota={
+                <>
+                  {borrador.lista.find((e) => e.id === c.equipo)?.nombre || (c.equipo.startsWith('solo:') ? 'sin equipo' : 'todo el grupo')}
+                  {c.miembros.map((j) => {
+                    const a = c.jugadores[j]
+                    const motivos = (a?.motivos ?? []).map((m) => MOTIVO_COFRE[m] || m)
+                    return (
+                      <span key={j} className="fl-renglon" data-tono={a?.estado === 'dudoso' ? 'aviso' : undefined}>
+                        {nombreDe(j)}: {a && a.estado !== 'sin_datos' ? ESTADO_COFRE[a.estado] || a.estado : 'sin datos'}
+                        {motivos.length ? ` (${motivos.join(', ')})` : ''}
+                      </span>
+                    )
+                  })}
+                </>
+              }
+            />
           ))}
         </div>
       ) : null}
     </section>
   )
-}
-
-const caja: CSSProperties = {
-  display: 'grid',
-  gap: 10,
-  padding: 14,
-  marginBottom: 14,
-  borderRadius: 'var(--r7-radio)',
-  border: '1px solid var(--r7-borde)',
-  background: 'var(--r7-fondo-2)',
-  color: 'var(--r7-texto)',
-}
-const titulo: CSSProperties = { margin: 0, fontSize: 18 }
-const nota: CSSProperties = { fontSize: 12.5, color: 'var(--r7-texto-3)' }
-const fila: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }
-const segmentos: CSSProperties = {
-  display: 'flex',
-  gap: 4,
-  padding: 3,
-  borderRadius: 999,
-  background: 'var(--r7-fondo-3)',
-}
-const segmento: CSSProperties = {
-  minWidth: 52,
-  minHeight: 36,
-  borderRadius: 999,
-  border: 'none',
-  background: 'transparent',
-  color: 'var(--r7-texto)',
-  fontWeight: 800,
-  cursor: 'pointer',
-}
-const segmentoActivo: CSSProperties = { background: 'var(--r7-texto)', color: 'var(--r7-fondo)' }
-const opcion: CSSProperties = {
-  display: 'flex',
-  gap: 10,
-  alignItems: 'center',
-  padding: '10px 12px',
-  borderRadius: 'var(--r7-radio-chico)',
-  border: '1px solid var(--r7-borde)',
-  cursor: 'pointer',
-}
-const opcionActiva: CSSProperties = { borderColor: 'var(--r7-acento)', boxShadow: 'var(--r7-foco)' }
-const columnasEstilo: CSSProperties = {
-  display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-  gap: 8,
-}
-const columna: CSSProperties = {
-  display: 'grid',
-  alignContent: 'start',
-  gap: 6,
-  minHeight: 120,
-  padding: 8,
-  borderRadius: 'var(--r7-radio)',
-  border: '2px solid',
-}
-const filaClasif: CSSProperties = { display: 'grid', gridTemplateColumns: 'auto 1fr auto', alignItems: 'center', gap: 10 }
-const colorEstilo: CSSProperties = {
-  width: 22,
-  height: 22,
-  padding: 0,
-  border: 'none',
-  background: 'none',
-  cursor: 'pointer',
-}
-const nombreEstilo: CSSProperties = {
-  flex: 1,
-  minWidth: 0,
-  background: 'transparent',
-  border: 'none',
-  borderBottom: '1px dashed var(--r7-borde)',
-  color: 'var(--r7-texto)',
-  fontWeight: 800,
-  fontSize: 15,
-}
-const ficha: CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 8,
-  minHeight: 40,
-  padding: '4px 8px',
-  borderRadius: 'var(--r7-radio-chico)',
-  border: '1px solid',
-  background: 'var(--r7-fondo-3)',
-  color: 'var(--r7-texto)',
-  cursor: 'grab',
-  textAlign: 'left',
-}
-const fichaElegida: CSSProperties = { boxShadow: 'var(--r7-foco)' }
-const inicial: CSSProperties = {
-  width: 24,
-  height: 24,
-  borderRadius: 999,
-  display: 'grid',
-  placeItems: 'center',
-  fontSize: 12,
-  fontWeight: 900,
-  color: 'var(--r7-fondo)',
-  flexShrink: 0,
-}
-const recorte: CSSProperties = {
-  flex: 1,
-  minWidth: 0,
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
 }

@@ -1,0 +1,806 @@
+/*
+ * 28/12: el diseño de todos los apartados del panel, en PC y en el móvil (piezas en components/Fila.tsx).
+ * Una fila por cosa y una línea fina entre filas; tres tamaños de letra (20, 15 y 13); lo largo, al abrir la fila; las
+ * acciones secundarias son texto y sólo hay un botón verde por pantalla. Va la última: los `!important` son para ganar a
+ * las reglas generales de `.saga-floating-body` (botones, campos y etiquetas) de las hojas anteriores.
+ */
+.fl-panel {
+  --fl-lado: 24px;
+  --fl-raya: rgba(var(--a-linea-rgb, 148, 163, 184), 0.16);
+  --fl-raya-2: rgba(var(--a-linea-rgb, 148, 163, 184), 0.24);
+  --fl-t1: var(--r7-texto, #f1f5f9); /* no-tema: repuesto de la variable */
+  --fl-t2: var(--r7-texto-2, #cbd5e1); /* no-tema */
+  --fl-t3: var(--r5-texto-3, #8fa69d); /* no-tema */
+  --fl-verde: var(--r7-acento, #7be3a0); /* no-tema */
+  --fl-sobre-verde: var(--a-acento-texto, #04140b); /* no-tema */
+  --fl-aviso: var(--r7-aviso, #fbbf24); /* no-tema */
+  --fl-error: var(--r7-error, #f87171); /* no-tema */
+  color: var(--fl-t1);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.saga-admin-shell .saga-floating-body:has(> .fl-panel) {
+  display: flex;
+  flex-direction: column;
+  padding: 0 24px !important;
+}
+.saga-floating-body > .fl-panel:last-of-type {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.fl-panel > * {
+  flex: none;
+}
+
+/* --- Cabecera del apartado: nombre, recuento en gris y «Cerrar» como texto --- */
+.saga-admin-shell .saga-floating-head strong {
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+}
+.saga-admin-shell .saga-floating-head #fl-cuenta {
+  margin: 0 auto 0 10px;
+  color: var(--r5-texto-3);
+  font-size: 13px;
+}
+.saga-admin-shell .saga-floating-head {
+  gap: 0 !important;
+}
+.saga-admin-shell .saga-floating-head .saga-floating-cerrar {
+  min-width: 0 !important;
+  padding: 0 10px !important;
+  background: none !important;
+  color: var(--r5-texto-2) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+}
+
+/* --- Filas --- */
+.fl-fila {
+  border-bottom: 1px solid var(--fl-raya);
+}
+.fl-linea {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 7px 0;
+  text-align: left;
+}
+button.fl-linea {
+  border-width: 0 0 1px !important;
+  border-radius: 0 !important;
+  background: none !important;
+  color: inherit !important;
+  font: inherit !important;
+  cursor: pointer;
+}
+summary.fl-linea {
+  list-style: none;
+  cursor: pointer;
+}
+summary.fl-linea::-webkit-details-marker {
+  display: none;
+}
+.fl-texto {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.fl-titulo {
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.fl-panel .fl-nota,
+.fl-panel small {
+  color: var(--fl-t3);
+  font-size: 13px;
+  font-weight: 400;
+}
+.fl-valor {
+  max-width: 55%;
+  color: var(--fl-t3);
+  font-size: 15px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.fl-panel [data-tono='aviso'] {
+  color: var(--fl-aviso);
+}
+.fl-panel [data-tono='error'] {
+  color: var(--fl-error);
+}
+.fl-panel [data-tono='bien'] {
+  color: var(--fl-verde);
+}
+.fl-flecha {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 3px 0 1px;
+  border: solid var(--fl-t3);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+details[open] > summary > .fl-flecha {
+  transform: translateY(-2px) rotate(135deg);
+}
+.fl-cuerpo {
+  display: grid;
+  gap: 14px;
+  padding: 2px 0 20px;
+}
+.fl-cuerpo > *,
+.fl-cuerpo label {
+  min-width: 0;
+}
+.fl-panel p {
+  max-width: 68ch;
+  margin: 0;
+  color: var(--fl-t2);
+  font-size: 15px;
+}
+.fl-panel p.fl-nota {
+  font-size: 13px;
+}
+/* Filas dentro de una fila abierta: la última no lleva raya (la pone la de fuera). */
+.fl-cuerpo > .fl-fila:last-child {
+  border-bottom: 0;
+}
+.fl-panel .fl-suelta {
+  padding: 14px 0;
+}
+
+/* --- Grupos --- */
+.fl-panel .fl-grupo {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 22px 0 7px;
+  border-bottom: 1px solid var(--fl-raya-2);
+  color: var(--fl-t3);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.fl-panel > .fl-grupo:first-child {
+  padding-top: 14px;
+}
+.fl-cuerpo .fl-grupo {
+  padding-top: 8px;
+}
+
+/* --- Opciones subrayadas (pestañas y selectores cortos) --- */
+.fl-opciones {
+  display: flex;
+  gap: 18px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.fl-panel .fl-opciones button {
+  flex: none;
+  min-width: 24px;
+  padding: 0 !important;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  background: none !important;
+  color: var(--fl-t3) !important;
+  font: inherit !important;
+  cursor: pointer;
+}
+.fl-panel .fl-opciones button[aria-pressed='true'] {
+  border-bottom-color: var(--fl-verde) !important;
+  color: var(--fl-t1) !important;
+  font-weight: 700 !important;
+}
+.fl-panel > .fl-opciones {
+  border-bottom: 1px solid var(--fl-raya-2);
+}
+.fl-panel > .fl-opciones button {
+  min-height: 50px !important;
+}
+/* Dentro de un formulario (nivel, tamaño, luz…) se ven todas: si no caben, siguen en la línea de abajo. */
+.fl-panel :is(.fl-nivel, .je) .fl-opciones {
+  flex-wrap: wrap;
+  gap: 0 18px;
+  overflow: visible;
+}
+.fl-panel :is(.fl-nivel, .je) .fl-opciones button {
+  min-height: 44px;
+}
+
+/* --- Elegir un fichero: el botón del navegador como los demás, sin la caja de un campo de texto --- */
+.saga-admin-shell .fl-panel input[type='file'] {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  color: var(--fl-t2);
+  font-size: 13px !important;
+}
+.saga-admin-shell .fl-panel input[type='file']::file-selector-button {
+  min-height: 44px;
+  margin-right: 12px;
+  padding: 0 14px;
+  border: 1px solid var(--fl-raya-2);
+  border-radius: 10px;
+  background: none;
+  color: var(--fl-t1);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* --- Buscador: una línea con su lupa --- */
+.fl-buscador {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--fl-raya-2);
+}
+.fl-buscador svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--fl-t2);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.fl-panel .fl-buscador input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  color: var(--fl-t1) !important;
+}
+.fl-panel .fl-buscador:focus-within {
+  border-bottom-color: var(--fl-verde);
+}
+.fl-panel .fl-buscador input:focus {
+  box-shadow: none;
+}
+
+/* --- Campos --- */
+.fl-campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+  align-items: start;
+}
+.fl-campos > .fl-ancho {
+  grid-column: 1 / -1;
+}
+.fl-panel label {
+  color: var(--fl-t2);
+  font-size: 13px;
+  font-weight: 400;
+}
+.fl-panel :is(.fl-campos, .fl-cuerpo) > label {
+  display: grid;
+  gap: 5px;
+}
+.fl-panel label.fl-casilla {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  color: var(--fl-t1);
+  font-size: 15px;
+}
+.fl-panel :is(input, select, textarea):not([type='checkbox'], [type='radio'], [type='color'], [type='search']) {
+  width: 100%;
+  border: 1px solid var(--fl-raya-2) !important;
+  border-radius: 8px;
+  background: var(--r7-fondo-2) !important;
+  font-size: 15px;
+  font-weight: 400;
+}
+.fl-panel :is(input, select, textarea).fl-corto {
+  width: auto;
+  max-width: 100%;
+}
+.fl-panel textarea {
+  min-height: 110px;
+  font-family: inherit;
+  line-height: 1.5;
+}
+
+/* --- Acciones: texto. Sólo `.fl-guardar` es un botón verde. --- */
+.fl-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 22px;
+}
+.fl-panel .fl-accion {
+  flex: none;
+  min-height: 44px;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: none !important;
+  color: var(--fl-t2) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  text-align: left;
+  cursor: pointer;
+}
+.fl-panel .fl-accion.verde {
+  color: var(--fl-verde) !important;
+}
+.fl-panel .fl-accion.peligro {
+  color: var(--fl-error) !important;
+}
+.fl-panel .fl-accion:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.fl-panel .fl-guardar {
+  min-height: 44px;
+  padding: 0 20px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: var(--fl-verde) !important;
+  color: var(--fl-sobre-verde) !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+}
+.fl-panel button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* --- Pie fijo: lo secundario en texto y el verde a la derecha --- */
+.fl-pie {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 22px;
+  margin: auto -24px 0;
+  padding: 13px 24px calc(13px + var(--r5-seguro-abajo, 0px));
+  border-top: 1px solid var(--fl-raya-2);
+  background: var(--r7-fondo);
+}
+.fl-pie > :is(p, span) {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.fl-pie + .fl-pie {
+  margin-top: 0;
+}
+
+/* --- Tablas de verdad (tiempos, historial): sin caja ni fondo --- */
+.saga-admin-shell .saga-floating-body .fl-panel table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.saga-admin-shell .saga-floating-body .fl-panel :is(th, td) {
+  padding: 9px 12px 9px 0 !important;
+  border-bottom: 1px solid var(--fl-raya);
+  background: none;
+  font-size: 13px !important;
+  font-variant-numeric: tabular-nums;
+}
+.saga-admin-shell .saga-floating-body .fl-panel th {
+  position: static;
+  color: var(--fl-t3);
+  font-weight: 400 !important;
+}
+
+.fl-panel :is(button, summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--fl-verde);
+  outline-offset: 2px;
+}
+
+@media (max-width: 860px) {
+  .saga-admin-shell .saga-floating-body:has(> .fl-panel) {
+    padding: 0 16px !important;
+  }
+  .fl-pie {
+    margin: auto -16px 0;
+    padding: 9px 16px calc(9px + var(--r5-seguro-abajo, 0px));
+  }
+  .fl-campos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fl-panel :is(input, select, textarea) {
+    font-size: 16px !important; /* con menos, el iPhone amplía la página al tocar el campo */
+  }
+}
+
+/* --- Altas y equipos --- */
+.fl-buscar-y-filtrar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.fl-buscar-y-filtrar > .fl-buscador {
+  flex: 1;
+}
+.fl-equipos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0 18px;
+  padding: 8px 0 12px;
+}
+.fl-equipos > div {
+  display: grid;
+  align-content: start;
+  min-height: 96px;
+}
+.fl-equipo-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--fl-raya-2);
+  font-weight: 600;
+}
+.fl-equipo-cabeza > :nth-last-child(2) {
+  flex: 1;
+}
+.fl-panel .fl-equipo-cabeza input[type='color'] {
+  flex: none;
+  width: 18px;
+  min-height: 18px !important;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+}
+.fl-panel .fl-equipo-cabeza input:not([type='color']) {
+  min-width: 0;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  font-weight: 600;
+}
+.fl-panel .fl-equipos .fl-accion {
+  border-bottom: 1px solid var(--fl-raya) !important;
+  border-radius: 0 !important;
+  cursor: grab;
+}
+.fl-panel .fl-equipos .fl-accion[aria-pressed='true'] {
+  color: var(--fl-verde) !important;
+}
+.fl-renglon {
+  display: block;
+}
+
+/* --- Ajustes --- */
+.fl-panel input.fl-numero {
+  width: 84px !important;
+}
+.fl-codigo {
+  color: var(--fl-t1);
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.1em;
+}
+.fl-fotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 14px;
+}
+.fl-fotos figure {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 13px;
+}
+.fl-fotos img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 6px;
+}
+/* Piezas que también salen en el panel de campo, con sus propias cajas allí: aquí van dentro de una fila. */
+.fl-panel :is(.congelar-mision, .invitar) {
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.fl-panel :is(.congelar-mision-estado, .invitar p) {
+  font-size: 15px;
+  font-weight: 400;
+}
+.fl-panel :is(.invitar-boton, .congelar-mision-boton, .acciones-de-mision button) {
+  width: auto !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: none !important;
+  color: var(--fl-t2) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  text-align: left;
+}
+.fl-panel :is(.invitar-principal, .congelar-mision-boton) {
+  color: var(--fl-verde) !important;
+}
+.fl-panel .invitar-fila {
+  gap: 4px 22px;
+}
+.fl-panel .invitar-enlace {
+  background: var(--r7-fondo-2);
+}
+.fl-panel .acciones-de-mision {
+  justify-items: start;
+}
+
+/* --- Juegos: dificultad y minutos en columna --- */
+.fl-columna {
+  display: inline-block;
+  min-width: 66px;
+}
+.fl-definiciones {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.fl-definiciones dt {
+  font-weight: 600;
+}
+.fl-definiciones dd {
+  margin: 0;
+  color: var(--fl-t2);
+}
+
+.fl-orden {
+  margin: 0;
+  padding-left: 22px;
+  color: var(--fl-t2);
+  line-height: 1.7;
+}
+
+/* --- Registro, listos: hora a la izquierda y lo que pasó al lado --- */
+.fl-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 22px;
+  padding: 10px 0;
+}
+.fl-pasos {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fl-pasos li {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 12px;
+  padding: 7px 0;
+}
+.fl-pasos time {
+  padding-top: 2px;
+  color: var(--fl-t3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.fl-pasos strong {
+  font-weight: 600;
+}
+.fl-pasos p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.fl-orden-de-consola {
+  margin: 0;
+  padding: 12px;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--r7-fondo-2);
+  font-size: 13px;
+}
+
+.fl-numero-de-fila {
+  flex: none;
+  min-width: 22px;
+  color: var(--fl-t3);
+  font-variant-numeric: tabular-nums;
+}
+
+.fl-marcas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0 18px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.fl-marcas legend {
+  padding: 0 0 4px;
+  color: var(--fl-t3);
+  font-size: 13px;
+}
+
+/* --- «¿Qué va aquí?»: la ventanita del tipo de nodo. Junto al punto del mapa, con su pico; sin punto, en el centro --- */
+.saga-map-create-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 940;
+  border: 0;
+  --fl-velo: rgba(4, 12, 10, 0.38); /* no-tema */
+  background: var(--fl-velo);
+}
+.fl-panel.saga-map-create-mini {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 941;
+  width: 290px;
+  padding: 4px 18px 6px;
+  border: 1px solid var(--r7-borde-fuerte);
+  border-radius: 14px;
+  background: var(--r7-fondo);
+  --fl-sombra: rgba(0, 0, 0, 0.5); /* no-tema */
+  box-shadow: 0 14px 36px var(--fl-sombra);
+  transform: translate(-50%, -50%);
+}
+.fl-panel.saga-map-create-mini.con-pico {
+  transform: translate(-50%, calc(-100% - 18px));
+}
+.fl-panel.saga-map-create-mini.is-debajo {
+  transform: translate(-50%, 18px);
+}
+.saga-map-create-mini.con-pico::after {
+  content: '';
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border: solid var(--r7-borde-fuerte);
+  border-width: 0 1px 1px 0;
+  background: inherit;
+  transform: rotate(45deg);
+}
+.saga-map-create-mini.is-debajo::after {
+  top: -7px;
+  bottom: auto;
+  transform: rotate(225deg);
+}
+.saga-map-create-mini header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--fl-raya-2);
+}
+.saga-map-create-mini header .fl-accion {
+  min-height: 44px;
+}
+.saga-map-create-mini > .fl-linea:last-child {
+  border-bottom-width: 0 !important;
+}
+.saga-map-create-mini .saga-ico {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--fl-t2);
+}
+
+/* --- Ventana de aviso (AdminModal) --- */
+.fl-velo {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  --fl-velo: rgba(4, 12, 10, 0.68); /* no-tema */
+  background: var(--fl-velo);
+}
+.fl-ventana {
+  width: min(460px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 20px 24px;
+  --fl-borde: var(--r7-borde-fuerte, #33493f); /* no-tema */
+  border: 1px solid var(--fl-borde);
+  border-radius: 14px;
+  --fl-fondo: var(--r7-fondo, #0c1715); /* no-tema */
+  background: var(--fl-fondo);
+}
+.fl-ventana h3 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+.fl-ventana > div {
+  color: var(--fl-t2);
+}
+.fl-ventana > .fl-acciones {
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+.fl-ventana .fl-acciones button {
+  min-height: 44px;
+}
+
+/* 28/12: la ficha de un jugador (panel de campo y Altas). Las cuatro acciones, en una fila separada por líneas. */
+.ficha-situacion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 0;
+  padding: 2px 0 12px;
+  color: var(--fl-t3);
+  font-size: 13px;
+}
+.campo-cuatro {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-block: 1px solid var(--fl-raya);
+}
+.fl-panel .campo-cuatro button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 68px;
+  padding: 8px 2px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--fl-verde);
+}
+.fl-panel .campo-cuatro button + button {
+  border-left: 1px solid var(--fl-raya);
+}
+.campo-cuatro strong {
+  font-size: 15px;
+  white-space: nowrap;
+}
+.campo-cuatro small {
+  color: var(--fl-t3);
+  font-size: 13px;
+  line-height: 1.2;
+}
+.campo-cuatro button:disabled,
+.fl-panel button.fl-fila:disabled {
+  opacity: 0.45;
+}
+.ficha-codigo {
+  color: var(--fl-t1);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.fl-ajuste {
+  display: grid;
+  gap: 6px;
+  padding: 14px 0;
+}
+.fl-ajuste .fl-campos > label {
+  display: grid;
+  gap: 5px;
+}
+.fl-ajuste input {
+  min-height: 44px;
+  padding: 0 12px;
+}

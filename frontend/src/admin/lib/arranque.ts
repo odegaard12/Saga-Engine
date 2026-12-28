@@ -51,6 +51,12 @@ export function huellasConocidas(): Partial<Record<Parte, string>> | undefined {
   return Object.keys(huellas).length ? huellas : undefined
 }
 
+/** Lo recibido, como si lo contestara el servidor ahora: `resolverArranque` lo vuelve a tomar (ver sinConexion.ts). */
+export function exportarArranque(): AdminArranqueRespuesta | null {
+  const { overview, stages, config, huellas } = memoria
+  return overview && stages ? { status: 'ok', overview, stages, config, huellas } : null
+}
+
 export function olvidarArranque() {
   memoria = { huellas: {} }
 }

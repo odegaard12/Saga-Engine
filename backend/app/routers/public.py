@@ -1324,14 +1324,24 @@ def player_service_worker(request: Request):
     ~57 KB con una barra. Ahora va con su huella y `no-cache`: el navegador pregunta siempre (sigue sin poder quedarse
     con uno viejo) y, si es el mismo, el servidor contesta un 304 sin cuerpo. `private`: ninguna caché compartida.
     """
+    return _service_worker(request, "sw.js", "/")
+
+
+@router.api_route("/sw-panel.js", methods=["GET", "HEAD"])
+def panel_service_worker(request: Request):
+    """28/12: el del panel (abrir `/admin` sin cobertura). Sólo manda en `/admin`; el del jugador no se toca."""
+    return _service_worker(request, "sw-panel.js", "/admin")
+
+
+def _service_worker(request: Request, nombre: str, alcance: str):
     import main
     from backend.app.runtime.etag_de_api import coincide, huella
 
-    for fichero in (main.REACT_DIST_DIR / "sw.js", Path("frontend/public/sw.js")):
+    for fichero in (main.REACT_DIST_DIR / nombre, Path("frontend/public") / nombre):
         if fichero.exists():
             cuerpo = fichero.read_bytes()
             etag = huella(cuerpo)
-            cabeceras = {"Cache-Control": "private, no-cache", "Service-Worker-Allowed": "/", "ETag": etag}
+            cabeceras = {"Cache-Control": "private, no-cache", "Service-Worker-Allowed": alcance, "ETag": etag}
             if coincide(request.headers.get("if-none-match", ""), etag):
                 return Response(status_code=304, headers=cabeceras)
             return Response(cuerpo, media_type="application/javascript", headers=cabeceras)

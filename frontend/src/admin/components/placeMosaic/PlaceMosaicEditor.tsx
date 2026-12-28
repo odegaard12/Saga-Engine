@@ -2,338 +2,18 @@ import { useMemo, useState, type ChangeEvent } from 'react'
 // La reducción de fotos (cuadrado + tope de 520 000 caracteres) es común a los
 // editores con foto: vive en lib/imageCompression.ts.
 import { compressImage, dataUrlKilobytes } from '../../lib/imageCompression'
+import { Opciones } from '../Fila'
+
+const TAMANOS = [
+  [2, '2×2'],
+  [3, '3×3'],
+  [4, '4×4'],
+] as const
 
 type Props = {
   config: Record<string, unknown>
   onChange: (values: Record<string, unknown>) => void
 }
-
-const CSS = `
-.pme,
-.pme * {
-  box-sizing: border-box;
-}
-
-.pme {
-  display: grid;
-  gap: 16px;
-  padding: 17px;
-  border: 1px solid var(--r7-borde);
-  border-radius: 20px;
-  background:
-    var(--je-tarjeta);
-  color: var(--r7-texto);
-}
-
-.pme-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 14px;
-}
-
-.pme-head h4 {
-  margin: 0;
-  font-size: 20px;
-  letter-spacing: -.03em;
-}
-
-.pme-head p {
-  max-width: 65ch;
-  margin: 5px 0 0;
-  color: var(--r7-texto-3);
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.pme-status {
-  flex: 0 0 auto;
-  padding: 7px 10px;
-  border-radius: 999px;
-  background: var(--je-error-suave);
-  color: var(--r7-error);
-  font-size: 12px;
-  font-weight: 900;
-}
-
-.pme-status.ok {
-  background: var(--je-ok-suave);
-  color: var(--r7-ok);
-}
-
-.pme-status.warn {
-  background: var(--je-aviso-suave);
-  color: var(--r7-aviso);
-}
-
-.pme-layout {
-  display: grid;
-  grid-template-columns:
-    minmax(270px,.9fr)
-    minmax(310px,1.1fr);
-  gap: 15px;
-  align-items: start;
-}
-
-.pme-card {
-  display: grid;
-  gap: 12px;
-  padding: 13px;
-  border: 1px solid var(--r7-borde);
-  border-radius: 17px;
-  background: var(--r7-fondo-2);
-}
-
-.pme-card h5 {
-  margin: 0;
-  font-size: 14px;
-}
-
-.pme-photo,
-.pme-board,
-.pme-empty {
-  width: 100%;
-  overflow: hidden;
-  border-radius: 15px;
-  background: #111315;
-  aspect-ratio: 1;
-}
-
-.pme-photo img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.pme-file-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 10px;
-  border: 1px solid var(--r7-borde);
-  border-radius: 11px;
-  background: var(--je-acento-suave);
-  color: var(--r7-texto-2);
-  font-size: 12px;
-  font-weight: 850;
-}
-
-.pme-file-meta b {
-  flex: 0 0 auto;
-  color: var(--r7-texto-2);
-}
-
-.pme-empty {
-  display: grid;
-  place-items: center;
-  padding: 28px;
-  color: rgba(244,244,245,.58);
-  font-size: 13px;
-  line-height: 1.45;
-  text-align: center;
-}
-
-.pme-board {
-  display: grid;
-  gap: 3px;
-  padding: 3px;
-}
-
-.pme-piece {
-  min-width: 0;
-  min-height: 0;
-  border-radius: 4px;
-  background-repeat: no-repeat;
-  box-shadow:
-    inset 0 0 0 1px
-    rgba(255,255,255,.24);
-}
-
-.pme-upload {
-  min-height: 52px;
-  display: grid;
-  place-items: center;
-  padding: 11px;
-  border: 1px dashed var(--r7-borde-fuerte);
-  border-radius: 13px;
-  background: var(--r7-fondo-3);
-  color: var(--r7-texto-2);
-  font-size: 12px;
-  font-weight: 900;
-  text-align: center;
-  cursor: pointer;
-}
-
-.pme-upload small {
-  display: block;
-  margin-top: 4px;
-  color: var(--r7-texto-3);
-  font-weight: 650;
-}
-
-.pme-upload input {
-  display: none;
-}
-
-.pme label {
-  display: grid;
-  gap: 6px;
-  color: var(--r7-texto-2);
-  font-size: 12px;
-  font-weight: 850;
-}
-
-.pme input,
-.pme select,
-.pme textarea {
-  width: 100%;
-  min-height: 43px;
-  padding: 9px 10px;
-  border: 1px solid var(--r7-borde-fuerte);
-  border-radius: 11px;
-  background: var(--r7-fondo);
-  color: var(--r7-texto);
-  font: inherit;
-  font-weight: 650;
-}
-
-.pme textarea {
-  min-height: 74px;
-  resize: vertical;
-}
-
-.pme-grid-controls {
-  display: grid;
-  grid-template-columns:
-    repeat(2,minmax(0,1fr));
-  gap: 10px;
-}
-
-.pme-wide {
-  grid-column: 1 / -1;
-}
-
-.pme-sizes {
-  display: grid;
-  grid-template-columns:
-    repeat(3,minmax(0,1fr));
-  gap: 7px;
-}
-
-.pme button {
-  min-height: 41px;
-  padding: 8px 10px;
-  border: 1px solid var(--r7-borde-fuerte);
-  border-radius: 11px;
-  background: var(--r7-fondo-3);
-  color: var(--r7-texto-2);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 900;
-  cursor: pointer;
-}
-
-.pme button.active,
-.pme button.primary {
-  border-color: var(--r7-acento);
-  background: var(--r7-acento);
-  color: var(--je-sobre-acento);
-}
-
-.pme button.danger {
-  color: var(--r7-error);
-}
-
-.pme-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.pme-toggle {
-  display: flex !important;
-  align-items: center;
-  gap: 9px;
-  padding: 10px;
-  border: 1px solid var(--r7-borde);
-  border-radius: 12px;
-  background: var(--je-tarjeta);
-}
-
-.pme-toggle input {
-  width: 18px;
-  min-height: 18px;
-  margin: 0;
-}
-
-.pme-question {
-  display: grid;
-  gap: 9px;
-  padding-top: 12px;
-  border-top: 1px solid var(--r7-borde);
-}
-
-.pme-answer {
-  display: grid;
-  grid-template-columns:
-    22px minmax(0,1fr) auto;
-  gap: 7px;
-  align-items: center;
-}
-
-.pme-answer input[type="radio"] {
-  width: 17px;
-  min-height: 17px;
-  margin: 0;
-}
-
-.pme-note {
-  padding: 11px 12px;
-  border-left: 3px solid var(--r7-ok);
-  border-radius: 5px 12px 12px 5px;
-  background: var(--je-acento-suave);
-  color: var(--r7-texto-2);
-  font-size: 12px;
-  line-height: 1.45;
-}
-
-.pme-message {
-  min-height: 18px;
-  color: var(--r7-aviso);
-  font-size: 12px;
-  font-weight: 850;
-}
-
-@media (max-width: 840px) {
-  .pme-layout {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 520px) {
-  .pme {
-    padding: 12px;
-  }
-
-  .pme-head {
-    display: grid;
-  }
-
-  .pme-status {
-    justify-self: start;
-  }
-
-  .pme-grid-controls {
-    grid-template-columns: 1fr;
-  }
-
-  .pme-wide {
-    grid-column: 1;
-  }
-}
-`
 
 function clampInteger(value: unknown, fallback: number, minimum: number, maximum: number) {
   const parsed = Number(value)
@@ -457,67 +137,42 @@ export default function PlaceMosaicEditor({ config, onChange }: Props) {
   }
 
   return (
-    <section className="pme" aria-label="Editor de Mosaico del lugar">
-      <style>{CSS}</style>
+    <section className="je" aria-label="Editor de Mosaico del lugar">
+      <p className="fl-nota">
+        Sube una fotografía del punto real. Se recorta, comprime y guarda dentro de la misión para jugar sin conexión.
+      </p>
+      <p data-tono={configReady ? 'bien' : hasImage ? 'aviso' : 'error'} role="status">
+        {statusText}
+      </p>
 
-      <header className="pme-head">
-        <div>
-          <h4>Mosaico del lugar</h4>
-
-          <p>
-            Sube una fotografía del punto real. Se recorta, comprime y guarda dentro de la misión
-            para jugar sin conexión.
-          </p>
-        </div>
-
-        <span
-          className={['pme-status', configReady ? 'ok' : hasImage ? 'warn' : '']
-            .filter(Boolean)
-            .join(' ')}
-        >
-          {statusText}
-        </span>
-      </header>
-
-      <div className="pme-layout">
-        <article className="pme-card">
-          <h5>Fotografía del lugar</h5>
+          <h4 className="fl-grupo">Fotografía del lugar</h4>
 
           {hasImage ? (
-            <div className="pme-photo">
+            <div className="je-lienzo">
               <img src={imageData} alt={String(config.image_alt || 'Fotografía del reto')} />
             </div>
           ) : (
-            <div className="pme-empty">
+            <div className="je-lienzo je-vacio">
               Usa una fotografía clara del molino, estatua, fachada, grabado o detalle que el
               jugador pueda observar en el lugar real.
             </div>
           )}
 
-          {hasImage ? (
-            <div className="pme-file-meta">
-              <span>✓ Lista para modo offline</span>
-
-              <b>{imageKilobytes} KB</b>
-            </div>
-          ) : null}
-
-          <label className="pme-upload">
-            {hasImage ? 'Cambiar fotografía' : 'Subir fotografía'}
-
-            <small>JPG, PNG o WebP. Se comprime automáticamente.</small>
-
+          {hasImage ? <p className="fl-nota">Lista para jugar sin conexión · {imageKilobytes} KB</p> : null}
+          <label>
+            <span>{hasImage ? 'Cambiar fotografía' : 'Subir fotografía'}</span>
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
               onChange={(event) => void handleImage(event)}
             />
+            <small>JPG, PNG o WebP. Se comprime automáticamente.</small>
           </label>
 
           {hasImage ? (
             <button
               type="button"
-              className="danger"
+              className="fl-accion peligro"
               onClick={() => {
                 onChange({
                   image_data_url: '',
@@ -543,14 +198,11 @@ export default function PlaceMosaicEditor({ config, onChange }: Props) {
               }
             />
           </label>
-        </article>
-
-        <article className="pme-card">
-          <h5>Vista previa del mosaico</h5>
+          <h4 className="fl-grupo">Vista previa del mosaico</h4>
 
           {hasImage ? (
             <div
-              className="pme-board"
+              className="je-lienzo je-piezas"
               style={{
                 gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))`,
               }}
@@ -571,7 +223,7 @@ export default function PlaceMosaicEditor({ config, onChange }: Props) {
                   return (
                     <div
                       key={index}
-                      className="pme-piece"
+                      className="je-pieza"
                       style={{
                         backgroundImage: `url("${imageData}")`,
                         backgroundSize: `${gridSize * 100}% ${gridSize * 100}%`,
@@ -583,31 +235,19 @@ export default function PlaceMosaicEditor({ config, onChange }: Props) {
               )}
             </div>
           ) : (
-            <div className="pme-empty">La cuadrícula aparecerá al subir una fotografía.</div>
+            <div className="je-lienzo je-vacio">La cuadrícula aparecerá al subir una fotografía.</div>
           )}
 
-          <div className="pme-grid-controls">
-            <label className="pme-wide">
+          <div className="fl-campos">
+            <div className="je-grupo fl-ancho">
               Tamaño del tablero
-              <div className="pme-sizes">
-                {[2, 3, 4].map((size) => (
-                  <button
-                    key={size}
-                    type="button"
-                    className={gridSize === size ? 'active' : ''}
-                    onClick={() =>
-                      onChange({
-                        grid_size: size,
-                        grid_cols: size,
-                        grid_rows: size,
-                      })
-                    }
-                  >
-                    {size} × {size}
-                  </button>
-                ))}
-              </div>
-            </label>
+              <Opciones
+                etiqueta="Tamaño del tablero"
+                opciones={TAMANOS}
+                valor={gridSize}
+                onCambiar={(size) => onChange({ grid_size: size, grid_cols: size, grid_rows: size })}
+              />
+            </div>
 
             <label>
               Tiempo para observar la imagen
@@ -648,7 +288,7 @@ export default function PlaceMosaicEditor({ config, onChange }: Props) {
           </div>
 
           {requireQuestion ? (
-            <div className="pme-question">
+            <div className="je-item">
               <label>
                 Pregunta final
                 <textarea
@@ -663,10 +303,10 @@ export default function PlaceMosaicEditor({ config, onChange }: Props) {
                 />
               </label>
 
-              <strong>Marca la respuesta correcta</strong>
+              <p className="fl-nota">Marca la respuesta correcta</p>
 
               {choices.map((choice, index) => (
-                <div className="pme-answer" key={`mosaic-answer-${index}`}>
+                <div className="je-respuesta con-quitar" key={`mosaic-answer-${index}`}>
                   <input
                     type="radio"
                     name="mosaic-correct-answer"
@@ -694,7 +334,7 @@ export default function PlaceMosaicEditor({ config, onChange }: Props) {
 
                   <button
                     type="button"
-                    className="danger"
+                    className="fl-accion peligro"
                     disabled={choices.length <= 2}
                     onClick={() => {
                       const next = choices.filter((_, itemIndex) => itemIndex !== index)
@@ -714,9 +354,10 @@ export default function PlaceMosaicEditor({ config, onChange }: Props) {
                 </div>
               ))}
 
-              <div className="pme-actions">
+              <div className="fl-acciones">
                 <button
                   type="button"
+                  className="fl-accion verde"
                   disabled={choices.length >= 4}
                   onClick={() => updateChoices([...choices, `Opción ${choices.length + 1}`])}
                 >
@@ -726,16 +367,14 @@ export default function PlaceMosaicEditor({ config, onChange }: Props) {
             </div>
           ) : null}
 
-          <div className="pme-message" aria-live="polite">
+          <p className="fl-nota" aria-live="polite">
             {message}
-          </div>
-        </article>
-      </div>
+          </p>
 
-      <div className="pme-note">
+      <p className="fl-nota">
         En el móvil se mezclan las piezas. El jugador toca dos piezas para intercambiarlas. Cuando
         reconstruye la fotografía, completa la pregunta final si está activada.
-      </div>
+      </p>
     </section>
   )
 }

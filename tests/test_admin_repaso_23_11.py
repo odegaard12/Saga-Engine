@@ -48,13 +48,15 @@ def test_la_inicial_del_avatar_se_lee_sobre_cualquier_fondo(datos):
         assert ratio >= 4.3, (fondo, tinta, ratio)
     assert datos["tintaMala"] == "#fff"
     pj = leer("components/PlayersPanel.tsx")
-    assert pj.count("tintaSobre(") == 4  # definición + avatares de la fila, la ficha y la vista previa
+    assert pj.count("tintaSobre(") == 3  # definición + avatares de la fila y de la ficha
 
 
 def test_el_boton_primario_y_el_activo_del_laberinto_tienen_contraste():
-    # 23/11 (tarde): con la piel del panel, el botón activo es el acento con su tinta (la misma pareja que `r7-boton primario`).
-    css = leer("components/tiltMaze/TiltMazeEditor.tsx")
-    assert '.tme button.active,.tme button[aria-pressed="true"]{border-color:var(--r7-acento);background:var(--r7-acento);color:var(--je-sobre-acento)}' in css
+    # 28/12: un solo botón verde por pantalla («Guardar»), con su tinta encima; lo elegido va subrayado (`Opciones`).
+    css = leer("styles/admin-filas.css")
+    guardar = css.split(".fl-panel .fl-guardar {", 1)[1].split("}", 1)[0]
+    assert "background: var(--fl-verde)" in guardar and "color: var(--fl-sobre-verde)" in guardar and "min-height: 44px" in guardar
+    assert "<Opciones" in leer("components/tiltMaze/TiltMazeEditor.tsx")
 
 
 def test_escape_cierra_el_panel_y_la_ficha():
@@ -74,8 +76,8 @@ def test_las_novedades_se_cierran_con_escape_y_estan_en_castellano():
 
 def test_la_lista_de_fotos_usa_los_botones_del_panel():
     s = leer("components/SettingsPanel.tsx")
-    assert 'className="admin-btn-modern" onClick={() => void cargar()}' in s
-    assert 'className="admin-inline-danger" disabled={borrando !== null}' in s
+    assert 'className="fl-accion verde" onClick={() => void cargar()}' in s
+    assert "disabled={borrando !== null}" in s
 
 
 def test_las_recetas_ya_no_llevan_rotulos_de_8_px_a_media_opacidad():
@@ -94,7 +96,7 @@ def test_hud_y_objetivos_tactiles_en_el_css():
     bloque = css.split("@media (pointer: coarse)", 1)[1]
     assert "min-height: 44px" in bloque and ".saga-hud-play" in bloque
     assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", css.split("/* Repaso del panel (23/11) */", 1)[1])
-    assert "minHeight: 44" in leer("components/niveles/SelectorDeNivel.tsx")
+    assert "min-height: 44px" in leer("styles/admin-filas.css").split(".fl-panel .fl-accion {", 1)[1].split("}", 1)[0]
 
 
 def test_no_queda_css_muerto_de_los_redisenos_viejos():

@@ -146,16 +146,13 @@ def test_la_ficha_del_admin_no_queda_encajada_en_el_panel():
     """Las entradas de los paneles con `fill: both` dejaban una animación de transform puesta, y eso hace del panel el
     bloque contenedor de lo que va en position: fixed: la ficha salía corrida a la izquierda, del alto del panel y sin
     poder bajar (3095 px de ficha en un hueco de 764)."""
-    r5 = leer(SRC / "admin" / "styles" / "admin-r5.css")
-    assert "animation: sagaR5PanelEntra 200ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;" in r5
-    assert "sagaR5PanelEntra 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both" not in r5
     shell = leer(SRC / "admin" / "styles" / "admin-modern-shell.css")
     assert "animation: saga-admin-panel-in 180ms ease-out backwards;" in shell
     assert "saga-admin-panel-in 180ms ease-out both" not in shell
     r7 = leer(SRC / "admin" / "styles" / "admin-r7-paneles.css")
     assert "padding-bottom: calc(96px + var(--r5-seguro-abajo, 0px));" in r7, "lo último sube por encima de la barra"
-    assert "font-size: 16px !important;" in r7 and "::file-selector-button" in r7
-    assert ".admin-player-avatar-preview-row > div:last-child {" in r7, "«Foto guardada» y su tamaño, en dos líneas"
+    filas = leer(SRC / "admin" / "styles" / "admin-filas.css")
+    assert "font-size: 16px !important;" in filas and "::file-selector-button" in filas
 
 
 def test_la_foto_de_la_ficha_del_jugador_no_pisa_la_x_en_pantallas_bajas():

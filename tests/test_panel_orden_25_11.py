@@ -29,8 +29,7 @@ def test_los_interruptores_dicen_que_pasa_al_encenderlos_igual_en_el_movil_y_en_
     assert "detalle={TEXTO_POCOS_DATOS}" in mas and "estado={encendidoApagado(p.pocos)" in mas
     assert "detalle={TEXTO_EXIGIR_CERCA_CORTO} estado={encendidoApagado(p.exigirCerca)}" in mas
     ajustes = leer("components", "SettingsPanel.tsx")
-    assert "<strong>Exigir estar cerca</strong>" in ajustes and "<span>{TEXTO_EXIGIR_CERCA}</span>" in ajustes
-    assert "{encendidoApagado(missionDraft.require_server_proximity === 'true')}" in ajustes
+    assert 'titulo="Exigir estar cerca" valor={encendidoApagado(exigirCerca)}' in ajustes and "<p>{TEXTO_EXIGIR_CERCA}</p>" in ajustes
     # Los textos de antes (el estado, no lo que hace) no vuelven.
     for viejo in ("El servidor rechaza avances lejos del nodo", "Lejos del nodo sólo se anota un aviso",
                   "Rechazar avances lejos del nodo (con GPS real)"):
@@ -83,13 +82,9 @@ def test_menu_por_temas_igual_en_el_pc_y_en_mas_del_movil():
     assert "onAnadirNodo={p.onAnadirNodo}" not in mas and "p.onAnadirNodo ? <Fila titulo=\"＋ Añadir nodo\"" in mas
 
 
-def test_selector_de_tipo_de_nodo_legible_en_el_movil():
-    """En el móvil los títulos salían en una tira de ~50 px cortada por la derecha y la caja se salía 16 px de la
-    pantalla (medido a 360, 375, 390 y 430 px). El icono ocupa las dos filas y la caja mide lo que su hueco."""
-    css = leer("styles", "admin-modern-shell.css")
-    inicio = css.index("/* 25/11: el ancho es el del hueco")
-    movil = css[inicio:re.search(r"\n\}\s*\n", css[inicio:]).start() + inicio]
-    assert "width: 100% !important;" in movil and "calc(100vw - 12px)" not in movil
-    assert "grid-template-columns: 2rem minmax(0, 1fr) !important;" in movil
-    assert "grid-row: 1 / span 2 !important;" in movil
-    assert re.search(r"button strong,\s+\.saga-type-chooser-v4-grid button small \{\s+grid-column: 2 !important;", movil)
+def test_el_tipo_de_nodo_se_elige_una_vez_en_una_ventanita():
+    """28/12: «¿Qué va aquí?», cuatro filas; al tocar una ya se crea. La misma al pulsar el mapa y con «Añadir nodo»."""
+    ventanita = leer("components", "VentanitaDeTipo.tsx")
+    assert "¿Qué va aquí?" in ventanita and "Cancelar" in ventanita and 'role="dialog"' in ventanita
+    assert leer("components", "AdminMissionControlShell.tsx").count("<VentanitaDeTipo") == 1
+    assert not (RAIZ / "frontend" / "src" / "admin" / "components" / "NodePhysicalTypePanel.tsx").exists(), "el tipo se preguntaba dos veces"

@@ -174,6 +174,11 @@ def test_el_panel_recuerda_lo_reciente_y_no_mas(js):
     assert r["tras40"] == 30 and r["traslosDiezMinutos"] == 0
 
 
+def test_un_nodo_pulsado_sin_cobertura_no_salta_otro_a_quien_ya_lo_paso(js):
+    """28/12: la cola manda `reenvio`: si el jugador pasó ese nodo mientras tanto se queda donde está; si no, avanza."""
+    assert js["sinCobertura"] == {"yaPaso": 3, "sigue": 4, "pendientes": 0}
+
+
 def test_el_panel_manda_el_nivel_y_mira_el_servidor_en_cada_sondeo():
     app = (RAIZ / "frontend" / "src" / "admin" / "AdminApp.tsx").read_text(encoding="utf-8")
     assert "{ nivel_antes: nivelAntes }" in app and "suscribirReenvio(" in app

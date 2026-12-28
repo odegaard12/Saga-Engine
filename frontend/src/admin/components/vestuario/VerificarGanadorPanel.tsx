@@ -11,7 +11,7 @@ import {
 import { describeAdminError } from '../../lib/adminErrors'
 import { fraseDeAviso } from '../../lib/campo'
 import { nuevoOpId } from '../../lib/accionesDeJugador'
-import '../../styles/admin-verificar.css'
+import { Fila, Grupo, Opciones } from '../Fila'
 
 type Sospecha = AntiCheatSuspicion & { revisada_en?: number; revisada_como?: string }
 type Jugador = TiemposResponse['jugadores'][number]
@@ -104,9 +104,14 @@ export default function VerificarGanadorPanel({ inicial }: { inicial?: string })
     }
   }, [j, avisos, tiempos])
 
-  if (error) return <p className="verif" role="alert">{error}</p>
-  if (!tiempos) return <p className="verif" role="status">Cargando…</p>
-  if (!j || !datos) return <p className="verif verif-nada">Todavía no hay jugadores con avances que verificar.</p>
+  if (!tiempos || !j || !datos)
+    return (
+      <div className="fl-panel">
+        <p className="fl-suelta" data-tono={error ? 'error' : undefined} role={error ? 'alert' : 'status'}>
+          {error || (tiempos ? 'Todavía no hay jugadores con avances que verificar.' : 'Cargando…')}
+        </p>
+      </div>
+    )
 
   const marca = marcas[j.user]
   const verificado = Boolean(marca?.verificado)
@@ -128,179 +133,165 @@ export default function VerificarGanadorPanel({ inicial }: { inicial?: string })
   }
 
   return (
-    <div className="verif">
-      <div className="verif-elegir" role="group" aria-label="Quién verificar">
-        {podio.map((p, i) => (
-          <button key={p.user} type="button" aria-pressed={p.user === j.user} onClick={() => setElegido(p.user)}>
-            {i + 1}.º {p.display_name}
-            {marcas[p.user]?.verificado ? ' · verificado' : ''}
-          </button>
-        ))}
+    <div className="fl-panel">
+      <Opciones
+        etiqueta="Quién verificar"
+        opciones={podio.map((p, i) => [p.user, `${i + 1}.º ${p.display_name}`] as const)}
+        valor={j.user}
+        onCambiar={setElegido}
+      />
+      <Fila
+        titulo={j.finished ? `Terminó a las ${hora(j.finished_at)}` : `Va por el nodo ${j.level} de ${tiempos.total_nodes}`}
+        nota={j.penalties_ms ? `Penalización ${minutos(j.penalties_ms)}` : undefined}
+        valor={minutos(j.total_time_ms)}
+      />
+      <div role={pendientes > 0 ? 'alert' : undefined}>
+        <Fila
+          titulo={pendientes > 0 ? 'Revisa esto antes de dar el premio' : 'Sin avisos pendientes'}
+          nota={
+            pendientes > 0
+              ? [
+                  datos.sinRevisar.length ? `${datos.sinRevisar.length} ${datos.sinRevisar.length === 1 ? 'aviso sin revisar' : 'avisos sin revisar'}` : '',
+                  datos.sospechosos.length ? `${datos.sospechosos.length} ${datos.sospechosos.length === 1 ? 'nodo sospechoso' : 'nodos sospechosos'}` : '',
+                  datos.enPrueba.length ? `${datos.enPrueba.length} ${datos.enPrueba.length === 1 ? 'nodo' : 'nodos'} en modo prueba` : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
+              : 'Nada sin revisar en el antitrampas ni en los nodos'
+          }
+          valor={pendientes > 0 ? pendientes : 'Limpio'}
+          tono={pendientes > 0 ? 'error' : 'bien'}
+        />
       </div>
 
-      <p>
-        <strong>{j.display_name}</strong> · {j.finished ? `terminó a las ${hora(j.finished_at)}` : `va por el nodo ${j.level} de ${tiempos.total_nodes}`} ·{' '}
-        <span className="verif-num">{minutos(j.total_time_ms)}</span>
-        {j.penalties_ms ? <span className="verif-num"> (penaliz. {minutos(j.penalties_ms)})</span> : null}
-      </p>
-
-      {pendientes > 0 ? (
-        <div className="verif-veredicto grave" role="alert">
-          <strong>Revisa esto antes de dar el premio</strong>
-          <span>
-            {datos.sinRevisar.length ? `${datos.sinRevisar.length} ${datos.sinRevisar.length === 1 ? 'aviso sin revisar' : 'avisos sin revisar'}` : null}
-            {datos.sinRevisar.length && (datos.sospechosos.length || datos.enPrueba.length) ? ' · ' : null}
-            {datos.sospechosos.length ? `${datos.sospechosos.length} ${datos.sospechosos.length === 1 ? 'nodo sospechoso' : 'nodos sospechosos'}` : null}
-            {datos.sospechosos.length && datos.enPrueba.length ? ' · ' : null}
-            {datos.enPrueba.length ? `${datos.enPrueba.length} ${datos.enPrueba.length === 1 ? 'nodo' : 'nodos'} en modo prueba` : null}
-          </span>
-        </div>
-      ) : (
-        <div className="verif-veredicto limpio">
-          <strong>Sin avisos pendientes</strong>
-          <span>Nada sin revisar en el antitrampas ni en los nodos.</span>
-        </div>
-      )}
-
-      <section aria-label="Avisos del antitrampas">
-        <h3>Avisos del antitrampas</h3>
-        {datos.lista.length === 0 ? (
-          <p className="verif-nada">Ninguno.</p>
-        ) : (
-          <ul className="verif-lista">
-            {datos.lista.map((s, i) => {
+      <Grupo>Qué mirar</Grupo>
+      <Fila titulo="Avisos del antitrampas" valor={datos.lista.length || 'Ninguno'} tono={datos.sinRevisar.length ? 'aviso' : undefined}>
+        {datos.lista.length
+          ? datos.lista.map((s, i) => {
               const { titulo, frase } = fraseDeAviso(s, [])
+              const sinRevisar = !s.revisada_en && s.severity !== 'info'
               return (
-                <li key={`${s.reason}-${s.at}-${i}`}>
-                  <span className="verif-fila-doble">
-                    <span className="verif-etiqueta">{titulo}</span>
-                    <span className="verif-num verif-nada">{hora(s.at * (s.at < 1e12 ? 1000 : 1))}</span>
-                  </span>
-                  <small>{frase}</small>
-                  <small className={s.revisada_en || s.severity === 'info' ? undefined : 'verif-etiqueta pendiente'}>
-                    {s.revisada_en ? `${s.revisada_como === 'penalizado' ? 'Penalizado' : 'Revisado'} a las ${hora(s.revisada_en)}` : s.severity === 'info' ? 'Nota, no acusa' : 'Sin revisar'}
-                  </small>
-                </li>
+                <Fila
+                  key={`${s.reason}-${s.at}-${i}`}
+                  titulo={titulo}
+                  nota={`${hora(s.at * (s.at < 1e12 ? 1000 : 1))} · ${frase}`}
+                  valor={
+                    s.revisada_en
+                      ? `${s.revisada_como === 'penalizado' ? 'Penalizado' : 'Revisado'} a las ${hora(s.revisada_en)}`
+                      : sinRevisar
+                        ? 'Sin revisar'
+                        : 'Nota, no acusa'
+                  }
+                  tono={sinRevisar ? 'aviso' : undefined}
+                />
               )
-            })}
-          </ul>
-        )}
-      </section>
-
-      <section aria-label="Nodos sospechosos">
-        <h3>Nodos marcados como sospechosos</h3>
-        {datos.sospechosos.length === 0 && datos.enPrueba.length === 0 ? (
-          <p className="verif-nada">Ninguno.</p>
-        ) : (
-          <ul className="verif-lista">
+            })
+          : undefined}
+      </Fila>
+      <Fila
+        titulo="Nodos sospechosos"
+        valor={datos.sospechosos.length + datos.enPrueba.length || 'Ninguno'}
+        tono={datos.sospechosos.length + datos.enPrueba.length ? 'aviso' : undefined}
+      >
+        {datos.sospechosos.length + datos.enPrueba.length ? (
+          <>
             {datos.sospechosos.map((n) => (
-              <li key={`s-${n.node_id}`}>
-                <span className="verif-etiqueta">{n.title || n.node_id}</span>
-                <small>Marcado sospechoso por el servidor (p. ej. un juego superado sin haber abierto el nodo)</small>
-              </li>
+              <Fila
+                key={`s-${n.node_id}`}
+                titulo={n.title || n.node_id}
+                nota="Marcado sospechoso por el servidor (p. ej. un juego superado sin haber abierto el nodo)"
+              />
             ))}
             {datos.enPrueba.map((n) => (
-              <li key={`p-${n.node_id}`}>
-                <span className="verif-etiqueta">{n.title || n.node_id}</span>
-                <small>Hecho en modo prueba: la posición no se comprobó</small>
-              </li>
+              <Fila key={`p-${n.node_id}`} titulo={n.title || n.node_id} nota="Hecho en modo prueba: la posición no se comprobó" />
             ))}
-          </ul>
-        )}
-      </section>
-
-      <section aria-label="Tiempos frente a la media">
-        <h3>Tiempos en cada reto frente a la media</h3>
-        {datos.comparados === 0 ? (
-          <p className="verif-nada">No hay otros jugadores con los que comparar todavía.</p>
-        ) : datos.raros.length === 0 ? (
-          <p className="verif-nada">Los {datos.comparados} nodos que se pueden comparar están en línea con la media.</p>
-        ) : (
-          <ul className="verif-lista">
-            {datos.raros.map(({ n, media }) => (
-              <li key={n.node_id}>
-                <span className="verif-fila-doble">
-                  <span className="verif-etiqueta">{n.title || n.node_id}</span>
-                  <span className="verif-num">{minutos(n.applied_ms)}</span>
-                </span>
-                <small>
-                  Media de los demás: {minutos(media)} ·{' '}
-                  {(n.applied_ms as number) < (media as number) ? 'mucho más rápido' : 'mucho más lento'}
-                </small>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section aria-label="Posición">
-        <h3>Posición a mano o saltos</h3>
-        {datos.deLaPosicion.length === 0 && datos.sinGps.length === 0 ? (
-          <p className="verif-nada">Sin posiciones puestas a mano ni saltos imposibles.</p>
-        ) : (
-          <ul className="verif-lista">
+          </>
+        ) : undefined}
+      </Fila>
+      <Fila
+        titulo="Tiempos frente a la media"
+        nota={
+          datos.comparados === 0
+            ? 'No hay otros jugadores con los que comparar todavía'
+            : datos.raros.length === 0
+              ? `Los ${datos.comparados} nodos que se pueden comparar están en línea`
+              : undefined
+        }
+        valor={datos.raros.length ? `${datos.raros.length} raros` : undefined}
+        tono="aviso"
+      >
+        {datos.raros.length
+          ? datos.raros.map(({ n, media }) => (
+              <Fila
+                key={n.node_id}
+                titulo={n.title || n.node_id}
+                nota={`Media de los demás: ${minutos(media)} · ${(n.applied_ms as number) < (media as number) ? 'mucho más rápido' : 'mucho más lento'}`}
+                valor={minutos(n.applied_ms)}
+              />
+            ))
+          : undefined}
+      </Fila>
+      <Fila
+        titulo="Posición a mano o saltos"
+        valor={datos.deLaPosicion.length + datos.sinGps.length || 'Ninguno'}
+        tono={datos.deLaPosicion.length + datos.sinGps.length ? 'aviso' : undefined}
+      >
+        {datos.deLaPosicion.length + datos.sinGps.length ? (
+          <>
             {datos.deLaPosicion.map((s, i) => (
-              <li key={`${s.reason}-${s.at}-${i}`}>
-                <span className="verif-etiqueta">{fraseDeAviso(s, []).titulo}</span>
-                <small>{fraseDeAviso(s, []).frase}</small>
-              </li>
+              <Fila key={`${s.reason}-${s.at}-${i}`} titulo={fraseDeAviso(s, []).titulo} nota={fraseDeAviso(s, []).frase} />
             ))}
             {datos.sinGps.map((n) => (
-              <li key={`g-${n.node_id}`}>
-                <span className="verif-etiqueta">{n.title || n.node_id}</span>
-                <small>Avanzó sin dar ninguna posición de GPS</small>
-              </li>
+              <Fila key={`g-${n.node_id}`} titulo={n.title || n.node_id} nota="Avanzó sin dar ninguna posición de GPS" />
             ))}
-          </ul>
-        )}
-      </section>
+          </>
+        ) : undefined}
+      </Fila>
+      <Fila titulo="Avances que llegaron sin red" valor={datos.sinCola.length || 'Ninguno'}>
+        {datos.sinCola.length
+          ? datos.sinCola.map((n) => (
+              <Fila
+                key={n.node_id}
+                titulo={n.title || n.node_id}
+                nota={`Declaró ${minutos(n.declared_ms)}, el servidor vio ${minutos(n.observed_ms)} · ${
+                  n.fuente === 'observado' ? 'manda lo observado' : n.fuente === 'declarado' ? 'manda lo declarado' : 'sin apertura: vale lo declarado'
+                }`}
+                valor={hora(n.completed_at_ms)}
+              />
+            ))
+          : undefined}
+      </Fila>
 
-      <section aria-label="Avances por la cola sin red">
-        <h3>Avances que llegaron sin red</h3>
-        {datos.sinCola.length === 0 ? (
-          <p className="verif-nada">Todos los avances llegaron con red.</p>
-        ) : (
-          <ul className="verif-lista">
-            {datos.sinCola.map((n) => (
-              <li key={n.node_id}>
-                <span className="verif-fila-doble">
-                  <span className="verif-etiqueta">{n.title || n.node_id}</span>
-                  <span className="verif-num">{hora(n.completed_at_ms)}</span>
-                </span>
-                <small>
-                  Hora que dijo el móvil: {hora(n.completed_at_ms)} · declaró {minutos(n.declared_ms)}, el servidor vio {minutos(n.observed_ms)} ·{' '}
-                  {n.fuente === 'observado' ? 'manda lo observado' : n.fuente === 'declarado' ? 'manda lo declarado' : 'sin apertura: vale lo declarado'}
-                </small>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <Grupo>Verificación</Grupo>
+      {verificado ? (
+        <Fila titulo={`Verificado a las ${hora(marca.en)}`} nota={marca.nota || undefined} />
+      ) : (
+        <div className="fl-cuerpo fl-suelta">
+          {marca?.historial?.length ? <p>Se deshizo la verificación a las {hora(marca.en)}.</p> : null}
+          <label>
+            Nota (opcional): qué has comprobado
+            <textarea maxLength={200} value={nota} onChange={(e) => setNota(e.target.value)} />
+          </label>
+        </div>
+      )}
+      <p className="fl-suelta fl-nota">Queda anotado en el registro del panel, con su hora.</p>
 
-      <section className="verif-cierre" aria-label="Verificación">
-        <h3>Verificación</h3>
-        {verificado ? (
-          <div className="verif-hecho">
-            <strong>Verificado a las {hora(marca.en)}</strong>
-            {marca.nota ? <span>{marca.nota}</span> : null}
-          </div>
-        ) : marca?.historial?.length ? (
-          <p className="verif-nada">Se deshizo la verificación a las {hora(marca.en)}.</p>
+      <div className="fl-pie">
+        {error ? (
+          <p data-tono="error" role="alert">
+            {error}
+          </p>
         ) : null}
         {verificado ? (
-          <button type="button" className="verif-boton" disabled={guardando} onClick={() => void guardar(false)}>
+          <button type="button" className="fl-accion" disabled={guardando} onClick={() => void guardar(false)}>
             {guardando ? 'Guardando…' : 'Deshacer verificación'}
           </button>
         ) : (
-          <>
-            <textarea aria-label="Nota (opcional)" placeholder="Nota (opcional): qué has comprobado" maxLength={200} value={nota} onChange={(e) => setNota(e.target.value)} />
-            <button type="button" className="verif-boton principal" disabled={guardando} onClick={() => void guardar(true)}>
-              {guardando ? 'Guardando…' : 'Marcar como verificado'}
-            </button>
-          </>
+          <button type="button" className="fl-guardar" disabled={guardando} onClick={() => void guardar(true)}>
+            {guardando ? 'Guardando…' : 'Marcar como verificado'}
+          </button>
         )}
-        <p className="verif-nada">Queda anotado en el registro del panel, con su hora.</p>
-      </section>
+      </div>
     </div>
   )
 }
