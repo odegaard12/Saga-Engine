@@ -230,8 +230,9 @@ export class Motor {
     const m = SU.clone(this.model), holder = new THREE.Group(); holder.add(m); m.updateMatrixWorld(true)
     let foot, hips; m.traverse(n => { if (n.name === 'mixamorigLeftFoot') foot = n; if (n.name === 'mixamorigHips') hips = n })
     const mx = new THREE.AnimationMixer(m)
-    for (const nm of ['lo__walking', 'lo__running']) { const src = clipDe(sh.clips, this.id, nm), c = prep(src, this.hips); const a = mx.clipAction(c); a.play(); let best = -1e9, bt = 0
-      for (let i = 0; i < 200; i++) { const t = c.duration * i / 200; mx.setTime(t); m.updateMatrixWorld(true); const hp = new V3().setFromMatrixPosition(hips.matrixWorld), fp = new V3().setFromMatrixPosition(foot.matrixWorld); const z = fp.z - hp.z; if (z > best) { best = z; bt = t } }
+    // 30/12: solo se mueve la pierna que se mide (cadera -> pie), no el esqueleto entero 400 veces
+    for (const nm of ['lo__walking', 'lo__running']) { const src = clipDe(sh.clips, this.id, nm), c = prep(src, this.hips); c.tracks = c.tracks.filter(t => /Hips\.|LeftUpLeg\.|LeftLeg\.|LeftFoot\./.test(t.name)); const a = mx.clipAction(c); a.play(); let best = -1e9, bt = 0
+      for (let i = 0; i < 200; i++) { const t = c.duration * i / 200; mx.setTime(t); foot.updateWorldMatrix(true, false); const hp = new V3().setFromMatrixPosition(hips.matrixWorld), fp = new V3().setFromMatrixPosition(foot.matrixWorld); const z = fp.z - hp.z; if (z > best) { best = z; bt = t } }
       sh.phaseOff[src.name] = bt / c.duration; a.stop() }
   }
   snap() { this.mixer.update(0.0001) }

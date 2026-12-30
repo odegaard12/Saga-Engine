@@ -31,6 +31,8 @@ export type TeamMapMarker = {
   members?: string[]
   /** Hacia dónde mira según SU móvil (grados, 0 = norte), si lo mandó hace poco. */
   heading?: number | null
+  /** Su móvil dice que no se mueve: aunque su GPS baile, no anda. */
+  quieto?: boolean
   /** Su último gesto o mensaje rápido (5.59): el mapa lo pinta encima de su muñeco. */
   reaccion?: TeamProfileLiveStatus['reaccion']
 }
@@ -89,6 +91,7 @@ export function teamProfilesToMapMarkers(
       total_time_ms: profile.total_time_ms,
       members: profile.members,
       heading: typeof profile.heading === 'number' && Number.isFinite(profile.heading) ? profile.heading : null,
+      quieto: profile.quieto === true,
       reaccion: profile.reaccion ?? null,
     }))
 }

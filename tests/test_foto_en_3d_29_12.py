@@ -114,6 +114,17 @@ def test_esta_clavada_en_su_coordenada_y_se_toca_en_su_marco(r):
     assert v["tocadas"] == ["a", None, None], "en el marco; ni al lado ni en el poste"
 
 
+def test_el_poste_no_sale_de_nadie(r):
+    """30/12, sobre la 6.15.1: «parece que somos la base, el palo sale de nosotros»."""
+    p = r["poste"]
+    assert p["vacio"] == p["lejos"] == {"x": 0, "y": 0} and p["sola"] == [0, 0], "sin nadie encima, en su coordenada exacta"
+    assert p["tuyo"][0] >= 0.74 and p["tuyo"][1] < 0.9, "contigo encima, al lado y pegada"
+    assert p["corro"] >= 0.6, "en un corro apretado, en el hueco que hay"
+    assert p["seQueda"], "no cambia de sitio porque alguien pase cerca"
+    assert 0 < p["saliendo"] < p["alLado"] and p["alIrse"] == p["alLado"], "se va andando, no de golpe, y ahí se queda"
+    assert p["quieta"] is None, "y quieta no pide fotogramas"
+
+
 def test_sale_del_suelo_al_acercarse(r):
     t = r["tamanos"]
     assert t[0] == t[1] == 0 and 0 < t[2] < t[3] and t[3:] == r["factores"], "desde donde hay cuerpos y enseguida del tamaño de los nodos"

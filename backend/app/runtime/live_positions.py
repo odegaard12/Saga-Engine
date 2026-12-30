@@ -88,6 +88,19 @@ def rumbo_vigente(profile_id, now):
     return dato[0]
 
 
+#: 30/12: si el móvil de cada uno dice que está quieto (su acelerómetro o la velocidad del GPS): bajo techo el GPS baila 20-30 m
+#: y los demás lo veían andar solo. {perfil: bool}, el último que mandó; sólo en memoria, como el rumbo.
+QUIETO_EN_VIVO: dict = {}
+
+
+def anotar_quieto(profile_id, valor):
+    QUIETO_EN_VIVO[_as_str(profile_id)] = valor is True
+
+
+def esta_quieto(profile_id) -> bool:
+    return QUIETO_EN_VIVO.get(_as_str(profile_id), False)
+
+
 #: 15/11 (posiciones con poca cobertura): cada cuánto late el móvil de cada jugador (30 s, o 60 s con ahorro o 2G), según
 #: él mismo: {perfil: (segundos, cuándo)}. Sólo en memoria, como el rumbo. Con él, «sin señal reciente» deja de ser un
 #: 180 s fijo (un compañero con un hueco de 2 min salía «en línea» clavado en su sitio viejo) y pasa a 2,5 latidos.

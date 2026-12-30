@@ -39,6 +39,24 @@ def test_un_companero_en_casa_tampoco(r):
     assert r["companeroAndando"] > 0.95, r["companeroAndando"]
 
 
+def test_si_su_movil_dice_que_esta_quieto_no_anda_por_mal_que_vaya_su_gps(r):
+    assert max(r["companeroQuieto"]) < 0.02, r["companeroQuieto"]
+    assert r["llegaYSePara"] < 13, "al pararse llega a su sitio, no se queda donde el último latido andando"
+    assert r["latido"] == [None, True, None, None]
+
+
+def test_el_servidor_se_lo_pasa_a_los_demas():
+    from backend.app.runtime import live_positions as vivo
+
+    vivo.anotar_quieto("p1", True)
+    assert vivo.esta_quieto("p1") and not vivo.esta_quieto("p2")
+    for valor in (None, "true", 1):  # lo que no sea un sí claro, no lo es
+        vivo.anotar_quieto("p1", valor)
+        assert not vivo.esta_quieto("p1")
+    glue = (RAIZ / "backend/app/runtime/anti_trampas_glue.py").read_text(encoding="utf-8")
+    assert '{"quieto": True} if _live_positions.esta_quieto(' in glue
+
+
 def test_el_movil_dice_si_se_mueve(r):
     assert r["sentado"] > 0.9 and r["dePaseo"] == 0
     assert r["sinSensor"] == [None, "quieto", "anda", None]

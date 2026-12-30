@@ -19,6 +19,17 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.15.2
+
+**Mapa**
+- Nadie sale despedido cuando la gente anda junto a un nodo. En 10 cm andados el reparto podía cambiar varios cuerpos de ancho y todos se iban de golpe, tú también estando parado. Ahora tú no te mueves por mucho que pasen a tu lado, y los demás llegan a su sitio andando, rodeando el nodo y sin atravesarse. Al ampliar hay la mitad de saltos.
+- El palo de la foto ya no sale de tu cuerpo. La foto se hace donde estás tú, así que quedaba clavada en tus pies; ahora, si hay alguien parado en su punto, se planta en el hueco libre de al lado y ahí se queda. Sin nadie encima, en su punto exacto.
+- Un compañero quieto no anda aunque su GPS falle 20 o 30 metros. Su móvil sabe que no se mueve y ahora lo dice; antes a los demás sólo les llegaba la posición bailando. En las simulaciones pasa de andar un tercio del tiempo a nada.
+
+**Carga**
+- Con poca cobertura y varios minutos de descarga por delante, siempre se puede entrar. El botón sólo salía si la descarga iba muy lenta, y a 0,3 MB/s no contaba como lenta.
+- Las medidas de cada cuerpo se toman durante la pantalla de carga y no con el mapa ya delante, y la de la fase del paso mueve sólo una pierna en vez del esqueleto entero.
+
 ## 6.15.1
 
 **Herramientas**

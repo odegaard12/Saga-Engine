@@ -34,7 +34,9 @@ def test_entrar_igualmente_solo_si_la_descarga_esta_atascada_y_se_queda():
     c = leer("components", "PantallaDeCarga.tsx")
     assert "(esperaAcabada || fallo || rutaGuardada)" not in c, "no a los 6 s de cualquier descarga"
     # 14/12 tarde: la cifra quieta 15 s (no los 6 del latido: salía al 94 % montando el mapa y se iba 1 s después).
-    assert "const atascada = esperaAcabada && (atascoLargo || vaLenta)" in c and "const ATASCO_MS = 15000" in c
+    assert "const atascada = esperaAcabada && (atascoLargo || vaLenta || paraLargo)" in c and "const ATASCO_MS = 15000" in c
+    # 30/12: o si quedan 3 minutos o más durante 10 s: a 0,3 MB/s no iba «lenta» y no había forma de entrar en 7 minutos.
+    assert "minutos !== null && minutos >= 3" in c and "PARA_LARGO_MS = 10_000" in c
     assert "setOfrecido(true)" in c and "Boolean(onEntrarIgualmente) && ofrecido" in c, "una vez ofrecido, se queda"
 
 

@@ -46,7 +46,7 @@ function rato({ sigma, precision, v = 0, pista = null, segundos = 1800 }) {
 }
 
 /** Un compañero visto desde otro móvil: su GPS filtrado, un latido cada 30 s. */
-function companero({ sigma, precision, v = 0 }) {
+function companero({ sigma, precision, v = 0, quieto = false }) {
   s = 7
   const f = new F.FuentePosicion()
   const filtro = new G.FiltroGps()
@@ -58,12 +58,39 @@ function companero({ sigma, precision, v = 0 }) {
       n = a * n + sigma * Math.sqrt(1 - a * a) * g()
       suyo = filtro.leer({ ...en(e + (v * t) / 1000, n), precision, t }) ?? suyo
     }
-    if (t % 30000 === 0) f.fijar('j', 'jugador', suyo, t, { precisionM: precision })
+    if (t % 30000 === 0) f.fijar('j', 'jugador', suyo, t, { precisionM: precision, pista: quieto ? 'quieto' : null })
     const p = aM(f.deslizador('j').posicion(t))
     if (antes) { total += 1; if (Math.hypot(p[0] - antes[0], p[1] - antes[1]) > 0.015) andando += 1 }
     antes = p
   }
   return andando / total
+}
+
+/** Llega andando y se para a 600 m: con el último latido antes de pararse hasta 36 m atrás, ¿dónde se queda? (metros que le faltan) */
+function llegaYSePara() {
+  const f = new F.FuentePosicion()
+  for (let t = 0; t <= 900000; t += 30000) {
+    const x = Math.min(600, (1.2 * t) / 1000 - 17)
+    f.fijar('j', 'jugador', en(x + (x === 600 ? 6 * Math.sin(t) : 0), 0), t, { pista: x === 600 ? 'quieto' : null })
+  }
+  return Math.abs(600 - aM(f.deslizador('j').posicion(900000))[0])
+}
+
+/** Con el móvil quieto y sin velocidad del GPS, el latido lo dice; andando o sin saberlo, no viaja. */
+function latido() {
+  ent.sandbox.window.addEventListener = (_, al) => (mover = al)
+  ent.sandbox.window.removeEventListener = () => {}
+  let mover
+  const m = new Q.MovilQuieto()
+  const dejar = m.escuchar()
+  const r = [Q.quietoParaLatido(0)]
+  for (let t = 0; t < 20000; t += 50) m.anotar(9.8, t)
+  r.push(Q.quietoParaLatido(20000))
+  m.pista(6, 20000) // en coche
+  r.push(Q.quietoParaLatido(20000))
+  dejar()
+  r.push(Q.quietoParaLatido(20000))
+  return r.map((x) => x ?? null)
 }
 
 function movil(fuerza, segundos = 60) {
@@ -88,6 +115,9 @@ process.stdout.write(JSON.stringify({
   andando: rato({ sigma: 3, precision: 5, v: 1.2, pista: 'anda', segundos: 600 }),
   andandoSinPista: rato({ sigma: 3, precision: 5, v: 1.2, segundos: 600 }),
   companeroEnCasa: companero({ sigma: 11, precision: 12 }),
+  companeroQuieto: [12, 20, 30].map((d) => companero({ sigma: 0.85 * d, precision: d, quieto: true })),
+  llegaYSePara: llegaYSePara(),
+  latido: latido(),
   companeroAndando: companero({ sigma: 3, precision: 5, v: 1.2 }),
   sentado: movil((t) => 9.8 + 0.25 * (2 * u() - 1) + (t % 4 < 0.1 ? 1.5 : 0)),
   dePaseo: movil((t) => 9.8 + 1.3 * Math.sin(t * 2 * Math.PI * 1.8)),

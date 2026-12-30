@@ -54,7 +54,8 @@ def test_a_clasificacion_segue_chegando():
     # backend/app/runtime/anti_cheat.py, comprobación de velocidad
     # implausible), que alarga un poco el objeto sin mover "equipo: true".
     # 540 desde 5.52: también `heading` (hacia dónde mira tu muñeco, para los compañeros).
-    bloque = c[inicio : inicio + 540]
+    # 600 desde 6.15.2: también `quieto` (el móvil no se mueve, para los compañeros).
+    bloque = c[inicio : inicio + 600]
 
     assert "equipo: true" in bloque, (
         "el latido sigue trayendo la tabla: es lo que alimenta la clasificación"

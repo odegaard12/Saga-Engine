@@ -64,6 +64,8 @@ import {
 
 /** Cuánto se espera antes de ofrecer «Entrar igualmente». */
 export const RETRASO_ENTRAR_IGUALMENTE_MS = 6000
+/** Cuánto tiene que durar el «quedan 3 minutos o más»: al empezar, la cuenta aún no es de fiar. */
+const PARA_LARGO_MS = 10_000
 
 const TEXTOS = {
   es: {
@@ -585,7 +587,15 @@ export function PantallaDeCarga({
     sinCompletar.every((id) => id === 'mapa')
   // 14/12: «Entrar igualmente» sólo cuando la descarga está de verdad atascada (la cifra quieta, va lenta, falló o la ruta ya
   // está guardada) y, una vez ofrecido, se queda: antes salía a los 6 s de cualquier descarga y desaparecía al terminarla.
-  const atascada = esperaAcabada && (atascoLargo || vaLenta)
+  // 30/12: y si va para largo aunque no vaya «lenta»: quien reabre a media ruta con poca red veía «Quedan unos 7 minutos» sin forma de entrar.
+  const vaParaLargo = minutos !== null && minutos >= 3
+  const [paraLargo, setParaLargo] = useState(false)
+  useEffect(() => {
+    if (!vaParaLargo) return undefined
+    const id = window.setTimeout(() => setParaLargo(true), PARA_LARGO_MS)
+    return () => window.clearTimeout(id)
+  }, [vaParaLargo])
+  const atascada = esperaAcabada && (atascoLargo || vaLenta || paraLargo)
   const [ofrecido, setOfrecido] = useState(false)
   if (!ofrecido && modo === 'entrada' && (fallo || rutaGuardada || atascada)) setOfrecido(true)
   const puedeEntrarIgualmente = modo === 'entrada' && Boolean(onEntrarIgualmente) && ofrecido

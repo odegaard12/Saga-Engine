@@ -2,6 +2,7 @@ import { useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateA
 
 import { EVENTO_SUBIR_COLA, esperarCambios, sendHeartbeat } from '../../shared/api'
 import type { PlayerGamePayload, PublicConfig, TeamProfileLiveStatus } from '../../types/player'
+import { quietoParaLatido } from '../avatares/movilQuieto'
 import { rumboParaLatido } from '../avatares/rumboPropio'
 import { anotarMuestraGps, registrarProveedorDePosicion } from '../avance/evidencia'
 import type { UiNotice } from '../components/ToastNotice'
@@ -540,6 +541,7 @@ export function useLatidoYCola({
                 lon: effectivePosition.lon,
                 accuracy: gpsAccRef.current,
                 heading: rumboParaLatido(performance.now()),
+                quieto: quietoParaLatido(performance.now()),
                 gps_status: 'ok',
               }
             : {

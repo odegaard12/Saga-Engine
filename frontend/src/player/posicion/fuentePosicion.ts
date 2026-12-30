@@ -173,6 +173,12 @@ export const BANDA_MUERTA_M = 12
  * despacio, y en cuanto salía una vez de la banda cada deriva hacia el mismo lado contaba como otro paso. Para que cuente, tiene que ir a ritmo de paseo.
  */
 const PASEO_MS = 0.4
+/**
+ * 30/12: quien dice que está quieto se queda donde está, salvo que su GPS se vaya a más de esto. Los primeros fixes quieto aún cuentan: al llegar andando, el
+ * último antes de pararse queda decenas de metros atrás.
+ */
+const TOPE_QUIETO_M = 80
+const FIXES_AL_PARARSE = 2
 
 /**
  * Cómo desliza un compañero: al ritmo de SU latido (hasta 90 s), sin pasar de un trote; sólo un salto grande es teleport.
@@ -970,6 +976,8 @@ type Cadena = {
   rumboMovil: number | null
   /** Su último fix distinto y cuándo llegó (ver `PASEO_MS`). */
   visto?: { fix: Punto; en: number }
+  /** Fixes distintos seguidos con su móvil quieto. */
+  quietos?: number
   /** 24/11: su último rumbo conocido (grados, marco del MUNDO). Quien no se mueve lo conserva: ni la cámara ni la calidad lo tocan. */
   rumbo: number | null
   nuevo: boolean
@@ -1074,7 +1082,12 @@ function prepararFranjas(yo: Punto | null, gente: readonly { id: string; real: P
  * 22/12: el reparto junto a obstáculos: vueltas (las que tiran al sitio real, las que ordenan y el resto, sólo separar: así acaba separado y sin saltos al
  * hacer zoom; con 60 en total se quedaba a medias en 4 de cada 10), tirón al sitio y al rumbo reales por vuelta, y lo que cedes tú frente a otro.
  */
-const CERCANO = { tira: 50, ordena: 160, vueltas: 200, sitio: 0.04, rumbo: 0.2, tuMasa: 0.3 }
+const CERCANO = { tira: 50, ordena: 160, vueltas: 200, sitio: 0.04, rumbo: 0.2, tuMasa: 1e-6 }
+/** 30/12: camino del reparto nuevo: cuerpos de ancho por segundo, lo que se recupera por fotograma al ampliar, hasta cuándo se esquivan (ms) y cada cuánto se rehace andando (ms). */
+const RITMO_AL_LLEGAR = 1.5
+const PASO_CON_ZOOM = 0.1
+const CAMINO_SOLIDO_MS = 2500
+const META_CADA_MS = 100
 /** 22/12: hasta aquí (m reales) de un obstáculo cuentas tú para decidir por dónde salen los demás; se apaga al doble. */
 const TU_CUENTAS_HASTA_M = 12
 /**
@@ -1298,6 +1311,12 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
     }
     return propia(a, D[a])
   }
+  // 30/12: tú, donde te deja la peana estando solo: la gente que pasa a tu lado no te mueve
+  const fueraYo = YO < 0 || fueraDeDiscos(discosDe(YO), R[YO][0], R[YO][1]) ? null : salidaConDireccion({ e: R[YO][0], n: R[YO][1] }, discosDe(YO), (q) => direccionDeSalida(YO, q))
+  const tuSitio = YO < 0 ? null : fueraYo ? [fueraYo.e, fueraYo.n] : [...R[YO]]
+  const enTuSitio = (): void => {
+    if (tuSitio) D[YO] = [...tuSitio]
+  }
   for (let ronda = 0; ronda <= m; ronda += 1) {
     D = R.map((q) => [...q])
     for (let vuelta = 0; vuelta < PASADAS_FRANJAS; vuelta += 1) {
@@ -1510,6 +1529,7 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
     for (let pasada = 0; pasada < 6; pasada += 1) {
       let hubo = false
       for (let a = 0; a < m; a += 1) if (salir(a, true)) hubo = true
+      enTuSitio()
       if (!hubo) break
     }
     // si aun así no cabe (varias peanas juntas y un corro apretado: no hay sitio para todos sin pisarse o pisar una peana), la peana y no pisarse mandan sobre el
@@ -1532,6 +1552,7 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
           D[b] = [D[b][0] - (ux / nn) * mueve, D[b][1] - (uy / nn) * mueve]
         }
       for (let a = 0; a < m; a += 1) salir(a, false)
+      enTuSitio()
     }
     for (let a = 0; a < m; a += 1) salir(a, false)
     // 22/12: dos que salen siempre a la misma esquina entre dos peanas: quien pisa a otro sale al hueco libre más cercano, con los demás también como discos
@@ -1547,6 +1568,12 @@ function resolverFranjas(f: Franjas, sepM: number, S: readonly number[], todos: 
   // 22/12: el reparto cercano; donde no quepa (varias peanas juntas: dos en la misma esquina), el de siempre
   if (obs.every((o) => o.disco)) {
     const deSiempre = D.map((q) => [...q])
+    // el dominó también te movía a ti: vuelves a tu sitio y el corro contigo (si no, alguien quedaba al otro lado de ti)
+    if (tuSitio) {
+      const dx = tuSitio[0] - D[YO][0]
+      const dy = tuSitio[1] - D[YO][1]
+      D = D.map((q) => [q[0] + dx, q[1] + dy])
+    }
     D = repartoCercano(f, sepM, S, obs, (o, i) => rtDe(obs[o], i), ord, D)
     if (rematar()) return D
     D = deSiempre
@@ -1636,6 +1663,58 @@ export function separarPorFranjas(
   return salida
 }
 
+/**
+ * 30/12 (tú parado junto a un nodo y otros que se van andando: en 10 cm el reparto podía cambiar tres cuerpos de ancho, y todos salían despedidos): el
+ * sitio de cada uno lo sigue decidiendo `separarPorFranjas`; aquí, cómo se llega: `paso` metros como mucho, rodeando las peanas y a los demás.
+ * Muta `x` (metros). `true` si ya están todos en su `meta`.
+ */
+export function acercarReparto(
+  x: number[][],
+  meta: readonly (readonly number[])[],
+  paso: number,
+  sepDe: (a: number, b: number) => number,
+  discosDe: (i: number) => readonly Disco[],
+  yo: number,
+  solidos = true,
+): boolean {
+  let llegado = true
+  for (let i = 0; i < x.length; i += 1) {
+    const dx = meta[i][0] - x[i][0]
+    const dy = meta[i][1] - x[i][1]
+    const d = largoDe(dx, dy)
+    const k = d > paso ? paso / d : 1
+    if (k < 1) llegado = false
+    x[i][0] += dx * k
+    x[i][1] += dy * k
+  }
+  if (llegado) return true
+  for (let v = 0; v < 4; v += 1) {
+    if (solidos)
+      for (let a = 0; a < x.length; a += 1)
+        for (let b = a + 1; b < x.length; b += 1) {
+          const sp = 0.9 * sepDe(a, b)
+          const dx = x[a][0] - x[b][0]
+          const dy = x[a][1] - x[b][1]
+          const d = largoDe(dx, dy)
+          if (d >= sp || d < 1e-9) continue
+          const e = (sp - d) / d
+          const parteA = a === yo ? 0 : b === yo ? 1 : 0.5
+          x[a][0] += dx * e * parteA
+          x[a][1] += dy * e * parteA
+          x[b][0] -= dx * e * (1 - parteA)
+          x[b][1] -= dy * e * (1 - parteA)
+        }
+    for (let i = 0; i < x.length; i += 1)
+      for (const q of discosDe(i)) {
+        const d = largoDe(x[i][0] - q.e, x[i][1] - q.n)
+        if (d >= q.r || d < 1e-9) continue
+        x[i][0] = q.e + ((x[i][0] - q.e) / d) * q.r
+        x[i][1] = q.n + ((x[i][1] - q.n) / d) * q.r
+      }
+  }
+  return false
+}
+
 /** El punto desplazado `m` metros (este, norte). */
 export function desplazar(p: Punto, m: Metros): Punto {
   if (!m.este && !m.norte) return { lat: p.lat, lon: p.lon }
@@ -1709,6 +1788,10 @@ export class FuentePosicion {
   private memoEscalas = ''
   private tEscalas = -Infinity
   private escalasPendientes = false
+  /** 30/12: dónde se dibuja a cada uno camino de `memoFranjas` (mismas unidades), con la separación de referencia y lo que lleva camino del mismo reparto (ms). */
+  private franjasVistas: { mundo: Map<string, Metros>; meta: Map<string, Metros>; sep: number; camino: number } | null = null
+  private tMeta = 0
+  private metaPendiente = false
   private tFranjas = 1
   /** 15/12 (noche): la escala de grupo de cada uno (la del último cálculo; tú, en `CLAVE_ESCALA_YO`). */
   private sObjetivo = new Map<string, number>()
@@ -1784,8 +1867,11 @@ export class FuentePosicion {
       const p = typeof opts.precisionM === 'number' && Number.isFinite(opts.precisionM) ? opts.precisionM : 0
       const v = c.visto
       const s = v ? Math.min(30, (ahora - v.en) / 1000) : 0
-      if (!v || distanciaM(v.fix, fix) >= 0.05) c.visto = { fix: { lat: fix.lat, lon: fix.lon }, en: ahora }
-      const a = this.anclas.fijar(id, fix, Math.max(1.5 * p, BANDA_MUERTA_M), Math.max(1, PASEO_MS * s))
+      const otro = !v || distanciaM(v.fix, fix) >= 0.05
+      if (otro) c.visto = { fix: { lat: fix.lat, lon: fix.lon }, en: ahora }
+      if (opts.pista !== 'quieto') c.quietos = 0
+      else if (otro) c.quietos = (c.quietos ?? 0) + 1
+      const a = ((c.quietos ?? 0) > FIXES_AL_PARARSE && this.anclas.parado(id, fix, TOPE_QUIETO_M)) || this.anclas.fijar(id, fix, Math.max(1.5 * p, BANDA_MUERTA_M), Math.max(1, PASEO_MS * s))
       c.d.poner(a, ahora, p || null)
       return a
     }
@@ -2025,12 +2111,14 @@ export class FuentePosicion {
       // tu rumbo sólo cuenta (y cambia la firma) si estás a menos de `TU_CERCA_DEL_POSTE_M` del centro de una peana: encima, sales hacia donde venías
       const rumboYo = yoPorFranjas && yo && this.obstaculosFijos.some((o) => o.disco && distanciaM(yo, o) < TU_CERCA_DEL_POSTE_M) && idYo !== null ? this.rumbo(idYo, ahora) : null
       const fF = `${sitios(6)}|${rumboYo === null ? '' : Math.round(rumboYo / 5)}|${this.memoEscalas}|${t.toFixed(5)}|${this.obstaculosFijos.map((o) => o.lat.toFixed(6) + ',' + o.lon.toFixed(6) + ',' + o.radioM.toFixed(3)).join(';')}`
-      if (fF !== this.memoFranjas.firma) {
+      if (fF !== this.memoFranjas.firma && (conZoom || !this.franjasVistas || ahora - this.tMeta >= META_CADA_MS || gente.some((g) => !this.memoFranjas.mundo.has(g.id)))) {
         const m = separarPorFranjas(yo, gente, this.separacionM * t, this.obstaculosFijos, { sepRefM: this.separacionM, escalas: this.sObjetivo, rumboYo })
         for (const [id, a] of m) m.set(id, { este: a.este / t, norte: a.norte / t })
         this.memoFranjas = { firma: fF, mundo: m }
+        this.tMeta = ahora
       }
-      cuerpos = this.memoFranjas.mundo
+      this.metaPendiente = fF !== this.memoFranjas.firma
+      cuerpos = this.llegarAndando(yo, gente, t, dt, conZoom)
       // 16/12: tu cuerpo, fuera de la peana (a `t`: el reparto va en unidades de referencia). La cámara y tu GPS siguen en tu sitio real (`real`/`dibujo`).
       const y = yoPorFranjas ? cuerpos.get(CLAVE_ESCALA_YO) : undefined
       if (y) {
@@ -2081,13 +2169,47 @@ export class FuentePosicion {
     }
   }
 
+  /** 30/12: un fotograma más hacia el reparto (`acercarReparto`); recién entrado, con retratos o con «reducir movimiento», directo. */
+  private llegarAndando(yo: Punto | null, gente: readonly { id: string; real: Punto }[], t: number, dt: number, conZoom: boolean): Map<string, Metros> {
+    const meta = this.memoFranjas.mundo
+    const vistas = this.franjasVistas
+    if (!vistas || vistas.sep !== this.separacionM || this.reducido || this.ajusteInmediato || !meta.size) {
+      this.franjasVistas = { mundo: meta, meta, sep: this.separacionM, camino: 0 }
+      return meta
+    }
+    if (vistas.mundo === meta) return meta
+    const o = yo ?? gente[0].real
+    const quien = [...gente, ...(yo && meta.has(CLAVE_ESCALA_YO) ? [{ id: CLAVE_ESCALA_YO, real: yo }] : [])].filter((g) => meta.has(g.id))
+    const R = quien.map((g) => [(g.real.lon - o.lon) * mLon(o.lat), (g.real.lat - o.lat) * M_LAT])
+    const en = (mundo: ReadonlyMap<string, Metros>, i: number) => {
+      const a = mundo.get(quien[i].id) ?? (meta.get(quien[i].id) as Metros)
+      return [R[i][0] + a.este * t, R[i][1] + a.norte * t]
+    }
+    const sep = this.separacionM * t
+    const S = quien.map((g) => this.sObjetivo.get(g.id) ?? 1)
+    const iYo = quien.findIndex((g) => g.id === CLAVE_ESCALA_YO)
+    const discos = quien.map((_, i) =>
+      this.obstaculosFijos
+        .filter((q) => q.disco && !(q.salvoYo && i === iYo))
+        .map((q) => ({ e: (q.lon - o.lon) * mLon(o.lat), n: (q.lat - o.lat) * M_LAT, r: q.radioM + Math.max(sep * S[i] * HOLGURA_PIES_PEANA, q.piesM ?? 0) }))
+    )
+    const x = quien.map((_, i) => en(vistas.mundo, i))
+    // si dos se estorban y no llegan, al rato dejan de esquivarse (nadie se queda a medio camino); con gente andando el reparto cambia y cuenta de nuevo
+    const camino = vistas.meta === meta ? vistas.camino : 0
+    const paso = sep * Math.max((RITMO_AL_LLEGAR * Math.min(dt, 100)) / 1000, conZoom ? PASO_CON_ZOOM : 0)
+    const llegado = acercarReparto(x, quien.map((_, i) => en(meta, i)), paso, (a, b) => (sep * (S[a] + S[b])) / 2, (i) => discos[i], iYo, camino < CAMINO_SOLIDO_MS)
+    const mundo = llegado ? meta : new Map(quien.map((g, i) => [g.id, { este: (x[i][0] - R[i][0]) / t, norte: (x[i][1] - R[i][1]) / t }]))
+    this.franjasVistas = { mundo, meta, sep: this.separacionM, camino: llegado ? 0 : camino + Math.max(1, dt) }
+    return mundo
+  }
+
   /** ¿Algún apartado sigue animándose o algún compañero deslizándose? (el bucle de dibujo sigue). */
   animando(ahora: number): boolean {
     for (const c of this.cadenas.values()) {
       if (c.d.enMovimiento(ahora)) return true
       if (largoDe(c.objetivo.este - c.ap.este, c.objetivo.norte - c.ap.norte) > 0.01) return true
     }
-    if (this.escalasPendientes) return true
+    if (this.escalasPendientes || this.metaPendiente || (this.franjasVistas?.camino ?? 0) > 0) return true
     for (const [id, e] of this.escalas) if (Math.abs(e - this.metaDeEscala(id, this.cadenas.get(id)?.tipo)) > 0.002) return true
     for (const [id, c] of this.cadenas) if (!this.escalas.has(id) && Math.abs(1 - this.metaDeEscala(id, c.tipo)) > 0.002) return true
     return Math.abs(this.escalaGente - this.objetivoEscalaGente) > 0.002
@@ -2118,6 +2240,16 @@ export class FuentePosicion {
     const ancla = this.recogida < 1 ? this.iconoFuturo.get(id) : undefined
     const hacia = ancla === 'yo' ? this.retratoPropio('yo', ahora) : ancla
     return hacia ? { lat: hacia.lat + (sitio.lat - hacia.lat) * this.recogida, lon: hacia.lon + (sitio.lon - hacia.lon) * this.recogida } : sitio
+  }
+
+  /** Los que están parados, donde se dibujan (la foto no planta su poste encima de nadie). */
+  parados(ahora: number): Punto[] {
+    const r: Punto[] = []
+    for (const [id, c] of this.cadenas) {
+      const p = c.tipo === 'grupo' || c.d.enMovimiento(ahora) ? null : this.dibujo(id, ahora)
+      if (p) r.push(p)
+    }
+    return r
   }
 
   abanico(id: string): { id: string; lat: number; lon: number } | null {

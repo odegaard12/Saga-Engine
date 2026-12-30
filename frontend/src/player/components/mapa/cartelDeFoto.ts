@@ -86,6 +86,28 @@ export function sitiosDeCarteles(postes: readonly { lat: number; lon: number; no
   }))
 }
 
+/**
+ * 30/12 (el dueño: «parece que somos la base, el palo sale de nosotros»): la foto se hace donde estás tú, así que el poste salía de tu cuerpo. Va clavado en su
+ * coordenada mientras no haya nadie parado encima; si lo hay, en el hueco del suelo más cercano y con más sitio. Ahí se queda (ni la cámara ni el rumbo cuentan) hasta
+ * que otro se pare en él. La foto sigue sin apartar a nadie. Todo en anchos de cuerpo desde la coordenada (x al este, y al norte): a pie de mapa, metros fijos.
+ */
+const PISADO = 0.55
+const CON_SITIO = 0.74
+export function plantarPoste(gente: readonly { x: number; y: number }[], antes: { x: number; y: number }): { x: number; y: number } {
+  const libre = (q: { x: number; y: number }) => gente.reduce((d, p) => Math.min(d, Math.hypot(p.x - q.x, p.y - q.y)), 9)
+  if (libre(antes) >= PISADO) return antes
+  let mejor = antes
+  for (const r of [0.8, 1.15, 1.6]) {
+    for (let i = 0; i < 12; i += 1) {
+      const a = Math.PI / 9 + (i * Math.PI) / 6 // el primero, a la derecha y algo por detrás con el norte arriba
+      const q = { x: r * Math.cos(a), y: r * Math.sin(a) }
+      if (libre(q) > libre(mejor) + 0.01) mejor = q
+    }
+    if (libre(mejor) >= CON_SITIO) break
+  }
+  return mejor
+}
+
 /** Las tarjetas que asoman detrás de la portada de un montón (`x`, `y`: el centro de la tarjeta). */
 export function pintarDetrasDelMonton(ctx: CanvasRenderingContext2D, x: number, y: number, cuantas: number): void {
   const detras = (angulo: number, dx: number, dy: number) => {

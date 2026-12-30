@@ -56,6 +56,9 @@ def test_la_app_y_el_mapa_pasan_por_ahi():
     assert "adelantarElMapa()" in pide and "if (sinWebGL || mapaPintado) return" in mapa[:mapa.index("recordarPersonajes([miAspectoRef.current.mx")][-120:]
     # ... y monta los cuerpos también ahí debajo: compilarlos la primera vez son varios segundos.
     assert "setMapaPintado(true)\n      void calentar(vivo)" in mapa.replace("\r\n", "\n") and "if (!capaNodos || sinWebGL || !mapaPintado) return undefined" in mapa
+    # 30/12: sus medidas (altura, talle, fase del paso) se toman ahí, no al montarlo con el mapa a la vista.
+    cuerpo = (JUGADOR / "avatares3d" / "mixamo" / "avatar.ts").read_text(encoding="utf-8")
+    assert "} else liberarAvatar(nuevo({ mx: id } as Aspecto, true))\n  return Math.max(0, mallas.length - hechas)" in cuerpo.replace("\r\n", "\n")
     assert "personajePreparado(" in capa and "personajeCargado(" not in capa, "cargado no es listo para montar"
     # El repaso de zooms con el lienzo oculto, una vez por RUTA: con la versión en la marca, cada actualización volvía a costar varios segundos de carga.
     marca = mapa[mapa.index("const firmaDeRuta ="):][:400]

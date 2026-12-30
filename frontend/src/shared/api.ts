@@ -486,6 +486,8 @@ export function sendHeartbeat(args: {
   accuracy?: number
   /** Hacia dónde mira el muñeco (grados, 0 = norte): los compañeros lo pintan orientado así. */
   heading?: number
+  /** Este móvil no se está moviendo (`quietoParaLatido`): los compañeros no hacen andar a su muñeco con el baile del GPS. */
+  quieto?: boolean
   gps_status?: string
   source?: string
   /**

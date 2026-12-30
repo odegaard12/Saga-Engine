@@ -13,7 +13,8 @@ def test_la_foto_no_se_mueve_nunca_de_su_coordenada():
     """16/12 (6.12.64: «al desampliar la foto se desplaza y gira alrededor de mi personaje»): el apartado respecto de tu cuerpo movía la foto con el
     zoom (hasta 17 m medidos en el banco). Ya no hay: la foto se dibuja en su sitio, en alto, y nadie se aparta."""
     t = CARTELES.read_text(encoding="utf-8-sig")
-    assert "MercatorCoordinate.fromLngLat([s.lon, s.lat]" in t and "tuCuerpo" not in t and "apartado" not in t
+    # 30/12 (el dueño: «parece que somos la base»): con alguien parado justo ahí, el palo sale en el hueco libre de al lado (`plantarPoste`)
+    assert "MercatorCoordinate.fromLngLat([suelo.lon, suelo.lat]" in t and "tuCuerpo" not in t and "apartado" not in t
     assert "apartarMiniaturas" not in MAPA.read_text(encoding="utf-8-sig")
     assert "apartadoDelCuerpo" not in (RAIZ / "frontend/src/player/components/mapa/cartelDeFoto.ts").read_text(encoding="utf-8-sig")
 

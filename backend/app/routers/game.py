@@ -820,6 +820,7 @@ def _procesar_latido(request: Request, data: dict):
         # Hacia dónde mira (lo pintan así los compañeros); sólo en memoria y sólo con posición.
         if data.get("heading") is not None:
             _live_positions.anotar_rumbo(profile_id, data.get("heading"), now)
+        _live_positions.anotar_quieto(profile_id, data.get("quieto"))
 
     current["last_seen"] = int(now)
     # 15/11: cada cuánto late este móvil (el servidor marca «sin señal» a 2,5 latidos, no a 180 s fijos).

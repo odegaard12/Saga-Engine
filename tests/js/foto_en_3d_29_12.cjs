@@ -191,6 +191,31 @@ const out = {}
     punta: d.punta, tocadas: [c.tocado((m.x0 + m.x1) / 2, (m.y0 + m.y1) / 2)?.sitio.id, c.tocado(m.x0 - 40, m.y0), c.tocado((m.x0 + m.x1) / 2, d.punta[1])],
     esperaQuieta: (pasa(400), c.esperaHastaElSiguiente()), zona: c.zonaEnPantalla() !== null,
   }
+  // 30/12: el poste no sale de nadie. `gente` en anchos de cuerpo; por la capa entera, en metros.
+  {
+    const P = C.plantarPoste, cero = { x: 0, y: 0 }
+    const hueco = (g, q) => Math.min(...g.map((p) => Math.hypot(p.x - q.x, p.y - q.y)))
+    const corro = [cero, { x: 0.96, y: 0 }, { x: -0.96, y: 0 }, { x: 0, y: 0.96 }, { x: 0, y: -0.96 }]
+    const tuyo = P([cero], cero)
+    let quien = []
+    const pisada = F.crearCartelesDeFotos({ sitios: () => [sitio], gente: () => quien, visibles: () => true, repintar: () => {} })
+    const donde = () => { const g = pisada.plantada(0); return [(g.lon - LON) * 111320 * Math.cos((LAT * Math.PI) / 180), (g.lat - LAT) * 111320].map((v) => Math.round(v * 100) / 100) }
+    const rato = (ms) => { for (let i = 0; i < ms; i += 20) pisada.alRenderizar(ctx((t += 20))) }
+    rato(2500)
+    const sola = donde()
+    quien = [{ lat: LAT, lon: LON }]
+    rato(40)
+    const saliendo = donde()
+    rato(2500)
+    const alLado = donde()
+    quien = []
+    rato(2500)
+    out.poste = {
+      vacio: P([], cero), lejos: P([{ x: 0.7, y: 0 }], cero), tuyo: [hueco([cero], tuyo), Math.hypot(tuyo.x, tuyo.y)], corro: hueco(corro, P(corro, cero)),
+      seQueda: P([{ x: 0, y: 0.9 }], tuyo) === tuyo, sola, saliendo: Math.hypot(...saliendo), alLado: Math.hypot(...alLado), alIrse: Math.hypot(...donde()), quieta: pisada.esperaHastaElSiguiente(),
+    }
+    pisada.liberar()
+  }
   en3D = false
   const t1 = t
   while (c.mezcla() > 0 && t - t1 < 8000) pasa(20)

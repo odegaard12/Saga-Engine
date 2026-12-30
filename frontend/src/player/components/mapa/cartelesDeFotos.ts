@@ -6,7 +6,7 @@ import { BORDE_DE_SILUETA, VERTICES_DE_PIE, cuadroDePie, dondeNoHayNadieDelante,
 import { prefiereMenosMovimiento } from '../../avatares/celebracion'
 import { ESTATURA_REAL_M, RADIO_CUERPO_M, ZOOM_MINIMO_CUERPOS, alturaVirtualM, curvaDeMezcla, factorDeTamanoDeNodo, pasoDeMezcla } from '../../avatares3d/mixamo/lodAvatares'
 import { cargarImagen } from './cargarImagen'
-import { tamanoDeSoporte, type SitioDeCartel } from './cartelDeFoto'
+import { plantarPoste, tamanoDeSoporte, type SitioDeCartel } from './cartelDeFoto'
 import { cotaDelRelieve } from './cotaDelRelieve'
 
 /**
@@ -16,7 +16,7 @@ import { cotaDelRelieve } from './cotaDelRelieve'
  *  - su silueta se escribe en la profundidad y en la plantilla: a quien queda detrás se le ve como una sombra a través de ella (`fantasmasDe`);
  *  - su rectángulo va a `rectasDeNodos`: con él cada cuerpo decide si va entero por delante o por detrás (`cuerpoRespetaAlNodo`);
  *  - un nodo o una persona más cercanos la tapan.
- * Nunca se mueve de su coordenada, no aparta a nadie y no depende de la cámara: el marco queda por encima de la cabeza de quien está en su sitio.
+ * No aparta a nadie y no depende de la cámara: clavada en su coordenada o, si alguien está parado justo ahí, a su lado (`plantarPoste`), con el marco por encima de las cabezas.
  *
  * La de un NODO no tiene poste propio: cuelga del suyo con un brazo (`SOPORTE_DE_FOTO.nodo`), a su derecha en la pantalla con cualquier rumbo, en su mismo plano. Su pie es
  * el que calcula la silueta de ese nodo en el mismo fotograma (`SiluetaDeNodo.pie`): no se despegan.
@@ -24,6 +24,8 @@ import { cotaDelRelieve } from './cotaDelRelieve'
 export type CartelesDeFotos = ComplementoDeCapa & {
   /** Qué foto hay bajo un toque (px CSS) y dónde apoya en pantalla, para compararla con un cuerpo (`cuerpoTapaAlCartel`). */
   tocado: (x: number, y: number) => { sitio: SitioDeCartel; suelo: number } | null
+  /** Dónde está clavado su poste ahora (el índice de grupo de `SitioDeCartel`), o null si no se dibuja. */
+  plantada: (grupo: number) => { lat: number; lon: number } | null
   /** Para el banco: dónde se pintó cada una en el último fotograma (la pieza entera, su marco y su punto del suelo). */
   diagnostico: () => { clave: string; lat: number; lon: number; caja: ZonaEnPantalla | null; marco: ZonaEnPantalla | null; punta: [number, number]; estrenada: boolean }[]
   /** Cuánto se ven ahora (0-1): la miniatura 2D se apaga justo con eso, así siempre hay una y sólo una. */
@@ -39,6 +41,8 @@ export const CARTEL_LEJOS_M = 500
 const ZOOM_DE_PREPARAR = 15
 /** Lo que se espera, como mucho, a la cota de las que están a la vista antes de cambiar la miniatura por la pieza (mientras tanto sigue la miniatura). */
 const ESPERA_MAXIMA_DE_COTA_MS = 2000
+/** Lo que tarda en irse al hueco si alguien se para donde estaba el poste. */
+const MUDANZA_MS = 180
 /** Lado de la textura de la foto: su hueco mide como mucho ~190 px en pantalla. */
 const LADO_TEXTURA = 256
 /** Un dedo no acierta a menos. */
@@ -85,6 +89,9 @@ type Pieza = {
   silueta: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>
   url: string | undefined
   foto: THREE.Texture | null
+  /** Dónde se clava y dónde se ve (camino de ahí), en anchos de cuerpo desde su coordenada (`plantarPoste`). */
+  planta: { x: number; y: number }
+  plantaVista: { x: number; y: number } | null
   cota: { el: number; en: number } | null
   /** 16/12: la cota con la que se dibuja: sigue a `cota` con un suavizado (el relieve se afina al orbitar y la foto se «reubicaba»). */
   cotaVista?: number
@@ -96,6 +103,7 @@ type Pieza = {
   caja: ZonaEnPantalla | null
   marco: ZonaEnPantalla | null
   punta: [number, number]
+  suelo?: { lat: number; lon: number }
 }
 
 function textura(lienzo: HTMLCanvasElement): THREE.Texture {
@@ -107,6 +115,8 @@ function textura(lienzo: HTMLCanvasElement): THREE.Texture {
 
 export function crearCartelesDeFotos(opciones: {
   sitios: () => readonly SitioDeCartel[]
+  /** Quien está parado, donde se le dibuja, y los nodos: donde no se puede clavar un poste. */
+  gente?: () => readonly { lat: number; lon: number }[]
   visibles: () => boolean
   repintar: () => void
 }): CartelesDeFotos {
@@ -219,7 +229,7 @@ export function crearCartelesDeFotos(opciones: {
       raiz.add(color, silueta)
       raiz.visible = false
       grupo.add(raiz)
-      p = { sitio: s, medidas: m, grupo: raiz, color, silueta, url: undefined, foto: null, cota: null, estrenada: false, caja: null, marco: null, punta: [0, -Infinity] }
+      p = { sitio: s, medidas: m, grupo: raiz, color, silueta, url: undefined, foto: null, planta: { x: 0, y: 0 }, plantaVista: null, cota: null, estrenada: false, caja: null, marco: null, punta: [0, -Infinity] }
       piezas.set(s.clave, p)
     }
     if (p.sitio.cuantas !== s.cuantas) p.estrenada = false
@@ -238,6 +248,23 @@ export function crearCartelesDeFotos(opciones: {
       }
     }
     return p
+  }
+
+  /** Su punto del suelo ahora: su coordenada o, con alguien parado encima, el hueco de al lado. */
+  function enElSuelo(p: Pieza, gente: readonly { lat: number; lon: number }[], cuerpoM: number, dt: number): { lat: number; lon: number } {
+    const { lat, lon } = p.sitio
+    const kx = (111320 * Math.cos((lat * Math.PI) / 180)) / cuerpoM
+    const ky = 111320 / cuerpoM
+    const cerca = gente.map((g) => ({ x: (g.lon - lon) * kx, y: (g.lat - lat) * ky })).filter((g) => Math.hypot(g.x, g.y) < 3)
+    p.planta = plantarPoste(cerca, p.planta)
+    const v = (p.plantaVista ??= { ...p.planta })
+    const falta = Math.hypot(p.planta.x - v.x, p.planta.y - v.y)
+    if (falta > 0.005 && !reducido) {
+      const k = 1 - Math.exp(-dt / MUDANZA_MS)
+      p.plantaVista = { x: v.x + (p.planta.x - v.x) * k, y: v.y + (p.planta.y - v.y) * k }
+      sigue = true
+    } else p.plantaVista = { ...p.planta }
+    return { lat: lat + p.plantaVista.y / ky, lon: lon + p.plantaVista.x / kx }
   }
 
   function quitar(clave: string) {
@@ -343,6 +370,7 @@ export function crearCartelesDeFotos(opciones: {
       }
 
       const de = vistaDePie(ctx)
+      const gente = opciones.gente?.() ?? []
       const alFondo: { p: Pieza; a: number }[] = []
       for (const s of sitios) {
         const p = piezas.get(s.clave)
@@ -351,7 +379,8 @@ export function crearCartelesDeFotos(opciones: {
         let y: number
         let mc: maplibregl.MercatorCoordinate
         if (s.nodo === null) {
-          mc = maplibregl.MercatorCoordinate.fromLngLat([s.lon, s.lat], ctx.conTerreno ? (p.cotaVista ?? 0) : 0)
+          const suelo = (p.suelo = enElSuelo(p, gente, cuerpoM, dt))
+          mc = maplibregl.MercatorCoordinate.fromLngLat([suelo.lon, suelo.lat], ctx.conTerreno ? (p.cotaVista ?? 0) : 0)
           _p.set(mc.x - ctx.origen.x, mc.y - ctx.origen.y, mc.z)
           _v.set(_p.x, _p.y, _p.z, 1).applyMatrix4(ctx.proyeccion)
           if (_v.w <= 0) continue
@@ -408,7 +437,11 @@ export function crearCartelesDeFotos(opciones: {
       imagenes.clear()
       hay = false
     },
+    plantada: (grupo) => {
+      for (const p of piezas.values()) if (p.sitio.grupo === grupo && p.grupo.visible) return p.suelo ?? null
+      return null
+    },
     diagnostico: () =>
-      [...piezas.values()].map((p) => ({ clave: p.sitio.clave, lat: p.sitio.lat, lon: p.sitio.lon, caja: p.caja, marco: p.marco, punta: p.punta, estrenada: p.estrenada })),
+      [...piezas.values()].map((p) => ({ clave: p.sitio.clave, lat: (p.suelo ?? p.sitio).lat, lon: (p.suelo ?? p.sitio).lon, caja: p.caja, marco: p.marco, punta: p.punta, estrenada: p.estrenada })),
   }
 }

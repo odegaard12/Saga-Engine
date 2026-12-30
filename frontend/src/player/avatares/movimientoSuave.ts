@@ -153,6 +153,16 @@ export class Anclas {
     return nuevo
   }
 
+  /** 30/12: donde estaba, si su móvil dice que no se mueve; null si no hay ancla o el fix se va a más de `topeM` (lo llevaron, o el GPS se corrigió). */
+  parado(clave: string, fix: Punto, topeM: number): Punto | null {
+    const a = this.puntos.get(clave)
+    if (!a || distanciaM(a, fix) > topeM) return null
+    this.pendientes.delete(clave)
+    this.avances.delete(clave)
+    this.fallos.delete(clave)
+    return a
+  }
+
   /** Olvida a quien ya no está (las claves que no salen en `vivas`). */
   podar(vivas: ReadonlySet<string>): void {
     for (const k of [...this.puntos.keys()]) {

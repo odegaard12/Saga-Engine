@@ -79,6 +79,15 @@ function correr(s, { z = s.z, pitch = s.dos ? 0 : 60, bearing = s.bearing } = {}
   s.otros.forEach((_, i) => { d['o' + i] = rel(fu.dibujo('o' + i, T)); esc['o' + i] = fu.escala('o' + i) })
   return { fu, d, esc, z }
 }
+/** 30/12: el fotograma siguiente del MISMO mapa con otro zoom, como en el móvil (lo que cambia el reparto se recorre, no se salta). */
+function sigue(s, fu, z) {
+  fu.reducido = false
+  ponerSeparacion(fu, mapa(z, s.dos ? 0 : 60, s.bearing), lat, !s.dos, [])
+  fu.calcular(T + 16)
+  const d = { yo: rel(fu.retratoPropio('yo', T + 16)) }
+  s.otros.forEach((_, i) => { d['o' + i] = rel(fu.dibujo('o' + i, T + 16)) })
+  return { d }
+}
 
 const cuentas = { solape: 0, peana: 0, modo: 0, orden: 0, ordenRumbo: 0, ladoLado: 0, saltoZoom: 0, saltoPitch: 0, giro: 0 }
 const peores = Object.fromEntries(Object.keys(cuentas).map((k) => [k, []]))
@@ -164,9 +173,9 @@ for (let i = 0; i < N; i += 1) {
     for (const id of ids) { const mv = Math.hypot(b.d[id][0] - d[id][0], b.d[id][1] - d[id][1]); if (mv > umbral(id) && (!m || mv > m.mv)) m = { id, mv: r2(mv), umbral: r2(umbral(id)), ...ex } }
     if (m) anota(k, s, m)
   }
-  salto(correr(s, { z: Math.min(20.5, s.z + 0.05) }), 'saltoZoom', { paso: '+0,05 zoom' })
   salto(correr(s, { pitch: s.dos ? 0 : 63 }), 'saltoPitch', { paso: '+3° inclinación' })
   salto(correr(s, { bearing: s.bearing + 5 }), 'giro', { paso: '+5° giro' })
+  salto(sigue(s, fu, Math.min(20.5, s.z + 0.05)), 'saltoZoom', { paso: '+0,05 zoom' })
 }
 for (const k of Object.keys(peores)) { const o = peores[k].sort((a, b) => a.n - b.n); peores[k] = [...o.filter((c) => !c.s.nodos.length).slice(0, 3), ...o.filter((c) => c.s.nodos.length).slice(0, 2)] }
 process.stdout.write(JSON.stringify({ escenas: N, ms: Date.now() - t0, cuentas, sinHalo, sinNodos, peores }))

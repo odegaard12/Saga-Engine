@@ -2799,6 +2799,8 @@ export function MapSurfaceGL({
       visibles: () => conCartelesRef.current,
       repintar: () => capaNodos.repintar(),
       sitios: () => gruposCartelesRef.current,
+      // (y los nodos: el hueco no puede ser su peana)
+      gente: () => [...fuenteRef.current.parados(performance.now()), ...postesRef.current],
     })
     cartelesRef.current = carteles
     const quitar = capaNodos.anadirComplemento(carteles)
@@ -2830,7 +2832,10 @@ export function MapSurfaceGL({
           // 28/12: los nodos donde se dibujan (`postesRef` no trae el del mapa mudo: mirarlo diría dónde está) y las fotos.
           sitios: () => [
             ...postesRef.current.map((p) => ({ tipo: 'nodo' as const, lat: p.lat, lon: p.lon })),
-            ...fotosRef.current.map((f) => ({ tipo: 'foto' as const, lat: f.lat as number, lon: f.lon as number })),
+            ...gruposCartelesRef.current.map((s) => {
+              const { lat, lon } = cartelesRef.current?.plantada(s.grupo) ?? s
+              return { tipo: 'foto' as const, lat, lon }
+            }),
           ],
           proveedor: () => {
             lista.length = 0
@@ -3250,7 +3255,7 @@ export function MapSurfaceGL({
       if (typeof j.lat !== 'number' || typeof j.lon !== 'number' || j.is_self) return j
       const clave = claveDeJugador(j)
       vivas.add(clave)
-      const a = fuente.fijar(clave, 'jugador', { lat: j.lat, lon: j.lon }, ahora, { precisionM: j.accuracy, heading: j.heading })
+      const a = fuente.fijar(clave, 'jugador', { lat: j.lat, lon: j.lon }, ahora, { precisionM: j.accuracy, heading: j.heading, pista: j.quieto ? 'quieto' : null })
       return a.lat === j.lat && a.lon === j.lon ? j : { ...j, lat: a.lat, lon: a.lon }
     })
     const zSolape = Math.floor(zoom * 4) / 4

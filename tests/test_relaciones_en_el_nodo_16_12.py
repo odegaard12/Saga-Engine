@@ -42,7 +42,8 @@ def test_amigos_a_tu_lado_y_uno_al_norte_conservan_su_direccion(d, escena, z):
 
 # Con tres cuerpos de ~una peana de ancho (z16,5-17,5) delante o detrás de ti, o con el nodo en medio, abanicar es lo mínimo (p. ej. a z17,5, ±17 m de
 # separación a 20 m: ~40°): el tope de cada escena es el óptimo geométrico, no el ideal de 25°. En el aro (peana fuera de en medio) manda la realidad.
-TOPE_ANGULO = {"aro_lado3": 10, "aro_delante3": 45, "aro_detras3": 45, "aro_norte_sur": 50, "delante3": 60, "detras3": 60, "nodo_en_medio": 50}
+# 30/12: tú no cedes tu sitio; tres amigos entre la peana y tú no caben sin abrirse hasta 70° (antes 45, moviéndote a ti).
+TOPE_ANGULO = {"aro_lado3": 10, "aro_delante3": 45, "aro_detras3": 70, "aro_norte_sur": 50, "delante3": 60, "detras3": 60, "nodo_en_medio": 50}
 
 
 @pytest.mark.parametrize("escena", sorted(TOPE_ANGULO))

@@ -60,6 +60,7 @@ function medir(z, vista, n) {
   pts.push(['yo', em(fu.retratoPropio('yo', t)), fu.escala('yo')])
   const H = J.radioDelHaloM(z, R, base.lat)
   let enPeana = 0, solapes = 0, fuera = 0, minPeana = Infinity
+  // 30/12: «fuera» es que ni sus pies tocan el rosa. Desde que tú no cedes tu sitio, de 15 apiñados uno queda pisando la raya (2,4 m a z19, un cuarto de cuerpo)
   // cuerpos: se pisan si se tocan los pies (`h.pies` a su escala); retratos: su huella en pantalla (la de `ponerSeparacion`)
   const huella = tresD ? h.pies : huellaAhora / 2
   for (let i = 0; i < pts.length; i += 1) {
@@ -70,7 +71,7 @@ function medir(z, vista, n) {
       minPeana = Math.min(minPeana, d)
       if (d < -0.05) { enPeana += 1; (globalThis.quien ??= {})[`z${z}_${vista}_n${n}`] = [pts[i][0], a.map(r2), r2(d)] }
     }
-    if (Math.hypot(...a) > H + 0.05) fuera += 1
+    if (Math.hypot(...a) > H + huella + 0.05) fuera += 1
     for (let j = i + 1; j < pts.length; j += 1) {
       const [, b, eb] = pts[j]
       const dab = Math.hypot(a[0] - b[0], a[1] - b[1])

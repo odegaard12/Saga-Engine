@@ -13,6 +13,16 @@ const MEMORIA_MS = 2000
 const SOSTENIDO_MS = 3000
 /** Sin medidas desde hace tanto (permiso no dado, pantalla recién encendida), no se sabe. */
 const VIGENTE_MS = 3000
+/** Lo que vale la última velocidad del GPS para el latido (cada 30-60 s): parado, el móvil manda lecturas muy de tarde en tarde. */
+const VELOCIDAD_VIGENTE_MS = 60_000
+
+/** El que escucha ahora (el del mapa): el latido lo lee. */
+const vivos = new Set<MovilQuieto>()
+/** ¿Está quieto este móvil? `undefined` si no se sabe o anda (así no viaja). */
+export function quietoParaLatido(ahora: number): true | undefined {
+  for (const m of vivos) if (m.quietoAhora(ahora)) return true
+  return undefined
+}
 
 export class MovilQuieto {
   private media = 9.8
@@ -20,6 +30,7 @@ export class MovilQuieto {
   private en = Number.NEGATIVE_INFINITY
   private cambiaDesde = Number.NaN
   private quieto = false
+  private velocidad: { v: number | null | undefined; en: number } = { v: null, en: Number.NEGATIVE_INFINITY }
 
   anotar(fuerza: number, ahora: number): void {
     if (!Number.isFinite(fuerza)) return
@@ -45,6 +56,15 @@ export class MovilQuieto {
 
   /** `velocidad`: la del GPS (m/s), si la da. */
   pista(velocidad: number | null | undefined, ahora: number): Pista {
+    this.velocidad = { v: velocidad, en: ahora }
+    return this.segun(velocidad, ahora)
+  }
+
+  quietoAhora(ahora: number): boolean {
+    return this.segun(ahora - this.velocidad.en <= VELOCIDAD_VIGENTE_MS ? this.velocidad.v : null, ahora) === 'quieto'
+  }
+
+  private segun(velocidad: number | null | undefined, ahora: number): Pista {
     const v = typeof velocidad === 'number' && Number.isFinite(velocidad) && velocidad >= 0 ? velocidad : null
     const hayMovil = ahora - this.en <= VIGENTE_MS
     // En coche el móvil va casi quieto: a esa velocidad manda el GPS.
@@ -60,6 +80,10 @@ export class MovilQuieto {
       if (a && a.x !== null && a.y !== null && a.z !== null) this.anotar(Math.hypot(a.x, a.y, a.z), performance.now())
     }
     window.addEventListener('devicemotion', al)
-    return () => window.removeEventListener('devicemotion', al)
+    vivos.add(this)
+    return () => {
+      window.removeEventListener('devicemotion', al)
+      vivos.delete(this)
+    }
   }
 }

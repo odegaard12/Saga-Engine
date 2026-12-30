@@ -23,7 +23,9 @@ TROZOS, POR_TROZO = 4, 500
 # "orden" cuenta ahí las inversiones que se ven (>4 m reales y >1 m dibujadas; antes >0,5 m y >1 cm, y daba 0-2), ordenRumbo 436 -> 470 y saltoZoom 110 -> 118
 # (su umbral baja con lo apartado que está cada uno; lo que se mueve la gente de media al hacer zoom baja un 13 %). Sin nodos, el orden sigue exacto.
 # 30/12: más sitio entre cuerpos (0,38 -> 0,48 m a cada lado): ordenRumbo 470 -> 475; bajan solape (2 -> 1) y saltoZoom (118 -> 116).
-TECHO = {"solape": 2, "peana": 0, "orden": 34, "ordenRumbo": 475, "saltoZoom": 119}
+# 30/12 (2): tú no cedes tu sitio por la gente (orden 34 -> 92 y ordenRumbo 475 -> 537, en corros apretados junto a un nodo) y los cambios de reparto se
+# recorren: saltoZoom, medido en el mismo mapa como en el móvil, 116 -> 61.
+TECHO = {"solape": 2, "peana": 0, "orden": 95, "ordenRumbo": 550, "saltoZoom": 64}
 CERO = ["modo", "ladoLado", "saltoPitch", "giro"]
 
 

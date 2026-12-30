@@ -318,6 +318,9 @@ function geometriaDeMapa(g: THREE.BufferGeometry, conPiel: boolean): THREE.Buffe
  * Deja listo lo caro de un personaje (el índice simplificado de cada malla con piel) para que el primer
  * avatar que se cree no se encuentre con el tirón. Una malla por llamada: que las repita quien llama, con pausas.
  * Devuelve cuántas quedan.
+ *
+ * 30/12: la última vuelta crea un cuerpo y lo suelta: su altura, sus medidas y la fase del paso se toman una vez por personaje, y se tomaban al montarlo, con el
+ * mapa ya a la vista y el hilo lleno.
  */
 export function prepararCuerpoParaElMapa(id: MxId, hechas: number): number {
   const base = baseDe(id) as THREE.Object3D | undefined
@@ -330,8 +333,8 @@ export function prepararCuerpoParaElMapa(id: MxId, hechas: number): number {
     geometriaBarata(geometriaDeMapa(mallas[hechas].geometry, true))
     // Sus texturas pequeñas también, sobre una copia: el modelo base se queda con las grandes (las de la tienda).
     for (const m of ([] as THREE.Material[]).concat(mallas[hechas].material)) texturasDeMapa(m.clone())
-  }
-  return Math.max(0, mallas.length - hechas - 1)
+  } else liberarAvatar(nuevo({ mx: id } as Aspecto, true))
+  return Math.max(0, mallas.length - hechas)
 }
 
 const _hueso = new THREE.Matrix4()

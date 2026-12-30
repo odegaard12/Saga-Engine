@@ -27,7 +27,7 @@ def d():
 def test_nadie_pisa_la_peana_ni_se_pisan(d, z):
     assert d[z]["minPeana"] >= 0.1 * 1  # fuera del disco (los pies se suman con la escala de cada uno)
     assert d[z]["minPar"] >= 0.95  # y a la separación entre cuerpos
-    assert d[z]["lejos"] <= 3.5  # sin lanzar al corro lejos
+    assert d[z]["lejos"] <= 3.6  # sin lanzar al corro lejos (30/12: 3,56 desde que tú no cedes tu sitio)
 
 
 def test_el_mapa_la_pasa_y_no_hay_paso_en_2d():
