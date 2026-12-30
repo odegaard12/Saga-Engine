@@ -60,7 +60,8 @@ export const CONFIRMA_SALTO_M = 30
 /** Una lectura más vieja que la última aceptada, hasta este atraso, es de la caché y llega tarde; más, el reloj cambió. */
 export const ATRASO_MAXIMO_MS = 60_000
 
-export type LecturaCruda = { lat: number; lon: number; precision: number | null; t: number }
+/** `velocidad` (m/s): la que mide el GPS, cuando la da. Sólo para dibujar a tu muñeco andando o quieto. */
+export type LecturaCruda = { lat: number; lon: number; precision: number | null; t: number; velocidad?: number | null }
 
 /** La hora de una lectura: la suya, salvo que venga del futuro (relojes del GPS adelantados en algunos Android). */
 export function horaDeLaLectura(timestamp: unknown, ahora: number): number {

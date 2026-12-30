@@ -39,6 +39,14 @@ if (q.get('vecino') !== null) {
   etapas[ne - 1].lat = etapas[ne].lat
   etapas[ne - 1].lon = etapas[ne].lon + Number(q.get('vecino')) / (111320 * Math.cos((LAT * Math.PI) / 180))
 }
+// 30/12: `rnodos=e,n;e,n…`: los nodos donde se diga (m desde LAT/LON): para repetir el reparto de una ruta de verdad sin escribirlo aquí.
+const pares = (v: string | null): [number, number][] => (v ? v.split(';').map((p) => p.split(',').map(Number) as [number, number]) : [])
+const enM = ([e, n]: [number, number]) => ({ lat: LAT + n / 111320, lon: LON + e / (111320 * Math.cos((LAT * Math.PI) / 180)) })
+const RNODOS = pares(q.get('rnodos'))
+if (RNODOS.length) {
+  etapas.length = RNODOS.length
+  RNODOS.forEach((p, i) => Object.assign(etapas[i], enM(p)))
+}
 // 15/12: un paisaje que parezca foto (cielo, sol, montes, ría, orilla y un árbol), no un color plano.
 const FOTO =
   'data:image/svg+xml;utf8,' +
@@ -252,6 +260,8 @@ function App() {
   const [yo, setYo] = useState(
     dentro !== null
       ? { lat: etapas[nivel].lat - (Number(dentro) * 0.7071) / 111320, lon: etapas[nivel].lon - (Number(dentro) * 0.7071) / (111320 * Math.cos((LAT * Math.PI) / 180)) }
+      : q.get('ryo')
+      ? enM(pares(q.get('ryo'))[0]) // 30/12: `ryo=e,n`: tú, y `rgente=e,n;…` los demás (m desde LAT/LON)
       : q.get('campo') === '1'
         ? { lat: LAT - 0.003, lon: LON - 0.003 }
         : q.get('yonodo') === '1'
@@ -273,7 +283,8 @@ function App() {
     const reloj = window.setInterval(() => setT((performance.now() - desde()) / 1000), 250)
     return () => window.clearInterval(reloj)
   }, [])
-  const otros = esc.map(([e, n], i) => {
+  const rgente = pares(q.get('rgente')).map((p, i) => { const s = enM(p); return mkOtro(i + 1, s.lat, s.lon) })
+  const otros = rgente.length ? rgente : esc.map(([e, n], i) => {
     const rumbo = (i * 2.4) % (2 * Math.PI)
     // 5 m x 0,1 rad/s = 0,5 m/s de pico. 24/12, `mover=2`: andan 30 m (más que los 12 de la banda muerta) y se paran, para ver los gestos de al pararse. 28/12, `mover=3`: al revés, vienen de 30 m y se paran en su sitio, juntos.
     const d = q.get('mover') === '2' ? Math.min(30, Math.max(0, 1.7 * t)) : q.get('mover') === '3' ? Math.min(0, 1.7 * t - 30) : 5 * Math.sin(0.1 * t + i)

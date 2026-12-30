@@ -1494,8 +1494,8 @@ body.theme-dia.theme-dia.theme-dia.theme-dia :is(aside.saga-hoja, .saga-finish-c
   color: var(--s-texto-3) !important;
 }
 /* Lo que lleva el acento de fondo (clase del lenguaje o estilo en línea) gana a la regla de «texto del tema» de arriba. */
-body.theme-dia.theme-dia.theme-dia.theme-dia :is(.saga-btn-primary, [style*="background: var(--theme-primary)"]),
-body.theme-dia.theme-dia.theme-dia.theme-dia :is(.saga-btn-primary, [style*="background: var(--theme-primary)"]) * {
+body.theme-dia.theme-dia.theme-dia.theme-dia :is(.saga-btn-primary, .saga-fila[aria-pressed='true'], [style*="background: var(--theme-primary)"]),
+body.theme-dia.theme-dia.theme-dia.theme-dia :is(.saga-btn-primary, .saga-fila[aria-pressed='true'], [style*="background: var(--theme-primary)"]) * {
   color: var(--theme-on-primary) !important;
 }
 /* 15/11: «Comprar» y «Listo» de la tienda llevan el acento de fondo desde tienda.css (clase, no estilo en línea):

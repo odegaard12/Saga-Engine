@@ -186,7 +186,7 @@ export function planDeJugadores(
     /** De cerca nadie va en grupo (quien reparte es la fuente de posición). `zoom` es el de ahora (el plan se pide con el de reparto). */
     solape?: { zoom: number; cuerpo?: boolean }
     /** 23/12: los nodos tal como se dibujan: de lejos, la gente de un nodo forma UN grupo, en su nodo. */
-    nodos?: readonly Punto[]
+    nodos?: readonly NodoDeLejos[]
     /** 23/12: tú también cuentas para agrupar (`propio`): quien se taparía contigo va en tu «+N». */
     conmigo?: boolean
   } = {}
@@ -241,8 +241,13 @@ export function umbralDeAgrupadoM(zoom: number, lat: number, solape: boolean): n
   return solape ? Math.max(lejos, umbralDeSolapeM(zoom, lat)) : lejos
 }
 
-/** 23/12: hasta aquí (m) alguien está «en el nodo» para el grupo de lejos: su radio de entrada normal (30 m) y el error del GPS. */
-export const GENTE_EN_EL_NODO_M = 36
+/**
+ * 23/12: hasta aquí (m) alguien está «en el nodo» para el grupo de lejos: el radio de entrada más usado (50 m) y el error del GPS.
+ * 30/12 (iPhone: «el número de jugadores está alejado de los nodos»): eran 36, y quien estaba a 45 m, dentro del radio, sacaba el contador fuera del nodo.
+ */
+export const GENTE_EN_EL_NODO_M = 60
+/** Un nodo para el grupo de lejos: su sitio y, si a este zoom se dibuja en otro (repartido o dentro del icono de un grupo de nodos), ese. */
+export type NodoDeLejos = Punto & { dibujo?: Punto }
 /**
  * 25/12 (iPhone, de muy lejos: «pone que estoy en otra casa, y +7, aunque estuviésemos separados»): sólo quien está a menos de esto (m) va en tu «+N».
  * Los demás, aunque de lejos se te solapen, en su icono, a un lado del tuyo y en la dirección en la que están (`sitioAparte`).
@@ -260,7 +265,7 @@ function planLejano(
   zoom: number,
   propio: Punto | null,
   solape: boolean,
-  nodos: readonly Punto[],
+  nodos: readonly NodoDeLejos[],
   conmigo: boolean
 ): ElementoDeMapa[] {
   const n = visibles.length
@@ -300,7 +305,7 @@ function planLejano(
       for (const i of miembros) if (nodoDe[i] >= 0) cuenta.set(nodoDe[i], (cuenta.get(nodoDe[i]) ?? 0) + 1)
       const nodo = [...cuenta].sort((x, y) => y[1] - x[1] || x[0] - y[0])[0]?.[0] ?? -1
       const media = (de: (p: Punto) => number) => miembros.reduce((s, i) => s + de(puntos[i]), 0) / miembros.length
-      const sitio = nodo >= 0 && miembros.length > 1 ? nodos[nodo] : { lat: media((p) => p.lat), lon: media((p) => p.lon) }
+      const sitio = nodo >= 0 && miembros.length > 1 ? (nodos[nodo].dibujo ?? nodos[nodo]) : { lat: media((p) => p.lat), lon: media((p) => p.lon) }
       return { miembros, enNodo: nodo >= 0, lat: sitio.lat, lon: sitio.lon }
     })
   const grupos = () => {

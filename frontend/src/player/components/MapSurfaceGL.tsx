@@ -203,6 +203,7 @@ const CRUDA_VIGENTE_MS = 5000
 const ACLARADO_SOBRE_LA_MONEDA = 0.5
 import { anotarRumboPropio } from '../avatares/rumboPropio'
 import { lecturasAceptadas, type LecturaCruda } from '../hooks/gpsDecisiones'
+import { MovilQuieto } from '../avatares/movilQuieto'
 import { dibujarSueloDeJugador } from '../avatares/dibujarSuelo'
 import {
   dibujarRetratoConFoto,
@@ -853,7 +854,7 @@ export function MapSurfaceGL({
   const [progresoRuta, setProgresoRuta] = useState({ clave: '', m: 0 })
   const progresoRutaPrevio = useRef({ clave: '', m: 0 })
   const [mapaListo, setMapaListo] = useState(false)
-  /** 30/12: pintado por primera vez, aún bajo la pantalla de carga (`mapaListo` llega cuando acaba `calentar`, hasta ~5 s después). */
+  /** 30/12: su primer fotograma, aún bajo la pantalla de carga (`mapaListo` llega cuando acaba `calentar`, hasta ~5 s después). */
   const [mapaPintado, setMapaPintado] = useState(false)
   const [elegido, setElegido] = useState<AvatarConfig | null>(null)
   const usuarioYo = String(selfProfile?.user || selfProfile?.id || '')
@@ -1804,6 +1805,14 @@ export function MapSurfaceGL({
       })
     }
     mapa.on('idle', alPintarse)
+    // 30/12 (el dueño: «que salgan los personajes antes»): los cuerpos se empiezan a montar con el primer fotograma. Esperaban a que estuvieran TODAS las teselas:
+    // varios segundos, y con mala cobertura siempre los 8 del tope.
+    const alPrimerFotograma = () => {
+      if (!mapa.getLayersOrder().length) return
+      mapa.off('render', alPrimerFotograma)
+      setMapaPintado(true)
+    }
+    mapa.on('render', alPrimerFotograma)
     const esperarPintado = window.setTimeout(alPintarse, Math.max(0, desde + 8000 - performance.now()))
 
     /**
@@ -3093,16 +3102,19 @@ export function MapSurfaceGL({
   const crudaEnRef = useRef(-1e12)
   useEffect(() => {
     if (debugSimulation) return
+    const movil = new MovilQuieto()
+    const dejarDeEscuchar = movil.escuchar()
     const alLeer = (l: LecturaCruda) => {
       if (typeof l.precision === 'number' && l.precision > PRECISION_MAX_DIBUJO_M) return
       const ahora = performance.now()
       crudaEnRef.current = ahora
-      fuenteRef.current.fijar(CLAVE_YO, 'yo', { lat: l.lat, lon: l.lon }, ahora, { precisionM: l.precision })
+      fuenteRef.current.fijar(CLAVE_YO, 'yo', { lat: l.lat, lon: l.lon }, ahora, { precisionM: l.precision, pista: movil.pista(l.velocidad, ahora) })
       arrancarBucle()
     }
     lecturasAceptadas.add(alLeer)
     return () => {
       lecturasAceptadas.delete(alLeer)
+      dejarDeEscuchar()
     }
   }, [debugSimulation, arrancarBucle])
 
@@ -3253,7 +3265,7 @@ export function MapSurfaceGL({
         tresD,
         monedas,
         versionEstilo,
-        postes.map((q) => [q.lat.toFixed(6), q.lon.toFixed(6)]),
+        postes.map((q) => [q.lat.toFixed(6), q.lon.toFixed(6), q.dibujo?.lat.toFixed(6), q.dibujo?.lon.toFixed(6)]),
       ])
       if (firma === firmaPlanRef.current) {
         for (const el of elementosOtrosRef.current) vivas.add(el.clave)
@@ -3279,6 +3291,7 @@ export function MapSurfaceGL({
       // Los grupos (de lejos) son elementos con su propia cadena; los sueltos, la suya.
       if (el.tipo === 'grupo') fuente.fijar(el.clave, 'grupo', { lat: el.lat, lon: el.lon }, ahora)
     }
+    fuente.alPie = new Set(elementos.filter((el) => el.tipo === 'grupo' && el.enNodo && !el.contigo && !el.aparte).map((el) => el.clave))
     // 21/12 (el dueño: «+7 en mi retrato»): el grupo en el que también estás tú va como chapita «+N» en tu retrato
     const contigoAntes = grupoContigoRef.current?.clave
     const contigo = (grupoContigoRef.current = elementos.find((el) => el.contigo) ?? null)
@@ -4001,7 +4014,9 @@ export function MapSurfaceGL({
       // 21/11: los jugadores se apartan de los nodos donde quedan al zoom FIJO del reparto, no al de ahora: si no, cada
       // cuarto de zoom que recoloca los nodos movería también a los jugadores (ver ZOOM_DEL_REPARTO).
       const sitiosDelReparto = lejos ? repartirNodos(repartibles, ZOOM_DEL_REPARTO, 0, 0, false) : sitios
-      postesRef.current = repartibles.map((n) => ({ ...(sitiosDelReparto.get(n.clave) ?? { lat: n.lat, lon: n.lon }), monedaPx: nodosConFotoRef.current.has(n.clave) ? Math.max(n.monedaPx, ALCANCE_DE_PRENDIDA_PX) : n.monedaPx, toquePx: n.toquePx, entrada: n.entrada }))
+      // 30/12: y dónde se ve cada uno AHORA (el icono de su grupo o su sitio repartido): ahí va el contador de su gente.
+      const iconoDe = new Map(clusters.flatMap((c) => c.miembros.map((k) => [k, { lat: c.lat, lon: c.lon }] as const)))
+      postesRef.current = repartibles.map((n) => ({ ...(sitiosDelReparto.get(n.clave) ?? { lat: n.lat, lon: n.lon }), ...(lejos ? { dibujo: iconoDe.get(n.clave) ?? sitioDe(n) } : {}), monedaPx: nodosConFotoRef.current.has(n.clave) ? Math.max(n.monedaPx, ALCANCE_DE_PRENDIDA_PX) : n.monedaPx, toquePx: n.toquePx, entrada: n.entrada }))
       siluetasDeNodos.splice(0, siluetasDeNodos.length, ...repartibles.map((n) => ({ clave: n.clave, ...sitioDe(n), props: n.silueta })))
       sitiosDeNodosRef.current = new Map(repartibles.map((n) => [n.clave, sitioDe(n)]))
       repintarFotosRef.current()

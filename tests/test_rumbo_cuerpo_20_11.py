@@ -44,14 +44,14 @@ def test_brujula_sin_saltos(d):
 def test_codigo_fuente():
     capa = (SRC / "avatares3d" / "mixamo" / "capaAvatares.ts").read_text(encoding="utf-8")
     # 20/11: sólo queda el saludo al tocar (mira a la cámara ~2 s); el cartel plano ya usa el rumbo del mundo (orientacionDelCartel)
-    assert "av.goal = e.mirarA === null ? -ctx.rumbo : giroDelMotor(e.mirarA)" in capa and capa.count("-ctx.rumbo") == 1
+    assert "if (e.mirarA === null) av.goal = -ctx.rumbo" in capa and capa.count("-ctx.rumbo") == 1
     assert "sitioReal" in capa and "giroDelMotor(rumboCuerpo)" in capa
     assert "let nodosEnCapa = false" in (SRC / "components" / "nodosTresD.ts").read_text(encoding="utf-8")
 
 
 def test_fila_de_temas_en_rejilla_y_permiso_de_brujula_reutilizado():
     hud = (SRC / "components" / "PlayerHud.tsx").read_text(encoding="utf-8")
-    # 28/12: los cuatro temas en una línea, con el subrayado del acento en el puesto (ver AjusteDeLista).
+    # 30/12: los cuatro temas a la vista, un botón cada uno (ver AjusteDeLista).
     assert "<AjusteDeLista" in hud.split("data-saga-tema-jugador")[1].split("elegirTemaDelJugador(id)")[0]
     # La brújula del cuerpo reutiliza el permiso de orientación que ya pide el flujo de permisos (un gesto, recordado).
     perm = (SRC / "hooks" / "usePermisos.ts").read_text(encoding="utf-8")

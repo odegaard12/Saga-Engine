@@ -1,11 +1,11 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
-import { filaDePestanas, pestana, pestanaActiva } from '../ui/estilos'
 
 /**
- * Una acción de una lista (Herramientas): qué hace, su explicación debajo y a la derecha su dato o la flecha.
- * 28/12 (el dueño: «mejorar todos los diseños para que estén acorde»): eran cajas con borde, cada una con su forma.
+ * Una acción de Herramientas: un botón suelto, con su icono, y debajo su explicación.
+ * 30/12 (el dueño, con la 6.15.0): en filas finas una debajo de otra quedaba «todo muy apiñado y mucho más lioso»; vuelven los botones separados.
  */
 export function FilaDeLista({
+  icono,
   titulo,
   detalle,
   valor,
@@ -13,41 +13,41 @@ export function FilaDeLista({
   href,
   ...boton
 }: {
+  icono?: ReactNode
   titulo: ReactNode
   detalle?: ReactNode
   valor?: ReactNode
-  /** Despliega algo debajo: la flecha mira hacia abajo cuando está abierta. */
+  /** Despliega algo debajo. */
   abierta?: boolean
   href?: string
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'className'>) {
   const dentro = (
     <>
-      <span className="saga-fila-textos">
-        <span className="saga-fila-titulo">{titulo}</span>
-        {detalle ? <span className="saga-fila-detalle">{detalle}</span> : null}
-      </span>
-      {valor ? <span className="saga-fila-detalle">{valor}</span> : null}
-      <span className="saga-fila-flecha" data-abierta={abierta ? '' : undefined} aria-hidden="true">
-        ›
+      {icono}
+      <span className="saga-fila-titulo">
+        {titulo}
+        {valor ? ` (${valor})` : null}
       </span>
     </>
   )
   // Un enlace de verdad donde se cambia de página (el panel): ver el comentario de Sesión en PlayerHud.
-  if (href) {
-    return (
-      <a href={href} className="saga-fila" data-saga-panel-admin>
-        {dentro}
-      </a>
-    )
-  }
   return (
-    <button {...boton} type="button" className="saga-fila" aria-expanded={abierta}>
-      {dentro}
-    </button>
+    <div className="saga-accion">
+      {href ? (
+        <a href={href} className="saga-fila" data-saga-panel-admin>
+          {dentro}
+        </a>
+      ) : (
+        <button {...boton} type="button" className="saga-fila" aria-expanded={abierta}>
+          {dentro}
+        </button>
+      )}
+      {detalle ? <span className="saga-fila-detalle">{detalle}</span> : null}
+    </div>
   )
 }
 
-/** Un ajuste con pocas opciones: su nombre y las opciones en una línea, la puesta con el subrayado del acento. */
+/** Un ajuste con pocas opciones: su nombre y un botón por opción, el puesto con el color del tema. */
 export function AjusteDeLista<T extends string | null>({
   nombre,
   opciones,
@@ -63,11 +63,10 @@ export function AjusteDeLista<T extends string | null>({
 }) {
   return (
     <div className="saga-ajuste" role="group" aria-label={nombre}>
-      <span className="saga-fila-titulo">{nombre}</span>
-      {/* Sin la raya de las pestañas: la de la fila siguiente queda a 10 px y salían dos seguidas. */}
-      <div style={{ ...filaDePestanas, borderBottom: 0 }}>
+      <span className="saga-ajuste-nombre">{nombre}</span>
+      <div className="saga-ajuste-opciones" data-tres={opciones.length === 3 ? '' : undefined}>
         {opciones.map(({ id, texto }) => (
-          <button key={id ?? ''} type="button" aria-pressed={puesta === id} style={puesta === id ? pestanaActiva : pestana} onClick={() => alElegir(id)}>
+          <button key={id ?? ''} type="button" className="saga-fila" aria-pressed={puesta === id} onClick={() => alElegir(id)}>
             {texto}
           </button>
         ))}

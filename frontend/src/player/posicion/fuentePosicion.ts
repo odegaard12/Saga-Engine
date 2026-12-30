@@ -34,11 +34,11 @@
  * peana y delante del poste. `peanaM` (la pone el mapa: el radio de la peana a este zoom más el aro del cuerpo) es el disco
  * de cada poste en la separación, como la moneda en 2D: sólo zoom y latitud, ni rumbo ni inclinación. Tú no te mueves.
  */
-import { Anclas, Deslizador, distanciaM, SuavizadoPropio, type DeslizadorOpciones } from '../avatares/movimientoSuave'
+import { Anclas, Deslizador, distanciaM, SuavizadoPropio, type DeslizadorOpciones, type Pista } from '../avatares/movimientoSuave'
 
 export type Punto = { lat: number; lon: number }
 /** 24/11: el poste de un nodo y su moneda de la vista 2D: radio del dibujo (px a tamaño 1) y lo mínimo que se toca (px). */
-export type Poste = Punto & { monedaPx?: number; toquePx?: number; entrada?: Punto & { m: number } }
+export type Poste = Punto & { dibujo?: Punto; monedaPx?: number; toquePx?: number; entrada?: Punto & { m: number } }
 /**
  * 25/11 (el organizador: «el halo del nodo es la zona desde la que se entra; quien está dentro debe verse dentro»): el halo del nodo en
  * juego (`Poste.entrada`: su punto real y su radio de entrada en m). `radioM` = el radio con que se DIBUJA el halo a este zoom
@@ -168,6 +168,11 @@ const TOPE_SALTO_POR_FOTOGRAMA = 0.35
 export const FUNDIDO_SALTO_MS = 500
 /** Banda muerta mínima de un compañero (su precisión, si es mayor): quieto con ruido de GPS, no se mueve. */
 export const BANDA_MUERTA_M = 12
+/**
+ * 30/12 (iPhone: «andaba por el mapa, paraba en un sitio y seguía»): un compañero quieto dentro de casa andaba hasta un tercio del tiempo: el error del GPS deriva
+ * despacio, y en cuanto salía una vez de la banda cada deriva hacia el mismo lado contaba como otro paso. Para que cuente, tiene que ir a ritmo de paseo.
+ */
+const PASEO_MS = 0.4
 
 /**
  * Cómo desliza un compañero: al ritmo de SU latido (hasta 90 s), sin pasar de un trote; sólo un salto grande es teleport.
@@ -963,6 +968,8 @@ type Cadena = {
   ap: Metros
   objetivo: ApartadoDe
   rumboMovil: number | null
+  /** Su último fix distinto y cuándo llegó (ver `PASEO_MS`). */
+  visto?: { fix: Punto; en: number }
   /** 24/11: su último rumbo conocido (grados, marco del MUNDO). Quien no se mueve lo conserva: ni la cámara ni la calidad lo tocan. */
   rumbo: number | null
   nuevo: boolean
@@ -1717,6 +1724,8 @@ export class FuentePosicion {
   obstaculosEscala: readonly ObstaculoFijo[] = []
   /** 15/12 (revisión): quién va dentro del icono de un grupo (lo pone el mapa con el plan): fuera de las franjas y de las escalas. */
   enGrupo: ReadonlySet<string> = new Set()
+  /** 30/12: los grupos de la gente de un nodo: su contador va debajo de él; apartarlo además de la peana (hacia donde tocara) lo despegaba. */
+  alPie: ReadonlySet<string> = new Set()
   /** 21/12: el icono de un grupo, fuera de ti (`grupoFueraDeTi`) y de las fotos y peanas (con cuerpos ya hay grupos de cerca: caía bajo la foto de tu sitio). */
   private grupoFueraDeTodo(real: Punto, yoVisto: Punto, sep: number, id: string, vista?: VistaDeCamara): Metros {
     const a = grupoFueraDeTi(real, yoVisto, sep, id, vista)
@@ -1768,19 +1777,22 @@ export class FuentePosicion {
   }
 
   /** Llega un fix. Tú ya vienes filtrado (FiltroGps); un compañero pasa por la banda muerta max(precisión, 12 m). */
-  fijar(id: string, tipo: Cadena['tipo'], fix: Punto, ahora: number, opts: { precisionM?: number | null; heading?: number | null } = {}): Punto {
+  fijar(id: string, tipo: Cadena['tipo'], fix: Punto, ahora: number, opts: { precisionM?: number | null; heading?: number | null; pista?: Pista } = {}): Punto {
     const c = this.cadena(id, tipo)
     c.rumboMovil = typeof opts.heading === 'number' && Number.isFinite(opts.heading) ? opts.heading : null
     if (tipo === 'jugador') {
       const p = typeof opts.precisionM === 'number' && Number.isFinite(opts.precisionM) ? opts.precisionM : 0
-      const a = this.anclas.fijar(id, fix, Math.max(p, BANDA_MUERTA_M))
+      const v = c.visto
+      const s = v ? Math.min(30, (ahora - v.en) / 1000) : 0
+      if (!v || distanciaM(v.fix, fix) >= 0.05) c.visto = { fix: { lat: fix.lat, lon: fix.lon }, en: ahora }
+      const a = this.anclas.fijar(id, fix, Math.max(1.5 * p, BANDA_MUERTA_M), Math.max(1, PASEO_MS * s))
       c.d.poner(a, ahora, p || null)
       return a
     }
     if (tipo === 'yo') {
       c.suave ??= new SuavizadoPropio()
-      const s = c.suave.poner(fix, ahora, opts.precisionM)
-      c.d.poner(s, ahora, opts.precisionM)
+      const s = c.suave.poner(fix, ahora, opts.precisionM, opts.pista)
+      c.d.poner(s, ahora, opts.precisionM, c.suave.velocidadMaxima())
       return s
     }
     c.d.poner(fix, ahora, opts.precisionM)
@@ -1798,13 +1810,13 @@ export class FuentePosicion {
   }
 
   /**
-   * 24/11: la velocidad de VERDAD con la que va (m/s), para el clip del cuerpo: tú, la de tu filtro; los demás, sólo mientras se
+   * 24/11: la velocidad de VERDAD con la que va (m/s), para el clip del cuerpo: tú, la de tu tramo (30/12: antes la del filtro, y los pies iban a otro ritmo que el suelo); los demás, sólo mientras se
    * ponen al día tras un corte (se deslizan más deprisa, pero andan a su paso). null = la del deslizamiento.
    */
   velocidadReal(id: string, ahora: number): number | null {
     const c = this.cadenas.get(id)
     if (!c) return null
-    return c.suave ? c.suave.velocidad() : c.d.velocidadDeClip(ahora)
+    return c.suave ? c.d.velocidadDelTramo(ahora) : c.d.velocidadDeClip(ahora)
   }
 
   /** ¿Este id se está deslizando o apartando ahora mismo? */
@@ -2031,6 +2043,8 @@ export class FuentePosicion {
       let o =
         c.tipo === 'yo'
           ? { ...tuyo, abanico: null }
+          : c.tipo === 'grupo' && this.alPie.has(id)
+            ? { este: 0, norte: 0, abanico: null }
           : real && yoVisto
             ? { ...this.grupoFueraDeTodo(real, yoVisto, sepGrupo, id, vistaYo), abanico: null }
             : (objetivos?.get(id) ?? { este: 0, norte: 0, abanico: null })

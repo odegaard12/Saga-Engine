@@ -53,6 +53,9 @@ export interface AvatarMotor {
   amplitud?: number
   /** En qué punto del reposo empieza (0-1). */
   desfasarReposo(f: number): void
+  /** Lleva la vista hacia un rumbo (rad, como `goal`; null = al frente); `mirando`, mientras la cabeza va de camino. */
+  mirar(h: number | null): void
+  mirando?: boolean
   /** Gestos en curso (parte alta del cuerpo). */
   gest: unknown[]
   /** El giro en el sitio en curso (o null). */

@@ -650,7 +650,7 @@ def test_el_mapa_saluda_al_entrar_y_reacciona_al_toque():
     assert "avataresRef.current?.reaccionarAlToque(clave)" in mapa
     capa = (FRONT / "src" / "player" / "avatares3d" / "mixamo" / "capaAvatares.ts").read_text(encoding="utf-8")
     assert "if (reducido || !e?.avatar || !e.holder.visible) return false" in capa
-    assert "av.goal = e.mirarA === null ? -ctx.rumbo : giroDelMotor(e.mirarA)" in capa and "MIRAR_AL_TOQUE_MS = 2200" in capa
+    assert "if (e.mirarA === null) av.goal = -ctx.rumbo" in capa and "MIRAR_AL_TOQUE_MS = 2200" in capa
 
 
 def test_con_reducir_movimiento_la_camara_salta(js):

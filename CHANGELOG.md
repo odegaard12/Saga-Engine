@@ -19,6 +19,22 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.15.1
+
+**Herramientas**
+- Vuelven los botones sueltos, con su icono y su sitio, en cuatro bloques: mapa sin cobertura, acciones de campo, ajustes y sesión. En una lista de filas quedaba todo junto y costaba encontrar las cosas.
+
+**Mapa: las personas**
+- Quieto en casa, tu muñeco ya no echa a andar solo. El GPS deriva bajo techo y lo movía hasta tres cuartas partes del tiempo; ahora también cuenta si el móvil se está moviendo. En las simulaciones queda por debajo del 6 %. Lo mismo con los compañeros, que necesitan ir a ritmo de paseo para echar a andar.
+- El paso va al ritmo del suelo: andando a tirones, los pies iban por su lado.
+- Al hablar, primero se miran, giran sólo lo que falta y hablan ya de cara. Se quedan así hasta que echan a andar. Antes daban una vuelta, hablaban girando y daban otra para volver. Fuera el gesto que estiraba el brazo y se lo metía a quien estaba al lado.
+- Más sitio entre personas que están juntas: se tapan menos al girar la cámara.
+- El número de gente de un nodo va siempre debajo de él, también con los nodos agrupados.
+- Los personajes se empiezan a montar con el primer fotograma del mapa. Esperaban a que estuviera pintado entero, hasta ocho segundos con mala cobertura.
+
+**Mapa: las fotos**
+- Sin base: sólo el poste y el marco. La sombra de quien pasa por detrás es más suave y la foto se ve limpia.
+
 ## 6.15.0
 
 **Mapa: el paso de 2D a 3D**

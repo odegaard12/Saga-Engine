@@ -375,7 +375,7 @@ export function useGpsDelJugador({
       // 22/11: la que pasa, por el filtro: una atrasada o un salto imposible sin confirmar ni siquiera cuentan como
       // «GPS vivo» (no tocan la frescura); parado, el punto no baila.
       const filtrado = valeLaLectura
-        ? filtroGpsRef.current.leer({ ...next, precision: nextAccuracy, t: capturedAt })
+        ? filtroGpsRef.current.leer({ ...next, precision: nextAccuracy, t: capturedAt, velocidad: position.coords.speed })
         : null
       if (valeLaLectura && !filtrado) return
       const punto = filtrado ?? next

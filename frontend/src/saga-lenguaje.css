@@ -172,45 +172,43 @@ html[data-saga-oculta] * { animation-play-state: paused !important; }
   line-height: 1.45;
 }
 
-/* 28/12: las filas de una lista de acciones o ajustes (Herramientas). Raya fina entre filas, sin cajas. Ver FilaDeLista.tsx. */
-.saga-fila,
+/* 30/12: los botones de Herramientas, sueltos y con aire entre ellos (en filas finas quedaban apiñados). Ver FilaDeLista.tsx. */
+.saga-accion,
 .saga-ajuste {
-  width: 100%;
-  box-sizing: border-box;
-  border: 0;
-  border-top: 1px solid var(--s-borde);
-  background: transparent;
-  color: var(--s-texto);
-  text-align: left;
-  text-decoration: none;
+  display: grid;
+  gap: 6px;
 }
 .saga-fila {
+  width: 100%;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  gap: 10px;
   min-height: 52px;
-  padding: 8px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--s-borde);
+  border-radius: var(--saga-radio-control);
+  background: var(--theme-card);
+  color: var(--s-texto);
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
 }
 .saga-fila:disabled {
   cursor: default;
   opacity: 0.72;
 }
-.saga-ajuste {
-  display: grid;
-  gap: 2px;
-  padding: 12px 0 10px;
+.saga-fila > svg {
+  flex: none;
 }
-.saga-ajuste > .saga-fila-detalle {
-  padding-top: 6px;
+.saga-fila[aria-pressed='true'] {
+  border-color: var(--theme-primary);
+  background: var(--theme-primary);
+  color: var(--theme-on-primary);
 }
-.saga-fila-textos {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-.saga-fila-titulo {
+.saga-fila-titulo,
+.saga-ajuste .saga-fila {
   font-size: 15px;
   font-weight: 700;
   line-height: 1.25;
@@ -218,15 +216,19 @@ html[data-saga-oculta] * { animation-play-state: paused !important; }
 .saga-fila-detalle {
   font-size: 13px;
   font-weight: 500;
-  line-height: 1.35;
+  line-height: 1.4;
   color: var(--s-texto-2);
 }
-.saga-fila-flecha {
-  flex: none;
-  font-size: 20px;
-  line-height: 1;
+.saga-ajuste-nombre {
+  font-size: 13px;
+  font-weight: 700;
   color: var(--s-texto-2);
 }
-.saga-fila-flecha[data-abierta] {
-  transform: rotate(90deg);
+.saga-ajuste-opciones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.saga-ajuste-opciones[data-tres] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }

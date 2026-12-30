@@ -799,7 +799,7 @@ export const AIRE_ENTRE_CUERPOS_M = 0.2
  * 21/12 (lámina con el sitio real y el dibujado de cada uno): con dos radios de 0,5 entre dos personas cabía casi otra y el corro salía lanzado lejos
  * de su sitio. Lo que ocupa cada uno para repartirse es lo medido de un cuerpo de pie (0,32-0,42): hombro con hombro, sin meterse uno en otro.
  */
-export const MEDIO_SITIO_DE_CUERPO_M = 0.38
+export const MEDIO_SITIO_DE_CUERPO_M = 0.48
 
 /** La distancia mínima (m del suelo) entre dos cuerpos a este zoom: dos medios sitios a la escala a la que se dibujan, más el aire. Continua. */
 export function separacionEntreCuerposM(zoom: number, latitud = 42.6): number {

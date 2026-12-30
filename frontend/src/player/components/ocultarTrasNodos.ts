@@ -77,7 +77,7 @@ let materialFantasma: THREE.MeshBasicMaterial | null = null
 /** Creado al primer uso (y no al cargar el módulo: las pruebas en Node lo cargan con three simulado). */
 export const materialDelFantasma = (): THREE.MeshBasicMaterial => (materialFantasma ??= new THREE.MeshBasicMaterial({
   color: 0x14281f,
-  opacity: 0.5,
+  opacity: 0.26, // 30/12: con 0,5, varios detrás de una foto eran manchas grises en ella
   transparent: false,
   blending: THREE.CustomBlending,
   blendSrc: THREE.SrcAlphaFactor,

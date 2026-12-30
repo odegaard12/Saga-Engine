@@ -8,6 +8,7 @@ import { useI18n } from '../../i18n/useI18n'
 import { BuildInfoBadge } from '../../shared/BuildInfoBadge'
 import { usePlayerStore } from '../store/usePlayerStore'
 import { AjusteDeLista, FilaDeLista } from './FilaDeLista'
+import { IconoCamiseta, IconoDescarga, IconoLlave, IconoMapa, IconoPersona, IconoProbeta } from './PlayerIcons'
 import { pizarra } from './pizarra'
 import { penalizacionDeRespaldo } from '../avance/decisiones'
 import { avisarCambioDeAhorro, CLAVE_AHORRO } from './conmutadoresMapa'
@@ -691,9 +692,16 @@ export function PlayerHud({
               onPrepararTodo={onPrepareOffline}
             />
           </Suspense>
-          {onRedownloadMap ? <FilaDeLista titulo={TX.volverABajarMapa} onClick={onRedownloadMap} /> : null}
+          {onRedownloadMap ? <FilaDeLista icono={<IconoMapa size={18} />} titulo={TX.volverABajarMapa} onClick={onRedownloadMap} /> : null}
+        </section>
+
+        {/* CARD 2: ACCIONES DE CAMPO (sin nada que hacer, no sale) */}
+        {(onDownloadFieldProofs && fieldPhotoCount > 0) || (onSubmitCode && currentStage && !finished) ? (
+        <section style={toolsCardGroupSeparado}>
+          <div style={toolsCardGroupLabel}>{t('player.tools.fieldActions', locale)}</div>
           {onDownloadFieldProofs && fieldPhotoCount > 0 ? (
             <FilaDeLista
+              icono={<IconoDescarga size={18} />}
               titulo={t('player.tools.downloadPhotos', locale)}
               detalle={pendingFieldPhotoCount > 0 ? `${pendingFieldPhotoCount} ${t('player.tools.photosPending', locale)}` : null}
               valor={fieldPhotoCount}
@@ -703,6 +711,7 @@ export function PlayerHud({
           {onSubmitCode && currentStage && !finished ? (
             <>
               <FilaDeLista
+                icono={<IconoLlave size={18} />}
                 titulo={t('player.tools.altCode', locale)}
                 detalle={t('player.tools.altCodeHelp', locale)}
                 abierta={toolsFallbackOpen}
@@ -730,9 +739,10 @@ export function PlayerHud({
             </>
           ) : null}
         </section>
+        ) : null}
 
         {/* CARD 3: AJUSTES Y DESARROLLO */}
-        <section style={toolsCardGroup}>
+        <section style={toolsCardGroupSeparado}>
           <div style={toolsCardGroupLabel}>{t('player.tools.deviceSettings', locale)}</div>
 
           {/* Aquí había un enlace al panel de administración pegado encima del
@@ -744,6 +754,7 @@ export function PlayerHud({
               había plegado en «Avanzado»; el organizador lo quiere a mano.) */}
           <FilaDeLista
             data-saga-modo-prueba
+            icono={<IconoProbeta size={18} />}
             titulo={debugEnabled ? t('player.tools.exitDebug', locale) : t('player.tools.debugMode', locale)}
             detalle={TX.ayudaModoPrueba}
             onClick={() => {
@@ -826,6 +837,7 @@ export function PlayerHud({
 
           <FilaDeLista
             // 7/11: el personaje se cambia sólo en la tienda; aquí, el acceso a ella.
+            icono={<IconoCamiseta size={18} />}
             titulo={TX.abrirTienda}
             onClick={() => {
               onCloseTools()
@@ -836,7 +848,7 @@ export function PlayerHud({
 
         {/* 27/11: SESIÓN, aparte y al final: salir de la partida en este móvil no es un ajuste más. Antes iba como texto
             suelto entre el ahorro de batería y el idioma, y se tocaba sin querer. Ahora pide confirmación. */}
-        <section style={toolsCardGroup} data-saga-sesion>
+        <section style={toolsCardGroupSeparado} data-saga-sesion>
           <div style={toolsCardGroupLabel}>{TX.sesion}</div>
           {confirmarCambio ? (
             <div style={confirmarCambioCaja} role="group" aria-label={TX.cambiarJugador}>
@@ -864,6 +876,7 @@ export function PlayerHud({
           ) : (
             <FilaDeLista
               data-saga-cambiar-jugador
+              icono={<IconoPersona size={18} />}
               // Estaba fijo en galego: en castellano salía «xogador».
               titulo={TX.cambiarJugador}
               onClick={() => setConfirmarCambio(true)}
@@ -1333,10 +1346,11 @@ const fallbackToolInput: CSSProperties = {
 }
 
 // Las filas ponen sus rayas (ver .saga-fila); aquí sólo el aire entre grupos.
-const toolsCardGroup: CSSProperties = { display: 'grid', paddingTop: 20 }
+const toolsCardGroup: CSSProperties = { display: 'grid', gap: 12, paddingTop: 20 }
+// 30/12: cada bloque, separado del anterior por una raya y aire: se ve de un vistazo dónde acaba uno y empieza otro.
+const toolsCardGroupSeparado: CSSProperties = { ...toolsCardGroup, gap: 14, marginTop: 22, borderTop: '1px solid var(--s-borde)' }
 
-// Un rótulo tranquilo: en azul, mayúsculas y separado pesaba más que lo que titulaba.
-const toolsCardGroupLabel: CSSProperties = { paddingBottom: 6, color: 'var(--s-texto-2)', fontSize: 13, fontWeight: 800 }
+const toolsCardGroupLabel: CSSProperties = { color: 'var(--s-texto)', fontSize: 17, fontWeight: 800 }
 
 const confirmarCambioCaja: CSSProperties = { display: 'grid', gap: 10, padding: '12px 0', borderTop: '1px solid var(--s-borde)' }
 

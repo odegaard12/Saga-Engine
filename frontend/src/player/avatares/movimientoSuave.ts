@@ -106,7 +106,7 @@ export class Anclas {
    * El ancla salta al fix si se aleja el doble del ruido (un salto de verdad), o si se aleja más que el ruido DOS
    * fixes seguidos hacia la misma zona (andar). Un fix suelto que se va y vuelve (el baile del GPS parado) no la mueve.
    */
-  fijar(clave: string, fix: Punto, precisionM?: number | null): Punto {
+  fijar(clave: string, fix: Punto, precisionM?: number | null, avanceMinimoM = 1): Punto {
     const a = this.puntos.get(clave)
     const visto = this.vistos.get(clave)
     if (a && visto && distanciaM(visto, fix) < 0.05) return a
@@ -118,7 +118,7 @@ export class Anclas {
       : { e: 0, n: 0 }
     const avance = this.avances.get(clave)
     // Andando: cada fix que sigue hacia el mismo lado mueve el ancla (sin esperar a salir del ruido).
-    if (a && avance && d >= 1 && paso.e * avance.e + paso.n * avance.n > 0) {
+    if (a && avance && d >= avanceMinimoM && paso.e * avance.e + paso.n * avance.n > 0) {
       this.pendientes.delete(clave)
       this.avances.set(clave, paso)
       this.fallos.delete(clave)
@@ -174,12 +174,27 @@ export class Anclas {
  *  - parado con histéresis: quieto se queda en su sitio hasta alejarse 2 × la precisión, o hasta 3 fixes seguidos a más de
  *    `SUAVE_V_ANDAR` y algo de camino (`SUAVE_ARRANQUE` × precisión); andando, 3 fixes seguidos por debajo de `SUAVE_V_PARADO` lo paran.
  * Con precisión <= 2 m (modo prueba) o tras un hueco largo / salto grande, pasa el fix tal cual.
+ *
+ * 30/12 (iPhone, en casa: «el personaje andaba por el mapa, paraba y seguía bastante rápido»): bajo techo el error del GPS no es ruido suelto, es una deriva
+ * lenta de 10-15 m que parece andar (simulado: quieto y ±12 m, andaba el 75 % del tiempo). Ahora manda lo que dice el móvil (`Pista`: si no se mueve, no
+ * andas) y, sin eso, con mala precisión hace falta alejarse más (`arranque`).
  */
+export type Pista = 'quieto' | 'anda' | null
 export const SUAVE_ALFA = 0.25
 export const SUAVE_BETA = 0.035
 export const SUAVE_V_ANDAR = 0.6
 export const SUAVE_V_PARADO = 0.3
 export const SUAVE_ARRANQUE = 1
+/** Quieto según el móvil, sólo se le lleva a otro sitio si el GPS insiste (tantas lecturas seguidas) en que está bien lejos: la primera posición era mala. */
+export const SUAVE_CORRIGE_M = 40
+export const SUAVE_CORRIGE_VECES = 20
+/** Lo que se desliza tu muñeco como mucho: a su paso o algo más deprisa si va por detrás; nunca a tirones de `VELOCIDAD_MAX_DESLIZ_MS`. */
+export const PASO_DE_PERSONA_MS = 1.4
+export const PASO_PARA_ALCANZAR = 1.35
+/** Cuántas veces su precisión hay que alejarse para echar a andar: con buena señal, una; con ±15 m o peor, tres. */
+export function arranque(precisionM: number): number {
+  return SUAVE_ARRANQUE + 2 * Math.min(1, Math.max(0, (precisionM - 6) / 9))
+}
 export class SuavizadoPropio {
   private ref: Punto | null = null
   private ultimo: Punto | null = null
@@ -190,6 +205,7 @@ export class SuavizadoPropio {
   private t = 0
   private quieto: { x: number; y: number } | null = null
   private seguidos = 0
+  private lejos = 0
 
   /** La velocidad que lleva de verdad (m/s, la del filtro); 0 parado. El clip del muñeco sale de aquí, no de cómo se desliza. */
   velocidad(): number {
@@ -202,7 +218,12 @@ export class SuavizadoPropio {
     return { lat: r.lat + o.y / 111320, lon: r.lon + o.x / (111320 * Math.cos((r.lat * Math.PI) / 180)) }
   }
 
-  poner(fix: Punto, ahora: number, precisionM?: number | null): Punto {
+  /** Lo más deprisa que se dibuja ahora (m/s). */
+  velocidadMaxima(): number {
+    return Math.min(5, Math.max(PASO_DE_PERSONA_MS, PASO_PARA_ALCANZAR * this.velocidad()))
+  }
+
+  poner(fix: Punto, ahora: number, precisionM?: number | null, pista: Pista = null): Punto {
     const p = typeof precisionM === 'number' && Number.isFinite(precisionM) && precisionM > 0 ? precisionM : PRECISION_SUPUESTA_M
     const r = this.ref
     if (r && this.ultimo && distanciaM(this.ultimo, fix) < 0.05) return this.salida()
@@ -232,13 +253,15 @@ export class SuavizadoPropio {
     const u = Math.max(RUIDO_MINIMO_M, p)
     if (this.quieto) {
       const d = Math.hypot(this.x - this.quieto.x, this.y - this.quieto.y)
-      this.seguidos = v > SUAVE_V_ANDAR ? this.seguidos + 1 : 0
-      if (d > 2 * u || (this.seguidos >= 3 && d > SUAVE_ARRANQUE * u)) {
+      this.seguidos = v > SUAVE_V_ANDAR && pista !== 'quieto' ? this.seguidos + 1 : 0
+      this.lejos = d > Math.max(SUAVE_CORRIGE_M, 3 * u) ? this.lejos + 1 : 0
+      const k = pista === 'anda' ? 0.7 : arranque(p)
+      if (pista === 'quieto' ? this.lejos >= SUAVE_CORRIGE_VECES : d > (k + 1) * u || (this.seguidos >= 3 && d > k * u)) {
         this.quieto = null
-        this.seguidos = 0
+        this.seguidos = this.lejos = 0
       }
     } else {
-      this.seguidos = v < SUAVE_V_PARADO ? this.seguidos + 1 : 0
+      this.seguidos = v < SUAVE_V_PARADO || pista === 'quieto' ? this.seguidos + 1 : 0
       if (this.seguidos >= 3) {
         this.quieto = { x: this.x, y: this.y }
         this.seguidos = 0
@@ -353,7 +376,13 @@ export class Deslizador {
     this.llegoEn = ahora
   }
 
-  poner(fix: Punto, ahora: number, precisionM?: number | null): void {
+  /** 30/12: a qué velocidad se desliza ahora mismo (m/s): los pies van a este ritmo. */
+  velocidadDelTramo(ahora: number): number {
+    return this.enMovimiento(ahora) ? distanciaM(this.desde as Punto, this.hasta as Punto) / Math.max(0.001, this.dur / 1000) : 0
+  }
+
+  /** `vMax`: lo más deprisa que puede ir (m/s), dure lo que dure el tramo; sin él, lo de siempre (`VELOCIDAD_MAX_DESLIZ_MS`, acotado por `maxMs`). */
+  poner(fix: Punto, ahora: number, precisionM?: number | null, vMax?: number): void {
     if (!this.hasta || !this.desde) {
       this.desde = this.hasta = { ...fix }
       this.t0 = ahora
@@ -388,6 +417,7 @@ export class Deslizador {
     this.alcanzando = this.alcance && (pasaron > this.maxMs || (this.alcanzando && distanciaM(aqui, this.hasta) > RESTO_DE_ALCANCE_M))
     this.anotarLlegada(ahora)
     this.dur = duracionDeTramo(salto, this.ritmoMs, this.maxMs, this.velocidadMinima)
+    if (vMax) this.dur = Math.max(this.dur, (salto / vMax) * 1000)
     if (this.alcanzando) this.dur = Math.min(this.dur, Math.max(ALCANCE_MAX_MS, (salto / VELOCIDAD_MAX_DE_ALCANCE_MS) * 1000))
     this.desde = aqui
     this.hasta = { ...fix }

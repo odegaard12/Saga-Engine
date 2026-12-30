@@ -560,9 +560,12 @@ export const GESTOS: readonly { clip: string; es: string; gl: string }[] = [
 /** Lo que hace cada uno por su cuenta al pararse: cada vez uno distinto, y dos jugadores no empiezan por el mismo. */
 export const GESTOS_AL_PARARSE = ['ge__otear', 'ge__reloj', 'ge__pensar'] as const
 
-/** 28/12: y según lo que tenga al lado (`aQueAtiende`). Hablando con un compañero, él contesta con `GESTOS_DE_RESPUESTA`. */
+/**
+ * 28/12: y según lo que tenga al lado (`aQueAtiende`). Hablando con un compañero, él contesta con `GESTOS_DE_RESPUESTA`.
+ * 30/12: con alguien delante, sólo gestos pegados al cuerpo: `ge__dismissing_gesture` saca la mano a 0,67 m y se la metía dentro.
+ */
 export const GESTOS_CON: Readonly<Record<'companero' | 'nodo' | 'foto', readonly string[]>> = {
-  companero: ['ge__being_cocky', 'ge__dismissing_gesture'],
+  companero: ['ge__being_cocky', 'ge__pensar'],
   nodo: ['ge__pensar', 'ge__otear'],
   foto: ['ge__pensar'],
 }

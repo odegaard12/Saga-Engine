@@ -105,7 +105,7 @@ export function AvisoPersonajes({ comp }: { comp: () => ComplementoDeAvatares | 
           padding: haceFaltaBoton(fase) ? '3px 3px 3px 11px' : '5px 11px',
           borderRadius: 18,
           background: 'var(--saga-glass-bg, var(--theme-card))',
-          color: '#f8fafc',
+          color: 'var(--s-texto)', // 30/12: en Día era blanco sobre blanco
           border: '1px solid var(--saga-glass-border, var(--theme-hairline))',
           backdropFilter: 'var(--theme-blur)',
           WebkitBackdropFilter: 'var(--theme-blur)',
@@ -124,9 +124,9 @@ export function AvisoPersonajes({ comp }: { comp: () => ComplementoDeAvatares | 
           {fase === 'bajando' ? (
             <span
               aria-hidden="true"
-              style={{ display: 'block', height: 3, marginTop: 4, borderRadius: 2, background: 'rgba(255,255,255,.25)' }}
+              style={{ display: 'block', height: 3, marginTop: 4, borderRadius: 2, background: 'var(--s-borde)' }}
             >
-              <span style={{ display: 'block', height: '100%', width: `${pct}%`, borderRadius: 2, background: '#fff' }} />
+              <span style={{ display: 'block', height: '100%', width: `${pct}%`, borderRadius: 2, background: 'var(--theme-primary)' }} />
             </span>
           ) : null}
         </span>

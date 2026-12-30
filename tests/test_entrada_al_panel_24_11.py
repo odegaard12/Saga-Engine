@@ -12,7 +12,7 @@ def _leer(ruta):
 
 def test_herramientas_tiene_el_panel_admin_siempre_visible():
     hud = _leer("player/components/PlayerHud.tsx")
-    # 28/12: Herramientas va en filas (`FilaDeLista`): la del panel es un enlace.
+    # 28/12: los botones de Herramientas son `FilaDeLista`: el del panel es un enlace.
     assert "<FilaDeLista titulo={t('player.tools.adminPanel', locale)} href={adminHref} />" in hud
     # No depende del modo organizador: está fuera del bloque `{organizador ? (`.
     assert hud.index("player.tools.adminPanel") > hud.index("data-saga-organizador")

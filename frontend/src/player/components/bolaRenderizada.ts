@@ -733,15 +733,16 @@ export function renderizarBola(
 
 // ------------------------------------------------------------------ la foto
 /**
- * 29/12 (el dueño: «la foto no es 3D como los nodos; hay que hacerlo igual»): el soporte de una foto, de la misma familia que el nodo: peana, poste y un marco con
+ * 29/12 (el dueño: «la foto no es 3D como los nodos; hay que hacerlo igual»): el soporte de una foto, de la misma familia que el nodo: poste y un marco con
  * grosor girado como la moneda, con la misma luz y la misma cámara. El hueco del marco sale VACÍO (alfa 0, con la sombra que el marco echa dentro): la foto se pone
  * ahí al pintarla (`cartelesDeFotos.ts`), con las medidas de `SOPORTE_DE_FOTO`. Tres soportes de campo y tres de nodo para todas las fotos: una sola, dos y tres o más
  * (el número lo escribe `pintarCuentaEnElSoporte`): se hornean una vez y se guardan, como los nodos.
  */
-const RADIO_PEANA_FOTO = 0.72
-/** Hasta dónde llega su sombra en el suelo (va en la misma imagen: con la vista inclinada, el suelo se ve casi como desde esta cámara). */
-const RADIO_SOMBRA_FOTO = 1.25
-const GROSOR_PEANA_FOTO = 0.14
+/**
+ * Hasta dónde llega su sombra en el suelo (va en la misma imagen: con la vista inclinada, el suelo se ve casi como desde esta cámara).
+ * 30/12 (el dueño: «las fotos no tienen por qué tener peana»): sólo el palo clavado en el suelo. Con peana, quien estaba al lado la pisaba (la foto no aparta a nadie).
+ */
+const RADIO_SOMBRA_FOTO = 0.5
 const ESCALA_SOPORTE = 8
 /**
  * El marco empieza por encima de la cabeza de quien esté de pie en el sitio de la foto, con cualquier acercamiento de la vista 3D (tests/js/foto_en_3d_29_12.cjs):
@@ -770,7 +771,7 @@ export type SoporteDeFoto = {
   bajoElSuelo: number
   /** Desde qué altura sobre el suelo crece al entrar (px): la de campo sale del suelo; la de un nodo, de su poste. */
   pivote: number
-  /** Dónde empieza la peana en la imagen (0 arriba, 1 abajo): ni el aro del suelo ni la peana tapan a nadie, como en los nodos (`filaDelSuelo`). */
+  /** Dónde empieza el suelo en la imagen (0 arriba, 1 abajo): ni la sombra ni el pie del palo tapan a nadie, como en los nodos (`filaDelSuelo`). */
   suelo: number
   /** Centro del marco a la derecha del punto del suelo (metros del modelo). */
   xMarco: number
@@ -802,16 +803,16 @@ function medirSoporte(s: Pick<SoporteDeFoto, 'ancho' | 'alto' | 'pieX' | 'bajoEl
   const vs = esquinas.map((q) => q[1])
   return { ...s, e, f, ka: u1 - e, kc: v1 - f, kd: v2 - f, marco: { x0: Math.min(...us), y0: Math.min(...vs), x1: Math.max(...us), y1: Math.max(...vs) } }
 }
-const BAJO_LA_PEANA_PX = (RADIO_SOMBRA_FOTO * Math.sin(PHI) + 0.06) * PX_POR_METRO
-const ALTO_SOPORTE = 84
+const BAJO_EL_PIE_PX = (RADIO_SOMBRA_FOTO * Math.sin(PHI) + 0.06) * PX_POR_METRO
+const ALTO_SOPORTE = 80
 export const SOPORTE_DE_FOTO: Record<'campo' | 'nodo', SoporteDeFoto> = {
   campo: medirSoporte({
     ancho: 40,
     alto: ALTO_SOPORTE,
     pieX: 20,
-    bajoElSuelo: BAJO_LA_PEANA_PX,
+    bajoElSuelo: BAJO_EL_PIE_PX,
     pivote: 0,
-    suelo: 1 - (((GROSOR_PEANA_FOTO + 0.08) * Math.cos(PHI) + RADIO_PEANA_FOTO * 1.04 * Math.sin(PHI)) * PX_POR_METRO + BAJO_LA_PEANA_PX) / ALTO_SOPORTE,
+    suelo: 1 - (2 * BAJO_EL_PIE_PX) / ALTO_SOPORTE,
     xMarco: 0,
   }),
   nodo: medirSoporte({ ancho: 60, alto: 46, pieX: 4, bajoElSuelo: -33, pivote: ALTURA_DEL_BRAZO * Math.cos(PHI) * PX_POR_METRO, suelo: 1, xMarco: MARCO_EN_EL_NODO }),
@@ -858,11 +859,6 @@ export function renderizarSoporteDeFoto(cuantas: number, enNodo = false): ImageD
   return hornear(`soporte-${enNodo ? 'nodo-' : ''}${n}`, { ancho: s.ancho, alto: s.alto, abajo: -s.bajoElSuelo / PX_POR_METRO, pieX: s.pieX, escala: ESCALA_SOPORTE, sobremuestreo: 1 }, (escena) => {
     const blanco = 0xeef2f6 // no-tema: color horneado en la imagen del soporte
     const acero = 0x94a3b8 // no-tema: color horneado en la imagen del soporte
-    const peana = new THREE.Mesh(new THREE.CylinderGeometry(RADIO_PEANA_FOTO * 0.92, RADIO_PEANA_FOTO, GROSOR_PEANA_FOTO, 64), plastico(0xe2e6ea, { roughness: 0.3 }))
-    peana.position.y = GROSOR_PEANA_FOTO / 2
-    const aro = new THREE.Mesh(new THREE.TorusGeometry(RADIO_PEANA_FOTO * 0.96, 0.075, 16, 80), metal(acero))
-    aro.rotation.x = Math.PI / 2
-    aro.position.y = GROSOR_PEANA_FOTO
     // Entra en el canto de abajo del marco y ahí se queda: más alto, asomaría por delante de la foto.
     const altoPoste = BAJO_EL_MARCO + 0.06
     const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.08, altoPoste, 24), metal(acero, { roughness: 0.3 }))
@@ -872,8 +868,8 @@ export function renderizarSoporteDeFoto(cuantas: number, enNodo = false): ImageD
       new THREE.MeshBasicMaterial({
         map: lienzo(128, (g) => {
           const d = g.createRadialGradient(64, 64, 0, 64, 64, 64)
-          d.addColorStop(0, 'rgba(0,0,0,0.4)') // no-tema: horneado en la imagen del soporte
-          d.addColorStop(0.58, 'rgba(0,0,0,0.32)') // no-tema: horneado en la imagen del soporte
+          d.addColorStop(0, 'rgba(0,0,0,0.55)') // no-tema: horneado en la imagen del soporte
+          d.addColorStop(0.35, 'rgba(0,0,0,0.3)') // no-tema: horneado en la imagen del soporte
           d.addColorStop(1, 'rgba(0,0,0,0)') // no-tema: horneado en la imagen del soporte
           g.fillStyle = d
           g.fillRect(0, 0, 128, 128)
@@ -946,6 +942,6 @@ export function renderizarSoporteDeFoto(cuantas: number, enNodo = false): ImageD
       canto.position.set(x, y, z + 0.05)
       pieza.add(cuerpo, canto)
     }
-    escena.add(pieza, ...(enNodo ? [barra, abrazadera] : [sombra, peana, aro, poste]))
+    escena.add(pieza, ...(enNodo ? [barra, abrazadera] : [sombra, poste]))
   })
 }

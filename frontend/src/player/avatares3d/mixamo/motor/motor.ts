@@ -311,16 +311,30 @@ export class Motor {
   face(h) { this.goal = h }
 
   // ---------- giro en el sitio ----------
+  // 30/12 (iPhone: «pegan un giro alrededor»): los pasos grabados son de 90 y de 180 grados; para un giro menor se dan mas cortos (`k`, su peso) y
+  // en menos tiempo, y uno entero ya no va tan deprisa (90 grados en 1 s parecia un respingo)
   startTurn(d) {
-    const nm = Math.abs(d) > 2.3 ? (d > 0 ? 'lo__left_turn' : 'lo__right_turn') : (d > 0 ? 'lo__left_turn_90' : 'lo__right_turn_90')
+    const media = Math.abs(d) > 2, nm = media ? (d > 0 ? 'lo__left_turn' : 'lo__right_turn') : (d > 0 ? 'lo__left_turn_90' : 'lo__right_turn_90')
     const raw = prep(this.shared.clips[nm], this.hips); const tr = raw.tracks.find(t => /Hips\.quaternion$/.test(t.name)); const n = tr.values.length / 4
     const q = new Q4(), qy = new Q4(), out = new Float32Array(tr.values.length); let prev = 0, acc = 0
     const yaw = qq => { const u = new V3(0, 1, 0).applyQuaternion(qq); return Math.atan2(u.x, u.z) }
     for (let i = 0; i < n; i++) { q.fromArray(tr.values, i * 4); const y = yaw(q); if (i === 0) prev = y; let dd = y - prev; while (dd > Math.PI) dd -= 2 * Math.PI; while (dd < -Math.PI) dd += 2 * Math.PI; acc += dd; prev = y; qy.setFromAxisAngle(new V3(0, 1, 0), -acc); q.premultiply(qy).toArray(out, i * 4) }
     raw.tracks[raw.tracks.indexOf(tr)] = new THREE.QuaternionKeyframeTrack(tr.name, tr.times, out)
     const key = 'turn.' + nm, s = this.addSrc(key, raw, ['lower', 'spine'], { once: true })
-    for (const a of Object.values(s.acts)) { a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.enabled = true; a.play(); a.setEffectiveWeight(0) }
-    this.turn = { s, t0: this.time, dur: s.dur, from: this.heading, d, w: 0 }
+    const e = Math.abs(d) / (media ? Math.PI : Math.PI / 2), dur = s.dur * (0.7 + 0.5 * e)
+    for (const a of Object.values(s.acts)) { a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.enabled = true; a.timeScale = s.dur / dur; a.play(); a.setEffectiveWeight(0) }
+    this.turn = { s, t0: this.time, dur, from: this.heading, d, w: 0, k: Math.min(1, 0.35 + 0.75 * e) }
+  }
+  /** Lleva la vista hacia `h` (rumbo en rad, como `goal`; null = al frente): la cabeza va antes que el cuerpo y lo que le falte al cuerpo lo pone ella. */
+  mirar(h) { this.miraA = h }
+  ojos(dt) {
+    let r = this.miraA == null ? 0 : this.miraA - this.heading; r = Math.atan2(Math.sin(r), Math.cos(r)); const tope = Math.max(-0.9, Math.min(0.9, r))
+    const y = this.miraY = (this.miraY || 0) + (tope - (this.miraY || 0)) * Math.min(1, dt * 5); this.mirando = Math.abs(tope - y) > 0.02
+    if (Math.abs(y) < 0.01) return
+    const R = this.lean.matrixWorld.clone().invert(), G = m => giroDe(new THREE.Matrix4().multiplyMatrices(R, m.matrixWorld), new Q4())
+    for (const [n, k] of [['Spine2', 0.15], ['Neck', 0.35], ['Head', 0.5]]) { const o = this.bones['mixamorig' + n]; if (!o) continue
+      const nuevo = G(o.parent).invert().multiply(_q.setFromAxisAngle(_a.set(0, 1, 0), y * k)).multiply(G(o)); if (!this.movidos.has(o)) this.movidos.set(o, o.quaternion.clone())
+      o.quaternion.copy(nuevo); o.updateMatrixWorld(true) }
   }
 
   // ---------- porte ----------
@@ -397,8 +411,8 @@ export class Motor {
     this.vi += Math.max(-acc * dt, Math.min(acc * dt, this.vvt - this.vi)); const vi = this.vi
     let d = this.goal - this.heading; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI
     if (this.turn) { const T = this.turn, t = (this.time - T.t0) / T.dur; this.heading = T.from + T.d * smooth((t - 0.12) / 0.76); this.yawRate = 0
-      T.w = smoother(Math.min(t / 0.18, 1)) * (1 - smoother((t - 0.8) / 0.2)); if (t >= 1) { this.heading = T.from + T.d; for (const a of Object.values(T.s.acts)) a.stop(); this.turn = null } }
-    else if (Math.abs(d) > 0.5 && v < 0.3) this.startTurn(d)
+      T.w = T.k * smoother(Math.min(t / 0.18, 1)) * (1 - smoother((t - 0.8) / 0.2)); if (t >= 1) { this.heading = T.from + T.d; for (const a of Object.values(T.s.acts)) a.stop(); this.turn = null } }
+    else if (Math.abs(d) > 0.35 && v < 0.3) this.startTurn(d)
     else { const rate = Math.min(4.5, 1.8 + Math.abs(d) * 2.6), st = Math.sign(d) * Math.min(Math.abs(d), rate * dt); this.heading += st; this.yawRate += (st / dt - this.yawRate) * Math.min(1, dt * 8) }
     // estados de locomocion
     // andar o estar quieto lo decide la velocidad REAL (quien se mueve de verdad anda, aunque su paso se anime
@@ -481,6 +495,7 @@ export class Motor {
     for (const G of this.gest) {
       if (G.R) { this.cabezaDelRato(G, G.suelta ? G.w : G.w * (1 - this.hw.head), G.w); for (const i of [0, 1]) if (G.sitios[i]) { const k = G.suelta ? 1 : 1 - this.hw[i ? 'armR' : 'armL'], t = this.time - G.t0; this.brazoDelPorte(i, G.w * k, this.manoDelRato(G, i), this.peso(G, t - 0.07) * k, this.peso(G, t - 0.13) * k) } }
       if (G.lleva) for (const i of [0, 1]) { const mueve = apartarMano(G.lleva, i, (this.time - G.t0) / G.dur); if (mueve) this.brazoDelPorte(i, 1, { mueve: mueve.multiplyScalar(G.w) }) } }
+    if (this.miraA != null || this.miraY) this.ojos(dt)
     if (this.post) this.post(dt)
   }
 }

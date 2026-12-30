@@ -22,7 +22,8 @@ TROZOS, POR_TROZO = 4, 500
 # 22/12: junto a un nodo cada uno queda más cerca de su sitio (1,47 -> 1,29 separaciones de media) y por su lado real; a cambio cede el orden por ejes:
 # "orden" cuenta ahí las inversiones que se ven (>4 m reales y >1 m dibujadas; antes >0,5 m y >1 cm, y daba 0-2), ordenRumbo 436 -> 470 y saltoZoom 110 -> 118
 # (su umbral baja con lo apartado que está cada uno; lo que se mueve la gente de media al hacer zoom baja un 13 %). Sin nodos, el orden sigue exacto.
-TECHO = {"solape": 2, "peana": 0, "orden": 34, "ordenRumbo": 472, "saltoZoom": 119}
+# 30/12: más sitio entre cuerpos (0,38 -> 0,48 m a cada lado): ordenRumbo 470 -> 475; bajan solape (2 -> 1) y saltoZoom (118 -> 116).
+TECHO = {"solape": 2, "peana": 0, "orden": 34, "ordenRumbo": 475, "saltoZoom": 119}
 CERO = ["modo", "ladoLado", "saltoPitch", "giro"]
 
 

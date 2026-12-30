@@ -36,7 +36,7 @@ def test_parado_tu_cuerpo_sigue_al_movil_sin_despertar_por_el_temblor(d):
 
 def test_nadie_se_queda_a_media_zancada_ni_un_gesto_fuera_de_pantalla_gasta():
     capa = (RAIZ / "frontend/src/player/avatares3d/mixamo/capaAvatares.ts").read_text(encoding="utf-8")
-    assert "Math.max(v, av.v, av.vi) > 0.05" in capa and "!girando && !andaAun" in capa
+    assert "Math.max(v, av.v, av.vi) > 0.05" in capa and "!girando && !av.mirando && !e.dice && !andaAun" in capa
     assert "if (e.holder.visible && e.avatar && e.avatar.gest.length > 0) return true" in capa
 
 

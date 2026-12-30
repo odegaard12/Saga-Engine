@@ -68,10 +68,10 @@ def test_zonas_de_toque_de_44_en_el_jugador():
     assert 'className="saga-toque"\n        style={botonAviso}' in leer(comp / "TiempoDelJuego.tsx")
     assert 'role="tab"\n                className="saga-toque"' in leer(comp / "CraftingPanel.tsx")
     assert "'saga-popup-cerrar saga-toque saga-toque-cierre'" in leer(comp / "jugadoresEnMapa.ts")
-    # 28/12: Herramientas son filas (52) y ajustes con las opciones de `pestana` (44).
+    # 30/12: Herramientas son botones sueltos (52), también las opciones de los ajustes.
     filas = leer(SRC / "saga-lenguaje.css")
-    assert "min-height: 52px;" in filas[filas.index("\n.saga-fila {"):][:200]
-    assert "pestanaActiva : pestana}" in leer(comp / "FilaDeLista.tsx")
+    assert "min-height: 52px;" in filas[filas.index("\n.saga-fila {"):][:260]
+    assert 'className="saga-fila" aria-pressed={puesta === id}' in leer(comp / "FilaDeLista.tsx")
     estilos = leer(SRC / "player" / "ui" / "estilos.ts")
     assert "minHeight: 44" in estilos[estilos.index("export const pestana:"):][:300]
     tienda = leer(SRC / "player" / "avatares3d" / "mixamo" / "tienda.css")
