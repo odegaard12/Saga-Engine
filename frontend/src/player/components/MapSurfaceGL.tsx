@@ -1669,6 +1669,9 @@ export function MapSurfaceGL({
       const firmaDeRuta = nodosParaHornearRef.current.map((nodo) => `${nodo.lat.toFixed(5)},${nodo.lon.toFixed(5)}`).join(';')
       try {
         if (window.localStorage.getItem(CLAVE_ZOOMS_CALENTADOS)?.split('|').pop() === firmaDeRuta) return
+        // 30/12: se apunta al EMPEZAR. Al acabar no llegaba a apuntarse si el móvil era lento (tope) o si el juego movía la cámara
+        // (cancelado), y esos repetían el repaso, con el mapa oculto varios segundos, en cada apertura.
+        window.localStorage.setItem(CLAVE_ZOOMS_CALENTADOS, firmaDeRuta)
       } catch {
         // sin almacenamiento: se calienta como siempre
       }
@@ -1737,11 +1740,6 @@ export function MapSurfaceGL({
       calentadoRef.current = null
       vivo.jumpTo(camara)
       mostrarLienzo()
-      try {
-        if (performance.now() <= tope) window.localStorage.setItem(CLAVE_ZOOMS_CALENTADOS, firmaDeRuta)
-      } catch {
-        // sin almacenamiento: se volverá a calentar
-      }
       await esperarTeselas(1500)
     }
 

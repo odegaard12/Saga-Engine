@@ -64,3 +64,11 @@ def test_el_mensaje_llega_a_la_mochila_de_otro_movil():
     }
     for copia in ({}, {"items": [{"item_id": "llave", "label": "Llave", "state": "collected", "quantity": 1}]}):
         assert mochila.mochila_para_el_movil(copia, [evento])["items"][0]["message"] == "Abre la caja."
+
+
+def test_el_repaso_de_zooms_se_apunta_antes_de_esconder_el_mapa():
+    """Un móvil lento agotaba el tope sin apuntarlo y repetía el repaso, con el mapa oculto, en cada apertura."""
+    mapa = (RAIZ / "frontend" / "src" / "player" / "components" / "MapSurfaceGL.tsx").read_text(encoding="utf-8")
+    apunta = mapa.index("localStorage.setItem(CLAVE_ZOOMS_CALENTADOS")
+    assert mapa.count("localStorage.setItem(CLAVE_ZOOMS_CALENTADOS") == 1
+    assert apunta < mapa.index("lienzo.style.opacity = '0'")
