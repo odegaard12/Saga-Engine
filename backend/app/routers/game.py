@@ -10,6 +10,7 @@ from backend.app.runtime import equipos as _equipos
 from backend.app.runtime import equipo_delta as _equipo_delta
 from backend.app.runtime import listos as _listos
 from backend.app.runtime import live_positions as _live_positions
+from backend.app.runtime import mision as _mision
 from backend.app.runtime import motivos_de_rechazo as _motivos
 from backend.app.runtime import registro_analisis as _registro_analisis
 from backend.app.runtime import reloj_del_movil as _reloj
@@ -197,6 +198,7 @@ def get_game_payload(user: str, request: Request, offline_pack: bool = False, fo
         ), stage)
         for i, stage in enumerate(runtime_stages)
     ]
+    _mision.recortar_tras_mapa_mudo(stages)
     if isinstance(current_stage, dict) and 0 <= lvl < len(runtime_stages):
         _con_precio(current_stage, runtime_stages[lvl])
 

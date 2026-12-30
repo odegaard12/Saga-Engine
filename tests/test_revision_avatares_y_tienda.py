@@ -75,7 +75,7 @@ def test_el_avatar_recien_aparecido_crece_en_vez_de_saltar(js):
     assert 0.85 < e["mitad"] < 0.87 and e["fin"] == 1 and e["despues"] == 1
     capa = leer(MIXAMO / "capaAvatares.ts")
     assert "factorDeEntrada(ctx.ahora - e.apareceEn)" in capa and "if (crece < 1) hayMovimiento = true" in capa
-    assert "function ocultar(e: Entrada) {" in capa and "e.estabaVisible = false" in capa
+    assert "function ocultar(e: Entrada, mezcla = 0) {" in capa and "e.estabaVisible = false" in capa
     assert capa.count("ocultar(e)") >= 4, "cada vez que deja de pintarse pasa por `ocultar`"
 
 

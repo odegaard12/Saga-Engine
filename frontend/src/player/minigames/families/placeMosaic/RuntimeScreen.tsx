@@ -696,7 +696,6 @@ function haptic(pattern: number | number[]) {
 export function PlaceMosaicRuntimeScreen({
   resolved,
   stage,
-  helperText,
   submitting,
   onWin,
   onComezar,
@@ -1307,9 +1306,8 @@ export function PlaceMosaicRuntimeScreen({
     )
   }
 
-  const rawDescription = String(stage.content || helperText || '').trim()
 
-  const description = rawDescription || t.descripcionPorDefecto
+  const description = t.descripcionPorDefecto
 
   const movesLeft = maxMoves > 0 ? Math.max(0, maxMoves - moves) : null
 

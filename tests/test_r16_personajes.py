@@ -89,7 +89,7 @@ def test_lo_ganado_en_la_base_pasa_al_sustituto_al_abrirla(tmp_path):
 
 def test_caras_y_menu_cableados():
     tienda = (MIXAMO / "escenaTienda.ts").read_text(encoding="utf-8")
-    assert "ponerCorneas(av)" in tienda and "mirarA(av, camara.position, dt)" in tienda
+    assert "ponerCorneas(nuevo)" in tienda and "mirarA(av, camara.position, dt)" in tienda
     cara = (MIXAMO / "cara.ts").read_text(encoding="utf-8")
     assert "AdditiveBlending" in cara and "LIMITE_YAW" in cara
     menu = (MIXAMO / "MenuDeGestos.tsx").read_text(encoding="utf-8")

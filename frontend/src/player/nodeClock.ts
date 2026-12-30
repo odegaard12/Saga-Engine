@@ -134,9 +134,11 @@ export function limpiarRelojes(user: string) {
     const prefijo = `${PREFIJO}${user}:`
     olvidarAnclas((k) => k.startsWith(prefijo))
     for (const k of [...abiertosEnMemoria.keys()]) if (k.startsWith(prefijo)) abiertosEnMemoria.delete(k)
-    // Con los relojes, las partidas a medias guardadas por los minijuegos (fallos y penalización).
+    // Con los relojes, las partidas a medias guardadas por los minijuegos (fallos y penalización). 29/12: y el cofre y los juegos de grupo
+    // (`saga-cofre:<jugador>:…`, `saga-grupo:<juego>:<jugador>:…`): sobrevivían al reinicio y el nodo se abría ya resuelto.
+    const deJuegos = (k: string) => k.startsWith(`saga-cofre:${user}:`) || k.replace(/^saga-grupo:[^:]*:/, 'saga-grupo:').startsWith(`saga-grupo:${user}:`)
     const aBorrar = Object.keys(window.localStorage).filter(
-      (k) => k.startsWith(prefijo) || k.startsWith(PREFIJO_PARTIDAS)
+      (k) => k.startsWith(prefijo) || k.startsWith(PREFIJO_PARTIDAS) || deJuegos(k)
     )
     aBorrar.forEach((k) => window.localStorage.removeItem(k))
     olvidarPartidasEnMemoria()

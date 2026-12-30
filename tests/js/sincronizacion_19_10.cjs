@@ -153,7 +153,7 @@ function entornoDeAvance(payload, refrescarPartida) {
       setSubmitting() {},
       setSubmitError() {},
       cerrarHoja() {},
-      sumarAlMarcador() {},
+      sumarAlMarcador() {}, mostrarObjeto() {},
       ponerPartidaSinServidor() {},
       refrescarPartida,
       aviso(texto) {

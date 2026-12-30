@@ -32,6 +32,9 @@ def test_el_cuerpo_delante_gana_al_cartel(d):
     assert t["mismoSitio"] is True and t["casiMismo"] is True and t["cuerpoDelante"] is True, t
     assert t["cuerpoDetras"] is False, t
     assert t["pies"] == {"clave": "yo", "pies": 400}
+    # En un corro: el que está justo bajo el dedo; si se tapan, el de delante.
+    assert t["corro"] == ["yo", "delante", "delante"], t
+    assert t["alLado"] == [None, None, "yo", "yo"], t
 
 
 def test_el_toque_del_cartel_mira_el_cuerpo():

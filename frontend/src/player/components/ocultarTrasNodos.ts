@@ -21,8 +21,8 @@ import { ESTATURA_REAL_M, RADIO_CUERPO_M, alturaVirtualM } from '../avatares3d/m
  * entero y encima; quien está detrás del poste, más allá de ese margen, sigue tapado por él.
  */
 
-/** Un nodo con chincheta: su punto y las propiedades de su elemento (los nombres de sus imágenes). */
-export type SiluetaDeNodo = { lat: number; lon: number; props: Record<string, unknown> }
+/** Un nodo con chincheta: su punto y las propiedades de su elemento (los nombres de sus imágenes). `pie`: dónde cae su punto del suelo en este fotograma (px CSS, y en la escena), o null si no se ve; de él cuelga su foto. */
+export type SiluetaDeNodo = { clave?: string; lat: number; lon: number; props: Record<string, unknown>; pie?: { x: number; y: number; p: THREE.Vector3; mc: maplibregl.MercatorCoordinate } | null }
 
 /** Los nodos que pinta la capa de símbolos (sin los de mapa mudo). Lo llena MapSurfaceGL. */
 export const siluetasDeNodos: SiluetaDeNodo[] = []
@@ -33,7 +33,7 @@ export const siluetasDeNodos: SiluetaDeNodo[] = []
  * si la respeta o no (`cuerpoRespetaAlNodo`): el que queda del todo detrás de los planos que le tapan (más allá de su radio) se pinta DESPUÉS de las
  * siluetas y el nodo le tapa píxel a píxel (queda ahí, se ve por los lados y los pies); el que cruza alguno de esos planos o está sobre él se
  * pinta ANTES de ellas y va entero encima (nunca un trozo atravesando el cubo). Esta lista deja, cada fotograma, los rectángulos en pantalla
- * (px CSS) de las imágenes de cada nodo y su sitio (Mercator).
+ * (px CSS) de las imágenes de cada nodo y su sitio (Mercator); y, tras ellos, los de las fotos (mapa/cartelesDeFotos.ts), que tapan igual.
  */
 export type RectaDeNodo = { x0: number; y0: number; x1: number; y1: number; mx: number; my: number }
 export const rectasDeNodos: RectaDeNodo[] = []
@@ -82,6 +82,9 @@ export const materialDelFantasma = (): THREE.MeshBasicMaterial => (materialFanta
   blending: THREE.CustomBlending,
   blendSrc: THREE.SrcAlphaFactor,
   blendDst: THREE.OneMinusSrcAlphaFactor,
+  // 29/12: lo opaco (una foto) sigue opaco bajo la sombra: 0,5·0,5 + 0,75. Sobre un nodo, que está en el mapa y no en esta escena, igual que siempre.
+  blendDstAlpha: THREE.ConstantAlphaFactor,
+  blendAlpha: 0.75,
   depthWrite: false,
   depthTest: true,
   depthFunc: THREE.GreaterDepth,
@@ -90,8 +93,30 @@ export const materialDelFantasma = (): THREE.MeshBasicMaterial => (materialFanta
   stencilFunc: THREE.EqualStencilFunc,
   stencilFail: THREE.KeepStencilOp,
   stencilZFail: THREE.KeepStencilOp,
-  stencilZPass: THREE.KeepStencilOp,
+  // 30/12: cada píxel, una sola vez: donde se cruzan dos piezas (los mechones, los ojos, otra persona) la sombra salía a manchas.
+  stencilZPass: THREE.ZeroStencilOp,
 }))
+
+/**
+ * 30/12: quien NO respeta al nodo (va delante o cruza su plano) marca con un 2 los píxeles en que está pintado, y ahí ya no se pinta nada de un nodo: ni su silueta, ni una
+ * foto (le cortaba la cabeza a quien pasaba justo por debajo), ni la sombra de otro que pasa por detrás. Al pintar cada malla y no en su material: los de la mano y los
+ * complementos lo comparten entre personajes.
+ */
+const marcar = (_r: unknown, _s: unknown, _c: unknown, _g: unknown, m: THREE.Material): void => {
+  m.stencilWrite = true
+  m.stencilRef = 2
+  m.stencilZPass = THREE.ReplaceStencilOp
+}
+const sinMarcar = (_r: unknown, _s: unknown, _c: unknown, _g: unknown, m: THREE.Material): void => {
+  m.stencilWrite = false
+}
+export function marcarDelante(o: THREE.Object3D, si: boolean): void {
+  const { onBeforeRender, onAfterRender } = THREE.Object3D.prototype
+  o.onBeforeRender = si ? marcar : onBeforeRender
+  o.onAfterRender = si ? sinMarcar : onAfterRender
+}
+/** Las siluetas y las fotos, sólo donde no hay nadie delante: 1 >= lo que haya en la plantilla. (Función: las pruebas en Node cargan el módulo con three simulado.) */
+export const dondeNoHayNadieDelante = () => ({ stencilWrite: true, stencilRef: 1, stencilFunc: THREE.GreaterEqualStencilFunc }) as const
 
 /** Cuelga (una vez) el fantasma de cada malla del cuerpo: hijo con transformación identidad; las pieles comparten esqueleto. Devuelve los fantasmas. */
 export function fantasmasDe(raiz: THREE.Object3D): THREE.Object3D[] {
@@ -126,7 +151,8 @@ export function fantasmasDe(raiz: THREE.Object3D): THREE.Object3D[] {
   return fantasmas
 }
 
-const VERTICES = /* glsl */ `
+/** Una imagen de pie en el suelo, de cara a la cámara: su rectángulo de pantalla (`rect`) y la profundidad de sus cuatro esquinas (ver `ponerDePie`). */
+export const VERTICES_DE_PIE = /* glsl */ `
 uniform vec4 rect;
 uniform vec4 profundidad;
 uniform vec4 corr;
@@ -137,13 +163,73 @@ void main() {
   float z = mix(mix(profundidad.x, profundidad.y, position.x), mix(profundidad.z, profundidad.w, position.x), position.y);
   gl_Position = vec4(mix(rect.x, rect.z, position.x) * corr.x + corr.z, mix(rect.y, rect.w, position.y) * corr.y + corr.w, z, 1.0);
 }`
+/** El cuadrado (de 0 a 1) que coloca `VERTICES_DE_PIE`. */
+export function cuadroDePie(): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0], 3))
+  g.setIndex([0, 1, 2, 2, 1, 3])
+  return g
+}
+/** Lo de este fotograma para poner imágenes de pie: la proyección y su inversa, hacia dónde mira la cámara en horizontal (Mercator: x al este, y al sur) y el tamaño del lienzo. */
+export type VistaDePie = { proyeccion: THREE.Matrix4; inversa: THREE.Matrix4; n: THREE.Vector3; ancho: number; alto: number; a: THREE.Vector4; b: THREE.Vector4 }
+export function vistaDePie(ctx: ContextoDeFotograma): VistaDePie {
+  const lienzo = ctx.mapa.getCanvas()
+  return {
+    proyeccion: ctx.proyeccion,
+    inversa: new THREE.Matrix4().copy(ctx.proyeccion).invert(),
+    n: new THREE.Vector3(Math.sin(ctx.rumbo), -Math.cos(ctx.rumbo), 0),
+    ancho: lienzo.clientWidth || 1,
+    alto: lienzo.clientHeight || 1,
+    a: new THREE.Vector4(),
+    b: new THREE.Vector4(),
+  }
+}
+/** Profundidad (z/w) del punto del plano vertical por `p`, de cara a la cámara, que cae en ese punto de la pantalla (NDC). */
+function profundidadEn(x: number, y: number, p: THREE.Vector3, v: VistaDePie): number {
+  const { a, b, n } = v
+  a.set(x, y, -1, 1).applyMatrix4(v.inversa)
+  b.set(x, y, 1, 1).applyMatrix4(v.inversa)
+  const ax = a.x / a.w
+  const ay = a.y / a.w
+  const az = a.z / a.w
+  const dx = b.x / b.w - ax
+  const dy = b.y / b.w - ay
+  const dz = b.z / b.w - az
+  const den = n.x * dx + n.y * dy + n.z * dz
+  const s = Math.abs(den) < 1e-12 ? 0 : (n.x * (p.x - ax) + n.y * (p.y - ay) + n.z * (p.z - az)) / den
+  a.set(ax + dx * s, ay + dy * s, az + dz * s, 1).applyMatrix4(v.proyeccion)
+  return a.w > 0 ? Math.min(1, Math.max(-1, a.z / a.w)) : 1
+}
+/** Coloca una imagen (px CSS, de `x0,y0` arriba a la izquierda a `x1,y1`) sobre el plano vertical por `p`. Falso si cae fuera de la pantalla (y no toca nada). */
+export function ponerDePie(rect: THREE.Vector4, profundidad: THREE.Vector4, x0: number, y0: number, x1: number, y1: number, p: THREE.Vector3, v: VistaDePie): boolean {
+  const izq = (x0 / v.ancho) * 2 - 1
+  const der = (x1 / v.ancho) * 2 - 1
+  const abajo = 1 - (y1 / v.alto) * 2
+  const arriba = 1 - (y0 / v.alto) * 2
+  if (der < -1.2 || izq > 1.2 || arriba < -1.2 || abajo > 1.2) return false
+  rect.set(izq, abajo, der, arriba)
+  profundidad.set(profundidadEn(izq, abajo, p, v), profundidadEn(der, abajo, p, v), profundidadEn(izq, arriba, p, v), profundidadEn(der, arriba, p, v))
+  return true
+}
+/**
+ * Un borde de silueta sin dientes: el alfa de la imagen, afilado a un píxel, reparte la silueta entre las cuatro muestras de la escena (`alphaToCoverage`). Con
+ * `discard` a 0,5 el corte iba a escalones de píxel entero y dejaba una línea de suelo entre el nodo y lo que tapa; por eso también va un poco metido hacia dentro.
+ */
+export const BORDE_DE_SILUETA = /* glsl */ `
+vec4 bordeDeSilueta(float alfa) {
+  float a = clamp((alfa - 0.85) / max(fwidth(alfa), 1e-4) + 0.5, 0.0, 1.0);
+  if (a <= 0.0) discard;
+  return vec4(a);
+}`
 const FRAGMENTOS = /* glsl */ `
 uniform sampler2D imagen;
 uniform float suelo;
 varying vec2 vUv;
+${BORDE_DE_SILUETA}
 void main() {
-  if (vUv.y > suelo || texture2D(imagen, vUv).a < 0.5) discard;
-  gl_FragColor = vec4(0.0);
+  float alfa = texture2D(imagen, vUv).a;
+  if (vUv.y > suelo) discard;
+  gl_FragColor = bordeDeSilueta(alfa);
 }`
 
 /**
@@ -221,19 +307,10 @@ export function crearOcultadoresDeNodos(opciones: {
   alturaM: number
 }): ComplementoDeCapa {
   const grupo = new THREE.Group()
-  const geometria = new THREE.BufferGeometry()
-  geometria.setAttribute(
-    'position',
-    new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0], 3)
-  )
-  geometria.setIndex([0, 1, 2, 2, 1, 3])
+  const geometria = cuadroDePie()
   const texturas = new Map<string, THREE.DataTexture>()
   const suelos = new Map<string, number>()
   const mallas: THREE.Mesh[] = []
-  const inversa = new THREE.Matrix4()
-  let proyeccionActual = new THREE.Matrix4()
-  const _a = new THREE.Vector4()
-  const _b = new THREE.Vector4()
   /**
    * 22/11: la cota de cada nodo, guardada. `queryTerrainElevation` de los 10 nodos en CADA fotograma era ~6 % del hilo
    * principal con 15 jugadores (CPU ×4; cada consulta busca su tesela entre todas las de la vista). Se repite cada
@@ -267,6 +344,8 @@ export function crearOcultadoresDeNodos(opciones: {
         imagen.data.height,
         THREE.RGBAFormat
       )
+      // De serie van sin suavizar: ampliada, la silueta salía a escalones.
+      t.magFilter = t.minFilter = THREE.LinearFilter
       t.needsUpdate = true
       texturas.set(id, t)
       suelos.set(id, filaDelSuelo(imagen.data.data, imagen.data.width, imagen.data.height))
@@ -281,7 +360,7 @@ export function crearOcultadoresDeNodos(opciones: {
       m = new THREE.Mesh(
         geometria,
         new THREE.ShaderMaterial({
-          vertexShader: VERTICES,
+          vertexShader: VERTICES_DE_PIE,
           fragmentShader: FRAGMENTOS,
           uniforms: {
             rect: { value: new THREE.Vector4() },
@@ -291,13 +370,12 @@ export function crearOcultadoresDeNodos(opciones: {
             suelo: { value: 1 },
           },
           colorWrite: false,
+          alphaToCoverage: true,
           depthWrite: true,
           depthTest: true,
           side: THREE.DoubleSide,
           // 20/12: marca la plantilla donde el nodo tapa (y no hay delante un cuerpo «encima»): ahí, y sólo ahí, se pinta el fantasma.
-          stencilWrite: true,
-          stencilRef: 1,
-          stencilFunc: THREE.AlwaysStencilFunc,
+          ...dondeNoHayNadieDelante(),
           stencilZPass: THREE.ReplaceStencilOp,
         })
       )
@@ -310,25 +388,6 @@ export function crearOcultadoresDeNodos(opciones: {
     return m
   }
 
-  /** Profundidad (z/w) del punto del plano vertical del nodo que cae en ese punto de la pantalla (NDC). */
-  function profundidadEn(x: number, y: number, p: THREE.Vector3, n: THREE.Vector3): number {
-    _a.set(x, y, -1, 1).applyMatrix4(inversa)
-    _b.set(x, y, 1, 1).applyMatrix4(inversa)
-    const ax = _a.x / _a.w,
-      ay = _a.y / _a.w,
-      az = _a.z / _a.w
-    const dx = _b.x / _b.w - ax,
-      dy = _b.y / _b.w - ay,
-      dz = _b.z / _b.w - az
-    const den = n.x * dx + n.y * dy + n.z * dz
-    const s =
-      Math.abs(den) < 1e-12 ? 0 : (n.x * (p.x - ax) + n.y * (p.y - ay) + n.z * (p.z - az)) / den
-    const q = new THREE.Vector4(ax + dx * s, ay + dy * s, az + dz * s, 1).applyMatrix4(
-      proyeccionActual
-    )
-    return q.w > 0 ? Math.min(1, Math.max(-1, q.z / q.w)) : 1
-  }
-
   return {
     grupo,
     activo: () => {
@@ -339,45 +398,42 @@ export function crearOcultadoresDeNodos(opciones: {
     esperaHastaElSiguiente: () => null,
     alRenderizar(ctx: ContextoDeFotograma) {
       const mapa = ctx.mapa
+      // Lo que el estilo corre los símbolos de una capa: `g`, en el plano del mapa (px del mundo); `t`, en la pantalla.
+      // 20/12: la capa de iconos va levantada (`symbol-height-offset`) y compensada con un `icon-translate` EN EL PLANO DEL MAPA (asientoDeSimbolos.ts):
+      // sin aplicarlo, la silueta quedaba unos metros por encima del nodo que se ve (medido en el banco: 15-20 px a z19,6) y cortaba a quien estaba debajo.
+      const corrido = (id: string): { g: [number, number]; t: [number, number] } => {
+        const tr = mapa.getPaintProperty(id, 'icon-translate') as number[] | undefined
+        const v: [number, number] = [tr?.[0] ?? 0, tr?.[1] ?? 0]
+        return mapa.getPaintProperty(id, 'icon-translate-anchor') === 'map' ? { g: v, t: [0, 0] } : { g: [0, 0], t: v }
+      }
       // Qué pinta ahora cada capa: imagen, desplazamiento y (la moneda) cuánto ha subido.
-      const partes: { clave: string; oy: number; tx: number; ty: number; gx: number; gy: number; tamano: unknown }[] = []
+      const partes: { clave: string; oy: number; g: [number, number]; t: [number, number]; tamano: unknown }[] = []
+      let asiento: { g: [number, number]; t: [number, number] } = { g: [0, 0], t: [0, 0] }
       try {
-        for (const [id, esMoneda] of [
-          [opciones.capaIconos, false],
-          [opciones.capaMoneda, true],
-        ] as const) {
+        if (mapa.getLayer(opciones.capaIconos)) asiento = corrido(opciones.capaIconos)
+        for (const id of [opciones.capaIconos, opciones.capaMoneda]) {
           // 20/11: el modo 2D/3D apaga capas por opacidad (MapSurfaceGL, `aplicarModo`): una capa a 0 no tapa a nadie.
           if (!mapa.getLayer(id) || mapa.getLayoutProperty(id, 'visibility') === 'none' || opacidadApagada(mapa.getPaintProperty(id, 'icon-opacity'))) continue
           const clave = claveDeImagen(mapa.getLayoutProperty(id, 'icon-image'))
           if (!clave) continue
           const off = mapa.getLayoutProperty(id, 'icon-offset') as number[] | undefined
-          const tr = mapa.getPaintProperty(id, 'icon-translate') as number[] | undefined
-          // 20/12: la capa de iconos va levantada (`symbol-height-offset`) y compensada con un `icon-translate` EN EL PLANO DEL MAPA (asientoDeSimbolos.ts):
-          // sin aplicarlo, la silueta quedaba unos metros por encima del nodo que se ve (medido en el banco: 15-20 px a z19,6) y cortaba a quien estaba debajo.
-          const enMapa = mapa.getPaintProperty(id, 'icon-translate-anchor') === 'map'
-          partes.push({
-            clave,
-            oy: off?.[1] ?? 0,
-            tx: !enMapa ? (tr?.[0] ?? 0) : 0,
-            ty: !enMapa ? (tr?.[1] ?? 0) : 0,
-            gx: enMapa ? (tr?.[0] ?? 0) : 0,
-            gy: enMapa ? (tr?.[1] ?? 0) : 0,
-            tamano: mapa.getLayoutProperty(id, 'icon-size'),
-          })
+          partes.push({ clave, oy: off?.[1] ?? 0, ...corrido(id), tamano: mapa.getLayoutProperty(id, 'icon-size') })
         }
       } catch {
         partes.length = 0
       }
-      proyeccionActual = ctx.proyeccion
-      inversa.copy(ctx.proyeccion).invert()
-      const lienzo = mapa.getCanvas()
-      const ancho = lienzo.clientWidth || 1
-      const alto = lienzo.clientHeight || 1
-      // Normal del plano: hacia donde mira la cámara, en horizontal (Mercator: x al este, y al sur).
-      const n = new THREE.Vector3(Math.sin(ctx.rumbo), -Math.cos(ctx.rumbo), 0)
+      const vista = vistaDePie(ctx)
+      const { ancho, alto } = vista
+      const mundo = 512 * Math.pow(2, ctx.zoom)
+      // El ancla (abajo, en el centro de la imagen) en píxeles CSS. El desplazamiento en el plano del mapa se aplica en el suelo y DESPUÉS se levanta, como MapLibre.
+      const enPantalla = (p: THREE.Vector3, [gx, gy]: [number, number], [tx, ty]: [number, number]): [number, number] | null => {
+        const v = new THREE.Vector4(p.x + gx / mundo, p.y + gy / mundo, p.z, 1).applyMatrix4(ctx.proyeccion)
+        return v.w > 0 ? [(0.5 + v.x / v.w / 2) * ancho + tx, (0.5 - v.y / v.w / 2) * alto + ty] : null
+      }
       let usadas = 0
       rectasDeNodos.length = 0
       for (const nodo of siluetasDeNodos) {
+        nodo.pie = null
         const el = ctx.conTerreno ? cotaDe(mapa, nodo, ctx.ahora, ctx.enMovimiento) : 0
         if (el === null) continue
         const mc = maplibregl.MercatorCoordinate.fromLngLat(
@@ -385,45 +441,25 @@ export function crearOcultadoresDeNodos(opciones: {
           el + opciones.alturaM
         )
         const p = new THREE.Vector3(mc.x - ctx.origen.x, mc.y - ctx.origen.y, mc.z)
-        const v = new THREE.Vector4(p.x, p.y, p.z, 1).applyMatrix4(ctx.proyeccion)
-        if (v.w <= 0) continue
-        // El plano de profundidad: vertical, en el nodo y de cara a la cámara.
-        const plano = p
-        // El ancla (abajo, en el centro de la imagen) en píxeles CSS.
-        const ax = (0.5 + v.x / v.w / 2) * ancho
-        const ay = (0.5 - v.y / v.w / 2) * alto
+        const pie = enPantalla(p, asiento.g, asiento.t)
+        if (pie) nodo.pie = { x: pie[0], y: pie[1], p, mc }
         for (const parte of partes) {
           const id = nodo.props[parte.clave]
           if (typeof id !== 'string') continue
           const img = textura(mapa, id)
-          if (!img) continue
+          const b = enPantalla(p, parte.g, parte.t)
+          if (!img || !b) continue
           const k = tamanoDelIcono(parte.tamano, ctx.zoom)
           const w = img.ancho * k
           const h = img.alto * k
-          // El desplazamiento en el plano del mapa se aplica en el suelo y DESPUÉS se levanta (como hace MapLibre): px del mundo a este zoom → Mercator.
-          let bx = ax
-          let by = ay
-          if (parte.gx || parte.gy) {
-            const mundo = 512 * Math.pow(2, ctx.zoom)
-            const q = new THREE.Vector4(p.x + parte.gx / mundo, p.y + parte.gy / mundo, p.z, 1).applyMatrix4(ctx.proyeccion)
-            if (q.w <= 0) continue
-            bx = (0.5 + q.x / q.w / 2) * ancho
-            by = (0.5 - q.y / q.w / 2) * alto
-          }
-          const abajo = by + parte.oy * k + parte.ty
-          const x0 = bx - w / 2 + parte.tx
-          const ndc = (x: number, y: number) => [(x / ancho) * 2 - 1, 1 - (y / alto) * 2] as const
-          const [nx0, ny0] = ndc(x0, abajo)
-          const [nx1, ny1] = ndc(x0 + w, abajo - h)
-          if (nx1 < -1.2 || nx0 > 1.2 || ny1 < -1.2 || ny0 > 1.2) continue
-          rectasDeNodos.push({ x0, y0: abajo - h, x1: x0 + w, y1: abajo, mx: mc.x, my: mc.y })
+          const abajo = b[1] + parte.oy * k
+          const x0 = b[0] - w / 2
           const m = malla(usadas)
-          usadas += 1
           const u = (m.material as THREE.ShaderMaterial).uniforms
-          u.rect.value.set(nx0, ny0, nx1, ny1)
-          u.profundidad.value.set(profundidadEn(nx0, ny0, plano, n), profundidadEn(nx1, ny0, plano, n), profundidadEn(nx0, ny1, plano, n), profundidadEn(nx1, ny1, plano, n))
+          if (!ponerDePie(u.rect.value, u.profundidad.value, x0, abajo - h, x0 + w, abajo, p, vista)) continue
+          usadas += 1
+          rectasDeNodos.push({ x0, y0: abajo - h, x1: x0 + w, y1: abajo, mx: mc.x, my: mc.y })
           u.imagen.value = img.t
-          u.suelo.value = img.suelo
           u.suelo.value = img.suelo
           m.visible = true
         }

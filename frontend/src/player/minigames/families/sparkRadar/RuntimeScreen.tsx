@@ -790,7 +790,7 @@ const primaryButton: CSSProperties = {
   marginTop: 6,
   minHeight: 48,
   padding: '0 26px',
-  borderRadius: 'var(--theme-radius-card, 16px)',
+  borderRadius: 'var(--saga-radio-control)',
   border: 'none',
   // 30/10 (D1): un solo azul de acción en todos los juegos (el verde queda para «superado»).
   background: 'var(--theme-primary)',

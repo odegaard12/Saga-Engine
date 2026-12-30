@@ -60,16 +60,20 @@ def test_zonas_de_toque_de_44_en_el_jugador():
     assert 'className="mg-btn mg-btn-ayuda saga-toque"' in hoja
     assert 'className="mg-btn mg-btn-cerrar saga-toque saga-toque-cierre"' in hoja
     assert 'mg-respaldo-boton saga-toque"' in leer(SRC / "player" / "components" / "CodigoDeRespaldo.tsx")
-    assert hoja.count('className="saga-toque" style={reintentarEnvioBoton}') == 3
+    assert hoja.count('className="saga-btn-secondary" style={{ marginTop: 8 }}') == 3
     comp = SRC / "player" / "components"
     assert leer(comp / "AvisosDeDatos.tsx").count('className="saga-toque"') >= 3  # 30/11: la ✕ de las compactas es una sola
     assert 'className="saga-toque" style={deleteButton}' in leer(comp / "FieldPhotoViewer.tsx")
-    assert 'className="saga-toque" style={boton} onClick={onOpenDownload}' in leer(comp / "MissionLockScreen.tsx")
+    assert 'className="saga-toque" style={enlace} onClick={onOpenDownload}' in leer(comp / "MissionLockScreen.tsx")
     assert 'className="saga-toque"\n        style={botonAviso}' in leer(comp / "TiempoDelJuego.tsx")
     assert 'role="tab"\n                className="saga-toque"' in leer(comp / "CraftingPanel.tsx")
     assert "'saga-popup-cerrar saga-toque saga-toque-cierre'" in leer(comp / "jugadoresEnMapa.ts")
-    hud = leer(comp / "PlayerHud.tsx")
-    assert hud.count("minHeight: 44, // 22/11:") == 3
+    # 28/12: Herramientas son filas (52) y ajustes con las opciones de `pestana` (44).
+    filas = leer(SRC / "saga-lenguaje.css")
+    assert "min-height: 52px;" in filas[filas.index("\n.saga-fila {"):][:200]
+    assert "pestanaActiva : pestana}" in leer(comp / "FilaDeLista.tsx")
+    estilos = leer(SRC / "player" / "ui" / "estilos.ts")
+    assert "minHeight: 44" in estilos[estilos.index("export const pestana:"):][:300]
     tienda = leer(SRC / "player" / "avatares3d" / "mixamo" / "tienda.css")
     assert ".saga-gestos-x::after {" in tienda and ".saga-tienda-vitrina .saga-tienda-pestana::after {" in tienda
     assert "min-height: 44px; /* 22/11" in tienda

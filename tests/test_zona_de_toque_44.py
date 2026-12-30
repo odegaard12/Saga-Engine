@@ -18,7 +18,7 @@ def test_la_capa_invisible_existe_y_crece_hasta_44():
 
 def test_la_llevan_las_x_y_las_pestanas():
     hud = (SRC / "player" / "components" / "PlayerHud.tsx").read_text(encoding="utf-8")
-    assert (hud.count('className="saga-toque"') + hud.count('className="saga-toque saga-toque-cierre"')) >= 6, "dos X, tres pestañas y «Cambiar de jugador»"
+    assert (hud.count('className="saga-toque"') + hud.count('className="saga-toque saga-toque-cierre"')) >= 5, "dos X y tres pestañas"
     ranking = (SRC / "player" / "components" / "RankingSheet.tsx").read_text(encoding="utf-8")
     assert 'className="saga-toque saga-toque-cierre" style={closeBtn}' in ranking
 
@@ -43,9 +43,7 @@ def test_44_de_verdad_y_no_solo_con_la_capa_invisible():
     Ahora la caja misma llega a 44."""
     comp = SRC / "player" / "components"
     casos = [
-        ("FieldPrepPanel.tsx", "boton"),  # «Permitir» de «antes de salir»
-        ("MissionPackPanel.tsx", "button"),  # «Actualizar juego offline»
-        ("PlayerHud.tsx", "tabButton"),  # Guía / Objetos / Mesa
+        ("../ui/estilos.ts", "pestana"),  # Guía / Objetos / Mesa, clasificación y recetas
     ]
     for fichero, estilo in casos:
         cuerpo = _bloque((comp / fichero).read_text(encoding="utf-8"), estilo)

@@ -3,6 +3,7 @@ import { useEffect, type Dispatch, type MutableRefObject, type SetStateAction } 
 import type { PlayerGamePayload } from '../../types/player'
 import { cargarTodo } from '../offline/cargaCompleta'
 import { partesSinCompletar } from '../offline/motorDeCarga'
+import { conDatosMoviles } from '../offline/redEstado'
 import type { EstadoDeLoGuardado } from '../offline/revisiones'
 import { aplicarTema } from '../../shared/tema'
 import { NOTICES, type LoadState, type NoticeTone } from '../playerAppBase'
@@ -26,6 +27,7 @@ export function useCargaDeMision({
   setOfflineListo,
   initialLoadDoneRef,
   entrarIgualmenteRef,
+  relevoDeFondoRef,
   reintentosDeCargaRef,
   payloadRef,
   NRef,
@@ -38,6 +40,8 @@ export function useCargaDeMision({
   setOfflineListo: Dispatch<SetStateAction<boolean | null>>
   initialLoadDoneRef: MutableRefObject<boolean>
   entrarIgualmenteRef: MutableRefObject<boolean>
+  /** 28/12: esperando la salida, lo que falta lo baja la espera (con su barra) y la descarga de fondo se retira. */
+  relevoDeFondoRef: MutableRefObject<boolean>
   reintentosDeCargaRef: MutableRefObject<number>
   payloadRef: MutableRefObject<PlayerGamePayload | null>
   NRef: MutableRefObject<(typeof NOTICES)[keyof typeof NOTICES]>
@@ -60,6 +64,7 @@ export function useCargaDeMision({
   useEffect(() => {
     let cancelled = false
     entrarIgualmenteRef.current = false
+    relevoDeFondoRef.current = false
 
     async function run() {
       try {
@@ -93,7 +98,7 @@ export function useCargaDeMision({
             // tardar minutos la primera vez y no puede pasarse con el equivocado.
             if (!cancelled) aplicarTema(configConocida.player_theme)
           },
-          cancelado: () => cancelled,
+          cancelado: () => cancelled || relevoDeFondoRef.current,
           entrarIgualmente: () => entrarIgualmenteRef.current,
           reintentos: () => reintentosDeCargaRef.current,
           payloadEnPantalla: () => payloadRef.current,
@@ -113,6 +118,8 @@ export function useCargaDeMision({
             ? resultado.faltan.length === 0
             : Boolean(resultado.loGuardado?.todoEnOrden)
         )
+        // 30/12: abrió sin cobertura con la descarga a medias: lo que falta sigue bajando en cuanto vuelva la red.
+        if (!resultado.cobertura && !resultado.loGuardado?.todoEnOrden) relevoDeFondoRef.current = true
 
         initialLoadDoneRef.current = true
         setState({ status: 'ready', payload: resultado.payload, config: resultado.config })
@@ -135,7 +142,8 @@ export function useCargaDeMision({
         if (resultado.entroIgualmente) {
           const textos = NRef.current
           showNotice(
-            textos.entraSinTerminar(
+            // 30/12: sin espacio tampoco sigue sola: no se promete.
+            (conDatosMoviles() || resultado.faltan.some((id) => resultado.partes?.[id].sinEspacio) ? textos.entraSinTerminar : textos.entraYSigue)(
               resultado.faltan.map((id) => textos.partesDeLaCarga[id]).join(', ')
             ),
             'warn'

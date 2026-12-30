@@ -183,6 +183,17 @@
     "_doc": "Por defecto el admin CONSERVA las claves de config que no conoce (keep_unknown). Una clave declarada en config_keys de OTRO juego y no en el de este nodo se considera resto de un cambio de juego y se descarta. Un juego con \"config_policy\": \"strict\" descarta todo lo que su normalizador no emita.",
     "default": "keep_unknown"
   },
+  "textos_de_serie": [
+    "Escribe aquí el texto o pista que se mostrará al jugador en este nodo.",
+    "Un objeto coleccionable se encuentra en esta ubicación. Acércate para recogerlo.",
+    "Memoriza la secuencia de colores y repítela. Cada nivel añade un color más.",
+    "Reconstruye la imagen usando el elemento real como referencia.",
+    "El equipo debe coordinarse para completar esta parada.",
+    "Apunta el móvil a cada objetivo de la lista, en orden, y mantente quieto unos segundos en cada uno.",
+    "Haz una foto de campo que demuestre que encontraste la zona.",
+    "Encuentra la palabra clave y úsala para continuar.",
+    "PUT NODE TEXT HERE"
+  ],
   "games": [
     {
       "id": "simple_checkpoint",
@@ -1237,10 +1248,10 @@
         "targets",
         "tolerance_deg"
       ],
-      "offline_note": "La brújula del móvil funciona sin conexión; solo hace falta el sensor de orientación.",
-      "summary": "Apuntar el móvil, uno tras otro, a 2-3 cosas reales visibles desde el nodo y mantener cada rumbo.",
-      "player_goal": "Girar hasta cada objetivo de la lista y aguantar quieto el tiempo pedido, en orden.",
-      "editor_hint": "Escribe la pista de cada objetivo (p.ej. \"la torre de la iglesia\") y su rumbo en grados (0-359). Perder el rumbo de uno solo no reinicia los demás: solo hay que volver a apuntar a ese.",
+      "offline_note": "Funciona sin conexión: solo hace falta el sensor de giro del móvil.",
+      "summary": "Girar con el móvil para encender los faros escondidos alrededor sin alumbrar los barcos.",
+      "player_goal": "Encontrar cada faro girando, mantener la mirilla encima unos segundos y evitar las luces rojas.",
+      "editor_hint": "Los faros son inventados y salen alrededor del jugador: no hay que apuntar a ningún sitio real ni poner rumbos. Que el texto al llegar no mande buscar nada con la brújula.",
       "default_config": {
         "objective": "bearing_sequence",
         "game_id": "rumbo_doble",
@@ -1257,11 +1268,11 @@
         "tolerance_deg": 12,
         "hold_ms": 3000
       },
-      "content": "Apunta el móvil a cada objetivo de la lista, en orden, y mantente quieto unos segundos en cada uno.",
+      "content": "Gira con el móvil y enciende los faros escondidos a tu alrededor. Evita las luces rojas.",
       "messages": {
-        "hint": "Mira la pista del objetivo actual y gira hacia el rumbo que se indica.",
-        "gps_unavailable": "Este reto no necesita GPS, solo la brújula del móvil.",
-        "locked": "Bloquea los dos (o tres) rumbos para continuar."
+        "hint": "Gira despacio: «Caliente» quiere decir que casi lo tienes.",
+        "gps_unavailable": "Este reto no necesita GPS, solo girar con el móvil.",
+        "locked": "Enciende todos los faros para continuar."
       },
       "display_note": "Segundo game_id de la familia bearing_hunt: mismo grupo de presentación que Caza de rumbo."
     },

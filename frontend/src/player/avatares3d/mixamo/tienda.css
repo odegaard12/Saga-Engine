@@ -7,6 +7,8 @@
   --tienda-abajo: max(var(--saga-safe-bottom, env(safe-area-inset-bottom, 0px)), 6px);
   --tienda-izq: var(--saga-safe-left, env(safe-area-inset-left, 0px));
   --tienda-dcha: var(--saga-safe-right, env(safe-area-inset-right, 0px));
+  /* El hueco de la foto de cada pieza: del color del texto, para que se vea también en los temas claros. */
+  --tienda-hueco: color-mix(in srgb, var(--theme-text) 8%, transparent);
   /* Dónde empieza el lienzo 3D: por debajo de la muesca / barra de estado Y de la fila del nombre y la
      cruz (5.58: con sólo +10 px la cabeza quedaba detrás de la etiqueta y, en un iPhone con isla, pegada
      a la barra de estado). El personaje se encuadra en lo que queda. */
@@ -814,8 +816,11 @@ html.saga-ahorro .saga-tienda-chispa {
   white-space: nowrap;
 }
 .saga-tienda-vitrina .saga-tienda-fila.saga-tienda-carrusel {
-  padding-top: 12px;
-  padding-bottom: 16px;
+  padding-block: 8px 6px;
+}
+/* Sitio para el precio, que cuelga de la muestra. */
+.saga-tienda-vitrina .saga-tienda-carrusel > .saga-tienda-color {
+  margin-bottom: 9px;
 }
 .saga-tienda-conjunto-coste {
   font: 800 12px/1.3 system-ui, sans-serif;
@@ -1177,19 +1182,12 @@ html.saga-tienda-abierta #root {
 .saga-tienda-vitrina .saga-tienda-pestana,
 .saga-tienda-vitrina .saga-tienda-cerrar,
 .saga-tienda-vitrina .saga-tienda-arriba > *,
-.saga-tienda-vitrina .saga-tienda-tarjeta,
-.saga-tienda-vitrina .saga-tienda-boton-cara,
-.saga-tienda-vitrina .saga-tienda-conjunto,
-.saga-tienda-vitrina .saga-tienda-gesto,
-.saga-tienda-vitrina .saga-tienda-atajos button,
-.saga-tienda-vitrina .saga-tienda-cuerpo h2,
-.saga-tienda-vitrina .saga-tienda-ayuda-linea,
 .saga-tienda-vitrina .saga-tienda-info-bloqueo:not(.saga-tienda-info-bloqueo-compacta),
 .saga-tienda-vitrina .saga-tienda-aviso {
   background: rgb(58, 66, 80);
   background: color-mix(in srgb, rgb(var(--theme-shell-a, 84, 91, 104)) 55%, rgb(var(--theme-ink-soft, 30, 41, 59)));
   border: 1px solid rgba(var(--theme-line, 148, 163, 184), 0.3);
-  color: #ffffff;
+  color: var(--theme-text);
   box-shadow: 0 6px 16px rgba(var(--theme-ink-deep, 2, 6, 23), 0.22);
 }
 .saga-tienda-arriba {
@@ -1263,7 +1261,7 @@ html.saga-tienda-abierta #root {
   background: var(--theme-primary);
   color: var(--theme-on-primary);
   border-color: transparent;
-  box-shadow: 0 0 0 4px rgba(var(--theme-info, 56, 189, 248), 0.35), 0 6px 16px rgba(var(--theme-ink-deep, 2, 6, 23), 0.25);
+  box-shadow: 0 6px 16px rgba(var(--theme-ink-deep, 2, 6, 23), 0.25);
 }
 .saga-tienda-pestana em {
   position: absolute;
@@ -1321,16 +1319,32 @@ html.saga-tienda-abierta #root {
 .saga-tienda-vitrina .saga-tienda-compra {
   background: rgba(var(--theme-ink, 15, 23, 42), 0.9);
 }
+/* 30/12: las secciones son pestañas de texto con subrayado, como en el resto de la app. */
 .saga-tienda-vitrina .saga-tienda-atajos {
+  order: 1;
   position: static;
-  margin: 0;
-  padding: 0 calc(14px + var(--tienda-dcha)) 0 calc(14px + var(--tienda-izq));
+  gap: 22px;
+  margin: 0 calc(16px + var(--tienda-dcha)) 0 calc(16px + var(--tienda-izq));
+  padding: 0;
   background: none;
+  border-bottom: 1px solid var(--s-borde);
+}
+.saga-tienda-vitrina .saga-tienda-atajos button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--s-texto-2);
+  font-size: 14px;
+  font-weight: 700;
 }
 .saga-tienda-vitrina .saga-tienda-atajos button[aria-pressed='true'] {
-  background: #ffffff;
-  border-color: #ffffff;
-  color: rgb(var(--theme-ink, 15, 23, 42));
+  background: none;
+  color: var(--theme-text);
+  border-bottom-color: var(--theme-primary);
 }
 .saga-tienda-vitrina .saga-tienda-cuerpo {
   flex: none;
@@ -1347,21 +1361,25 @@ html.saga-tienda-abierta #root {
 .saga-tienda-vitrina .saga-tienda-cuerpo h2 {
   align-self: flex-start;
   display: inline-flex;
-  gap: 8px;
-  margin: 0 0 0 calc(14px + var(--tienda-izq));
-  padding: 5px 12px;
-  border-radius: 999px;
-  font: 800 13px/1.2 system-ui, sans-serif;
+  gap: 6px;
+  margin: 0 0 0 calc(16px + var(--tienda-izq));
+  padding: 0;
+  font: 600 13px/1.3 system-ui, sans-serif;
+  color: var(--s-texto-2);
+}
+.saga-tienda-vitrina .saga-tienda-cuerpo h2 b {
+  color: var(--theme-text);
+  font-weight: 800;
 }
 .saga-tienda-vitrina .saga-tienda-cuerpo h2.saga-tienda-solo-lector {
   position: absolute;
 }
 .saga-tienda-vitrina .saga-tienda-ayuda-linea {
   align-self: flex-start;
-  margin: 0 calc(14px + var(--tienda-dcha)) 0 calc(14px + var(--tienda-izq));
-  padding: 5px 10px;
-  border-radius: 10px;
-  font-size: 12px;
+  margin: 0 calc(16px + var(--tienda-dcha)) 0 calc(16px + var(--tienda-izq));
+  padding: 0;
+  color: var(--s-texto-2);
+  font-size: 13px;
   opacity: 1;
 }
 .saga-tienda-vitrina .saga-tienda-leyenda-en-uso {
@@ -1378,13 +1396,13 @@ html.saga-tienda-abierta #root {
   display: flex;
   flex-wrap: nowrap;
   align-items: stretch;
-  gap: 10px;
+  gap: 14px;
   overflow-x: auto;
   overflow-y: hidden;
   margin: 0;
-  padding: 4px calc(14px + var(--tienda-dcha)) 6px calc(14px + var(--tienda-izq));
+  padding: 4px calc(16px + var(--tienda-dcha)) 6px calc(16px + var(--tienda-izq));
   scroll-snap-type: x proximity;
-  scroll-padding: 0 calc(14px + var(--tienda-izq));
+  scroll-padding: 0 calc(16px + var(--tienda-izq));
   overscroll-behavior-x: contain;
   touch-action: pan-x;
   scrollbar-width: none;
@@ -1415,36 +1433,46 @@ html.saga-tienda-abierta #root {
   left: 19px;
   top: 11px;
 }
-/* Personajes: cartas con la cara y el nombre. */
-.saga-tienda-vitrina .saga-tienda-boton-cara {
-  width: 82px;
-  padding: 10px 4px 8px;
-  border-radius: 18px;
+/* 30/12: las piezas, sin caja: sólo el hueco de su foto, y en la puesta, su aro. */
+.saga-tienda-vitrina .saga-tienda-boton-cara,
+.saga-tienda-vitrina .saga-tienda-tarjeta,
+.saga-tienda-vitrina .saga-tienda-estilo,
+.saga-tienda-vitrina .saga-tienda-gesto {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  box-shadow: none;
+  color: var(--theme-text);
 }
-.saga-tienda-vitrina .saga-tienda-boton-cara[aria-checked='true'] {
-  border: 3px solid rgb(var(--theme-info, 56, 189, 248));
+.saga-tienda-vitrina .saga-tienda-boton-cara {
+  width: 68px;
+  gap: 6px;
+}
+.saga-tienda-vitrina .saga-tienda-boton-cara:not([aria-checked='true']) .saga-tienda-nombre-cara {
+  color: var(--s-texto-2);
+  font-weight: 600;
 }
 .saga-tienda-vitrina .saga-tienda-cara {
-  width: 58px;
-  height: 58px;
+  width: 64px;
+  height: 64px;
 }
-/* Objetos: cartas grandes con foto, nombre, «Puesto» o precio y candado. */
+/* Objetos: foto, nombre, «Puesto» o precio y candado. */
 .saga-tienda-vitrina .saga-tienda-tarjeta {
-  width: 112px;
-  min-height: 140px;
+  width: 96px;
   align-content: start;
-  padding: 8px 6px;
-  border-radius: 18px;
-  border-width: 2px;
 }
 .saga-tienda-vitrina .saga-tienda-tarjeta img,
 .saga-tienda-vitrina .saga-tienda-sin-foto {
-  width: 92px;
-  height: 76px;
-  border-radius: 12px;
+  width: 96px;
+  height: 78px;
+  border-radius: 14px;
+  background: var(--tienda-hueco);
 }
-.saga-tienda-vitrina .saga-tienda-tarjeta-puesta {
-  border: 3px solid rgb(var(--theme-info, 56, 189, 248));
+.saga-tienda-vitrina .saga-tienda-tarjeta-puesta img,
+.saga-tienda-vitrina .saga-tienda-tarjeta-puesta .saga-tienda-sin-foto {
+  box-shadow: inset 0 0 0 2px var(--theme-primary);
 }
 .saga-tienda-puesto {
   color: rgb(var(--theme-info, 56, 189, 248));
@@ -1462,18 +1490,30 @@ html.saga-tienda-abierta #root {
   max-width: 100%;
   font-size: 12px;
 }
-/* Conjuntos y gestos, también en cartas. */
 .saga-tienda-vitrina .saga-tienda-conjunto {
   width: 156px;
-  border-radius: 18px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--tienda-hueco);
+  color: var(--theme-text);
+  box-shadow: none;
 }
-.saga-tienda-vitrina .saga-tienda-conjunto-puesto {
-  border: 3px solid rgb(var(--theme-info, 56, 189, 248));
+.saga-tienda-vitrina .saga-tienda-conjunto-puesto,
+.saga-tienda-vitrina .saga-tienda-gesto-sonando .saga-tienda-gesto-icono {
+  box-shadow: inset 0 0 0 2px var(--theme-primary);
 }
 .saga-tienda-vitrina .saga-tienda-gesto {
-  width: 92px;
-  min-height: 100px;
-  border-radius: 18px;
+  width: 78px;
+  gap: 6px;
+  font-weight: 700;
+}
+.saga-tienda-vitrina .saga-tienda-gesto-icono {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--tienda-hueco);
 }
 .saga-tienda-vitrina .saga-tienda-listo {
   min-height: 52px;
@@ -1540,19 +1580,16 @@ html.saga-tienda-abierta [data-saga-qr-reloj] {
   mask-image: none;
 }
 .saga-tienda-vitrina .saga-tienda-hoja {
-  padding-top: 10px;
-  gap: 6px;
+  padding-top: 4px;
+  gap: 8px;
   background: var(--saga-pizarra, rgb(58, 66, 80));
   border-radius: 20px 20px 0 0;
   box-shadow: 0 -10px 28px rgba(var(--theme-ink-deep, 2, 6, 23), 0.22);
 }
-.saga-tienda-vitrina .saga-tienda-atajos {
-  order: 1;
-}
 .saga-tienda-vitrina .saga-tienda-cuerpo {
   order: 2;
   min-height: 124px;
-  gap: 4px;
+  gap: 6px;
 }
 .saga-tienda-vitrina .saga-tienda-compra,
 .saga-tienda-vitrina .saga-tienda-aviso {
@@ -1563,22 +1600,6 @@ html.saga-tienda-abierta [data-saga-qr-reloj] {
   min-height: 48px;
   margin-bottom: 4px;
 }
-.saga-tienda-vitrina .saga-tienda-atajos button {
-  min-height: 30px;
-  padding: 0 11px;
-  font-size: 12px;
-}
-.saga-tienda-vitrina .saga-tienda-atajos button:not([aria-pressed='true']),
-.saga-tienda-vitrina .saga-tienda-cuerpo h2 {
-  background: rgba(255, 255, 255, 0.1);
-  box-shadow: none;
-}
-.saga-tienda-vitrina .saga-tienda-cuerpo h2 {
-  padding: 4px 11px;
-}
-.saga-tienda-vitrina .saga-tienda-cuerpo h2 b {
-  color: inherit;
-}
 .saga-tienda-vitrina .saga-tienda-color {
   width: 48px;
   height: 48px;
@@ -1586,24 +1607,6 @@ html.saga-tienda-abierta [data-saga-qr-reloj] {
 .saga-tienda-vitrina .saga-tienda-color-activo::after {
   left: 16px;
   top: 8px;
-}
-.saga-tienda-vitrina .saga-tienda-boton-cara {
-  padding: 7px 4px 6px;
-}
-.saga-tienda-vitrina .saga-tienda-cara {
-  width: 52px;
-  height: 52px;
-}
-.saga-tienda-vitrina .saga-tienda-tarjeta {
-  min-height: 122px;
-  padding: 6px;
-}
-.saga-tienda-vitrina .saga-tienda-tarjeta img,
-.saga-tienda-vitrina .saga-tienda-sin-foto {
-  height: 64px;
-}
-.saga-tienda-vitrina .saga-tienda-gesto {
-  min-height: 86px;
 }
 .saga-tienda-vitrina .saga-tienda-cuerpo .saga-tienda-info-bloqueo:not(.saga-tienda-info-bloqueo-compacta) {
   padding: 6px 10px;
@@ -1689,26 +1692,6 @@ html.saga-tienda-abierta [data-saga-qr-reloj] {
   justify-content: flex-end;
 }
 
-/* 15/11: las pestañas de accesorios (Personaje, Pelo…) miden 30 px de caja y llegan a 44 de toque con una capa invisible.
- * La tira hace scroll y la recortaría: se le da 7 px de relleno arriba y abajo con el margen opuesto (la maqueta no se mueve)
- * y no recoge toques fuera de sus botones. */
-.saga-tienda-vitrina .saga-tienda-atajos {
-  padding-block: 7px;
-  margin-block: -7px;
-  pointer-events: none;
-}
-.saga-tienda-vitrina .saga-tienda-atajos button {
-  position: relative;
-  pointer-events: auto;
-}
-.saga-tienda-vitrina .saga-tienda-atajos button::after {
-  content: '';
-  position: absolute;
-  top: min(0px, calc((100% - 44px) / 2));
-  bottom: min(0px, calc((100% - 44px) / 2));
-  left: -3px;
-  right: -3px;
-}
 
 /* 18/11: al cambiar de pestaña, el contenido entra con un fundido corto (opacity + translate, una vez). */
 .saga-tienda-cambia {
@@ -1734,6 +1717,10 @@ html.saga-ahorro .saga-tienda-cambia { animation: none; }
   opacity: 0;
   pointer-events: none;
 }
+/* 30/12: al cambiar de personaje el de antes sigue a la vista; el aviso sólo sale si el cambio tarda. */
+.saga-tienda-vitrina .saga-tienda-escenario[data-visto] .saga-tienda-velo[role='status']:not([data-fuera]) {
+  transition-delay: 0.4s;
+}
 /* 05/12: el aviso «No se pudo bajar el personaje» y su «Reintentar» quedaban debajo de las burbujas de la izquierda (a
    375 px el «👋» tapaba el principio de la frase). Mismo hueco a los dos lados: el texto sigue centrado. */
 .saga-tienda-vitrina .saga-tienda-velo {
@@ -1757,14 +1744,13 @@ html.saga-ahorro .saga-tienda-cambia { animation: none; }
 /* ===== 30/11/2026: tienda nueva (estilos de camiseta, calzado en dos tonos, procedencia de los complementos, estrellas
    sin red y camino de premios). Misma pizarra y mismas cartas que el resto de la Vitrina. ============================ */
 .saga-tienda-vitrina {
-  --tn-1: rgb(58, 66, 80);
   --tn-2: #ffffff;
   --tn-3: #fde047;
   --tn-4: rgba(255, 255, 255, 0.18);
   --tn-5: #facc15;
   --tn-6: #e879f9;
   --tn-7: rgba(255, 255, 255, 0.7);
-  --tn-8: rgba(255, 255, 255, 0.72);
+  --tn-8: var(--s-texto-2);
   --tn-9: rgba(255, 255, 255, 0.2);
   --tn-10: rgba(255, 255, 255, 0.6);
   --tn-11: #1c1400;
@@ -1777,22 +1763,27 @@ html.saga-ahorro .saga-tienda-cambia { animation: none; }
 .saga-tienda-vitrina .saga-tienda-estilo {
   position: relative;
   display: grid;
+  align-content: start;
   justify-items: center;
-  gap: 2px;
-  width: 70px;
-  padding: 6px 4px 5px;
-  border-radius: 14px;
-  border: 2px solid rgba(var(--theme-line, 148, 163, 184), 0.3);
-  background: var(--tn-1);
-  background: color-mix(in srgb, rgb(var(--theme-shell-a, 84, 91, 104)) 55%, rgb(var(--theme-ink-soft, 30, 41, 59)));
-  color: var(--tn-2);
-  box-shadow: 0 4px 12px rgba(var(--theme-ink-deep, 2, 6, 23), 0.22);
+  gap: 3px;
+  width: 72px;
   cursor: pointer;
 }
-.saga-tienda-vitrina .saga-tienda-estilo-activo {
-  border: 3px solid rgb(var(--theme-info, 56, 189, 248));
+/* El hueco de la camiseta: va detrás porque la muestra está recortada con su silueta. */
+.saga-tienda-vitrina .saga-tienda-estilo::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--tienda-hueco);
+}
+.saga-tienda-vitrina .saga-tienda-estilo-activo::before {
+  box-shadow: inset 0 0 0 2px var(--theme-primary);
 }
 .saga-tienda-muestra-estilo {
+  position: relative;
+  margin: 9px 0;
   display: grid;
   place-items: center;
   width: 44px;
@@ -2042,22 +2033,20 @@ html.saga-ahorro .saga-tienda-cambia { animation: none; }
 @media (max-height: 700px) and (orientation: portrait) {
   .saga-tienda-vitrina .saga-tienda-estilo {
     width: 60px;
-    padding: 3px 3px 3px;
-    gap: 0;
-    border-radius: 12px;
+    gap: 2px;
   }
-  .saga-tienda-vitrina .saga-tienda-estilo-activo {
-    border-width: 2px;
+  .saga-tienda-vitrina .saga-tienda-estilo::before {
+    height: 36px;
   }
   .saga-tienda-muestra-estilo {
     width: 36px;
     height: 24px;
+    margin: 6px 0;
   }
   .saga-tienda-estilo-nombre {
     font-size: 12px;
   }
   .saga-tienda-vitrina .saga-tienda-cuerpo h2 {
-    padding: 2px 10px;
     font-size: 12px;
   }
 }
@@ -2087,14 +2076,6 @@ html.saga-ahorro .saga-tienda-cambia { animation: none; }
 }
 html.saga-ahorro .saga-tienda button:not(:disabled):active {
   transform: none;
-}
-
-/* Los títulos de sección («Estilo Lisa», «Color de camiseta Mostaza») parecían botones: ahora son texto. */
-.saga-tienda-vitrina .saga-tienda-cuerpo h2 {
-  background: none;
-  border: 0;
-  box-shadow: none;
-  padding-left: 4px;
 }
 
 /* El saldo se toca (abre «Tus estrellas»): lleva su flecha y una zona de toque de 44 px. */
@@ -2339,19 +2320,15 @@ html.saga-ahorro .saga-fp-cuerpo {
 .saga-tienda-viendo-estrellas .saga-tienda-velo-plano {
   display: none;
 }
-/* Las líneas de ayuda son texto, no botones: sin recuadro. */
-.saga-tienda-vitrina .saga-tienda-ayuda-linea {
-  background: none;
-  border: 0;
-  box-shadow: none;
-  padding-left: 4px;
-}
 
 /* 10/12: a 360x640, con una pieza bloqueada a prueba la hoja sube y la última burbuja (Gestos) pisaba las píldoras.
    Burbujas de 38 y el aviso de «solo probar» más bajo: caben las cinco sobre la hoja más alta. */
 @media (max-height: 660px) and (orientation: portrait) {
+  .saga-tienda-vitrina .saga-tienda-hoja {
+    gap: 5px;
+  }
   .saga-tienda-vitrina .saga-tienda-pestanas {
-    gap: 4px;
+    gap: 2px;
   }
   .saga-tienda-vitrina .saga-tienda-pestana {
     width: 38px;

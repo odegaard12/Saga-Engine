@@ -100,13 +100,14 @@ export function FichaDeJugador({
     const escenario = escenarioRef.current
     if (!escenario) return undefined
     let vivo = true
+    setSinModelo(false)
     const reloj = window.setTimeout(() => {
       if (!vivo) return
       try {
         const escena = crearEscenaDeTienda(escenario, {
           permitirRed: false,
           peana: false,
-          alPerderContexto: () => setSinModelo(true),
+          alPerderContexto: () => vivo && setSinModelo(true),
         })
         escenaRef.current = escena
         escena

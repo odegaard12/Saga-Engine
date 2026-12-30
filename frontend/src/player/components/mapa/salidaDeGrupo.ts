@@ -7,6 +7,12 @@
 import { curvaDeEntrada } from './entradaDeNodos'
 
 export const DURACION_SALIDA_GRUPO_MS = 500
+/**
+ * 29/12 (el dueño: «tardan 10-15 segundos y aparecen todos de golpe»): lo que se queda en el icono quien llega a él, contando el vuelo: lo que tarda en
+ * apagarse (600 ms; un cuerpo va por fotogramas y con el móvil lento es más). Después su sitio vuelve a ser EL SUYO. Antes se quedaba para siempre donde se
+ * formó el grupo: al ampliar, los cuerpos contaban como fuera de la pantalla y ni se cargaban ni se montaban.
+ */
+const EN_EL_ICONO_MS = 2000
 
 type Punto = { lat: number; lon: number }
 type Elemento = { tipo: 'jugador' | 'grupo'; clave: string; lat: number; lon: number; jugadores: readonly unknown[] }
@@ -56,8 +62,9 @@ export function crearSalidasDeGrupo(claveDe: (jugador: unknown) => string) {
       }
       const v = van.get(clave)
       if (v) {
-        if (t - v.t0 >= DURACION_SALIDA_GRUPO_MS) return v.hasta
-        return mezcla(propio, v.hasta, curvaDeEntrada((t - v.t0) / DURACION_SALIDA_GRUPO_MS))
+        if (t - v.t0 < DURACION_SALIDA_GRUPO_MS) return mezcla(propio, v.hasta, curvaDeEntrada((t - v.t0) / DURACION_SALIDA_GRUPO_MS))
+        if (t - v.t0 < EN_EL_ICONO_MS) return v.hasta
+        van.delete(clave)
       }
       return propio
     },

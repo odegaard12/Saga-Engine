@@ -36,7 +36,7 @@ Todo esto (títulos, familias, configuración por defecto, claves, estado) vive 
 | Laberinto de equilibrio (`tilt_maze`) | `circuit_matrix` | Guiar una bola inclinando el móvil | Acelerómetro |
 | Chispas (`spark_radar`) | `circuit_matrix` | Reflejos: tocar las señales buenas y esquivar las malas | — |
 | Dinamo (`shake_charge`) | `motion_challenge` | Agitar el móvil en pulsos para cargar una antena | Acelerómetro |
-| Faros (`rumbo_doble`) | `bearing_hunt` | Apuntar, uno tras otro, a 2-3 cosas visibles desde el nodo | Brújula |
+| Faros (`rumbo_doble`) | `bearing_hunt` | Girar con el móvil y encender los faros escondidos alrededor (inventados: no apuntan a ningún sitio real) sin alumbrar los barcos | Giro del móvil |
 | Trampa de palabras (`trampa_palabras`) | `word_trap` | Rondas contrarreloj con opciones casi idénticas | — |
 
 Juegos retirados: el Pulso de hierro (`pulso_hierro`, fusionado el 15/11 con el Eco rítmico) y, el 6/12, el Relevo de
@@ -71,6 +71,15 @@ Cada nodo puede llevar `nivel` (1 a 5) en su configuración. La tabla de paráme
   (`nivel_a_mano: true`).
 - Todos los jugadores de un nodo juegan con el mismo nivel: la clasificación premia el tiempo, así que no hay
   dificultad adaptativa.
+
+### Lo que se lee en un nodo
+
+- **Al llegar**: la historia del nodo y, detrás, su «Texto al llegar» (`content`) si lo ha escrito el organizador. El texto
+  de serie de cada juego no cuenta: ya lo dice el reto. En una pegatina QR sale una vez, antes de abrir la cámara.
+- **Al superarlo**: el mensaje del regalo (`reward_message`, hasta 220 letras) en su ventana. Queda en la mochila, en la ficha
+  del objeto.
+- **Tras un mapa mudo**: el trazado del tramo siguiente empieza fuera del círculo hasta que se encuentra el punto; si no,
+  señalaba el sitio que hay que buscar.
 
 ## Mochila, objetos y recetas
 

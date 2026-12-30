@@ -71,6 +71,8 @@ export interface EntornoDeAvance {
   ponerPartidaSinServidor(payload: PlayerGamePayload): void
   refrescarPartida(): Promise<PlayerGamePayload>
   aviso(mensaje: string, tono: 'info' | 'warn' | 'success'): void
+  /** 29/12: el mensaje del organizador al recibir un objeto, en su ventana, cuando se cierre la hoja. */
+  mostrarObjeto(objeto: { label: string; message: string }): void
   pantalla(estado: 'node' | 'finish'): void
 }
 
@@ -93,6 +95,42 @@ const SEGUNDO_REPASO_MS = 1500
 
 /** El aviso del premio sale después del de «nodo superado», no encima. */
 const AVISO_DE_PREMIO_MS = 1800
+
+/**
+ * El objeto de un nodo del mapa. 30/12: también cuando el nodo se supera con su código de respaldo (GPS que no llega): el jugador
+ * pasaba al siguiente sin el objeto, y el nodo que lo pedía no se abría.
+ */
+function entregarColeccionable(entorno: EntornoDeAvance, stage: PlayerStage): void {
+  const objeto = objetoDelNodo(stage)
+
+  // Una vez por nodo: si el avance se reintenta (se quedó colgado, el
+  // jugador vuelve a pulsar) no entra otra gema en la mochila ni otra
+  // recogida en la cola. Va a la cola ANTES que el avance del nodo, así que
+  // el servidor la tiene cuando valide el nodo que la pide.
+  const { entregado } = entregarUnaVez({
+    user: entorno.payload.user,
+    item_id: objeto.itemId,
+    label: objeto.label,
+    message: objeto.message,
+    quantity: objeto.quantity,
+    source: 'manual',
+    node_id: String(stage.id),
+    grant_id: claveDeColeccionable(stage),
+    metadata: {
+      physical_icon: objeto.icon,
+      node_title: stage.title || '',
+      node_id: String(stage.id),
+    },
+  })
+
+  if (entregado && objeto.message) {
+    entorno.mostrarObjeto({ label: objeto.label, message: objeto.message })
+  } else if (entregado) {
+    sounds.collect()
+    haptics.collect()
+    entorno.aviso(avisos().recogido(objeto.label), 'success')
+  }
+}
 
 /**
  * El objeto de regalo del minijuego, al quedar el nodo superado (con o sin
@@ -118,6 +156,13 @@ function entregarPremio(entorno: EntornoDeAvance, stage: PlayerStage | null): vo
       /* sin almacenamiento: queda el «+1 nodo» del organizador */
     }
   }
+  if (entorno.esColeccionable && stage) {
+    try {
+      entregarColeccionable(entorno, stage)
+    } catch {
+      /* sin almacenamiento: queda el «+1 nodo» del organizador */
+    }
+  }
   const premio = premioDelNodo(stage)
   if (!premio || !stage) return
 
@@ -126,6 +171,7 @@ function entregarPremio(entorno: EntornoDeAvance, stage: PlayerStage | null): vo
       user: entorno.payload.user,
       item_id: premio.itemId,
       label: premio.label,
+      message: premio.message,
       quantity: premio.quantity,
       source: 'manual',
       node_id: String(stage.id ?? ''),
@@ -134,6 +180,13 @@ function entregarPremio(entorno: EntornoDeAvance, stage: PlayerStage | null): vo
     })
     if (!entregado) return
   } catch {
+    return
+  }
+
+  // 29/12: iba en la línea de abajo, 5 s y encima de «Nodo superado». Lo que cuenta la historia (o una cifra que hace
+  // falta más adelante) se lee con calma y queda en la mochila.
+  if (premio.message) {
+    entorno.mostrarObjeto({ label: premio.label, message: premio.message })
     return
   }
 
@@ -177,34 +230,7 @@ export async function enviarCodigo(
     entorno.setSubmitting(true)
     entorno.setSubmitError(null)
 
-    if (entorno.esColeccionable && currentStage && code === 'OK') {
-      const objeto = objetoDelNodo(currentStage)
-
-      // Una vez por nodo: si el avance se reintenta (se quedó colgado, el
-      // jugador vuelve a pulsar) no entra otra gema en la mochila ni otra
-      // recogida en la cola. Va a la cola ANTES que el avance del nodo, así que
-      // el servidor la tiene cuando valide el nodo que la pide.
-      const { entregado } = entregarUnaVez({
-        user: payload.user,
-        item_id: objeto.itemId,
-        label: objeto.label,
-        quantity: objeto.quantity,
-        source: 'manual',
-        node_id: String(currentStage.id),
-        grant_id: claveDeColeccionable(currentStage),
-        metadata: {
-          physical_icon: objeto.icon,
-          node_title: currentStage.title || '',
-          node_id: String(currentStage.id),
-        },
-      })
-
-      if (entregado) {
-        sounds.collect()
-        haptics.collect()
-        entorno.aviso(avisos().recogido(objeto.label), 'success')
-      }
-    }
+    if (entorno.esColeccionable && currentStage && code === 'OK' && !aMano) entregarColeccionable(entorno, currentStage)
 
     /**
      * La mochila es local: fabricar en la mesa de trabajo no llega al servidor

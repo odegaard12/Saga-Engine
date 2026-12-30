@@ -196,7 +196,8 @@ def test_mision_sintetica_jugada_sin_red_con_recarga_llega_entera_al_servidor(mo
     assert [p["ok"] for p in movil["pasos"]] == [True] * 4, movil["pasos"]
     assert movil["tras_recarga_nivel"] == 2, "la recarga no pierde los nodos hechos sin red"
     assert movil["nivel_final"] == 4
-    assert any("llave de prueba" in a for a in movil["pasos"][0]["avisos"]), movil["pasos"][0]["avisos"]
+    # 29/12: con mensaje del organizador, el objeto sale en su ventana (`mostrarObjeto`) y no en un aviso de 5 s.
+    assert "objeto:Llave de prueba" in movil["pasos"][0]["avisos"], movil["pasos"][0]["avisos"]
     local = {o["id"]: o for o in movil["mochila_local"]}
     assert local["llave_prueba"]["n"] == 1
     assert local["gema_prueba"]["n"] == 0

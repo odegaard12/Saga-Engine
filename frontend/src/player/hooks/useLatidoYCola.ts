@@ -61,6 +61,7 @@ export function useLatidoYCola({
   N,
   setTeamProfiles,
   setClasificacionCerrada,
+  alBajarOtraMision,
 }: {
   user: string
   status: LoadState['status']
@@ -81,6 +82,8 @@ export function useLatidoYCola({
   setTeamProfiles: (profiles: TeamProfileLiveStatus[]) => void
   /** 4/12: lo que dice cada latido del cierre de la clasificación (sin el campo, abierta). */
   setClasificacionCerrada?: (cerrada: boolean) => void
+  /** 30/12: entraron nodos nuevos sin pasar por la pantalla de carga: falta lo demás de esa ruta (el mapa, los caminos). */
+  alBajarOtraMision: () => void
 }) {
   /**
    * Coordina el refresco pesado (`pedirPartida`, ~214 KB) con el latido
@@ -290,6 +293,7 @@ export function useLatidoYCola({
         ).catch(() => undefined)
 
         if (!cancelled) {
+          if (partida.bajoElPaquete) alBajarOtraMision()
           setState({ status: 'ready', payload: reconciliado, config: nextConfig })
           setMapRefreshToken((value) => value + 1)
         }

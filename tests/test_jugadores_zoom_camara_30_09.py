@@ -188,7 +188,7 @@ def test_los_datos_de_los_companeros_van_por_pintar_fuente_sin_bucles():
     movil = movil[: movil.index("El bucle del deslizamiento")]
     assert "pintarFuente(FUENTE_OTROS" in movil
     assert "setData(" not in movil and "setPaintProperty" not in movil and "queryRenderedFeatures" not in movil
-    assert "[FUENTE_OTROS]: { type: 'geojson', data: COLECCION_VACIA, promoteId: 'fid', maxzoom: ZOOM_MAXIMO_GEOJSON }" in gl
+    assert "[FUENTE_OTROS]: { type: 'geojson', data: COLECCION_VACIA, promoteId: 'fid', buffer: MARGEN_DE_PUNTOS_PX, maxzoom: ZOOM_MAXIMO_GEOJSON }" in gl
 
 
 def test_tocar_un_companero_abre_su_ficha_y_un_grupo_la_tarjeta_oscura():

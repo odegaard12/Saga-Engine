@@ -19,6 +19,42 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.15.0
+
+**Mapa: el paso de 2D a 3D**
+- Al ampliar, los personajes se piden antes de llegar al 3D, de tres en tres, y salen con su cuerpo. Antes se leían de uno en uno al final: hasta quince segundos con el «+N» en pantalla y luego todos de golpe. En las pruebas, llegar al 3D sin nada cargado baja de unos 12 segundos a 7, y con todo listo, a menos de uno.
+- Las piezas se suben a la tarjeta gráfica repartidas en varios fotogramas, sin el parón al aparecer.
+- El repaso de todos los zooms del principio se hace una sola vez por ruta, no en cada apertura.
+
+**Mapa: las fotos**
+- En 3D, la foto es una pieza con su poste y su base, como los nodos. Está fija en su coordenada, no gira con la cámara y aparece creciendo.
+- Los personajes que quedan detrás de una foto se ven difuminados, igual que detrás de un nodo.
+- La miniatura plana ya no se queda un momento encima del 3D.
+- Si la foto queda detrás del nodo en juego, tocar el nodo abre el nodo.
+
+**Tienda**
+- Diseño más limpio: secciones en pestañas de texto y piezas sin caja, con un aro en la que llevas puesta. En el tema Día el título no se leía y la cara elegida no se distinguía.
+- Se abre en 3 segundos en vez de 4 y cambiar de personaje cuesta unas décimas en vez de dos o tres segundos.
+
+**Entrada, espera y descarga**
+- La descarga sigue sola al volver la cobertura, también si se entró sin terminarla o se cerró la app a medias.
+- Los permisos se piden en la pantalla de carga, una vez. La ventana flotante que los repetía ya no existe.
+- La pantalla de espera, los botones y las pestañas siguen un mismo diseño. El PIN ocupa toda la pantalla.
+- El móvil ya no se queda con una misión anterior si el servidor tiene otra más nueva.
+
+**Juegos y objetos**
+- El mensaje que acompaña a un objeto se lee al recibirlo y se guarda en la mochila, también sin cobertura y cuando se pasa el nodo con el código de respaldo.
+- El texto de llegada de cada nodo se ve en todos los juegos.
+- Corregidos varios juegos de equipo cuando alguien entra tarde o pierde la conexión, y los textos en gallego que faltaban.
+
+**Personajes**
+- Dos compañeros que se paran juntos se giran el uno hacia el otro y conversan. A solas, miran el nodo o la foto que tienen delante.
+
+**Panel**
+- «Importar misión», en Ajustes: lee un archivo, ensaya antes de guardar, enseña qué entra y qué falla y baja una copia de respaldo.
+- Guardar Ajustes solo cambia lo que se ha tocado: dos personas pueden editar a la vez sin pisarse.
+- Reiniciar a todos limpia también cofres y grupos.
+
 ## 6.14.0
 
 **Panel nuevo**

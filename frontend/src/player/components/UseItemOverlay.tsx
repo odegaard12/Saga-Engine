@@ -109,10 +109,10 @@ export function UseItemOverlay({
             <h2 className="saga-use-title">{label}</h2>
             <p className="saga-use-text">{tx.listoTexto}</p>
 
-            <button type="button" className="saga-use-btn" onClick={() => setFase('usando')}>
+            <button type="button" className="saga-btn-primary" data-grande onClick={() => setFase('usando')}>
               {tx.usar(label)}
             </button>
-            <button type="button" className="saga-use-cancel" onClick={onCancel}>
+            <button type="button" className="saga-btn-secondary" onClick={onCancel}>
               {tx.ahoraNo}
             </button>
           </>
@@ -175,16 +175,6 @@ const estilos = `
 }
 .saga-use-title{ margin:0; font-size:20px; font-weight:950; color:var(--theme-text); letter-spacing:-.02em; }
 .saga-use-text{ margin:0; font-size:13px; line-height:1.45; color:var(--s-texto-2); }
-.saga-use-btn{
-  width:100%; min-height:48px; margin-top:4px; border:none; border-radius:16px;
-  background:linear-gradient(180deg,#fbbf24,#d97706); color:#1c1207;
-  font-size:14px; font-weight:950; letter-spacing:.04em; text-transform:uppercase; cursor:pointer;
-  box-shadow:0 10px 24px rgba(217,119,6,.32);
-}
-.saga-use-cancel{
-  border:none; background:none; color:var(--s-texto-2);
-  font-size:12px; font-weight:800; cursor:pointer; padding:4px;
-}
 @keyframes sagaUsePulse{
   0%{ transform:scale(.82); opacity:.9 }
   100%{ transform:scale(1.55); opacity:0 }

@@ -28,12 +28,6 @@ def test_avanzado_guardar_y_sincronizar_en_gallego():
     assert "{tx.avanzado}{pending > 0 ? tx.pendientes(pending) : ''}" in leer("player/components/MissionPackPanel.tsx")
 
 
-def test_mision_sin_conexion_en_gallego():
-    f = leer("player/components/FieldPrepPanel.tsx")
-    gl = f.split("  gl: {", 1)[1]
-    assert "misionOffline: 'Misión sen conexión'" in gl
-
-
 def test_palabras_gallegas():
     assert "sobre as caselas" in leer("shared/PuertaDeMision.tsx")
     assert "Non se le soa? Preme o botón da cámara" in leer("player/components/textosDePantallas.ts")

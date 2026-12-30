@@ -12,7 +12,7 @@ import { palabraConfirmada } from './fallosSeguidos'
 const caja: CSSProperties = { display: 'grid', gap: 8, flex: '1 1 100%', marginTop: 6 }
 const boton: CSSProperties = {
   border: '1px solid var(--theme-hairline)',
-  borderRadius: 999,
+  borderRadius: 'var(--saga-radio-control)',
   padding: '8px 14px',
   background: 'transparent',
   color: 'inherit',

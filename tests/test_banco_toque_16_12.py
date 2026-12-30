@@ -27,8 +27,16 @@ def test_donde_dos_cuerpos_se_tapan_se_espera_la_ficha_del_de_delante():
         assert x0 <= solapes[0]["x"] <= x1 and y0 <= solapes[0]["y"] <= y1
 
 
+def test_el_cuerpo_justo_bajo_el_dedo_gana_al_margen_del_de_delante():
+    # Hombro con hombro: el centro del de detrás cae dentro del margen (44 px) del de delante, pero se le está señalando a él.
+    detras, delante = cuerpo("otro1", 100, 300, 100), cuerpo("otro2", 122, 310, 100)
+    centros = {o["punto"]: o["esperado"] for o in toque.objetivos_de([detras, delante], 0, True) if o["punto"].startswith("centro")}
+    assert toque.caja(delante)[0] < detras["x"]
+    assert centros == {"centro otro1": "otro1", "centro otro2": "otro2"}
+
+
 def test_cuerpos_separados_sin_solape_y_en_2d_solo_el_centro_de_cada_uno():
     sitios = [cuerpo("otro1", 50, 300), cuerpo("otro2", 300, 300)]
-    assert [o["punto"] for o in toque.objetivos_de(sitios, 0, True)] == ["centro", "centro"]
+    assert [o["punto"] for o in toque.objetivos_de(sitios, 0, True)] == ["centro otro1", "centro otro2"]
     retratos = [{"k": "otro1", "x": 100, "y": 100}, {"k": "otro2", "x": 105, "y": 100}]
     assert [o["esperado"] for o in toque.objetivos_de(retratos, 0, False)] == ["otro1", "otro2"]

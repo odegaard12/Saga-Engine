@@ -155,7 +155,7 @@ function asegurarRenderer(): THREE.WebGLRenderer | null {
   intentado = true
   try {
     const lienzo = document.createElement('canvas')
-    lienzo.width = ANCHO_BOLA_PX * ESCALA * SOBREMUESTREO
+    lienzo.width = Math.max(ANCHO_BOLA_PX * ESCALA * SOBREMUESTREO, SOPORTE_DE_FOTO.nodo.ancho * ESCALA_SOPORTE)
     lienzo.height = ALTO_BOLA_PX * ESCALA * SOBREMUESTREO
     renderer = new THREE.WebGLRenderer({
       canvas: lienzo,
@@ -656,20 +656,12 @@ function construir(
   return { base, moneda }
 }
 
-/**
- * La imagen de una parte del nodo, o null si este navegador no puede
- * renderizarla. Base y moneda comparten encuadre, así que se superponen
- * exactas con el mismo ancla.
- */
-export function renderizarBola(
-  numero: number,
-  estado: EstadoDeNodo,
-  tipo: TipoDeNodo,
-  parte: ParteDeNodo = 'base',
-  oro = false,
-  grupo = false
-): ImageData | null {
-  const clave = `${numero}-${estado}-${tipo}-${parte}${oro ? '-oro' : ''}${grupo && parte === 'base' ? '-grupo' : ''}`
+/** Un encuadre: la imagen (px CSS), lo que se ve por debajo del suelo (metros en pantalla), los px de imagen por px CSS, cuántas veces más se pinta y a cuántos px de la izquierda cae el pie (de serie, en el centro). */
+type Encuadre = { ancho: number; alto: number; abajo: number; escala: number; sobremuestreo: number; pieX?: number }
+const ENCUADRE_DEL_NODO: Encuadre = { ancho: ANCHO_BOLA_PX, alto: ALTO_BOLA_PX, abajo: ABAJO, escala: ESCALA, sobremuestreo: SOBREMUESTREO }
+
+/** Hornea (o saca de lo guardado) la imagen de lo que `montar` ponga en la escena: misma luz, misma cámara y mismo renderizador para el nodo y la foto. */
+function hornear(clave: string, e: Encuadre, montar: (escena: THREE.Scene) => void): ImageData | null {
   if (cache.has(clave)) return cache.get(clave) ?? null
   const r = asegurarRenderer()
   if (!r) {
@@ -684,26 +676,28 @@ export function renderizarBola(
     escena.add(sol)
     escena.add(new THREE.HemisphereLight(0xffffff, 0x445533, 0.5))
 
-    const { base, moneda } = construir(escena, numero, estado, tipo, oro, grupo)
+    montar(escena)
     entornoPorMaterial(escena, entorno)
-    base.visible = parte === 'base'
-    moneda.visible = parte === 'moneda'
 
-    const camara = new THREE.OrthographicCamera(-MEDIO_ANCHO, MEDIO_ANCHO, ARRIBA, ABAJO, 0.1, 100)
+    const izquierda = -(e.pieX ?? e.ancho / 2) / PX_POR_METRO
+    const camara = new THREE.OrthographicCamera(izquierda, izquierda + e.ancho / PX_POR_METRO, e.abajo + e.alto / PX_POR_METRO, e.abajo, 0.1, 100)
     camara.position.set(0, Math.sin(PHI) * 30, Math.cos(PHI) * 30)
     camara.lookAt(0, 0, 0)
 
+    const salida = document.createElement('canvas')
+    salida.width = e.ancho * e.escala
+    salida.height = e.alto * e.escala
+    const w = salida.width * e.sobremuestreo
+    const h = salida.height * e.sobremuestreo
+    r.setViewport(0, 0, w, h)
     r.render(escena, camara)
     // Sin contexto no se ha pintado nada: no se guarda (quedaría vacía para siempre) y quien la pide usa la dibujada.
     if (r.getContext().isContextLost()) return null
 
-    // De 2x a 1x: el sobremuestreo se resuelve al reducir.
-    const salida = document.createElement('canvas')
-    salida.width = ANCHO_BOLA_PX * ESCALA
-    salida.height = ALTO_BOLA_PX * ESCALA
+    // El sobremuestreo se resuelve al reducir. WebGL cuenta desde abajo: lo pintado está en la esquina de abajo del lienzo.
     const g = salida.getContext('2d')
     if (!g) throw new Error('sin canvas 2d')
-    g.drawImage(r.domElement, 0, 0, salida.width, salida.height)
+    g.drawImage(r.domElement, 0, r.domElement.height - h, w, h, 0, 0, salida.width, salida.height)
     const datos = g.getImageData(0, 0, salida.width, salida.height)
     cache.set(clave, datos)
     guardarHorneada('bola', clave, datos.width, datos.height, datos.data)
@@ -714,4 +708,244 @@ export function renderizarBola(
   } finally {
     liberar(escena)
   }
+}
+
+/**
+ * La imagen de una parte del nodo, o null si este navegador no puede
+ * renderizarla. Base y moneda comparten encuadre, así que se superponen
+ * exactas con el mismo ancla.
+ */
+export function renderizarBola(
+  numero: number,
+  estado: EstadoDeNodo,
+  tipo: TipoDeNodo,
+  parte: ParteDeNodo = 'base',
+  oro = false,
+  grupo = false
+): ImageData | null {
+  const clave = `${numero}-${estado}-${tipo}-${parte}${oro ? '-oro' : ''}${grupo && parte === 'base' ? '-grupo' : ''}`
+  return hornear(clave, ENCUADRE_DEL_NODO, (escena) => {
+    const { base, moneda } = construir(escena, numero, estado, tipo, oro, grupo)
+    base.visible = parte === 'base'
+    moneda.visible = parte === 'moneda'
+  })
+}
+
+// ------------------------------------------------------------------ la foto
+/**
+ * 29/12 (el dueño: «la foto no es 3D como los nodos; hay que hacerlo igual»): el soporte de una foto, de la misma familia que el nodo: peana, poste y un marco con
+ * grosor girado como la moneda, con la misma luz y la misma cámara. El hueco del marco sale VACÍO (alfa 0, con la sombra que el marco echa dentro): la foto se pone
+ * ahí al pintarla (`cartelesDeFotos.ts`), con las medidas de `SOPORTE_DE_FOTO`. Tres soportes de campo y tres de nodo para todas las fotos: una sola, dos y tres o más
+ * (el número lo escribe `pintarCuentaEnElSoporte`): se hornean una vez y se guardan, como los nodos.
+ */
+const RADIO_PEANA_FOTO = 0.72
+/** Hasta dónde llega su sombra en el suelo (va en la misma imagen: con la vista inclinada, el suelo se ve casi como desde esta cámara). */
+const RADIO_SOMBRA_FOTO = 1.25
+const GROSOR_PEANA_FOTO = 0.14
+const ESCALA_SOPORTE = 8
+/**
+ * El marco empieza por encima de la cabeza de quien esté de pie en el sitio de la foto, con cualquier acercamiento de la vista 3D (tests/js/foto_en_3d_29_12.cjs):
+ * ni la tapa ni queda tapado.
+ */
+const LADO_MARCO = 2.3
+const LADO_HUECO = 1.94
+const LADO_FOTO = 2.06 // se mete un poco bajo el marco
+const GIRO_MARCO = -0.45
+const BAJO_EL_MARCO = 3.7
+const CENTRO_MARCO = BAJO_EL_MARCO + LADO_MARCO / 2
+const BISEL = 0.06
+/**
+ * La foto de un NODO no tiene poste propio: cuelga del suyo con un brazo que sale del tramo a la vista entre el cubo y la moneda. A cuántos metros del poste queda
+ * el centro del marco (libra el cubo, la moneda y su ✓) y a qué altura sale el brazo (vale también para el nodo en juego, un 8 % mayor).
+ */
+const MARCO_EN_EL_NODO = 2.7
+const ALTURA_DEL_BRAZO = 4.62
+
+export type SoporteDeFoto = {
+  /** La imagen, px a tamaño 1 (el tamaño es el del nodo, `factorDeTamanoDeNodo`). */
+  ancho: number
+  alto: number
+  /** Dónde cae en ella el punto del suelo: px desde la izquierda, y px por encima de su borde de abajo (negativo: queda por debajo de la imagen). */
+  pieX: number
+  bajoElSuelo: number
+  /** Desde qué altura sobre el suelo crece al entrar (px): la de campo sale del suelo; la de un nodo, de su poste. */
+  pivote: number
+  /** Dónde empieza la peana en la imagen (0 arriba, 1 abajo): ni el aro del suelo ni la peana tapan a nadie, como en los nodos (`filaDelSuelo`). */
+  suelo: number
+  /** Centro del marco a la derecha del punto del suelo (metros del modelo). */
+  xMarco: number
+  /** De la imagen (u, v de 0 a 1, v hacia abajo) a la foto (a, b de 0 a 1): a = (u − e) / ka; b = (v − f − kc·a) / kd. */
+  e: number
+  f: number
+  ka: number
+  kc: number
+  kd: number
+  /** El rectángulo de la imagen que ocupa el marco (lo que se toca). */
+  marco: { x0: number; y0: number; x1: number; y1: number }
+}
+
+/** El hueco del marco en la imagen. Exacto: la cámara es ortográfica y la foto, un plano de pie girado `GIRO_MARCO`. */
+function medirSoporte(s: Pick<SoporteDeFoto, 'ancho' | 'alto' | 'pieX' | 'bajoElSuelo' | 'pivote' | 'suelo' | 'xMarco'>): SoporteDeFoto {
+  const cos = Math.cos(GIRO_MARCO)
+  const sen = Math.sin(GIRO_MARCO)
+  // Un punto (x, y) del marco, en la imagen.
+  const enImagen = (x: number, y: number): [number, number] => [
+    (s.pieX + (s.xMarco + x * cos) * PX_POR_METRO) / s.ancho,
+    1 - (s.bajoElSuelo + ((CENTRO_MARCO + y) * Math.cos(PHI) + x * sen * Math.sin(PHI)) * PX_POR_METRO) / s.alto,
+  ]
+  const [e, f] = enImagen(-LADO_FOTO / 2, LADO_FOTO / 2)
+  const [u1, v1] = enImagen(LADO_FOTO / 2, LADO_FOTO / 2)
+  const [, v2] = enImagen(-LADO_FOTO / 2, -LADO_FOTO / 2)
+  const m = LADO_MARCO / 2
+  const esquinas = [enImagen(-m, m), enImagen(m, m), enImagen(-m, -m), enImagen(m, -m)]
+  const us = esquinas.map((q) => q[0])
+  const vs = esquinas.map((q) => q[1])
+  return { ...s, e, f, ka: u1 - e, kc: v1 - f, kd: v2 - f, marco: { x0: Math.min(...us), y0: Math.min(...vs), x1: Math.max(...us), y1: Math.max(...vs) } }
+}
+const BAJO_LA_PEANA_PX = (RADIO_SOMBRA_FOTO * Math.sin(PHI) + 0.06) * PX_POR_METRO
+const ALTO_SOPORTE = 84
+export const SOPORTE_DE_FOTO: Record<'campo' | 'nodo', SoporteDeFoto> = {
+  campo: medirSoporte({
+    ancho: 40,
+    alto: ALTO_SOPORTE,
+    pieX: 20,
+    bajoElSuelo: BAJO_LA_PEANA_PX,
+    pivote: 0,
+    suelo: 1 - (((GROSOR_PEANA_FOTO + 0.08) * Math.cos(PHI) + RADIO_PEANA_FOTO * 1.04 * Math.sin(PHI)) * PX_POR_METRO + BAJO_LA_PEANA_PX) / ALTO_SOPORTE,
+    xMarco: 0,
+  }),
+  nodo: medirSoporte({ ancho: 60, alto: 46, pieX: 4, bajoElSuelo: -33, pivote: ALTURA_DEL_BRAZO * Math.cos(PHI) * PX_POR_METRO, suelo: 1, xMarco: MARCO_EN_EL_NODO }),
+}
+
+/** La chapa con cuántas hay, en la esquina de arriba a la derecha del marco (metros del modelo, desde el centro del marco). */
+const CHAPA_DE_CUENTA = { x: LADO_MARCO / 2 - 0.12, y: LADO_MARCO / 2 - 0.1, z: 0.2, r: 0.47 }
+
+/** El número de la chapa, escrito en el lienzo de un soporte (`renderizarSoporteDeFoto`) con el mismo giro que el marco. */
+export function pintarCuentaEnElSoporte(g: CanvasRenderingContext2D, cuantas: number, s: SoporteDeFoto): void {
+  if (cuantas < 2) return
+  const cos = Math.cos(GIRO_MARCO)
+  const sen = Math.sin(GIRO_MARCO)
+  const z = CHAPA_DE_CUENTA.z + 0.1
+  const x = s.xMarco + CHAPA_DE_CUENTA.x * cos + z * sen
+  const arriba = (CENTRO_MARCO + CHAPA_DE_CUENTA.y) * Math.cos(PHI) + (CHAPA_DE_CUENTA.x * sen - z * cos) * Math.sin(PHI)
+  const px = PX_POR_METRO * ESCALA_SOPORTE
+  g.save()
+  g.setTransform(cos * px, -sen * Math.sin(PHI) * px, 0, Math.cos(PHI) * px, s.pieX * ESCALA_SOPORTE + x * px, (s.alto - s.bajoElSuelo) * ESCALA_SOPORTE - arriba * px)
+  const texto = cuantas > 99 ? '99+' : String(cuantas)
+  g.scale(0.01, 0.01) // la letra, en centésimas: los tamaños de letra de menos de 1 px se redondean
+  g.fillStyle = '#ffffff' // no-tema: horneado en la imagen del soporte
+  g.font = `800 ${texto.length > 2 ? 38 : texto.length > 1 ? 54 : 64}px system-ui, -apple-system, "Segoe UI", sans-serif`
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.fillText(texto, 0, 4)
+  g.restore()
+}
+
+const cuadro = (lado: number, r: number): THREE.Shape => {
+  const m = lado / 2
+  const s = new THREE.Shape()
+  s.moveTo(-m + r, -m).lineTo(m - r, -m).absarc(m - r, -m + r, r, -Math.PI / 2, 0, false)
+  s.lineTo(m, m - r).absarc(m - r, m - r, r, 0, Math.PI / 2, false)
+  s.lineTo(-m + r, m).absarc(-m + r, m - r, r, Math.PI / 2, Math.PI, false)
+  s.lineTo(-m, -m + r).absarc(-m + r, -m + r, r, Math.PI, Math.PI * 1.5, false)
+  return s
+}
+
+/** El soporte para un sitio con `cuantas` fotos (con más de una asoman otras detrás y lleva su chapa), o null si este navegador no puede renderizarlo. `enNodo`: el brazo que cuelga la foto del poste de su nodo. */
+export function renderizarSoporteDeFoto(cuantas: number, enNodo = false): ImageData | null {
+  const n = Math.max(1, Math.min(3, Math.round(cuantas)))
+  const s = SOPORTE_DE_FOTO[enNodo ? 'nodo' : 'campo']
+  return hornear(`soporte-${enNodo ? 'nodo-' : ''}${n}`, { ancho: s.ancho, alto: s.alto, abajo: -s.bajoElSuelo / PX_POR_METRO, pieX: s.pieX, escala: ESCALA_SOPORTE, sobremuestreo: 1 }, (escena) => {
+    const blanco = 0xeef2f6 // no-tema: color horneado en la imagen del soporte
+    const acero = 0x94a3b8 // no-tema: color horneado en la imagen del soporte
+    const peana = new THREE.Mesh(new THREE.CylinderGeometry(RADIO_PEANA_FOTO * 0.92, RADIO_PEANA_FOTO, GROSOR_PEANA_FOTO, 64), plastico(0xe2e6ea, { roughness: 0.3 }))
+    peana.position.y = GROSOR_PEANA_FOTO / 2
+    const aro = new THREE.Mesh(new THREE.TorusGeometry(RADIO_PEANA_FOTO * 0.96, 0.075, 16, 80), metal(acero))
+    aro.rotation.x = Math.PI / 2
+    aro.position.y = GROSOR_PEANA_FOTO
+    // Entra en el canto de abajo del marco y ahí se queda: más alto, asomaría por delante de la foto.
+    const altoPoste = BAJO_EL_MARCO + 0.06
+    const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.08, altoPoste, 24), metal(acero, { roughness: 0.3 }))
+    poste.position.y = altoPoste / 2
+    const sombra = new THREE.Mesh(
+      new THREE.PlaneGeometry(2 * RADIO_SOMBRA_FOTO, 2 * RADIO_SOMBRA_FOTO),
+      new THREE.MeshBasicMaterial({
+        map: lienzo(128, (g) => {
+          const d = g.createRadialGradient(64, 64, 0, 64, 64, 64)
+          d.addColorStop(0, 'rgba(0,0,0,0.4)') // no-tema: horneado en la imagen del soporte
+          d.addColorStop(0.58, 'rgba(0,0,0,0.32)') // no-tema: horneado en la imagen del soporte
+          d.addColorStop(1, 'rgba(0,0,0,0)') // no-tema: horneado en la imagen del soporte
+          g.fillStyle = d
+          g.fillRect(0, 0, 128, 128)
+        }),
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false,
+      })
+    )
+    sombra.rotation.x = -Math.PI / 2
+
+    // El brazo de la de un nodo: una abrazadera en su poste y una barra que entra en el canto izquierdo del marco (girado, ese canto queda algo más atrás).
+    const desde = new THREE.Vector3(0, ALTURA_DEL_BRAZO, 0)
+    const alCanto = LADO_MARCO / 2 - BISEL
+    const hasta = new THREE.Vector3(s.xMarco - alCanto * Math.cos(GIRO_MARCO), CENTRO_MARCO - 0.25, alCanto * Math.sin(GIRO_MARCO))
+    const barra = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, desde.distanceTo(hasta), 20), metal(acero, { roughness: 0.3 }))
+    barra.position.lerpVectors(desde, hasta, 0.5)
+    barra.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), hasta.clone().sub(desde).normalize())
+    const abrazadera = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.24, 28), metal(acero))
+    abrazadera.position.copy(desde)
+
+    const pieza = new THREE.Group()
+    pieza.position.set(s.xMarco, CENTRO_MARCO, 0)
+    pieza.rotation.y = GIRO_MARCO
+    // El marco, con el canto biselado.
+    const forma = cuadro(LADO_MARCO - 2 * BISEL, 0.3)
+    forma.holes.push(cuadro(LADO_HUECO + 2 * BISEL, 0.2))
+    const marco = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(forma, { depth: 0.12, bevelEnabled: true, bevelThickness: BISEL, bevelSize: BISEL, bevelSegments: 5, curveSegments: 14 }),
+      plastico(blanco, { roughness: 0.28 })
+    )
+    marco.position.z = -0.06
+    // El hueco: borra lo que haya detrás (otras fotos, el poste) y deja sólo la sombra que el marco echa sobre la foto.
+    const hueco = new THREE.Mesh(
+      new THREE.PlaneGeometry(LADO_FOTO, LADO_FOTO),
+      new THREE.MeshBasicMaterial({
+        map: lienzo(256, (g) => {
+          const oscuro = (x0: number, y0: number, x1: number, y1: number, a: number) => {
+            const d = g.createLinearGradient(x0, y0, x1, y1)
+            d.addColorStop(0, `rgba(0,0,0,${a})`) // no-tema: horneado en la imagen del soporte
+            d.addColorStop(1, 'rgba(0,0,0,0)') // no-tema: horneado en la imagen del soporte
+            g.fillStyle = d
+            g.fillRect(0, 0, 256, 256)
+          }
+          oscuro(0, 0, 0, 46, 0.42)
+          oscuro(256, 0, 222, 0, 0.34)
+          oscuro(0, 0, 22, 0, 0.16)
+        }),
+        transparent: true,
+        blending: THREE.NoBlending,
+        toneMapped: false,
+      })
+    )
+    pieza.add(marco, hueco)
+    // Las de detrás.
+    for (const [i, giro] of [0.13, -0.15].entries()) {
+      if (n < i + 2) continue
+      const otra = new THREE.Mesh(new RoundedBoxGeometry(LADO_MARCO * 0.95, LADO_MARCO * 0.95, 0.09, 4, 0.04), plastico(0xd5dce4, { roughness: 0.4 }))
+      otra.position.set(giro * 0.5, 0.02, -0.17 - i * 0.12)
+      otra.rotation.z = giro
+      pieza.add(otra)
+    }
+    if (n > 1) {
+      // La chapa de la cuenta, como la del ✓ de los nodos hechos.
+      const { x, y, z, r } = CHAPA_DE_CUENTA
+      const cuerpo = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.2, 48), plastico(0x0f172a)) // no-tema: color horneado en la imagen del soporte
+      cuerpo.rotation.x = Math.PI / 2
+      cuerpo.position.set(x, y, z)
+      const canto = new THREE.Mesh(new THREE.TorusGeometry(r, 0.075, 14, 56), plastico(0xffffff, { roughness: 0.25 }))
+      canto.position.set(x, y, z + 0.05)
+      pieza.add(cuerpo, canto)
+    }
+    escena.add(pieza, ...(enNodo ? [barra, abrazadera] : [sombra, peana, aro, poste]))
+  })
 }

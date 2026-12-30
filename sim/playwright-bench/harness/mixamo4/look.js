@@ -118,6 +118,7 @@ function preparar(m) {
   if (m.userData.mascara) m.defines = Object.assign({}, m.defines, { RC_MASCARA: 1 })
   m.onBeforeCompile = s => {
     const A = U.a, B = U.b
+    s.shaderName = 'cuerpo' // three escribe el nombre del material en el programa: con el de cada personaje, el navegador no reconocia que son el mismo
     Object.assign(s.uniforms, { uHue: A.hue, uSat: A.sat, uVal: A.val, uTint: A.tint, uAmt: A.amt, uPlA: A.plA, uPlB: A.plB, uPlC: A.plC, uPlO: A.plO, uPlS: A.plS,
       uHue2: B.hue, uSat2: B.sat, uVal2: B.val, uTint2: B.tint, uAmt2: B.amt, uPlA2: B.plA, uPlB2: B.plB, uPlC2: B.plC, uPlO2: B.plO, uPlS2: B.plS,
       uDos: U.dos, uClipOn: U.clipOn, uClipM: U.clipM, uClipR: U.clipR, uClipH: U.clipH })
@@ -212,16 +213,18 @@ export function recortar(m, M, r, h = 0.1) {
 
 /**
  * Pelo, barba, cejas y pestanas con el borde suavizado (ver ALFA). `a2c`: el destino tiene multimuestreo (el objetivo
- * del mapa, la tienda con antialias, el banco). El pelo va en la pasada de transparentes (detras de la piel y los
- * tocados, que ya estan pintados) pero escribe profundidad, y su alfa se SUMA al del destino: sobre la cara queda 1
- * (el cuerpo no se ve translucido por el borde del pelo) y el color se sustituye, como un opaco.
+ * del mapa, la tienda con antialias, el banco). El pelo se pinta tras la piel y los tocados (renderOrder 1, avatar.js),
+ * escribe profundidad y su alfa se SUMA al del destino: sobre la cara queda 1 (el cuerpo no se ve translucido por el
+ * borde del pelo) y el color se sustituye, como un opaco. 30/12: va con los opacos y no con los transparentes, que se
+ * pintan al final: a quien pasa por delante de un nodo o de su foto se le cortaba solo el pelo. Y sin las dos pasadas de
+ * three (atras y delante), que se ven igual y costaban el doble de programas y de dibujos.
  */
 export function suavizar(m, a2c) {
   m.defines = Object.assign({}, m.defines, { RC_PELO: 1 }, a2c ? { RC_A2C: 1 } : {})
   if (!a2c && m.defines.RC_A2C) delete m.defines.RC_A2C
   if (!m.alphaTest) m.alphaTest = 0.5
   m.alphaToCoverage = !!a2c
-  m.transparent = true; m.depthWrite = true
+  m.transparent = false; m.depthWrite = true
   m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendEquationAlpha = THREE.AddEquation
   m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneFactor
   preparar(m); m.needsUpdate = true

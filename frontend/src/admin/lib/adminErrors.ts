@@ -50,9 +50,19 @@ const VALIDACIONES: Array<[RegExp, string]> = [
   [/^unsupported minigame type: (.+)$/i, 'tipo de juego no admitido: $1'],
   [/^minigame type is required$/i, 'falta el tipo de juego'],
   [/^config must be an object$/i, 'la configuración del juego no es válida'],
+  [/^(?:lat|lon) must be a finite number between -(\d+) and \d+$/i, 'la coordenada no es válida (entre -$1 y $1)'],
+  [/^radius must be a finite number$/i, 'el radio no es un número'],
+  [/^radius must be <= (\d+) m for gps entry$/i, 'el radio no puede pasar de $1 m'],
+  [/^at least one success condition is required$/i, 'falta cómo se supera el nodo'],
+  [/^unsupported success condition kind: (.+)$/i, 'forma de superar el nodo no admitida: $1'],
+  [/^success condition value is required$/i, 'falta el código para superarlo'],
+  [/^the mosaic image is too big.*$/i, 'la foto del mosaico pesa demasiado: usa una más pequeña'],
+  [/^the mosaic image must be .*$/i, 'la foto del mosaico tiene que ser JPG, PNG o WebP'],
+  [/^the final question needs at least 2 answers$/i, 'la pregunta final necesita al menos 2 respuestas'],
+  [/^the correct answer must be one of the final answers$/i, 'la respuesta correcta no está entre las opciones'],
 ]
 
-function traducirValidacion(detalle: string): string {
+export function traducirValidacion(detalle: string): string {
   for (const [patron, texto] of VALIDACIONES) {
     if (patron.test(detalle)) return detalle.replace(patron, texto)
   }

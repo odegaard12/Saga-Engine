@@ -13,9 +13,14 @@
  *
  * No toca: lo tumbado en el suelo (`icon-pitch-alignment: map`, donde está el halo de entrada: polígonos) ni la moneda 3D flotante
  * (`CAPA_NODOS_MONEDA`, que sube y baja a propósito).
+ *
+ * 29/12: por aquí va también lo que la foto de un nodo baja desde el centro de su moneda (`PRENDIDA_BAJO_EL_CENTRO_PX`): siempre abajo en la pantalla, con el zoom y el
+ * rumbo de cada fotograma, y con la misma compensación que la moneda: no se despegan.
  */
 import type * as maplibregl from 'maplibre-gl'
-import { CAPA_NODOS_MONEDA } from './capas'
+import { factorDeTamanoDeNodo } from '../../avatares3d/mixamo/lodAvatares'
+import { CAPA_FOTOS_NODO, CAPA_NODOS_MONEDA, FUENTE_NODOS_ICONOS } from './capas'
+import { PRENDIDA_BAJO_EL_CENTRO_PX } from './cartelDeFoto'
 
 type Capa = { id: string; h: number; fuente: string }
 const METROS_ECUADOR = 40075016.686
@@ -69,7 +74,7 @@ export function crearAsientoDeSimbolos(mapa: maplibregl.Map): { poner: (soloSiCa
       const h = l.layout?.['symbol-height-offset']
       if (l.type !== 'symbol' || typeof h !== 'number' || h <= 0 || l.id === CAPA_NODOS_MONEDA) continue
       if (l.layout?.['icon-pitch-alignment'] === 'map') continue
-      capas.push({ id: l.id, h, fuente: (l as unknown as { source?: string }).source ?? '' })
+      capas.push({ id: l.id, h, fuente: l.id === CAPA_FOTOS_NODO ? FUENTE_NODOS_ICONOS : (l.source ?? '') })
       mapa.setPaintProperty(l.id, 'icon-translate-transition', { duration: 0, delay: 0 })
       // En el plano del mapa y sin girar con el rumbo: el desplazamiento ya viene calculado en ejes del mundo.
       mapa.setPaintProperty(l.id, 'icon-translate-anchor', 'map')
@@ -139,12 +144,14 @@ export function crearAsientoDeSimbolos(mapa: maplibregl.Map): { poner: (soloSiCa
             medios.set(c.fuente, medio)
           }
           const [cx, cy] = compensacionDeAltura(c.h, vista, medio)
-          const x = cx
-          const y = cy
-          const valor = `${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`
+          const baja = c.id === CAPA_FOTOS_NODO ? PRENDIDA_BAJO_EL_CENTRO_PX * factorDeTamanoDeNodo(vista.zoom) : 0
+          const rumbo = (vista.rumbo * Math.PI) / 180
+          const x = Math.round((cx - baja * Math.sin(rumbo)) * 10) / 10
+          const y = Math.round((cy + baja * Math.cos(rumbo)) * 10) / 10
+          const valor = `${x},${y}`
           if (ultimo.get(c.id) === valor) continue
           ultimo.set(c.id, valor)
-          mapa.setPaintProperty(c.id, 'icon-translate', [Math.round(x * 10) / 10, Math.round(y * 10) / 10])
+          mapa.setPaintProperty(c.id, 'icon-translate', [x, y])
         }
       } catch {
         // Estilo a medias: se aplica en el siguiente evento.

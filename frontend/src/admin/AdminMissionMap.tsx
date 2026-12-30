@@ -1762,7 +1762,10 @@ export default function AdminMissionMap({
       })
     })
 
-    rutaRef.current = bounds.length ? L.latLngBounds(bounds) : null
+    const ruta = bounds.length ? L.latLngBounds(bounds) : null
+    // 29/12: otra misión en otro sitio («Importar misión»): el mapa va allí en vez de quedarse en el de antes, vacío.
+    if (ruta && bounds.length > 1 && rutaRef.current?.intersects(ruta) === false) hasInitialFitRef.current = false
+    rutaRef.current = ruta
     if (!hasInitialFitRef.current && bounds.length > 0) {
       hasInitialFitRef.current = true
       if (bounds.length > 1) {

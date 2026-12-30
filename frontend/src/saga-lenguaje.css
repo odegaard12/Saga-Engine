@@ -23,7 +23,7 @@
   gap: 8px;
   min-height: 46px;
   padding: 0 18px;
-  border-radius: var(--theme-radius-card);
+  border-radius: var(--saga-radio-control);
   font-weight: 800;
   cursor: pointer;
   border: 0;
@@ -46,6 +46,10 @@
   background: transparent;
   color: var(--theme-text);
   border: var(--theme-border-w) solid var(--theme-hairline);
+}
+.saga-btn-secondary:disabled {
+  opacity: 0.72;
+  cursor: default;
 }
 .saga-chip {
   display: inline-flex;
@@ -166,4 +170,63 @@ html[data-saga-oculta] * { animation-play-state: paused !important; }
   font-size: var(--saga-texto-sm);
   font-weight: 600;
   line-height: 1.45;
+}
+
+/* 28/12: las filas de una lista de acciones o ajustes (Herramientas). Raya fina entre filas, sin cajas. Ver FilaDeLista.tsx. */
+.saga-fila,
+.saga-ajuste {
+  width: 100%;
+  box-sizing: border-box;
+  border: 0;
+  border-top: 1px solid var(--s-borde);
+  background: transparent;
+  color: var(--s-texto);
+  text-align: left;
+  text-decoration: none;
+}
+.saga-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 0;
+  cursor: pointer;
+}
+.saga-fila:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+.saga-ajuste {
+  display: grid;
+  gap: 2px;
+  padding: 12px 0 10px;
+}
+.saga-ajuste > .saga-fila-detalle {
+  padding-top: 6px;
+}
+.saga-fila-textos {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.saga-fila-titulo {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.saga-fila-detalle {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--s-texto-2);
+}
+.saga-fila-flecha {
+  flex: none;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--s-texto-2);
+}
+.saga-fila-flecha[data-abierta] {
+  transform: rotate(90deg);
 }

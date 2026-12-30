@@ -112,12 +112,5 @@ export const botonReintentarMapa: CSSProperties = {
   left: '50%',
   transform: 'translateX(-50%)',
   zIndex: 1200,
-  padding: '10px 18px',
-  borderRadius: 999,
-  border: '1px solid rgba(255,255,255,.35)',
-  background: 'rgba(var(--theme-ink), .9)',
-  color: 'var(--theme-text)',
-  fontSize: 14,
-  fontWeight: 800,
-  cursor: 'pointer',
+  background: 'var(--theme-card)',
 }

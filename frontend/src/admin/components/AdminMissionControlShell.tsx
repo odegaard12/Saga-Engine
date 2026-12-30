@@ -36,6 +36,7 @@ import '../styles/admin-r5.css'
 import '../styles/admin-r7.css'
 import '../styles/admin-r7-editor.css'
 import '../styles/admin-r7-paneles.css'
+import { textoAlLlegar } from '../../shared/gameRegistry'
 import '../styles/admin-r8-ficha.css'
 import '../styles/admin-pulido.css'
 import '../styles/admin-editor-campo.css'
@@ -81,6 +82,7 @@ const partes = {
   exportar: () => import('./ExportarPartidaPanel'),
   avisos: () => import('./AvisosPanel'),
   listos: () => import('./ListosParaSalirPanel'),
+  importar: () => import('./ImportarMisionPanel'),
   novedades: () => import('./ReleaseNotesModal'),
 }
 const AdminMissionMap = lazy(partes.mapa)
@@ -100,6 +102,7 @@ const HistoriaPanel = lazy(partes.historia)
 const ExportarPartidaPanel = lazy(partes.exportar)
 const AvisosPanel = lazy(partes.avisos)
 const ListosParaSalirPanel = lazy(partes.listos)
+const ImportarMisionPanel = lazy(partes.importar)
 const ReleaseNotesModal = lazy(partes.novedades)
 
 /**
@@ -150,6 +153,7 @@ type CmsPanel =
   | 'exportar'
   | 'avisos'
   | 'listos'
+  | 'importar'
 type StandardSaveState = 'idle' | 'saving' | 'saved' | 'error'
 type MissionSaveState = StandardSaveState | 'dirty'
 
@@ -168,7 +172,7 @@ type AdminMissionControlShellProps = {
   hasUnsavedWork: boolean
   /** Otra pestaña o persona guardó antes: el servidor rechazó el guardado (409). */
   saveConflict: boolean
-  onReloadMission: () => void
+  onReloadMission: () => Promise<unknown>
   onDismissConflict: () => void
   onDownloadLocalChanges: () => void
   onLogout: () => void
@@ -555,10 +559,33 @@ export default function AdminMissionControlShell({
     URL.revokeObjectURL(url)
   }
 
+  /** «Mi ruta» → «mi-ruta-»; sin nombre, nada. */
+  const nombreDeArchivo = (nombre: unknown) => {
+    const limpio = String(nombre ?? '').normalize('NFD').replace(/[^a-z0-9 ]/gi, '').trim().replace(/ +/g, '-').toLowerCase()
+    return limpio && `${limpio}-`
+  }
+
   function marcaDeTiempo() {
     const d = new Date()
     const p = (n: number) => String(n).padStart(2, '0')
     return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`
+  }
+
+  /** El JSON de la copia, a las descargas. Lanza si el servidor no la da: «Importar misión» la baja antes de tocar nada. */
+  async function bajarCopia() {
+    const copia = await fetchMissionBackup()
+
+    if (copia.status !== 'ok') {
+      throw new Error('El servidor no devolvió la copia.')
+    }
+
+    descargar(
+      JSON.stringify(copia, null, 2),
+      // Con el nombre de la misión: quien prepara varias acaba con varias copias.
+      `saga-copia-${nombreDeArchivo((copia.config as Record<string, unknown> | undefined)?.site_name)}${marcaDeTiempo()}.json`,
+      'application/json'
+    )
+    return copia
   }
 
   /**
@@ -576,17 +603,7 @@ export default function AdminMissionControlShell({
     setExportError(null)
 
     try {
-      const copia = await fetchMissionBackup()
-
-      if (copia.status !== 'ok') {
-        throw new Error('El servidor no devolvió la copia.')
-      }
-
-      descargar(
-        JSON.stringify(copia, null, 2),
-        `saga-copia-${marcaDeTiempo()}.json`,
-        'application/json'
-      )
+      const copia = await bajarCopia()
 
       // El GPX sale de la propia copia, así que los dos ficheros siempre
       // cuentan lo mismo.
@@ -936,6 +953,10 @@ export default function AdminMissionControlShell({
             'Copia de respaldo con nodos, juegos, historia, jugadores y trazado (+ el GPX aparte)',
         },
         {
+          ...panelEntrada('importar', 'importar', 'Importar misión', 'Poner los nodos y la historia de un archivo'),
+          alPie: true,
+        },
+        {
           id: 'novedades',
           icono: 'novedades',
           etiqueta: 'Novedades',
@@ -1078,7 +1099,7 @@ export default function AdminMissionControlShell({
           grupos={gruposMenu}
           jugadores={profiles.length}
           nodos={stages.length}
-          conTexto={stages.filter((s) => String(s.intro_body || s.content || '').trim()).length}
+          conTexto={stages.filter((s) => textoAlLlegar(s)).length}
           onPulsar={pulsarEntrada}
           onSalir={handleLogoutClick}
         />
@@ -1442,6 +1463,27 @@ export default function AdminMissionControlShell({
             {cmsPanel === 'avisos' ? <AvisosPanel /> : null}
 
             {cmsPanel === 'listos' ? <ListosParaSalirPanel /> : null}
+
+            {cmsPanel === 'importar' ? (
+              <ImportarMisionPanel
+                profiles={profiles}
+                // Lo mismo que enseña la portada (LoginApp): sin texto propio, el de la historia de antes.
+                textosDeLaPortada={[
+                  missionDraft.login_title,
+                  missionDraft.login_subtitle || missionDraft.story_title,
+                  missionDraft.login_instructions || missionDraft.story_text,
+                ]}
+                salida={missionLaunchAt}
+                sinGuardar={hasUnsavedWork}
+                bajarCopia={bajarCopia}
+                onImportada={onReloadMission}
+                onAjustes={(seccion) => {
+                  setSeccionAjustes(seccion)
+                  onSetCmsPanel('mission')
+                }}
+                onPanel={onSetCmsPanel}
+              />
+            ) : null}
             </Suspense>
           </div>
         </aside>
@@ -1610,7 +1652,7 @@ export default function AdminMissionControlShell({
                 ) {
                   return
                 }
-                onReloadMission()
+                void onReloadMission()
               },
             },
             { label: 'Seguir editando sin guardar', tone: 'ghost', onClick: onDismissConflict },

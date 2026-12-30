@@ -51,8 +51,8 @@ def test_mision_completada_en_pizarra_y_boton_azul():
 
 def test_el_boton_principal_de_herramientas_es_el_azul_de_accion():
     p = leer("player", "components", "MissionPackPanel.tsx")
-    primario = p[p.index("const primary: CSSProperties"):p.index("const actions: CSSProperties")]
-    assert "var(--theme-primary)" in primario and "theme-done" not in primario
+    # 28/12: el botón común; con todo ya guardado, secundario.
+    assert "className={downloaded ? 'saga-btn-secondary' : 'saga-btn-primary'}" in p and "theme-done" not in p.split("const avanzado")[0]
 
 
 def test_el_chip_de_cobertura_esta_montado_y_no_pide_red():

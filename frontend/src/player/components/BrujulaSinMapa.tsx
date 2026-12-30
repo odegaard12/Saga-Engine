@@ -137,7 +137,8 @@ export function BrujulaSinMapa({ destino, posicion, radio }: BrujulaSinMapaProps
       {pedirPermiso && orientacion === null ? (
         <button
           type="button"
-          style={estiloBoton}
+          className="saga-btn-secondary"
+          style={{ marginTop: 10 }}
           onClick={() => {
             const conPermiso = DeviceOrientationEvent as unknown as ConPermiso
             void conPermiso
@@ -176,14 +177,3 @@ const estiloTarjeta: CSSProperties = {
   zIndex: 5,
 }
 
-const estiloBoton: CSSProperties = {
-  marginTop: 10,
-  minHeight: 44,
-  padding: '10px 14px',
-  borderRadius: 12,
-  border: '1px solid var(--theme-hairline)',
-  background: 'var(--theme-card-inset)',
-  color: 'var(--theme-text)',
-  font: '800 14px/1.2 system-ui, sans-serif',
-  cursor: 'pointer',
-}

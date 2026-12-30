@@ -19,8 +19,7 @@ import { ITEMS, MANO_PROCEDURAL, objetoDeMano } from './motor/acc'
  * peana, con luces de estudio. Tiene su PROPIO renderizador (la tienda es una
  * pantalla a parte, no el mapa), que se suelta al cerrarla.
  *
- * Cuesta poco: sin sombras proyectadas (el avatar lleva su sombra de mancha),
- * resolución limitada a 2x y a 30 fotogramas por segundo. Si el móvil pierde el
+ * Cuesta poco: resolución limitada a 2x y a 30 fotogramas por segundo, y sólo dibuja si algo cambia. Si el móvil pierde el
  * contexto WebGL se avisa (`alPerderContexto`) y la tienda sigue funcionando con
  * los retratos y los botones.
  */
@@ -37,19 +36,21 @@ export type OpcionesDeEscena = {
 }
 
 export interface EscenaDeTienda {
-  /** Cambia de personaje (y baja su modelo si falta). */
+  /** Cambia de personaje (y baja su modelo si falta). El de antes sigue a la vista hasta que el nuevo está listo. */
   mostrar(aspecto: Aspecto): Promise<void>
   /** Cambia colores y complementos del personaje que ya se ve. */
   aplicar(aspecto: Aspecto): void
   gesto(clip: string): void
-  /** Retratos de los complementos, hechos con el personaje que se ve (uno por llamada). */
-  miniaturaDe(item: Complemento): string | null
   /**
-   * 10/12: compila de antemano los sombreadores de estos complementos (en este orden) para que el primer toque no se
-   * quede 0,5-2 s pensando. Sin dibujar nada ni tocar al personaje. `alAvanzar(hechos, total)` cuenta los ya listos
-   * (los que ya estaban de antes también); la promesa acaba cuando todos lo están (o la escena se cierra).
+   * 10/12: prepara de antemano estos complementos (en este orden): sus sombreadores, para que el primer toque no se quede
+   * 0,5-2 s pensando, y (30/12) su retrato. Sin parar la pantalla ni tocar al personaje. `alAvanzar(hechos, total,
+   * retratos)` cuenta los ya listos (los que ya estaban de antes también); la promesa acaba cuando todos lo están (o la
+   * escena se cierra).
    */
-  precalentar(items: readonly Complemento[], alAvanzar?: (hechos: number, total: number) => void): Promise<void>
+  precalentar(
+    items: readonly Complemento[],
+    alAvanzar?: (hechos: number, total: number, retratos: ReadonlyMap<Complemento, string>) => void
+  ): Promise<void>
   destruir(): void
   /** 7/11: la tienda se cierra pero el estudio se guarda: sin bucle de dibujo, sin lienzo en la página. */
   aparcar(): void
@@ -64,6 +65,16 @@ export interface EscenaDeTienda {
    * `inmediato` (el primer encuadre al abrir, aún sin verse) se pone ya en él, mirando ya hacia donde toca.
    */
   enfocar(nivel: number, frente?: number, inmediato?: boolean): void
+}
+
+/** Los retratos de los complementos ya hechos: valen para todos los personajes y para las próximas veces que se abra. */
+const retratos = new Map<Complemento, string>()
+
+/** Qué cara de cada material da la sombra (como lo elige three en WebGLShadowMap). */
+const CARA_DE_SOMBRA: Record<THREE.Side, THREE.Side> = {
+  [THREE.FrontSide]: THREE.BackSide,
+  [THREE.BackSide]: THREE.FrontSide,
+  [THREE.DoubleSide]: THREE.DoubleSide,
 }
 
 /** Desde dónde se fotografía cada complemento: [acimut, elevación, (lado fijo del encuadre)]. */
@@ -122,6 +133,8 @@ function piezasDeObjetoDeMano(id: MxId, item: string): THREE.Object3D[] {
     return c
   })
 }
+
+const unFotograma = () => new Promise<void>((ok) => window.requestAnimationFrame(() => ok()))
 
 /** Cuánto se puede acercar la cámara (0 = cuerpo entero, 1 = busto) con el paraguas abierto en la mano. */
 export const TOPE_CERCA_CON_PARAGUAS = 0.15
@@ -258,17 +271,67 @@ export function crearEscenaDeTienda(
   // 25/10: el lienzo cambia de tamaño sin que cambie el escenario (la tienda le quita lo que ocupan las cartas).
   observador.observe(r.domElement)
 
-  let versionDeMostrar = 0
-  let compilando = false
-  const miniaturas = new Map<Complemento, string>()
-  let miniaturasDe: MxId | null = null
+  /** Fuera de la pantalla, como la sombra: three compila distinto lo que va a un objetivo (sin tono ni sRGB). */
+  const objetivoDeSombra = new THREE.WebGLRenderTarget(1, 1)
+  const programasFijos = new WeakSet<object>()
+  /**
+   * 30/12: deja `raiz` lista para dibujarse sin parar la pantalla: sus programas, los de su sombra (three no los cuenta en
+   * `compileAsync`: se compilaban de uno en uno en el primer dibujo, 1 s de pantalla quieta al abrir) y sus texturas.
+   * Los programas se quedan hasta cerrar la tienda: three los borra con el último material que los usa, y al cambiar de
+   * personaje se compilaban otra vez los mismos (2-3 s). Las texturas van ANTES: con la gráfica ya compilando, subirlas
+   * dejaba la pantalla quieta más de un segundo.
+   */
+  async function preparar(raiz: THREE.Object3D): Promise<void> {
+    const mallas: [THREE.Mesh, THREE.Material | THREE.Material[]][] = []
+    raiz.traverse((o) => {
+      const m = o as THREE.Mesh
+      if (m.isMesh) mallas.push([m, m.material])
+    })
+    const texturas = new Set<THREE.Texture>()
+    const deSombra: THREE.Material[] = []
+    const materialDeSombra = (x: THREE.Material) => {
+      const { map, alphaMap } = x as THREE.MeshStandardMaterial
+      const alphaTest = x.alphaToCoverage ? 0.5 : x.alphaTest
+      const m = new THREE.MeshDepthMaterial({ map, alphaMap, alphaTest, side: CARA_DE_SOMBRA[x.side] })
+      deSombra.push(m)
+      return m
+    }
+    for (const [, suyo] of mallas)
+      for (const x of [suyo].flat()) for (const v of Object.values(x)) if ((v as THREE.Texture | null)?.isTexture) texturas.add(v as THREE.Texture)
+    let desde = performance.now()
+    for (const t of texturas) {
+      if (perdido) break
+      r.initTexture(t)
+      if (performance.now() - desde < 10) continue
+      await unFotograma()
+      desde = performance.now()
+    }
+    const listo = r.compileAsync(raiz, camara, escena)
+    let sombraLista: Promise<unknown>
+    try {
+      r.setRenderTarget(objetivoDeSombra)
+      for (const [m, suyo] of mallas) m.material = m.castShadow ? [suyo].flat().map(materialDeSombra) : []
+      sombraLista = r.compileAsync(raiz, camara, escena)
+    } finally {
+      r.setRenderTarget(null)
+      for (const [m, suyo] of mallas) m.material = suyo
+    }
+    for (const p of r.info.programs ?? []) {
+      if (programasFijos.has(p)) continue
+      programasFijos.add(p)
+      p.usedTimes += 1
+    }
+    await Promise.all([listo, sombraLista])
+    for (const m of deSombra) m.dispose()
+  }
 
+  let versionDeMostrar = 0
   async function mostrar(a: Aspecto) {
     despertar()
     const version = (versionDeMostrar += 1)
     aspectoActual = a
-    encuadrar()
     if (av && av.id === a.mx) {
+      encuadrar()
       aplicarAspecto(av, a, true)
       return
     }
@@ -276,28 +339,21 @@ export function crearEscenaDeTienda(
       await cargarPersonaje(a.mx, { permitirRed: opc.permitirRed, alAvanzar: opc.alProgreso })
     // Si mientras bajaba se pidió otro, éste ya no importa.
     if (version !== versionDeMostrar || perdido) return
-    if (av) {
-      escena.remove(av.root)
-      liberarAvatar(av)
-    }
-    av = crearAvatarTienda(a, r.getContextAttributes()?.antialias !== false)
-    detalleDeCerca(av)
-    ponerCorneas(av)
-    entornoPorMaterial(av.root, entorno.texture)
+    const nuevo = crearAvatarTienda(a, r.getContextAttributes()?.antialias !== false)
+    detalleDeCerca(nuevo)
+    ponerCorneas(nuevo)
+    entornoPorMaterial(nuevo.root, entorno.texture)
+    nuevo.advance(0.6)
+    // 30/12: se prepara sin estar en la escena. El de antes sigue a la vista, y moviéndose, hasta que éste se puede dibujar.
+    // Si algo falla se compila al dibujar, como antes.
+    await preparar(nuevo.root).catch(() => undefined)
+    if (version !== versionDeMostrar || perdido) return liberarAvatar(nuevo)
+    if (av) liberarAvatar(av)
+    av = nuevo
+    if (aspectoActual !== a) aplicarAspecto(av, aspectoActual, true)
     escena.add(av.root)
-    av.advance(0.6)
-    // Mientras compila no se dibuja (dibujar obligaría a esperarla de golpe): la tienda sigue en «Preparando…».
-    compilando = true
-    try {
-      await r.compileAsync(escena, camara)
-    } catch {
-      // Sin compilación en paralelo: se compila al dibujar, como antes.
-    } finally {
-      compilando = false
-      despertar()
-    }
-    miniaturas.clear()
-    miniaturasDe = null
+    encuadrar()
+    despertar()
   }
 
   /** Animaciones de ropa y complementos: cruce de color con destello, accesorio con rebote y giro corto (una vez, sin bucles nuevos). */
@@ -324,77 +380,55 @@ export function crearEscenaDeTienda(
   /**
    * Pinta una escena en un lienzo aparte (render target) y la devuelve como imagen. Antes se encogía el lienzo de la
    * tienda a 160×160 para cada foto y se volvía a agrandar: en Safari (iPhone), tras eso el personaje no volvía a
-   * verse (17/10/2026, el escenario vacío en Ropa, Conjuntos, Objetos y Gestos). Fuera de pantalla three.js no
-   * aplica ni el tono ACES ni el sRGB, así que se hacen aquí al leer los píxeles (las mismas cuentas del shader).
+   * verse (17/10/2026, el escenario vacío en Ropa, Conjuntos, Objetos y Gestos).
+   * 30/12: se pinta con el tono y el sRGB de la pantalla (`isXRRenderTarget`: three trata así el objetivo como un lienzo),
+   * con los mismos programas que en el personaje, y se lee sin esperar a la gráfica (eran 1,6 s a tirones).
    */
-  function fotoAparte(sc: THREE.Scene, cm: THREE.Camera, lado = 160): string {
+  async function fotoAparte(sc: THREE.Scene, cm: THREE.Camera, lado = 160): Promise<string> {
     // Al doble y reducida (suaviza los bordes): un render target con MSAA se leía vacío en Safari.
     const N = lado * 2
-    const rt = new THREE.WebGLRenderTarget(N, N)
+    const rt = new THREE.WebGLRenderTarget(N, N, { colorSpace: THREE.SRGBColorSpace, internalFormat: 'RGBA8' })
+    ;(rt as { isXRRenderTarget?: boolean }).isXRRenderTarget = true
     const fondo = r.getClearColor(new THREE.Color())
     const alfa = r.getClearAlpha()
-    const px = new Uint8Array(N * N * 4)
+    const px = new Uint8ClampedArray(N * N * 4)
+    let leido: Promise<unknown>
     try {
       r.setRenderTarget(rt)
       r.setClearColor(0x000000, 0)
+      r.shadowMap.autoUpdate = false
       r.clear()
       r.render(sc, cm)
-      r.readRenderTargetPixels(rt, 0, 0, N, N, px)
+      leido = r.readRenderTargetPixelsAsync(rt, 0, 0, N, N, px)
     } finally {
+      r.shadowMap.autoUpdate = true
       r.setRenderTarget(null)
       r.setClearColor(fondo, alfa)
-      rt.dispose()
     }
+    await leido.catch(() => undefined)
+    // Por si en algún móvil esa lectura llega vacía (ver arriba): la de siempre, que espera.
+    if (!px.some((v) => v > 0)) r.readRenderTargetPixels(rt, 0, 0, N, N, px)
+    rt.dispose()
+    if (!px.some((v) => v > 0)) return ''
+    // Lo translúcido sale multiplicado por su opacidad; la imagen lo quiere sin multiplicar.
+    for (let i = 3; i < px.length; i += 4)
+      if (px[i] > 0 && px[i] < 255) for (let j = i - 3; j < i; j += 1) px[j] = (px[j] * 255) / px[i]
     const lienzo = document.createElement('canvas')
     lienzo.width = lienzo.height = N
-    const ctx = lienzo.getContext('2d')
-    if (!ctx) return ''
-    const img = ctx.createImageData(N, N)
-    const k = r.toneMappingExposure / 0.6
-    const srgb = (x: number) => (x <= 0.0031308 ? x * 12.92 : 1.055 * Math.pow(x, 1 / 2.4) - 0.055)
-    const ajuste = (v: number) =>
-      (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.432951) + 0.238081)
-    for (let y = 0; y < N; y += 1)
-      for (let x = 0; x < N; x += 1) {
-        const i = ((N - 1 - y) * N + x) * 4 // el render target va de abajo arriba
-        const o = (y * N + x) * 4
-        const a = px[i + 3] / 255
-        if (a <= 0) continue
-        const R = (px[i] / 255 / a) * k
-        const G = (px[i + 1] / 255 / a) * k
-        const B = (px[i + 2] / 255 / a) * k
-        // ACES (entrada, curva y salida), como ACESFilmicToneMapping de three.
-        const r1 = ajuste(0.59719 * R + 0.35458 * G + 0.04823 * B)
-        const g1 = ajuste(0.076 * R + 0.90834 * G + 0.01566 * B)
-        const b1 = ajuste(0.0284 * R + 0.13383 * G + 0.83777 * B)
-        const c = [
-          1.60475 * r1 - 0.53108 * g1 - 0.07367 * b1,
-          -0.10208 * r1 + 1.10813 * g1 - 0.00605 * b1,
-          -0.00327 * r1 - 0.07276 * g1 + 1.07602 * b1,
-        ]
-        for (let j = 0; j < 3; j += 1)
-          img.data[o + j] = Math.round(srgb(Math.min(1, Math.max(0, c[j]))) * 255)
-        img.data[o + 3] = px[i + 3]
-      }
-    ctx.putImageData(img, 0, 0)
+    lienzo.getContext('2d')?.putImageData(new ImageData(px, N, N), 0, 0)
     const final = document.createElement('canvas')
     final.width = final.height = lado
     const fctx = final.getContext('2d')
     if (!fctx) return ''
     fctx.imageSmoothingQuality = 'high'
-    fctx.drawImage(lienzo, 0, 0, lado, lado)
+    fctx.scale(1, -1) // la gráfica cuenta las filas de abajo arriba
+    fctx.drawImage(lienzo, 0, -lado, lado, lado)
     return final.toDataURL('image/webp', 0.85)
   }
 
   /** Foto cuadrada de un complemento, con el mismo método que el banco (`renderThumb`). */
-  function miniatura(item: Complemento): string | null {
-    if (!av || perdido) return null
-    if (miniaturasDe !== av.id) {
-      miniaturas.clear()
-      miniaturasDe = av.id
-    }
-    const guardada = miniaturas.get(item)
-    if (guardada) return guardada
+  async function retratar(item: Complemento, av: AvatarMotor): Promise<void> {
+    if (retratos.has(item)) return
     const sc = new THREE.Scene()
     sc.environment = escena.environment
     const geometrias: THREE.BufferGeometry[] = []
@@ -462,29 +496,31 @@ export function crearEscenaDeTienda(
     }
     const l1 = new THREE.DirectionalLight(0xffffff, 2.2)
     l1.position.set(3, 5, 4)
+    l1.castShadow = true
     sc.add(l1, new THREE.AmbientLight(0xffffff, 0.5))
-    const url = fotoAparte(sc, cm)
+    // Tantas luces como en el escenario (apagadas) y una «con sombra» (que no se pinta): así valen los mismos programas.
+    for (const l of luces.slice(1)) if ((l as THREE.Light).isLight) sc.add(new THREE.DirectionalLight(0x000000, 0))
+    const url = await fotoAparte(sc, cm)
     for (const g of geometrias) g.dispose()
-    miniaturas.set(item, url)
-    return url
+    if (url && !perdido) retratos.set(item, url)
   }
 
-  /** Complementos cuyos sombreadores ya están compilados en ESTE renderizador (valen para todos los personajes). */
-  const calientes = new Set<string>()
+  /** Complementos ya preparados en ESTE renderizador (valen para todos los personajes). */
+  const calientes = new Set<Complemento>()
   let tandaDeCalentar = 0
   async function precalentar(
     items: readonly Complemento[],
-    alAvanzar?: (hechos: number, total: number) => void
+    alAvanzar?: (hechos: number, total: number, retratos: ReadonlyMap<Complemento, string>) => void
   ): Promise<void> {
     const tanda = (tandaDeCalentar += 1)
     const lista = [...new Set(items)]
-    alAvanzar?.(lista.filter((i) => calientes.has(i)).length, lista.length)
+    const contar = () => alAvanzar?.(lista.filter((i) => calientes.has(i)).length, lista.length, retratos)
+    contar()
     for (const item of lista) {
       if (calientes.has(item)) continue
-      // Otra tanda (otro personaje) o escena cerrada: se para.
-      if (tanda !== tandaDeCalentar || !vivo || perdido || !av) return
       // Entre uno y otro se cede el hilo: un fotograma, para que la tienda siga respondiendo al dedo.
-      await new Promise<void>((ok) => window.requestAnimationFrame(() => ok()))
+      await unFotograma()
+      // Otra tanda (otro personaje) o escena cerrada: se para.
       if (tanda !== tandaDeCalentar || !vivo || perdido || !av) return
       const grupo = new THREE.Group()
       try {
@@ -495,16 +531,20 @@ export function crearEscenaDeTienda(
           if (res.parts) res.parts.forEach((p: { g: THREE.Object3D }) => grupo.add(p.g))
           else grupo.add(res.g)
         }
-        // Sólo los programas: `targetScene` pone las luces y el entorno de la tienda y el grupo no se añade a ninguna
-        // escena (no se ve ni un fotograma). Los materiales NO se liberan: al soltarlos three borraría el programa.
-        await r.compileAsync(grupo, camara, escena)
+        grupo.traverse((o) => (o.castShadow = true)) // como cuando se lo pone el personaje
+        // 30/12: lo que se deforma con el cuerpo lleva otro programa; sin esta copia se compilaba al ponérselo, con tirón.
+        const blandas: THREE.Mesh[] = []
         grupo.traverse((o) => {
-          const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined
-          for (const x of Array.isArray(m) ? m : m ? [m] : []) {
-            const mapa = (x as THREE.MeshStandardMaterial).map
-            if (mapa) r.initTexture(mapa)
-          }
+          if (o.userData.piel) blandas.push(o as THREE.Mesh)
         })
+        for (const m of blandas) {
+          const s = new THREE.SkinnedMesh(m.geometry, (m.material as THREE.Material).clone())
+          s.castShadow = true
+          grupo.add(s)
+        }
+        // El grupo no se añade a ninguna escena: no se ve ni un fotograma.
+        await preparar(grupo)
+        if (av) await retratar(item, av)
         if (!OBJETOS_DE_MANO.has(item))
           grupo.traverse((o) => {
             const g = (o as THREE.Mesh).geometry
@@ -514,7 +554,7 @@ export function crearEscenaDeTienda(
         // Un complemento que no se puede preparar se compilará al usarlo, como antes.
       }
       calientes.add(item)
-      alAvanzar?.(lista.filter((i) => calientes.has(i)).length, lista.length)
+      contar()
     }
   }
 
@@ -636,8 +676,7 @@ export function crearEscenaDeTienda(
       }
       cambioDeMirada = mirarA(av, camara.position, dt)
     }
-    if (compilando) return
-    if (!hayQueDibujar(estado, cambioDeMirada)) return
+    if (!av || !hayQueDibujar(estado, cambioDeMirada)) return
     ultimoDibujo = ahora
     r.render(escena, camara)
   }
@@ -651,7 +690,6 @@ export function crearEscenaDeTienda(
       const vigente = gestoVigente(clip)
       if (vigente) av?.gesture(vigente)
     },
-    miniaturaDe: miniatura,
     precalentar,
     actual: () => (av ? av.id : (aspectoActual?.mx ?? null)),
     enfocar: (nivel, frente, inmediato) => {
@@ -694,6 +732,7 @@ export function crearEscenaDeTienda(
     perdida: () => perdido,
     destruir() {
       vivo = false
+      versionDeMostrar += 1 // el que se esté preparando ya no llega a la escena
       lienzo.removeEventListener('pointerdown', alBajar)
       lienzo.removeEventListener('pointermove', alMover)
       lienzo.removeEventListener('pointerup', alSoltar)
@@ -706,6 +745,7 @@ export function crearEscenaDeTienda(
         av = null
       }
       entorno.dispose()
+      objetivoDeSombra.dispose()
       pmrem.dispose()
       peana.geometry.dispose()
       ;(peana.material as THREE.Material).dispose()

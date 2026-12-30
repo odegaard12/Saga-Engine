@@ -1,4 +1,5 @@
 import type { AdminReactOverviewStage } from '../lib/adminApi'
+import { textoAlLlegar } from '../../shared/gameRegistry'
 import { Cuenta, Fila, Grupo } from './Fila'
 
 type Props = {
@@ -37,7 +38,7 @@ export default function HistoriaPanel({ stages, prologoTitulo, prologoCuerpo, on
       />
       <Grupo>En la ruta</Grupo>
       {filas.map((s, i) => {
-        const texto = resumen(s.intro_body || s.content)
+        const texto = resumen(textoAlLlegar(s))
         return (
           <Fila
             key={String(s.id ?? s.index)}

@@ -61,6 +61,8 @@ export type EventoDeOperacion =
   | { tipo: 'hecha'; op: Operacion; data: Record<string, unknown>; repetida: boolean }
   | { tipo: 'pendiente'; op: Operacion; motivo: 'sin_red' | 'sesion' | 'servidor' }
   | { tipo: 'rechazada'; op: Operacion; error: string; httpStatus?: number }
+  /** 30/12: se quitó de la cola sin enviarse. Sin este aviso el panel seguía diciendo «se enviará al volver la red». */
+  | { tipo: 'descartada'; op: Operacion }
 
 export const CLAVE_COLA = 'saga-admin-cola-v1'
 export const TIEMPO_ESPERA_MS = 25_000
@@ -498,7 +500,9 @@ export function colaEnPausaPorSesion(): boolean {
 
 /** El organizador descarta una acción que no quiere que se envíe. */
 export function descartarOperacion(opId: string) {
+  const op = cola().find((o) => o.opId === opId)
   quitar(opId)
+  if (op) avisar({ tipo: 'descartada', op })
 }
 
 // --- reenvío tras un cambio de servidor (26/11) ------------------------------------------------------------------------

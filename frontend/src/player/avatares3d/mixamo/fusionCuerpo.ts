@@ -5,15 +5,15 @@ import { APRIETA_CABEZA, PATRON } from './motor/look'
  * 23/11 «personajes con menos dibujos».
  *
  * Un cuerpo del GLB llega como 5-8 mallas con piel (cuerpo, pantalón, camisa, zapatos, pelo, pestañas...), cada una con su
- * propio esqueleto (su textura de huesos, que se rehacía y se subía por malla y fotograma) y su llamada de dibujo; el pelo y
- * las pestañas, además, en dos pasadas (ver `dosPasadas` en avatar.ts). Con 15 jugadores eran ~100 llamadas sólo de cuerpos.
+ * propio esqueleto (su textura de huesos, que se rehacía y se subía por malla y fotograma) y su llamada de dibujo. Con 15
+ * jugadores eran ~100 llamadas sólo de cuerpos.
  *
  * Aquí, UNA vez por avatar del mapa:
  *  1. todas las mallas con el mismo esqueleto numérico comparten UNA instancia (se rehace y se sube una vez por cuerpo);
  *  2. las mallas opacas que usan la misma textura y los mismos parámetros se juntan en UNA malla: cada prenda sigue con SU
  *     tinte porque cada vértice dice a qué conjunto de uniformes del tinte pertenece (`aSlot`; 0 = sin tinte; un valor
  *     con parte decimal mezcla dos conjuntos, que es lo que ya hacía `aRopa` en la sudadera con pantalón corto de Ch02);
- *  3. el pelo, la barba, las cejas y las pestañas (un mismo material con alfa) se juntan en UNA malla de dos pasadas: el
+ *  3. el pelo, la barba, las cejas y las pestañas (un mismo material con alfa) se juntan en UNA malla: el
  *     atributo `aHair` dice qué es cada vértice (0 pestaña: sin tinte ni recorte; 1 barba o cejas: tinte; 2 pelo de la
  *     cabeza: tinte y recorte bajo el tocado).
  *
@@ -310,6 +310,7 @@ export function materialDeCuerpo(base: THREE.Material, conjuntos: ConjuntoDeTint
   const rc = rcDe(base)
   const aprieta = defines.RC_MASCARA && rc?.clipOn ? rc : null
   m.onBeforeCompile = (s) => {
+    ;(s as { shaderName?: string }).shaderName = 'cuerpo' // ver look.ts
     if (aprieta) Object.assign(s.uniforms, { uClipOn: aprieta.clipOn, uClipM: aprieta.clipM, uClipR: aprieta.clipR, uClipH: aprieta.clipH })
     conjuntos.forEach((c, i) => {
       for (const campo of CAMPOS_DE_TINTE) {
@@ -406,7 +407,7 @@ export interface GanchosDeFusion {
 export interface ResultadoDeFusion {
   /** Mallas fusionadas nuevas. */
   nuevas: THREE.SkinnedMesh[]
-  /** Los materiales nuevos que NO son lista (los de dos pasadas los suelta `dosPasadas`): los libera `liberarAvatar`. */
+  /** Los materiales nuevos: los libera `liberarAvatar`. */
   materiales: THREE.Material[]
 }
 
@@ -427,8 +428,8 @@ interface Miembro {
 }
 
 /**
- * Junta las mallas del avatar (ver arriba). Se llama una vez por avatar, con las geometrías del mapa ya puestas y SIN las
- * dos pasadas del pelo. Lo que no se puede juntar (otra textura, otro material, otro esqueleto...) se queda como estaba.
+ * Junta las mallas del avatar (ver arriba). Se llama una vez por avatar, con las geometrías del mapa ya puestas. Lo que no
+ * se puede juntar (otra textura, otro material, otro esqueleto...) se queda como estaba.
  */
 export function fusionarCuerpo(av: AvatarFusionable, ganchos: GanchosDeFusion): ResultadoDeFusion {
   const vacio: ResultadoDeFusion = { nuevas: [], materiales: [] }

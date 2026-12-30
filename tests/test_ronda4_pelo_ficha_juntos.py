@@ -46,14 +46,15 @@ def test_el_pelo_tiene_borde_suave_y_conserva_los_mechones_lejos():
     assert "#ifdef RC_A2C" in look and "fwidth(a)" in look and "m.alphaToCoverage = !!a2c" in look
     # Sin él: corte duro y opaco (nunca translúcido).
     assert "if (a < corte || rcVer < 0.5) discard;" in look and "diffuseColor.a = 1.0;" in look
-    # Pasada de transparentes pero escribiendo profundidad, color sustituido y alfa sumado (la cara no transparenta).
-    assert "m.transparent = true; m.depthWrite = true" in look
+    # Tras la piel, escribiendo profundidad, con el color sustituido y el alfa sumado (la cara no transparenta). 30/12: con los
+    # opacos; en la pasada de transparentes, a quien va por delante de un nodo se le cortaba sólo el pelo.
+    assert "m.transparent = false; m.depthWrite = true" in look
     assert "m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneFactor" in look
     # El recorte bajo el tocado ya no es un corte en escalera: se funde en un píxel.
     assert "rcVer = 1.0 - k1 * k2;" in look and "fwidth(s1)" in look and "fwidth(s2)" in look
     # Pelo, barba, cejas y pestañas.
     av = leer(BANCO / "avatar.js")
-    assert "(p.role === 'hair' || p.role === 'lash') && !p.mat.userData.mascara) suavizar(p.mat, opts.a2c !== false)" in av
+    assert "(p.role === 'hair' || p.role === 'lash') && !p.mat.userData.mascara) { suavizar(p.mat, opts.a2c !== false); p.mesh.renderOrder = 1 }" in av
 
 
 def test_el_motor_de_la_app_esta_regenerado_con_el_pelo_nuevo():

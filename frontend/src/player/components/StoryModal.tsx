@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { renderMarkdown } from '../utils/formatMarkdown'
 import { usePresencia } from '../ui/movimiento'
-import { useCubreElMapa } from '../hooks/useCubreElMapa'
+import { alCambiarCoberturaDelMapa, mapaCubierto, useCubreElMapa } from '../hooks/useCubreElMapa'
+import { haptics, sounds } from '../utils/haptics'
 import { useAtrasCierra } from '../hooks/useAtrasCierra'
 import { useTextosDePantallas } from './useTextosDePantallas'
 import { botonCerrarHoja } from '../ui/estilos'
@@ -189,6 +190,41 @@ export function StoryModal({ title, subtitle, body, buttonText, onClose, cerrarT
       </div>
     </div>
   )
+}
+
+/** 29/12: el objeto que se acaba de recibir y lo que escribió el organizador: la tarjeta de la historia, con su sonido. */
+const ESPERA_DEL_OBJETO_MS = 6000
+
+export function ObjetoRecibido({
+  objeto,
+  subtitulo,
+  boton,
+  onClose,
+}: {
+  objeto: { label: string; message: string }
+  subtitulo: string
+  boton: string
+  onClose: () => void
+}) {
+  // 30/12: espera a que se vaya «Nodo superado» (salían las dos a la vez, una encima de otra). Con tope: la pantalla final no se va sola.
+  const [libre, setLibre] = useState(() => !mapaCubierto())
+  useEffect(() => {
+    if (libre) {
+      sounds.collect()
+      haptics.collect()
+      return undefined
+    }
+    const mostrar = () => setLibre(true)
+    if (!mapaCubierto()) mostrar()
+    const tope = window.setTimeout(mostrar, ESPERA_DEL_OBJETO_MS)
+    const dejar = alCambiarCoberturaDelMapa((cubierto) => !cubierto && mostrar())
+    return () => {
+      window.clearTimeout(tope)
+      dejar()
+    }
+  }, [libre])
+  if (!libre) return null
+  return <StoryModal subtitle={subtitulo} title={objeto.label} body={objeto.message} buttonText={boton} onClose={onClose} />
 }
 
 /** La × de las hojas (PlayerHud): cuadrado de esquina suave, 44 px de toque, color del tema. */

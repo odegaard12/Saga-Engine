@@ -10,8 +10,10 @@ import {
   type NivelDeEspacio,
   type ResultadoDePersistir,
 } from './almacenamiento'
-import { cargarTodo, type ResultadoDeCarga } from './cargaCompleta'
-import { cargaInicial, type EstadoDeCarga } from './motorDeCarga'
+import { cargarTodo, ESPERAS_DE_FONDO_MS, type ResultadoDeCarga } from './cargaCompleta'
+import { cargaInicial, faseDeCarga, porcentajeGeneral, type EstadoDeCarga } from './motorDeCarga'
+import { esperarAQueSePuedaBajar, esperarOReanudar } from './peticiones'
+import { conDatosMoviles } from './redEstado'
 import { bytesDeTeselasViejas } from './mapTileCache'
 
 /**
@@ -63,12 +65,42 @@ export function espacioParaLaLista(
   return 'aviso'
 }
 
+/**
+ * Las rondas de `seguirSola`: cada una espera a poder bajar (con red y la app a la vista) y, si no acabó todo, la siguiente
+ * espera más. Quien la llama la cancela al tenerlo todo.
+ */
+export async function seguirBajando(a: {
+  siempre: boolean
+  cancelado: () => boolean
+  ronda: () => Promise<void>
+  esperasMs?: readonly number[]
+  arranqueMs?: number
+}): Promise<void> {
+  const esperas = a.esperasMs ?? ESPERAS_DE_FONDO_MS
+  // Lo que se esté parando (la descarga que se dejó, la de fondo que cede el sitio) tiene un momento para soltar la red.
+  await esperarOReanudar(a.arranqueMs ?? 3000, a.cancelado, 500)
+  for (let n = 0; a.siempre || n < esperas.length; n++) {
+    await esperarAQueSePuedaBajar(a.cancelado)
+    // Con datos móviles no se gasta sin preguntar (sólo lo dice Android): la espera tiene su botón.
+    while (!a.cancelado() && conDatosMoviles()) await esperarOReanudar(10_000, a.cancelado, 1000)
+    if (a.cancelado()) return
+    await a.ronda()
+    await esperarOReanudar(esperas[Math.min(n, esperas.length - 1)], a.cancelado, 1000)
+  }
+}
+
 export function usePreparacion(args: {
   user: string
   playerUrl: string
   payloadEnPantalla: () => PlayerGamePayload | null
-  /** Con la partida ya puesta al día, para que la aplicación la use. */
-  alTerminar: (resultado: ResultadoDeCarga) => void
+  /** Con la partida ya puesta al día, para que la aplicación la use. `sola`: no la pidió nadie (ver `seguirSola`). */
+  alTerminar: (resultado: ResultadoDeCarga, sola: boolean) => void
+  /**
+   * 28/12 (el dueño: «lo pendiente, ¿por qué no se va bajando solo?»): tras «Entrar igualmente», o abriéndola sin cobertura, lo que
+   * faltaba no se volvía a pedir hasta cerrar y abrir la app. `siempre` (esperando la salida): rondas con esperas crecientes
+   * hasta tenerlo todo. `un_rato` (ya jugando): las mismas rondas que lo que sigue de fondo tras entrar sola, y se para.
+   */
+  seguirSola?: 'siempre' | 'un_rato' | null
 }) {
   const [abierta, setAbierta] = useState(false)
   const [fase, setFase] = useState<FaseDePreparacion>('idle')
@@ -105,7 +137,7 @@ export function usePreparacion(args: {
     }))
   }, [])
 
-  const ejecutar = useCallback(async () => {
+  const ejecutar = useCallback(async (sola = false) => {
     if (corriendoRef.current) return
     corriendoRef.current = true
     canceladoRef.current = false
@@ -117,6 +149,7 @@ export function usePreparacion(args: {
     // Se pide desde el toque que abrió esto: es el momento en que el navegador
     // más se fía. No espera a la descarga.
     void medirEspacio(true)
+    let visto = ''
 
     try {
       const actual = argsRef.current
@@ -124,7 +157,12 @@ export function usePreparacion(args: {
         modo: 'preparacion',
         playerUrl: actual.playerUrl,
         alCambiar: (estado) => {
-          if (estado && !canceladoRef.current) setPartes(estado)
+          if (!estado || canceladoRef.current) return
+          // De fondo, sólo cuando cambia lo que se ve (la cifra o lo que se baja): cada aviso repinta la app entera.
+          const ahora = `${porcentajeGeneral(estado)}|${faseDeCarga(estado)}`
+          if (sola && ahora === visto) return
+          visto = ahora
+          setPartes(estado)
         },
         cancelado: () => canceladoRef.current,
         entrarIgualmente: () => false,
@@ -147,7 +185,8 @@ export function usePreparacion(args: {
               resultado.partes.mapa.sinEspacio)
         )
       )
-      actual.alTerminar(resultado)
+      // El de ahora, no el de cuando empezó: mientras bajaba pudo llegar la hora de salida.
+      argsRef.current.alTerminar(resultado, sola)
       setFase(resultado.faltan.length > 0 ? 'fallo' : 'listo')
 
       // Con lo bajado, cuánto ocupa y cuánto queda.
@@ -162,6 +201,16 @@ export function usePreparacion(args: {
       }
     }
   }, [medirEspacio])
+
+  const seguirSola = sinEspacioAlBajar ? null : args.seguirSola ?? null
+  useEffect(() => {
+    if (!seguirSola) return undefined
+    let vivo = true
+    void seguirBajando({ siempre: seguirSola === 'siempre', cancelado: () => !vivo, ronda: () => ejecutar(true) })
+    return () => {
+      vivo = false
+    }
+  }, [seguirSola, ejecutar])
 
   const abrir = useCallback(() => {
     setAbierta(true)
@@ -214,7 +263,7 @@ export function usePreparacion(args: {
     sinEspacioAlBajar,
     abrir,
     cerrar,
-    reintentar: ejecutar,
+    reintentar: useCallback(() => void ejecutar(), [ejecutar]),
     pedirMicrofono,
     pedirEspacio,
   }

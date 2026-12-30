@@ -559,7 +559,8 @@ export function TiendaDeRopa({
         if (/depurar-mapa/.test(window.location.search))
           void import('./depuracion').then((d) => d.instalarDepuracion())
         await escena.mostrar(aspectoRef.current)
-        if (vivo) setEstado('listo')
+        // Si el sistema se llevó la gráfica mientras leía, el aviso se queda (lo borraba el «listo»).
+        if (vivo) setEstado(escena.perdida() ? 'sinwebgl' : 'listo')
       } catch (e) {
         if (!vivo) return
         const sinGl = e instanceof Error && /webgl/i.test(e.message)
@@ -584,10 +585,15 @@ export function TiendaDeRopa({
       setEstado('cargando')
       escena
         .mostrar(aspecto)
-        .then(() => setEstado('listo'))
+        .then(() => setEstado(escena.perdida() ? 'sinwebgl' : 'listo'))
         .catch(() => setEstado('error'))
     }
   }, [aspecto, estado])
+  // 30/12: si un personaje falla, elegir otro lo intenta con ése (antes el aviso se quedaba hasta cerrar la tienda).
+  useEffect(() => {
+    if (estado === 'error') setIntento((n) => n + 1)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aspecto.mx])
 
   // En «Personaje» la cámara se acerca a la cara (es lo que se elige ahí); en las demás, el cuerpo entero.
   // 20/10: en «Accesorios» la cámara va a lo que se está mirando: la cabeza de cerca, la mochila por detrás, la
@@ -635,65 +641,20 @@ export function TiendaDeRopa({
     const puestos = Object.values(aspectoRef.current.items).filter((c): c is Complemento => !!c)
     const mirando = HUECOS.filter((h) => h.clave === huecoParaCalentar).flatMap(elegibles)
     const resto = HUECOS.flatMap(elegibles)
+    let contados = -6
     void escena
-      .precalentar([...puestos, ...mirando, ...resto], (hechos, total) => {
-        if (vivo) setCalentando(hechos >= total ? null : { hechos, total })
+      .precalentar([...puestos, ...mirando, ...resto], (hechos, total, retratos) => {
+        // De seis en seis: cada cambio vuelve a pintar la tienda entera (15/11: 40 seguidos la dejaban a 6-18 fps).
+        if (!vivo || (hechos < total && hechos - contados < 6)) return
+        contados = hechos
+        setCalentando(hechos >= total ? null : { hechos, total })
+        setMiniaturas(Object.fromEntries(retratos))
       })
       .finally(() => vivo && setCalentando(null))
     return () => {
       vivo = false
     }
   }, [estado, aspecto.mx, huecoParaCalentar])
-
-  // Retratos de los complementos: uno por fotograma, sólo al abrir la pestaña de objetos (o la de ropa: el calzado).
-  useEffect(() => {
-    if ((pestana !== 'obj' && pestana !== 'con') || estado !== 'listo') return undefined
-    const escena = escenaRef.current
-    if (!escena) return undefined
-    let vivo = true
-    const todos =
-      pestana === 'con'
-        ? [...new Set(CONJUNTOS.flatMap((c) => c.items.slice(0, 3)))]
-        : HUECOS.flatMap((h) => h.items).filter((c) => !EN_REVISION.has(c))
-    // 15/11: un retrato por fotograma (rAF, no setTimeout 0 encadenado, que no dejaba pintar) y el estado de React
-    // se vuelca por tandas de 6: antes 40+ renders de toda la tienda seguidos bajaban a 6-18 fps ~2 s al abrir.
-    let pendientes: Partial<Record<Complemento, string>> = {}
-    let cuantos = 0
-    let cuadro = 0
-    const volcar = () => {
-      if (!cuantos) return
-      const lote = pendientes
-      pendientes = {}
-      cuantos = 0
-      setMiniaturas((prev) => ({ ...prev, ...lote }))
-    }
-    const hacer = (i: number) => {
-      if (!vivo) return
-      if (i >= todos.length) return volcar()
-      const item = todos[i]
-      try {
-        const url = escena.miniaturaDe(item)
-        if (url) {
-          pendientes[item] = url
-          cuantos += 1
-          if (cuantos >= 6) volcar()
-        }
-      } catch {
-        // Sin retrato: la tarjeta sale con el nombre solo.
-      }
-      cuadro = window.requestAnimationFrame(() => hacer(i + 1))
-    }
-    cuadro = window.requestAnimationFrame(() => hacer(0))
-    return () => {
-      vivo = false
-      window.cancelAnimationFrame(cuadro)
-    }
-  }, [pestana, estado, aspecto.mx])
-
-  // Al cambiar de personaje los retratos de objetos se rehacen con el nuevo.
-  useEffect(() => {
-    setMiniaturas({})
-  }, [aspecto.mx])
 
   const tomado = ocupadas.has(claveDeAvatar(configDeAspecto(aspecto)))
   const cambios = !mismoAspecto(aspecto, aspectoInicial)
@@ -1355,7 +1316,7 @@ export function TiendaDeRopa({
         if (e.target === e.currentTarget && e.animationName === 'saga-tienda-sale') acabarSalida()
       }}
     >
-      <div className="saga-tienda-escenario" ref={escenarioRef} data-estado={estado} data-visto={visto ? '' : undefined}>
+      <div className="saga-tienda-escenario" ref={escenarioRef} data-estado={estado} data-visto={visto && estado !== 'error' ? '' : undefined}>
         {/* 21/11: se queda montado (transparente) al estar listo: así se funde mientras entra el personaje, en vez de
             borrarse en seco; y vuelve con fundido al cambiar de personaje. */}
         {estado === 'cargando' || estado === 'listo' ? (

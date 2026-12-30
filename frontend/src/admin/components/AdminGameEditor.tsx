@@ -14,6 +14,7 @@ import RumboDobleEditor from './rumboDoble/RumboDobleEditor'
 import CuentaSenalesEditor from './cuentaSenales/CuentaSenalesEditor'
 import TrampaPalabrasEditor from './trampaPalabras/TrampaPalabrasEditor'
 import InterrogatorioEditor from './interrogatorio/InterrogatorioEditor'
+import { textoAlLlegar } from '../../shared/gameRegistry'
 import { SelectorDeNivel, marcarNivelAMano } from './niveles/SelectorDeNivel'
 import { REQUIRED_ITEM_LABELS, savedFallbackCode } from '../lib/stageFields'
 import { compressImage, dataUrlKilobytes, describeImageError } from '../lib/imageCompression'
@@ -246,6 +247,8 @@ export default function AdminGameEditor({
       proximity_radius_m: Number(stage.proximity_radius_m || stage.radius_m || stage.radius || 50),
       config: nextConfig,
       messages: game.messages,
+      // 30/12: lo que ya se había escrito para leer al llegar no se pierde al cambiar de juego.
+      intro_body: textoLlegada,
       content: game.content,
       description: game.content,
     })
@@ -395,6 +398,7 @@ export default function AdminGameEditor({
       physical_fallback_code: fallbackCode(stage),
       config: nextConfig,
       messages: game.messages,
+      intro_body: textoLlegada,
       content: game.content,
       description: game.content,
     }
@@ -480,9 +484,7 @@ export default function AdminGameEditor({
   const radioActual = Number(stage.radius_m || stage.proximity_radius_m || stage.radius || 0)
   const codigoEmergencia = savedFallbackCode(stage)
   const premioActual = String(stage.config?.reward_item_label || stage.config?.reward_item_id || '')
-  const textoDescripcion = String(
-    stage.content || stage.description || stage.body || selectedGame.content || ''
-  )
+  const textoLlegada = textoAlLlegar(stage)
   const textoPista = normalizeMessage(stage.messages?.hint, selectedGame.messages.hint)
   const esCheckpoint = mode === 'game' && isCheckpointStage(stage)
   const radioAplica =
@@ -952,14 +954,21 @@ export default function AdminGameEditor({
                     <input value={String(stage.intro_title || '')} onChange={(event) => onPatch({ intro_title: event.target.value })} placeholder="Ej: El antiguo manuscrito" />
                     <small>Sale en grande antes de jugar. Opcional.</small>
                   </label>
+                  {/* 29/12: una sola casilla. Había otra, «Texto explicativo del nodo», que la app no enseñaba. */}
                   <CampoTexto
-                    etiqueta="Texto de la historia (antes del reto)"
-                    ayuda="Lo que lee el jugador al abrir el nodo, antes de jugar. Opcional."
-                    valor={String(stage.intro_body || '')}
+                    etiqueta="Texto al llegar"
+                    ayuda="Lo que lee el jugador al abrir el nodo, antes de jugar. Frases cortas: lo lee de pie. Vacío, va directo al juego, que ya explica sus reglas."
+                    valor={textoLlegada}
                     max={800}
-                    filas={4}
-                    placeholder="Texto introductorio antes de jugar…"
-                    onCambio={(valor) => onPatch({ intro_body: valor })}
+                    filas={5}
+                    onCambio={(valor) =>
+                      onPatch({
+                        intro_body: valor,
+                        content: selectedGame.content,
+                        description: selectedGame.content,
+                        body: selectedGame.content,
+                      })
+                    }
                   />
                 </>
               )}
@@ -978,16 +987,7 @@ export default function AdminGameEditor({
                     <input value={qrPayload(stage)} onChange={(e) => onPatch({ qr_payload: e.target.value })} />
                   </label>
                 </div>
-              ) : (
-                <CampoTexto
-                  etiqueta="Texto explicativo del nodo"
-                  ayuda="Lo que lee el jugador al llegar. Frases cortas: lo lee de pie y con el móvil."
-                  valor={textoDescripcion}
-                  max={600}
-                  filas={4}
-                  onCambio={(valor) => onPatch({ content: valor, description: valor, body: valor })}
-                />
-              )}
+              ) : null}
 
               <CampoTexto
                 etiqueta="Pista del juego"
@@ -1018,10 +1018,10 @@ export default function AdminGameEditor({
                       onChange={(event) => {
                         const val = event.target.value
                         if (val === 'none') onPatch({ config: { ...config, reward_item_id: '', reward_item_label: '', reward_message: '' } })
-                        else if (val === 'custom') onPatch({ config: { ...config, reward_item_id: 'objeto_recompensa', reward_item_label: 'Objeto Recompensa', reward_message: '¡Has recibido un objeto!' } })
+                        else if (val === 'custom') onPatch({ config: { ...config, reward_item_id: 'objeto_recompensa', reward_item_label: 'Objeto Recompensa', reward_message: '' } })
                         else {
                           const labels: Record<string, string> = { placa_base: 'Placa base', cables_cobre: 'Cables de cobre', bateria_litio: 'Batería de litio', cinta_aislante: 'Cinta aislante', llave_rota: 'Llave rota' }
-                          onPatch({ config: { ...config, reward_item_id: val, reward_item_label: labels[val], reward_message: `¡Has recibido: ${labels[val]}!` } })
+                          onPatch({ config: { ...config, reward_item_id: val, reward_item_label: labels[val], reward_message: '' } })
                         }
                       }}
                     >
@@ -1049,7 +1049,7 @@ export default function AdminGameEditor({
                   {stage.config?.reward_item_id && (
                     <label className="wide">
                       <span>Mensaje al recibir recompensa</span>
-                      <input value={String(stage.config?.reward_message || '')} onChange={(event) => onPatch({ config: { ...config, reward_message: event.target.value } })} />
+                      <input maxLength={1000} value={String(stage.config?.reward_message || '')} onChange={(event) => onPatch({ config: { ...config, reward_message: event.target.value } })} />
                     </label>
                   )}
                 </>
@@ -1160,8 +1160,7 @@ export default function AdminGameEditor({
           titulo={displayTitle(stage)}
           tipo={tipoActual.title}
           prologoTitulo={String(stage.intro_title || '')}
-          prologo={String(stage.intro_body || '')}
-          texto={mode === 'qr' ? '' : textoDescripcion}
+          prologo={textoLlegada}
           pista={textoPista}
           accion={mode === 'qr' ? 'Escanear el QR' : esCheckpoint ? 'Estoy aquí' : 'Empezar el reto'}
         />

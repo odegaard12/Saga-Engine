@@ -44,5 +44,5 @@ out.mezcla = mezcla.map((el) => [el.jugadores.map((q) => q.user).join(''), Boole
 out.uno = plan(13, [j('x', 6, 3)]).map((el) => [el.tipo, Boolean(el.contigo)])
 // Del número a los cuerpos: con el número a la vista se espera a que estén todos montados; sin él (retratos sueltos), lo de siempre.
 const ens = (esperaMs, conGrupo, montados = false) => L.ensenarCuerpos({ construir: true, esperando: false, yaConCuerpos: false, montados, esperaMs, conGrupo })
-out.numeroACuerpos = { aMedias: ens(4000, true), todos: ens(300, true, true), tope: ens(L.ESPERA_CON_GRUPO_MS, true), sinNumero: ens(1600, false) }
+out.numeroACuerpos = { aMedias: ens(2000, true), todos: ens(300, true, true), tope: ens(L.ESPERA_CON_GRUPO_MS, true), sinNumero: ens(1600, false) }
 process.stdout.write(JSON.stringify(out))

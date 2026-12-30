@@ -129,13 +129,15 @@ async function cargarFichero(
   op: OpcionesDeCarga
 ) {
   if (listos.has(clave)) return
-  const enCurso = promesas.get(clave)
-  if (enCurso) return enCurso
-  if (!op.permitirRed && !(await hayEnElMovil(url))) {
+  if (!op.permitirRed && !promesas.has(clave) && !(await hayEnElMovil(url))) {
     // Cuenta como intento fallido: si no, cada fotograma volvía a intentarlo (y a avisar) sin parar.
     fallos.set(clave, (fallos.get(clave) ?? 0) + 1)
     throw new Error(`avatares: ${url} no está en el móvil`)
   }
+  // Después de mirar la caché: se leen varios personajes a la vez y todos piden las mismas animaciones y objetos (se interpretaban hasta tres veces).
+  if (listos.has(clave)) return
+  const enCurso = promesas.get(clave)
+  if (enCurso) return enCurso
   const p = (async () => {
     try {
       const gltf = await leerGlb(url, op.alAvanzar)

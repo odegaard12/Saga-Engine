@@ -129,6 +129,13 @@ export function claveDeJuego(
     balanza: 'balanza',
     interrogatorio: 'interrogatorio',
     team_relay: 'control',
+    // 29/12: van dentro de circuit_matrix y salían como «Matriz de circuitos».
+    semaforo_brazos: 'semaforo',
+    dudo_contrabando: 'dudo',
+    codigo_partido: 'codigo',
+    relevo_encadenado: 'cadena',
+    rumbo_compartido: 'rumbo_compartido',
+    cerradura_tres_llaves: 'llaves',
   }
   if (directo[id]) return directo[id]
   if (familia === 'word_trap') return 'trampa'

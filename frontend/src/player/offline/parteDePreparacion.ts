@@ -23,7 +23,7 @@
  */
 import { encolar } from './cola'
 import { borrarColaOffline, getStoredMissionPack } from './missionPack'
-import { getOfflineMapTileSummary } from './mapTileCache'
+import { firmaDeLaRuta, getOfflineMapTileSummary } from './mapTileCache'
 import { verificarPaquetesDelJugador } from './pwaShell'
 import { accesoHaCaducado, perfilNoExiste } from './redEstado'
 
@@ -105,9 +105,9 @@ function guardarPrevio(user: string, f: string, e: number) {
   }
 }
 
-function sesionGuardada(c: string): boolean {
+function guardado(c: string, donde: Storage | undefined): boolean {
   try {
-    return globalThis.sessionStorage?.getItem(c) === 'ok'
+    return donde?.getItem(c) === 'ok'
   } catch {
     return false
   }
@@ -134,7 +134,10 @@ export async function medirParte(user: string, playerUrl = '/'): Promise<Parte> 
     permiso('camera'),
     nav?.storage?.persisted ? nav.storage.persisted().then((v) => (v ? 1 : 0)).catch(() => null) : Promise.resolve(null),
   ])
-  const mapa = getOfflineMapTileSummary()
+  const resumen = getOfflineMapTileSummary()
+  const nodos = pack?.payload?.stages
+  // 30/12: el mapa de la ruta de antes no cuenta (se cambió en el panel y el de la nueva aún no ha bajado).
+  const mapa = resumen?.firma_ruta && nodos?.length && resumen.firma_ruta !== firmaDeLaRuta(nodos) ? null : resumen
   const faltanPersonajes = app ? app.faltan.filter((r) => r.startsWith('/assets/avatares/')).length : null
   const faltanApp = app ? app.faltan.length - (faltanPersonajes ?? 0) : 0
   const pctMapa = !mapa
@@ -155,9 +158,9 @@ export async function medirParte(user: string, playerUrl = '/'): Promise<Parte> 
     pj: faltanPersonajes,
     s: accesoHaCaducado() || perfilNoExiste() ? 0 : 1,
     pu,
-    pc: sesionGuardada('saga:permiso:camara') ? 1 : pcConsulta,
+    pc: guardado('saga:permiso:camara', globalThis.localStorage) ? 1 : pcConsulta,
     // Sin `requestPermission` (Android, escritorio) no hay permiso de movimiento que dar: vale.
-    pm: typeof orientacion?.requestPermission !== 'function' ? 1 : sesionGuardada('saga:permiso:movimiento') ? 1 : null,
+    pm: typeof orientacion?.requestPermission !== 'function' ? 1 : guardado('saga:permiso:movimiento', globalThis.sessionStorage) ? 1 : null,
     ps,
   }
 }

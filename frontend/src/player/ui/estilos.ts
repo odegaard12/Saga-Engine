@@ -28,3 +28,34 @@ export const botonCerrarHoja: CSSProperties = {
   lineHeight: 1,
   cursor: 'pointer',
 }
+
+/** Pestañas de una hoja: se reparten el ancho y la activa lleva el subrayado del acento. Sin píldoras. */
+export const filaDePestanas: CSSProperties = {
+  flex: 1,
+  minWidth: 0,
+  display: 'flex',
+  alignItems: 'stretch',
+  borderBottom: '1px solid rgba(var(--theme-line), .18)',
+}
+
+export const pestana: CSSProperties = {
+  flex: 1,
+  border: 'none',
+  borderBottom: '2px solid transparent',
+  background: 'transparent',
+  padding: '9px 0 7px',
+  // 44 de alto DE VERDAD, no sólo la capa invisible de `.saga-toque`: un toque cerca del subrayado caía en lo de debajo.
+  minHeight: 44,
+  marginBottom: -1,
+  color: 'var(--s-texto-2)',
+  fontSize: 13,
+  fontWeight: 800,
+  letterSpacing: '.01em',
+  cursor: 'pointer',
+}
+
+export const pestanaActiva: CSSProperties = {
+  ...pestana,
+  color: 'var(--s-texto)',
+  borderBottom: '2px solid var(--theme-primary)',
+}

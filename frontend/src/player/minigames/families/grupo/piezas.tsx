@@ -233,7 +233,7 @@ export const chipPaso: CSSProperties = {
 }
 export const botonPrincipal: CSSProperties = {
   minHeight: 52,
-  borderRadius: 16,
+  borderRadius: 'var(--saga-radio-control)',
   border: 'none',
   background: 'var(--theme-primary)',
   color: 'var(--mg-on-primary)',
@@ -273,14 +273,19 @@ export const enlace: CSSProperties = {
   padding: 0,
 }
 
+export type AvisoDeRonda = { bien: boolean; texto: string } | null
+
 export function Cabecera({
   grupo,
   sinRed,
   paso,
+  aviso,
 }: {
   grupo: string
   sinRed: string
   paso?: string
+  /** 29/12: cómo acabó la ronda anterior. Se pasaba a la siguiente sin decir si había salido bien. */
+  aviso?: AvisoDeRonda
 }) {
   return (
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -289,6 +294,11 @@ export function Cabecera({
         {sinRed}
       </span>
       {paso ? <span style={chipPaso}>{paso}</span> : null}
+      {aviso ? (
+        <b role="status" style={{ flexBasis: '100%', fontSize: 15, color: aviso.bien ? 'var(--mg-good)' : 'var(--mg-warn)' }}>
+          {aviso.texto}
+        </b>
+      ) : null}
     </div>
   )
 }

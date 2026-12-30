@@ -55,7 +55,7 @@
   .saga-admin-shell .saga-menu-agrupado .saga-menu-botones button.active { background: var(--r5-acento-fondo) !important; color: var(--r5-texto) !important; }
   .saga-admin-shell .saga-menu-agrupado .saga-ico { width: 20px; height: 20px; color: var(--r5-texto-3); }
   .saga-admin-shell .saga-menu-agrupado button.active .saga-ico { color: var(--r5-acento); }
-  .saga-admin-shell .saga-rail-pie { flex: none; display: flex !important; gap: 2px !important; margin: 0 !important; padding: 6px 8px !important; border-top: var(--pc-raya) !important; }
+  .saga-admin-shell .saga-rail-pie { flex: none; display: flex !important; flex-wrap: wrap; gap: 2px !important; margin: 0 !important; padding: 6px 8px !important; border-top: var(--pc-raya) !important; }
   .saga-admin-shell .saga-rail-pie button { flex: 1 1 auto; width: auto !important; min-height: 36px !important; padding: 0 6px !important; background: transparent !important; border: 0 !important; color: var(--r5-texto-3) !important; font-size: 12.5px !important; white-space: nowrap; }
   .saga-admin-shell .saga-rail-pie button:hover { color: var(--r5-texto) !important; }
 

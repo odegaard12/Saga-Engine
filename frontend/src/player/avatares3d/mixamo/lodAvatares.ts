@@ -220,17 +220,20 @@ export function huellaDeCuerpoPx(zoom: number, latitud = 42.6): number {
  * (para no pisarse se separan en el suelo o se agrupan con su número, ver `separacionYoM` y `planDeJugadores`).
  *  - Al ENTRAR en cuerpos, si falta algún modelo que se está leyendo se espera (todos en retrato, ninguno a medias) hasta
  *    `ESPERA_MAXIMA_DE_MODELOS_MS`; ya con cuerpos, quien llega después no hace esperar a nadie.
- *  - Quien no tiene su modelo (no está en el móvil, falló, o no llegó a tiempo) lleva un cuerpo con el modelo de repuesto (el
- *    tuyo si lo hay) y SU ropa y colores; cuando llegue el suyo, se rehace con él.
+ *  - Quien no tiene su modelo (no está en el móvil o falló) lleva un cuerpo con el modelo de repuesto (el tuyo si lo hay) y SU ropa y
+ *    colores. 29/12: a quien sólo se le está leyendo NO: salía con tu cara y a los segundos cambiaba. No se ve, y entra creciendo con el suyo.
  */
 export type EstadoDeModelo = 'listo' | 'cargando' | 'fallo'
 export type ModeloEnLaVista = { clave: string; esYo: boolean; mx: string; estado: EstadoDeModelo }
 export const ESPERA_MAXIMA_DE_MODELOS_MS = 1500
 /**
  * 25/12 (iPhone: «pasa de verse +2 a medio segundo por la imagen 2D de los jugadores y de repente 3D»): con el número del grupo a la vista se espera a que estén
- * montados TODOS (en un móvil, 7 cuerpos pasan de 1,5 s): antes se daban por enseñados con uno solo y los demás asomaban en retrato.
+ * montados TODOS: antes se daban por enseñados con uno solo y los demás asomaban en retrato.
+ * 29/12 (el dueño: «10-15 segundos y aparecen todos de golpe»): de 10 s a 2,5. Los cuerpos se montan antes de ampliar (`CUERPOS_MONTADOS`) y, si alguno no
+ * llega, ya no asoma en retrato: entra solo en cuanto está.
  */
-export const ESPERA_CON_GRUPO_MS = 10000
+export const ESPERA_CON_GRUPO_MS = 2500
+const esperaMaximaMs = (conGrupo?: boolean) => (conGrupo ? ESPERA_CON_GRUPO_MS : ESPERA_MAXIMA_DE_MODELOS_MS)
 export function modelosDeLaVista(o: {
   permitido: boolean
   jugadores: readonly ModeloEnLaVista[]
@@ -238,14 +241,16 @@ export function modelosDeLaVista(o: {
   esperaMs: number
   /** La vista ya enseña cuerpos: quien llega no hace esperar. */
   yaConCuerpos: boolean
+  /** El mapa enseña el número del grupo mientras se espera (ver `ESPERA_CON_GRUPO_MS`). */
+  conGrupo?: boolean
 }): { construir: boolean; esperando: boolean; repuesto: Map<string, string> } {
   const repuesto = new Map<string, string>()
   const listos = o.jugadores.filter((j) => j.estado === 'listo')
   if (!o.permitido || !listos.length) return { construir: false, esperando: false, repuesto }
-  const esperando = !o.yaConCuerpos && o.esperaMs < ESPERA_MAXIMA_DE_MODELOS_MS && o.jugadores.some((j) => j.estado === 'cargando')
+  const esperando = !o.yaConCuerpos && o.esperaMs < esperaMaximaMs(o.conGrupo) && o.jugadores.some((j) => j.estado === 'cargando')
   if (!esperando) {
     const mx = (listos.find((j) => j.esYo) ?? [...listos].sort((a, b) => (a.clave < b.clave ? -1 : 1))[0]).mx
-    for (const j of o.jugadores) if (j.estado !== 'listo') repuesto.set(j.clave, mx)
+    for (const j of o.jugadores) if (j.estado === 'fallo') repuesto.set(j.clave, mx)
   }
   return { construir: true, esperando, repuesto }
 }
@@ -255,7 +260,7 @@ export function modelosDeLaVista(o: {
  * (se montan de uno en uno mientras siguen los retratos). Con la vista ya en cuerpos, o pasada la espera, sin esperar más.
  */
 export function ensenarCuerpos(o: { construir: boolean; esperando: boolean; yaConCuerpos: boolean; montados: boolean; esperaMs: number; conGrupo?: boolean }): boolean {
-  return o.construir && !o.esperando && (o.yaConCuerpos || o.montados || o.esperaMs >= (o.conGrupo ? ESPERA_CON_GRUPO_MS : ESPERA_MAXIMA_DE_MODELOS_MS))
+  return o.construir && !o.esperando && (o.yaConCuerpos || o.montados || o.esperaMs >= esperaMaximaMs(o.conGrupo))
 }
 
 /**
@@ -570,6 +575,36 @@ export function ratoAlPararse(
   return Math.floor(desfaseDeReposo(o.clave) * 1000) + s.vez
 }
 
+/** Lo que alguien puede tener al lado en el mapa: otro jugador parado, un nodo o una foto. `x`/`y` en unidades de Mercator. */
+export type SitioCercano = { tipo: 'companero' | 'nodo' | 'foto'; clave: string; x: number; y: number }
+/** Hasta dónde se fija en algo, en altos de su propio cuerpo DIBUJADO: se mide lo que se ve, no los metros del terreno. */
+export const ALCANCE_DE_LA_MIRADA = { companero: 4, nodo: 5, foto: 4 } as const
+
+/**
+ * 28/12 (el dueño: «actividades, integración con otros elementos»): a qué atiende quien está parado cuando le toca hacer algo suyo
+ * (`ratoAlPararse`). Primero, el compañero parado más cercano (se hablan); si no, el nodo o la foto que tenga al lado (lo mira).
+ * Con `rumbo`: hacia dónde queda en el MUNDO (grados). Encima mismo no hay hacia dónde mirar: no cuenta.
+ */
+export function aQueAtiende(
+  yo: { x: number; y: number; alto: number },
+  sitios: Iterable<SitioCercano>
+): (SitioCercano & { rumbo: number }) | null {
+  let mejor: SitioCercano | null = null
+  let menor = Number.POSITIVE_INFINITY
+  for (const s of sitios) {
+    const d = Math.hypot(s.x - yo.x, s.y - yo.y) / yo.alto
+    if (!(d > 0.3 && d <= ALCANCE_DE_LA_MIRADA[s.tipo])) continue
+    // Un compañero gana a cualquier cosa.
+    const peso = s.tipo === 'companero' ? d - 100 : d
+    if (peso < menor) {
+      menor = peso
+      mejor = s
+    }
+  }
+  // La Y de Mercator crece hacia el sur.
+  return mejor && { ...mejor, rumbo: ((Math.atan2(mejor.x - yo.x, yo.y - mejor.y) * 180) / Math.PI + 360) % 360 }
+}
+
 /**
  * Lo más lento que se anima el paso de quien anda. 5.48: con los muñecos más grandes, 0,9 hacía que los pies
  * fueran 3-7 veces más deprisa que el suelo; con 0,6 (y el motor decidiendo andar/quieto por la velocidad REAL,
@@ -620,17 +655,31 @@ export const TOCABLE_MIN_ALTO_PX = 52
  * tú primero y, entre los demás, el que apoya más abajo en pantalla (el más cercano a la cámara, el que tapa).
  */
 export function elegirTocado(sitios: readonly SitioEnPantalla[], x: number, y: number): string | null {
-  return elegirTocadoConPies(sitios, x, y)?.clave ?? null
-}
-
-/** Como `elegirTocado`, con dónde apoya los pies (px CSS) el cuerpo tocado: para comparar con un cartel (`cuerpoTapaAlCartel`). */
-export function elegirTocadoConPies(sitios: readonly SitioEnPantalla[], x: number, y: number): { clave: string; pies: number } | null {
-  let mejor: SitioEnPantalla | null = null
-  for (const s of sitios) {
-    if (![s.x, s.pies, s.cabeza].every(Number.isFinite)) continue
+  // 30/12: primero, el cuerpo que está justo bajo el dedo; el margen sólo cuenta si no hay ninguno (en un corro, el de quien está delante le robaba el toque al que se señalaba).
+  const justo = elegirTocadoConPies(sitios, x, y)
+  if (justo) return justo.clave
+  return elegir(sitios, (s) => {
     const alto = Math.max(TOCABLE_MIN_ALTO_PX, s.pies - s.cabeza)
     const ancho = Math.max(TOCABLE_MIN_ANCHO_PX, 0.5 * (s.pies - s.cabeza))
-    if (Math.abs(x - s.x) > ancho / 2 || y > s.pies + 10 || y < s.pies - alto) continue
+    return Math.abs(x - s.x) <= ancho / 2 && y <= s.pies + 10 && y >= s.pies - alto
+  })?.clave ?? null
+}
+
+/**
+ * El cuerpo que SE VE en (x, y), sin el margen del dedo (la cabeza, más estrecha), con dónde apoya los pies: para comparar con un cartel (`cuerpoTapaAlCartel`).
+ * 30/12: con el margen, tocar la foto junto a la cabeza de quien está delante abría su ficha y no la foto.
+ */
+export function elegirTocadoConPies(sitios: readonly SitioEnPantalla[], x: number, y: number): { clave: string; pies: number } | null {
+  return elegir(sitios, (s) => {
+    const alto = s.pies - s.cabeza
+    return y <= s.pies && y >= s.cabeza && Math.abs(x - s.x) <= alto * (y < s.cabeza + 0.2 * alto ? 0.12 : 0.2)
+  })
+}
+
+function elegir(sitios: readonly SitioEnPantalla[], cae: (s: SitioEnPantalla) => boolean): { clave: string; pies: number } | null {
+  let mejor: SitioEnPantalla | null = null
+  for (const s of sitios) {
+    if (![s.x, s.pies, s.cabeza].every(Number.isFinite) || !cae(s)) continue
     // 15/12 (noche): el de DELANTE (pies más abajo en pantalla: más cerca de la cámara) es el que se ve y el que se toca, también
     // si detrás estás tú (antes ganabas siempre tú y el toque abría tus gestos en vez de su ficha).
     if (!mejor || s.pies > mejor.pies) mejor = s
@@ -638,11 +687,10 @@ export function elegirTocadoConPies(sitios: readonly SitioEnPantalla[], x: numbe
   return mejor ? { clave: mejor.clave, pies: mejor.pies } : null
 }
 
-/** Px que un cartel tiene que apoyar por DEBAJO de los pies de un cuerpo (más cerca de la cámara) para ganarle el toque. */
+/** Px que una foto tiene que apoyar por DEBAJO de los pies de un cuerpo (más cerca de la cámara) para ganarle el toque. */
 export const CARTEL_DELANTE_PX = 4
 /**
- * 15/12: un toque que cae a la vez en un cartel de foto y en un cuerpo: gana el que está delante (el que apoya más abajo en pantalla). En el
- * mismo sitio (tu cuerpo encima de tu foto) gana el cuerpo: el cartel sólo si apoya claramente por delante de sus pies.
+ * 15/12: un toque que cae a la vez en el marco de una foto y en un cuerpo: gana el que está delante (el que apoya más abajo en pantalla), que es el que se ve ahí.
  */
 export function cuerpoTapaAlCartel(piesCuerpo: number, sueloCartel: number): boolean {
   return !(sueloCartel > piesCuerpo + CARTEL_DELANTE_PX)
@@ -752,8 +800,6 @@ export const AIRE_ENTRE_CUERPOS_M = 0.2
  * de su sitio. Lo que ocupa cada uno para repartirse es lo medido de un cuerpo de pie (0,32-0,42): hombro con hombro, sin meterse uno en otro.
  */
 export const MEDIO_SITIO_DE_CUERPO_M = 0.38
-/** 21/12: el bit de la plantilla que marca dónde hay una foto (las siluetas de los nodos usan el 1). */
-export const BIT_DE_FOTO = 0x80
 
 /** La distancia mínima (m del suelo) entre dos cuerpos a este zoom: dos medios sitios a la escala a la que se dibujan, más el aire. Continua. */
 export function separacionEntreCuerposM(zoom: number, latitud = 42.6): number {

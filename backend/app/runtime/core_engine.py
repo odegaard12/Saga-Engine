@@ -1,4 +1,5 @@
 import math
+import re
 import time
 from backend.app.runtime.game_registry import TYPE_ALIASES
 from backend.app.runtime.minigames import (
@@ -72,6 +73,10 @@ RADIO_MAXIMO_M = 1000
 #: Tope de unidades de un premio: la cantidad la escribe el organizador a mano
 #: y un dedo de más no puede meter 1 000 gemas en la mochila de nadie.
 MAX_UNIDADES_DE_PREMIO = 99
+#: El mensaje de un objeto. El mismo tope en el móvil (offline/inventory.ts) y en las casillas del panel.
+MAX_MENSAJE_DE_OBJETO = 1000
+#: Lo que ponía el panel solo al crear el objeto.
+_RELLENO_DE_OBJETO = re.compile(r"Misión: Recoge .+ en esta ubicación real\.|¡Has recibido(?:: .+| un objeto)!")
 
 
 def read_stage_reward(raw_stage):
@@ -128,8 +133,14 @@ def read_stage_reward(raw_stage):
         "item_id": item_id,
         "label": _as_str(leer("reward_item_label") or previo.get("label") or item_id).strip()[:160],
         "quantity": min(MAX_UNIDADES_DE_PREMIO, cantidad),
-        "message": _as_str(leer("reward_message") or previo.get("message")).strip()[:220],
+        "message": sin_relleno(leer("reward_message") or previo.get("message"))[:MAX_MENSAJE_DE_OBJETO],
     }
+
+
+def sin_relleno(texto):
+    """El mensaje de un objeto, o "" si es el que ponía el panel solo al crearlo (no lo ha escrito el organizador)."""
+    limpio = _as_str(texto).strip()
+    return "" if _RELLENO_DE_OBJETO.fullmatch(limpio) else limpio
 
 
 def reward_grant_id(node_id):
@@ -473,13 +484,6 @@ def validate_stage(raw_stage, idx=None):
     raw_minigame = raw_stage.get("minigame") if isinstance(raw_stage, dict) else {}
     if not isinstance(raw_minigame, dict):
         raw_minigame = {}
-
-    raw_interaction_type = _as_str(
-        raw_minigame.get("type") or (raw_stage.get("type") if isinstance(raw_stage, dict) else "")
-    ).strip().lower()
-    interaction_type = raw_interaction_type or node["interaction"]["type"]
-    if interaction_type not in SUPPORTED_MINIGAME_TYPES:
-        add("type", f"unsupported minigame type: {interaction_type}")
 
     raw_config = raw_minigame.get("config") if isinstance(raw_minigame.get("config"), dict) else (
         raw_stage.get("config") if isinstance(raw_stage, dict) else {}

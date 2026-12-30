@@ -90,16 +90,6 @@ const avisoDeHojaRota: CSSProperties = {
   fontWeight: 700,
 }
 
-const botonDeHojaRota: CSSProperties = {
-  border: '1px solid rgba(255,255,255,.35)',
-  borderRadius: 999,
-  padding: '8px 14px',
-  background: 'transparent',
-  color: 'inherit',
-  font: 'inherit',
-  cursor: 'pointer',
-}
-
 /**
  * Monta un panel perezoso sólo cuando hace falta.
  *
@@ -152,11 +142,11 @@ export function PanelDiferido({ abierto = false, esperaMs = 3000, alCerrar, chil
         return abierto ? (
           <div role="alert" style={avisoDeHojaRota}>
             <span style={{ flex: '1 1 160px' }}>{t.hojaRota}</span>
-            <button type="button" style={botonDeHojaRota} onClick={reiniciar}>
+            <button type="button" className="saga-btn-secondary" onClick={reiniciar}>
               {t.reintentar}
             </button>
             {alCerrar ? (
-              <button type="button" style={botonDeHojaRota} onClick={alCerrar}>
+              <button type="button" className="saga-btn-secondary" onClick={alCerrar}>
                 {t.cerrarYMapa}
               </button>
             ) : null}

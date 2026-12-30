@@ -311,7 +311,7 @@ export function DudoRuntimeScreen({
         </div>
         <small style={detalle}>{textoTiempoFijo(locale === 'gl', config.tiempo_fijo_s)}</small>
         {sinGrupo ? <p style={detalle}>{tx.soloAviso}</p> : null}
-        {config.mesa.length > 2 ? (
+        {config.mesa.length > 1 ? (
           <div style={caja}>
             <small style={detalle}>{tx.falta}</small>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

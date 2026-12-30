@@ -2,6 +2,8 @@ import type { PlayerGamePayload, PublicConfig } from '../../types/player'
 import { fetchPlayerGame } from '../../shared/api'
 import { getStoredMissionPack, type MissionPack } from './missionPack'
 import { paqueteSirve, revisionDelServidor } from './revisiones'
+import { marcasDelReinicio } from './reseteoDelServidor'
+import { ultimoResetVisto } from '../nodeClock'
 
 /**
  * Pedir la partida sin bajarse la misión entera cada vez.
@@ -203,8 +205,12 @@ export async function pedirPartidaCompleta(
    * los móviles a la vez, de fondo y con la cobertura del monte. Ahora se sigue con lo guardado (los nodos de
    * siempre con el progreso nuevo; si cambió el número de nodos, la partida ligera, que no deja jugar a ciegas) y se
    * devuelve la revisión VIEJA: así el paquete sigue marcado como desfasado y la próxima pantalla de carga lo baja.
+   *
+   * 29/12: salvo quien empieza de cero (sin ningún nodo hecho, o reiniciado por el organizador): ahí no hay partida que
+   * proteger, y al cambiar la ruta entera seguía viendo los nodos de la anterior hasta cerrar y abrir la app.
    */
-  if (opciones.enPartida && nodosGuardados?.length) {
+  const deCero = !(Number(ligero.level) > 0) || marcasDelReinicio(ligero).progreso > ultimoResetVisto(user)
+  if (opciones.enPartida && nodosGuardados?.length && !deCero) {
     const mismosNodos = nodosGuardados.length === (ligero.stages?.length ?? -1)
     return {
       payload: mismosNodos ? { ...ligero, stages: nodosGuardados, offline_pack: true } : ligero,

@@ -29,7 +29,8 @@ def test_pegar_el_pin_es_tocable_y_sin_permiso_lleva_al_campo():
     # 21/11: el botón ya no se desmonta al escribir (se funde en un hueco fijo con el error): se lee hasta su texto.
     boton = login.split("{copy.pinPegar}", 1)[0].rsplit("<button", 1)[1]
     assert "visibility: pin ? 'hidden' : 'visible'" in boton and "gridArea: '1 / 1'" in boton
-    assert "minHeight: 44" in boton and "padding: '10px 18px'" in boton
+    # 28/12: el enlace común (44 px de alto, ver OpcionesDeEntrada).
+    assert "...ESTILO_DE_ENLACE" in boton
     assert "navigator.clipboard.readText()" in boton
     # Sin permiso o sin números: el foco va al campo (ahí sigue la pulsación larga).
     assert "campo?.focus()" in boton and boton.index("return") < boton.index("campo?.focus()")
@@ -55,7 +56,8 @@ def test_vitrina_version_2_elegida():
     assert "--tienda-escena-izq: 0px;" in v2
     assert "var(--tienda-escena-abajo, 0px) + 24px) !important;" in v2, "el lienzo sigue por detrás del panel"
     assert "background: var(--saga-pizarra" in v2 and "border-radius: 20px 20px 0 0;" in v2
-    orden = [v2.index(f"order: {n};") for n in (1, 2, 3, 4)]
+    assert "order: 1;" in css.split(".saga-tienda-vitrina .saga-tienda-atajos {", 1)[1].split("}")[0]  # 30/12: pestañas de texto
+    orden = [v2.index(f"order: {n};") for n in (2, 3, 4)]
     assert orden == sorted(orden)
     assert ".saga-tienda-vitrina .saga-tienda-compra > b {\n  display: none;" in v2, "la compra en una línea"
     assert ".saga-tienda-compra ~ .saga-tienda-aviso[role='alert'] {\n  display: none;" in v2

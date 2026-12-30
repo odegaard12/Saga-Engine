@@ -17,7 +17,8 @@ def leer(relativo: str) -> str:
 
 def test_un_solo_permitir_para_la_camara():
     f = leer("components/FieldPrepPanel.tsx")
-    assert ") : botonGrande ? null : (" in f and "const botonGrande = pendientes.length === 1 && !enLaCarga" in f, "con un solo permiso, sólo el botón grande de abajo"
+    # 28/12: un botón para todos los que falten, nunca uno por fila.
+    assert f.count("pendientes.length === 1 ? pendientes[0].accion") == 1 and "botonFila" not in f
 
 
 def test_el_respaldo_cerrado_es_discreto_y_los_relojes_no_se_tocan():
@@ -32,7 +33,7 @@ def test_el_respaldo_cerrado_es_discreto_y_los_relojes_no_se_tocan():
 def test_avanzado_plegado_en_herramientas():
     hud = leer("components/PlayerHud.tsx")
     # 20/11: el modo prueba (respaldo si falla el GPS) vuelve a estar a la vista de todos, sin plegar y sin gesto oculto.
-    assert "data-saga-modo-prueba" in hud and "minHeight: 44" in hud
+    assert "data-saga-modo-prueba" in hud
     assert "Avanzado: modo prueba" not in hud and "{organizador ? (" in hud
     pack = leer("components/MissionPackPanel.tsx")
     assert "<details style={avanzado}>" in pack and "{tx.avanzado}" in pack

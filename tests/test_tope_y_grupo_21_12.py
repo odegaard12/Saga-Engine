@@ -53,11 +53,13 @@ def test_de_2d_a_3d_sin_grupo_ni_foto_que_se_va():
 
 def test_los_cuerpos_se_montan_antes_en_2d():
     capa = (RAIZ / "frontend/src/player/avatares3d/mixamo/capaAvatares.ts").read_text(encoding="utf-8-sig")
-    assert "if (!permitido && !enAhorro && !construido && ctx.zoom >= ZOOM_MINIMO_CUERPOS - 2) {" in capa
-    i = capa.index("ctx.zoom >= ZOOM_MINIMO_CUERPOS - 2) {")
+    # 29/12 («10-15 segundos y aparecen todos de golpe»): todos, en cualquier vista, a cualquier zoom y también con el ahorro.
+    i = capa.index("const cerca = lista.filter((j) => !ocultos.has(j.clave))")
     bloque = capa[i : i + 1500]
+    assert ".slice(0, CUERPOS_MONTADOS)" in bloque and "const CUERPOS_MONTADOS = 16" in capa
     assert "e.vistaEn = ctx.ahora" in bloque, "los montados antes no se tiran a los 20 s"
-    assert "e.holder.visible = true" in bloque and "e.holder.visible = false" in bloque, "three sólo compila lo visible"
+    pedir = capa[capa.index("function pedirSusProgramas("):][:400]
+    assert "pedirSusProgramas(e, ctx.renderer)" in bloque and pedir.index("e.holder.visible = true") < pedir.index("compilarEnSegundoPlano(") < pedir.index("e.holder.visible = visible"), "three sólo compila lo visible"
 
 
 def test_la_miniatura_2d_es_solida():

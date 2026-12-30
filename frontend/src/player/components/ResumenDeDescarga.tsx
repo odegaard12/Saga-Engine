@@ -31,7 +31,7 @@ const TEXTOS = {
 }
 
 export type ResumenDeDescarga = {
-  /** «Todo descargado ✓ · 136 MB», «Falta por bajar: mapa 12» o «Comprobando lo descargado…». */
+  /** «Todo descargado ✓ · 136 MB», «Falta por bajar: mapa, app» o «Comprobando lo descargado…». */
   texto: string
   estado: 'comprobando' | 'completo' | 'incompleto'
   /** «Empieza en 12:03» si la misión tiene hora de inicio y aún no ha llegado. */
@@ -69,8 +69,8 @@ export function useResumenDeDescarga(user: string | null): ResumenDeDescarga | n
   const falta = inicio === null ? 0 : inicio - horaDelServidorAhora(leerMuestraDeReloj(), ahora).ms
   const faltan = c
     ? [
-        c.teselasQueFaltan ? `${tx.mapa} ${c.teselasQueFaltan}` : '',
-        c.paquetesQueFaltan ? `${tx.app} ${c.paquetesQueFaltan}` : '',
+        c.teselasQueFaltan ? tx.mapa : '',
+        c.paquetesQueFaltan ? tx.app : '',
         c.hayMision ? '' : tx.mision,
       ].filter(Boolean)
     : []

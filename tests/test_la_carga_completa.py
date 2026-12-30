@@ -954,8 +954,8 @@ def test_prepararse_es_la_misma_pantalla_que_la_carga_con_los_permisos_debajo():
         assert clave in panel
     assert "instalarTitulo" in panel and "esIos()" in panel
     # Movimiento primero al pedirlo todo: en iPhone solo vale dentro del toque.
-    orden = app[app.index("async function pedirTodosLosPermisos()"):][:700]
-    assert orden.index("pedirMovimiento()") < orden.index("pedirCamara()") < orden.index("preparacion.pedirMicrofono()")
+    orden = app[app.index("async function pedirPermisosQueFaltan("):][:500]
+    assert orden.index("pedirMovimiento()") < orden.index("pedirCamara()") < orden.index("antesDelGps?.()") < orden.index("handleRequestLiveGps(")
 
 
 def test_la_pantalla_de_carga_tiene_su_boton_de_entrar_igualmente_con_aviso():
@@ -1028,7 +1028,7 @@ def test_prepararse_pinta_micro_espacio_guia_ios_y_lista_final(r):
 
 def test_la_tarjeta_de_permisos_de_la_entrada_sigue_siendo_la_de_siempre(r):
     t = r["renderizado"]["tarjetaDeEntrada"]
-    assert t == {"filaDeMision": True, "sinMicrofono": True, "sinListaFinal": True, "filas": True}
+    assert t == {"filaDeMision": False, "sinMicrofono": True, "sinListaFinal": True, "filas": True}
 
 
 def test_la_cortina_cuenta_con_la_hora_del_servidor_y_no_se_atrasa(r):
@@ -1042,6 +1042,19 @@ def test_la_cortina_cuenta_con_la_hora_del_servidor_y_no_se_atrasa(r):
     assert c["muestraVieja"] == {"cuenta": True, "conAvisoDeMovil": True}
     assert c["gallego"] == {"titulo": True, "boton": True}
     assert c["sinFecha"] is True
+
+
+def test_en_la_espera_lo_que_falta_se_baja_solo_y_se_dice(r):
+    c = r["renderizado"]["cortina"]
+    assert c["descarga"] == {
+        "bajando": True,
+        "completa": True,
+        "sinRed": True,
+        "sinEspacio": True,
+        # Con datos móviles no se gasta sin preguntar; con wifi, o con todo bajado, no hay botón.
+        "conDatosPregunta": [True, False, False],
+    }
+    assert c["codigo"] == [True, False]
 
 
 def test_la_cortina_en_iphone_pide_prepararse_desde_el_icono(r):

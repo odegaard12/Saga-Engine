@@ -49,7 +49,7 @@ def test_fichas_claras_en_dia():
 def test_sin_emojis_en_la_interfaz_de_los_juegos_pulidos():
     textos = (CORE / "textos.ts").read_text(encoding="utf-8")
     assert "'✅ Responder'" not in textos and "'🧠 Trampa de palabras'" not in textos
-    assert "titulo: 'Cuenta las señales'," in textos and "titulo: 'Conta as sinais'," in textos
+    assert "titulo: 'Cuenta las señales'," in textos and "titulo: 'Conta os sinais'," in textos
     trampa = leer("wordTrap/RuntimeScreen.tsx")
     assert "`✅ ${" not in trampa and "`❌ ${" not in trampa and "`⏱️ ${" not in trampa
 

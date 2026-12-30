@@ -41,6 +41,7 @@ function detallar(m: THREE.Material, papel: Papel, tieneEst: boolean) {
   const tela = papel === 'tela' && tieneEst
   m.onBeforeCompile = function (this: THREE.Material, s, r) {
     antes?.call(m, s, r)
+    ;(s as { shaderName?: string }).shaderName = 'cuerpo' // ver look.ts
     let f = s.fragmentShader
     f = '#define RC_NITIDEZ 0.45\n' + RUIDO + f
     f = f.replace('#include <map_fragment>', MAPA_NITIDO)

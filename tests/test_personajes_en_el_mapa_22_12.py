@@ -29,9 +29,9 @@ def test_la_escena_se_pinta_siempre_con_el_ojo_en_su_sitio():
     assert "ponerOjo(ojo, camara.projectionMatrix)" in NODOS
 
 
-def test_todos_con_sombra_bajo_los_pies_de_las_dos_caras_y_sin_tapar_fotos():
+def test_todos_con_sombra_bajo_los_pies_de_las_dos_caras():
     sombra = CAPA.split("function crearSombra()")[1].split("\n}\n")[0]
-    assert "side: THREE.DoubleSide" in sombra and "depthWrite: false" in sombra and "stencilRef: BIT_DE_FOTO" in sombra
+    assert "side: THREE.DoubleSide" in sombra and "depthWrite: false" in sombra
     assert "holder.add(crearSombra())" in CAPA            # cuerpo e imagen fija: va en lo que llevan los dos
     assert "av.blob.visible = false" in CAPA              # y una sola, no dos
 

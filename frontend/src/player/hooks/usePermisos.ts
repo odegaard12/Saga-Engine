@@ -65,19 +65,16 @@ const CLAVE_MOVIMIENTO = 'saga:permiso:movimiento'
 const CLAVE_MICROFONO = 'saga:permiso:microfono'
 
 /**
- * La memoria dura lo que dure la sesión, no para siempre.
- *
- * Con memoria permanente la tarjeta de "antes de salir" dejó de aparecer
- * nunca: se entraba al juego sin que nadie pidiera nada, y si el sistema
- * había retirado la cámara no se sabía hasta estar en el monte con el
- * cronómetro corriendo. Con `sessionStorage`, cada vez que se abre la app
- * se piden una vez —sin ventana del sistema si ya estaban dados, porque el
- * móvil resuelve en silencio lo que ya concedió— y las recargas dentro de
- * la misma sesión no molestan.
+ * 28/12 (el dueño: «¿por qué los permisos se piden siempre?»): la cámara y el micrófono dados se recuerdan en el móvil, no sólo
+ * mientras la app está abierta. Si el sistema los retiró, `permissions.query` dice «denied» y se olvidan (ver `comprobar`), y si
+ * aun así falta, se pide al usarlos. El de movimiento es distinto: iOS lo olvida al cerrar la app, así que vale por sesión; lo
+ * que se guarda en el móvil es que ya se dio otra vez, para decir por qué vuelve a salir.
  */
-function recordado(clave: string): boolean {
+const almacen = (clave: string) => (clave === CLAVE_MOVIMIENTO ? window.sessionStorage : window.localStorage)
+
+function recordado(clave: string, donde?: Storage): boolean {
   try {
-    return window.sessionStorage.getItem(clave) === 'ok'
+    return (donde ?? almacen(clave)).getItem(clave) === 'ok'
   } catch {
     return false
   }
@@ -85,7 +82,7 @@ function recordado(clave: string): boolean {
 
 function olvidar(clave: string) {
   try {
-    window.sessionStorage.removeItem(clave)
+    almacen(clave).removeItem(clave)
   } catch {
     // Sin almacenamiento: no había nada que olvidar.
   }
@@ -93,7 +90,8 @@ function olvidar(clave: string) {
 
 function recordar(clave: string) {
   try {
-    window.sessionStorage.setItem(clave, 'ok')
+    almacen(clave).setItem(clave, 'ok')
+    if (clave === CLAVE_MOVIMIENTO) window.localStorage.setItem(clave, 'ok')
   } catch {
     // Sin almacenamiento (modo privado): se pedirá otra vez, sin más.
   }
@@ -101,10 +99,9 @@ function recordar(clave: string) {
 }
 
 /**
- * `offlinePrepVisible`: el panel «antes de salir» sigue a la vista (ver el store
- * del jugador). Entra en `pendientes`, que es lo que mira el velo de la carga.
+ * `faltaLaUbicacion`: la lleva `useGpsDelJugador`. Entra en `pendientes`, que es lo que mira el velo de la carga.
  */
-export function usePermisos(offlinePrepVisible = false) {
+export function usePermisos(faltaLaUbicacion = false) {
   // 14/12: lo que ya se sabe sin esperar (lo recordado, si el navegador pide el movimiento) desde el primer render: con eso la
   // pantalla de carga reserva la tarjeta desde el primer fotograma (`probables`) y la cuenta rara vez cambia después.
   const [camara, setCamara] = useState<EstadoPermiso>(() => (recordado(CLAVE_CAMARA) ? 'ok' : 'idle'))
@@ -117,6 +114,7 @@ export function usePermisos(offlinePrepVisible = false) {
    * (sólo si la ruta tiene un nodo de audio).
    */
   const [microfono, setMicrofono] = useState<EstadoPermiso>('idle')
+  const [movimientoDeAntes] = useState(() => recordado(CLAVE_MOVIMIENTO, window.localStorage))
 
   /**
    * "No que ponga cuatro y despues ponga dos."
@@ -159,6 +157,7 @@ export function usePermisos(offlinePrepVisible = false) {
       setCamara('ok')
       recordar(CLAVE_CAMARA)
     } catch {
+      olvidar(CLAVE_CAMARA)
       setCamara('error')
     } finally {
       enCursoRef.current = false
@@ -182,6 +181,7 @@ export function usePermisos(offlinePrepVisible = false) {
       setMicrofono('ok')
       recordar(CLAVE_MICROFONO)
     } catch {
+      olvidar(CLAVE_MICROFONO)
       setMicrofono('error')
     } finally {
       enCursoRef.current = false
@@ -313,13 +313,14 @@ export function usePermisos(offlinePrepVisible = false) {
    * asi que el primer render que se ve es el definitivo, sin correccion
    * despues.
    */
-  const probables = !prepCerrada && (offlinePrepVisible || movimiento !== 'ok' || camara !== 'ok')
+  const probables = !prepCerrada && (faltaLaUbicacion || movimiento !== 'ok' || camara !== 'ok')
   const pendientes = comprobado && probables
 
   return {
     camara,
     movimiento,
     microfono,
+    movimientoDeAntes,
     comprobado,
     prepCerrada,
     pendientes,

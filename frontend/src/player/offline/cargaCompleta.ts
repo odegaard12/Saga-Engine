@@ -910,6 +910,9 @@ async function cargarTodoInterno(
 
   const revision = revisionDelServidor(ligero, cfg.config)
   const guardarNivelDeAhora = async (payload: PlayerGamePayload) => {
+    // 30/12: si mientras tanto se guardó OTRA misión más nueva (cambió en el panel), esta ronda no la pisa con la de su principio.
+    const hay = await getStoredMissionPack(payload.user || user).catch(() => null)
+    if (hay && hay.mission_revision !== revision && Number(hay.config?.server_time_ms) > Number(cfg.config.server_time_ms)) return
     await saveMissionPack({
       user: payload.user || user,
       config: cfg.config,

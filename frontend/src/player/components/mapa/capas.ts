@@ -3,7 +3,7 @@
  * Sólo datos: el orden de las capas y quién las añade siguen en MapSurfaceGL.
  */
 import type * as maplibregl from 'maplibre-gl'
-import { calidadInicial, entornoDelMovil, tamanoJugador } from '../../avatares3d/mixamo/lodAvatares'
+import { calidadInicial, entornoDelMovil, factorDeTamanoDeNodo, tamanoJugador } from '../../avatares3d/mixamo/lodAvatares'
 
 export const FUENTE_TESELAS = 'saga-raster'
 export const CAPA_TESELAS = 'saga-raster-capa'
@@ -108,6 +108,8 @@ export const CAPA_GUIA = 'saga-guia-capa'
 /** 27/11: el halo blanco y continuo bajo los trazos de la guía: sobre la foto, de lejos, los trazos solos se perdían. */
 export const CAPA_GUIA_BORDE = 'saga-guia-borde'
 export const CAPA_FOTOS = 'saga-fotos-capa'
+/** Las fotos de los nodos: aparte de las de campo porque van prendidas en la moneda de su nodo, a escala con ella (`PRENDIDA_BAJO_EL_CENTRO_PX`, cartelDeFoto.ts). */
+export const CAPA_FOTOS_NODO = 'saga-fotos-nodo-capa'
 export const CAPA_NODOS_ICONOS = 'saga-nodos-iconos-capa'
 export const CAPA_NODOS_HALO = 'saga-nodos-halo-capa'
 /** La moneda de la poképarada, en su propia capa (flotaba con `latir`; quieta desde la revisión 19/10 de batería). */
@@ -222,6 +224,18 @@ export function tamanoFoto(zoom: number): number {
   }
   return p[p.length - 1][1]
 }
+/**
+ * 29/12: la foto prendida en la moneda de su nodo: lado de la tarjeta (px a tamaño 1 de la moneda) y su `icon-size`, el de la moneda (`TAMANO_NODOS`: la misma curva entre
+ * z17 y z19,5) a cualquier zoom; entre z16,15 y z17 crece desde nada, como las de campo.
+ */
+export const LADO_PRENDIDA_PX = 18
+const prendidaA = (z: number): number => (factorDeTamanoDeNodo(z) * LADO_PRENDIDA_PX) / LADO_ICONO_FOTO_PX
+export const TAMANO_PRENDIDA: maplibregl.ExpressionSpecification = [
+  'interpolate', ['exponential', 1.15], ['zoom'],
+  PARADAS_TAMANO_FOTO[0][0], ['*', 0, SIN_ESCALON],
+  17, ['*', prendidaA(17), SIN_ESCALON],
+  19.5, ['*', prendidaA(19.5), SIN_ESCALON],
+]
 /** Lado de la tarjeta de la foto a tamaño 1, en px (el icono de `dibujarFoto` lleva además 4 px de margen). */
 export const LADO_TARJETA_FOTO_PX = 46
 // Retrato (círculo de 50 px a tamaño 1, sin punta desde el 11/11) y suelo del jugador: 0,8 en z12 (53 px), ~1,12 en z16 (74 px), ~1,42 en z18
@@ -257,13 +271,6 @@ export const TAMANO_CHISPAS: maplibregl.ExpressionSpecification = [
 export const VISTO_SIN_CUERPO = ['-', 1, ['number', ['feature-state', 'tresD'], 0]] as unknown as maplibregl.ExpressionSpecification
 export const OPACIDAD_SIN_TRES_D = ['*', VISTO_SIN_CUERPO, ['number', ['get', 'opacidad'], 1]] as unknown as maplibregl.ExpressionSpecification
 
-/**
- * 13/12: el montón de fotos de un nodo cuelga a esta distancia FIJA al este de su coordenada, en metros de suelo, y se mueve en los datos de
- * la fuente (como el abanico): una marca del mundo, no un desplazamiento en píxeles que cambia de sitio con el zoom. (Antes, `icon-translate` en px
- * del mundo con una curva de zoom propia: de 350 m a z12 a 24 m a z17 y 5 m a z19,5.)
- */
-// 26/12: 16 m (eran 8): a z18 el montón tapaba el número del nodo; así queda al lado.
-export const PILA_AL_ESTE_M = 16
 /**
  * 07/12: el marcador de grupo («×N») de las fotos de sitios que de lejos se pisan (ver `agruparSitiosDeFotos`). Sólo se
  * ve por debajo de `ZOOM_FOTOS_SUELTAS` (`maxzoom` de la capa: sin repintar nada al cruzarlo); de ahí en adelante, las pilas.

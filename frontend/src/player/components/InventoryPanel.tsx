@@ -6,6 +6,7 @@ import {
   type InventorySnapshot,
 } from '../offline/inventory'
 import { leerMarcaDeTiempo } from '../../shared/fechas'
+import { renderMarkdown } from '../utils/formatMarkdown'
 import { useTextosDePantallas } from './useTextosDePantallas'
 import type { TextosDePantallas } from './textosDePantallas'
 import { cadaMientrasVisible } from '../../shared/cadaMientrasVisible'
@@ -192,7 +193,7 @@ export function InventoryPanel({ user }: InventoryPanelProps) {
           <IconoMochila size={40} />
           <div className="saga-vacio-titulo">{T.vacia}</div>
           <div className="saga-vacio-texto">{T.vaciaAyuda}</div>
-          <button type="button" className="saga-toque" style={{ ...guideToggleBtn, marginTop: 8, padding: '0 18px' }} onClick={() => setShowGuide(true)}>
+          <button type="button" className="saga-btn-secondary" style={{ marginTop: 8 }} onClick={() => setShowGuide(true)}>
             {T.verComo}
           </button>
         </div>
@@ -212,6 +213,7 @@ export function InventoryPanel({ user }: InventoryPanelProps) {
               </div>
             </div>
           </div>
+          {selected.message ? <div style={mensajeDelObjeto}>{renderMarkdown(selected.message)}</div> : null}
           {selected.state !== 'used' && selected.quantity > 0 ? (
             // Ningún objeto se gasta a mano: se consumen solos al fabricar en la mesa o al abrir el nodo que los pide.
             <div style={usedText} data-saga-sin-uso-manual>{T.usarAviso}</div>
@@ -449,9 +451,12 @@ const cellName: CSSProperties = {
   letterSpacing: '0.04em',
   lineHeight: 1.2,
   width: '100%',
-  whiteSpace: 'nowrap',
+  // Dos líneas: con cuatro columnas y una sola, los nombres salían cortados.
+  display: '-webkit-box',
+  WebkitLineClamp: 2,
+  WebkitBoxOrient: 'vertical',
+  overflowWrap: 'anywhere',
   overflow: 'hidden',
-  textOverflow: 'ellipsis',
   padding: '0 2px',
 }
 
@@ -520,6 +525,8 @@ const qtyText: CSSProperties = {
   fontWeight: 700,
   color: '#fde68a',
 }
+
+const mensajeDelObjeto: CSSProperties = { margin: 0, fontSize: 14, lineHeight: 1.5, color: 'var(--s-texto)' }
 
 const usedText: CSSProperties = {
   textAlign: 'center',

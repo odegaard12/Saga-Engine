@@ -203,7 +203,7 @@ const es = {
   },
 
   mosaic: {
-    noCoincide: 'No coincide. Observa el lugar real y prueba otra respuesta.',
+    noCoincide: 'No coincide. Míralo otra vez y prueba otra respuesta.',
     noConfigurado: 'Mosaico no configurado',
     noConfiguradoDetalle: 'Este reto no está listo. Usa el código de respaldo o avisa a la organización.',
     ariaMosaico: 'Mosaico del lugar',
@@ -226,7 +226,7 @@ const es = {
     todasColocadas: 'Todas las piezas están correctamente colocadas.',
     completado: 'Completado',
     quedaComprobacion: 'Queda una comprobación',
-    observaElElemento: 'Observa ahora el elemento real antes de responder.',
+    observaElElemento: 'Míralo bien antes de responder.',
     retoCompletado: 'Reto completado',
     yaPuedesContinuar: 'Ya puedes continuar al siguiente punto de la ruta.',
     ahoraResponde: 'Ahora responde a esta pregunta',
@@ -235,10 +235,10 @@ const es = {
     sinMovimientos: 'Sin movimientos',
     sinMovimientosDetalle: 'Se agotó el límite configurado. Observa de nuevo el lugar y vuelve a intentarlo.',
     intentarDeNuevo: 'Intentarlo de nuevo',
-    preguntaAyuda: 'Observa el elemento real y elige la respuesta correcta.',
-    preguntaSelecciona: 'Selecciona la respuesta que puedas comprobar en el punto donde estás.',
+    preguntaAyuda: 'Elige la respuesta correcta.',
+    preguntaSelecciona: 'Elige la que puedas comprobar.',
     comprobar: 'Comprobar respuesta',
-    descripcionPorDefecto: 'Reconstruye la fotografía observando el lugar real.',
+    descripcionPorDefecto: 'Reconstruye la fotografía.',
     reconstruye: 'Reconstruye el lugar',
     movimientos: 'movimientos',
     restantes: 'restantes',
@@ -297,7 +297,7 @@ const es = {
   cuentaSenales: {
     preguntaPorDefecto: '¿Cuánto cuentas?',
     buscandoGps: 'Buscando tu posición GPS…',
-    miraAlrededor: 'Mira alrededor y responde con un número.',
+    miraAlrededor: 'Responde con un número.',
     titulo: 'Cuenta las señales',
     acercate: 'Acércate al punto real',
     zona: (distancia: string, metros: number) => `${distancia} · zona de ${metros} m`,
@@ -540,7 +540,7 @@ const gl: Textos = {
   },
 
   mosaic: {
-    noCoincide: 'Non coincide. Observa o lugar real e proba outra resposta.',
+    noCoincide: 'Non coincide. Mírao outra vez e proba outra resposta.',
     noConfigurado: 'Mosaico non configurado',
     noConfiguradoDetalle: 'Este reto non está listo. Usa o código de respaldo ou avisa á organización.',
     ariaMosaico: 'Mosaico do lugar',
@@ -563,7 +563,7 @@ const gl: Textos = {
     todasColocadas: 'Todas as pezas están correctamente colocadas.',
     completado: 'Completado',
     quedaComprobacion: 'Queda unha comprobación',
-    observaElElemento: 'Observa agora o elemento real antes de responder.',
+    observaElElemento: 'Mírao ben antes de responder.',
     retoCompletado: 'Reto completado',
     yaPuedesContinuar: 'Xa podes continuar ao seguinte punto da ruta.',
     ahoraResponde: 'Agora responde a esta pregunta',
@@ -572,10 +572,10 @@ const gl: Textos = {
     sinMovimientos: 'Sen movementos',
     sinMovimientosDetalle: 'Esgotouse o límite configurado. Observa de novo o lugar e volve tentalo.',
     intentarDeNuevo: 'Intentalo de novo',
-    preguntaAyuda: 'Observa o elemento real e escolle a resposta correcta.',
-    preguntaSelecciona: 'Selecciona a resposta que poidas comprobar no punto onde estás.',
+    preguntaAyuda: 'Escolle a resposta correcta.',
+    preguntaSelecciona: 'Escolle a que poidas comprobar.',
     comprobar: 'Comprobar resposta',
-    descripcionPorDefecto: 'Reconstrúe a fotografía observando o lugar real.',
+    descripcionPorDefecto: 'Reconstrúe a fotografía.',
     reconstruye: 'Reconstrúe o lugar',
     movimientos: 'movementos',
     restantes: 'restantes',
@@ -632,8 +632,8 @@ const gl: Textos = {
   cuentaSenales: {
     preguntaPorDefecto: 'Cantas contas?',
     buscandoGps: 'Buscando a túa posición GPS…',
-    miraAlrededor: 'Mira ao teu redor e responde cun número.',
-    titulo: 'Conta as sinais',
+    miraAlrededor: 'Responde cun número.',
+    titulo: 'Conta os sinais',
     acercate: 'Achégate ao punto real',
     zona: (distancia: string, metros: number) => `${distancia} · zona de ${metros} m`,
     altPista: 'Pista',
@@ -662,14 +662,14 @@ const gl: Textos = {
     hudTiempo: 'QUEDAN',
     hudEcos: 'FALLOS',
     ariaSenal: 'Sinal',
-    ariaSenalFalsa: 'Sinal falsa',
+    ariaSenalFalsa: 'Sinal falso',
     titulo: 'Chispas',
     reglaAntes: 'Toca as chispas ',
     verdes: 'verdes',
     reglaEntre: '. Evita as ',
     rojas: 'vermellas',
     reglaDespues: (segundos: number) =>
-      `: son sinais falsas. Cada vermella e cada toque ao aire quítanche ${segundos} s da conta atrás.`,
+      `: son sinais falsos. Cada vermella e cada toque ao aire quítanche ${segundos} s da conta atrás.`,
     objetivo: (aciertos: number, segundos: number) => `${aciertos} sinais en ${segundos}s`,
     comenzar: 'Comezar',
     recuperada: 'Sinal recuperado',
@@ -679,7 +679,7 @@ const gl: Textos = {
       `${n} ${n === 1 ? 'fallo' : 'fallos'}: −${segundos} s da conta atrás. Non soman ao teu tempo.`,
     sinFallos: 'Sen un só fallo.',
     tiempo: (segundos: string) => `Tempo: ${segundos}s`,
-    filaCazadas: 'Sinais cazadas',
+    filaCazadas: 'Sinais cazados',
     filaFalsas: 'Fallos',
     filaPenalizacion: 'Penalización',
     ninguna: 'ningunha',
@@ -718,6 +718,12 @@ export type ClaveDeJuego =
   | 'mastermind'
   | 'balanza'
   | 'interrogatorio'
+  | 'semaforo'
+  | 'dudo'
+  | 'codigo'
+  | 'cadena'
+  | 'rumbo_compartido'
+  | 'llaves'
   | 'mapa_mudo'
   | 'qr'
   | 'coleccionable'
@@ -732,11 +738,11 @@ export const JUEGOS_EN_UNA_LINEA: Record<ClaveDeJuego, Record<Locale, [string, s
   mosaico: {
     es: [
       'Mosaico del lugar',
-      'Memoriza la foto antes de que se haga piezas; luego colócalas y responde lo que ves en el sitio.',
+      'Memoriza la foto antes de que se haga piezas; luego colócalas y responde a la pregunta.',
     ],
     gl: [
       'Mosaico do lugar',
-      'Memoriza a foto antes de que se faga pezas; logo colócaas e responde o que ves no sitio.',
+      'Memoriza a foto antes de que se faga pezas; logo colócaas e responde á pregunta.',
     ],
   },
   trampa: {
@@ -744,8 +750,8 @@ export const JUEGOS_EN_UNA_LINEA: Record<ClaveDeJuego, Record<Locale, [string, s
     gl: ['Trampa de palabras', 'Escolle a resposta correcta; hai opcións case iguais. Cada fallo suma 10 s e unha rolda extra.'],
   },
   cuenta: {
-    es: ['Cuenta las señales', 'Mira alrededor en el punto real y responde con un número. Cada 3 fallos suman 30 s; puedes seguir probando.'],
-    gl: ['Conta os sinais', 'Mira arredor no punto real e responde cun número. Cada 3 fallos suman 30 s; podes seguir probando.'],
+    es: ['Cuenta las señales', 'Lee la pregunta y responde con un número. Cada 3 fallos suman 30 s; puedes seguir probando.'],
+    gl: ['Conta os sinais', 'Le a pregunta e responde cun número. Cada 3 fallos suman 30 s; podes seguir probando.'],
   },
   control: {
     es: ['Punto de control', 'Llegar basta: dentro del radio, confírmalo y sigue.'],
@@ -776,8 +782,8 @@ export const JUEGOS_EN_UNA_LINEA: Record<ClaveDeJuego, Record<Locale, [string, s
     gl: ['Dínamo', 'Cada fase pide un ritmo (lento, rápido, lento): axita o móbil e aguanta en verde o tempo de cada fase para cargala.'],
   },
   chispas: {
-    es: ['Chispas', 'Toca las chispas verdes y evita las rojas: cada roja suma tiempo.'],
-    gl: ['Chispas', 'Toca as chispas verdes e evita as vermellas: cada vermella suma tempo.'],
+    es: ['Chispas', 'Toca las chispas verdes y evita las rojas: cada roja te quita segundos de la cuenta atrás.'],
+    gl: ['Chispas', 'Toca as chispas verdes e evita as vermellas: cada vermella quítache segundos da conta atrás.'],
   },
   eco: {
     es: ['Eco rítmico', 'Mira (y escucha) los golpes y repítelos en el mismo orden. Punto: toca y suelta · Raya: deja el dedo hasta cerrar el aro. Cada fallo suma 10 s y repites la secuencia.'],
@@ -792,6 +798,31 @@ export const JUEGOS_EN_UNA_LINEA: Record<ClaveDeJuego, Record<Locale, [string, s
       'Matriz de circuítos',
       'Fíxate no trazado que se acende e márcao despois; ás veces, ao revés. Cada fallo suma 5 s.',
     ],
+  },
+  // 29/12: los juegos de equipo salían en la Guía como «Matriz de circuitos», con sus reglas.
+  semaforo: {
+    es: ['Semáforo de brazos', 'En fila y sin hablar: pasad el mensaje sólo con los brazos. El último lo teclea y su móvil dice si llegó entero.'],
+    gl: ['Semáforo de brazos', 'En fila e sen falar: pasade a mensaxe só cos brazos. O último tecléaa e o seu móbil di se chegou enteira.'],
+  },
+  dudo: {
+    es: ['Contrabando: ¡dudo!', 'Tu móvil esconde tus dados. Apostad en voz alta cuántos hay entre todos, subid la apuesta o dudad: quien se equivoca pierde un dado.'],
+    gl: ['Contrabando: dubido!', 'O teu móbil agocha os teus dados. Apostade en voz alta cantos hai entre todos, subide a aposta ou dubidade: quen se trabuca perde un dado.'],
+  },
+  codigo: {
+    es: ['Código partido', 'Cada móvil tiene un trozo del código: míralo unos segundos y díctaselo a quien teclea.'],
+    gl: ['Código partido', 'Cada móbil ten un anaco do código: mírao uns segundos e dítallo a quen teclea.'],
+  },
+  cadena: {
+    es: ['Cadena de códigos', 'Por turnos: quien gana su tramo recibe un código de 4 cifras y se lo dice al siguiente. El último lo tecleáis todos.'],
+    gl: ['Cadea de códigos', 'Por quendas: quen gaña o seu tramo recibe un código de 4 cifras e dillo ao seguinte. O último tecleádelo todos.'],
+  },
+  rumbo_compartido: {
+    es: ['Rumbo compartido', 'El camino al sitio escondido está partido: cada móvil tiene un tramo. Andad los tramos en orden.'],
+    gl: ['Rumbo compartido', 'O camiño ao sitio agochado está partido: cada móbil ten un tramo. Andade os tramos en orde.'],
+  },
+  llaves: {
+    es: ['Cerradura de tres llaves', 'Gana tu llave, di su número en voz alta y teclea las tres en el orden del cofre.'],
+    gl: ['Pechadura de tres chaves', 'Gaña a túa chave, di o seu número en voz alta e teclea as tres na orde do cofre.'],
   },
   rumbo: {
     es: ['Faros', 'Gira con el móvil y enciende los faros: mantén el haz sobre cada uno y evita las luces rojas.'],

@@ -1018,11 +1018,11 @@ export function InteractionSheet({
                 respaldo={(reiniciar, seguidos) => (
                   <div style={avisoAntiTrampas} role="alert">
                     <div>{t.hoja.juegoRoto}</div>
-                    <button type="button" className="saga-toque" style={reintentarEnvioBoton} onClick={reiniciar}>
+                    <button type="button" className="saga-btn-secondary" style={{ marginTop: 8 }} onClick={reiniciar}>
                       {t.hoja.reintentarEnvio}
                     </button>
                     {/* 14/11: salida siempre a mano, y tras el segundo fallo seguido, borrar las partidas guardadas. */}
-                    <button type="button" className="saga-toque" style={reintentarEnvioBoton} onClick={onClose}>
+                    <button type="button" className="saga-btn-secondary" style={{ marginTop: 8 }} onClick={onClose}>
                       {textosDePantallasDe(locale).ui.errorLocal.cerrarYMapa}
                     </button>
                     {seguidos >= 2 ? <BorrarPartidasLocales /> : null}
@@ -1055,7 +1055,7 @@ export function InteractionSheet({
               {envioFallido && !submitting ? (
                 <div style={avisoAntiTrampas} role="alert">
                   <div>{t.hoja.envioFallido}</div>
-                  <button type="button" className="saga-toque" style={reintentarEnvioBoton} onClick={reintentarEnvio}>
+                  <button type="button" className="saga-btn-secondary" style={{ marginTop: 8 }} onClick={reintentarEnvio}>
                     {t.hoja.reintentarEnvio}
                   </button>
                 </div>
@@ -1377,7 +1377,7 @@ const collectibleBtnStyle: CSSProperties = {
   alignItems: 'center',
   justifyContent: 'center',
   gap: 8,
-  borderRadius: 'var(--theme-radius-card)',
+  borderRadius: 'var(--saga-radio-control)',
   border: 'none',
   background: 'rgb(var(--theme-ok))',
   color: 'var(--s-fondo, #022c22)',
@@ -1405,15 +1405,3 @@ const avisoAntiTrampas: CSSProperties = {
   textAlign: 'center',
 }
 
-const reintentarEnvioBoton: CSSProperties = {
-  marginTop: 8,
-  minHeight: 40,
-  padding: '0 18px',
-  borderRadius: 'var(--theme-radius-pill)',
-  border: '1px solid rgba(255, 215, 171, 0.6)',
-  background: 'rgba(216, 122, 42, 0.3)',
-  color: 'var(--a-texto, #fff)',
-  fontSize: 13,
-  fontWeight: 800,
-  cursor: 'pointer',
-}

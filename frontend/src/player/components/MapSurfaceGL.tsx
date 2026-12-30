@@ -47,6 +47,7 @@ import {
   cargarBolasGuardadas,
   dibujarSuelo,
   renderizarBola,
+  renderizarSoporteDeFoto,
 } from './bolaRenderizada'
 import {
   claveDeGrupo,
@@ -84,7 +85,7 @@ import { FuentePosicion, HOLGURA_PIES_PEANA, radioDeMonedaM, SEPARACION_FIJA_M, 
  * 11/12 (tarde, Óscar: «las fotos se mueven al ampliar, girar o inclinar»): la separación es `SEPARACION_FIJA_M` (metros del suelo,
  * ni zoom ni rumbo ni inclinación) y las peanas y monedas ya no apartan la foto de nadie: cada foto, clavada a su coordenada.
  */
-function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, lat: number | undefined, vista3D?: boolean, carteles: readonly GrupoDeCarteles[] = []): void {
+function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, lat: number | undefined, vista3D?: boolean, carteles: readonly SitioDeCartel[] = []): void {
   if (!mapa) return
   const zoom = mapa.getZoom()
   // 15/12 (revisión): cuerpo o retrato, por el MODO de la vista (el de los carteles, `formaQuePermiteTresD`), igual para todos: no por si
@@ -129,15 +130,15 @@ function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, la
     return fuente.postes.map((p) => ({ lat: p.lat, lon: p.lon, radioM: h.podio, disco: true as const, piesM: h.pies + 0.05 * h.podio + 0.1 }))
   }
   // 23/12 (iPhone: «la foto puesta en mi ubicación gira a mi alrededor y queda debajo de mis pies»): con cuerpos la foto ya no aparta a nadie (era un disco
-  // sólido): cada uno en su sitio y la foto en el suyo, en alto, por encima de las cabezas (`alturaDeCartelM`).
+  // sólido): cada uno en su sitio y la foto en el suyo, con el marco por encima de las cabezas (cartelesDeFotos.ts).
   // 21/12 (el dueño: «la foto no puede quedar debajo de nadie»): en 2D la miniatura también es sólida. Un disco centrado en SU coordenada que
-  // cubre la tarjeta con cualquier rumbo. 21/12 (noche, iPhone: «mi jugador se reubica si yo giro»): el sitio de nadie depende de la cámara
+  // cubre la tarjeta con cualquier rumbo (la de un nodo va en su moneda y cuenta con ella: `monedaPx`). 21/12 (noche, iPhone: «mi jugador se reubica si yo giro»): el sitio de nadie depende de la cámara
   // (ni rumbo ni inclinación), sólo de las posiciones reales y del zoom; la franja que seguía a la cámara (6.12.77) barría el suelo al girar.
   const miniaturas2D = () => {
     const m = metrosPorPxDeTarjeta(zoom, latSep)
     // 23/12: tú no te apartas: la tarjeta se apoya en tu retrato (`alzaDeMiniaturaPx`), y los demás dejan sitio a las dos cosas.
     const yo = fuente.real('yo', performance.now())
-    return sitiosDeCarteles(carteles, zoom, latSep, true).map((c) => ({ lat: c.lat, lon: c.lon, radioM: (ALTO_TARJETA_PX + (yo ? alzaDeMiniaturaPx(zoom, metrosEntre(yo, c), latSep) : 0)) * m + (0.5 - HOLGURA_PIES_PEANA) * huella(zoom), disco: true as const, salvoYo: true }))
+    return carteles.filter((c) => c.nodo === null).map((c) => ({ lat: c.lat, lon: c.lon, radioM: (ALTO_TARJETA_PX + (yo ? alzaDeMiniaturaPx(zoom, metrosEntre(yo, c), latSep) : 0)) * m + (0.5 - HOLGURA_PIES_PEANA) * huella(zoom), disco: true as const, salvoYo: true }))
   }
   fuente.obstaculosFijos = cuerpos ? [...peanas(Math.max(ZOOM_MINIMO_CUERPOS, zoom))] : miniaturas2D()
   fuente.obstaculosEscala = cuerpos ? peanas(19.5) : []
@@ -232,6 +233,7 @@ import { avatarLocal, hayPendiente, reintentarPendiente } from '../avatares/eleg
 import { normalizarAvatar, type AvatarConfig } from '../avatares/avatarConfig'
 import { aspectoDe, aspectoPorDefecto, GESTO_DE_LLEGADA, partsAAspecto, saludoDeLlegada, type Aspecto, type MxId } from '../avatares3d/mixamo/catalogo'
 import type { ComplementoDeAvatares, JugadorAvatar } from '../avatares3d/mixamo/capaAvatares'
+import { adelantarElMapa, recordarPersonajes } from '../avatares3d/adelantar'
 import { EVENTO_ORGANIZADOR, organizadorActivo } from '../utils/modoOrganizador'
 import { crearOcultadoresDeNodos, siluetasDeNodos } from './ocultarTrasNodos'
 import { agruparNodosA, agruparNodosLejos, etiquetaDeGrupo, repartirNodos, ZOOM_MINIMO_SIN_GRUPOS, zoomDeRepartoDeNodos } from './repartoDeNodos'
@@ -293,8 +295,8 @@ import {
 } from './movimientoDeCamara'
 import { destelloDeMoneda, encuadrarJugador, ENCUADRE_MS, ORO_MONEDA_MS, pulsoDorado, sellarNodo, verRutaEntera, VER_RUTA_MS } from './efectosDelMapa'
 import { AvisoDeDesbloqueo } from '../avatares3d/mixamo/AvisoDeDesbloqueo'
-import { alturaEnPantallaPx, tamanoJugador, ladoDeRetratoPx, cuerpoTapaAlCartel, formaQuePermiteTresD, recogidaAlAgrupar, separacionEntreCuerposM, ZOOM_ESCALA_DE_MUNDO, ZOOM_MINIMO_AVATARES, ZOOM_MINIMO_CUERPOS, INCLINACION_MINIMA_GRADOS, FUNDIDO_VISTA_MS, curvaDeMezcla, AMPLIACION_CUERPO, ESCALA_MINIMA_CUERPOS } from '../avatares3d/mixamo/lodAvatares'
-import { ALTO_TARJETA_PX, LADO_FOTO_PX, PICO_FOTO_PX, alzaDeMiniaturaPx, iconoDeFoto, metrosPorPxDeTarjeta, iconoDePila, leerIconoDeFoto, sitiosDeCarteles, type GrupoDeCarteles } from './mapa/cartelDeFoto'
+import { alturaEnPantallaPx, tamanoJugador, ladoDeRetratoPx, cuerpoTapaAlCartel, formaQuePermiteTresD, recogidaAlAgrupar, separacionEntreCuerposM, ZOOM_ESCALA_DE_MUNDO, ZOOM_MINIMO_AVATARES, ZOOM_MINIMO_CUERPOS, INCLINACION_MINIMA_GRADOS, AMPLIACION_CUERPO, ESCALA_MINIMA_CUERPOS } from '../avatares3d/mixamo/lodAvatares'
+import { ALCANCE_DE_PRENDIDA_PX, ALTO_TARJETA_PX, LADO_FOTO_PX, PICO_FOTO_PX, alzaDeMiniaturaPx, iconoDeFoto, metrosPorPxDeTarjeta, iconoDePila, iconoDePrendida, leerIconoDeFoto, sitiosDeCarteles, type SitioDeCartel } from './mapa/cartelDeFoto'
 import { crearCartelesDeFotos, type CartelesDeFotos } from './mapa/cartelesDeFotos'
 import {
   FUENTE_RADIO,
@@ -339,7 +341,7 @@ import {
   CAPA_GUIA_BORDE,
   CAPA_TESELAS_CERCA,
   CAPA_FOTOS,
-  PILA_AL_ESTE_M,
+  CAPA_FOTOS_NODO,
   CAPA_NODOS_ICONOS,
   CAPA_NODOS_HALO,
   CAPA_NODOS_MONEDA,
@@ -405,7 +407,7 @@ import { aligerarMientrasSeMueve, type LigeroDelMapa } from './mapa/movimientoLi
  * se cierra sola.
  */
 const cargarFicha = () => import('../avatares3d/mixamo/FichaDeJugador')
-/** 22/11: la ruta (y versión) con la que ya se pasó por los zooms de alrededor al arrancar (ver `calentar`). */
+/** 22/11: la ruta con la que ya se pasó por los zooms de alrededor al arrancar (ver `calentar`). */
 const CLAVE_ZOOMS_CALENTADOS = 'saga:zooms-calentados'
 type PropsDeFicha = ComponentProps<Awaited<ReturnType<typeof cargarFicha>>['FichaDeJugador']>
 function FichaNoDisponible({ alCerrar }: PropsDeFicha) {
@@ -479,7 +481,7 @@ let conmutadoresActivos: ConmutadorDelMapa[] = []
  */
 const CAPAS_SOLO_CON_DATOS: Readonly<Record<string, readonly string[]>> = {
   [FUENTE_CELEBRACION]: [CAPA_CELEB_ONDA, CAPA_CELEB_BRILLO, CAPA_CELEB_CHISPAS, CAPA_CELEB_INSIGNIA],
-  [FUENTE_FOTOS]: [CAPA_FOTOS, CAPA_FOTOS_GRUPO],
+  [FUENTE_FOTOS]: [CAPA_FOTOS, CAPA_FOTOS_NODO, CAPA_FOTOS_GRUPO],
   /**
    * 22/11 (r2): el trazado y la guía también (sus capas sólo se ocultan aquí). Son líneas sobre el relieve: vacías,
    * MapLibre seguía buscando en cada fotograma las teselas del terreno de cada tesela suya (`getTerrainCoords`).
@@ -498,10 +500,10 @@ function verSoloConDatos(mapa: maplibregl.Map, fuente: string, datos: GeoJSON.Fe
   }
 }
 
-/**
- * 15/12 (la foto es un cartel): con cuerpos 3D a la vista cada foto es un cartel de la escena (cartelesDeFotos.ts) y su miniatura del mapa se
- * esconde (`cartel`); sin ellos, la miniatura con su piquito, por encima de los retratos.
- */
+/** El de mapa mudo no se dibuja en ningún sitio: ni él, ni nada que diga dónde está. */
+const esMudo = (nodo: unknown): boolean => String((nodo as { kind?: string }).kind || '').toLowerCase() === 'mapa_mudo'
+
+/** En la vista 3D cada foto es una pieza de la escena (cartelesDeFotos.ts) y su miniatura del mapa se esconde (`cartel`); en la 2D, la miniatura, por encima de los retratos. */
 function conCarteles(base: GeoJSON.FeatureCollection, carteles: boolean): GeoJSON.FeatureCollection {
   if (!carteles) return base
   return {
@@ -751,8 +753,11 @@ export function MapSurfaceGL({
   const lejosJugadoresRef = useRef<boolean | undefined>(undefined)
   const esperaDelGrupoRef = useRef(0)
   const TOPE_DEL_GRUPO_MS = 5000
-  /** 25/12: con cuerpos en camino, algo más de lo que espera la capa (`ESPERA_CON_GRUPO_MS`): el número no se abre en retratos justo antes de que salgan. */
-  const TOPE_CON_CUERPOS_MS = 12000
+  /**
+   * 25/12: con cuerpos en camino el número espera por ellos. 29/12 (el dueño: «se veían 2 personajes en 2D y a los 10-15 segundos aparecieron todos»): quien
+   * decide cuándo salen es la capa (`ESPERA_CON_GRUPO_MS` desde que hay uno listo); esto sólo es un seguro por si no saliera ninguno. Abrirlo antes sacaba a todos en plano.
+   */
+  const TOPE_CON_CUERPOS_MS = 25000
   const lejosDeJugadores = (zoom: number): boolean => {
     if (estaLejos(zoom)) {
       esperaDelGrupoRef.current = 0
@@ -848,6 +853,8 @@ export function MapSurfaceGL({
   const [progresoRuta, setProgresoRuta] = useState({ clave: '', m: 0 })
   const progresoRutaPrevio = useRef({ clave: '', m: 0 })
   const [mapaListo, setMapaListo] = useState(false)
+  /** 30/12: pintado por primera vez, aún bajo la pantalla de carga (`mapaListo` llega cuando acaba `calentar`, hasta ~5 s después). */
+  const [mapaPintado, setMapaPintado] = useState(false)
   const [elegido, setElegido] = useState<AvatarConfig | null>(null)
   const usuarioYo = String(selfProfile?.user || selfProfile?.id || '')
   /**
@@ -897,13 +904,14 @@ export function MapSurfaceGL({
   /** 14/12: miniaturas ya bajadas (el icono se rehace con la foto sin esperar). */
   const miniaturasRef = useRef(new Map<string, HTMLImageElement>())
   const coleccionFotosRef = useRef<GeoJSON.FeatureCollection | null>(null)
-  /** 15/12 (la foto es un cartel): los sitios de fotos (de campo y de nodo) para sus carteles, el complemento 3D y si se ven ahora. */
-  const gruposCartelesRef = useRef<GrupoDeCarteles[]>([])
+  /** Los sitios de fotos (de campo y de nodo) para la vista 3D, su complemento de la escena y si toca enseñarlo ahora. */
+  const gruposCartelesRef = useRef<SitioDeCartel[]>([])
+  /** 29/12: dónde se dibuja cada nodo ahora (de ahí cuelgan sus fotos) y cuáles tienen alguna (la gente deja sitio también a la miniatura). */
+  const sitiosDeNodosRef = useRef(new Map<string, { lat: number; lon: number }>())
+  const nodosConFotoRef = useRef(new Set<string>())
   const cartelesRef = useRef<CartelesDeFotos | null>(null)
   const conCartelesRef = useRef(false)
-  /** 25/12: ya se enseñan los cuerpos (o se acabó la espera): los carteles entran. Se queda puesto hasta salir de la vista 3D, estés o no en pantalla. */
-  const cartelesListosRef = useRef(false)
-  /** 21/12: la miniatura 2D ya se fue (acabó su fundido con tu cuerpo): hasta entonces sigue en el mapa aunque haya carteles 3D. */
+  /** 21/12: la miniatura 2D ya se fue (acabó su fundido): hasta entonces sigue en el mapa aunque esté entrando la pieza 3D. */
   const fotos2DFueraRef = useRef(false)
   /** 21/12: registra una imagen del mapa antes de que la pida una capa (lo pone el efecto del mapa). */
   const prepararImagenRef = useRef<(id: string) => void>(() => {})
@@ -1655,13 +1663,12 @@ export function MapSurfaceGL({
       if (capas === 0) return
       /**
        * 22/11: los saltos de zoom (cuatro y la ruta entera, hasta 2,5 s cada uno con el lienzo oculto) se hacían en CADA
-       * arranque. Las teselas ya están en la caché del móvil: se hacen una vez por ruta y versión de la app.
+       * arranque. Las teselas ya están en la caché del móvil: se hacen una vez por ruta. 30/12: llevaba delante la versión de la app
+       * («versión|ruta») y se repetía entero, varios segundos más de carga, en la primera apertura tras cada actualización.
        */
-      const firmaDeRuta = `${typeof __SAGA_VERSION__ === 'string' ? __SAGA_VERSION__ : ''}|${nodosParaHornearRef.current
-        .map((nodo) => `${nodo.lat.toFixed(5)},${nodo.lon.toFixed(5)}`)
-        .join(';')}`
+      const firmaDeRuta = nodosParaHornearRef.current.map((nodo) => `${nodo.lat.toFixed(5)},${nodo.lon.toFixed(5)}`).join(';')
       try {
-        if (window.localStorage.getItem(CLAVE_ZOOMS_CALENTADOS) === firmaDeRuta) return
+        if (window.localStorage.getItem(CLAVE_ZOOMS_CALENTADOS)?.split('|').pop() === firmaDeRuta) return
       } catch {
         // sin almacenamiento: se calienta como siempre
       }
@@ -1758,6 +1765,8 @@ export function MapSurfaceGL({
       // La moneda dorada del nodo en juego (al completarlo, la celebración la pide sin esperar).
       const [numeroEnJuego, , tipoEnJuego] = claves[enJuego].split('-')
       trabajos.push(() => renderizarBola(Number(numeroEnJuego), 'hecho', tipoEnJuego as TipoDeNodo, 'moneda', true))
+      // Y los soportes de las fotos: así la primera foto de la ruta no los hornea al volver de la cámara.
+      for (const n of [1, 2, 3]) trabajos.push(() => renderizarSoporteDeFoto(n), () => renderizarSoporteDeFoto(n, true))
       const siguiente = () => {
         const trabajo = trabajos.shift()
         if (!trabajo || !mapaRef.current) return
@@ -1784,6 +1793,7 @@ export function MapSurfaceGL({
       pintadoVisto = true
       window.clearTimeout(esperarPintado)
       mapa.off('idle', alPintarse)
+      setMapaPintado(true)
       void calentar(vivo).finally(() => {
         if (!mapaRef.current) return
         // 1/11: el calentamiento deja el lienzo transparente mientras salta de zoom; si se corta a mitad (excepción, mapa
@@ -1872,53 +1882,24 @@ export function MapSurfaceGL({
     // En reposo (llegan jugadores o fotos sin mover el mapa): la corrección es la del punto medio de lo que hay a la vista ahora.
     const alReposar = () => asiento.poner()
     mapa.on('idle', alReposar)
-    // 15/12: con cuerpos a la vista (como ellos: zoom e inclinación o el botón 3D), cada foto es un cartel 3D y su miniatura se esconde.
-    // 16/12 (el dueño: «la foto aparece muy brusca»): al pasar de cartel 3D a miniatura 2D, la miniatura entra con el mismo fundido (600 ms, `curvaDeMezcla`)
-    // mientras el cartel 3D sale encogiendo. Es la única vez que la miniatura baja de opacidad 1; el resto del tiempo es 100 % opaca.
-    let rafFotos = 0
-    const fundirFotos2D = (hacia: number) => {
-      window.cancelAnimationFrame(rafFotos)
-      const poner = (v: number) => {
-        if (mapa.getLayer(CAPA_FOTOS)) mapa.setPaintProperty(CAPA_FOTOS, 'icon-opacity', v)
-      }
-      const t0 = performance.now()
-      // 21/12 (iPhone: «la foto parpadea al pasar a 3D»): la miniatura se queda hasta que entra el cartel 3D y se apaga a la par (1 − su mezcla): siempre hay
-      // una y sólo una. El cartel entra cuando se enseñan los cuerpos o a los 4 s (nadie cerca, modelos que no llegan). Sin carteles, se queda ella.
-      if (hacia === 0) {
-        const salida = () => {
-          if (performance.now() - t0 > 4000 || avataresRef.current?.cuerposEnsenados()) cartelesListosRef.current = true
-          if (cartelesListosRef.current) capaNodosRef.current?.repintar()
-          const v = 1 - (cartelesRef.current?.mezcla() ?? 0)
-          const fin = v <= 0
-          poner(v)
-          if (!fin && (cartelesRef.current || performance.now() - t0 < 8000)) rafFotos = window.requestAnimationFrame(salida)
-          else if (fin && !fotos2DFueraRef.current) {
-            fotos2DFueraRef.current = true
-            repintarFotosRef.current()
-          }
-        }
-        salida()
-        return
-      }
-      if (prefiereMenosMovimiento(window.matchMedia?.bind(window))) return poner(hacia)
-      const paso = () => {
-        const x = Math.min(1, (performance.now() - t0) / FUNDIDO_VISTA_MS)
-        poner(curvaDeMezcla(x))
-        if (x < 1) rafFotos = window.requestAnimationFrame(paso)
-      }
-      paso()
-    }
+    // 15/12: en la vista 3D (como los cuerpos: zoom e inclinación o el botón 3D), cada foto es una pieza 3D y su miniatura se esconde.
+    // 21/12 (iPhone: «la foto parpadea al pasar a 3D»): la miniatura es siempre 1 − la mezcla de la pieza, al entrar y al salir: hay una y sólo una.
+    // 29/12: sin reloj ni fotogramas propios (los pide la pieza mientras cambia). Si la pieza no puede entrar, se queda la miniatura y el mapa, quieto.
+    let opacidadFotos = 1
     const alPintarFotos = () => {
       const con = formaQuePermiteTresD(mapa.getZoom(), mapa.getPitch(), tresDRef.current)
-      if (con === conCartelesRef.current) {
-        return
+      if (con !== conCartelesRef.current) {
+        conCartelesRef.current = con
+        capaNodosRef.current?.repintar()
       }
-      conCartelesRef.current = con
-      fotos2DFueraRef.current = false
-      cartelesListosRef.current = false
-      fundirFotos2D(con ? 0 : 1)
-      repintarFotosRef.current()
-      capaNodosRef.current?.repintar()
+      const v = 1 - (cartelesRef.current?.mezcla() ?? 0)
+      if (v === opacidadFotos) return
+      opacidadFotos = v
+      for (const capa of [CAPA_FOTOS, CAPA_FOTOS_NODO]) if (mapa.getLayer(capa)) mapa.setPaintProperty(capa, 'icon-opacity', v)
+      if (fotos2DFueraRef.current !== v <= 0) {
+        fotos2DFueraRef.current = v <= 0
+        repintarFotosRef.current()
+      }
     }
     mapa.on('render', alPintarFotos)
     mapa.on('styledata', alAsentar)
@@ -2054,17 +2035,26 @@ export function MapSurfaceGL({
       const ordenadas = tocada > 0 ? [...grupo.slice(tocada), ...grupo.slice(0, tocada)] : grupo
       if (ordenadas.length) abrirFotosRef.current?.(ordenadas)
     }
-    mapa.on('click', CAPA_FOTOS, (evento) => {
+    mapa.on('click', [CAPA_FOTOS, CAPA_FOTOS_NODO], (evento) => {
       const props = evento.features?.[0]?.properties as { grupo?: number; id?: string | number; agrupada?: boolean } | undefined
       if (!props || typeof props.grupo !== 'number' || sueltaDeLejos(props)) return
       abrirFotosDe(props.grupo, props.id, evento.originalEvent)
     })
-    // 15/12: el cartel 3D de una foto se toca igual (antes que el cuerpo que pueda haber detrás). Si el toque cae también en un cuerpo que
-    // está delante o en su mismo sitio (tú encima de tu foto), gana el cuerpo: este toque lo deja para el de los avatares.
+    // 15/12: la foto 3D se toca igual, en su marco (antes que el cuerpo que pueda haber detrás). Si el toque cae también en un cuerpo que
+    // está delante, gana el cuerpo: este toque lo deja para el de los avatares.
     mapa.on('click', (evento) => {
       if (toqueDeFoto !== null && toqueDeFoto === evento.originalEvent) return
       const c = cartelesRef.current?.tocado(evento.point.x, evento.point.y)
       if (!c) return
+      // 30/12: el nodo que se juega va delante: si el poste de la foto queda por detrás y se toca el cubo, es el nodo.
+      const nodo = debugRef.current.activo ? null : sitioDelActualRef.current
+      if (nodo) {
+        const p = mapa.project([nodo.lon, nodo.lat])
+        const t = tamanoDeNodoPx(mapa.getZoom())
+        const dy = p.y - evento.point.y
+        const enElCubo = Math.abs(evento.point.x - p.x) <= t.ancho / 2 && dy >= t.alto * 0.35 && dy <= t.alto * 1.3
+        if (enElCubo && p.y > c.suelo + 6) return
+      }
       const cuerpo = debugRef.current.activo ? null : avataresRef.current?.tocadoConPies(evento.point.x, evento.point.y)
       if (cuerpo && cuerpoTapaAlCartel(cuerpo.pies, c.suelo)) return
       abrirFotosDe(c.sitio.grupo, c.sitio.id, evento.originalEvent)
@@ -2275,10 +2265,10 @@ export function MapSurfaceGL({
     mapa.on('mouseleave', CAPA_OTROS, () => {
       mapa.getCanvas().style.cursor = debugRef.current.activo ? 'crosshair' : ''
     })
-    mapa.on('mouseenter', CAPA_FOTOS, () => {
+    mapa.on('mouseenter', [CAPA_FOTOS, CAPA_FOTOS_NODO], () => {
       mapa.getCanvas().style.cursor = 'pointer'
     })
-    mapa.on('mouseleave', CAPA_FOTOS, () => {
+    mapa.on('mouseleave', [CAPA_FOTOS, CAPA_FOTOS_NODO], () => {
       mapa.getCanvas().style.cursor = debugRef.current.activo ? 'crosshair' : ''
     })
     mapa.on('mouseenter', CAPA_FOTOS_GRUPO, () => {
@@ -2384,7 +2374,6 @@ export function MapSurfaceGL({
       window.clearTimeout(esperarPintado)
       mapa.off('idle', alPintarse)
       mapa.off('rotate', alGirar)
-      window.cancelAnimationFrame(rafFotos)
       mapa.off('render', alPintarFotos)
       mapa.off('move', alAsentar)
       mapa.off('idle', alReposar)
@@ -2795,20 +2784,14 @@ export function MapSurfaceGL({
     )
     return () => quitarOcultadores()
   }, [sinWebGL])
-  // 15/12 (la foto es un cartel): los carteles de las fotos, en la escena de los cuerpos, con cuerpos a la vista (`conCartelesRef`).
+  // Las fotos en la vista 3D (`conCartelesRef`), en la escena de los cuerpos. Después de las siluetas de los nodos y antes de los cuerpos: el orden cuenta.
   useEffect(() => {
     const capaNodos = capaNodosRef.current
     if (!capaNodos || sinWebGL) return undefined
     const carteles = crearCartelesDeFotos({
-      visibles: () => conCartelesRef.current && cartelesListosRef.current,
+      visibles: () => conCartelesRef.current,
       repintar: () => capaNodos.repintar(),
-      tuCuerpo: () => avataresRef.current?.dibujado(CLAVE_YO) ?? null,
-      gente: () => [CLAVE_YO, ...basesOtrosRef.current.map((b) => b.clave)].flatMap((c) => avataresRef.current?.dibujado(c) ?? []),
-      sitios: () => {
-        const mapa = mapaRef.current
-        if (!mapa || !gruposCartelesRef.current.length) return []
-        return sitiosDeCarteles(gruposCartelesRef.current, Math.max(ZOOM_MINIMO_AVATARES, mapa.getZoom()), miPosicionRef.current?.lat ?? mapa.getCenter().lat)
-      },
+      sitios: () => gruposCartelesRef.current,
     })
     cartelesRef.current = carteles
     const quitar = capaNodos.anadirComplemento(carteles)
@@ -2818,10 +2801,18 @@ export function MapSurfaceGL({
       cartelesRef.current = null
     }
   }, [sinWebGL])
+  // 30/12: la primera vez que se abre el mapa no hay lista de la vez anterior (`adelantarElMapa`): leerlos empezaba con el mapa ya a la vista. En cuanto se sabe
+  // quién está, con la pantalla de carga aún puesta.
+  useEffect(() => {
+    if (sinWebGL || mapaPintado) return
+    recordarPersonajes([miAspectoRef.current.mx, ...(otherPlayers || []).map((j) => aspectoDe(j).mx)])
+    void adelantarElMapa()
+  }, [otherPlayers, sinWebGL, mapaPintado])
   useEffect(() => {
     const capaNodos = capaNodosRef.current
-    // 22/11: los cuerpos (lo más caro del mapa) cuando el mapa ya está pintado y colocado, no compitiendo con el arranque.
-    if (!capaNodos || sinWebGL || !mapaListo) return undefined
+    // 22/11: los cuerpos (lo más caro del mapa) cuando el mapa ya está pintado, no compitiendo con el arranque. 30/12: sin esperar a que esté también
+    // calentado: se montan y se compilan bajo la pantalla de carga (la primera vez son varios segundos, y se veían).
+    if (!capaNodos || sinWebGL || !mapaPintado) return undefined
     let cancelado = false
     let quitar: (() => void) | null = null
     const lista: JugadorAvatar[] = []
@@ -2829,6 +2820,11 @@ export function MapSurfaceGL({
       .then((m) => {
         if (cancelado) return
         const comp = m.crearComplementoDeAvatares({
+          // 28/12: los nodos donde se dibujan (`postesRef` no trae el del mapa mudo: mirarlo diría dónde está) y las fotos.
+          sitios: () => [
+            ...postesRef.current.map((p) => ({ tipo: 'nodo' as const, lat: p.lat, lon: p.lon })),
+            ...fotosRef.current.map((f) => ({ tipo: 'foto' as const, lat: f.lat as number, lon: f.lon as number })),
+          ],
           proveedor: () => {
             lista.length = 0
             const ahora = performance.now()
@@ -2850,19 +2846,18 @@ export function MapSurfaceGL({
               // Su cuerpo mira hacia donde apunta SU móvil; si no lo manda, hacia donde anda (un solo cálculo: la fuente).
               lista.push({ clave: base.clave, lat: p.lat, lon: p.lon, rumbo: fuente.rumbo(base.clave, ahora), real, aspecto: base.aspecto, esYo: false, color: base.color ?? '#3b82f6', tenue: Number(base.props.opacidad) < 1, velocidad: fuente.velocidadReal(base.clave, ahora), escala: fuente.escala(base.clave) * fuente.recogida })
             }
-            // 16/12: con el grupo mantenido hasta que los cuerpos están (`lejosDeJugadores`), los modelos de sus miembros se piden y se montan YA (la capa los
-            // ve aunque el mapa aún los pinte como un número): el cambio a cuerpos es de una vez.
-            if (lejosJugadoresRef.current && (tresDRef.current ?? (mapaRef.current?.getPitch() ?? 0) >= INCLINACION_MINIMA_GRADOS)) {
-              // (también de lejos con la vista 3D: sus cuerpos siguen montados y al volver a z16,15 salen en < 1 s, sin rehacerlos)
-              for (const el of elementosOtrosRef.current) {
-                if (el.tipo !== 'grupo') continue
-                for (const j of el.jugadores) {
-                  const clave = claveDeJugador(j)
-                  const real = fuente.real(clave, ahora) ?? { lat: Number(j.lat), lon: Number(j.lon) }
-                  const colorCrudo = getPlayerColor(j)
-                  const sitio = salidasRef.current.posicion(clave, fuente.dibujo(clave, ahora) ?? real, ahora) // 23/12: al formarse el grupo, el cuerpo vuela al icono
-                  lista.push({ clave, lat: sitio.lat, lon: sitio.lon, rumbo: null, real, aspecto: aspectoDe(j), esYo: false, color: colorCrudo && /^#[0-9a-f]{6}$/i.test(colorCrudo) ? colorCrudo.toLowerCase() : '#3b82f6', escala: fuente.escala(clave) * fuente.recogida }) // no-tema: el color de equipo por defecto
-                }
+            // 16/12: quien va en un grupo también está en la lista (la capa lo ve aunque el mapa lo pinte como un número): su modelo se pide y su cuerpo se
+            // monta antes, y el cambio a cuerpos es de una vez.
+            // 29/12 (el dueño: «al ampliar tardan 10-15 segundos»): SIEMPRE, también en 2D y con el ahorro. Sólo iban con la vista 3D ya puesta: ampliando
+            // desde el mapa plano, los diez modelos se empezaban a leer en ese momento.
+            for (const el of elementosOtrosRef.current) {
+              if (el.tipo !== 'grupo') continue
+              for (const j of el.jugadores) {
+                const clave = claveDeJugador(j)
+                const real = fuente.real(clave, ahora) ?? { lat: Number(j.lat), lon: Number(j.lon) }
+                const colorCrudo = getPlayerColor(j)
+                const sitio = salidasRef.current.posicion(clave, fuente.dibujo(clave, ahora) ?? real, ahora) // 23/12: al formarse el grupo, el cuerpo vuela al icono
+                lista.push({ clave, lat: sitio.lat, lon: sitio.lon, rumbo: fuente.rumbo(clave, ahora), real, aspecto: aspectoDe(j), esYo: false, color: colorCrudo && /^#[0-9a-f]{6}$/i.test(colorCrudo) ? colorCrudo.toLowerCase() : '#3b82f6', escala: fuente.escala(clave) * fuente.recogida }) // no-tema: el color de equipo por defecto
               }
             }
             return lista
@@ -2913,7 +2908,7 @@ export function MapSurfaceGL({
       avataresRef.current = null
       enTresDRef.current = new Set()
     }
-  }, [sinWebGL, mapaListo])
+  }, [sinWebGL, mapaPintado])
 
   /**
    * `?depurar-mapa`: la tabla de diagnóstico de los jugadores (3D o retrato y por qué) con «Copiar». Sin el
@@ -3872,7 +3867,6 @@ export function MapSurfaceGL({
 
     // 7/11: los apilados ya no se esconden (26/10 y 6/11 sólo se pintaba uno de cada sitio): se abren en arco
     // compacto alrededor de su punto (repartoDeNodos.ts). El de mapa mudo queda fuera: ni se mueve ni aparta a nadie.
-    const esMudo = (nodo: unknown) => String((nodo as { kind?: string }).kind || '').toLowerCase() === 'mapa_mudo'
     const estadoMoneda = (indice: number) => (indice === currentLevel + 1 ? 'siguiente' : estado(indice))
 
     capaNodosRef.current?.setNodos(
@@ -4009,8 +4003,10 @@ export function MapSurfaceGL({
       // 21/11: los jugadores se apartan de los nodos donde quedan al zoom FIJO del reparto, no al de ahora: si no, cada
       // cuarto de zoom que recoloca los nodos movería también a los jugadores (ver ZOOM_DEL_REPARTO).
       const sitiosDelReparto = lejos ? repartirNodos(repartibles, ZOOM_DEL_REPARTO, 0, 0, false) : sitios
-      postesRef.current = repartibles.map((n) => ({ ...(sitiosDelReparto.get(n.clave) ?? { lat: n.lat, lon: n.lon }), monedaPx: n.monedaPx, toquePx: n.toquePx, entrada: n.entrada }))
-      siluetasDeNodos.splice(0, siluetasDeNodos.length, ...repartibles.map((n) => ({ ...sitioDe(n), props: n.silueta })))
+      postesRef.current = repartibles.map((n) => ({ ...(sitiosDelReparto.get(n.clave) ?? { lat: n.lat, lon: n.lon }), monedaPx: nodosConFotoRef.current.has(n.clave) ? Math.max(n.monedaPx, ALCANCE_DE_PRENDIDA_PX) : n.monedaPx, toquePx: n.toquePx, entrada: n.entrada }))
+      siluetasDeNodos.splice(0, siluetasDeNodos.length, ...repartibles.map((n) => ({ clave: n.clave, ...sitioDe(n), props: n.silueta })))
+      sitiosDeNodosRef.current = new Map(repartibles.map((n) => [n.clave, sitioDe(n)]))
+      repintarFotosRef.current()
       // 29/11 (el organizador eligió la A): en 2D, el radio de entrada real de cada nodo y el hilo de las fichas apartadas.
       // 10/12 (el organizador: «el halo no se ajusta a su radio y a zoom máximo sale ampliado»): en 3D, el mismo polígono en metros
       // (sólo el del nodo en juego). El aro de imagen (CAPA_NODO_ENTRADA) se estiraba como bitmap y quedaba borroso de cerca: ya no se enseña.
@@ -4215,9 +4211,10 @@ export function MapSurfaceGL({
     fotosPorIconoRef.current = tabla
 
     // Un poste por sitio (`fotosPorPoste`): las de cerca de un nodo, con él; las demás, juntas si se hicieron cerca.
+    // El de mapa mudo no se queda con ninguna: su montón diría dónde está.
     const nodos = (Array.isArray(missionStages) ? missionStages : [])
       .filter((nodo) => typeof nodo.lat === 'number' && typeof nodo.lon === 'number')
-      .map((nodo) => ({ lat: nodo.lat as number, lon: nodo.lon as number }))
+      .map((nodo) => (esMudo(nodo) ? { lat: NaN, lon: NaN } : { lat: nodo.lat as number, lon: nodo.lon as number }))
     const grupos = fotosPorPoste(fotos, nodos)
     gruposFotosRef.current = grupos.map((grupo) => grupo.fotos)
     // 07/12: los sitios a menos de ~100 m que de lejos se pisan: un marcador «×N» por debajo de ZOOM_FOTOS_SUELTAS (la capa
@@ -4248,18 +4245,16 @@ export function MapSurfaceGL({
               type: 'Feature' as const,
               properties: {
                 tipo: 'pila',
-                // 15/12: miniatura como las de campo; con cuerpos, un cartel (`sitiosDeCarteles`).
-                icono: iconoDePila(String(grupo.fotos[0].id), grupo.fotos.length),
+                icono: iconoDePrendida(String(grupo.fotos[0].id), grupo.fotos.length),
                 cuantas: grupo.fotos.length,
-                nodoLon: grupo.lon,
-                nodoLat: grupo.lat,
+                nodo: String(grupo.nodo),
                 orden: 0,
                 id: grupo.fotos[0].id,
                 grupo: indiceGrupo,
                 agrupada,
               },
-              // 13/12: el montón cuelga PILA_AL_ESTE_M metros de suelo al este de su nodo (en los datos, no en píxeles de pantalla).
-              geometry: { type: 'Point' as const, coordinates: [grupo.lon + PILA_AL_ESTE_M / (111320 * Math.cos((grupo.lat * Math.PI) / 180)), grupo.lat] },
+              // En su nodo: la capa la prende de su moneda (`PRENDIDA_BAJO_EL_CENTRO_PX`, asientoDeSimbolos.ts).
+              geometry: { type: 'Point' as const, coordinates: [grupo.lon, grupo.lat] },
             },
           ]
         }
@@ -4281,18 +4276,23 @@ export function MapSurfaceGL({
       })],
     }
     coleccionFotosRef.current = coleccion
-    // 15/12: y cada sitio con sus fotos para sus carteles 3D (el índice de grupo es el del visor: `gruposFotosRef`).
-    gruposCartelesRef.current = grupos.map((grupo, indiceGrupo) => ({
-      lat: grupo.lat,
-      lon: grupo.lon,
-      nodo: grupo.nodo >= 0,
-      grupo: indiceGrupo,
-      fotos: grupo.fotos.map((foto) => ({ id: foto.id, url: foto.thumbnail_url || foto.image_url })),
-    }))
+    // 15/12: y cada sitio con sus fotos para la vista 3D (el índice de grupo es el del visor: `gruposFotosRef`).
+    gruposCartelesRef.current = sitiosDeCarteles(
+      grupos.map((grupo) => ({ ...grupo, fotos: grupo.fotos.map((foto) => ({ id: foto.id, url: foto.thumbnail_url || foto.image_url })) }))
+    )
     alzarMiniaturas()
     repintarFotosRef.current = () => {
+      // Las de un nodo, donde se dibuja él (apartado de otro, si hizo falta).
+      for (const f of coleccion.features) {
+        const sitio = f.properties?.tipo === 'pila' ? sitiosDeNodosRef.current.get(String(f.properties.nodo)) : undefined
+        if (sitio && f.geometry.type === 'Point') f.geometry.coordinates = [sitio.lon, sitio.lat]
+      }
       pintarFuente(FUENTE_FOTOS, conCarteles(coleccion, conCartelesRef.current && fotos2DFueraRef.current))
     }
+    const conFoto = grupos.filter((grupo) => grupo.nodo >= 0).map((grupo) => String(grupo.nodo))
+    const cambian = conFoto.length !== nodosConFotoRef.current.size || conFoto.some((clave) => !nodosConFotoRef.current.has(clave))
+    nodosConFotoRef.current = new Set(conFoto)
+    if (cambian) pintarNodosRef.current()
     repintarFotosRef.current()
     capaNodosRef.current?.repintar()
   }, [fieldProofs, onOpenFieldProofs, pintarFuente, missionStages, alzarMiniaturas])

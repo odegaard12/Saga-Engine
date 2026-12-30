@@ -34,6 +34,7 @@ def test_el_codigo_se_comprueba_sin_red(r):
 
 def test_queda_apuntado_para_esta_mision(r):
     assert r["antes"] is False and r["despues"] is True and r["otraMision"] is False
+    assert r["esaTarde"] is True and r["otroDia"] is False, "vale el día de la ruta, no para siempre"
 
 
 def test_con_la_cortina_puesta_se_pregunta_la_config(r):

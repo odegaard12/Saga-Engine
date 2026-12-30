@@ -3,12 +3,14 @@ import * as THREE from 'three'
 import * as maplibregl from 'maplibre-gl'
 import type { ComplementoDeCapa, ContextoDeFotograma, ZonaEnPantalla } from '../../components/nodosTresD'
 import { cotaDelRelieve } from '../../components/mapa/cotaDelRelieve'
-import { cajaTocaNodo, cuerpoRespetaAlNodo, fantasmasDe, rectasDeNodos } from '../../components/ocultarTrasNodos'
+import { cajaTocaNodo, cuerpoRespetaAlNodo, fantasmasDe, marcarDelante, rectasDeNodos } from '../../components/ocultarTrasNodos'
 import { ahorroActivo, ahorroEnAutomatico, anotarFpsBajos, avisarCambioDeAhorro, EVENTO_AHORRO } from '../../components/conmutadoresMapa'
 import { VigilanteDeFps } from '../../components/ahorroPorFps'
-import { congelarPose, crearAvatarMapa, dibujosDe, liberarAvatar, ponerMalla, prepararCuerpoParaElMapa, simplificadorListo, type AvatarMotor } from './avatar'
-import { cargarPersonaje, olvidarFallos, personajeCargado, resumenDeCarga, seIntentoCargar } from './cargador'
-import { claveDeAspecto, GESTO_AL_TOCARLO, GESTOS_AL_PARARSE, GESTOS_DE_FESTEJO, gestoVigente, type Aspecto } from './catalogo'
+import { congelarPose, crearAvatarMapa, dibujosDe, liberarAvatar, ponerMalla, type AvatarMotor } from './avatar'
+import { olvidarFallos, resumenDeCarga, seIntentoCargar } from './cargador'
+import { leerPersonaje, personajePreparado, ritmo } from './colaDePersonajes'
+import { recordarPersonajes } from '../adelantar'
+import { claveDeAspecto, GESTO_AL_TOCARLO, GESTOS_AL_PARARSE, GESTOS_CON, GESTOS_DE_FESTEJO, GESTOS_DE_RESPUESTA, gestoVigente, type Aspecto } from './catalogo'
 import { motivoDeRetrato, type EstadoDelModelo, type MotivoDeRetrato } from './diagnosticoMapa'
 import {
   cargarFotosGuardadas,
@@ -34,7 +36,6 @@ import {
   pasoDeMezcla,
   curvaDeMezcla,
   modelosDeLaVista,
-  ESPERA_CON_GRUPO_MS,
   ensenarCuerpos,
   type ModeloEnLaVista,
   INCLINACION_MINIMA_GRADOS,
@@ -55,14 +56,15 @@ import {
   amplitudDelPaso,
   rumboConMargen,
   desfaseDeReposo,
+  aQueAtiende,
   ratoAlPararse,
+  type SitioCercano,
   type RatosDelCuerpo,
   type MarchaDelCuerpo,
   giroDelMotor,
   estadoDeMarcha,
   orientacionDelCartel,
   RADIO_CUERPO_M,
-  BIT_DE_FOTO,
   type Calidad,
   type MuestraDePosicion,
 } from './lodAvatares'
@@ -107,6 +109,8 @@ export type JugadorAvatar = {
 type Entrada = {
   clave: string
   jugador: JugadorAvatar
+  /** El aspecto con el que se construyó su cuerpo. */
+  aspecto: Aspecto | null
   claveAspecto: string
   holder: THREE.Group
   /** El aro del equipo, tumbado EN el suelo bajo los pies (no flota a la cintura como lo hacía el símbolo del mapa). */
@@ -147,8 +151,9 @@ type Entrada = {
   /** Dónde está en pantalla (px CSS): los pies y la coronilla. Sirve para saber a quién se toca. */
   pantalla: { x: number; pies: number; cabeza: number; ancho: number } | null
   ultimoGesto: number
-  /** Hasta cuándo mira a la cámara porque lo tocaron (ms, `performance.now()`). */
+  /** Hasta cuándo mira a otro lado que el de su rumbo (ms, `performance.now()`), y hacia dónde: un rumbo, o `null` = a la cámara (lo tocaron). */
   mirarHasta: number
+  mirarA: number | null
   /** Milisegundos medios que cuesta animarlo (diagnóstico y presupuesto). */
   costeMs: number
   /** Por qué NO va en 3D en este fotograma (`null` = va en 3D). Sólo para `?depurar-mapa`. */
@@ -157,7 +162,7 @@ type Entrada = {
   sinCotaDesde: number
   /** Desde cuándo el relieve da 0 en su sitio (ver `cotaDelRelieve`). */
   ceroDesde?: number
-  /** Dónde se pinta (Mercator), para medir desde fuera con `?depurar-mapa` (ver `dibujado`). */
+  /** Dónde se pinta (Mercator): a quién tiene al lado (`hacerAlgoSuyo`) y para medir (`diagnostico().suelo`). */
   dibujado: { x: number; y: number } | null
   /** 7/11: su imagen fija (fuera del tope de cuerpos animados), ver fotoDePersonaje.ts; y de qué aspecto es. */
   foto: THREE.Mesh | null
@@ -170,6 +175,10 @@ type Entrada = {
   cuerpoEn: number
   /** 22/11 (r2): los materiales de su cuerpo recién montado que aún se compilan (ver `compilarEnSegundoPlano`). */
   compilando: { pendientes: Set<THREE.Material>; desde: number } | null
+  /** 29/12: su cuerpo ya se dibujó una vez fuera de la vista (ver `objetivoDeEnsayo`). */
+  ensayado: boolean
+  /** 29/12: lleva el cuerpo de repuesto: lo conserva mientras se vuelve a intentar leer el suyo (si no, desaparecía y volvía a crecer cada vez). */
+  conRepuesto: boolean
 }
 
 const _s = new THREE.Matrix4()
@@ -189,6 +198,15 @@ const camaraDeCompilar = new THREE.Camera()
  * clave, el programa no servía y se compilaba otra vez al pintar, con el mapa parado (~0,8 s por cuerpo en PC; en iPhone, bloqueo).
  */
 let objetivoDeCompilar: THREE.WebGLRenderTarget | null = null
+/**
+ * 29/12 (el dueño: «aparecen todos de golpe», «no va bien el salto»): con todo montado y compilado, el mapa aún se paraba ~1,5 s al ampliar. Lo que un
+ * cuerpo sube a la gráfica (texturas, geometría) y lo que ella prepara la primera vez que lo dibuja iba junto, los 14 en el fotograma del salto. Cada
+ * cuerpo se dibuja ANTES una vez, de uno en uno, en un objetivo diminuto igual que el de la capa (`objetivoDe`, nodosTresD.ts): al salir no queda nada.
+ */
+let objetivoDeEnsayo: THREE.WebGLRenderTarget | null = null
+const CAPA_DE_ENSAYO = 7
+const camaraDeEnsayo = new THREE.Camera()
+camaraDeEnsayo.layers.set(CAPA_DE_ENSAYO)
 /**
  * Lo que espera como mucho un cuerpo a sus programas; luego se pinta como antes (compilándolos al pintarlo, con el mapa parado).
  * 28/12: de 2 a 6 s. Con el equipo cargado no llegaba y el primer cuerpo paraba el mapa 1,5 s; mientras espera se ve su retrato.
@@ -210,15 +228,15 @@ const OPACIDAD_ARO = { otros: 0.55, yo: 0.9, tenue: 0.22 }
 const geometriaAroColor = new THREE.RingGeometry(R_ARO_M.dentro, R_ARO_M.fuera, 40).rotateX(-Math.PI / 2)
 const geometriaAroYo = new THREE.PlaneGeometry(2 * R_ARO_M.fueraYo, 2 * R_ARO_M.fueraYo).rotateX(-Math.PI / 2)
 
-/** Un degradado redondo en blanco o negro (`paradas`: [radio 0-1, opacidad]), para tumbarlo en el suelo. */
-function manchaRedonda(px: number, tono: 0 | 255, paradas: readonly (readonly [number, number])[]): THREE.CanvasTexture {
+/** Un degradado redondo en blanco o negro (`paradas`: [radio 0-1, opacidad, tono si es otro]), para tumbarlo en el suelo. */
+function manchaRedonda(px: number, tono: 0 | 255, paradas: readonly (readonly [number, number, number?])[]): THREE.CanvasTexture {
   const cv = document.createElement('canvas')
   cv.width = cv.height = px
   const g = cv.getContext('2d')
   if (g) {
     const c = px / 2
     const d = g.createRadialGradient(c, c, 0, c, c, c)
-    for (const [r, a] of paradas) d.addColorStop(r, `rgba(${tono},${tono},${tono},${a})`) // no-tema: máscara
+    for (const [r, a, t = tono] of paradas) d.addColorStop(r, `rgba(${t},${t},${t},${a})`) // no-tema: máscara
     g.fillStyle = d
     g.fillRect(0, 0, px, px)
   }
@@ -227,10 +245,12 @@ function manchaRedonda(px: number, tono: 0 | 255, paradas: readonly (readonly [n
 /**
  * 22/12 (el dueño: «nuestro halo queda un poquito raro»): el tuyo era un anillo ancho, plano y de borde duro. Ahora, un borde fino y suavizado con
  * su color cayendo hacia dentro: se lee como luz en el suelo y deja ver el mapa bajo los pies. Mismo radio y una sola malla.
+ * Lo de dentro aclara el suelo (`BRILLO_DEL_ARO` veces su color, sin taparlo más: por eso va premultiplicado); el borde, con su color de verdad.
  */
+const BRILLO_DEL_ARO = 2.8
 let mascaraDelAro: THREE.CanvasTexture | null = null
 const elAroSuave = () =>
-  (mascaraDelAro ??= manchaRedonda(256, 255, [[0, 0], [0.45, 0.06], [0.84, 0.42], [0.87, 1], [0.94, 1], [0.97, 0.25], [1, 0]]))
+  (mascaraDelAro ??= manchaRedonda(256, 255, [[0, 0], [0.45, 0.12], [0.84, 0.42], [0.87, 1, 255 / BRILLO_DEL_ARO], [0.94, 1, 255 / BRILLO_DEL_ARO], [0.97, 0.3], [1, 0]]))
 
 /**
  * 22/12: la sombra bajo los pies, de cuerpo y de imagen fija. La del motor (`blob`) nunca se vio en el mapa: es de una cara y aquí todo va
@@ -247,12 +267,6 @@ function crearSombra(): THREE.Mesh {
         forceSinglePass: true,
         transparent: true,
         depthWrite: false,
-        // como el aro: nunca encima de una foto
-        stencilWrite: true,
-        stencilRef: BIT_DE_FOTO,
-        stencilFuncMask: BIT_DE_FOTO,
-        stencilFunc: THREE.NotEqualStencilFunc,
-        stencilWriteMask: 0,
       })
     )
   }
@@ -263,11 +277,11 @@ function crearSombra(): THREE.Mesh {
   return m
 }
 
-/** El color tal como se ve en pantalla: el objetivo de la escena no convierte a sRGB, así que se escribe tal cual. */
-function colorDeAro(hex: string): THREE.Color {
+/** El de su equipo, aclarado a propósito: se escribe como si fuera lineal y en pantalla sale más vivo, que sobre el satélite se lee mejor. */
+function colorDeAro(hex: string, esYo = false): THREE.Color {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex)
   const n = m ? parseInt(m[1], 16) : 0x3b82f6
-  return new THREE.Color().setRGB(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, THREE.LinearSRGBColorSpace)
+  return new THREE.Color().setRGB(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, THREE.LinearSRGBColorSpace).multiplyScalar(esYo ? BRILLO_DEL_ARO : 1)
 }
 
 function crearAro(hex: string, esYo = false): THREE.Group {
@@ -276,7 +290,8 @@ function crearAro(hex: string, esYo = false): THREE.Group {
   const color = new THREE.Mesh(
     esYo ? geometriaAroYo : geometriaAroColor,
     new THREE.MeshBasicMaterial({
-      color: colorDeAro(hex),
+      color: colorDeAro(hex, esYo),
+      premultipliedAlpha: true,
       map: esYo ? elAroSuave() : null,
       side: THREE.DoubleSide,
       depthWrite: false,
@@ -285,12 +300,6 @@ function crearAro(hex: string, esYo = false): THREE.Group {
       // marcaba su material como cambiado dos veces por fotograma y three.js volvía a buscar su programa (getProgram).
       forceSinglePass: true,
       opacity: esYo ? OPACIDAD_ARO.yo : OPACIDAD_ARO.otros,
-      // 21/12: nunca encima de una foto (cartelesDeFotos.ts la marca con este bit de la plantilla y no escribe profundidad)
-      stencilWrite: true,
-      stencilRef: BIT_DE_FOTO,
-      stencilFuncMask: BIT_DE_FOTO,
-      stencilFunc: THREE.NotEqualStencilFunc,
-      stencilWriteMask: 0,
     })
   )
   // Pegado al suelo y por debajo de los pies en el orden de pintado (los pies siempre ganan).
@@ -303,6 +312,8 @@ function crearAro(hex: string, esYo = false): THREE.Group {
 export type OpcionesDeAvatares = {
   /** Los jugadores de ahora mismo con su posición deslizada. Se llama en cada fotograma. */
   proveedor: () => readonly JugadorAvatar[]
+  /** 28/12: los nodos y las fotos del mapa, donde se dibujan: a quien se para al lado le da por mirarlos. Sólo se pide en ese momento. */
+  sitios?: () => readonly { tipo: 'nodo' | 'foto'; lat: number; lon: number }[]
   /** Cambió la lista de los que van en 3D (el mapa decide qué retrato pintar). */
   alCambiar: (tresD: ReadonlySet<string>) => void
   /** Pide un fotograma al mapa (un modelo acaba de cargarse). */
@@ -352,12 +363,10 @@ export interface ComplementoDeAvatares extends ComplementoDeCapa {
    * más pequeño, tocar el cuerpo no daba en él).
    */
   tocado(x: number, y: number): string | null
-  /** Como `tocado`, con dónde apoya los pies en pantalla (px CSS): para decidir frente a un cartel de foto. */
+  /** Como `tocado`, con dónde apoya los pies en pantalla (px CSS): para decidir frente a una foto. */
   tocadoConPies(x: number, y: number): { clave: string; pies: number } | null
   /** Encima de su cabeza en pantalla (px CSS) si va en 3D y se ve; si no, null (5.59: los bocadillos). */
   cabeza(clave: string): { x: number; y: number } | null
-  /** Dónde se pinta su cuerpo (lat/lon), o null si no se pinta. Sólo para medir (`?depurar-mapa`). */
-  dibujado(clave: string): { lat: number; lon: number; escala: number } | null
   /** Vuelve a intentar los modelos que fallaron (volvió la red, terminó de bajarse la caché). */
   reintentarCarga(): void
   calidad(): Calidad
@@ -374,6 +383,8 @@ export interface ComplementoDeAvatares extends ComplementoDeCapa {
     respetaNodo: Record<string, boolean>
     /** 16/12: la escala con que se pinta cada cuerpo (0-1) y su mezcla con el retrato: la misma curva para todos. */
     crece: Record<string, number>
+    /** 29/12: dónde se le ha dicho a la capa que está cada uno: [lat, lon, cota del suelo o null, 1 si se está yendo]. */
+    sitios: Record<string, (number | null)[]>
     /** 16/12: lo que mira el cambio único a cuerpos (candidatos a la vista, cuerpos listos, figuras por hornear). */
     espera: Record<string, number>
   }
@@ -381,7 +392,7 @@ export interface ComplementoDeAvatares extends ComplementoDeCapa {
   modelosQueFaltan(): Aspecto['mx'][]
   /** Los que ya se intentaron leer de la caché del móvil y NO están (ni se están cargando): lo que enseña el aviso del mapa. */
   modelosPerdidos(): Aspecto['mx'][]
-  /** Tras bajar modelos desde el panel: prepara los cuerpos, olvida los fallos y pide un fotograma. */
+  /** Tras bajar modelos desde el panel: olvida los fallos y pide un fotograma (la capa los vuelve a pedir, por la cola de siempre). */
   alTerminarDeBajarModelos(): Promise<void>
   /** Suelta materiales, esqueletos y aros de todos (al quitar la capa: revisión 19/10 de batería, era una fuga). */
   liberar(): void
@@ -389,8 +400,14 @@ export interface ComplementoDeAvatares extends ComplementoDeCapa {
 
 /** Lo que mira a la cámara quien tocas: lo que dura su gesto (unos 2 s); luego vuelve a su rumbo y el mapa se queda quieto. */
 const MIRAR_AL_TOQUE_MS = 2200
+/** 28/12: lo que mira a su compañero, al nodo o a la foto: el gesto y un poco más. Cabe en lo que el mapa sigue despierto tras un gesto. */
+const ATENDER_MS = 4000
 /** 16/12: cada cuánto se vuelve a pedir la cota del terreno a quien ya tiene una, se pinte o no (ver `cotaDelRelieve`). */
 const COTA_LEJANA_MS = 2000
+/** 29/12: cuántos cuerpos se tienen montados aunque no se vean (los más cercanos). Una partida son 8-15 móviles. */
+const CUERPOS_MONTADOS = 16
+/** 29/12: un modelo que lleva esto leyéndose se da por perdido: esa persona sale con el cuerpo de repuesto en vez de no salir (si llega, se rehace con el suyo). */
+const LECTURA_ETERNA_MS = 8000
 /** 24/11: lo más que avanza el fundido cuerpo/retrato en un fotograma (ver `pasoDeMezcla`): ~6 fotogramas como poco. */
 const MS_MAX_POR_FOTOGRAMA_DE_FUNDIDO = 40
 
@@ -457,34 +474,14 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     }
   })()
 
-  /**
-   * Los modelos se leen de UNO en UNO y con una pausa entre dos: leer un GLB (descomprimir, decodificar sus
-   * texturas, simplificar el cuerpo) es lo más caro que hace el mapa, y con diez personajes a la vez el móvil
-   * se quedaba sin fotogramas varios segundos.
-   */
-  let colaDeCarga: Promise<unknown> = Promise.resolve()
-  const pausa = (ms: number) => new Promise<void>((ok) => window.setTimeout(ok, ms))
-  function encolarCarga(mx: Aspecto['mx']): Promise<void> {
-    const trabajo = colaDeCarga.then(async () => {
-      // El simplificador (WebAssembly) tiene que estar listo antes de crear el primer cuerpo; si falla, se pinta entero.
-      await Promise.all([cargarPersonaje(mx), simplificadorListo.catch(() => undefined)])
-      for (let resto = 1, hechas = 0; resto > 0; hechas += 1) {
-        await pausa(40)
-        resto = prepararCuerpoParaElMapa(mx, hechas)
-      }
-    })
-    colaDeCarga = trabajo.catch(() => undefined).then(() => pausa(80))
-    return trabajo
-  }
-
   /** El modelo de este personaje: en memoria, o se pide a la caché del móvil (nunca a la red). */
   function disponible(mx: Aspecto['mx']): boolean {
-    if (personajeCargado(mx)) return true
+    if (personajePreparado(mx)) return true
     if (!intentando.has(mx) && !seIntentoCargar(mx)) {
       intentando.add(mx)
       cargandoDesde.set(mx, performance.now())
       ultimoError.delete(mx)
-      encolarCarga(mx)
+      leerPersonaje(mx)
         .catch((e) => {
           // Sin el modelo en el móvil el jugador se queda con su retrato; el motivo queda en la consola.
           ultimoError.set(mx, e instanceof Error ? e.message : String(e))
@@ -493,6 +490,8 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
         .finally(() => {
           intentando.delete(mx)
           cargandoDesde.delete(mx)
+          // Los demás esperaban turno: su reloj, desde ahora.
+          for (const k of cargandoDesde.keys()) cargandoDesde.set(k, performance.now())
           // Ya está (o ya no hay remedio): que el siguiente fotograma lo recoja.
           opciones.pedirFotograma()
         })
@@ -500,6 +499,8 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     return false
   }
   let pendienteConstruir = false
+  /** Hasta que están montados los primeros: bajo la pantalla de carga el mapa está en pausa y se quedaban a medias. */
+  let primeraTanda = true
 
   function crearEntrada(j: JugadorAvatar): Entrada {
     const holder = new THREE.Group()
@@ -510,6 +511,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     return {
       clave: j.clave,
       jugador: j,
+      aspecto: null,
       claveAspecto: '',
       holder,
       aro: null,
@@ -537,7 +539,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       pantalla: null,
       ultimoGesto: 0,
       dibujado: null,
-      mirarHasta: 0,
+      mirarHasta: 0, mirarA: null,
       costeMs: 0,
       motivo: null,
       sinCotaDesde: 0,
@@ -547,6 +549,8 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       fotoAspecto: '',
       cuerpoEn: 0,
       compilando: null,
+      ensayado: false,
+      conRepuesto: false,
     }
   }
 
@@ -572,6 +576,15 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     }
   }
 
+  /** Los programas de un cuerpo que aún no se ve (three compila sólo lo visible: lo está un instante), y su ensayo cuando estén. */
+  function pedirSusProgramas(e: Entrada, renderer: THREE.WebGLRenderer): void {
+    const visible = e.holder.visible
+    e.holder.visible = true
+    e.compilando = compilarEnSegundoPlano(renderer, e.holder)
+    e.holder.visible = visible
+    e.ensayado = false
+  }
+
   /** ¿Ya tiene su cuerpo todos sus programas (o se cansó de esperar)? */
   function cuerpoCompilado(e: Entrada, renderer: THREE.WebGLRenderer, ahora: number): boolean {
     const c = e.compilando
@@ -582,6 +595,32 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     }
     if (c.pendientes.size === 0 || ahora - c.desde > ESPERA_DE_COMPILAR_MS) e.compilando = null
     return e.compilando === null
+  }
+
+  /** 29/12: dibuja su cuerpo una vez donde no se ve (ver `objetivoDeEnsayo`). La capa pinta en este fotograma y deja el contexto como lo espera MapLibre. */
+  function ensayar(e: Entrada, renderer: THREE.WebGLRenderer): void {
+    e.ensayado = true
+    const escena = grupo.parent
+    if (!(escena instanceof THREE.Scene)) return
+    for (const o of escena.children) if ((o as THREE.Light).isLight) o.layers.enable(CAPA_DE_ENSAYO)
+    const fantasmas = e.avatar ? fantasmasDe(e.avatar.root) : []
+    const antes = { visible: e.holder.visible, fantasmas: fantasmas.map((f) => f.visible) }
+    e.holder.visible = true
+    for (const f of fantasmas) f.visible = true
+    e.holder.traverse((o) => o.layers.enable(CAPA_DE_ENSAYO))
+    objetivoDeEnsayo ??= new THREE.WebGLRenderTarget(4, 4, { samples: 4, depthBuffer: true, stencilBuffer: true, colorSpace: THREE.SRGBColorSpace })
+    renderer.resetState()
+    const previo = renderer.getRenderTarget()
+    renderer.setRenderTarget(objetivoDeEnsayo)
+    try {
+      renderer.render(escena, camaraDeEnsayo)
+    } finally {
+      renderer.setRenderTarget(previo)
+      e.holder.visible = antes.visible
+      fantasmas.forEach((f, i) => (f.visible = antes.fantasmas[i]))
+      e.holder.traverse((o) => o.layers.disable(CAPA_DE_ENSAYO))
+    }
+    hornoEnEsteFotograma = true
   }
 
   /**
@@ -643,15 +682,19 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       e.holder.add(e.aro)
     }
     e.avatar = av
+    // sus fantasmas ya, para que sus programas se compilen con los del cuerpo
+    fantasmasDe(av.root)
+    e.ensayado = false
     e.malla = 'completa'
     e.estable = 0
+    e.aspecto = e.jugador.aspecto
     e.claveAspecto = claveDeAspecto(e.jugador.aspecto)
     construcciones += 1
     ultimaConstruccion = performance.now()
   }
 
   /**
-   * 16/12: `encima` = pintar ANTES de las siluetas de los nodos (renderOrder -100, ver ocultarTrasNodos.ts): el cuerpo no las respeta y va entero encima.
+   * 16/12: `encima` = pintar ANTES de las siluetas de los nodos (renderOrder -100, ver ocultarTrasNodos.ts): el cuerpo no las respeta y va entero encima (y deja su marca).
    * Si no, después: el nodo le tapa por profundidad. Sólo se toca el árbol al cambiar de lado o de modelo.
    */
   function ordenarFrenteANodos(e: Entrada, encima: boolean) {
@@ -662,11 +705,14 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       if (o.userData.esFantasma) return
       o.userData.ordenBase ??= o.renderOrder
       o.renderOrder = (o.userData.ordenBase as number) + (encima ? -1000 : 0)
+      // lo transparente (la sombra del suelo, el aro, los brillos) se pinta al final y no tapa a nadie
+      const m = (o as THREE.Mesh).material as THREE.Material | undefined
+      if (m && !m.transparent) marcarDelante(o, encima)
     })
   }
 
-  /** No se pinta este fotograma. */
-  function ocultar(e: Entrada) {
+  /** No se pinta este fotograma. `mezcla`: cuánto se apaga además su retrato (ver `sinRetrato` en `alRenderizar`). */
+  function ocultar(e: Entrada, mezcla = 0) {
     e.crece = 0
     e.holder.visible = false
     // 22/11 (r2): oculto, three.js no tiene por qué rehacer las matrices de su esqueleto (lo hace aunque no se pinte).
@@ -674,13 +720,15 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     e.estable = 0
     e.estabaVisible = false
     e.cuerpo = 0
-    if (e.mezcla !== 0) {
-      e.mezcla = 0
+    if (e.mezcla !== mezcla) {
+      e.mezcla = mezcla
       mezclaCambio = true
     }
   }
 
   let ultimoCtx: ContextoDeFotograma | null = null
+  /** Cuándo se pintó el último fotograma (`performance.now()`): un hueco largo es la app en segundo plano. */
+  let fotogramaEn = 0
   /** 24/11: alguna mezcla cuerpo/retrato cambió en este fotograma (se avisa al mapa con `alMezclar`). */
   let mezclaCambio = false
   let sinFundidoHastaFotograma = 0
@@ -690,28 +738,46 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
   let primerCuerpoEn = Number.NaN
   let listoDesde = Number.NaN
   let espera: Record<string, number> = {}
-  const MARGEN_DE_MONTAJE_MS = 500 // tras el primero listo, el resto entra a lo sumo en este tiempo (el grupo no espera indefinidamente)
+  const MARGEN_DE_MONTAJE_MS = 500 // tras el primero listo, el resto entra a lo sumo en este tiempo (con el número del grupo a la vista, el doble)
   function alRenderizar(ctx: ContextoDeFotograma) {
+    // El sistema se llevó la gráfica y la ha devuelto (volver de la cámara): los cuerpos, a compilar y ensayar otra vez, de uno en uno.
+    if (ultimoCtx && ultimoCtx.renderer !== ctx.renderer) {
+      for (const e of entradas.values()) if (e.avatar) pedirSusProgramas(e, ctx.renderer)
+    }
     ultimoCtx = ctx
+    ritmo.enMovimiento = ctx.enMovimiento
     mezclaCambio = false
     const t0 = performance.now()
+    // Con lecturas en marcha se pinta varias veces por segundo: si falta un rato, ese rato no cuenta como lectura (`LECTURA_ETERNA_MS`).
+    // La que ya se dio por perdida no vuelve a empezar: el grupo entero la esperaría otra vez.
+    if (t0 - fotogramaEn > 1000) for (const [mx, d] of cargandoDesde) if (fotogramaEn - d < LECTURA_ETERNA_MS) cargandoDesde.set(mx, t0)
+    fotogramaEn = t0
     fotogramas += 1
     // Leer una imagen fija toca el contexto como hornearla: la capa pinta y lo deja como lo espera MapLibre.
     hornoEnEsteFotograma = guardarFotosHorneadas(ctx.renderer, t0)
-    const lista = opciones.proveedor()
+    // 30/12: si un compañero se cambia de personaje, sigue con el de antes hasta tener leído el nuevo (se quedaba sin cuerpo mientras).
+    const lista = opciones.proveedor().map((j) => {
+      const e = entradas.get(j.clave)
+      const espera = !j.esYo && e?.avatar && e.aspecto && !disponible(j.aspecto.mx) && !seIntentoCargar(j.aspecto.mx)
+      return espera && e.aspecto ? { ...j, aspecto: e.aspecto } : j
+    })
 
     // --- altas y bajas ---
     const vivos = new Set<string>()
+    let hayAltas = false
     for (const j of lista) {
       vivos.add(j.clave)
       let e = entradas.get(j.clave)
       if (!e) {
         e = crearEntrada(j)
         entradas.set(j.clave, e)
+        hayAltas = true
       }
       e.jugador = j
       e.saleEn = 0
     }
+    // 29/12: para leerlos ya en la pantalla de carga la próxima vez que se abra la app.
+    if (hayAltas) recordarPersonajes([...lista].sort((a, b) => Number(b.esYo) - Number(a.esYo)).map((j) => j.aspecto.mx))
     // Quien deja de estar: si se veía en 3D se encoge (~0,2 s) y luego se quita; si no, se quita ya.
     for (const e of [...entradas.values()]) {
       if (vivos.has(e.clave)) continue
@@ -721,8 +787,6 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
 
     // --- quién va en 3D ---
     const permitido = formaQuePermiteTresD(ctx.zoom, (ctx.inclinacion * 180) / Math.PI, opciones.vista3D?.())
-    // 16/12: los modelos se piden desde que aparece el jugador (no sólo al acercar ni con la vista 3D): al cruzar z16 ya están, sin retratos en medio.
-    if (!permitido && !enAhorro) for (const j of lista) disponible(j.aspecto.mx)
     const centro = ctx.mapa.getCenter()
     const vista = ctx.conTerreno ? ctx.mapa.getBounds() : null
     // Dónde cae cada uno en pantalla: lo que se sale del mapa no ocupa plaza, y quien caería
@@ -770,7 +834,8 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
           _v.w > 0
             ? { x: (0.5 + _v.x / _v.w / 2) * ancho, y: (0.5 - _v.y / _v.w / 2) * alto }
             : { x: Number.NEGATIVE_INFINITY, y: Number.NEGATIVE_INFINITY }
-        if (!j.esYo && (p.x < -0.1 * ancho || p.x > 1.1 * ancho || p.y < -0.1 * alto || p.y > 1.2 * alto)) continue
+        const enPantalla = !(p.x < -0.1 * ancho || p.x > 1.1 * ancho || p.y < -0.1 * alto || p.y > 1.2 * alto)
+        if (!j.esYo && !enPantalla) continue
         dentro.add(j.clave)
         // La cota del terreno ya aquí: quien no la tiene no puede pintarse y NO debe gastar una plaza del tope
         // (antes se quedaba su retrato, sin cuerpo, y además ocupaba hueco). Pasado un segundo sin cota (el relieve
@@ -794,10 +859,13 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
         // Distancia en PANTALLA al centro del mapa (a quien se mira): la misma para todos.
         const distancia = !j.esYo && ocultos.has(j.clave) ? Infinity : Math.hypot(p.x - ancho / 2, p.y - alto / 2)
         // 12/12: los modelos que faltan se piden después, por orden de cercanía (`ordenDeCarga`), no por el de la lista.
-        const cargado = cota && personajeCargado(j.aspecto.mx)
+        const cargado = cota && personajePreparado(j.aspecto.mx)
         const mx = j.aspecto.mx
         if (cota && !cargado) porCargar.push({ mx, distancia, esYo: j.esYo })
-        modelos.push({ clave: j.clave, esYo: j.esYo, mx, estado: cargado ? 'listo' : !cota || intentando.has(mx) || !seIntentoCargar(mx) ? 'cargando' : 'fallo' })
+        if (e && cargado) e.conRepuesto = false
+        const perdido = e?.conRepuesto || t0 - (cargandoDesde.get(mx) ?? Number.NaN) > LECTURA_ETERNA_MS || (cota && !intentando.has(mx) && seIntentoCargar(mx))
+        // Mirando a otros lejos de ti, tu modelo no les hace esperar.
+        if (cargado || enPantalla) modelos.push({ clave: j.clave, esYo: j.esYo, mx, estado: cargado ? 'listo' : perdido ? 'fallo' : 'cargando' })
         cands.push({
           clave: j.clave,
           esYo: j.esYo,
@@ -819,13 +887,18 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     if (!permitido || yaConCuerpos) esperaDesde = Number.NaN
     else if (Number.isNaN(esperaDesde)) esperaDesde = ctx.ahora
     const esperaMs = Number.isNaN(esperaDesde) ? 0 : ctx.ahora - esperaDesde
-    const vistaDeModelos = modelosDeLaVista({ permitido, jugadores: modelos, esperaMs, yaConCuerpos })
+    const vistaDeModelos = modelosDeLaVista({ permitido, jugadores: modelos, esperaMs, yaConCuerpos, conGrupo: opciones.conGrupo?.() })
     for (let i = 0; i < cands.length; i += 1) {
       const mx = vistaDeModelos.repuesto.get(cands[i].clave)
       cands[i] = { ...cands[i], disponible: vistaDeModelos.construir && (cands[i].disponible || mx !== undefined) }
       const e = mx !== undefined ? entradas.get(cands[i].clave) : undefined
-      if (e) e.jugador = { ...e.jugador, aspecto: { ...e.jugador.aspecto, mx: mx as Aspecto['mx'] } }
+      if (e) {
+        e.jugador = { ...e.jugador, aspecto: { ...e.jugador.aspecto, mx: mx as Aspecto['mx'] } }
+        e.conRepuesto = true
+      }
     }
+    // Sin su modelo y sin ninguno que prestarle: su retrato es lo único que hay de él.
+    const sinRemedio = new Set(modelos.filter((m) => m.estado === 'fallo' && !vistaDeModelos.repuesto.has(m.clave)).map((m) => m.clave))
     // 20/11: el ahorro de batería baja los fotogramas, NO cuántos cuerpos (con el tope de 3 de 'baja' el 4.º compañero pasaba a
     // cartel que mira siempre a la cámara y giraba con la vista): el tope en ahorro es el de 'media'.
     const calidadDelTope = enAhorro && calidad === 'baja' ? 'media' : calidad
@@ -838,7 +911,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       const e = entradas.get(j.clave)
       if (!e) continue
       const mx = j.aspecto.mx
-      const modelo: EstadoDelModelo = personajeCargado(mx)
+      const modelo: EstadoDelModelo = personajePreparado(mx)
         ? 'listo'
         : intentando.has(mx)
           ? 'cargando'
@@ -863,6 +936,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
 
     // --- construir lo que falte (uno por fotograma, sin atropellar un gesto del mapa) ---
     let construido = false
+    if (construcciones > 0 && !pendienteConstruir && intentando.size === 0 && entradas.size > 1) primeraTanda = false
     pendienteConstruir = false
     for (const clave of sel.tresD) {
       const e = entradas.get(clave) as Entrada
@@ -875,32 +949,29 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       // Quien ya se ve con su cuerpo (lo rehace un cambio de aspecto) no espera: un retrato en medio sería un parpadeo.
       const yaConCuerpo = enTresD.has(e.clave) && e.estabaVisible && !e.foto?.visible
       construir(e)
+      e.ensayado = yaConCuerpo
       e.compilando = yaConCuerpo ? null : compilarEnSegundoPlano(ctx.renderer, e.holder)
       construido = true
     }
-    // 21/12 (el dueño, iPhone: «de 2D a 3D aparecen de golpe»; en el banco, ~1 s parado al pulsar 3D montando 8 cuerpos): en 2D de cerca se montan
-    // ANTES, sin pintarlos, los cuerpos de los más cercanos (hasta el tope, uno cada 0,4 s, con sus programas en segundo plano). Al pulsar 3D ya están.
-    // (desde dos niveles antes de los cuerpos: al ampliar desde el grupo de lejos tampoco se espera)
-    if (!permitido && !enAhorro && !construido && ctx.zoom >= ZOOM_MINIMO_CUERPOS - 2) {
+    // 21/12 (el dueño, iPhone: «de 2D a 3D aparecen de golpe»): los cuerpos se montan ANTES de verse, sin pintarlos y con sus programas en segundo plano.
+    // 29/12 («tardan 10-15 segundos y aparecen todos de golpe»): TODOS, en cualquier vista, a cualquier zoom y también con el ahorro (es trabajo de una
+    // vez); el tuyo primero y los demás por cercanía. Antes sólo los seis más cercanos, desde z14, y los modelos en el orden de la lista.
+    {
       const kLon = Math.cos((centro.lat * Math.PI) / 180)
-      const cerca = lista
-        .filter((j) => !ocultos.has(j.clave))
-        .sort((a, b) => Math.hypot((a.lon - centro.lng) * kLon, a.lat - centro.lat) - Math.hypot((b.lon - centro.lng) * kLon, b.lat - centro.lat))
-        .slice(0, TOPE_DE_AVATARES[calidad])
+      const lejania = (j: JugadorAvatar) => (j.esYo ? -1 : Math.hypot((j.lon - centro.lng) * kLon, j.lat - centro.lat))
+      const cerca = lista.filter((j) => !ocultos.has(j.clave)).sort((a, b) => lejania(a) - lejania(b)).slice(0, CUERPOS_MONTADOS)
       let falta = false
       for (const j of cerca) {
         const e = entradas.get(j.clave)
         if (!e) continue
         e.vistaEn = ctx.ahora
-        if (e.avatar && e.claveAspecto === claveDeAspecto(j.aspecto)) continue
+        // (de quien la vista ya pide el cuerpo se ocupa el bucle de arriba)
+        if (rango.has(j.clave) || (e.avatar && e.claveAspecto === claveDeAspecto(j.aspecto))) continue
         if (!disponible(j.aspecto.mx)) continue
         falta = true
-        if (construido || ctx.ahora - ultimaConstruccion < 400) continue
+        if (construido || ctx.ahora - ultimaConstruccion < (ctx.enMovimiento ? 400 : 120)) continue
         construir(e)
-        // three compila sólo lo visible: visible un instante para pedir sus programas, y otra vez oculto
-        e.holder.visible = true
-        e.compilando = compilarEnSegundoPlano(ctx.renderer, e.holder)
-        e.holder.visible = false
+        pedirSusProgramas(e, ctx.renderer)
         construido = true
       }
       if (falta) pendienteConstruir = true
@@ -918,7 +989,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     // 14/12: los cuerpos se enseñan todos a la vez, cuando están montados y compilados (o pasada la espera).
     const montados = sel.tresD.every((clave) => {
       const e = entradas.get(clave)
-      return Boolean(e?.avatar && e.compilando === null && e.claveAspecto === claveDeAspecto(e.jugador.aspecto))
+      return Boolean(e?.avatar && e.compilando === null && e.ensayado && e.claveAspecto === claveDeAspecto(e.jugador.aspecto))
     })
     // 16/12 (iPhone 6.12.61: «el 13 no pasa a cuerpos»): una vez dado el cambio, se queda dado (si no, al caer la calidad o desmontar uno, volvía a «esperar»)
     const ensena = ensenarCuerpos({ ...vistaDeModelos, yaConCuerpos, montados, esperaMs, conGrupo: opciones.conGrupo?.() }) || (permitido && cuerposEnsenados && vistaDeModelos.construir)
@@ -933,7 +1004,23 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
      * halo sin jugador ni un jugador repetido.
      */
     const ahoraEn3D = new Set<string>()
+    /**
+     * 29/12 (el dueño: «se veían 2 personajes en 2D y de repente aparecieron todos»): con los cuerpos ya puestos, en la vista 3D NADIE sale en plano. Quien aún
+     * no tiene el suyo (se lee, se monta) no se ve y entra creciendo en cuanto está; quien queda fuera de la pantalla sigue siendo cuerpo, y al mover el mapa
+     * está donde estaba. TÚ sí: tu retrato sigue hasta tener tu cuerpo.
+     */
+    const vistaDeCuerpos = permitido && cuerposEnsenados
+    /** Cuántos cuerpos se piden y ya están en su sitio (los que cuentan para dar el cambio por hecho), y cuántos caen fuera de la pantalla (no se esperan). */
+    let colocados = 0
+    let fueraDeVista = 0
+    const sinRetrato = (e: Entrada, conCuerpo: boolean) => {
+      ahoraEn3D.add(e.clave)
+      ocultar(e, conCuerpo ? 1 : pasoDeMezcla(e.mezcla, 1, Math.min(MS_MAX_POR_FOTOGRAMA_DE_FUNDIDO, ctx.dt * 1000), reducido || fotogramas < sinFundidoHastaFotograma))
+      if (conCuerpo) e.cuerpo = 1
+      if (e.mezcla < 1) hayMovimiento = true
+    }
     let esperaFoto = 0
+    let ensayos = 0
     hayAlgunoVisible = false
     const despierto = hayMovimiento || ctx.enMovimiento
     hayMovimiento = false
@@ -950,11 +1037,23 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       const fundiendose = !quiere && !saliendo && (e.mezcla > 0 || e.cuerpo > 0)
       const pinta = quiere || saliendo || fundiendose || enTresD.has(e.clave)
       // 22/11 (r2): su cuerpo recién montado, sin sus programas todavía: sigue como estaba (ver `compilarEnSegundoPlano`).
-      const cuerpoListo = cuerpoCompilado(e, ctx.renderer, ctx.ahora)
+      let cuerpoListo = cuerpoCompilado(e, ctx.renderer, ctx.ahora)
+      if (cuerpoListo && e.avatar && !e.ensayado) {
+        // uno por fotograma y, si aún no hace falta, con el mapa quieto
+        if (ensayos === 0 && (permitido || !ctx.enMovimiento)) {
+          ensayos += 1
+          ensayar(e, ctx.renderer)
+        } else cuerpoListo = false
+      }
       if (!cuerpoListo) pendienteConstruir = true
       // Quien sale (o deja de ir en 3D) se pinta un fotograma más como estaba.
       const usaFoto = comoFoto || ((!quiere || !cuerpoListo) && e.foto !== null && e.foto.visible)
-      if (!pinta || (usaFoto ? !e.foto : !e.avatar || !cuerpoListo)) {
+      const sinCuerpo = usaFoto ? !e.foto : !e.avatar || !cuerpoListo
+      if (vistaDeCuerpos && !saliendo && !j.esYo && !ocultos.has(e.clave) && !sinRemedio.has(e.clave) && (!quiere || sinCuerpo)) {
+        sinRetrato(e, !sinCuerpo && !dentro.has(e.clave))
+        continue
+      }
+      if (!pinta || sinCuerpo) {
         ocultar(e)
         continue
       }
@@ -977,7 +1076,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
         const material = (e.aro.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial
         if (e.aroColor !== j.color) {
           e.aroColor = j.color
-          material.color.copy(colorDeAro(j.color))
+          material.color.copy(colorDeAro(j.color, j.esYo))
         }
         const opacidad = j.esYo ? OPACIDAD_ARO.yo : j.tenue ? OPACIDAD_ARO.tenue : OPACIDAD_ARO.otros
         if (material.opacity !== opacidad) material.opacity = opacidad
@@ -989,11 +1088,16 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       _v.set(real.x - ctx.origen.x, real.y - ctx.origen.y, real.z, 1).applyMatrix4(ctx.proyeccion)
       const fuera = _v.w <= 0 || Math.abs(_v.x / _v.w) > 1.5 || Math.abs(_v.y / _v.w) > 1.6
       if (fuera) {
-        ocultar(e)
+        if (quiere) fueraDeVista += 1
+        if (vistaDeCuerpos && quiere) sinRetrato(e, true)
+        else ocultar(e)
         e.acumulado = 0
         continue
       }
-      if (quiere) ahoraEn3D.add(e.clave)
+      if (quiere) {
+        ahoraEn3D.add(e.clave)
+        colocados += 1
+      }
       // 16/12: fuera del tope y con su figura aún sin hornear: sale como retrato; el cambio único espera a que estén todos (sin retratos mezclados).
       else if (ensena && i === undefined && porTope.has(e.clave) && !saliendo && !comoFoto) esperaFoto += 1
       // En el abanico: sigue siendo personaje para el mapa, pero no se pinta.
@@ -1030,7 +1134,8 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       e.holder.matrixWorldAutoUpdate = true
       // Sólo crece quien ACABA de llegar (no quien pasa de retrato a 3D al hacer zoom: ese ya se veía, y del
       // mismo tamaño). Quien se va, se encoge.
-      if (!e.estabaVisible) e.apareceEn = ctx.ahora - e.creadaEn < 1500 && !reducido ? ctx.ahora : -1e9
+      const reaparece = !e.estabaVisible
+      if (reaparece) e.apareceEn = ctx.ahora - e.creadaEn < 1500 && !reducido ? ctx.ahora : -1e9
       e.estabaVisible = true
       // 16/12 (el dueño, 6.12.63: «los de detrás del nodo deben quedar por detrás, aunque se vea sólo un pie»): el cuerpo NUNCA se oculta por un nodo.
       // Entero detrás de los planos que le tapan, respeta su profundidad (el nodo le tapa píxel a píxel); si algún plano le cruza, va entero encima.
@@ -1047,17 +1152,15 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
           const fx = (0.5 + _v.x / _v.w / 2) * ancho
           const fy = (0.5 - _v.y / _v.w / 2) * alto
           const semi = 0.5 * Math.abs(fy - hy)
-          const caja = { x0: fx - semi, x1: fx + semi, y0: Math.min(hy, fy), y1: Math.max(hy, fy) }
+          // 30/12: con el pelo, el sombrero y los tacones pasa de su estatura: sin este margen, al que sólo asomaba por ahí le cortaba la foto sin dejar sombra.
+          const caja = { x0: fx - semi, x1: fx + semi, y0: Math.min(hy, fy) - 0.4 * semi, y1: Math.max(hy, fy) }
           respeta = cuerpoRespetaAlNodo(caja, real.x, real.y, Math.sin(ctx.rumbo), -Math.cos(ctx.rumbo), rectasDeNodos, RADIO_CUERPO_M * tam0, e.respetaNodo)
           tocaNodo = cajaTocaNodo(caja, rectasDeNodos)
         }
         e.respetaNodo = respeta
         ordenarFrenteANodos(e, !respeta)
-        // 20/12: el fantasma (lo tapado por el nodo, como sombra) sólo en quien respeta la profundidad y se solapa con un nodo.
-        if (e.avatar) {
-          const conFantasma = respeta && tocaNodo
-          for (const f of fantasmasDe(e.avatar.root)) f.visible = conFantasma
-        }
+        // 20/12: el fantasma (lo tapado por el nodo, como sombra), sólo si se solapa con un nodo y le queda detrás.
+        if (e.avatar) for (const f of fantasmasDe(e.avatar.root)) f.visible = tocaNodo && respeta
       }
       const crece = (saliendo ? factorDeSalida(ctx.ahora - e.saleEn) : factorDeEntrada(ctx.ahora - e.apareceEn)) * Math.max(0.02, curvaDeMezcla(cuerpo))
       e.crece = crece
@@ -1148,9 +1251,9 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
         rumboCuerpo = rumboDelCuerpo({ brujula: brujulaVigente(ctx.ahora), gps: j.rumbo, andando: e.andando, ultimo: e.ultimoRumbo })
         if (rumboCuerpo !== null) e.ultimoRumbo = rumboCuerpo
       }
-      if (ctx.ahora < e.mirarHasta) {
-        // Lo acaban de tocar: de cara a quien mira el mapa mientras dura el gesto; después, a su rumbo.
-        av.goal = -ctx.rumbo
+      if (ctx.ahora < e.mirarHasta && (e.mirarA === null || !e.andando)) {
+        // Lo acaban de tocar: de cara a quien mira el mapa mientras dura el gesto; después, a su rumbo. O atiende a lo que tiene al lado.
+        av.goal = e.mirarA === null ? -ctx.rumbo : giroDelMotor(e.mirarA)
       } else {
         // Sin rumbo conocido: el de reposo FIJO en el mundo (nunca el de la cámara: girar el mapa no lo gira).
         // 27/11: quieto, el ruido del rumbo (menos de 12°) no le hace pivotar.
@@ -1158,7 +1261,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       }
       // Recién llegado: ya mirando hacia donde toca, sin girar delante de todos.
       // 24/11: y aplicado ya al cuerpo: uno rehecho quieto y barato (pose congelada) no pasa por `update` y se quedaba a 0 rad.
-      if (av.time < 0.3) av.root.rotation.y = av.heading = av.goal
+      if (av.time < 0.3 || reaparece) av.root.rotation.y = av.heading = av.goal
       // Con el giro a medias no es «parado»: un cuerpo barato congelado no llegaba nunca a su rumbo y giraba de golpe al cambiar de trato.
       const girando = Math.abs(Math.atan2(Math.sin(av.goal - av.heading), Math.cos(av.goal - av.heading))) > 1e-3
       if (girando) hayMovimiento = true
@@ -1170,7 +1273,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
           : ratoAlPararse(e.ratos, { clave: e.clave, esYo: j.esYo, andando: e.andando, despierto, ahora: ctx.ahora })
       if (rato !== null && !baratos.has(e.clave) && ctx.ahora - e.ultimoGesto > 6000) {
         const ocupados = [...entradas.values()].filter((x) => x.holder.visible && x.avatar && x.avatar.gest.length > 0).length
-        if (ocupados < 2) complemento.gesto(e.clave, GESTOS_AL_PARARSE[rato % GESTOS_AL_PARARSE.length])
+        if (ocupados < 2) hacerAlgoSuyo(e, rato, ESTATURA_REAL_M * tam, ctx.ahora)
       }
 
       e.acumulado += ctx.dt
@@ -1208,15 +1311,15 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     }
     // 16/12: «ensenados» = TODOS los que se piden ya están montados (o pasó un margen desde el primero): hasta entonces el mapa mantiene el
     // icono de grupo y el cambio a cuerpos es de una vez (un cuerpo por fotograma + retratos de los demás eran el «2D intermedio»).
-    if (ahoraEn3D.size === 0) primerCuerpoEn = Number.NaN
+    if (colocados === 0) primerCuerpoEn = Number.NaN
     else if (Number.isNaN(primerCuerpoEn)) primerCuerpoEn = ctx.ahora
     // 16/12: «todos» sólo cuenta si lleva un cuarto de segundo seguido (las entradas de los demás se crean de una en una: en el primer fotograma
     // los candidatos podían ser sólo tú y bastaba contigo para dar el cambio por hecho).
-    const cumple = ahoraEn3D.size > 0 && ((ahoraEn3D.size >= cands.length && esperaFoto === 0) || ctx.ahora - primerCuerpoEn > (opciones.conGrupo?.() ? ESPERA_CON_GRUPO_MS : MARGEN_DE_MONTAJE_MS))
+    const cumple = colocados > 0 && ((colocados + fueraDeVista >= sel.tresD.length && esperaFoto === 0) || ctx.ahora - primerCuerpoEn > (opciones.conGrupo?.() ? 2 : 1) * MARGEN_DE_MONTAJE_MS)
     if (!cumple) listoDesde = Number.NaN
     else if (Number.isNaN(listoDesde)) listoDesde = ctx.ahora
     const todosListos = permitido && ((cuerposEnsenados && enTresD.size > 0 && ahoraEn3D.size > 0) || (cumple && ctx.ahora - listoDesde >= 100))
-    espera = { candidatos: cands.length, enTresD: ahoraEn3D.size, esperaFoto, tope: TOPE_DE_AVATARES[calidad], publicados: enTresD.size, ensenados: cuerposEnsenados ? 1 : 0, edadMs: Math.round(ctx.ahora - primerCuerpoEn), permitido: permitido ? 1 : 0, ensena: ensena ? 1 : 0, seleccionados: sel.tresD.length, montados: montados ? 1 : 0, esperaMs: Math.round(esperaMs) }
+    espera = { candidatos: cands.length, entradas: entradas.size, listos: [...entradas.values()].filter((e) => e.avatar && e.ensayado).length, colocados, enTresD: ahoraEn3D.size, esperaFoto, tope: TOPE_DE_AVATARES[calidad], publicados: enTresD.size, ensenados: cuerposEnsenados ? 1 : 0, edadMs: Math.round(ctx.ahora - primerCuerpoEn), permitido: permitido ? 1 : 0, ensena: ensena ? 1 : 0, seleccionados: sel.tresD.length, montados: montados ? 1 : 0, esperaMs: Math.round(esperaMs) }
     // 21/12: si mientras se esperaba el mapa enseñaba el grupo (se mira durante la espera: al darse el cambio el mapa ya lo puede haber abierto)
     if (!todosListos) esperaConGrupo = opciones.conGrupo?.() ?? true
     if (cuerposEnsenados !== todosListos) {
@@ -1289,12 +1392,16 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
         const z = zonaDelCuerpo(p)
         zona = zona ? { x0: Math.min(zona.x0, z.x0), y0: Math.min(zona.y0, z.y0), x1: Math.max(zona.x1, z.x1), y1: Math.max(zona.y1, z.y1) } : z
       }
-      return zona
+      // Ensayando un cuerpo no hay nada que enseñar: un rincón de un píxel, y no la pantalla entera a cuatro muestras (~60 MB en un iPhone).
+      return zona ?? (hornoEnEsteFotograma ? { x0: 0, y0: 0, x1: 1, y1: 1 } : null)
     },
     alRenderizar,
     esperaHastaElSiguiente: () => {
       let e: number | null
-      if (!hayAlgunoVisible) e = intentando.size > 0 || pendienteConstruir ? 120 : null
+      // 29/12: montando cuerpos, fotogramas seguidos (son un par de segundos); leyendo modelos, basta con mirar de vez en cuando.
+      // 30/12: hasta que una lectura se da por perdida, sin parar: con todos quietos nadie repintaba y no se llegaba a dar.
+      const leyendo = [...cargandoDesde.values()].some((d) => performance.now() - d < LECTURA_ETERNA_MS + 500)
+      if (!hayAlgunoVisible) e = pendienteConstruir ? 33 : leyendo ? 120 : null
       else {
         /**
          * Revisión 19/10 de batería: con todos quietos se pedían 12-20 fotogramas por segundo sólo para que
@@ -1306,11 +1413,12 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
         if (hayMovimiento || hayGestoEnCurso() || pendienteConstruir) {
           quietoDesde = ahora
           e = MS_ENTRE_FOTOGRAMAS[calidad]
-        } else e = ahora - quietoDesde > 5000 ? null : 250
+        } else e = ahora - quietoDesde > 5000 && !leyendo ? null : 250
       }
       esperaPedida = e ?? 0
       return e
     },
+    montando: () => primeraTanda && pendienteConstruir,
     enTresD: () => enTresD,
     mezcla: (clave) => curvaDeMezcla(entradas.get(clave)?.mezcla ?? 0),
     cuerposEnsenados: () => cuerposEnsenados,
@@ -1364,6 +1472,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       const e = entradas.get(clave)
       if (reducido || !e?.avatar || !e.holder.visible) return false
       e.mirarHasta = performance.now() + MIRAR_AL_TOQUE_MS
+      e.mirarA = null
       return complemento.gesto(clave, GESTO_AL_TOCARLO)
     },
     tocado(x, y) {
@@ -1371,12 +1480,6 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     },
     tocadoConPies(x, y) {
       return elegirTocadoConPies(sitiosTocables(), x, y)
-    },
-    dibujado(clave) {
-      const e = entradas.get(clave)
-      if (!e?.holder.visible || !e.dibujado) return null
-      const p = new maplibregl.MercatorCoordinate(e.dibujado.x, e.dibujado.y).toLngLat()
-      return { lat: p.lat, lon: p.lng, escala: e.jugador.escala ?? 1 }
     },
     cabeza(clave) {
       const e = entradas.get(clave)
@@ -1398,16 +1501,14 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       espera,
       respetaNodo: Object.fromEntries([...entradas.values()].map((e) => [e.clave, e.respetaNodo])),
       crece: Object.fromEntries([...entradas.values()].map((e) => [e.clave, e.crece])),
+      sitios: Object.fromEntries([...entradas.values()].map((e) => [e.clave, [e.jugador.lat, e.jugador.lon, Number.isFinite(e.elevacion) ? e.elevacion : null, e.saleEn > 0 ? 1 : 0]])),
     }),
-    modelosQueFaltan: () => [...new Set([...entradas.values()].map((e) => e.jugador.aspecto.mx))].filter((mx) => !personajeCargado(mx)),
+    modelosQueFaltan: () => [...new Set([...entradas.values()].map((e) => e.jugador.aspecto.mx))].filter((mx) => !personajePreparado(mx)),
     modelosPerdidos: () =>
       [...new Set([...entradas.values()].map((e) => e.jugador.aspecto.mx))].filter(
-        (mx) => !personajeCargado(mx) && !intentando.has(mx) && seIntentoCargar(mx)
+        (mx) => !personajePreparado(mx) && !intentando.has(mx) && seIntentoCargar(mx)
       ),
     async alTerminarDeBajarModelos() {
-      for (const mx of [...new Set([...entradas.values()].map((e) => e.jugador.aspecto.mx))].filter((m) => personajeCargado(m))) {
-        await encolarCarga(mx).catch(() => undefined)
-      }
       olvidarFallos()
       opciones.pedirFotograma()
     },
@@ -1419,6 +1520,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     },
     liberar() {
       window.removeEventListener(EVENTO_AHORRO, alCambiarElAhorro)
+      ritmo.enMovimiento = false
       for (const e of [...entradas.values()]) descartar(e)
       enTresD = new Set()
       liberarFotos()
@@ -1465,7 +1567,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
             return [e.clave, { pies: px(a.localToWorld(new THREE.Vector3(0, 0, 0))), frente: px(a.localToWorld(new THREE.Vector3(0, 0, 1))) }]
           })
       ),
-      marcha: Object.fromEntries([...entradas.values()].filter((e) => e.avatar).map((e) => { const a = e.avatar as AvatarMotor; return [e.clave, { v: a.v, heading: a.heading, goal: a.goal, andando: e.andando, giro: Boolean(a.turn) }] })),
+      marcha: Object.fromEntries([...entradas.values()].filter((e) => e.avatar).map((e) => { const a = e.avatar as AvatarMotor; return [e.clave, { v: a.v, heading: a.heading, goal: a.goal, andando: e.andando, giro: Boolean(a.turn), gestos: (a.gest as { n: string }[]).map((g) => g.n) }] })),
       pantalla: Object.fromEntries([...entradas.values()].filter((e) => e.holder.visible && e.pantalla).map((e) => [e.clave, { ...e.pantalla, lat: e.jugador.lat, lon: e.jugador.lon, real: e.jugador.real }])),
     }),
   }
@@ -1475,6 +1577,32 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     return [...entradas.values()]
       .filter((e) => e.holder.visible && (e.avatar || e.foto?.visible) && e.pantalla)
       .map((e) => ({ clave: e.clave, esYo: e.jugador.esYo, ...(e.pantalla as NonNullable<Entrada['pantalla']>) }))
+  }
+  /**
+   * 28/12: lo que hace quien se para: habla con el compañero que tiene al lado (que se gira y le contesta), mira el nodo o la foto que
+   * tiene cerca, o lo de siempre. TÚ haces el gesto pero no te giras: tu cuerpo dice hacia dónde apunta tu móvil.
+   */
+  function hacerAlgoSuyo(e: Entrada, rato: number, alto: number, ahora: number) {
+    const quien = (x: Entrada) => x !== e && x.avatar && x.holder.visible && x.dibujado && !x.andando && x.avatar.gest.length === 0 && completos.has(x.clave)
+    const sitios: SitioCercano[] = []
+    for (const x of entradas.values()) if (quien(x)) sitios.push({ tipo: 'companero', clave: x.clave, x: x.dibujado!.x, y: x.dibujado!.y })
+    for (const s of opciones.sitios?.() ?? []) {
+      const mc = maplibregl.MercatorCoordinate.fromLngLat([s.lon, s.lat])
+      sitios.push({ tipo: s.tipo, clave: '', x: mc.x, y: mc.y })
+    }
+    const foco = e.dibujado && aQueAtiende({ ...e.dibujado, alto }, sitios)
+    const gestos = foco ? GESTOS_CON[foco.tipo] : GESTOS_AL_PARARSE
+    if (!complemento.gesto(e.clave, gestos[rato % gestos.length]) || !foco) return
+    const mirar = (x: Entrada, rumbo: number) => {
+      if (x.jugador.esYo) return
+      x.mirarA = rumbo
+      x.mirarHasta = ahora + ATENDER_MS
+    }
+    mirar(e, foco.rumbo)
+    const otro = foco.tipo === 'companero' ? entradas.get(foco.clave) : undefined
+    if (!otro) return
+    mirar(otro, (foco.rumbo + 180) % 360)
+    complemento.gesto(otro.clave, GESTOS_DE_RESPUESTA[rato % GESTOS_DE_RESPUESTA.length])
   }
   function hayGestoEnCurso() {
     const ahora = performance.now()

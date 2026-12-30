@@ -215,7 +215,7 @@ def test_al_cerrar_el_teclado_la_pantalla_vuelve_entera():
     # React quita top/height/bottom al cerrarse el teclado; con la abreviatura `inset` la capa se quedaba sin arriba ni
     # abajo (alto de su contenido y el fondo oscuro debajo). Las capas que se pegan al teclado usan los cuatro lados.
     for rel, nombre in (("frontend/src/shared/PuertaDeMision.tsx", "const fondo: CSSProperties = {"),
-                        ("frontend/src/login/LoginApp.tsx", "const pinVelo: CSSProperties = {")):
+                        ("frontend/src/login/LoginApp.tsx", "const pinColumna: CSSProperties = {")):
         t = (RAIZ / rel).read_text(encoding="utf-8")
         cuerpo = t[t.index(nombre):t.index("}", t.index(nombre))]
         assert "inset" not in cuerpo, rel

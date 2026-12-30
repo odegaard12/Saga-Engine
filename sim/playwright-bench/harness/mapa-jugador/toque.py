@@ -45,12 +45,24 @@ def caja(s):
     return s["x"] - ancho / 2, s["x"] + ancho / 2, s["pies"] - alto, s["pies"]
 
 
+def en_el_cuerpo(s, x, y):
+    """¿Cae en su silueta, sin el margen del dedo? (como `elegirTocadoConPies`: la cabeza, más estrecha)."""
+    alto = s["pies"] - s["cabeza"]
+    return s["cabeza"] <= y <= s["pies"] and abs(x - s["x"]) <= alto * (0.12 if y < s["cabeza"] + 0.2 * alto else 0.2)
+
+
+def a_quien(sitios, x, y):
+    """A quién se está señalando: al cuerpo que está justo bajo el dedo (si se tapan, el de delante) y, si no hay, al de delante con el margen del dedo."""
+    justo = [s for s in sitios if en_el_cuerpo(s, x, y)] or [s for s in sitios if caja(s)[0] <= x <= caja(s)[1] and caja(s)[2] <= y <= caja(s)[3]]
+    return max(justo, key=lambda s: s["pies"])["k"]
+
+
 def objetivos_de(sitios, top, tres):
-    """Dónde tocar y qué ficha debe abrirse: el centro de cada uno y, en 3D, el trozo en que dos se tapan, que es del de
-    delante (pies más abajo en pantalla). `top`: dónde empieza el lienzo en la página (las `x` ya son de página)."""
-    objetivos = [{"punto": "centro", "x": s["x"], "y": s["y"], "esperado": s["k"]} for s in sitios]
+    """Dónde tocar y qué ficha debe abrirse: el centro de cada uno y, en 3D, el trozo en que dos se tapan (`a_quien`).
+    `top`: dónde empieza el lienzo en la página (las `x` ya son de página)."""
     if not tres:
-        return objetivos
+        return [{"punto": "centro", "x": s["x"], "y": s["y"], "esperado": s["k"]} for s in sitios]
+    objetivos = [{"punto": f"centro {s['k']}", "x": s["x"], "y": s["y"], "esperado": a_quien(sitios, s["x"], s["y"] - top)} for s in sitios]
     for a in sitios:
         for b in sitios:
             if a["k"] >= b["k"]:
@@ -59,8 +71,8 @@ def objetivos_de(sitios, top, tres):
             bx0, bx1, by0, by1 = caja(b)
             x0, x1, y0, y1 = max(ax0, bx0), min(ax1, bx1), max(ay0, by0), min(ay1, by1)
             if x1 - x0 > 4 and y1 - y0 > 4:
-                dl = a if a["pies"] > b["pies"] else b
-                objetivos.append({"punto": f"solape {a['k']}/{b['k']}", "x": (x0 + x1) / 2, "y": top + (y0 + y1) / 2, "esperado": dl["k"]})
+                x, y = (x0 + x1) / 2, (y0 + y1) / 2
+                objetivos.append({"punto": f"solape {a['k']}/{b['k']}", "x": x, "y": top + y, "esperado": a_quien(sitios, x, y)})
     return objetivos
 
 

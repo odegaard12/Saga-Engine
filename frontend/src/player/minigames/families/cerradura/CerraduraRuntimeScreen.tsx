@@ -5,6 +5,7 @@ import { registrarEvidencia, muestrasRecientes } from '../../../avance/evidencia
 import { encolar } from '../../../offline/cola'
 import { useSinRetoEnPantalla } from '../../../hooks/useSinRetoEnPantalla'
 import { FamilyRuntimeHost } from '../../core/FamilyRuntimeHost'
+import { useVictoriaAlMomento } from '../../core/victoriaAlMomento'
 import { resolveMinigame, type ResolvedMinigame } from '../../core/resolver'
 import {
   GLIFO,
@@ -33,6 +34,7 @@ const TEXTOS = {
     sinRed: 'Funciona sin red',
     titulo: 'Cerradura de tres llaves',
     tu: '(tú)',
+    tuya: 'Tú',
     libre: 'sin dueño',
     yMas: (n: number) => ` +${n}`,
     pista: 'Dile tu llave al grupo y pregunta las suyas: tu móvil no puede saberlas.',
@@ -58,7 +60,7 @@ const TEXTOS = {
     espera: (s: number) => `Espera ${s} s para volver a probar`,
     abierto: '¡Cofre abierto!',
     premio: (n: number) => `+${n} estrellas`,
-    comprobado: 'Comprobado en tu móvil, sin red.',
+    siLeFalta: 'Si a alguien le falta, díselo antes de seguir.',
     seConfirma: 'Se confirma cuando tengas cobertura.',
     losDemas: 'Tus compañeros abren el suyo en sus móviles.',
     prestadas: (n: number) =>
@@ -74,6 +76,7 @@ const TEXTOS = {
     sinRed: 'Funciona sen rede',
     titulo: 'Pechadura de tres chaves',
     tu: '(ti)',
+    tuya: 'Ti',
     libre: 'sen dono',
     yMas: (n: number) => ` +${n}`,
     pista: 'Dille a túa chave ao grupo e pregunta as súas: o teu móbil non pode sabelas.',
@@ -99,7 +102,7 @@ const TEXTOS = {
     espera: (s: number) => `Agarda ${s} s para volver probar`,
     abierto: 'Cofre aberto!',
     premio: (n: number) => `+${n} estrelas`,
-    comprobado: 'Comprobado no teu móbil, sen rede.',
+    siLeFalta: 'Se a alguén lle falta, dillo antes de seguir.',
     seConfirma: 'Confírmase cando teñas cobertura.',
     losDemas: 'Os teus compañeiros abren o seu nos seus móbiles.',
     prestadas: (n: number) =>
@@ -119,7 +122,7 @@ export interface CerraduraRuntimeProps {
   stage: PlayerStage
   user: string
   submitting: boolean
-  /** Sale al pulsar «Seguir la ruta» (o sola a los pocos segundos): el nodo avanza y la hoja se cierra. */
+  /** Sale en cuanto se abre el cofre; la hoja la cierra «Seguir la ruta». */
   onWin: (penaltyMs?: number, tecleoMs?: number) => Promise<void | boolean>
   onComezar?: () => void
   onCerrar?: () => void
@@ -129,9 +132,9 @@ export function CerraduraRuntimeScreen({
   resolved,
   stage,
   user,
-  submitting,
   onWin,
   onComezar,
+  onCerrar,
 }: CerraduraRuntimeProps) {
   const { locale } = useI18n()
   const tx = locale === 'gl' ? TEXTOS.gl : TEXTOS.es
@@ -146,8 +149,6 @@ export function CerraduraRuntimeScreen({
   const [mal, setMal] = useState(false)
   const [bloqueadoHasta, setBloqueadoHasta] = useState(() => estado.bloqueadoHasta || 0)
   const [ahora, setAhora] = useState(() => Date.now())
-  // Si el cofre sigue siendo el nodo en juego, su apertura aún no ha salido (aunque el móvil ya lo abriese).
-  const [envio, setEnvio] = useState<'sin_enviar' | 'enviando' | 'fallo'>('sin_enviar')
   const relojArrancado = useRef(false)
   const tecleoDesde = useRef(0)
 
@@ -195,22 +196,17 @@ export function CerraduraRuntimeScreen({
     setPaso('llave')
   }
 
-  async function enviar() {
-    if (envio === 'enviando') return
-    registrarEvidencia(nodo, evidenciaDeCofre(estado, config, estado.combinacion || []))
-    setEnvio('enviando')
-    const r = await onWin(penalizacionMs(estado, config), estado.tecleoMs)
-    if (r === false) setEnvio('fallo')
-  }
-
-  // «¡Cofre abierto!» se ve unos segundos y el avance sale solo (o antes, con «Seguir la ruta»).
-  const enviarRef = useRef(enviar)
-  enviarRef.current = enviar
-  useEffect(() => {
-    if (paso !== 'abierto' || envio !== 'sin_enviar') return undefined
-    const t = window.setTimeout(() => void enviarRef.current(), 6000)
-    return () => window.clearTimeout(t)
-  }, [paso, envio])
+  // 29/12: la apertura sale al momento y la pantalla se queda hasta «Seguir la ruta». Se cerraba sola a los 6 s y quien
+  // abría primero ya no podía volver a mirar su número para decírselo a los demás. Si el cofre sigue siendo el nodo en
+  // juego, su apertura aún no ha salido (aunque el móvil ya lo abriese): al volver a esta pantalla se manda otra vez.
+  const victoria = useVictoriaAlMomento(
+    paso === 'abierto',
+    () => {
+      registrarEvidencia(nodo, evidenciaDeCofre(estado, config, estado.combinacion || []))
+      return onWin(penalizacionMs(estado, config), estado.tecleoMs)
+    },
+    onCerrar
+  )
 
   function teclear() {
     if (!relojArrancado.current) {
@@ -374,35 +370,25 @@ export function CerraduraRuntimeScreen({
           {stage.reward?.label ? ` · ${stage.reward.label}` : ''}
         </b>
         <div style={caja}>
-          <b>{tx.comprobado}</b>
+          {estado.llaves[config.mio] ? <b style={{ fontSize: 20 }}>{tx.tuLlave(estado.llaves[config.mio].valor)}</b> : null}
+          <small style={{ ...detalle, color: 'var(--mg-text)' }}>{tx.siLeFalta}</small>
           <small style={detalle}>
             {tx.seConfirma} {tx.losDemas}
             {estado.prestadas.length ? ` ${tx.prestadas(estado.prestadas.length)}` : ''}
           </small>
         </div>
-        {envio === 'fallo' ? (
-          <>
-            <small style={{ ...detalle, color: 'var(--mg-bad)' }}>{tx.noSeAcepto}</small>
-            <button
-              type="button"
-              className="saga-toque"
-              style={botonPrincipal}
-              onClick={() => void enviar()}
-            >
-              {tx.reintentar}
-            </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            className="saga-toque"
-            style={botonPrincipal}
-            disabled={envio === 'enviando' || submitting}
-            onClick={() => void enviar()}
-          >
-            {envio === 'enviando' ? tx.enviando : tx.seguir}
-          </button>
-        )}
+        {victoria.estado === 'rechazada' ? (
+          <small style={{ ...detalle, color: 'var(--mg-bad)' }}>{tx.noSeAcepto}</small>
+        ) : null}
+        <button
+          type="button"
+          className="saga-toque"
+          style={botonPrincipal}
+          disabled={victoria.estado === 'enviando'}
+          onClick={victoria.continuar}
+        >
+          {victoria.estado === 'enviando' ? tx.enviando : victoria.estado === 'rechazada' ? tx.reintentar : tx.seguir}
+        </button>
       </div>
     )
   }
@@ -431,7 +417,7 @@ export function CerraduraRuntimeScreen({
             <span style={{ display: 'flex', gap: 6, alignItems: 'center', minWidth: 0, maxWidth: '100%' }}>
               <b style={{ color: `color-mix(in srgb, ${c.color} 40%, var(--mg-text))` }}>{GLIFO[i]}</b>
               {/* 26/12: en la tuya, «Tú»: con el nombre delante no cabía y se cortaba justo el «(tú)». */}
-              <small style={recorte}>{i === config.mio ? 'Tú' : nombre(i)}</small>
+              <small style={recorte}>{i === config.mio ? tx.tuya : nombre(i)}</small>
             </span>
             <b style={digito}>{estado.llaves[i] ? estado.llaves[i].valor : '?'}</b>
             {!estado.llaves[i] && i !== config.mio ? (
@@ -577,7 +563,7 @@ const tecla: CSSProperties = {
 }
 const botonPrincipal: CSSProperties = {
   minHeight: 52,
-  borderRadius: 16,
+  borderRadius: 'var(--saga-radio-control)',
   border: 'none',
   background: 'var(--theme-primary)',
   color: 'var(--mg-on-primary)',

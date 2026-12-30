@@ -82,6 +82,7 @@ def test_el_pelo_conserva_el_sombreador_del_motor_con_el_parche(js):
     assert p["recorteSoloCabeza"] and p["tinteSoloPelo"] and p["atributo"] and p["conserva"]
     assert js["peloDefines"]["RC_PELO"] == 1 and js["peloDefines"]["RC_A2C"] == 1
     assert js["peloClave"].startswith("fpelo")
+    assert js["peloUnaPasada"] is True  # 30/12: un programa y un dibujo por cabeza, no dos
 
 
 def test_si_el_motor_cambia_el_texto_que_se_parchea_no_se_fusiona_el_pelo(js):
@@ -114,11 +115,10 @@ def test_solo_se_juntan_esqueletos_equivalentes(js):
     assert t["giro"] is None and t["noUniforme"] is None and t["otrosHuesos"] is None and t["distintaPorHueso"] is None
 
 
-def test_el_avatar_del_mapa_usa_la_fusion_y_las_dos_pasadas_van_despues():
+def test_el_avatar_del_mapa_usa_la_fusion():
     avatar = (MIXAMO / "avatar.ts").read_text(encoding="utf-8")
     espejar = avatar[avatar.index("export function espejar"):avatar.index("export function dibujosDe")]
-    assert espejar.index("fusionarCuerpo(") < espejar.index("dosPasadas(piel)")
-    assert "SIN_FUSION" in espejar and "sin-fusion=1" in avatar
+    assert "fusionarCuerpo(" in espejar and "SIN_FUSION" in espejar and "sin-fusion=1" in avatar
     # la versión barata de lo fusionado sale de la barata de cada parte (mismos triángulos que antes)
     assert "barataFusionada" in avatar and "deFusion.get(f)" in avatar
     assert "deFusionPropios" in avatar.split("export function liberarAvatar")[1]

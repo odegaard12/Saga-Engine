@@ -82,7 +82,8 @@ def test_la_moneda_se_mide_con_la_separacion_y_cuenta_solo_en_2d():
     assert "sincronizarTresDRef.current()\r\n            movilRef.current?.arrancar()" in m or "sincronizarTresDRef.current()\n            movilRef.current?.arrancar()" in m
     # Cada poste lleva su moneda (radio con canto y chapa) y la del nodo en juego el mínimo del toque.
     assert "monedaPx: radioDeMonedaPx(estadoMoneda(indice))," in m and "toquePx: indice === currentLevel ? 36 : 0," in m
-    assert "monedaPx: n.monedaPx, toquePx: n.toquePx" in m
+    # 29/12: el nodo con una foto prendida ocupa hasta donde llega la foto.
+    assert "Math.max(n.monedaPx, ALCANCE_DE_PRENDIDA_PX) : n.monedaPx, toquePx: n.toquePx" in m
     # Tú sobre la moneda: se elige aquí (24/11: al lado; 10/12, el organizador: tu foto siempre en tu posición, se aclara sobre la moneda).
     assert "const TU_SOBRE_LA_MONEDA: 'al-lado' | 'encima' | 'translucido' = 'al-lado'" in m
 

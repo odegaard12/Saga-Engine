@@ -214,6 +214,7 @@ out.peloGlsl = {
 out.peloUniformesDelMotor = sp.uniforms.uClipM === mHair.userData.rc.clipM && sp.uniforms.uHue === mHair.userData.rc.a.hue
 out.peloDefines = pelo.material.defines
 out.peloClave = pelo.material.customProgramCacheKey()
+out.peloUnaPasada = !pelo.material.transparent || pelo.material.forceSinglePass
 // los uniformes se mueven una vez y lo ven los dos (el motor escribe en el original)
 mShirt.userData.rc.a.hue.value = 1.25
 out.uniformeVivo = sc.uniforms.uHue2.value

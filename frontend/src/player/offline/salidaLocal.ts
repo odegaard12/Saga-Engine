@@ -46,11 +46,14 @@ export function marcarSalidaLocal(clave: ClaveDeSalida, ahoraMs = Date.now()): v
   }
 }
 
+/** 29/12: lo que vale el código tecleado: el día de la ruta. Sin caducar, el móvil donde se probó antes ya no volvía a ver la cortina. */
+const VALE_MS = 12 * 60 * 60_000
+
 /** ¿Se dio la salida con el código en este móvil? */
-export function salidaLocalDada(clave: ClaveDeSalida | null | undefined): boolean {
+export function salidaLocalDada(clave: ClaveDeSalida | null | undefined, ahoraMs = Date.now()): boolean {
   if (!clave || !clave.h) return false
   try {
-    return Boolean(globalThis.localStorage?.getItem(PREFIJO + clave.h.slice(0, 16)))
+    return Math.abs(ahoraMs - Number(globalThis.localStorage?.getItem(PREFIJO + clave.h.slice(0, 16)))) < VALE_MS
   } catch {
     return false
   }

@@ -50,8 +50,9 @@ def test_con_cuerpos_nadie_en_grupo(d):
 
 def test_el_cambio_de_vista_es_de_todos_a_la_vez(d):
     x = d["transicion"]
-    assert x["mediasAntes"] > 10 and x["mediasDespues"] == 0, x
-    assert 0 < x["primeroMs"] <= 2500, "se espera a los modelos que llegan, nunca más de la espera máxima"
+    assert x["mediasAntes"] > 10 and 0 < x["primeroMs"] <= 1600, "se espera a los modelos que llegan, nunca más de la espera máxima"
+    # 29/12: a quien aún se le lee el modelo no se le pone otro cuerpo (salía con tu cara y a los segundos cambiaba) ni asoma en retrato: entra solo en cuanto está.
+    assert x["faltaAlguienMs"] <= 700 and x["alFinal"] == 15, x
 
 
 def test_la_regla(d):
@@ -59,7 +60,7 @@ def test_la_regla(d):
     assert c["sinPermiso"] == {"construir": False, "esperando": False, "repuesto": {}}
     assert c["falloConRepuesto"]["repuesto"] == {"a": "mx-yo"}, "sin su modelo, un cuerpo con el tuyo y su ropa"
     assert c["esperaAlEntrar"]["esperando"] and not c["esperaAgotada"]["esperando"]
-    assert not c["yaConCuerpos"]["esperando"] and c["yaConCuerpos"]["repuesto"] == {"a": "mx-yo"}, "quien llega no hace esperar"
+    assert not c["yaConCuerpos"]["esperando"] and c["yaConCuerpos"]["repuesto"] == {}, "quien llega no hace esperar, y no sale con la cara de otro"
     assert c["sinYoRepuestoPorClave"]["repuesto"] == {"a": "mx-b"}
     assert c["ningunModelo"]["construir"] is False
     assert c["ensenarSinMontar"] is False and c["ensenarMontados"] is True
@@ -84,7 +85,9 @@ def test_cada_uno_en_su_sitio_con_cualquier_camara(d):
 def test_la_capa_y_el_mapa_usan_la_regla():
     capa = leer("avatares3d/mixamo/capaAvatares.ts")
     assert "cuerposQueCeden" not in capa and "cuerposQueCeden" not in leer("avatares3d/mixamo/lodAvatares.ts")
-    assert "modelosDeLaVista({ permitido, jugadores: modelos, esperaMs, yaConCuerpos })" in capa
+    assert "modelosDeLaVista({ permitido, jugadores: modelos, esperaMs, yaConCuerpos, conGrupo: opciones.conGrupo?.() })" in capa
+    # Con cuerpos en pantalla nadie va en retrato: quien aún no puede dibujarse, no se ve.
+    assert "if (vistaDeCuerpos && quiere) sinRetrato(e, true)" in capa
     assert "&& !saliendo && ensena" in capa
     m = leer("components/MapSurfaceGL.tsx")
     assert "const huella = (z: number) => (cuerpos ? separacionEntreCuerposM(z, latSep) : Math.max(SEPARACION_FIJA_M, separacionEntreRetratosM(z, latSep)))" in m and "fuente.escalaApartado = huella(" in m

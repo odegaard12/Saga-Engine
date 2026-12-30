@@ -7,7 +7,7 @@ import { setLocale, t, type Locale } from '../../i18n'
 import { useI18n } from '../../i18n/useI18n'
 import { BuildInfoBadge } from '../../shared/BuildInfoBadge'
 import { usePlayerStore } from '../store/usePlayerStore'
-import { IconoDescarga, IconoLlave, IconoMapa, IconoProbeta } from './PlayerIcons'
+import { AjusteDeLista, FilaDeLista } from './FilaDeLista'
 import { pizarra } from './pizarra'
 import { penalizacionDeRespaldo } from '../avance/decisiones'
 import { avisarCambioDeAhorro, CLAVE_AHORRO } from './conmutadoresMapa'
@@ -24,7 +24,7 @@ import {
   RequirementPreviewPanel,
   precargarPanelesDeHoja,
 } from './panelesDiferidos'
-import { botonCerrarHoja } from '../ui/estilos'
+import { botonCerrarHoja, filaDePestanas, pestana, pestanaActiva } from '../ui/estilos'
 
 type BackpackTab = 'requirements' | 'inventory' | 'crafting'
 
@@ -597,15 +597,15 @@ export function PlayerHud({
             "Mesa", sin aire-. Ahora las pestañas viven en su propio grupo y
             la X en el suyo, con margen y centrada aparte. */}
         <div style={tabsFila}>
-          <div style={tabsGrupo}>
+          <div style={filaDePestanas}>
             {esGuia ? (
-              <span style={tabActive}>{TH.tabGuia}</span>
+              <span style={pestanaActiva}>{TH.tabGuia}</span>
             ) : (
               <>
                 <button
                   type="button"
                   className="saga-toque"
-                  style={backpackTab === 'inventory' ? tabActive : tabButton}
+                  style={backpackTab === 'inventory' ? pestanaActiva : pestana}
                   onClick={() => cambiarPestana('inventory')}
                 >
                   {TH.tabObjetos}
@@ -613,7 +613,7 @@ export function PlayerHud({
                 <button
                   type="button"
                   className="saga-toque"
-                  style={backpackTab === 'crafting' ? tabActive : tabButton}
+                  style={backpackTab === 'crafting' ? pestanaActiva : pestana}
                   onClick={() => cambiarPestana('crafting')}
                 >
                   {TH.tabMesa}
@@ -691,107 +691,43 @@ export function PlayerHud({
               onPrepararTodo={onPrepareOffline}
             />
           </Suspense>
-          {onRedownloadMap ? (
-            <button type="button" style={toolsGreenButton} onClick={onRedownloadMap}>
-              <IconoMapa size={17} /> {TX.volverABajarMapa}
-            </button>
+          {onRedownloadMap ? <FilaDeLista titulo={TX.volverABajarMapa} onClick={onRedownloadMap} /> : null}
+          {onDownloadFieldProofs && fieldPhotoCount > 0 ? (
+            <FilaDeLista
+              titulo={t('player.tools.downloadPhotos', locale)}
+              detalle={pendingFieldPhotoCount > 0 ? `${pendingFieldPhotoCount} ${t('player.tools.photosPending', locale)}` : null}
+              valor={fieldPhotoCount}
+              onClick={onDownloadFieldProofs}
+            />
           ) : null}
-        </section>
-
-        {/* CARD 2: ACCIONES DE CAMPO */}
-        <section style={toolsCardGroup}>
-          <div style={toolsCardGroupLabel}>{t('player.tools.fieldActions', locale)}</div>
-
-          <div style={toolsActionGrid}>
-            {onDownloadFieldProofs ? (
-              <button
-                type="button"
-                style={fieldPhotoCount > 0 ? toolsGreenActiveButton : toolsGreenDisabledButton}
-                disabled={fieldPhotoCount <= 0}
-                onClick={fieldPhotoCount > 0 ? onDownloadFieldProofs : undefined}
-              >
-                <IconoDescarga size={17} />
-                {fieldPhotoCount > 0
-                  ? `${t('player.tools.downloadPhotos', locale)} (${fieldPhotoCount})`
-                  : t('player.tools.noPhotos', locale)}
-              </button>
-            ) : null}
-            {pendingFieldPhotoCount > 0 ? (
-              <div style={pendingPhotosBadge}>
-                {pendingFieldPhotoCount} {t('player.tools.photosPending', locale)}
-              </div>
-            ) : null}
-          </div>
-
           {onSubmitCode && currentStage && !finished ? (
-            <div style={{ marginTop: 12 }}>
-              {/* Fallback de nodo CÓDIGO FALLBACK */}
-              <div style={fallbackToolHead}>
-                <strong
-                  style={{ color: '#fbbf24', display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                >
-                  <IconoLlave size={15} /> {t('player.tools.altCode', locale)}
-                </strong>
-                {/* 11.5, no 10: explica cuando usar el codigo a mano, que es
-                    justo lo que se lee cuando el QR no escanea y hay prisa. */}
-                <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>
-                  {t('player.tools.altCodeHelp', locale)}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                style={toolsFallbackOpen ? fallbackToolButtonActive : fallbackToolButton}
+            <>
+              <FilaDeLista
+                titulo={t('player.tools.altCode', locale)}
+                detalle={t('player.tools.altCodeHelp', locale)}
+                abierta={toolsFallbackOpen}
                 onClick={() => setToolsFallbackOpen((value) => !value)}
                 disabled={submitting}
-              >
-                {toolsFallbackOpen
-                  ? t('player.tools.hideForm', locale)
-                  : t('player.tools.manualCode', locale)}
-              </button>
-
+              />
               {toolsFallbackOpen ? (
                 <form style={fallbackToolForm} onSubmit={handleToolsFallbackSubmit}>
-                  <div
-                    style={{
-                      padding: '0.1rem 0.5rem',
-                      borderRadius: 'var(--theme-radius-pill)',
-                      fontSize: '0.65rem',
-                      fontWeight: '700',
-                      letterSpacing: '0.05em',
-                      background: 'rgba(0, 0, 0, 0.5)',
-                      color: 'white',
-                      border: '1px solid rgba(255, 255, 255, 0.2)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.4rem',
-                    }}
-                  >
-                    <span style={{ fontWeight: 'bold' }}>{getGpsDisplay(gpsState, locale)}</span>
-                  </div>
                   <input
                     value={toolsFallbackCode}
                     onChange={(event) => setToolsFallbackCode(event.target.value.toUpperCase())}
                     placeholder={t('player.tools.codePlaceholder', locale)}
+                    aria-label={t('player.tools.altCode', locale)}
                     style={fallbackToolInput}
                     disabled={submitting}
                     autoFocus
                   />
-
-                  <button
-                    type="submit"
-                    style={fallbackToolSubmit}
-                    disabled={submitting || !toolsFallbackCode.trim()}
-                  >
-                    {submitting
-                      ? t('player.tools.verifying', locale)
-                      : t('player.tools.completeNode', locale)}
+                  <button type="submit" className="saga-btn-primary" disabled={submitting || !toolsFallbackCode.trim()}>
+                    {submitting ? t('player.tools.verifying', locale) : t('player.tools.completeNode', locale)}
                   </button>
-
-                  {errorMessage ? <div style={fallbackToolError}>{errorMessage}</div> : null}
+                  <span className="saga-fila-detalle">{getGpsDisplay(gpsState, locale)}</span>
+                  {errorMessage ? <div style={fallbackToolError} role="alert">{errorMessage}</div> : null}
                 </form>
               ) : null}
-            </div>
+            </>
           ) : null}
         </section>
 
@@ -806,202 +742,113 @@ export function PlayerHud({
               queda solo y a lo ancho, que es lo que se usa cuando falla el GPS. */}
           {/* 20/11: el modo prueba es el respaldo cuando falla el GPS: visible para todos, como un botón normal. (El 2/11 se
               había plegado en «Avanzado»; el organizador lo quiere a mano.) */}
-          <div style={{ marginTop: 8 }}>
-            <button
-              type="button"
-              data-saga-modo-prueba
-              style={{
-                ...(debugEnabled ? toolsButtonDangerActive : toolsQuietButton),
-                width: '100%',
-                minHeight: 44,
-              }}
-              onClick={() => {
-                onToggleDebug()
-                onCloseTools()
-              }}
-            >
-              <IconoProbeta size={17} />
-              {debugEnabled ? t('player.tools.exitDebug', locale) : t('player.tools.debugMode', locale)}
-            </button>
-            <div style={{ ...toolsSubtitle, marginTop: 4 }}>
-              {TX.ayudaModoPrueba}
-            </div>
-          </div>
+          <FilaDeLista
+            data-saga-modo-prueba
+            titulo={debugEnabled ? t('player.tools.exitDebug', locale) : t('player.tools.debugMode', locale)}
+            detalle={TX.ayudaModoPrueba}
+            onClick={() => {
+              onToggleDebug()
+              onCloseTools()
+            }}
+          />
 
           {/* 20/11: SÓLO el panel de desarrollador del mapa depende del modo organizador (7 toques en la versión, abajo). */}
           {organizador ? (
-            <div style={{ marginTop: 8 }} data-saga-organizador>
-              <div style={{ ...toolsSubtitle, marginBottom: 6 }}>{TX.modoOrganizador}</div>
-              <button
-                type="button"
-                style={{ ...toolsQuietButton, width: '100%', minHeight: 44 }}
-                onClick={() => {
-                  salirDelOrganizador()
-                  setOrganizador(false)
-                }}
-              >
-                {TX.salirOrganizador}
-              </button>
-            </div>
+            <FilaDeLista
+              data-saga-organizador
+              titulo={TX.salirOrganizador}
+              detalle={TX.modoOrganizador}
+              onClick={() => {
+                salirDelOrganizador()
+                setOrganizador(false)
+              }}
+            />
           ) : null}
 
           {/* 6/11: el tema de la pantalla, sólo en este móvil (si no se elige, el de la misión). */}
-          <div style={{ marginTop: 8 }} role="group" aria-label={TX.tema} data-saga-tema-jugador>
-            <div style={{ ...toolsSubtitle, marginBottom: 6 }}>
-              {TX.temaDeLaPantalla}
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
-              {[null, ...TEMAS_DEL_JUGADOR].map((id) => (
-                <button
-                  key={id ?? 'mision'}
-                  type="button"
-                  aria-pressed={temaJugador === id}
-                  style={{
-                    ...toolsQuietButton,
-                    minWidth: 0,
-                    minHeight: 44,
-                    padding: '8px 6px',
-                    whiteSpace: 'normal',
-                    lineHeight: 1.2,
-                    overflowWrap: 'anywhere',
-                    outline: temaJugador === id ? '2px solid var(--theme-primary)' : undefined,
-                    outlineOffset: -2,
-                  }}
-                  onClick={() => {
-                    elegirTemaDelJugador(id)
-                    setTemaJugador(id)
-                  }}
-                >
-                  {id === null
-                    ? TX.temaDeLaMision
-                    : (TEMAS.find((tema) => tema.id === id)?.etiqueta || id).split(' (')[0]}
-                </button>
-              ))}
-            </div>
+          <div data-saga-tema-jugador>
+            <AjusteDeLista
+              nombre={TX.temaDeLaPantalla}
+              puesta={temaJugador}
+              opciones={[null, ...TEMAS_DEL_JUGADOR].map((id) => ({
+                id,
+                texto: id === null ? TX.temaDeLaMision : (TEMAS.find((tema) => tema.id === id)?.etiqueta || id).split(' (')[0],
+              }))}
+              alElegir={(id) => {
+                elegirTemaDelJugador(id)
+                setTemaJugador(id)
+              }}
+            />
           </div>
 
-          <div style={{ marginTop: 8 }}>
-            <button
-              type="button"
-              style={{ ...toolsQuietButton, width: '100%' }}
-              onClick={() => {
-                onCloseTools()
-                window.dispatchEvent(new CustomEvent(EVENTO_ELEGIR_PERSONAJE))
-              }}
-            >
-              {/* 7/11: el personaje se cambia sólo en la tienda; aquí, el acceso a ella. */}
-              {TX.abrirTienda}
-            </button>
-          </div>
+          {/* 30/10: modo ahorro de batería (conmutadoresMapa.ts). 28/12: las tres opciones a la vista (antes un botón que las iba
+              pasando: Auto → Sí → No). «Auto» existe en todos: con batería donde se puede leer y, siempre, por rendimiento. */}
+          <AjusteDeLista
+            nombre={TX.ahorro}
+            puesta={ahorroManual}
+            opciones={[
+              { id: '', texto: 'Auto' },
+              { id: '1', texto: TX.ahorroSi },
+              { id: '0', texto: TX.ahorroNo },
+            ]}
+            alElegir={(siguiente) => {
+              try {
+                if (siguiente) window.localStorage.setItem(CLAVE_AHORRO, siguiente)
+                else window.localStorage.removeItem(CLAVE_AHORRO)
+              } catch {
+                // 14/11: sin almacenamiento (modo privado o lleno) el ajuste NO miente: no cambia y lo dice.
+                setAhorroNoSeGuarda(true)
+                return
+              }
+              setAhorroNoSeGuarda(false)
+              setAhorroManual(siguiente)
+              avisarCambioDeAhorro()
+            }}
+            detalle={
+              <>
+                {/* 11/11: no decía cuándo se nota. */}
+                {ahorroNoSeGuarda ? TX.ahorroNoSeGuarda : TX.ahorroCuando}
+                {/* Safari (iPhone) no da la batería: ahí el automático mira el Modo de bajo consumo (bajoConsumo.ts) y los fotogramas. */}
+                {ahorroManual ? null : hayBateria ? ` ${TX.ahorroAutoConBateria}` : TX.ahorroSinBateria}
+              </>
+            }
+          />
 
-          <div style={{ marginTop: 8 }}>
-            {/* 30/10: modo ahorro de batería (conmutadoresMapa.ts): Auto → Sí → No. Se aplica al volver a abrir el mapa. */}
-            <button
-              type="button"
-              style={{ ...toolsQuietButton, width: '100%' }}
-              onClick={() => {
-                // 20/11: «Auto» existe en todos los móviles: con batería donde se puede leer y, siempre, por rendimiento (fps bajos).
-                const orden = ['', '1', '0']
-                const actual = ahorroManual
-                const siguiente = orden[(orden.indexOf(actual) + 1) % orden.length]
-                try {
-                  if (siguiente) window.localStorage.setItem(CLAVE_AHORRO, siguiente)
-                  else window.localStorage.removeItem(CLAVE_AHORRO)
-                } catch {
-                  // 14/11: sin almacenamiento (modo privado o lleno) el botón NO miente: no cambia y lo dice.
-                  setAhorroNoSeGuarda(true)
-                  return
-                }
-                setAhorroNoSeGuarda(false)
-                setAhorroManual(siguiente)
-                avisarCambioDeAhorro()
-              }}
-            >
-              {TX.ahorro +
-                ': ' +
-                (ahorroManual === '1'
-                  ? TX.ahorroSi
-                  : ahorroManual === '0'
-                    ? TX.ahorroNo
-                    : hayBateria
-                      ? TX.ahorroAutoConBateria
-                      : TX.ahorroAutoSinBateria)}
-            </button>
-            {/* 11/11: el botón no decía cuándo se nota. */}
-            <div
-              style={{
-                marginTop: 4,
-                fontSize: 12,
-                color: 'rgba(var(--a-texto-rgb, 226, 238, 255), 0.78)',
-                textAlign: 'center',
-              }}
-            >
-              {ahorroNoSeGuarda ? TX.ahorroNoSeGuarda : TX.ahorroCuando}
-              {/* Safari (iPhone) no da la batería: ahí el automático mira el Modo de bajo consumo (bajoConsumo.ts) y los fotogramas. */}
-              {!hayBateria ? TX.ahorroSinBateria : null}
-            </div>
-          </div>
+          <AjusteDeLista
+            nombre={t('player.tools.language', locale)}
+            puesta={locale}
+            opciones={[
+              { id: 'es', texto: 'Español' },
+              { id: 'gl', texto: 'Galego' },
+            ]}
+            alElegir={chooseLocale}
+          />
 
-          {/**
-           * Selector de idioma: UN control, no dos botones sueltos.
-           *
-           * Lo de antes tenia tres cosas mal, y ninguna era de gusto:
-           * - El activo cambiaba de COLOR segun el idioma -verde para
-           *   español, azul para galego-. El color decia "que idioma es",
-           *   que no significa nada, en vez de "cual esta puesto".
-           * - Usaba 🟦 como bandera de Galicia. Es un cuadrado azul.
-           * - Y la marca de puesto era un ✓ metido dentro del texto, asi
-           *   que los dos botones cambiaban de ancho al cambiar de idioma.
-           *
-           * Ahora es un selector de dos tramos sobre un carril: el puesto
-           * se enciende con el color del tema, el otro queda apagado. Se
-           * ve cual esta activo sin leer nada.
-           */}
-          <div style={idiomaBloque}>
-            <div style={idiomaEtiqueta}>{t('player.tools.language', locale)}</div>
-            <div style={idiomaCarril}>
-              <button
-                type="button"
-                style={locale === 'es' ? idiomaTramoActivo : idiomaTramo}
-                onClick={() => chooseLocale('es')}
-                aria-pressed={locale === 'es'}
-              >
-                Español
-              </button>
-              <button
-                type="button"
-                style={locale === 'gl' ? idiomaTramoActivo : idiomaTramo}
-                onClick={() => chooseLocale('gl')}
-                aria-pressed={locale === 'gl'}
-              >
-                Galego
-              </button>
-            </div>
-          </div>
+          <FilaDeLista
+            // 7/11: el personaje se cambia sólo en la tienda; aquí, el acceso a ella.
+            titulo={TX.abrirTienda}
+            onClick={() => {
+              onCloseTools()
+              window.dispatchEvent(new CustomEvent(EVENTO_ELEGIR_PERSONAJE))
+            }}
+          />
         </section>
 
         {/* 27/11: SESIÓN, aparte y al final: salir de la partida en este móvil no es un ajuste más. Antes iba como texto
             suelto entre el ahorro de batería y el idioma, y se tocaba sin querer. Ahora pide confirmación. */}
-        <section style={toolsCardGroupSeparado} data-saga-sesion>
+        <section style={toolsCardGroup} data-saga-sesion>
           <div style={toolsCardGroupLabel}>{TX.sesion}</div>
           {confirmarCambio ? (
             <div style={confirmarCambioCaja} role="group" aria-label={TX.cambiarJugador}>
               <div style={confirmarCambioTexto}>{TX.cambiarJugadorPregunta}</div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                <button
-                  type="button"
-                  className="saga-toque"
-                  style={{ ...toolsQuietButton, width: '100%' }}
-                  onClick={() => setConfirmarCambio(false)}
-                  autoFocus
-                >
+                <button type="button" className="saga-btn-secondary" onClick={() => setConfirmarCambio(false)} autoFocus>
                   {TX.cancelar}
                 </button>
                 <button
                   type="button"
-                  className="saga-toque"
+                  className="saga-btn-secondary"
                   data-saga-cambiar-jugador-si
-                  style={{ ...toolsQuietButton, ...cambiarJugadorBoton, width: '100%' }}
                   onClick={() => {
                     // 14/11: abrir la app entra directo en el jugador recordado; cambiar de jugador lo olvida. NO se cierra
                     // la hoja antes de navegar: su cierre deja un `history.go(-1)` (useAtrasCierra) que cancelaba la
@@ -1015,23 +862,17 @@ export function PlayerHud({
               </div>
             </div>
           ) : (
-            <button
-              type="button"
-              className="saga-toque"
+            <FilaDeLista
               data-saga-cambiar-jugador
-              style={{ ...toolsQuietButton, ...cambiarJugadorBoton, width: '100%' }}
+              // Estaba fijo en galego: en castellano salía «xogador».
+              titulo={TX.cambiarJugador}
               onClick={() => setConfirmarCambio(true)}
-            >
-              {/* Estaba fijo en galego: en castellano salía «xogador». */}
-              {TX.cambiarJugador}
-            </button>
+            />
           )}
           {/* 24/11 (organizador): la entrada al panel, siempre visible y discreta. Va a `/admin-react` (no a `/admin`, que manda
               Clear-Site-Data) en la misma pestaña; el panel pide su usuario y contraseña como siempre. Un enlace y no un
               botón que cierre la hoja: el cierre deja un `history.go(-1)` que cancelaría la navegación (ver arriba). */}
-          <a href={adminHref} data-saga-panel-admin className="saga-toque" style={panelAdminEnlace}>
-            {t('player.tools.adminPanel', locale)}
-          </a>
+          <FilaDeLista titulo={t('player.tools.adminPanel', locale)} href={adminHref} />
         </section>
 
         <div
@@ -1253,82 +1094,11 @@ const dockDivisor: CSSProperties = {
   background: 'var(--theme-hairline)',
 }
 
-// 27/11: «Cambiar de jugador», un botón de verdad (44 px) con el borde del aviso: saca de la partida en este móvil.
-const cambiarJugadorBoton: CSSProperties = {
-  border: '1px solid rgba(var(--a-aviso-rgb, 251, 191, 36), .55)',
-  color: 'var(--a-texto, #ffffff)',
-}
-
-const confirmarCambioCaja: CSSProperties = {
-  display: 'grid',
-  gap: 10,
-  padding: 12,
-  borderRadius: 12,
-  border: '1px solid rgba(var(--a-aviso-rgb, 251, 191, 36), .55)',
-  background: 'rgba(var(--a-aviso-rgb, 251, 191, 36), .10)',
-}
-
 const confirmarCambioTexto: CSSProperties = {
   fontSize: 13,
   fontWeight: 700,
   lineHeight: 1.35,
   color: 'var(--a-texto, #ffffff)',
-}
-
-// 24/11: el enlace al panel, discreto (texto, sin caja) pero con sus 44 px de toque.
-const panelAdminEnlace: CSSProperties = {
-  width: '100%',
-  minHeight: 44,
-  background: 'transparent',
-  color: 'rgba(var(--a-texto-rgb, 255, 255, 255), .78)',
-  fontSize: 12,
-  fontWeight: 700,
-  cursor: 'pointer',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  textDecoration: 'none',
-}
-
-const idiomaBloque: CSSProperties = {
-  marginTop: 14,
-  paddingTop: 14,
-  borderTop: `1px solid var(--theme-hairline)`,
-}
-
-const idiomaEtiqueta: CSSProperties = {
-  fontSize: 12,
-  fontWeight: 700,
-  color: 'rgba(255,255,255,.6)',
-  marginBottom: 9,
-}
-
-// El carril: un solo bloque partido en dos, no dos botones con hueco.
-const idiomaCarril: CSSProperties = {
-  display: 'grid',
-  gridTemplateColumns: '1fr 1fr',
-  gap: 3,
-  padding: 3,
-  borderRadius: 12,
-  background: 'var(--theme-card-inset)',
-}
-
-const idiomaTramo: CSSProperties = {
-  minHeight: 44,
-  border: 0,
-  borderRadius: 9,
-  background: 'transparent',
-  color: 'rgba(var(--a-texto-rgb, 255, 255, 255), .78)',
-  fontSize: 12.5,
-  fontWeight: 800,
-  cursor: 'pointer',
-}
-
-const idiomaTramoActivo: CSSProperties = {
-  ...idiomaTramo,
-  background: 'var(--theme-primary)',
-  // 14/11: el texto PENSADO para ir sobre el acento (--s-acento-texto: oscuro en Pizarra, blanco en Día), no la tarjeta (2,9:1).
-  color: 'var(--theme-on-primary)',
 }
 
 const dockButton: CSSProperties = {
@@ -1476,50 +1246,11 @@ const tabsFila: CSSProperties = {
   position: 'sticky',
   top: 0,
   zIndex: 4,
-  // 10 y no 14: las pestañas crecieron de 35 a 44 de alto (ver tabButton) y
+  // 10 y no 14: las pestañas crecieron de 35 a 44 de alto (ver `pestana`) y
   // el aire que ya traen dentro compensa lo que se quita aquí; así la cabecera
   // apenas engorda y el contenido no baja.
   paddingTop: 10,
   background: 'var(--theme-card)',
-}
-
-// Las tres pestañas, en su propio flex: se llevan el ancho sobrante y la
-// linea de abajo, sin arrastrar a la X con ellas.
-const tabsGrupo: CSSProperties = {
-  flex: 1,
-  minWidth: 0,
-  display: 'flex',
-  alignItems: 'stretch',
-  gap: 0,
-  borderBottom: '1px solid rgba(var(--theme-line), .18)',
-}
-
-// Cada pestania se lleva su tercio del ancho.
-//
-// Alineadas a la izquierda dejaban medio ancho muerto: tres palabras cortas y
-// un vacio hasta el boton de cerrar. Repartidas, el subrayado ocupa su tramo y
-// se leen como pestanias, no como tres enlaces sueltos.
-const tabButton: CSSProperties = {
-  flex: 1,
-  border: 'none',
-  background: 'transparent',
-  padding: '9px 0 7px',
-  // 44 de alto DE VERDAD, no sólo la capa invisible de `.saga-toque`: medían
-  // 103x35 y un toque cerca del subrayado caía en el contenido de debajo.
-  minHeight: 44,
-  color: 'var(--s-texto-2)', // 23/11: antes línea-suave al 55 % (3,6:1); el token del tema da ≥ 4,5:1
-  fontSize: 13,
-  fontWeight: 800,
-  letterSpacing: '.01em',
-  cursor: 'pointer',
-  borderBottom: '2px solid transparent',
-  marginBottom: -1,
-}
-
-const tabActive: CSSProperties = {
-  ...tabButton,
-  color: '#ffffff',
-  borderBottom: '2px solid var(--theme-primary)',
 }
 
 const statusRow: CSSProperties = {
@@ -1586,99 +1317,28 @@ const toolsSubtitle: CSSProperties = {
   lineHeight: 1.35,
 }
 
-const toolsActionGrid: CSSProperties = {
-  display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
-  gap: 10,
-}
-
-const toolsButton: CSSProperties = {
-  minHeight: 44, // 22/11: 42 -> 44 (zona de toque)
-  // 05/12: icono y texto en la misma línea (el SVG quedaba en la línea base, más alto que el texto y pegado a él).
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: 8,
-  padding: '0 12px',
-  borderRadius: 'var(--theme-radius-card)',
-  border: '1px solid rgba(255,255,255,.12)',
-  background:
-    'linear-gradient(180deg, rgba(var(--theme-sheen-a), calc(.54 * var(--theme-solid))), rgba(var(--theme-sheen-b), calc(.54 * var(--theme-solid))))',
-  color: '#f8fafc',
-  fontSize: 12,
-  fontWeight: 900,
-  boxShadow: 'inset 0 1px 0 rgba(255,255,255,.05)',
-}
-
-const toolsButtonDangerActive: CSSProperties = {
-  ...toolsButton,
-  minHeight: 44, // 22/11: 36 -> 44 (zona de toque)
-  background: 'rgba(220,38,38,.18)',
-  border: '1px solid rgba(248,113,113,.22)',
-  color: '#fee2e2',
-  fontSize: 12,
-}
-
-const toolsLoginLink: CSSProperties = {
-  minWidth: 84,
-  minHeight: 44, // 22/11: 42 -> 44 (zona de toque)
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: '0 14px',
-  borderRadius: 'var(--theme-radius-card)',
-  border: '1px solid rgba(187,247,208,.18)',
-  background: 'var(--theme-tint)',
-  color: '#dcfce7',
-  fontSize: 12,
-  fontWeight: 900,
-  textDecoration: 'none',
-}
-
-// Mismo arreglo que `secondary` en MissionPackPanel.tsx: el borde estaba
-// pintado del mismo color que el fondo que lo rodea -invisible por
-// construccion, no por descuido-. `--theme-hairline` es la linea que si se
-// ve en el resto de la aplicacion.
-const toolsQuietButton: CSSProperties = {
-  ...toolsButton,
-  minHeight: 44,
-  borderRadius: 12,
-  background: 'var(--theme-card)',
-  border: `1px solid var(--theme-hairline)`,
-  color: 'rgba(255,255,255,.85)',
-  fontSize: 12.5,
-  fontWeight: 800,
-}
-
 const closeButton: CSSProperties = botonCerrarHoja
 
-const fallbackToolHead: CSSProperties = {
-  display: 'grid',
-  gap: 4,
-  color: '#f8fafc',
-  fontSize: 12,
-  lineHeight: 1.35,
-}
-
-// Mismo arreglo que toolsQuietButton/secondary: borde del mismo color que
-// su fondo, invisible por construccion. Esta es "Introducir codigo manual",
-// que se habia quedado fuera de la ronda anterior.
-const fallbackToolButton: CSSProperties = {
-  minHeight: 44,
+const fallbackToolInput: CSSProperties = {
   width: '100%',
-  borderRadius: 12,
-  border: `1px solid var(--theme-hairline)`,
-  background: 'var(--theme-card)',
-  color: 'rgba(255,255,255,.85)',
-  fontSize: 12.5,
+  minHeight: 46,
+  boxSizing: 'border-box',
+  borderRadius: 'var(--saga-radio-control)',
+  border: '1px solid var(--s-borde)',
+  background: 'var(--s-campo)',
+  color: 'var(--s-texto)',
+  padding: '0 12px',
+  fontSize: 16,
   fontWeight: 800,
-  marginTop: 8,
 }
 
-const fallbackToolButtonActive: CSSProperties = {
-  ...fallbackToolButton,
-  background: 'rgba(251,191,36,.20)',
-}
+// Las filas ponen sus rayas (ver .saga-fila); aquí sólo el aire entre grupos.
+const toolsCardGroup: CSSProperties = { display: 'grid', paddingTop: 20 }
+
+// Un rótulo tranquilo: en azul, mayúsculas y separado pesaba más que lo que titulaba.
+const toolsCardGroupLabel: CSSProperties = { paddingBottom: 6, color: 'var(--s-texto-2)', fontSize: 13, fontWeight: 800 }
+
+const confirmarCambioCaja: CSSProperties = { display: 'grid', gap: 10, padding: '12px 0', borderTop: '1px solid var(--s-borde)' }
 
 const fallbackToolForm: CSSProperties = {
   display: 'grid',
@@ -1686,107 +1346,11 @@ const fallbackToolForm: CSSProperties = {
   marginTop: 8,
 }
 
-const fallbackToolInput: CSSProperties = {
-  width: '100%',
-  minHeight: 42,
-  borderRadius: 'var(--theme-radius-card)',
-  border: '1px solid rgba(255,255,255,.16)',
-  background: 'rgba(var(--theme-ink), .52)',
-  color: '#ffffff',
-  padding: '0 12px',
-  fontSize: 16,
-  fontWeight: 900,
-}
-
-const fallbackToolSubmit: CSSProperties = {
-  minHeight: 44,
-  borderRadius: 'var(--theme-radius-card)',
-  border: '1px solid var(--theme-primary-border)',
-  background: 'var(--theme-primary)',
-  color: 'var(--theme-on-primary)',
-  fontSize: 12,
-  fontWeight: 950,
-  letterSpacing: '0.08em',
-  textTransform: 'uppercase',
-}
-
 const fallbackToolError: CSSProperties = {
   color: '#fecaca',
   fontSize: 12,
   fontWeight: 850,
   lineHeight: 1.35,
-}
-
-// New premium tools styling variables
-const toolsCardGroup: CSSProperties = {
-  display: 'grid',
-  gap: 8,
-  padding: '16px 0 4px',
-}
-
-// 27/11: el grupo de Sesión, separado del resto por una raya y más aire: no se toca por error al bajar.
-const toolsCardGroupSeparado: CSSProperties = {
-  ...toolsCardGroup,
-  gap: 10,
-  marginTop: 14,
-  paddingTop: 18,
-  borderTop: '1px solid var(--theme-hairline)',
-}
-
-// La etiqueta de grupo, en el color del tema: es lo que ordena esta hoja de
-// arriba abajo -"Operacion offline", "Acciones de campo", "Ajustes"- y en
-// gris se perdia contra el resto del texto.
-const toolsCardGroupLabel: CSSProperties = {
-  color: 'var(--theme-primary)',
-  fontSize: 12,
-  fontWeight: 900,
-  letterSpacing: '0.14em',
-  textTransform: 'uppercase',
-  marginBottom: 6,
-}
-
-// Contorno neutro, no verde: en esta hoja hay tres botones seguidos y cada
-// uno tiraba de un color distinto -verde, ambar, rojo-. Con el mismo
-// contorno se leen como lo que son, una lista de acciones; el color queda
-// para lo que de verdad es una señal.
-const toolsGreenButton: CSSProperties = {
-  minHeight: 44,
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: 8,
-  padding: '0 12px',
-  borderRadius: 12,
-  border: `1px solid var(--theme-card-inset)`,
-  background: 'transparent',
-  color: 'rgba(255,255,255,.78)',
-  fontSize: 12.5,
-  fontWeight: 800,
-}
-
-const toolsGreenActiveButton: CSSProperties = {
-  ...toolsGreenButton,
-  color: '#ffffff',
-}
-
-const toolsGreenDisabledButton: CSSProperties = {
-  ...toolsGreenButton,
-  // 14/11: .3 dejaba «Sin fotos en ruta» en 2,3:1 (Pizarra y Solpor); apagado pero legible, con el color del tema.
-  color: 'rgba(var(--a-texto-rgb, 255, 255, 255), .66)',
-  cursor: 'not-allowed',
-}
-
-const pendingPhotosBadge: CSSProperties = {
-  gridColumn: '1 / -1',
-  marginTop: 2,
-  padding: '0.35rem 0.6rem',
-  borderRadius: 'var(--theme-radius-card)',
-  border: '1px solid rgba(251, 191, 36, 0.35)',
-  background: 'rgba(251, 191, 36, 0.1)',
-  color: '#fbbf24',
-  fontSize: '0.72rem',
-  fontWeight: 700,
-  textAlign: 'center',
 }
 
 const toolsBuildRow: CSSProperties = {

@@ -33,10 +33,14 @@ SEGUEN_O_TEMA = {
     "hudBlock": "card",
     "progressTrack": "pill",
     "resumo": "card",
-    "primaryButton": "card",
 }
 
 RADAR_SEN_TOCAR = ("radar", "sweep", "sparkButton")
+
+
+def test_o_boton_leva_a_forma_comun_dos_botons():
+    """28/12: todos os botóns da app comparten o mesmo radio."""
+    assert "borderRadius: 'var(--saga-radio-control)'" in constante("primaryButton")
 
 
 def test_o_que_e_decorativo_segue_a_variable_do_tema():

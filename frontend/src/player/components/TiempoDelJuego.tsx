@@ -593,7 +593,9 @@ export function PrevisionDePartida() {
   })
   return (
     <section
-      style={{ ...tarjeta, padding: '5px 14px 17px', gap: 4, position: 'relative' }}
+      // 28/12: sin dato no se enseña un marco lleno de rayas: guarda su sitio y entra fundiendo cuando llega.
+      style={{ ...tarjeta, padding: '5px 14px 17px', gap: 4, position: 'relative', opacity: tiempo ? 1 : 0, transition: 'opacity var(--saga-dur-larga) var(--saga-curva-entra)' }}
+      aria-hidden={tiempo ? undefined : true}
       data-saga-tiempo="prevision"
       data-sin-dato={tiempo ? undefined : ''}
       data-llueve={resumen.llueve ? '' : undefined}

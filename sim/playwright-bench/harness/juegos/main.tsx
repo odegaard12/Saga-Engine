@@ -78,8 +78,9 @@ window.__evidencia = ''
 
 const params = new URLSearchParams(location.hash.slice(1))
 const id = params.get('juego') || 'logic_circuit'
+// `window.__etapa` (puesta antes de cargar): un nodo de una misión de verdad en vez del de serie.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const etapa = (etapas as any)[id]?.stage
+const etapa = (window as any).__etapa || (etapas as any)[id]?.stage
 // `&cfg={"nivel":4}`: se mezcla en la config del nodo (los niveles 1-5 y cualquier parámetro suelto).
 const cfgExtra = params.get('cfg')
 if (etapa && cfgExtra) {
@@ -157,7 +158,7 @@ function Arnes() {
                 onCerrar={() => undefined}
                 appPosition={pos}
                 appAccuracy={8}
-                user="SIM_01"
+                user={params.get('yo') || 'SIM_01'}
               />
             </Suspense>
           </div>

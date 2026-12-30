@@ -158,16 +158,16 @@ const gl: T = {
     intro:
       'Roubaron a chave. Os sospeitosos falan, pero non todos din a verdade. Razoa quen a ten.',
     ejemplo:
-      'Exemplo: «Só un di a verdade». Ana: «Téñoa eu». Bea: «Ana non a ten». Se Ana dixese a verdade, Bea tamén: imposible. Así que Ana minte e tena Bea.',
+      'Exemplo: «Só un di a verdade». Ana: «Téñoa eu». Bea: «Ana non a ten». Se Ana dixese a verdade, Bea tamén: imposible. Así que Ana mente e tena Bea.',
     caso: (i, n) => `Caso ${i}/${n}`,
-    regla: { una_verdad: 'Só un di a verdade.', una_mentira: 'Só un minte.' },
+    regla: { una_verdad: 'Só un di a verdade.', una_mentira: 'Só un mente.' },
     pregunta: 'Quen ten a chave?',
     dicho: (d, nombres, quien) => {
       const yo = d.sobre === quien
       if (d.tipo === 'tiene')
         return yo ? '«A chave téñoa eu.»' : `«A chave tena ${nombres[d.sobre]}.»`
       if (d.tipo === 'no_tiene') return yo ? '«Eu non a teño.»' : `«${nombres[d.sobre]} non a ten.»`
-      if (d.tipo === 'miente') return `«${nombres[d.sobre]} minte.»`
+      if (d.tipo === 'miente') return `«${nombres[d.sobre]} mente.»`
       return `«${nombres[d.sobre]} di a verdade.»`
     },
     mal: (s) => `Non era. +${s} s e caso novo.`,

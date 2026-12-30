@@ -84,7 +84,7 @@ def test_textos_de_las_fronteras_en_castellano_y_gallego():
 def test_la_pieza_que_no_baja_deja_de_insistir_y_ofrece_recargar():
     z = leer("shared", "lazySeguro.tsx")
     assert "export const MAX_FALLOS = 2" in z
-    assert "fallos < MAX_FALLOS ? window.setInterval(intentar, 30_000) : undefined" in z
+    assert "fallos < MAX_FALLOS ? window.setInterval(intentar, 3_000) : undefined" in z
     assert "fallos >= MAX_FALLOS ? <AvisoDePiezaPerdida /> : null" in z
     assert "onClick={() => window.location.reload()}" in z and "t.piezaPerdidaTitulo" in z and "t.recargar" in z
     assert "window.addEventListener('online', intentar)" in z  # al volver la red, un intento más

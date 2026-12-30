@@ -1,4 +1,5 @@
 import { generarPayloadQr } from '../../shared/qrPayload'
+import type { TonoDeFila } from '../components/Fila'
 
 /**
  * Funciones puras y tarjetas pequeñas del panel de administración.
@@ -134,4 +135,38 @@ export function fechaDelServidor(valor?: string | null): string {
   const ms = Date.parse(texto.replace(/([+-]\d{2})(\d{2})$/, '$1:$2'))
   if (!texto || !Number.isFinite(ms)) return texto
   return new Date(ms).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })
+}
+
+/**
+ * Qué significa, para la partida, el valor que hay en «La misión empieza el».
+ * Sin fecha no se anota ni el Registro de partida ni los rastros GPS (A13).
+ */
+export function describeLaunchState(valor: string): { valor: string; texto: string; tono?: TonoDeFila; alImportar: string } {
+  const texto = String(valor || '').trim()
+  const instante = texto ? Date.parse(texto) : Number.NaN
+
+  if (!texto || !Number.isFinite(instante)) {
+    return {
+      valor: 'Sin fecha',
+      tono: 'aviso',
+      alImportar: 'Ponla antes de salir: sin ella no se anota nada de lo que se juegue',
+      texto:
+        'Sin fecha de inicio: el Registro de partida y los rastros GPS («Ver rastros») están APAGADOS y no se anota nada de lo que se juegue. Pon la hora de salida (vale una que ya haya pasado) para activarlos.',
+    }
+  }
+
+  const cuando = new Date(instante).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })
+  if (instante > Date.now()) {
+    return {
+      valor: cuando,
+      alImportar: 'Es la que había: hasta entonces nadie puede completar un nodo',
+      texto: `La misión queda bloqueada hasta el ${cuando}: hasta entonces nadie podrá completar ningún nodo. Se anota el Registro de partida desde esa hora.`,
+    }
+  }
+
+  return {
+    valor: 'En marcha',
+    alImportar: `Es la que había (${cuando}) y ya pasó: la misión nueva se puede jugar desde que se importa`,
+    texto: `En marcha desde el ${cuando}: se anota el Registro de partida y los rastros GPS.`,
+  }
 }

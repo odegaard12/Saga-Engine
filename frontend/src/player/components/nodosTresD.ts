@@ -352,6 +352,8 @@ export type ComplementoDeCapa = {
   alRenderizar: (ctx: ContextoDeFotograma) => void
   /** Cuánto esperar (ms) hasta pedir el siguiente fotograma; null = no hace falta animar. */
   esperaHastaElSiguiente: () => number | null
+  /** 30/12: ¿sigue preparando algo que hay que acabar aunque el mapa esté tapado? (los primeros cuerpos, bajo la pantalla de carga). */
+  montando?: () => boolean
   /**
    * 05/12: dónde está en pantalla lo que pinta (px CSS) tras `alRenderizar`: `null` = nada, `'todo'` o sin la función = no
    * se sabe (se pinta la pantalla entera). Con todas las zonas conocidas la capa pinta sólo ese rectángulo.
@@ -475,6 +477,8 @@ export function crearCapaNodosTresD(id: string): CapaNodosTresD {
     if (!objetivo || objetivo.width !== ancho || objetivo.height !== alto) {
       objetivo?.dispose()
       objetivo = new THREE.WebGLRenderTarget(ancho, alto, { samples: muestrasMaximas(), depthBuffer: true, stencilBuffer: true })
+      // 29/12: guardado en sRGB (la misma memoria): en lineal, 8 bits no dan para lo oscuro y el pelo y la ropa salían a escalones, con motas de color.
+      objetivo.texture.colorSpace = THREE.SRGBColorSpace
       materialVolcado.map = objetivo.texture
       materialVolcado.needsUpdate = true
     }
@@ -486,6 +490,8 @@ export function crearCapaNodosTresD(id: string): CapaNodosTresD {
    * por la cobertura (los bordes se promedian con transparente), así que
    * se mezcla como premultiplicado: UNO y UNO-MENOS-ALFA. Con la mezcla
    * normal los bordes salían con un cerco oscuro.
+   * 29/12: y se pasa a sRGB el color de verdad, sin la cobertura (se divide antes y `premultipliedAlpha` la vuelve a poner después): convertida con
+   * ella, cada borde salía más claro de lo suyo y los personajes llevaban un filo, como recortados.
    */
   const materialVolcado = new THREE.MeshBasicMaterial({
     transparent: true,
@@ -499,7 +505,11 @@ export function crearCapaNodosTresD(id: string): CapaNodosTresD {
     blendEquation: THREE.AddEquation,
     blendSrc: THREE.OneFactor,
     blendDst: THREE.OneMinusSrcAlphaFactor,
+    premultipliedAlpha: true,
   })
+  materialVolcado.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n\tdiffuseColor.rgb /= max(diffuseColor.a, 0.001);')
+  }
   const escenaVolcado = new THREE.Scene()
   const camaraVolcado = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   const rectanguloVolcado = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), materialVolcado)
@@ -1194,14 +1204,14 @@ export function crearCapaNodosTresD(id: string): CapaNodosTresD {
           repintadoProgramado = false
           pedirFotograma()
         }, msEntreFotogramas)
-      } else if (!pausada && !repintadoProgramado && document.visibilityState === 'visible') {
+      } else if (!repintadoProgramado && document.visibilityState === 'visible') {
         /**
          * Los complementos (los avatares 3D) piden su propio ritmo: según la
          * calidad del móvil y según si alguien anda o está parado.
          */
         let espera: number | null = null
         for (const c of complementos) {
-          if (!c.activo()) continue
+          if (!c.activo() || (pausada && !c.montando?.())) continue
           const e = c.esperaHastaElSiguiente()
           if (e !== null) espera = espera === null ? e : Math.min(espera, e)
         }

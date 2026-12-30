@@ -35,6 +35,10 @@ export function OpcionesDeEntrada({
   alCambiarFoto: () => void
 }) {
   const tx = locale === 'gl' ? TX.gl : TX.es
+  // 30/12: en un ref: la espera de la salida se repinta cada segundo con otra función, y con ella en las dependencias se volvía a
+  // pedir la configuración al servidor una vez por segundo.
+  const avisar = useRef(alCambiarFoto)
+  avisar.current = alCambiarFoto
   const [pedido, setPedido] = useState(false)
   useEffect(() => {
     if (!pedido) return undefined
@@ -52,19 +56,19 @@ export function OpcionesDeEntrada({
         cachePublicConfig(config)
         const perfil = config.player_profiles?.find((p) => p.id === usuario)
         if (!vivo || !perfil) return
-        if (fotoDePerfil(perfil)) alCambiarFoto()
+        if (fotoDePerfil(perfil)) avisar.current()
         else setSinFoto(true)
       })
       .catch(() => undefined)
     return () => {
       vivo = false
     }
-  }, [hayFoto, usuario, alCambiarFoto])
+  }, [hayFoto, usuario])
   // La copia del móvil se ve al instante; si la partida trae OTRA foto (se cambió en el panel), se renueva.
   useEffect(() => {
     if (!cara || !leerMiFoto(usuario)) return
-    void recordarMiFoto(usuario, cara).then((hecho) => hecho && alCambiarFoto())
-  }, [cara, usuario, alCambiarFoto])
+    void recordarMiFoto(usuario, cara).then((hecho) => hecho && avisar.current())
+  }, [cara, usuario])
 
   const entrada = useRef<HTMLInputElement>(null)
   const alElegirFoto = (archivo: File | undefined) => {
@@ -73,7 +77,7 @@ export function OpcionesDeEntrada({
       .then((d64) => {
         if (guardarMiFoto(usuario, { u: '', d: d64 })) {
           setSinFoto(false)
-          alCambiarFoto()
+          avisar.current()
         }
       })
       .catch(() => undefined)
@@ -85,7 +89,7 @@ export function OpcionesDeEntrada({
       <button
         type="button"
         className="saga-toque"
-        style={opcion}
+        style={ESTILO_DE_ENLACE}
         data-saga-cambiar-jugador
         onClick={() => {
           if (!pedido) {
@@ -101,14 +105,14 @@ export function OpcionesDeEntrada({
       {!pedido && ofrecerFoto ? (
         <>
           <input ref={entrada} type="file" accept="image/*" capture="user" hidden onChange={(e) => alElegirFoto(e.target.files?.[0])} />
-          <button type="button" className="saga-toque" style={opcion} onClick={() => entrada.current?.click()}>
+          <button type="button" className="saga-toque" style={ESTILO_DE_ENLACE} onClick={() => entrada.current?.click()}>
             {tx.ponerFoto}
           </button>
         </>
       ) : null}
       {/* 24/11 (organizador): la entrada al panel siempre a mano; el panel pide su usuario y contraseña. */}
       {pedido ? null : (
-        <a href="/admin-react" data-saga-panel-admin className="saga-toque" style={{ ...opcion, display: 'inline-grid', placeItems: 'center' }}>
+        <a href="/admin-react" data-saga-panel-admin className="saga-toque" style={{ ...ESTILO_DE_ENLACE, display: 'inline-grid', placeItems: 'center' }}>
           {tx.admin}
         </a>
       )}
@@ -120,7 +124,7 @@ export function OpcionesDeEntrada({
 const fila: CSSProperties = { display: 'flex', flexWrap: 'nowrap', justifyContent: 'center', alignItems: 'center', minHeight: 44, marginTop: -8, width: '100%' }
 
 /** Enlaces discretos: se leen como texto, se tocan como botones (44 px). */
-const opcion: CSSProperties = {
+export const ESTILO_DE_ENLACE: CSSProperties = {
   minHeight: 44,
   padding: '0 10px',
   border: 0,

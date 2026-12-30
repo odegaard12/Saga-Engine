@@ -28,10 +28,9 @@ def test_paraguas_no_se_corta_por_arriba():
 
 def test_precarga_real_de_complementos():
     escena = _leer("escenaTienda.ts")
-    # sólo programas: sin añadir nada a la escena visible, y sin liberar los materiales (three borraría el programa)
-    assert "precalentar(items: readonly Complemento[]" in escena
-    assert "r.compileAsync(grupo, camara, escena)" in escena
-    assert "Los materiales NO se liberan" in escena
+    # sin añadir nada a la escena visible, y los programas se quedan (three los borraría con su último material)
+    assert "async function precalentar(" in escena
+    assert "await preparar(grupo)" in escena and "p.usedTimes += 1" in escena
     tienda = _leer("TiendaDeRopa.tsx")
     assert ".precalentar([...puestos, ...mirando, ...resto]" in tienda
     assert "saga-tienda-precarga" in tienda

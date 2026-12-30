@@ -356,9 +356,9 @@ def test_os_permisos_concedidos_lembranse() -> None:
     hook = (COMPONENTE.parents[1] / "hooks" / "usePermisos.ts").read_text(encoding="utf-8")
     assert "recordar(CLAVE_CAMARA)" in hook and "recordar(CLAVE_MOVIMIENTO)" in hook
     assert "recordado(CLAVE_MOVIMIENTO)" in hook and "await hayEventosDeMovimiento()" in hook  # 12/12: sin petición suelta al primer toque
-    # Memoria de SESIÓN: permanente dejó de pedirlos nunca, y si el sistema
-    # retiró la cámara no se sabía hasta estar en el monte.
-    assert "sessionStorage.getItem(clave)" in hook and "localStorage" not in hook
+    # 28/12 («¿por qué los permisos se piden siempre?»): la cámara dada se recuerda en el móvil y se olvida si el sistema la retira;
+    # el movimiento, sólo mientras la app está abierta (iOS lo olvida al cerrarla).
+    assert "clave === CLAVE_MOVIMIENTO ? window.sessionStorage : window.localStorage" in hook
     assert "olvidar(CLAVE_CAMARA)" in hook
 
 
@@ -526,7 +526,7 @@ def test_os_nodos_son_modelos_3d_dentro_do_mapa(fonte: str) -> None:
     # Fotos y celebración a 3 m; los jugadores (retrato y aro, tuyo y de los demás) a 1 m desde 5.49.
     assert fonte.count("'symbol-height-offset': ALTURA_SIMBOLOS_M") == 2  # 07/12: grupo de fotos y celebracion
     assert fonte.count("'symbol-height-offset': ALTURA_JUGADORES_M") == 5  # 15/12: + las chinchetas de foto, a los pies de los cuerpos
-    assert fonte.count("'symbol-height-offset': ALTURA_NODOS_M") == 9  # 14/12: el monton de fotos ya no tiene capa propia
+    assert fonte.count("'symbol-height-offset': ALTURA_NODOS_M") == 10  # 29/12: + la foto de un nodo, prendida de su moneda
     assert "id: CAPA_NODOS_SUELO" in fonte and "'icon-pitch-alignment': 'map'" in fonte
     assert "dibujarSuelo(suelo[1]" in fonte
     assert "samples: muestrasMaximas()" in capa and "renderer.render(escenaVolcado, camaraVolcado)" in capa
@@ -652,11 +652,11 @@ def test_o_mapa_queda_en_memoria_e_os_botons_non_piden_gps_de_mais(fonte: str) -
     # Fotos repartidas por sitio y encima del halo, debajo del nodo.
     # ...pero sólo de muy cerca: de lejos, juntas y se ve una.
     # 15/12: el abanico va en metros de suelo y la miniatura se apoya en su piquito (test_foto_cartel_15_12.py).
-    assert "'icon-offset': ['interpolate', ['linear'], ['coalesce', ['get', 'alza'], 0], 0, ['literal', [0, CENTRO_TARJETA_PX]]" in fonte
-    # Las de un nodo: un montón con cuántas hay, al lado de la base, a cualquier
-    # zoom; al tocarlo se abren todas. Ocultas hasta z18 "no se veían".
-    assert "icono: iconoDePila(String(grupo.fotos[0].id), grupo.fotos.length)" in fonte and "pintarDetrasDelMonton(ctx, cx, cy, pila)" in fonte
-    assert "mapa.on('click', CAPA_FOTOS, (evento) => {" in fonte and "gruposFotosRef.current[indiceGrupo]" in fonte
+    assert "'icon-offset': ['interpolate', ['linear'], ['coalesce', ['get', 'alza'], 0], 0, ['literal', [0, CENTRO_IMAGEN_PX]]" in fonte
+    # Las de un nodo: una con cuántas hay, prendida de su moneda (29/12); al
+    # tocarla se abren todas. Ocultas hasta z18 "no se veían".
+    assert "icono: iconoDePrendida(String(grupo.fotos[0].id), grupo.fotos.length)" in fonte and "pintarDetrasDelMonton(ctx, cx, cy, pila)" in fonte
+    assert "mapa.on('click', [CAPA_FOTOS, CAPA_FOTOS_NODO], (evento) => {" in fonte and "gruposFotosRef.current[indiceGrupo]" in fonte
     # El nodo en juego marca su radio de entrada REAL (base 2 = tamaño del mapa).
     # 25/11: con un mínimo para que quepa un jugador entre la peana o la moneda y el borde (tests/test_halo_25_11.py).
     assert "id: CAPA_NODO_ENTRADA" in fonte and "'icon-size': tamanoDelHalo(RADIO_ENTRADA_PX)," in fonte

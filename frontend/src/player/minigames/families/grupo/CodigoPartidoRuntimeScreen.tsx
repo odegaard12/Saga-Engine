@@ -34,6 +34,7 @@ import {
   premio,
   textoTiempoFijo,
   titulo,
+  type AvisoDeRonda,
 } from './piezas'
 
 /**
@@ -57,7 +58,7 @@ const TEXTOS = {
     ],
     fila: 'El grupo',
     tu: '(tú)',
-    falta: '¿Alguien sin móvil o que se ha ido? Márcalo: su trozo desaparece.',
+    falta: '¿Alguien sin móvil o que se ha ido? Márcalo en todos los móviles: su trozo desaparece.',
     soloAviso: 'Te has quedado sin grupo: sigue la ruta (este nodo no da estrellas así).',
     empezar: 'Empezar',
     seguirSolo: 'Seguir la ruta',
@@ -75,8 +76,8 @@ const TEXTOS = {
     comprobar: 'Comprobar',
     intento: (i: number, n: number) => `Intento ${i} de ${n}`,
     mal: (nombres: string) => `No cuadra: ${nombres}.`,
-    bien: '¡Código entero!',
-    sinIntentos: 'Se acabaron los intentos de esta ronda.',
+    bien: '¡código entero!',
+    sinIntentos: 'se acabaron los intentos.',
     sigue: 'Siguiente ronda',
     esperaA: (n: string) => `Teclea ${n}. Cuando acabe, pasad a la siguiente ronda.`,
     fin: 'Se acabó',
@@ -95,12 +96,12 @@ const TEXTOS = {
     reglas: [
       'O código de cada rolda está repartido: cada móbil ten un anaco.',
       'Mantén premido para ver o teu: 8 segundos en total por rolda. Despois, de memoria.',
-      'Díctallo a quen teclea. Cada rolda teclea outro.',
+      'Dítallo a quen teclea. Cada rolda teclea outro.',
       'Quen teclea ten 3 intentos por rolda.',
     ],
     fila: 'O grupo',
     tu: '(ti)',
-    falta: 'Alguén sen móbil ou que marchou? Márcao: o seu anaco desaparece.',
+    falta: 'Alguén sen móbil ou que marchou? Márcao en todos os móbiles: o seu anaco desaparece.',
     soloAviso: 'Quedaches sen grupo: segue a ruta (este nodo non dá estrelas así).',
     empezar: 'Comezar',
     seguirSolo: 'Seguir a ruta',
@@ -108,9 +109,9 @@ const TEXTOS = {
     ver: 'Mantén premido para velo',
     escondido: 'O teu anaco está agochado',
     quedan: (s: number) => `Quédanche ${s} s de mirar`,
-    agotado: 'Xa non podes miralo máis: díctao de memoria.',
-    dicta: (n: string) => `Díctallo a ${n}.`,
-    hecho: 'Xa o dictei',
+    agotado: 'Xa non podes miralo máis: dítao de memoria.',
+    dicta: (n: string) => `Dítallo a ${n}.`,
+    hecho: 'Xa o ditei',
     teclea: 'Tecleas ti',
     tecleaDetalle: 'Toca o anaco de cada un e escribe o que che dite.',
     trozoDe: (n: string) => n,
@@ -118,12 +119,12 @@ const TEXTOS = {
     comprobar: 'Comprobar',
     intento: (i: number, n: number) => `Intento ${i} de ${n}`,
     mal: (nombres: string) => `Non cadra: ${nombres}.`,
-    bien: 'Código enteiro!',
-    sinIntentos: 'Rematáronse os intentos desta rolda.',
+    bien: 'código enteiro!',
+    sinIntentos: 'rematáronse os intentos.',
     sigue: 'Seguinte rolda',
     esperaA: (n: string) => `Teclea ${n}. Cando remate, pasade á seguinte rolda.`,
     fin: 'Rematou',
-    resumen: (ok: number, de: number) => `Roldas que teclaches enteiras: ${ok} de ${de}`,
+    resumen: (ok: number, de: number) => `Roldas que tecleaches enteiras: ${ok} de ${de}`,
     seConfirma: 'As estrelas confírmanse cando alguén do grupo teña cobertura.',
     seguir: 'Seguir a ruta',
     enviando: 'Gardando…',
@@ -241,6 +242,7 @@ export function CodigoPartidoRuntimeScreen({
   const [estado, setEstado] = useState<EstadoCodigo>(() => leer('codigo', user, nodo, codigoVacio))
   const [editando, setEditando] = useState('')
   const [fallos, setFallos] = useState<string[]>([])
+  const [aviso, setAviso] = useState<AvisoDeRonda>(null)
   const [envio, setEnvio] = useState<'sin_enviar' | 'enviando' | 'fallo'>('sin_enviar')
 
   // Se juega mirando y hablando con el grupo: salir de la app no da ventaja (el trozo se esconde solo).
@@ -273,6 +275,7 @@ export function CodigoPartidoRuntimeScreen({
     })
     setEditando('')
     setFallos([])
+    setAviso(null)
   }
 
   function comprobar() {
@@ -284,10 +287,12 @@ export function CodigoPartidoRuntimeScreen({
     const ms = estado.rondaInicioMs ? Date.now() - estado.rondaInicioMs : 0
     if (!malos.length) {
       cerrarRonda([r, 't', tecleado, intentos, ms, 1])
+      setAviso({ bien: true, texto: `${tx.ronda(r + 1)}: ${tx.bien}` })
       return
     }
     if (intentos >= (config.intentos || 3)) {
       cerrarRonda([r, 't', tecleado, intentos, ms, 0])
+      setAviso({ bien: false, texto: `${tx.ronda(r + 1)}: ${tx.sinIntentos}` })
       return
     }
     parche({ intentos })
@@ -318,7 +323,7 @@ export function CodigoPartidoRuntimeScreen({
   )
 
   const cabecera = (
-    <Cabecera grupo={tx.grupo} sinRed={tx.sinRed} paso={estado.empezado && !estado.terminado ? tx.ronda(r + 1) : undefined} />
+    <Cabecera grupo={tx.grupo} sinRed={tx.sinRed} paso={estado.empezado && !estado.terminado ? tx.ronda(r + 1) : undefined} aviso={aviso} />
   )
   const ausentes = (
     <Ausentes grupo={grupo} user={user} ausentes={estado.ausentes} texto={tx.falta} onCambio={(a) => parche({ ausentes: a })} />

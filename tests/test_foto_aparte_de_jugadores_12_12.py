@@ -43,7 +43,9 @@ def test_la_foto_no_se_aparta_de_su_coordenada():
     for jugador in ("id: CAPA_OTROS,", "id: CAPA_JUGADOR,", "id: CAPA_SUELO_JUGADOR,"):
         assert e.index(jugador) < e.index("id: CAPA_FOTOS,"), jugador
     a = (MAPA / "asientoDeSimbolos.ts").read_text(encoding="utf-8")
-    assert "bajoElRetratoFotoPx" not in a and "alLadoDelNodoPilaPx" not in a and "const x = cx\n          const y = cy\n" in a
+    assert "bajoElRetratoFotoPx" not in a and "alLadoDelNodoPilaPx" not in a
+    # 29/12: lo único que se corre es la foto de un NODO, prendida de su moneda (test_foto_en_3d_29_12.py); una de campo, nunca.
+    assert "const baja = c.id === CAPA_FOTOS_NODO ? PRENDIDA_BAJO_EL_CENTRO_PX * factorDeTamanoDeNodo(vista.zoom) : 0" in a
     c = (MAPA / "capas.ts").read_text(encoding="utf-8")
     assert "export function bajoElRetratoFotoPx" not in c and "export function alLadoDelNodoPilaPx" not in c
 
@@ -56,10 +58,11 @@ def test_cada_sitio_es_un_monton_en_su_coordenada():
     assert "if (!enNodo) return [0, PUNTA_FOTO_PX]" in (MAPA / "capas.ts").read_text(encoding="utf-8")
 
 
-def test_el_monton_de_fotos_de_un_nodo_cuelga_en_el_suelo():
-    """13/12: 8 m de suelo al este del nodo, en los datos de la fuente (no `icon-translate` en px del mundo, que cambiaba con el zoom).
-    14/12: y es una chincheta mas (su punta ahi; la tarjeta pegada o con brazo, como las de campo): sin capa propia."""
+def test_la_foto_de_un_nodo_se_toca_y_se_funde_como_las_de_campo():
+    """29/12: en su propia capa (la misma, con otro filtro y otro tamaño) porque va prendida de la moneda de su nodo."""
     e = (MAPA / "estilo.ts").read_text(encoding="utf-8")
-    assert "CAPA_FOTOS_PILA" not in e and "['literal', [84, -4]]" not in e
-    assert "export const PILA_AL_ESTE_M = 16" in (MAPA / "capas.ts").read_text(encoding="utf-8")
-    assert "grupo.lon + PILA_AL_ESTE_M / (111320" in (MAPA.parent / "MapSurfaceGL.tsx").read_text(encoding="utf-8")
+    assert e.count("...CAPA_DE_FOTOS,") == 2 and "['==', ['get', 'tipo'], 'pila']" in e and "['==', ['get', 'tipo'], 'foto']" in e
+    m = (MAPA.parent / "MapSurfaceGL.tsx").read_text(encoding="utf-8")
+    assert "[FUENTE_FOTOS]: [CAPA_FOTOS, CAPA_FOTOS_NODO, CAPA_FOTOS_GRUPO]" in m
+    assert m.count("[CAPA_FOTOS, CAPA_FOTOS_NODO], (") == 3, "se toca y se señala igual que las de campo"
+    assert "for (const capa of [CAPA_FOTOS, CAPA_FOTOS_NODO]) if (mapa.getLayer(capa)) mapa.setPaintProperty(capa, 'icon-opacity', v)" in m

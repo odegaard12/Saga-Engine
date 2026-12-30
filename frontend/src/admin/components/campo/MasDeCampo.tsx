@@ -75,7 +75,7 @@ function Fila({ titulo, detalle, estado, children, onClick, peligro }: { titulo:
 /**
  * «Más» del panel de campo. 25/11 (propuesta A, elegida por el organizador): los mismos grupos, nombres y orden que el menú
  * del editor en el PC (ver AdminMissionControlShell, `gruposMenu`), con una línea debajo de cada entrada. Lo que no
- * cabe en el móvil (mover nodos, trazado, rastros, QR, copia de respaldo, novedades) sigue en «Editor completo».
+ * cabe en el móvil (mover nodos, trazado, rastros, QR, copia de respaldo, importar misión, novedades) sigue en «Editor completo».
  */
 export default function MasDeCampo(p: Props) {
   const [saliendo, setSaliendo] = useState(false)
@@ -117,7 +117,7 @@ export default function MasDeCampo(p: Props) {
         <ul className="campo-ajustes">
           {p.onAnadirNodo ? <Fila titulo="＋ Añadir nodo" detalle="Un nodo nuevo en el centro de la ruta" onClick={p.onAnadirNodo} /> : null}
           <Fila titulo="Plantillas de misión" detalle="Empezar una ruta entera desde un modelo" onClick={() => p.onAbrirEditor('builder')} />
-          <Fila titulo="Editor completo" detalle="Mover nodos, trazado, rastros, QR, copia de respaldo y novedades" onClick={() => p.onAbrirEditor('none')} />
+          <Fila titulo="Editor completo" detalle="Mover nodos, trazado, rastros, QR, copia de respaldo, importar misión y novedades" onClick={() => p.onAbrirEditor('none')} />
         </ul>
 
         <h3 className="campo-seccion">Juegos y objetos</h3>

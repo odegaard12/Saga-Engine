@@ -41,9 +41,12 @@ def test_la_capa_de_fotos_de_campo_es_una_miniatura_con_piquito_sin_desplazamien
     e = (MAPA / "estilo.ts").read_text(encoding="utf-8")
     capa = e[e.index("const CAPA_DE_FOTOS = {"):e.index("export const FUNDIDO_TESELAS_MS")]
     assert "'icon-anchor': 'center'" in capa and "'icon-anchor': 'top'" not in capa and "'icon-anchor': 'bottom'" not in capa
-    assert "'icon-offset': ['interpolate', ['linear'], ['coalesce', ['get', 'alza'], 0], 0, ['literal', [0, CENTRO_TARJETA_PX]]" in capa  # escala con el icono; nada en metros de suelo ni por zoom
+    assert "'icon-offset': ['interpolate', ['linear'], ['coalesce', ['get', 'alza'], 0], 0, ['literal', [0, CENTRO_IMAGEN_PX]]" in capa  # escala con el icono; nada en metros de suelo ni por zoom
     c = (MAPA / "capas.ts").read_text(encoding="utf-8")
     assert "export const PUNTA_FOTO_PX = 4" in c
     assert "if (!enNodo) return [0, PUNTA_FOTO_PX]" in c  # 12/12: el abanico va en suelo
     f = (MAPA / "cartelDeFoto.ts").read_text(encoding="utf-8")
-    assert "export const CENTRO_TARJETA_PX = -(LADO_FOTO_PX / 2 + PICO_FOTO_PX)" in f
+    assert "export const CENTRO_TARJETA_PX = -(LADO_FOTO_PX / 2 + PICO_FOTO_PX)" in f and "export const CENTRO_IMAGEN_PX = CENTRO_TARJETA_PX + PIE_FOTO_PX / 2" in f
+    # Lo que la imagen baja de más es justo lo que cuenta el centro: el lienzo crece sólo por abajo.
+    i = (MAPA / "iconos.ts").read_text(encoding="utf-8")
+    assert "abajo: RELLENO_FOTO_PX + PIE_FOTO_PX }" in i and "lienzo.height = (margen.arriba + lado + margen.abajo) * ESCALA_FOTO" in i

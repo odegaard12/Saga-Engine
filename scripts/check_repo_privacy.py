@@ -32,6 +32,8 @@ FORBIDDEN_FILENAME_PATTERNS = [
     (re.compile(r"(^|/)(backup|backups|dump|dumps)(/|$)", re.IGNORECASE), "backup/dump directory"),
     (re.compile(r"(^|/)(gamestate|positions|events|admin_auth)\.json$", re.IGNORECASE), "runtime state file"),
     (re.compile(r"(^|/)saga\.sqlite3$", re.IGNORECASE), "runtime SQLite database"),
+    # 29/12: el trazado de una ruta y los archivos de «Importar misión» (llevan las soluciones).
+    (re.compile(r"\.(gpx|kml|kmz)$|(^|/)mision\.(json|md)$", re.IGNORECASE), "mission file"),
 ]
 
 # Contenido de una mision concreta que no debe salir del despliegue.
@@ -77,6 +79,9 @@ MISSION_CONTENT_PATTERNS = [
         "fecha de una partida",
     ),
 ]
+
+# 29/12: el archivo de una misión o su copia de respaldo, se llame como se llame. Sólo en .json: los docs nombran el formato.
+ARCHIVO_DE_MISION = (re.compile(r'"format"\s*:\s*"saga-(?:mision|backup)"'), "archivo de mision con sus soluciones")
 
 # 23/12: la comarca donde se juega. Los ejemplos van en longitud -3.x (misma latitud, mismas distancias).
 ZONA = (41.6, 44, -9.5, -6.6)  # zona-de-ejemplo
@@ -314,10 +319,11 @@ def scan_content(path: Path) -> list[str]:
     palabras = [p for p in palabras if _literal(p) in plegado]
     exentas = INFRA_EXEMPT.get(path.as_posix(), set())
     infra = [(p, label) for p, label in INFRA_CONTENT_PATTERNS if label not in exentas]
+    reglas_de_mision = MISSION_CONTENT_PATTERNS + ([ARCHIVO_DE_MISION] if path.suffix.lower() == ".json" else [])
     # Sólo las reglas que casan en algún sitio del texto se miran línea a línea.
     secretos, mision, infra, palabras = (
         [r for r in reglas if (r[0] if isinstance(r, tuple) else r).search(text)]
-        for reglas in (SECRET_CONTENT_PATTERNS, MISSION_CONTENT_PATTERNS, infra, palabras)
+        for reglas in (SECRET_CONTENT_PATTERNS, reglas_de_mision, infra, palabras)
     )
     mirar_zona = path.as_posix() not in ZONA_EXENTAS and bool(_PISTA_ZONA.search(text))
     if not (secretos or mision or infra or palabras or mirar_zona):

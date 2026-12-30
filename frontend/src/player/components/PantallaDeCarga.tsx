@@ -107,6 +107,8 @@ const TEXTOS = {
     reintentar: 'Reintentar',
     partes: { app: 'la app', mision: 'la misión', mapa: 'el mapa' } as Record<ParteId, string>,
     y: 'y',
+    sigueDondeIba: 'Sigue donde lo dejaste.',
+    faltaraPeroSigue: (lista: string) => `Lo que falta se baja solo. Hasta que acabe, sin cobertura no tendrás ${lista}.`,
     faltara: (lista: string) => `Sin cobertura no tendrás ${lista}.`,
     sinCobertura:
       'Sin cobertura: no se puede descargar nada ahora. Conéctate a internet y vuelve a intentarlo.',
@@ -150,6 +152,8 @@ const TEXTOS = {
     reintentar: 'Tentar de novo',
     partes: { app: 'a app', mision: 'a misión', mapa: 'o mapa' } as Record<ParteId, string>,
     y: 'e',
+    sigueDondeIba: 'Segue onde o deixaches.',
+    faltaraPeroSigue: (lista: string) => `O que falta báixase só. Ata que remate, sen cobertura non terás ${lista}.`,
     faltara: (lista: string) => `Sen cobertura non terás ${lista}.`,
     sinCobertura:
       'Sen cobertura: non se pode descargar nada agora. Conéctate a internet e téntao de novo.',
@@ -161,6 +165,12 @@ function enumerar(cosas: string[], y: string): string {
   return cosas.length < 2
     ? cosas.join('')
     : `${cosas.slice(0, -1).join(', ')} ${y} ${cosas[cosas.length - 1]}`
+}
+
+/** Qué se está bajando, con las mismas palabras que aquí (lo usa la espera de antes de la salida). */
+export function textoDeLaDescarga(partes: EstadoDeCarga | null, locale: string): string {
+  const que = (locale === 'gl' ? TEXTOS.gl : TEXTOS.es).que
+  return partes ? que[faseDeCarga(partes)] : que.comprobando
 }
 
 interface Props {
@@ -234,6 +244,26 @@ function guardarSuelo(pct: number) {
     else window.sessionStorage.setItem(CLAVE_SUELO, `${pct}:${Date.now()}`)
   } catch {
     // sin almacenamiento (modo privado): sólo vale dentro de esta carga
+  }
+}
+/**
+ * 28/12 (el dueño: «si la cierran a medias, ¿se queda lo guardado?»): sí, pero la barra volvía a salir de 0 y parecía que no. Hasta
+ * dónde llegó la descarga que se cortó, para decirlo mientras la barra lo recorre otra vez.
+ */
+const CLAVE_A_MEDIAS = 'saga:carga:a-medias'
+function apuntarAMedias(pct: number | null) {
+  try {
+    if (pct === null) window.localStorage.removeItem(CLAVE_A_MEDIAS)
+    else window.localStorage.setItem(CLAVE_A_MEDIAS, String(pct))
+  } catch {
+    // sin almacenamiento: no se dice, y ya está
+  }
+}
+function loQueHabia(): number {
+  try {
+    return Number(window.localStorage.getItem(CLAVE_A_MEDIAS)) || 0
+  } catch {
+    return 0
   }
 }
 /** 27/11: sin moverse la cifra este rato, la barra late despacio (que no parezca colgada; la cifra no baja). */
@@ -437,6 +467,12 @@ export function PantallaDeCarga({
     ultimoPctEn = Date.now()
     if (modo === 'entrada') guardarSuelo(pct ?? real)
   }, [real, pct, modo])
+  const [habia] = useState(() => (modo === 'entrada' && !continuar ? loQueHabia() : 0))
+  useEffect(() => {
+    if (modo !== 'entrada') return
+    if (listo) apuntarAMedias(null)
+    else if (bajando && pct !== null && pct > habia) apuntarAMedias(pct)
+  }, [modo, listo, bajando, pct, habia])
   // La cifra que lleva PARADA_MS sin cambiar (bajando por tandas con poca cobertura): la barra late hasta que cambie.
   const [paradaEn, setParadaEn] = useState<number | null>(null)
   useEffect(() => {
@@ -509,7 +545,8 @@ export function PantallaDeCarga({
     (modo === 'entrada' && !continuar && listo && !fallo) ||
     (continuar && listo && !fallo && pct !== null && pct < 100)
   // La fase sigue a la cifra que se ve (con la real, «Casi listo…» salía con la barra aún en el 34 %).
-  const fase = entrando ? tx.entrando : preparando ? tx.faseMapa : tx.que[faseDeCarga(partes, pct)]
+  // 30/12: y tras «Entrar ya», con el mapa hecho, tampoco vuelve a decir «Bajando…»: ya se está entrando.
+  const fase = entrando || (continuar && !mapaEnCurso && !listo) ? tx.entrando : preparando ? tx.faseMapa : tx.que[faseDeCarga(partes, pct)]
   // 20/11: si se corta la cobertura a mitad, se dice (antes seguía «Bajando… 56 %» y «quedan 2 minutos»).
   const [enLinea, setEnLinea] = useState(() => typeof navigator === 'undefined' || navigator.onLine !== false)
   useEffect(() => {
@@ -522,11 +559,12 @@ export function PantallaDeCarga({
       window.removeEventListener('offline', no)
     }
   }, [])
-  const minutos = enCurso && !listo && enLinea ? minutosQueQuedan(partes[enCurso].restanteMs) : null
+  // 28/12: ya en el velo no se baja nada a la vista: «Quedan unos 2 minutos» se quedaba junto al 99 % del mapa.
+  const minutos = enCurso && !listo && enLinea && !continuar ? minutosQueQuedan(partes[enCurso].restanteMs) : null
   // 04/12: la velocidad de ahora (por lo recibido, también dentro de cada lote) y el aviso de «va lenta».
-  const velocidadBps = enCurso && !listo && enLinea ? partes[enCurso].velocidadBps : undefined
+  const velocidadBps = enCurso && !listo && enLinea && !continuar ? partes[enCurso].velocidadBps : undefined
   const textoVelocidad = velocidadBps && velocidadBps >= 1000 ? tx.velocidad(velocidadBps / 1e6) : ''
-  const vaLenta = enCurso !== null && !listo && enLinea && partes[enCurso].lenta === true
+  const vaLenta = enCurso !== null && !listo && enLinea && !continuar && partes[enCurso].lenta === true
 
   // 09/12: reintento automático en curso (lo que falló o se atascó): se dice, y no sale como fallo.
   const enReintento = PARTES.filter((id) => partes[id].reintento && partes[id].estado !== 'listo' && partes[id].estado !== 'al_dia')
@@ -556,7 +594,7 @@ export function PantallaDeCarga({
     nota: rutaGuardada
       ? tx.rutaGuardada
       : sinCompletar.length > 0
-        ? tx.faltara(enumerar(sinCompletar.map((id) => tx.partes[id]), tx.y))
+        ? (conDatosMoviles() || sinCompletar.some((id) => partes[id].sinEspacio) ? tx.faltara : tx.faltaraPeroSigue)(enumerar(sinCompletar.map((id) => tx.partes[id]), tx.y))
         : '',
   }
   // Si el botón estaba a la vista y deja de ofrecerse (la carga terminó antes de tiempo, o tras ella en el velo), se
@@ -646,7 +684,7 @@ export function PantallaDeCarga({
                 >
                   <Relevo texto={resumen && listo && !preparando && resumen.estado !== 'completo' ? resumen.texto : fase} />
                 </span>
-                {listo && !preparando && resumen?.cuentaAtras ? (
+                {listo && !preparando && resumen?.estado === 'incompleto' ? null : listo && !preparando && resumen?.cuentaAtras ? (
                   <span style={numero} data-saga-carga-cuenta>
                     {resumen.cuentaAtras}
                   </span>
@@ -668,6 +706,8 @@ export function PantallaDeCarga({
                       marcaDeReintento.ronda,
                       marcaDeReintento.de
                     )
+                  : bajando && pct !== null && pct < habia
+                  ? tx.sigueDondeIba
                   : vaLenta
                   ? [tx.lenta, minutos !== null ? tx.quedan(minutos) : ''].filter(Boolean).join(' ')
                   : minutos !== null
@@ -787,9 +827,6 @@ export function PantallaDeCarga({
             [data-saga-anim='pantalla-de-carga'][data-modo='entrada'] [data-saga-carga-centro] { gap: 9px !important; }
             [data-saga-anim='pantalla-de-carga'][data-con-permisos] [data-saga-carga-entrar] { gap: 2px !important; }
             [data-saga-anim='pantalla-de-carga'][data-con-permisos] [data-saga-carga-nota] { min-height: 1.4em !important; }
-            /* 15/12: y la tarjeta de permisos entera dentro (en 667 la Cámara quedaba 14 px bajo el borde): sin el antetítulo
-               (el título ya dice lo que falta) y más junta al tiempo. Se decide por el alto de la ventana: no cambia después. */
-            [data-saga-anim='pantalla-de-carga'] [data-saga-prep-antetitulo] { display: none !important; }
             [data-saga-anim='pantalla-de-carga'] [data-saga-carga-hueco] { padding-top: 6px !important; }
           }
           @keyframes sagaCargaTextoAviva {
@@ -895,6 +932,9 @@ const numero: CSSProperties = {
   color: 'var(--s-texto)',
   fontVariantNumeric: 'tabular-nums',
 }
+
+/** La barra de la carga, para la espera de antes de la salida: la misma, en el mismo sitio. */
+export const ESTILO_DE_LA_BARRA = { bloque: bloqueBarra, pista, relleno, fila: filaFase, numero }
 
 const errorEstilo: CSSProperties = {
   display: 'grid',

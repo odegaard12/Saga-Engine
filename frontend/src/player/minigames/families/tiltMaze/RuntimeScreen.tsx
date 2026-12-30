@@ -305,7 +305,6 @@ function haptic(pattern: number | number[]) {
 export function TiltMazeRuntimeScreen({
   resolved,
   stage,
-  helperText,
   submitting,
   onWin,
   onComezar,
@@ -804,7 +803,8 @@ export function TiltMazeRuntimeScreen({
 
   const title = stage.title || t.titulo
 
-  const instructions = String(stage.content || helperText || '').trim() || t.instrucciones
+  // 29/12: con texto propio al llegar, aquí van las reglas del juego (la pista se ponía de regla).
+  const instructions = t.instrucciones
 
   if (phase === 'ready') {
     return (

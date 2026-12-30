@@ -6,8 +6,6 @@ const { crearCargador } = require('./cargarTs.cjs')
 const cargar = crearCargador({ console, Math, Date })
 const m = cargar(path.join(RAIZ, 'frontend', 'src', 'player', 'hooks', 'permisosDeEntrada.ts'))
 
-const base = { velo: false, prologo: false, prepCerrada: false, finished: false, pendientes: true, yaPreguntado: false }
-
 const salida = {
   estados: ['granted', 'prompt', 'denied', undefined, 'otra'].map((e) => m.estadoDelPermisoGps(e)),
   // En silencio (volver a la app, 90 s, reintento) sólo con el permiso dado o sin forma de saberlo; con un toque, siempre.
@@ -37,21 +35,11 @@ const salida = {
   },
   velo: {
     mapaYEncuadre: m.veloPuedeRetirarse({ ready: true, eleccionBloquea: false, mapaListo: true, gpsAlDia: true }),
+    conLaEsperaDebajo: m.veloPuedeRetirarse({ ready: true, eleccionBloquea: false, mapaListo: false, gpsAlDia: false, tarjetaRetiene: true, esperaDebajo: true }),
     sinMapa: m.veloPuedeRetirarse({ ready: true, eleccionBloquea: false, mapaListo: false, gpsAlDia: true }),
     sinEncuadre: m.veloPuedeRetirarse({ ready: true, eleccionBloquea: false, mapaListo: true, gpsAlDia: false }),
     eligiendoPersonaje: m.veloPuedeRetirarse({ ready: true, eleccionBloquea: true, mapaListo: true, gpsAlDia: true }),
     sinPartida: m.veloPuedeRetirarse({ ready: false, eleccionBloquea: false, mapaListo: false, gpsAlDia: false }),
-  },
-  // La tarjeta dentro del juego: una vez.
-  tarjeta: {
-    primeraVez: m.tarjetaEnElJuego(base),
-    yaContesto: m.tarjetaEnElJuego({ ...base, yaPreguntado: true }),
-    conElVelo: m.tarjetaEnElJuego({ ...base, velo: true }),
-    conElPrologo: m.tarjetaEnElJuego({ ...base, prologo: true }),
-    cerrada: m.tarjetaEnElJuego({ ...base, prepCerrada: true }),
-    nadaPendiente: m.tarjetaEnElJuego({ ...base, pendientes: false }),
-    partidaTerminada: m.tarjetaEnElJuego({ ...base, finished: true }),
-    conUnRetoAbierto: m.tarjetaEnElJuego({ ...base, retoAbierto: true }),
   },
   unoALaVez: [m.puedePedirOtroPermiso(false), m.puedePedirOtroPermiso(true)],
 }

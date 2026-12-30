@@ -482,7 +482,8 @@ def test_a13_sin_fecha_el_panel_explica_que_no_se_anota_nada():
     registro = leer("components", "MatchLogPanel.tsx")
     shell = leer("components", "AdminMissionControlShell.tsx")
 
-    assert "rastros GPS" in ajustes and "APAGADOS" in ajustes
+    ayudas = leer("lib", "adminHelpers.tsx")
+    assert "describeLaunchState(" in ajustes and "rastros GPS" in ayudas and "APAGADOS" in ayudas
     assert "Registro de partida está apagado" in registro
     assert "missionLaunchAt" in shell and "<MatchLogPanel missionLaunchAt={missionLaunchAt} />" in shell
 

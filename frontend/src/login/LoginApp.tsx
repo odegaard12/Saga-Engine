@@ -6,6 +6,8 @@ import { getPlayerAvatarInitials, getPlayerAvatarUrl, getPlayerColor } from '../
 import { cachePublicConfig, getCachedPublicConfig, TEXTO_DEL_RESPALDO } from '../shared/offlinePublicConfig'
 import { aplicarTema } from '../shared/tema'
 import { PortadaDeArranque } from '../shared/PuertaDeMision'
+import { Cara, COLUMNA_DE_BIENVENIDA, fotoDePerfil, FONDO_DE_BIENVENIDA, MarcaDeBienvenida, SOBRE_LA_FOTO } from '../player/components/Bienvenida'
+import { ESTILO_DE_ENLACE } from '../player/components/OpcionesDeEntrada'
 import { IconoAdvertencia, IconoReloj } from '../player/components/PlayerIcons'
 import { isLocale } from '../i18n'
 import { registerPlayerServiceWorker } from '../player/offline/pwaShell'
@@ -64,9 +66,8 @@ function loginText(locale: LoginLocale) {
       enter: 'Entrar',
       solo: 'SÓ',
       team: 'EQUIPO',
-      brandKicker: 'Misión de campo',
-      configError: 'Erro de configuración',
-      cargaFallida: 'Non se puido cargar a misión. Comproba a cobertura e téntao de novo.',
+      configError: 'Non se puido cargar a misión',
+      cargaFallida: 'Comproba a cobertura e téntao de novo.',
       reintentar: 'Reintentar',
       pinTitle: 'O teu PIN',
       pinPegar: 'Pegar o PIN',
@@ -76,7 +77,6 @@ function loginText(locale: LoginLocale) {
       pinLockedEspera: (espera: string) => `Demasiados intentos. Agarda ${espera}.`,
       pinClave: 'A clave da misión caducou. Vólvea meter.',
       pinRechazado: 'Non se puido entrar (non é polo PIN). Recarga a páxina e volve probar.',
-      cancel: 'Cancelar',
       inseguroTitulo: 'Contorno non seguro (HTTP nunha IP remota)',
       inseguroAntes:
         'O navegador desactiva o GPS e as descargas do mapa sen conexión. Para probar SAGA no teu móbil, entra en ',
@@ -92,9 +92,8 @@ function loginText(locale: LoginLocale) {
     enter: 'Entrar',
     solo: 'SOLO',
     team: 'EQUIPO',
-    brandKicker: 'Misión de campo',
-    configError: 'Error de configuración',
-    cargaFallida: 'No se pudo cargar la misión. Comprueba la cobertura e inténtalo de nuevo.',
+    configError: 'No se ha podido cargar la misión',
+    cargaFallida: 'Comprueba la cobertura e inténtalo de nuevo.',
     reintentar: 'Reintentar',
     pinTitle: 'Tu PIN',
     pinPegar: 'Pegar el PIN',
@@ -104,7 +103,6 @@ function loginText(locale: LoginLocale) {
     pinLockedEspera: (espera: string) => `Demasiados intentos. Espera ${espera}.`,
     pinClave: 'La clave de la misión ha caducado. Vuelve a meterla.',
     pinRechazado: 'No se ha podido entrar (no es por el PIN). Recarga la página y vuelve a probar.',
-    cancel: 'Cancelar',
     inseguroTitulo: 'Entorno no seguro (HTTP en IP remota)',
     inseguroAntes:
       'El GPS y las descargas de mapa offline están desactivados por el navegador. Para probar SAGA en tu móvil, entra en ',
@@ -362,8 +360,7 @@ export default function LoginApp() {
             <style>{'@keyframes sagaNoSoyYo{from{opacity:0}to{opacity:1}}'}</style>
             <button
               type="button"
-              className="saga-toque"
-              style={enterButton}
+              className="saga-btn-secondary"
               onClick={() => {
                 olvidarJugadorRecordado()
                 setEntrandoDirecto(false)
@@ -378,27 +375,17 @@ export default function LoginApp() {
   }
 
   if (state.status === 'error') {
+    // 28/12: la misma foto y la misma columna que la carga y la espera (era otra pantalla, con «Error de configuración»).
     return (
-      <main style={pageWrap}>
-        <style>{loginAnimations}</style>
-        <div style={backGlowTop} />
-        <div style={backGlowBottom} />
-        <div style={backVignette} />
-
-        <div style={shellWrap}>
-          <section style={heroCard}>
-            <div style={heroTopSpacer} />
-            <div style={heroCenter}>
-              <div style={sagaWordmark}>SAGA</div>
-              <div style={sagaWordmarkSub}>{loginText(getLoginLocale()).brandKicker}</div>
-              <h1 style={heroTitle}>{loginText(getLoginLocale()).configError}</h1>
-              {/* 13/11: el texto técnico (HTTP 502, Failed to fetch…) ya no se le enseña al jugador. */}
-              <p style={heroBody}>{loginText(getLoginLocale()).cargaFallida}</p>
-              <button type="button" className="saga-toque" style={enterButton} onClick={() => window.location.reload()}>
-                {loginText(getLoginLocale()).reintentar}
-              </button>
-            </div>
-          </section>
+      <main style={{ ...FONDO_DE_BIENVENIDA.foto, position: 'fixed' }}>
+        <div style={FONDO_DE_BIENVENIDA.velo} />
+        <div style={{ ...COLUMNA_DE_BIENVENIDA, ...SOBRE_LA_FOTO, justifyContent: 'center', gap: 12, textAlign: 'center' }}>
+          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 900 }}>{loginText(getLoginLocale()).configError}</h1>
+          {/* 13/11: el texto técnico (HTTP 502, Failed to fetch…) ya no se le enseña al jugador. */}
+          <p style={{ margin: '0 0 8px', fontSize: 15, lineHeight: 1.45 }}>{loginText(getLoginLocale()).cargaFallida}</p>
+          <button type="button" className="saga-btn-primary" data-grande style={{ width: '100%' }} onClick={() => window.location.reload()}>
+            {loginText(getLoginLocale()).reintentar}
+          </button>
         </div>
       </main>
     )
@@ -473,47 +460,29 @@ export default function LoginApp() {
     irAJugador(id)
   }
 
+  const perfilDelPin = profiles.find((p) => p.id === pinVisto)
+  const nombreDelPin = perfilDelPin?.display_name || pinVisto || ''
+
   return (
     <main style={pageWrap}>
       <style>{loginAnimations}</style>
       <div style={cieloDeLaFoto ? { ...fondoFoto, backgroundColor: cieloDeLaFoto } : fondoFoto} />
       <div style={fondoVelo} />
-      <div style={backGlowTop} />
-      <div style={backGlowBottom} />
-      <div style={backVignette} />
 
       <div
         style={{
           ...shellWrap,
           padding: mobile
-            ? 'calc(env(safe-area-inset-top, 0px) + 16px) 14px calc(env(safe-area-inset-bottom, 0px) + 24px)'
+            ? 'env(safe-area-inset-top, 0px) 14px calc(env(safe-area-inset-bottom, 0px) + 24px)'
             : '32px 20px 40px',
         }}
       >
         <section style={heroCard}>
-          {/* El título va EN LA MISMA FILA que "Admin", no debajo.
-              Antes el botón ocupaba una fila entera para él solo y el rótulo
-              empezaba por debajo: eso, más el margen que reservaba una foto
-              de portada inexistente, era el hueco muerto de la parte de
-              arriba. Ahora la pantalla empieza donde tiene que empezar. */}
-          <div style={heroTop}>
-            <div style={heroTopTitle}>
-              {title && title.toUpperCase() !== 'SAGA' ? (
-                <h1 style={heroTitle}>{title}</h1>
-              ) : (
-                <div style={sagaWordmark}>SAGA</div>
-              )}
-              {subtitle ? (
-                <p style={heroSubtitle}>{subtitle}</p>
-              ) : (
-                // 05/12: mismo sitio que el subtítulo y sobre el mismo cielo claro: con su fondo, que sin él no se leía.
-                <div style={heroSubtitle}>{copy.brandKicker}</div>
-              )}
-            </div>
-            <a href="/admin-react" style={adminButton} data-saga-panel-admin>
-              {copy.admin}
-            </a>
-          </div>
+          <a href="/admin-react" style={enlaceAdmin} data-saga-panel-admin>
+            {copy.admin}
+          </a>
+          {/* 28/12: la misma marca, en el mismo sitio, que la carga y la espera: al elegir tu nombre no salta. */}
+          <MarcaDeBienvenida como="h1" titulo={title} linea={subtitle} />
 
           <div style={heroExplainerBox}>
             <p style={heroBody}>{body}</p>
@@ -639,34 +608,42 @@ export default function LoginApp() {
       </div>
       {pinPresencia.montada && pinVisto ? (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={copy.pinTitle}
           style={{
-            ...(teclado ? { ...pinVelo, top: teclado.arriba, height: teclado.alto, bottom: 'auto' } : pinVelo),
+            ...pinPantalla,
             opacity: pinPresencia.estado === 'abierta' ? 1 : 0,
             transition: `opacity ${pinPresencia.estado === 'saliendo' ? RITMO_SALE : RITMO_ENTRA}`,
             pointerEvents: pinPresencia.estado === 'saliendo' ? 'none' : undefined,
           }}
           onTransitionEnd={pinPresencia.alTerminar}
-          onClick={cerrarPin}
+          onKeyDown={(e) => e.key === 'Escape' && cerrarPin()}
         >
+          <div style={FONDO_DE_BIENVENIDA.velo} />
           <form
             style={{
-              ...pinCaja,
+              ...pinColumna,
+              // Con el teclado abierto, centrada en lo que queda a la vista.
+              ...(teclado ? { top: teclado.arriba, height: teclado.alto, bottom: 'auto' } : null),
               // Sube un palmo mientras funde; con «reducir movimiento», sólo el fundido.
               transform:
                 pinPresencia.estado === 'abierta' || menosMovimiento ? 'none' : 'translate3d(0, 12px, 0) scale(.97)',
               transition: `transform ${pinPresencia.estado === 'saliendo' ? RITMO_SALE : RITMO_ENTRA}`,
             }}
-            onClick={(e) => e.stopPropagation()}
             onSubmit={(e) => {
               e.preventDefault()
               void entrarConPin()
             }}
           >
-            <div style={{ fontWeight: 800, fontSize: 16 }}>{copy.pinTitle}</div>
-            <div style={{ fontSize: 13, opacity: 0.75 }}>
-              {profiles.find((p) => p.id === pinVisto)?.display_name || pinVisto}
-            </div>
+            {/* 28/12 (el dueño, del cuadro flotante: «el panel es feo»): a pantalla completa, con tu cara y el fondo de la carga que viene. */}
+            <Cara foto={fotoDePerfil(perfilDelPin)} nombre={nombreDelPin} />
+            <div style={{ fontSize: 26, fontWeight: 800 }}>{nombreDelPin}</div>
+            <label htmlFor="saga-pin" style={{ fontSize: 15, marginBottom: 6 }}>
+              {copy.pinTitle}
+            </label>
             <input
+              id="saga-pin"
               autoFocus
               type="password"
               inputMode="numeric"
@@ -683,7 +660,7 @@ export default function LoginApp() {
                 if (!limpio) setPinError('')
               }}
               style={pinCampo}
-              aria-label={copy.pinTitle}
+              aria-invalid={pinError && pin ? true : undefined}
             />
             {/* 31/10: en el móvil cuesta sacar el «Pegar» del campo de PIN; botón propio. Si el navegador no deja leer
                 el portapapeles, sólo enfoca el campo (ahí sigue funcionando la pulsación larga).
@@ -694,12 +671,8 @@ export default function LoginApp() {
                 type="button"
                 tabIndex={pin ? -1 : undefined}
                 aria-hidden={pin ? true : undefined}
-                // 1/11: 44 px de alto (con '0 18px' se quedaba en 21 px, poco para el dedo).
                 style={{
-                  ...pinBoton,
-                  flex: 'none',
-                  padding: '10px 18px',
-                  minHeight: 44,
+                  ...ESTILO_DE_ENLACE,
                   gridArea: '1 / 1',
                   opacity: pin ? 0 : 1,
                   visibility: pin ? 'hidden' : 'visible',
@@ -727,7 +700,7 @@ export default function LoginApp() {
                 style={{
                   gridArea: '1 / 1',
                   fontSize: 13,
-                  color: '#fca5a5',
+                  color: 'var(--s-error)',
                   opacity: pinError && pin ? 1 : 0,
                   transition: `opacity ${RITMO_ENTRA}`,
                 }}
@@ -735,14 +708,12 @@ export default function LoginApp() {
                 {pinErrorVisto}
               </div>
             </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" style={pinBoton} onClick={cerrarPin}>
-                {copy.cancel}
-              </button>
-              <button type="submit" style={{ ...pinBoton, background: 'var(--theme-primary)' }} disabled={pin.length < 4 || enviandoPin}>
-                {copy.enter}
-              </button>
-            </div>
+            <button type="submit" className="saga-btn-primary" data-grande style={{ width: '100%' }} disabled={pin.length < 4 || enviandoPin}>
+              {copy.enter}
+            </button>
+            <button type="button" className="saga-toque" style={ESTILO_DE_ENLACE} onClick={cerrarPin}>
+              {copy.noSoyYo}
+            </button>
           </form>
         </div>
       ) : null}
@@ -779,38 +750,6 @@ const shellWrap: CSSProperties = {
   gap: 14,
 }
 
-const backGlowTop: CSSProperties = {
-  position: 'fixed',
-  inset: '-180px auto auto 50%',
-  width: 420,
-  height: 420,
-  transform: 'translateX(-50%)',
-  borderRadius: 'var(--theme-radius-pill)',
-  background: 'var(--theme-tint)',
-  filter: 'blur(34px)',
-  pointerEvents: 'none',
-}
-
-const backGlowBottom: CSSProperties = {
-  position: 'fixed',
-  inset: 'auto auto -240px 50%',
-  width: 520,
-  height: 520,
-  transform: 'translateX(-50%)',
-  borderRadius: 'var(--theme-radius-pill)',
-  background: 'rgba(15,23,42,.24)',
-  filter: 'blur(44px)',
-  pointerEvents: 'none',
-}
-
-const backVignette: CSSProperties = {
-  position: 'fixed',
-  inset: 0,
-  background:
-    'linear-gradient(90deg, rgba(2,6,23,.12), transparent 22%, transparent 78%, rgba(2,6,23,.12))',
-  pointerEvents: 'none',
-}
-
 /**
  * "Brasa": la portada NO es una tarjeta de cristal flotando sobre la foto.
  *
@@ -822,116 +761,28 @@ const backVignette: CSSProperties = {
  * para abajo, que es donde va la lista y donde el texto tiene que leerse.
  */
 const heroCard: CSSProperties = {
-  padding: '2px 4px 18px',
+  // En pantallas bajas el título sube (ver MarcaDeBienvenida) y chocaría con «Admin»: baja una línea.
+  padding: 'clamp(0px, 700px - 100vh, 34px) 4px 18px',
   background: 'transparent',
   animation: 'sagaFadeIn 260ms ease-out',
 }
 
-const heroTopSpacer: CSSProperties = {
-  minHeight: 30,
-}
-
-const heroTop: CSSProperties = {
-  display: 'flex',
-  // 'start', no 'center': el título tiene dos líneas y el botón una. Centrado,
-  // "Admin" quedaba a media altura del rótulo en vez de arriba con él.
-  alignItems: 'flex-start',
-  justifyContent: 'space-between',
-  gap: 12,
-}
-
-const heroTopTitle: CSSProperties = {
-  display: 'grid',
-  // 16/10: con la foto de portada ya servida, el subtítulo quedaba pegado a las letras con rabo del título.
-  gap: 8,
-  minWidth: 0,
-}
-
-const adminButton: CSSProperties = {
+/** El mismo enlace que en la pantalla de carga, con la sombra que lo separa del cielo de la foto. */
+const enlaceAdmin: CSSProperties = {
+  ...ESTILO_DE_ENLACE,
+  position: 'absolute',
+  top: 'env(safe-area-inset-top, 0px)',
+  right: 14,
   display: 'inline-flex',
   alignItems: 'center',
-  justifyContent: 'center',
-  minHeight: 28,
-  padding: '0 11px',
-  borderRadius: 'var(--theme-radius-pill)',
-  border: '1px solid rgba(255,255,255,.16)',
-  background: 'rgba(255,255,255,.10)',
-  color: '#ffffff',
-  fontSize: 11,
-  fontWeight: 800,
-  textDecoration: 'none',
-}
-
-// Alineado a la izquierda, no centrado: el rótulo se apoya sobre la franja
-// de foto como un titular, no como un cartel. Centrado, con la foto detrás,
-// quedaba flotando en medio de la nada.
-/**
- * Sin margen de reserva arriba.
- *
- * Tenía 74-96px para dejar respirar una franja de foto de portada... que NO
- * EXISTE: `/login-fondo.jpg` devuelve 404 en producción (comprobado, no
- * supuesto). Resultado: un hueco muerto enorme sobre el título, exactamente
- * lo que el organizador señaló. La portada no puede reservar sitio para algo que a lo
- * mejor no está; si algún día se sube la foto, se ve igual detrás del
- * título, pero sin dejar el agujero cuando falta.
- */
-const heroCenter: CSSProperties = {
-  marginTop: 0,
-  display: 'grid',
-  justifyItems: 'start',
-  textAlign: 'left',
-  gap: 6,
-}
-
-// 27px, no 34-50: comparte fila con el botón "Admin". Un rótulo de 50px al
-// lado de un botón de 28px de alto no es una fila, es un rótulo con algo
-// pegado. A este tamaño los dos se leen como una cabecera.
-const sagaWordmark: CSSProperties = {
-  color: '#ffffff',
-  fontSize: 'clamp(24px, 6.4vw, 30px)',
-  lineHeight: 1.12,
-  textShadow: '0 1px 12px rgba(0,0,0,.35)',
-  fontWeight: 1000,
-  letterSpacing: '-0.045em',
-}
-
-// Del tema, no verde fijo: con el tema de fuego este subtítulo salía verde
-// menta bajo un rótulo blanco sobre foto cálida, y cantaba.
-// 17/10: sin mayúsculas espaciadas de 9,5 px (rótulo diminuto): la frase normal, a tamaño de leer.
-const sagaWordmarkSub: CSSProperties = {
-  color: 'var(--theme-primary)',
-  fontSize: 13,
-  lineHeight: 1.2,
-  fontWeight: 900,
-}
-
-const heroTitle: CSSProperties = {
-  margin: 0,
-  fontSize: 'clamp(24px, 6.4vw, 30px)',
-  lineHeight: 1.12,
-  textShadow: '0 1px 12px rgba(0,0,0,.35)',
-  fontWeight: 1000,
-  letterSpacing: '-0.045em',
-  color: '#ffffff',
-}
-
-const heroSubtitle: CSSProperties = {
-  margin: 0,
-  color: 'var(--theme-primary)',
-  // 16/10: sobre la foto de portada (cielo claro) el azul no se leía y la sombra lo emborronaba: etiqueta
-  // con fondo oscuro discreto, pegada a la izquierda.
-  justifySelf: 'start',
-  padding: '3px 7px',
-  borderRadius: 6,
-  background: 'rgba(3, 12, 22, .45)',
-  fontSize: 13,
-  fontWeight: 900,
+  color: 'var(--s-texto)',
+  textShadow: '0 1px 4px rgba(0,0,0,.6)',
 }
 
 // Sin caja (competía con las filas de jugador) y, desde el 17/10, sin filete a la izquierda: lo separa del
 // título el espacio, no una raya.
 const heroExplainerBox: CSSProperties = {
-  marginTop: 12,
+  marginTop: 22,
   width: '100%',
   maxWidth: 440,
   display: 'grid',
@@ -947,6 +798,7 @@ const heroBody: CSSProperties = {
   fontSize: 16,
   fontWeight: 700,
   lineHeight: 1.4,
+  textShadow: '0 1px 10px rgba(0,0,0,.6)',
 }
 
 const heroIntro: CSSProperties = {
@@ -954,6 +806,7 @@ const heroIntro: CSSProperties = {
   color: 'rgba(255,255,255,.9)',
   fontSize: 15,
   lineHeight: 1.45,
+  textShadow: '0 1px 10px rgba(0,0,0,.6)',
 }
 
 /**
@@ -1065,28 +918,10 @@ const fondoVelo: CSSProperties = {
 
 
 
-const offlineDotOk: CSSProperties = {
-  width: 8,
-  height: 8,
-  borderRadius: 'var(--theme-radius-pill)',
-  background: '#22c55e',
-  boxShadow: '0 0 0 4px rgba(34,197,94,.14)',
-  flex: '0 0 auto',
-}
 
 
 
 
-
-
-const offlineVaultSuccess: CSSProperties = {
-  padding: '8px 10px',
-  borderRadius: 'var(--theme-radius-card)',
-  background: 'rgba(34,197,94,.13)',
-  color: '#dcfce7',
-  fontSize: 11,
-  fontWeight: 800,
-}
 
 
 
@@ -1231,26 +1066,6 @@ const playerMetaInline: CSSProperties = {
   fontWeight: 700,
 }
 
-// Ya no lo usa la lista -la tarjeta entera es el botón-, pero se queda: es
-// el estilo del botón de la pantalla de clave de misión.
-const enterButton: CSSProperties = {
-  minHeight: 34,
-  width: '100%',
-  border: 0,
-  borderRadius: 'var(--theme-radius-card)',
-  // Del tema: es el boton mas pulsado de esta pantalla y con el tema de fuego
-  // salia verde. Los otros dos verdes de aqui NO se tocan: el punto y el aviso
-  // del paquete offline son senal de "listo", no color de marca.
-  background: 'linear-gradient(180deg, var(--theme-primary), var(--theme-primary-hover))',
-  color: '#ffffff',
-  fontSize: 11,
-  fontWeight: 1000,
-  letterSpacing: '0.12em',
-  textTransform: 'uppercase',
-  boxShadow: '0 12px 24px rgba(22,163,74,.22), inset 0 1px 0 rgba(255,255,255,.20)',
-  cursor: 'pointer',
-}
-
 const loginAnimations = `
   @keyframes sagaSpin {
     to {
@@ -1283,28 +1098,24 @@ const loginAnimations = `
   }
 `
 
-// Sin `inset`: al cerrarse el teclado React quita top/height/bottom y con la abreviatura la capa se quedaba sin arriba ni abajo.
-const pinVelo: CSSProperties = {
-  position: 'fixed',
+const pinPantalla: CSSProperties = { ...FONDO_DE_BIENVENIDA.foto, position: 'fixed', zIndex: 50 }
+
+// Sin `inset`: al cerrarse el teclado React quita top/height/bottom y con la abreviatura la columna se quedaba sin arriba ni abajo.
+const pinColumna: CSSProperties = {
+  ...SOBRE_LA_FOTO,
+  position: 'absolute',
   top: 0,
   right: 0,
   bottom: 0,
   left: 0,
-  zIndex: 50,
   display: 'grid',
-  placeItems: 'center',
-  padding: 16,
-  background: 'rgba(0, 0, 0, .55)',
-}
-
-const pinCaja: CSSProperties = {
-  display: 'grid',
-  gap: 10,
-  width: 'min(320px, 100%)',
-  padding: 18,
-  borderRadius: 16,
-  background: 'rgba(9, 15, 11, .96)', // no-tema: la misma tinta oscura del mapa
-  color: '#ffffff',
+  alignContent: 'center',
+  justifyItems: 'center',
+  gap: 6,
+  maxWidth: 380,
+  margin: '0 auto',
+  padding: '12px 22px',
+  overflowY: 'auto',
   textAlign: 'center',
 }
 
@@ -1315,24 +1126,19 @@ const pinHueco: CSSProperties = {
   minHeight: 44,
 }
 
+/** Los puntos grandes y separados; `textIndent` compensa el hueco de la última cifra. */
 const pinCampo: CSSProperties = {
-  fontSize: 28,
-  letterSpacing: '0.4em',
+  width: '100%',
+  height: 56,
+  boxSizing: 'border-box',
+  fontSize: 32,
+  letterSpacing: '.45em',
+  textIndent: '.45em',
   textAlign: 'center',
-  padding: '10px 8px',
-  borderRadius: 10,
-  border: '1px solid rgba(255, 255, 255, .25)',
-  background: 'rgba(255, 255, 255, .06)',
-  color: '#ffffff',
+  padding: 0,
+  border: '1px solid var(--s-borde)',
+  borderRadius: 'var(--saga-radio-control)',
+  background: 'rgba(0, 0, 0, .25)', // no-tema: sobre la foto
+  color: 'var(--s-texto)',
 }
 
-const pinBoton: CSSProperties = {
-  flex: 1,
-  padding: '10px 8px',
-  borderRadius: 10,
-  border: 0,
-  background: 'rgba(255, 255, 255, .12)',
-  color: '#ffffff',
-  font: 'inherit',
-  fontWeight: 700,
-}

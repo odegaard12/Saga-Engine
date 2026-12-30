@@ -1,6 +1,7 @@
 import { useAtrasCierra } from './hooks/useAtrasCierra'
 import { useAvisos } from './hooks/useAvisos'
 import { usePaneles } from './hooks/usePaneles'
+import { adelantarElMapa } from './avatares3d/adelantar'
 import { SaldoDeEstrellas } from './avatares3d/mixamo/SaldoDeEstrellas'
 import { AvisoInstalar } from './components/AvisoInstalar'
 import { tuFila } from './components/clasificacion'
@@ -43,7 +44,7 @@ import type {
 } from '../types/player'
 import { PlayerShell } from './components/PlayerShell'
 import { PlayerHud } from './components/PlayerHud'
-import { StoryModal } from './components/StoryModal'
+import { ObjetoRecibido, StoryModal } from './components/StoryModal'
 const MenuDeGestos = lazySeguro(() =>
   import('./avatares3d/mixamo/TiendaDeRopa').then((modulo) => ({ default: modulo.MenuDeGestos }))
 )
@@ -98,7 +99,7 @@ import {
   UseItemOverlay,
 } from './components/panelesDiferidos'
 
-import { FieldPrepPanel, type MisionEnLaCarga } from './components/FieldPrepPanel'
+import { FieldPrepPanel } from './components/FieldPrepPanel'
 import {
   IconoCamara,
   IconoCamiseta,
@@ -109,7 +110,7 @@ import {
   IconoBrujula,
   IconoDiana,
 } from './components/PlayerIcons'
-import { MissionLockScreen } from './components/MissionLockScreen'
+import { MissionLockScreen, salidaDada } from './components/MissionLockScreen'
 import { ZONA_DE_LA_MISION } from './offline/relojDelServidor'
 import { COLUMNA_DE_LA_CARGA, PantallaDeCarga } from './components/PantallaDeCarga'
 import { AvisoDeLoGuardado, AvisoDeNodosNoAceptados } from './components/AvisosDeDatos'
@@ -135,7 +136,7 @@ import {
 import { encolar } from './offline/cola'
 import { pedirPartidaCompleta } from './offline/missionSync'
 import { esErrorDeCuota } from './offline/almacenamiento'
-import { crearAvanceDelMapa, prefetchMissionMapTiles } from './offline/mapTileCache'
+import { crearAvanceDelMapa, firmaDeLaRuta, prefetchMissionMapTiles } from './offline/mapTileCache'
 import { registerPlayerServiceWorker } from './offline/pwaShell'
 import { refrescarConfigDeLaMision } from './offline/configDeMision'
 import { aplicarResetDelServidor } from './offline/reseteoDelServidor'
@@ -158,7 +159,7 @@ import {
   type EstadoDeCarga,
   type ProgresoDeParte,
 } from './offline/motorDeCarga'
-import type { EstadoDeLoGuardado } from './offline/revisiones'
+import { elegirConfigParaGuardar, type EstadoDeLoGuardado } from './offline/revisiones'
 import {
   apartarDeLaCola,
   borrarFotoPendente,
@@ -176,7 +177,7 @@ import { teamProfilesToMapMarkers } from './offline/teamMapPresence'
 import { getDistanceMeters } from './utils/geo'
 import { useFotosDeCampo } from './hooks/useFotosDeCampo'
 import { usePermisos } from './hooks/usePermisos'
-import { gpsAlDiaTrasMs, quedanPermisosPorPedir, tarjetaEnElJuego, veloPuedeRetirarse } from './hooks/permisosDeEntrada'
+import { gpsAlDiaTrasMs, quedanPermisosPorPedir, veloPuedeRetirarse } from './hooks/permisosDeEntrada'
 import { fotoDePerfil, publicarBienvenida } from './components/Bienvenida'
 import { useLatidoYCola } from './hooks/useLatidoYCola'
 import { useCargaDeMision } from './hooks/useCargaDeMision'
@@ -348,6 +349,10 @@ export default function PlayerApp() {
   const horaDeSalida = state.status === 'ready' ? state.config?.mission_launch_at || '' : ''
   const [abiertaPara, setAbiertaPara] = useState<string | null>(null)
   const missionUnlocked = abiertaPara === horaDeSalida
+  // 30/12: con la hora ya pasada no se espera ni en el primer render (la cortina lo decide en su efecto, después de pintar): ese instante soltaba el velo de la
+  // carga y quien entraba con la ruta empezada veía el mapa sin hacer.
+  const esperandoLaSalida =
+    horaDeSalida !== '' && !missionUnlocked && !salidaDada(horaDeSalida, state.status === 'ready' ? state.config?.salida_clave : null)
 
   /**
    * El prólogo se enseña SIEMPRE que se entra estando en el primer nodo.
@@ -409,7 +414,15 @@ export default function PlayerApp() {
     return () => metas.forEach((meta, i) => (meta.content = antes[i]))
   }, [state.status])
 
+  // 29/12: lo que se va a ver en el mapa se empieza a leer ya, con la pantalla de carga puesta (y pintada: por eso espera un poco).
+  useEffect(() => {
+    const t = window.setTimeout(() => void adelantarElMapa(), 150)
+    return () => window.clearTimeout(t)
+  }, [])
+
   const [activeStageIntro, setActiveStageIntro] = useState(false)
+  /** 29/12: el objeto recién recibido con mensaje del organizador; se lee en su ventana al cerrarse la hoja. */
+  const [objetoPorLeer, setObjetoPorLeer] = useState<{ label: string; message: string } | null>(null)
   const [activePanel, setActivePanel] = useState<PlayerPanel>(null)
   const [interactionOpen, setInteractionOpen] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -453,7 +466,9 @@ export default function PlayerApp() {
   const [finEnPausa, setFinEnPausa] = useState(false)
   const terminadaAlEntrarRef = useRef<boolean | null>(null)
   // 24/12: con la hoja del último nodo aún abierta («Continuar») no ha acabado: la pausa y el final empiezan al cerrarla.
-  const terminadaAhora = state.status === 'ready' ? Boolean(state.payload.finished) && !interactionOpen : null
+  // 29/12: y con el mensaje del último objeto por leer, tampoco.
+  const terminadaAhora =
+    state.status === 'ready' ? Boolean(state.payload.finished) && !interactionOpen && !objetoPorLeer : null
   useEffect(() => {
     if (terminadaAhora === null) return undefined
     const antes = terminadaAlEntrarRef.current
@@ -626,7 +641,13 @@ export default function PlayerApp() {
    * cámara cuando lo que acababas de conceder era el movimiento. Separados, cada
    * uno se pide con su botón y se apaga en cuanto está.
    */
-  const permisos = usePermisos(offlinePrepVisible)
+  // 28/12 («¿por qué los permisos se piden siempre?»): quien ya dio la ubicación en este móvil no la ve pendiente al abrir; si el
+  // sistema la retiró, el GPS da error y vuelve a salir.
+  // 30/12: y si la tiene denegada, sale siempre: es la única pantalla que dice cómo devolverla.
+  const permisos = usePermisos(
+    (browserGpsStatus === 'error' && gpsPermisoRef.current === 'denegado') ||
+      (offlinePrepVisible && !(hasRememberedGpsReady(user) && browserGpsStatus !== 'error'))
+  )
   const permisoCamara = permisos.camara
   const permisoMovimiento = permisos.movimiento
   const prepCerrada = permisos.prepCerrada
@@ -669,12 +690,51 @@ export default function PlayerApp() {
    * espacio persistente — y la lista final. Respeta la cola pendiente: bajar la
    * misión no hace retroceder a quien ha jugado sin cobertura.
    */
+  /** 28/12: la espera de la salida tomó el relevo de la descarga de fondo (ver `seguirSola` y useCargaDeMision). */
+  const relevoDeFondoRef = useRef(false)
+  useEffect(() => {
+    if (!esperandoLaSalida) return undefined
+    // No en el acto: con la hora ya pasada la espera se monta y se quita en el mismo instante.
+    const id = window.setTimeout(() => (relevoDeFondoRef.current = true), 1500)
+    return () => window.clearTimeout(id)
+  }, [esperandoLaSalida])
+  /** 30/12: el organizador cambió la ruta con la app abierta: sus nodos ya están, y el mapa y los caminos se bajan de fondo. */
+  const alBajarOtraMision = useCallback(() => {
+    relevoDeFondoRef.current = true
+    setOfflineListo(false)
+  }, [])
+  const seguirSola =
+    state.status !== 'ready' || offlineListo !== false || state.payload.finished
+      ? null
+      : esperandoLaSalida
+        ? 'siempre'
+        : entrarIgualmenteRef.current || relevoDeFondoRef.current
+          ? 'un_rato'
+          : null
   const preparacion = usePreparacion({
     user,
+    seguirSola,
     playerUrl: `/player/${encodeURIComponent(user)}`,
     payloadEnPantalla: () => payloadRef.current,
-    alTerminar: (resultado) => {
+    alTerminar: (resultado, sola) => {
       if (!resultado.payload || !resultado.config) return
+      // 30/12: la ronda dura minutos y trae lo de su principio. Si entretanto llegó algo más nuevo (otra hora de salida, otra ruta),
+      // manda lo que hay; y si es otra ruta, su mapa aún falta: sigue la ronda siguiente.
+      const enPantalla = payloadRef.current
+      if (sola && !resultado.huboReset && enPantalla && Number(configRef.current?.server_time_ms) > Number(resultado.config.server_time_ms)) {
+        if (resultado.faltan.length > 0 || firmaDeLaRuta(enPantalla.stages ?? []) !== firmaDeLaRuta(resultado.payload.stages ?? [])) return
+        setOfflineListo(true)
+        if (!esperandoLaSalida) showNotice(N.descargaCompleta, 'success')
+        return
+      }
+      if (sola && !esperandoLaSalida && !resultado.huboReset) {
+        // Ya jugando y sin que nadie lo pida: no se toca la partida ni el mapa, sólo se apunta que ya está todo.
+        // (Salvo si el organizador le reinició: esta ronda ya lo ha obedecido y la pantalla seguía en el nivel de antes.)
+        if (resultado.faltan.length > 0) return
+        setOfflineListo(true)
+        showNotice(N.descargaCompleta, 'success')
+        return
+      }
       const payloadNuevo = resultado.payload
       const configNueva = resultado.config
 
@@ -682,7 +742,7 @@ export default function PlayerApp() {
       setConfigRecibidaEn(resultado.configRecibidaEn)
       setState((prev) =>
         prev.status === 'ready'
-          ? { status: 'ready', payload: payloadNuevo, config: configNueva }
+          ? { status: 'ready', payload: payloadNuevo, config: elegirConfigParaGuardar(configNueva, prev.config) }
           : prev
       )
       setMapRefreshToken((value) => value + 1)
@@ -690,7 +750,7 @@ export default function PlayerApp() {
         .then(setOfflineSummary)
         .catch(() => undefined)
 
-      if (resultado.faltan.length === 0) showNotice(N.preparacionCompleta, 'success')
+      if (resultado.faltan.length === 0 && !sola) showNotice(N.preparacionCompleta, 'success')
     },
   })
 
@@ -776,8 +836,8 @@ export default function PlayerApp() {
           ? 'saved'
           : 'idle'
   useEffect(() => {
-    if (browserGpsFresh && hasOfflineMission) setOfflinePrepVisible(false)
-  }, [browserGpsFresh, hasOfflineMission])
+    if (browserGpsFresh) setOfflinePrepVisible(false)
+  }, [browserGpsFresh])
 
   // Una versión nueva (vigilante de versión, service worker nuevo) se aplica
   // cuando no hay nada abierto que cortar: ver offline/recargaSegura.ts.
@@ -809,6 +869,7 @@ export default function PlayerApp() {
     setOfflineListo,
     initialLoadDoneRef,
     entrarIgualmenteRef,
+    relevoDeFondoRef,
     reintentosDeCargaRef,
     payloadRef,
     NRef,
@@ -841,6 +902,7 @@ export default function PlayerApp() {
     N,
     setTeamProfiles,
     setClasificacionCerrada,
+    alBajarOtraMision,
   })
 
   // El ciclo de las fotos vive en useFotosDeCampo.
@@ -1145,8 +1207,8 @@ export default function PlayerApp() {
   const permisosEnLaCargaRef = useRef(false)
   /** 11/12: la previsión ya estuvo a la vista en la carga (si no, al salir la tarjeta de permisos no hay nada que apagar). */
   const previsionEnLaCargaRef = useRef(false)
-  /** 08/12: el jugador pulsó algo de la tarjeta en la carga o en el velo: lo que falte NO se le vuelve a ofrecer dentro del juego. */
-  const tarjetaTocadaEnLaCargaRef = useRef(false)
+  /** 28/12: los permisos que ya salieron por dar en esta entrada: al darlos se quedan con su ✓ de la carga al velo y a la espera. */
+  const permisosVistosRef = useRef(new Set<string>())
   /**
    * 20/11 (QA): lo que había en el hueco de la pantalla de carga en su último fotograma. El velo la vuelve a montar y
    * sigue con ESO (la previsión quieta, o la tarjeta de permisos apagándose) en vez de que desaparezca de golpe.
@@ -1218,6 +1280,7 @@ export default function PlayerApp() {
         mapaListo,
         gpsAlDia,
         tarjetaRetiene: tarjetaRetieneElVelo,
+        esperaDebajo: esperandoLaSalida,
       })
     ) {
       return undefined
@@ -1237,7 +1300,7 @@ export default function PlayerApp() {
       window.cancelAnimationFrame(idInicio)
       window.clearTimeout(idRespaldo)
     }
-  }, [velo, mapaListo, gpsAlDia, state.status, eleccionBloqueaLaEntrada, tarjetaRetieneElVelo])
+  }, [velo, mapaListo, gpsAlDia, state.status, eleccionBloqueaLaEntrada, tarjetaRetieneElVelo, esperandoLaSalida])
 
   /**
    * Tope para la espera del mapa: siete segundos. Si `idle` no llega -sin
@@ -1245,13 +1308,13 @@ export default function PlayerApp() {
    * retira igual. Mejor un mapa a medias que una pantalla de carga eterna.
    */
   useEffect(() => {
-    if (!velo || mapaListo || eleccionBloqueaLaEntrada) return undefined
+    if ((!velo && !esperandoLaSalida) || mapaListo || eleccionBloqueaLaEntrada) return undefined
     // 16 s: el mapa se da doce para hornear los nodos y pasar por los
     // zooms de alrededor (ver `calentar` en MapSurfaceGL), más lo que
     // tarde en llegar maplibre. Así el velo no se levanta a mitad.
     const tope = window.setTimeout(() => setMapaListo(true), 16000)
     return () => window.clearTimeout(tope)
-  }, [velo, mapaListo, eleccionBloqueaLaEntrada])
+  }, [velo, mapaListo, eleccionBloqueaLaEntrada, esperandoLaSalida])
 
   /**
    * Lo que recibe el mapa, estable entre renders (auditoría 23/10).
@@ -1311,13 +1374,23 @@ export default function PlayerApp() {
     marginTop: abierta ? 8 : 0,
     transition: 'grid-template-rows var(--saga-dur-larga) var(--saga-curva-sale), margin-top var(--saga-dur-larga) var(--saga-curva-sale)',
   })
+  /**
+   * Los permisos que falten, uno detrás de otro con un solo toque. El de movimiento va PRIMERO: en iPhone `requestPermission()`
+   * sólo vale llamado dentro del toque del jugador, y cada aviso anterior que hubiera que esperar se lo comería. La ubicación, al final.
+   */
+  async function pedirPermisosQueFaltan(hayGps: boolean, antesDelGps?: () => Promise<unknown>) {
+    if (permisoMovimiento !== 'ok') await pedirMovimiento()
+    if (permisoCamara !== 'ok') await pedirCamara()
+    await antesDelGps?.()
+    if (!hayGps) await handleRequestLiveGps({ forceFocus: true })
+  }
+
   // 5.59: una función (y aquí arriba) para poder enseñarla YA en la pantalla de carga al llegar al 100 %.
-  // `misionEnLaCarga`: la pantalla de carga YA está bajando la misión: la fila dice cómo va (22/12: salía con ✓ desde el 0 %).
   // `visible`: la tarjeta que sigue en el velo un instante, ya resuelta, para apagarse en su sitio.
-  const tarjetaDePermisosCon = (hayGps: boolean, misionEnLaCarga: MisionEnLaCarga, visible = permisosPendientes) => (
+  // `enLaEspera`: la de antes de la salida; ahí no hay nada detrás y no se cierra.
+  const tarjetaDePermisosCon = (hayGps: boolean, visible = permisosPendientes, enLaEspera = false) => (
     <div style={{ ...COLUMNA_DE_LA_CARGA, pointerEvents: 'auto' }}>
       <FieldPrepPanel
-        incrustado
         /**
          * `visible`, NO un `? :` que la borra.
          *
@@ -1332,32 +1405,24 @@ export default function PlayerApp() {
          * -se queda montado mientras se va, como las hojas-.
          */
         visible={visible}
-        mobile={isPhone}
-        hasOfflineMission={hasOfflineMission}
-        misionEnLaCarga={misionEnLaCarga}
+        vistas={permisosVistosRef.current}
         hasBrowserGps={hayGps}
-        offlinePrepState={offlinePrepState}
         browserGpsStatus={browserGpsStatus}
-        onPrepareOfflinePack={preparacion.abrir}
-        onRequestGps={() => {
-          tarjetaTocadaEnLaCargaRef.current = true
-          void handleRequestLiveGps({ forceFocus: true })
-        }}
-        onDismiss={() => {
-          tarjetaTocadaEnLaCargaRef.current = true
-          setPrepCerrada(true)
-          setOfflinePrepVisible(false)
-        }}
+        onRequestGps={() => void handleRequestLiveGps({ forceFocus: true })}
+        onPedirTodos={() => void pedirPermisosQueFaltan(hayGps)}
+        onDismiss={
+          enLaEspera
+            ? undefined
+            : () => {
+                setPrepCerrada(true)
+                setOfflinePrepVisible(false)
+              }
+        }
         permisoCamara={permisoCamara}
         permisoMovimiento={permisoMovimiento}
-        onRequestCamera={() => {
-          tarjetaTocadaEnLaCargaRef.current = true
-          void pedirCamara()
-        }}
-        onRequestMotion={() => {
-          tarjetaTocadaEnLaCargaRef.current = true
-          void pedirMovimiento()
-        }}
+        movimientoDeAntes={permisos.movimientoDeAntes}
+        onRequestCamera={() => void pedirCamara()}
+        onRequestMotion={() => void pedirMovimiento()}
       />
     </div>
   )
@@ -1375,13 +1440,14 @@ export default function PlayerApp() {
     // 15/12 (iPhone: «el tiempo en grande, de repente se minimiza y sale "Antes de salir"»): mientras no se ha comprobado,
     // la tarjeta está YA (lo que aún no se sabe sale como lo sabido); y una vez fuera se queda, con sus ✓, hasta entrar.
     // Sólo se va si el jugador pulsa «Seguir sin eso», y entonces se pliega despacio (ver `celdaDeLaTarjeta`).
-    const conTarjeta = pendientesYa || !permisos.comprobado || permisosEnLaCargaRef.current
+    // 28/12: con todo dado no sale nada (antes salía «Todo listo · 4 de 4» en cada entrada mientras se comprobaba).
+    const conTarjeta = pendientesYa || permisosEnLaCargaRef.current
     huecoDeLaCargaRef.current = conTarjeta ? 'permisos' : 'prevision'
     previsionEnLaCargaRef.current = true
     if (conTarjeta) permisosEnLaCargaRef.current = true
     return (
       <div style={COLUMNA_DE_LA_CARGA}>
-        <PrevisionDePartida />
+        {/* 28/12: los permisos, justo debajo de la barra: es lo único que hay que tocar. */}
         {conTarjeta ? (
           // Sin entrada propia (subía a los 0,3-0,9 s, sola): está desde el primer fotograma y entra con la pantalla.
           <div style={celdaDeLaTarjeta(!prepCerrada)} data-saga-sin-entrada>
@@ -1389,13 +1455,13 @@ export default function PlayerApp() {
               {tarjetaDePermisosCon(
                 // 20/11: la ubicación cuenta como dada si ya hubo posición (la «fresca» caducaba a mitad de carga y la fila
                 // volvía a «Permitir»).
-                Boolean(browserGpsPosition) || gpsConcedido,
-                state.status !== 'loading' || !state.carga ? 'comprobando' : todoListo(state.carga) ? 'lista' : 'bajando',
+                (Boolean(browserGpsPosition) && browserGpsStatus !== 'error') || gpsConcedido,
                 !prepCerrada
               )}
             </div>
           </div>
         ) : null}
+        <PrevisionDePartida />
       </div>
     )
   }
@@ -1541,6 +1607,7 @@ export default function PlayerApp() {
     interactionOpen ||
     submitting ||
     activeStageIntro ||
+    Boolean(objetoPorLeer) ||
     fieldCameraOpen ||
     Boolean(useItemPrompt) ||
     toolsOpen ||
@@ -1879,6 +1946,7 @@ export default function PlayerApp() {
 
     const reconciliado = mantenerNivel(payloadRef.current, nextPayload, huboReset)
 
+    if (partida.bajoElPaquete) alBajarOtraMision()
     setState((prev) => (prev.status === 'ready' ? { ...prev, payload: reconciliado } : prev))
 
     const config = await refrescarConfigDeLaMision(configRef.current, user)
@@ -2357,19 +2425,11 @@ export default function PlayerApp() {
     }
   }
 
-  /**
-   * Pide de una vez los permisos que falten, en «Prepararse».
-   *
-   * El de movimiento va PRIMERO: en iPhone `requestPermission()` sólo vale
-   * llamado dentro del toque del jugador, y cada aviso anterior que hubiera que
-   * esperar se lo comería. Después cámara, micrófono, ubicación y espacio.
-   */
+  /** Los permisos de «Prepararse»: los de siempre, el micrófono si la ruta lo usa y el espacio. */
   async function pedirTodosLosPermisos() {
-    if (permisoMovimiento !== 'ok') await pedirMovimiento()
-    if (permisoCamara !== 'ok') await pedirCamara()
-    if (rutaUsaMicrofono(payload.stages) && preparacion.microfono !== 'ok')
-      await preparacion.pedirMicrofono()
-    if (!hasBrowserGps) await handleRequestLiveGps({ forceFocus: true })
+    await pedirPermisosQueFaltan(hasBrowserGps, async () => {
+      if (rutaUsaMicrofono(payload.stages) && preparacion.microfono !== 'ok') await preparacion.pedirMicrofono()
+    })
     if (preparacion.espacio.persistente !== true) await preparacion.pedirEspacio()
   }
 
@@ -2469,9 +2529,8 @@ export default function PlayerApp() {
       }
 
       setFocusRequest({ target: 'node', token: Date.now() })
-      setQuickQrOpenSignal(Date.now())
-      showNotice(N.escaneaTarjetaQr, 'info')
       vibrate([10, 16, 10])
+      abrirEscaner()
       return
     }
 
@@ -2571,6 +2630,18 @@ export default function PlayerApp() {
     openInteraction()
   }
 
+  /** La pegatina QR: primero la historia del nodo (una vez) y luego el escáner. 29/12: esa historia no salía nunca. */
+  function abrirEscaner() {
+    const clave = claveDelNodo()
+    if (currentStage?.intro_body && !introMostradaRef.current.has(clave)) {
+      introMostradaRef.current.add(clave)
+      setActiveStageIntro(true)
+      return
+    }
+    setQuickQrOpenSignal(Date.now())
+    showNotice(N.escaneaTarjetaQr, 'info')
+  }
+
   /** El punto de control, con o sin historia delante. 24/12: con ella no se declaraba ni se cobraba el rescate sin GPS. */
   function registrarPaso() {
     /**
@@ -2619,8 +2690,7 @@ export default function PlayerApp() {
         return
       }
 
-      setQuickQrOpenSignal(Date.now())
-      showNotice(N.escaneaTarjetaQr, 'info')
+      abrirEscaner()
       return
     }
 
@@ -2719,6 +2789,7 @@ export default function PlayerApp() {
 
         refrescarPartida: refreshPayload,
         aviso: showNotice,
+        mostrarObjeto: setObjetoPorLeer,
         pantalla: showOverlay,
       },
       { code, timeSpentMs, penaltyMs, aMano, mantenerHoja }
@@ -2731,7 +2802,7 @@ export default function PlayerApp() {
     alPosicionarDebug: handleDebugSetPosition,
   }
 
-  const hayGpsParaLaTarjeta = hasBrowserGps || Boolean(browserGpsPosition) || gpsConcedido
+  const hayGpsParaLaTarjeta = hasBrowserGps || (Boolean(browserGpsPosition) && browserGpsStatus !== 'error') || gpsConcedido
   // 08/12: el velo sólo CONTINÚA la tarjeta que ya estaba en la carga (sin ella, saldría aquí unos segundos, se iría con el
   // velo y volvería a salir dentro del juego); y ya no frena nada (ver `veloPuedeRetirarse`).
   const tarjetaEnElVelo = permisosPendientes && !payload.finished && huecoDeLaCargaRef.current === 'permisos'
@@ -2819,12 +2890,18 @@ export default function PlayerApp() {
                    * empiece a levantarse (930ms, su 62%).
                    */
                   opacity: veloSaliendo ? 0 : 1,
-                  transition: veloSaliendo
-                    ? 'opacity 200ms ease-in 490ms'
-                    : 'opacity 260ms ease-in',
+                  // 28/12: con la espera de la salida debajo (la misma foto y la misma cabecera) no hay negro: se funde en ella.
+                  transition: esperandoLaSalida
+                    ? 'opacity 420ms ease-out'
+                    : veloSaliendo
+                      ? 'opacity 200ms ease-in 490ms'
+                      : 'opacity 260ms ease-in',
                   // Se puede tocar mientras está (el botón de cambiar de jugador, los permisos, el desplazamiento en móviles
                   // bajos) y deja pasar los toques al irse.
                   pointerEvents: veloSaliendo ? 'none' : 'auto',
+                }}
+                onTransitionEnd={(event) => {
+                  if (esperandoLaSalida && veloSaliendo && event.target === event.currentTarget) setVelo(false)
                 }}
               >
                 {/**
@@ -2855,17 +2932,17 @@ export default function PlayerApp() {
                       <PrevisionDePartida />
                     ) : (
                       <div style={COLUMNA_DE_LA_CARGA}>
-                        {/* 14/12: la previsión no se apaga nunca y tiene una sola forma (la misma que en la carga). */}
-                        <PrevisionDePartida />
                         {huecoDeLaCargaRef.current === 'permisos' ? (
                           // 15/12: la MISMA tarjeta de la carga, en su sitio y con lo mismo (la misión bajada con su ✓; antes
                           // aquí era otra, con «Descargar» en vez del ✓, o se apagaba al estar todo dado). Se queda hasta entrar.
                           <div style={celdaDeLaTarjeta(!prepCerrada)} data-saga-sin-entrada>
                             <div style={{ ...COLUMNA_DE_LA_CARGA, minHeight: 0, overflow: prepCerrada ? 'hidden' : undefined }}>
-                              {tarjetaDePermisosCon(hayGpsParaLaTarjeta, offlineListo === false ? 'incompleta' : 'lista', !prepCerrada)}
+                              {tarjetaDePermisosCon(hayGpsParaLaTarjeta, !prepCerrada)}
                             </div>
                           </div>
                         ) : null}
+                        {/* 14/12: la previsión no se apaga nunca y tiene una sola forma (la misma que en la carga). */}
+                        <PrevisionDePartida />
                       </div>
                     )}
                 </PantallaDeCarga>
@@ -2884,7 +2961,7 @@ export default function PlayerApp() {
                * lo que de verdad se lee como "fundido a negro", no un cruce de
                * dos capas a la vez.
                */}
-              {veloSaliendo ? (
+              {veloSaliendo && !esperandoLaSalida ? (
                 <div
                   data-saga-anim="velo-negro"
                   style={{
@@ -2928,7 +3005,7 @@ export default function PlayerApp() {
                 radio={stageRadius}
               />
             ) : null}
-            <button type="button" onClick={reiniciar} style={botonReintentarMapa}>
+            <button type="button" className="saga-btn-secondary" onClick={reiniciar} style={botonReintentarMapa}>
               {TP.reintentarMapa}
             </button>
           </>
@@ -3134,66 +3211,6 @@ export default function PlayerApp() {
         />
       </PanelDiferido>
 
-      <FieldPrepPanel
-        /**
-         * Sale también si falta algún permiso, aunque la misión ya esté
-         * descargada: el jugador entraba sin flecha ni líneas y no había nada en
-         * pantalla que dijese qué pasaba.
-         *
-         * `prepCerrada` manda sobre todo lo demás. Sin eso la tarjeta seguía
-         * ahí mientras faltase un permiso, la X no hacía nada y no se podía
-         * quitar de en medio: si el permiso de cámara fallaba, quedaba fija.
-         */
-        /**
-         * `!showPrologue`: BUG REAL, visto en captura.
-         *
-         * El prólogo (StoryModal) se abre solo al entrar, y este panel podía
-         * abrirse en el mismo instante -falta la cámara, por ejemplo-. Los
-         * dos son overlays de pantalla completa centrados; el velo del
-         * prólogo es semitransparente (rgba .4), así que no tapaba al otro:
-         * se veían LOS DOS A LA VEZ, uno asomando a través del otro, con la
-         * tarjeta "ANTES DE SALIR" incrustada a media historia del prólogo.
-         * Ahora el panel espera a que se cierre el prólogo primero.
-         *
-         * `!velo`: BUG REAL, "no hay animación al entrar".
-         *
-         * El panel SÍ tiene animación de entrada (sagaPanelEntra, 260ms), y
-         * SÍ se estaba disparando -React lo monta de nuevo cada vez que
-         * `visible` pasa a true-. El problema es que se montaba AL MISMO
-         * TIEMPO que el velo que disuelve la pantalla de carga, y ese velo
-         * dura 620ms a z-index 999999: la animación del panel (260ms)
-         * terminaba entera mientras el velo todavía lo tapaba del todo. Para
-         * cuando el velo se iba, el panel ya estaba quieto, así que se veía
-         * aparecer de golpe. La animación existía; nunca se llegó a ver.
-         */
-        visible={tarjetaEnElJuego({
-          velo,
-          prologo: Boolean(showPrologue),
-          prepCerrada,
-          finished: Boolean(payload.finished),
-          pendientes: Boolean(offlinePrepVisible) || permisoMovimiento !== 'ok' || permisoCamara !== 'ok',
-          // 08/12: si el jugador ya contestó algo en la carga (o en el velo) la tarjeta no vuelve a salir dentro del juego.
-          yaPreguntado: tarjetaTocadaEnLaCargaRef.current,
-          // 12/12: tras recargar a mitad de un reto la tarjeta salía ENCIMA del minijuego abierto.
-          retoAbierto: interactionOpen || submitting || activeStageIntro || fieldCameraOpen || Boolean(useItemPrompt) || selectedFieldProofs.length > 0,
-        })}
-        mobile={isPhone}
-        hasOfflineMission={hasOfflineMission}
-        hasBrowserGps={hasBrowserGps}
-        offlinePrepState={offlinePrepState}
-        browserGpsStatus={browserGpsStatus}
-        onPrepareOfflinePack={preparacion.abrir}
-        onRequestGps={() => void handleRequestLiveGps({ forceFocus: true })}
-        onDismiss={() => {
-          setPrepCerrada(true)
-          setOfflinePrepVisible(false)
-        }}
-        permisoCamara={permisoCamara}
-        permisoMovimiento={permisoMovimiento}
-        onRequestCamera={() => void pedirCamara()}
-        onRequestMotion={() => void pedirMovimiento()}
-      />
-
       {/* Sale fundido: se monta siempre y él decide (ver CelebrationOverlay). */}
       <CelebrationOverlay state={overlayState} />
 
@@ -3273,7 +3290,6 @@ export default function PlayerApp() {
               mobile={isPhone}
               hidden={false}
               openSignal={quickQrOpenSignal}
-              showLauncher={false}
               // El escáner manda sólo el tiempo de cámara; la penalización del respaldo
               // (la de este nodo, 1-3 min) se suma aquí, una sola vez.
               onRescueCode={(code, timeSpentMs) =>
@@ -3567,11 +3583,24 @@ export default function PlayerApp() {
           launchAtRaw={state.config.mission_launch_at}
           serverTimeMs={state.config.server_time_ms}
           serverTimeRecibidoEnMs={configRecibidaEn}
-          mobile={isPhone}
           displayName={payload.display_name || payload.user}
-          onUnlocked={() => setAbiertaPara(horaDeSalida)}
+          onUnlocked={() => {
+            // 30/12: si el mapa aún no está hecho, vuelve la pantalla de carga hasta que lo esté.
+            if (!mapaListo) {
+              setVeloSaliendo(false)
+              setVelo(true)
+            }
+            setAbiertaPara(horaDeSalida)
+          }}
           salidaClave={state.config.salida_clave}
-          listo={state.config.aviso_listo_para_el_dia === true && offlineListo === true}
+          tarjeta={permisosPendientes || permisosVistosRef.current.size ? tarjetaDePermisosCon(hayGpsParaLaTarjeta, true, true) : null}
+          descarga={{
+            completa: offlineListo === true,
+            bajando: preparacion.fase === 'corriendo',
+            partes: preparacion.partes,
+            sinEspacio: preparacion.sinEspacioAlBajar,
+            onBajar: preparacion.reintentar,
+          }}
           onOpenDownload={() => {
             setPrepCerrada(false)
             preparacion.abrir()
@@ -3590,14 +3619,9 @@ export default function PlayerApp() {
         >
           <PrevisionDePartida />
           <FieldPrepPanel
-            incrustado
             visible
-            mobile={isPhone}
-            hasOfflineMission={hasOfflineMission}
             hasBrowserGps={hasBrowserGps}
-            offlinePrepState={offlinePrepState}
             browserGpsStatus={browserGpsStatus}
-            onPrepareOfflinePack={preparacion.reintentar}
             onRequestGps={() => void handleRequestLiveGps({ forceFocus: true })}
             onDismiss={preparacion.cerrar}
             permisoCamara={permisoCamara}
@@ -3634,14 +3658,19 @@ export default function PlayerApp() {
         <StoryModal
           title={currentStage.intro_title || currentStage.title || TU.mapaBotones.historia}
           body={currentStage.intro_body || ''}
-          buttonText={isCheckpointStage ? TP.registrarPaso : TP.continuarPrueba}
+          buttonText={currentStageIsPhysicalQr ? HUD.escanearPegatina : isCheckpointStage ? TP.registrarPaso : TP.continuarPrueba}
           onClose={() => {
             setActiveStageIntro(false)
-            if (isCheckpointStage) registrarPaso()
+            if (currentStageIsPhysicalQr) abrirEscaner()
+            else if (isCheckpointStage) registrarPaso()
             else openInteraction()
           }}
         />
       )}
+
+      {objetoPorLeer && !interactionOpen && !activeStageIntro && overlayState === null ? (
+        <ObjetoRecibido objeto={objetoPorLeer} subtitulo={TP.nuevoEnLaMochila} boton={TP.seguir} onClose={() => setObjetoPorLeer(null)} />
+      ) : null}
     </ScreenFrame>
   )
 }

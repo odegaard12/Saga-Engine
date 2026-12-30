@@ -34,7 +34,7 @@ const falso = {
   ...THREE,
   WebGLRenderer: function ({ canvas }) {
     creados.push(canvas)
-    return { domElement: canvas, debug: {}, properties: new Map(), setClearColor() {}, setSize() {}, render() {}, getContext: () => ({ isContextLost: () => perdido }) }
+    return { domElement: canvas, debug: {}, properties: new Map(), setClearColor() {}, setSize() {}, setViewport() {}, render() {}, getContext: () => ({ isContextLost: () => perdido }) }
   },
   PMREMGenerator: function () { return { fromScene: () => ({ texture: new THREE.Texture() }), dispose() {} } },
 }

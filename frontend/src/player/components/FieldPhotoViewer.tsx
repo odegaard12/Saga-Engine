@@ -322,7 +322,7 @@ const nav: CSSProperties = {
 
 const navButton: CSSProperties = {
   minHeight: 44,
-  borderRadius: 'var(--theme-radius-card)',
+  borderRadius: 'var(--saga-radio-control)',
   border: '1px solid rgba(255,255,255,.12)',
   background: 'rgba(255,255,255,.08)',
   color: '#f8fafc',
@@ -332,7 +332,7 @@ const navButton: CSSProperties = {
 
 const deleteButton: CSSProperties = {
   minHeight: 42,
-  borderRadius: 'var(--theme-radius-card)',
+  borderRadius: 'var(--saga-radio-control)',
   border: '1px solid rgba(248,113,113,.24)',
   background: 'rgba(127,29,29,.32)',
   color: '#fecaca',

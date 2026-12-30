@@ -69,13 +69,20 @@ export function esConfigDeRespaldo(config: PublicConfig | null | undefined): boo
 /**
  * Qué configuración se guarda: la nueva si es de verdad; si no, la que había.
  * Si no hay ninguna buena, lo que ya estuviera (o nada): el respaldo no se guarda.
+ *
+ * 30/12: de dos buenas, la que dio el servidor más tarde. Una descarga de fondo dura minutos y al acabar traía la del
+ * principio: si entretanto se cambiaba la hora de salida, volvía la vieja.
  */
 export function elegirConfigParaGuardar(
   nueva: PublicConfig | null | undefined,
   previa: PublicConfig | null | undefined
 ): PublicConfig {
-  if (!esConfigDeRespaldo(nueva)) return nueva as PublicConfig
-  if (!esConfigDeRespaldo(previa)) return previa as PublicConfig
+  const hayPrevia = !esConfigDeRespaldo(previa)
+  if (!esConfigDeRespaldo(nueva)) {
+    const masNueva = hayPrevia && Number(previa?.server_time_ms) > Number(nueva?.server_time_ms)
+    return (masNueva ? previa : nueva) as PublicConfig
+  }
+  if (hayPrevia) return previa as PublicConfig
   // Ninguna es buena. La de respaldo NO se guarda: no dice nada de la misión
   // (ni fecha, ni prólogo, ni tema) y guardarla la haría pasar por suya.
   return (previa && typeof previa === 'object' ? previa : {}) as PublicConfig

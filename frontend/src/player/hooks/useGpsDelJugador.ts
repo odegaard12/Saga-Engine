@@ -231,11 +231,15 @@ export function useGpsDelJugador({
         if (cancelado) return
 
         gpsPermisoRef.current = estadoDelPermisoGps(estado.state)
-        if (estado.state === 'granted') {
-          void handleRequestLiveGps({ silent: true, forceFocus: true })
+        // 28/12: el iPhone dice «sin contestar» en cada apertura aunque ya se diera. A quien ya la dio en este móvil se le pide UNA
+        // vez al abrir (si iOS la conserva, ni se ve; si no, sale su aviso sin tener que pulsar antes el nuestro).
+        if (estado.state === 'granted' || (estado.state === 'prompt' && hasRememberedGpsReady(user))) {
+          void handleRequestLiveGps({ silent: true, yaDado: true, forceFocus: true })
         } else {
           // Hace falta un toque: que se vea el botón en vez de fallar callando.
           setOfflinePrepVisible(true)
+          // 30/12: bloqueada: también a quien ya la dio una vez (a ése no se le enseña mientras no haya error).
+          if (estado.state === 'denied') setBrowserGpsStatus('error')
         }
 
         estado.addEventListener?.('change', () => {
@@ -278,7 +282,7 @@ export function useGpsDelJugador({
   }, [browserGpsFresh, browserGpsCapturedAt])
 
   async function handleRequestLiveGps(
-    options: { silent?: boolean; forceFocus?: boolean; exitingDebug?: boolean } = {}
+    options: { silent?: boolean; yaDado?: boolean; forceFocus?: boolean; exitingDebug?: boolean } = {}
   ) {
     if (typeof window === 'undefined' || !window.navigator.geolocation) {
       setBrowserGpsStatus('unavailable')
@@ -298,7 +302,7 @@ export function useGpsDelJugador({
     }
 
     // 08/12: en silencio SÓLO con el permiso concedido (ver `gpsPermisoRef`); un toque del jugador siempre puede pedirlo.
-    if (!puedePedirLaPosicion(gpsPermisoRef.current, Boolean(options.silent))) return
+    if (!options.yaDado && !puedePedirLaPosicion(gpsPermisoRef.current, Boolean(options.silent))) return
 
     // Reactivar GPS debe crear un watch nuevo, no reutilizar uno bloqueado.
     if (gpsWatchRef.current !== null) {
@@ -476,6 +480,8 @@ export function useGpsDelJugador({
       const sinSenal = error.code === error.POSITION_UNAVAILABLE
       const denied = error.code === error.PERMISSION_DENIED
       if (denied) gpsPermisoRef.current = 'denegado'
+      // El plazo sólo corre con el permiso ya dado: buscar sin encontrar no es «sin contestar» (retenía la entrada).
+      else if (gpsPermisoRef.current === 'pendiente') gpsPermisoRef.current = 'concedido'
       // A la caja negra sólo la caída de verdad (un timeout suelto es el chip buscando), una vez hasta que vuelva.
       if (denied || sinSenal) gpsEnLaCaja(false, error.code)
 

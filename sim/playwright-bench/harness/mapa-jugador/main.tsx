@@ -269,14 +269,14 @@ function App() {
     if (!q.get('mover')) return
     const t0 = performance.now()
     // `mover=2`: el reloj empieza cuando el guion pone `window.__anda` (la carga tarda lo que quiere).
-    const desde = () => (q.get('mover') === '2' ? ((window as any).__anda ?? performance.now()) : t0)
+    const desde = () => (Number(q.get('mover')) >= 2 ? ((window as any).__anda ?? performance.now()) : t0)
     const reloj = window.setInterval(() => setT((performance.now() - desde()) / 1000), 250)
     return () => window.clearInterval(reloj)
   }, [])
   const otros = esc.map(([e, n], i) => {
     const rumbo = (i * 2.4) % (2 * Math.PI)
-    // 5 m x 0,1 rad/s = 0,5 m/s de pico. 24/12, `mover=2`: andan 30 m (más que los 12 de la banda muerta) y se paran, para ver los gestos de al pararse.
-    const d = q.get('mover') === '2' ? Math.min(30, Math.max(0, 1.7 * t)) : 5 * Math.sin(0.1 * t + i)
+    // 5 m x 0,1 rad/s = 0,5 m/s de pico. 24/12, `mover=2`: andan 30 m (más que los 12 de la banda muerta) y se paran, para ver los gestos de al pararse. 28/12, `mover=3`: al revés, vienen de 30 m y se paran en su sitio, juntos.
+    const d = q.get('mover') === '2' ? Math.min(30, Math.max(0, 1.7 * t)) : q.get('mover') === '3' ? Math.min(0, 1.7 * t - 30) : 5 * Math.sin(0.1 * t + i)
     return mkOtro(i + 1, yo.lat + (n + d * Math.cos(rumbo)) / 111320, yo.lon + (e + d * Math.sin(rumbo)) / kLon)
   })
   const fotos =
@@ -336,6 +336,7 @@ function App() {
         tresD={tresD}
         onTresD={setTresD}
         fieldProofs={fotos}
+        onOpenFieldProofs={(abiertas) => Object.assign(window, { __fotosAbiertas: abiertas.map((f) => f.id) })}
         selfProfile={q.get('yofoto') === '0' ? { user: 'yo', display_name: 'Yo' } : ({ user: 'yo', display_name: 'Yo', avatar_url: '/api/player-avatar/yo.svg' } as any)}
         gpsAccuracy={8}
         otherPlayers={otros}

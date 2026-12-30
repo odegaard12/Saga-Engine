@@ -116,8 +116,8 @@ HUD = "player/components/PlayerHud.tsx"
 def test_cambiar_de_jugador_va_aparte_al_final_y_pide_confirmacion():
     t = _sin_comentarios(_leer(HUD))
     sesion = t.index("data-saga-sesion")
-    assert t.index("data-saga-tema-jugador") < t.index("chooseLocale('es')") < sesion
-    assert sesion < t.index("data-saga-cambiar-jugador\n") < t.index("data-saga-panel-admin")
+    assert t.index("data-saga-tema-jugador") < t.index("alElegir={chooseLocale}") < sesion
+    assert sesion < t.index("data-saga-cambiar-jugador\n") < t.index("href={adminHref}")
     m = re.search(r"data-saga-cambiar-jugador\n.*?onClick=\{\(\) => setConfirmarCambio\(true\)\}", t, flags=re.DOTALL)
     assert m and "cambiar=1" not in m.group(0)
     si = t[t.index("data-saga-cambiar-jugador-si"):]
@@ -127,8 +127,9 @@ def test_cambiar_de_jugador_va_aparte_al_final_y_pide_confirmacion():
 
 def test_los_botones_de_sesion_tienen_44_px():
     t = _leer(HUD)
-    assert "minHeight: 44" in _regla(t, "const panelAdminEnlace: CSSProperties =")
-    assert "minHeight: 44" in _regla(t, "const toolsQuietButton: CSSProperties =")
+    # 28/12: son filas de la lista, con su alto en saga-lenguaje.css.
+    assert "<FilaDeLista titulo={t('player.tools.adminPanel', locale)} href={adminHref} />" in t
+    assert "min-height: 52px" in _regla(_leer("saga-lenguaje.css"), "\n.saga-fila")
 
 
 def test_textos_de_sesion_en_los_dos_idiomas():

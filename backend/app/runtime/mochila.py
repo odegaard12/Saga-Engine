@@ -17,7 +17,7 @@ sumarlos: sumarlos contaría dos veces un objeto que aparece en ambos.
 import math
 from datetime import datetime
 
-from backend.app.runtime.core_engine import _as_str, _positive_int, read_stage_item_requirement
+from backend.app.runtime.core_engine import MAX_MENSAJE_DE_OBJETO, _as_str, _positive_int, read_stage_item_requirement
 from backend.app.runtime.entradas import entero_seguro
 
 #: Más objetos que esto en una mochila no es una mochila, es un ataque.
@@ -74,7 +74,7 @@ def sanear_mochila(snapshot):
             objeto = {}
             for clave, valor in bruto.items():
                 if isinstance(clave, str) and clave not in {"item_id", "label", "state", "quantity"}:
-                    simple = _valor_simple(valor, 200)
+                    simple = _valor_simple(valor, MAX_MENSAJE_DE_OBJETO if clave == "message" else 300)
                     if simple is not None:
                         objeto[clave[:80]] = simple
             objeto["item_id"] = item_id
@@ -318,6 +318,7 @@ def mochila_para_el_movil(copia, eventos):
 
     ids = []
     etiquetas = {}
+    mensajes = {}
     for evento in vigentes:
         if not isinstance(evento, dict):
             continue
@@ -330,6 +331,9 @@ def mochila_para_el_movil(copia, eventos):
         etiqueta = _as_str(payload_del_evento(evento).get("inventory_label")).strip()
         if etiqueta:
             etiquetas[item_id] = etiqueta[:160]
+        mensaje = _as_str(payload_del_evento(evento).get("inventory_message")).strip()
+        if mensaje:
+            mensajes[item_id] = mensaje[:MAX_MENSAJE_DE_OBJETO]
 
     for item_id in ids:
         recogidos, gastados = _recuento_por_eventos(vigentes, item_id)
@@ -346,8 +350,12 @@ def mochila_para_el_movil(copia, eventos):
                 "state": "collected",
                 "quantity": unidades,
                 "source": "system",
+                **({"message": mensajes[item_id]} if item_id in mensajes else {}),
             })
-        elif _as_str(existente.get("state")).strip().lower() == "used" or _positive_int(
+            continue
+        if item_id in mensajes and not existente.get("message"):
+            existente["message"] = mensajes[item_id]
+        if _as_str(existente.get("state")).strip().lower() == "used" or _positive_int(
             existente.get("quantity"), 1
         ) < unidades:
             existente["state"] = "collected"

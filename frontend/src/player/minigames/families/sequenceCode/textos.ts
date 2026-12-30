@@ -77,7 +77,7 @@ const gl: T = {
   malFicha: (s) => `Ficha equivocada. +${s} s. É a mesma secuencia: aproveita para memorizala.`,
   malRitmo: (s, raya) =>
     `A ficha ben, pero era ${raya ? 'unha raia: deixa o dedo' : 'un punto: toca e solta'}. +${s} s. É a mesma secuencia.`,
-  salio: (s) => `Saíches a metade. +${s} s. É a mesma secuencia.`,
+  salio: (s) => `Saíches á metade. +${s} s. É a mesma secuencia.`,
   reabierta: (s) => `Volviches abrila: conta como vela outra vez. +${s} s.`,
   otra: 'Velo de novo',
   resuelto: 'Eco perfecto!',

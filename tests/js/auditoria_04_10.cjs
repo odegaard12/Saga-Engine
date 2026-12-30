@@ -416,6 +416,9 @@ async function extremoAExtremo(fichero) {
       },
       cerrarHoja() {},
       sumarAlMarcador() {},
+      mostrarObjeto(objeto) {
+        avisos.push('objeto:' + objeto.label)
+      },
       ponerPartidaSinServidor(p) {
         actual = p
       },

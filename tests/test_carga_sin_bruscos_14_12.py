@@ -38,7 +38,7 @@ def test_la_prevision_tiene_una_sola_forma_y_existe_desde_el_principio():
     t = leer("src", "player", "components", "TiempoDelJuego.tsx")
     prev = t[t.index("export function PrevisionDePartida"):t.index("const CIELO_MC")]
     assert "export function PrevisionDePartida()" in prev, "sin `compacta`: no cambia de tamaño"
-    assert "return null" not in prev, "sin dato, el mismo marco con «—» (no aparece de golpe al llegar)"
+    assert "return null" not in prev, "sin dato guarda su sitio (nada salta al llegar)"
     assert "data-sin-dato" in prev
     # La línea de lluvia y la del pie, siempre (vacías si no dicen nada).
     assert "{conLluvia ? (" not in prev
@@ -52,7 +52,7 @@ def test_lo_de_debajo_de_la_barra_es_igual_en_toda_la_entrada():
     assert "cargaAsentada" not in app, "la tarjeta no espera 0,7 s"
     # Antes de comprobar manda lo ya sabido (`probables`): la tarjeta no espera a la comprobación (hasta 4 s medidos).
     assert "const pendientesYa = permisos.comprobado ? permisosPendientes : permisos.probables" in app
-    assert "const conTarjeta = pendientesYa || !permisos.comprobado || permisosEnLaCargaRef.current" in app  # 15/12
+    assert "const conTarjeta = pendientesYa || permisosEnLaCargaRef.current" in app  # 28/12: con todo dado no sale nada
     hook = leer("src", "player", "hooks", "usePermisos.ts")
     assert "useState<EstadoPermiso>(() => (recordado(CLAVE_CAMARA) ? 'ok' : 'idle'))" in hook
     assert "const pendientes = comprobado && probables" in hook

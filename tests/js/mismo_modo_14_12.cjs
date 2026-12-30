@@ -164,13 +164,14 @@ out.tabla = {}
 for (const c of ['discrepancias', 'pares', 'conYo']) out.tabla[c] = { antes: suma(out.antes, c), despues: suma(out.despues, c) }
 
 // Cambio 2D -> 3D con 15 jugadores y modelos que llegan a destiempo (el de uno de los demás, nunca): fotograma a fotograma (33 ms),
-// cuántos fotogramas enseñan cuerpos a unos sí y a otros no.
+// cuántos fotogramas enseñan cuerpos a unos sí y a otros todavía no, y con cuántos se acaba.
 {
   const llega = { yo: 0 }
   for (let i = 1; i < 15; i += 1) llega['j' + i] = i === 7 ? Infinity : 150 * i
   const claves = Object.keys(llega)
   let mediasAntes = 0
-  let mediasDespues = 0
+  let faltaAlguienMs = 0
+  let alFinal = 0
   let primero = -1
   let ya = false
   for (let t = 0; t <= 4000; t += 33) {
@@ -182,11 +183,12 @@ for (const c of ['discrepancias', 'pares', 'conYo']) out.tabla[c] = { antes: sum
     const v = L.modelosDeLaVista({ permitido: true, jugadores: modelos, esperaMs: t, yaConCuerpos: ya })
     const ve = L.ensenarCuerpos({ ...v, yaConCuerpos: ya, montados: true, esperaMs: t })
     const n = ve ? modelos.filter((m) => m.estado === 'listo' || v.repuesto.has(m.clave)).length : 0
-    if (n > 0 && n < claves.length) mediasDespues += 1
+    if (n > 0 && n < claves.length) faltaAlguienMs += 33
+    alFinal = n
     if (ve && primero < 0) primero = t
     ya = ve
   }
-  out.transicion = { mediasAntes, mediasDespues, primeroMs: primero }
+  out.transicion = { mediasAntes, faltaAlguienMs, alFinal, primeroMs: primero }
 }
 
 // Casos de la regla.

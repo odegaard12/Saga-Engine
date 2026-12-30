@@ -195,6 +195,7 @@ export default function AdminCollectibleEditor({
             <label className="wide">
               <span>Mensaje al recoger</span>
               <textarea 
+                maxLength={1000}
                 value={stage.content || ''} 
                 onChange={(e) => onPatch({ content: e.target.value, description: e.target.value })}
                 placeholder="¡Has encontrado una reliquia!"

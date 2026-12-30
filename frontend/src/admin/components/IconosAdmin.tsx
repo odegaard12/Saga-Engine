@@ -128,6 +128,12 @@ const TRAZOS: Record<string, ReactNode> = {
       <path d="M4 17v3h16v-3" />
     </>
   ),
+  importar: (
+    <>
+      <path d="M12 15V3M7 8l5-5 5 5" />
+      <path d="M4 17v3h16v-3" />
+    </>
+  ),
   novedades: (
     <>
       <path d="M5 3h11l3 3v15H5z" />

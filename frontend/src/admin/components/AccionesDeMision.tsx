@@ -48,6 +48,7 @@ function hora(ms = Date.now()): string {
 
 /** El texto de cada momento: «enviado», «confirmado» o «sin red, se reintentará». */
 export function textoDeEstado(evento: EventoDeOperacion): Estado | null {
+  if (evento.tipo === 'descartada') return null
   const accion = evento.op.accion as AccionDeMision
   if (evento.tipo === 'enviando') return { accion, fase: 'enviando', texto: 'Enviado. Esperando confirmación del servidor…' }
   if (evento.tipo === 'pendiente') {
@@ -108,8 +109,8 @@ export default function AccionesDeMision({
       suscribirOperaciones((evento) => {
         // 04/12: congelar/desbloquear también van por aquí; los enseña CongelarMision.
         if (evento.op.tipo !== 'mision' || !(evento.op.accion in ETIQUETA_DE_MISION)) return
-        const nuevo = textoDeEstado(evento)
-        if (nuevo) setEstado(nuevo)
+        // null: se descartó sin enviarse.
+        setEstado(textoDeEstado(evento))
         if (evento.tipo === 'hecha') {
           const d = evento.data as { mission_pass_enabled?: boolean; mission_pass_from_env?: boolean; mission_launch_at?: string }
           setLocal(

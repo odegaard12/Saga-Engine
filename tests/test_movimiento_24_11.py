@@ -72,6 +72,21 @@ def test_al_pararse_cada_uno_hace_algo_una_vez_y_nadie_despierta_el_mapa(d):
     assert "reducido || calidad === 'baja'" in trozo and "!baratos.has(e.clave)" in trozo and "ocupados < 2" in trozo
 
 
+def test_al_pararse_atiende_a_lo_que_tiene_al_lado(d):
+    """28/12 (el dueño: «actividades, integración con otros elementos»): habla con su compañero, o mira el nodo o la foto."""
+    a = d["atiende"]
+    assert [a["norte"], a["este"], a["sur"], a["oeste"]] == [["nodo", 0], ["nodo", 90], ["foto", 180], ["foto", 270]]
+    assert a["companeroAntes"] == ["companero", 0] and a["masCercano"] == ["cerca", 180]
+    assert a["lejos"] is None and a["encima"] is None and a["nada"] is None
+    capa = (RAIZ / "frontend/src/player/avatares3d/mixamo/capaAvatares.ts").read_text(encoding="utf-8")
+    hace = capa[capa.index("function hacerAlgoSuyo("):capa.index("function hayGestoEnCurso(")]
+    assert "if (x.jugador.esYo) return" in hace, "tu cuerpo dice hacia dónde apunta tu móvil: no se gira solo"
+    assert "!x.andando" in hace, "a quien anda no se le para para hablar"
+    # El mapa mudo no se delata: los nodos salen de los que se dibujan (`repartibles` ya no lo trae).
+    mapa = (RAIZ / "frontend/src/player/components/MapSurfaceGL.tsx").read_text(encoding="utf-8")
+    assert "const repartibles = base.filter((n) => !n.mudo)" in mapa and "...postesRef.current.map((p) => ({ tipo: 'nodo'" in mapa
+
+
 def test_echa_a_andar_desde_medio_metro_por_segundo(d):
     v = d["ventana"]
     assert v["a06"] == 0.6 and v["a02"] == 0 and v["a13"] == 1.3, v

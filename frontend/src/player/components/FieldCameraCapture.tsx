@@ -1060,7 +1060,7 @@ const notaCabecera: CSSProperties = {
 const notaHecho: CSSProperties = {
   minHeight: 44,
   padding: '0 16px',
-  borderRadius: 'var(--theme-radius-pill)',
+  borderRadius: 'var(--saga-radio-control)',
   border: 0,
   background: 'var(--theme-text)',
   color: 'var(--theme-bg)',

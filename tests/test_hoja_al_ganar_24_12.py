@@ -59,7 +59,8 @@ def test_el_reloj_de_la_hoja_no_suma_dos_veces_el_nodo_superado(r):
 
 def test_la_pantalla_final_espera_a_que_se_cierre_la_hoja():
     app = (RAIZ / "frontend" / "src" / "player" / "PlayerApp.tsx").read_text(encoding="utf-8")
-    assert "Boolean(state.payload.finished) && !interactionOpen : null" in app
+    # 29/12: y a que se lea el regalo del último nodo, si trae mensaje.
+    assert "Boolean(state.payload.finished) && !interactionOpen && !objetoPorLeer : null" in app
     assert "{terminadaAhora && !dismissedFinishScreen && !finEnPausa ? (" in app
 
 

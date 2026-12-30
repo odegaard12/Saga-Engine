@@ -144,14 +144,15 @@ export function MissionPackPanel({ user, payload, onPrepararTodo }: Props) {
       <div style={topRow}>
         <strong style={title}>{tx.titulo}</strong>
 
-        <span style={downloaded ? readyBadge : online ? pendingBadge : offlineBadge}>
+        <span style={{ ...estado, color: downloaded ? 'var(--s-ok)' : online ? 'var(--s-texto-2)' : 'var(--s-aviso)' }}>
           {statusLabel}
         </span>
       </div>
 
       <button
         type="button"
-        style={primary}
+        // 28/12: con todo guardado ya no es lo que hay que hacer aquí: pasa a secundario.
+        className={downloaded ? 'saga-btn-secondary' : 'saga-btn-primary'}
         disabled={busy || !online || !onPrepararTodo}
         onClick={download}
       >
@@ -168,7 +169,7 @@ export function MissionPackPanel({ user, payload, onPrepararTodo }: Props) {
       <div style={actions}>
         <button
           type="button"
-          style={{ ...secondary, ...(busy ? secondaryApagado : null) }}
+          className="saga-btn-secondary"
           disabled={busy}
           onClick={save}
         >
@@ -177,10 +178,7 @@ export function MissionPackPanel({ user, payload, onPrepararTodo }: Props) {
 
         <button
           type="button"
-          style={{
-            ...secondary,
-            ...(busy || !online || pending === 0 ? secondaryApagado : null),
-          }}
+          className="saga-btn-secondary"
           disabled={busy || !online || pending === 0}
           onClick={sync}
         >
@@ -215,125 +213,28 @@ const avanzadoTitulo: CSSProperties = {
 const card: CSSProperties = {
   display: 'grid',
   gap: 10,
-  padding: 8,
 }
 
 const topRow: CSSProperties = {
   display: 'flex',
-  alignItems: 'flex-start',
+  alignItems: 'baseline',
   justifyContent: 'space-between',
   gap: 10,
 }
 
 const title: CSSProperties = {
-  color: '#ffffff',
+  color: 'var(--s-texto)',
   fontSize: 16,
-  fontWeight: 950,
-  letterSpacing: '-0.02em',
+  fontWeight: 800,
 }
 
-/**
- * 11.5px y solidos, no 8px con borde translucido.
- *
- * Lo canto la auditoria del banco: "Preparado" salia a 8px. Eso no es un
- * rotulo de seccion -que si va pequeño a proposito-, es el ESTADO del mapa
- * guardado, o sea justo el dato por el que alguien abre esta hoja.
- *
- * Y de paso al mismo idioma que el resto: solidos y redondos de verdad, sin
- * borde translucido ni el radio de pildora del tema -3px en fuego, casi
- * cuadrado-, igual que ya se hizo con los chips de la mesa de trabajo.
- */
-const badge: CSSProperties = {
-  minHeight: 23,
-  display: 'inline-flex',
-  alignItems: 'center',
-  padding: '3px 10px',
-  borderRadius: 999,
-  border: 0,
-  fontSize: 12,
-  fontWeight: 900,
-  // 11/12: el título ya dice «sin cobertura»; el rótulo sólo dice «LISTO» y cabe en una línea a 360 px.
-  maxWidth: '55%',
-  textAlign: 'center',
-  lineHeight: 1.2,
-}
-
-const readyBadge: CSSProperties = {
-  ...badge,
-  // Verde universal de "listo", no el del tema: es una señal, no marca.
-  background: '#22c55e',
-  color: '#0b1220',
-}
-
-const pendingBadge: CSSProperties = {
-  ...badge,
-  background: 'var(--theme-card-inset)',
-  color: 'rgba(255,255,255,.7)',
-}
-
-const offlineBadge: CSSProperties = {
-  ...badge,
-  background: 'rgba(245,158,11,.9)',
-  color: '#2a1205',
-}
-
-const button: CSSProperties = {
-  // 44, no 42: «Actualizar juego offline» se queda corto para el dedo según
-  // la auditoría del banco (y los dos de abajo comparten esta base).
-  minHeight: 44,
-  borderRadius: 'var(--theme-radius-card)',
-  fontSize: 12,
-  fontWeight: 950,
-}
-
-const primary: CSSProperties = {
-  ...button,
-  // D1: el único azul de acción; el verde se reserva para «correcto/hecho».
-  border: 0,
-  background: 'var(--theme-primary)',
-  // 14/11: el texto pensado para ir sobre el acento (en Día «ink-deep» sobre azul daba 2,9:1).
-  color: 'var(--theme-on-primary)',
-  boxShadow: 'var(--saga-sombra-2)',
-}
+/** El estado del mapa guardado: el dato por el que se abre esta hoja. Texto, sin píldora. */
+const estado: CSSProperties = { fontSize: 13, fontWeight: 700, textAlign: 'right' }
 
 const actions: CSSProperties = {
   display: 'grid',
   gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
   gap: 7,
-}
-
-// SIGUE
-// la tarjeta solida el relleno de cristal ya no se distinguia del fondo.
-/**
- * "Botones transparentes, sin marco" -y tenian razon: lo eran.
- *
- * El borde estaba pintado con `--theme-card-inset`, que es EL MISMO color
- * que el fondo de la tarjeta que los rodea. Un marco pintado del color de
- * lo que enmarca no se ve: quedaba fondo transparente sin nada alrededor,
- * indistinguible del hueco vacio de la hoja. Ahora usa `--theme-hairline`,
- * que es la linea que SI se ve en el resto de la aplicacion -las filas de
- * "antes de salir", los separadores de la clasificacion-.
- */
-const secondary: CSSProperties = {
-  ...button,
-  minHeight: 44,
-  borderRadius: 12,
-  border: `1px solid var(--theme-hairline)`,
-  background: 'var(--theme-card)',
-  color: 'rgba(var(--a-texto-rgb, 255, 255, 255), .9)',
-}
-
-/**
- * "Hay botones que no cambian": estaban con `disabled`, pero un atributo
- * HTML no cambia nada por si solo en un estilo en linea -hacia falta una
- * regla `:disabled`, que esto no tiene-. Visualmente, "Todo al dia" (sin
- * nada que sincronizar) se veia IGUAL que "Sincronizar (3)" a punto de
- * pulsarse. Ahora lo apagado se ve apagado.
- */
-const secondaryApagado: CSSProperties = {
-  // 14/11: 0,45 dejaba «Todo al día» en 2,7:1; 0,72 sigue viéndose apagado (y no se puede pulsar) pero se lee.
-  opacity: 0.72,
-  cursor: 'not-allowed',
 }
 
 const messageBase: CSSProperties = {

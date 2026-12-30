@@ -30,7 +30,8 @@ export default function CongelarMision() {
     () =>
       suscribirOperaciones((evento) => {
         if (evento.op.tipo !== 'mision' || !esDeCongelar(evento.op.accion)) return
-        if (evento.tipo === 'enviando') setFase({ texto: 'Enviado. Esperando confirmación del servidor…', tono: 'suave' })
+        if (evento.tipo === 'descartada') setFase(null)
+        else if (evento.tipo === 'enviando') setFase({ texto: 'Enviado. Esperando confirmación del servidor…', tono: 'suave' })
         else if (evento.tipo === 'pendiente')
           setFase({ texto: 'Sin red: se reintentará solo, no hace falta pulsar otra vez.', tono: 'aviso' })
         else if (evento.tipo === 'rechazada') setFase({ texto: `No se pudo: ${evento.error}`, tono: 'error' })

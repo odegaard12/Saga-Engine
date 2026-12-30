@@ -66,7 +66,7 @@ const fotosVistas = new Set<string>()
  * Tu cara: la foto del login, que sólo se pone ya decodificada (nunca un círculo a medio bajar) y entra fundida la
  * primera vez; sin foto, o si no carga (sin red y sin guardar), tu inicial sobre el acento.
  */
-function Cara({ foto, nombre, alFallar }: { foto: string | null; nombre: string; alFallar?: (foto: string) => void }) {
+export function Cara({ foto, nombre, alFallar }: { foto: string | null; nombre: string; alFallar?: (foto: string) => void }) {
   const [decodificada, setDecodificada] = useState<string | null>(null)
   const vista = foto && fotosVistas.has(foto) ? foto : decodificada
   const [alMontar] = useState(vista)
@@ -103,6 +103,17 @@ function Cara({ foto, nombre, alFallar }: { foto: string | null; nombre: string;
   )
 }
 
+/** El nombre de la misión, siempre en el mismo sitio y con la misma letra: portada, carga y espera (28/12: la portada llevaba otra). */
+export function MarcaDeBienvenida({ titulo, linea, como: Como = 'div' }: { titulo: string; linea?: string; como?: 'div' | 'h1' }) {
+  return (
+    // 21/12: por debajo de ~700 px de alto el aire de arriba se cede (en 667, 12 px): con las horas del tiempo, la tarjeta de permisos se salía 33 px
+    <div style={{ marginTop: 'clamp(12px, 100vh - 655px, max(40px, 7vh))', textAlign: 'center' }}>
+      <Como style={titulo.length > 8 ? { ...marca, fontSize: 30, letterSpacing: '.04em', paddingLeft: 0 } : marca}>{titulo}</Como>
+      {linea ? <div style={sub}>{linea}</div> : null}
+    </div>
+  )
+}
+
 /**
  * 21/11 (C1, elegida por el organizador): la cabecera —marca, tu cara y una línea— de la pantalla de carga y del velo que la
  * sigue (mismo componente, misma columna): al pasar de una a otra la cabecera ya está en el mismo sitio.
@@ -121,19 +132,7 @@ export function CabeceraDeBienvenida({
   const [portada] = useState(textosDePortada)
   return (
     <div style={cabeceraEstilo}>
-      {/* 21/12: por debajo de ~700 px de alto el aire de arriba se cede (en 667, 12 px): con las horas del tiempo, la tarjeta de permisos se salía 33 px */}
-      <div style={{ marginTop: 'clamp(12px, 100vh - 655px, max(40px, 7vh))', textAlign: 'center' }}>
-        <div
-          style={
-            portada.titulo.length > 8
-              ? { ...marca, fontSize: 30, letterSpacing: '.04em', paddingLeft: 0 }
-              : marca
-          }
-        >
-          {portada.titulo}
-        </div>
-        {portada.sub ? <div style={sub}>{portada.sub}</div> : null}
-      </div>
+      <MarcaDeBienvenida titulo={portada.titulo} linea={portada.sub} />
       <Cara foto={foto} nombre={nombre || portada.titulo} alFallar={alFallar} />
       <div style={hola}>{linea}</div>
     </div>
@@ -171,10 +170,12 @@ export const SOBRE_LA_FOTO = {
   '--s-texto-3': 'rgba(255,255,255,.62)', // no-tema: sobre la foto del login
   '--s-borde': 'rgba(255,255,255,.28)', // no-tema: sobre la foto del login
   '--s-aviso': '#fbbf24', // no-tema: sobre la foto del login
+  '--s-ok': '#86efac', // no-tema: sobre la foto del login
+  '--s-error': '#fca5a5', // no-tema: sobre la foto del login
   color: 'var(--s-texto)',
 } as CSSProperties
 const cabeceraEstilo: CSSProperties = { width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }
-const marca: CSSProperties = { fontWeight: 900, letterSpacing: '.18em', fontSize: 42, textShadow: '0 2px 18px rgba(0,0,0,.5)', paddingLeft: '.18em' } // no-tema: sobre la foto del login
+const marca: CSSProperties = { margin: 0, fontWeight: 900, letterSpacing: '.18em', fontSize: 42, textShadow: '0 2px 18px rgba(0,0,0,.5)', paddingLeft: '.18em' } // no-tema: sobre la foto del login
 const caraMarco: CSSProperties = { flexShrink: 0, marginTop: 'max(22px, 5vh)', width: 92, height: 92, borderRadius: '50%', background: 'linear-gradient(145deg, var(--s-acento), color-mix(in srgb, var(--s-acento) 55%, black))', border: '3px solid var(--s-acento, #38bdf8)', overflow: 'hidden', display: 'grid', placeItems: 'center', position: 'relative', boxShadow: '0 8px 28px rgba(0,0,0,.45)' } // no-tema: sobre la foto del login
 const caraImg: CSSProperties = {
   position: 'absolute',

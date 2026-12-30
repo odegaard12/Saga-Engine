@@ -18,7 +18,7 @@ import { generarClave } from '../lib/generarClave'
 import InvitarJugadores from './InvitarJugadores'
 import { pinesAEnsenar } from '../lib/pinesDelPanel'
 import { LIMITE_FOTOS, textoFotosGuardadas } from '../lib/fotosDelPanel'
-import { fechaDelServidor } from '../lib/adminHelpers'
+import { describeLaunchState, fechaDelServidor } from '../lib/adminHelpers'
 import { TEXTOS_POR_DEFECTO } from '../../shared/textosPorDefecto'
 import PrecalentarMapa from './PrecalentarMapa'
 import { TEXTO_EXIGIR_CERCA, encendidoApagado } from '../lib/textosDeAjustes'
@@ -26,39 +26,8 @@ import AccionesDeMision, { puertaDe } from './AccionesDeMision'
 import CongelarMision from './CongelarMision'
 import ContrasenaDelPanel from './ContrasenaDelPanel'
 import { MOTIVO_CONGELADA, useCongelada } from '../lib/congelacion'
-import { Fila, Grupo, type TonoDeFila } from './Fila'
+import { Fila, Grupo } from './Fila'
 import '../styles/congelar.css'
-
-/**
- * Qué significa, para la partida, el valor que hay en «La misión empieza el».
- * Sin fecha no se anota ni el Registro de partida ni los rastros GPS (A13).
- */
-function describeLaunchState(valor: string): { valor: string; texto: string; tono?: TonoDeFila } {
-  const texto = String(valor || '').trim()
-  const instante = texto ? Date.parse(texto) : Number.NaN
-
-  if (!texto || !Number.isFinite(instante)) {
-    return {
-      valor: 'Sin fecha',
-      tono: 'aviso',
-      texto:
-        'Sin fecha de inicio: el Registro de partida y los rastros GPS («Ver rastros») están APAGADOS y no se anota nada de lo que se juegue. Pon la hora de salida (vale una que ya haya pasado) para activarlos.',
-    }
-  }
-
-  const cuando = new Date(instante).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })
-  if (instante > Date.now()) {
-    return {
-      valor: cuando,
-      texto: `La misión queda bloqueada hasta el ${cuando}: hasta entonces nadie podrá completar ningún nodo. Se anota el Registro de partida desde esa hora.`,
-    }
-  }
-
-  return {
-    valor: 'En marcha',
-    texto: `En marcha desde el ${cuando}: se anota el Registro de partida y los rastros GPS.`,
-  }
-}
 
 export default function SettingsPanel({
   missionDraft,

@@ -1224,9 +1224,11 @@ async function fallosAlBajar() {
     const { e, carga } = mundo()
     e.cuota.cachePutFalla = true
     let entrar = false
-    setTimeout(() => (entrar = true), 150)
-    const { opts, vistas } = opciones('entrada', { entrarIgualmente: () => entrar })
+    // 28/12: se entra cuando ya lo ha dicho (o a los 10 s), no a los 150 ms: con el equipo cargado aún no había fallado.
+    const tope = setTimeout(() => (entrar = true), 10000)
+    const { opts, vistas } = opciones('entrada', { entrarIgualmente: () => entrar || vistas.some((v) => v.estado && v.estado.app.sinEspacio) })
     const r = await carga.cargarTodo('TEST', opts)
+    clearTimeout(tope)
     const ultimo = [...vistas].reverse().find((v) => v.estado)
     res.sinEspacio = {
       faltan: r.faltan,
@@ -1992,7 +1994,7 @@ async function renderizado() {
       error: html.includes('Faltan 3 teselas del mapa'),
       reintentar: html.includes('Reintentar'),
       entrarIgualmente: html.includes('Entrar igualmente') && !html.includes('visibility:hidden'),
-      avisoDeLoQueFalta: html.includes('Sin cobertura no tendrás el mapa.'),
+      avisoDeLoQueFalta: html.includes('Lo que falta se baja solo. Hasta que acabe, sin cobertura no tendrás el mapa.'),
       errorConSuParte: html.includes('Mapa: Faltan 3 teselas del mapa'),
     }
 
@@ -2020,13 +2022,8 @@ async function renderizado() {
   // --- «Prepararse» ---
   const propsBase = (extra = {}) => ({
     visible: true,
-    mobile: true,
-    incrustado: true,
-    hasOfflineMission: true,
     hasBrowserGps: false,
-    offlinePrepState: 'saved',
     browserGpsStatus: 'unavailable',
-    onPrepareOfflinePack: ruido,
     onRequestGps: ruido,
     onDismiss: ruido,
     permisoCamara: 'ok',
@@ -2100,7 +2097,7 @@ async function renderizado() {
   {
     const { e, pintar } = mundoReact()
     const panel = e.cargar('src/player/components/FieldPrepPanel.tsx')
-    const html = pintar(panel.FieldPrepPanel, propsBase({ hasOfflineMission: false, offlinePrepState: 'idle' }))
+    const html = pintar(panel.FieldPrepPanel, propsBase({ permisoCamara: 'idle' }))
     res.tarjetaDeEntrada = {
       filaDeMision: html.includes('Misión offline'),
       sinMicrofono: !html.includes('Micrófono'),
@@ -2132,7 +2129,7 @@ async function renderizado() {
       sinMuestra: /3d 0h 0m|2d 23h 59m/.test(sinMuestra),
       esperaConLaHoraDelMovil: sinMuestra.includes('hora de este móvil'),
       titulo: sinMuestra.includes('AÚN NO TOCA'),
-      boton: sinMuestra.includes('Prepararse antes de salir'),
+      boton: sinMuestra.includes('Volver a comprobar'),
     }
 
     // El servidor va 10 minutos por delante: la cuenta atrás lo tiene en cuenta.
@@ -2151,7 +2148,28 @@ async function renderizado() {
 
     // En gallego.
     const gallego = cortina((e) => e.local.setItem('saga_locale', 'gl'))
-    res.cortina.gallego = { titulo: gallego.includes('AÍNDA NON TOCA'), boton: gallego.includes('Prepararse antes de saír') }
+    res.cortina.gallego = { titulo: gallego.includes('AÍNDA NON TOCA'), boton: gallego.includes('Empeza o ') }
+
+    // 28/12: lo que falta baja solo, con la barra de la carga; y se dice que cerrarla no pierde nada.
+    const conDescarga = (d, ajustes) =>
+      cortina(ajustes, { descarga: { completa: false, bajando: false, partes: null, sinEspacio: false, onBajar: ruido, ...d } })
+    const aMedias = {
+      app: { id: 'app', estado: 'listo', motivo: null, hecho: 1, total: 1, detalle: '' },
+      mision: { id: 'mision', estado: 'listo', motivo: null, hecho: 1, total: 1, detalle: '' },
+      mapa: { id: 'mapa', estado: 'descargando', motivo: null, hecho: 50, total: 100, detalle: '' },
+    }
+    const sinRed = (e) => Object.assign(e.sandbox.navigator, { onLine: false })
+    const conDatos = (e) => Object.assign(e.sandbox.navigator, { connection: { type: 'cellular' } })
+    const baja = conDescarga({ bajando: true, partes: aMedias })
+    res.cortina.descarga = {
+      bajando: baja.includes('Bajando el mapa de la ruta…') && baja.includes('Si la cierras, sigue donde iba') && /\d+ %/.test(baja),
+      completa: conDescarga({ completa: true }).includes('Todo descargado ✓'),
+      sinRed: conDescarga({}, sinRed).includes('se baja solo cuando vuelva'),
+      sinEspacio: conDescarga({ sinEspacio: true }).includes('Libera espacio'),
+      conDatosPregunta: [conDescarga({}, conDatos), conDescarga({}), conDescarga({ completa: true }, conDatos)].map((h) => h.includes('Bajar ahora')),
+    }
+    // El código de salida no se ve de primeras, y sin código puesto en el panel no se ofrece.
+    res.cortina.codigo = [cortina(undefined, { salidaClave: { sal: 'a', huella: 'b' } }), cortina()].map((h) => h.includes('Tengo el código de salida'))
 
     // Sin fecha: no hay cortina.
     res.cortina.sinFecha = cortina(undefined, { launchAtRaw: '' }) === ''

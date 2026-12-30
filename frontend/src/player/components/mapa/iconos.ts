@@ -8,7 +8,7 @@ import { type TipoDeNodo } from '../nodosTresD'
 import { anilloDeFicha, CHAPA_DE_HECHO, radioDeFicha, type EstadoDeFicha } from './fichaDeNodo'
 import { DESPLAZAMIENTO_PIES_PX } from '../../avatares/retratoDeMapa'
 import { RADIO_ENTRADA_PX, COLOR_NODO_ACTUAL } from './capas'
-import { COLOR_ANCLA_DENTRO, LADO_FOTO_PX, MEDIA_BASE_PICO_PX, PICO_FOTO_PX, RADIO_ANCLA_PX, RELLENO_FOTO_PX, leerIconoDeFoto, pintarCuentaDelMonton, pintarDetrasDelMonton } from './cartelDeFoto'
+import { COLOR_ANCLA_DENTRO, LADO_FOTO_PX, MARGEN_DE_PRENDIDA, MEDIA_BASE_PICO_PX, PICO_FOTO_PX, PIE_FOTO_PX, RADIO_ANCLA_PX, RELLENO_FOTO_PX, leerIconoDeFoto, pintarCuentaDelMonton, pintarDetrasDelMonton } from './cartelDeFoto'
 import { pintarChapitaDeGrupo } from './marcaDeGrupo'
 import { pintarMarcaDeTipo } from './marcaDeTipo'
 
@@ -515,19 +515,19 @@ export function dibujarGrupoDeFotos(imagen: HTMLImageElement | null, cuantas: nu
 const ESCALA_FOTO = 3
 
 /**
- * 15/12: la MINIATURA de una foto, centrada, con marco blanco y un piquito abajo cuya punta es la coordenada (`CENTRO_TARJETA_PX` de la capa la
- * pone encima). Con `pila` > 1 es el MONTÓN de fotos de un nodo: dos tarjetas detrás y cuántas hay.
+ * 15/12: la MINIATURA de una foto, con marco blanco y un piquito abajo cuya punta es la coordenada (`CENTRO_IMAGEN_PX` de la capa la
+ * pone encima). Con `pila` > 1 son varias en el mismo sitio: dos tarjetas detrás y cuántas hay. `prendida`: la de un nodo, que va en su moneda (sin piquito ni ancla).
  */
-export function dibujarFoto(imagen: HTMLImageElement | null, pila = 0): ImageData | null {
+export function dibujarFoto(imagen: HTMLImageElement | null, pila = 0, prendida = false): ImageData | null {
   const lado = LADO_FOTO_PX
-  const total = lado + 2 * RELLENO_FOTO_PX
+  const margen = prendida ? MARGEN_DE_PRENDIDA : { izq: RELLENO_FOTO_PX, arriba: RELLENO_FOTO_PX, der: RELLENO_FOTO_PX, abajo: RELLENO_FOTO_PX + PIE_FOTO_PX }
   const lienzo = document.createElement('canvas')
-  lienzo.width = total * ESCALA_FOTO
-  lienzo.height = total * ESCALA_FOTO
+  lienzo.width = (margen.izq + lado + margen.der) * ESCALA_FOTO
+  lienzo.height = (margen.arriba + lado + margen.abajo) * ESCALA_FOTO
   const ctx = lienzo.getContext('2d', { willReadFrequently: true })
   if (!ctx) return null
   ctx.scale(ESCALA_FOTO, ESCALA_FOTO)
-  ctx.translate(total / 2, total / 2) // origen = el centro de la tarjeta
+  ctx.translate(margen.izq + lado / 2, margen.arriba + lado / 2) // origen = el centro de la tarjeta
   const cx = 0
   const cy = 0
   const x = cx - lado / 2
@@ -539,29 +539,33 @@ export function dibujarFoto(imagen: HTMLImageElement | null, pila = 0): ImageDat
     ctx.beginPath()
     ctx.roundRect(x + inset, y + inset, lado - inset * 2, lado - inset * 2, r)
   }
-  // 16/12: el remate en el suelo: sombra suave y anillo de anclaje cuyo centro es la coordenada (lo mismo que el cartel 3D); el piquito va encima.
+  // 16/12: el remate en el suelo: sombra suave y anillo de anclaje cuyo centro es la coordenada; el piquito va encima.
   const punta = y + lado + PICO_FOTO_PX
-  ctx.save()
-  ctx.beginPath()
-  ctx.ellipse(cx, punta + 1, RADIO_ANCLA_PX * 2.2, RADIO_ANCLA_PX * 0.9, 0, 0, Math.PI * 2)
-  ctx.fillStyle = 'rgba(0,0,0,.22)' // no-tema: sombra horneada
-  ctx.shadowColor = 'rgba(0,0,0,.25)' // no-tema: sombra horneada
-  ctx.shadowBlur = 4
-  ctx.fill()
-  ctx.restore()
-  ctx.beginPath()
-  ctx.arc(cx, punta, RADIO_ANCLA_PX, 0, Math.PI * 2)
-  ctx.fillStyle = COLOR_ANCLA_DENTRO
-  ctx.fill()
-  ctx.lineWidth = 1.6
-  ctx.strokeStyle = '#f8fafc' // no-tema: horneado, como el marco
-  ctx.stroke()
+  if (!prendida) {
+    ctx.save()
+    ctx.beginPath()
+    ctx.ellipse(cx, punta + 1, RADIO_ANCLA_PX * 2.2, RADIO_ANCLA_PX * 0.9, 0, 0, Math.PI * 2)
+    ctx.fillStyle = 'rgba(0,0,0,.22)' // no-tema: sombra horneada
+    ctx.shadowColor = 'rgba(0,0,0,.25)' // no-tema: sombra horneada
+    ctx.shadowBlur = 4
+    ctx.fill()
+    ctx.restore()
+    ctx.beginPath()
+    ctx.arc(cx, punta, RADIO_ANCLA_PX, 0, Math.PI * 2)
+    ctx.fillStyle = COLOR_ANCLA_DENTRO
+    ctx.fill()
+    ctx.lineWidth = 1.6
+    ctx.strokeStyle = '#f8fafc' // no-tema: horneado, como el marco
+    ctx.stroke()
+  }
   trazarMarco(0)
   // El piquito, en el mismo trazo que el marco (una sola sombra): su punta, a PICO_FOTO_PX bajo la tarjeta, es la coordenada.
-  ctx.moveTo(cx - MEDIA_BASE_PICO_PX, y + lado - 1)
-  ctx.lineTo(cx, punta)
-  ctx.lineTo(cx + MEDIA_BASE_PICO_PX, y + lado - 1)
-  ctx.closePath()
+  if (!prendida) {
+    ctx.moveTo(cx - MEDIA_BASE_PICO_PX, y + lado - 1)
+    ctx.lineTo(cx, punta)
+    ctx.lineTo(cx + MEDIA_BASE_PICO_PX, y + lado - 1)
+    ctx.closePath()
+  }
   ctx.fillStyle = '#f8fafc' // no-tema: horneado en la imagen de la foto, como su marco
   ctx.shadowColor = 'rgba(0,0,0,.45)' // no-tema: horneado en la imagen de la foto
   ctx.shadowBlur = 6
@@ -584,12 +588,12 @@ export function dibujarFoto(imagen: HTMLImageElement | null, pila = 0): ImageDat
     ctx.fillRect(x, y, lado, lado)
   }
   ctx.restore()
-  pintarCuentaDelMonton(ctx, cx, cy, pila)
+  pintarCuentaDelMonton(ctx, cx, cy, pila, prendida)
   return ctx.getImageData(0, 0, lienzo.width, lienzo.height)
 }
 
 /**
- * Registra en el mapa el icono `foto-<id>` o `pila-<id>-<n>`: ya mismo un marco vacío (MapLibre no vuelve a pedir la misma imagen: sin
+ * Registra en el mapa el icono `foto-<id>`, `pila-<id>-<n>` o `prendida-<id>-<n>`: ya mismo un marco vacío (MapLibre no vuelve a pedir la misma imagen: sin
  * esto, si la miniatura tardara, la foto no saldría nunca) o, si la miniatura ya se bajó (`cache`), la foto entera; al llegar, se sustituye.
  * Devuelve si el icono queda listo.
  */
@@ -598,12 +602,12 @@ export function registrarIconoDeFoto(mapa: maplibregl.Map, nombre: string, url: 
   const l = leerIconoDeFoto(nombre)
   if (!l) return false
   const cargada = cache.get(l.id)
-  const primera = dibujarFoto(cargada ?? null, l.pila)
+  const primera = dibujarFoto(cargada ?? null, l.pila, l.prendida)
   if (primera) mapa.addImage(nombre, primera, { pixelRatio: ESCALA_FOTO })
   if (cargada || !url) return !!primera
   cargarImagen(url, (imagen) => {
     cache.set(l.id, imagen)
-    const lista = dibujarFoto(imagen, l.pila)
+    const lista = dibujarFoto(imagen, l.pila, l.prendida)
     if (!lista || !vivo()) return
     if (mapa.hasImage(nombre)) mapa.updateImage(nombre, lista)
     else mapa.addImage(nombre, lista, { pixelRatio: ESCALA_FOTO })

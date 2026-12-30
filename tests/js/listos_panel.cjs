@@ -57,7 +57,7 @@ async function elMovil() {
   // Igual otra vez: no se manda nada.
   const igual = await m.parte.anotarParte('A')
   // Cambia (cámara concedida) antes de 3 min: espera, sin duplicar en la cola.
-  m.e.sesion.setItem('saga:permiso:camara', 'ok')
+  m.e.local.setItem('saga:permiso:camara', 'ok')
   m.pasar(60_000)
   const pronto = await m.parte.anotarParte('A')
   const tras2 = await m.enCola()
@@ -179,7 +179,10 @@ async function elPanel() {
   const t4 = L.fusionar(t, { s: s + 60_000, f: [{ i: 2, vi: ahora + 30_000 }] })
   // 4/12: después de verlo, su móvil manda un parte MÁS NUEVO con la versión vieja: manda el parte, no el «visto».
   const t5 = L.fusionar(t4, { s: s + 120_000, f: [{ i: 2, t: ahora + 90_000, d: { ...ok, v: '6.12.21' } }], c: [[2, 5]] })
+  // 29/12: se importa otra misión después de verlo: lo que se vio en ese móvil era la de antes.
+  const t6 = L.fusionar(t4, { s: s + 120_000, mr: 'R2', mc: Math.floor((ahora + 90_000) / 1000) })
   return {
+    nVistaYOtraMision: estado('n', ahora + 120_000, t6),
     antes,
     cuenta,
     viejo: estado('a', ahora + min, viejo),

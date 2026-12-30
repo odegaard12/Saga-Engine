@@ -48,12 +48,7 @@ def test_o_hud_so_pinta_o_aviso_con_algo_pendente():
 
 
 def test_o_aviso_non_leva_forma_escrita_en_liña():
-    """El fallo de las cuatro veces: una forma en línea gana siempre al tema."""
+    """El fallo de las cuatro veces: una forma en línea gana siempre al tema. Desde el 28/12 es el detalle de una fila común."""
     texto = hud()
-    inicio = texto.index("const pendingPhotosBadge")
-    fin = texto.index("\n}", inicio)
-    cuerpo = texto[inicio:fin]
-
-    assert "borderRadius: 'var(--theme-" in cuerpo, (
-        "pendingPhotosBadge no usa una variable del tema para su borderRadius"
-    )
+    fila = texto[texto.rindex("<FilaDeLista", 0, texto.index("pendingFieldPhotoCount > 0")) : texto.index("onClick={onDownloadFieldProofs}")]
+    assert "detalle={pendingFieldPhotoCount > 0" in fila and "style=" not in fila

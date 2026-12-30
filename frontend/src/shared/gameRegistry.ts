@@ -77,12 +77,25 @@ export type GameRegistry = {
   legacy_type_display_fallback: Record<string, string>
   type_aliases: Record<string, { type: string; game_id: string }>
   config_policy: { default: 'keep_unknown' | 'strict' }
+  /** Lo que ponía la app sola en `content` en versiones anteriores (lo de hoy es el `content` de cada juego). */
+  textos_de_serie: string[]
   games: RegistryGame[]
 }
 
 export const gameRegistry = registryJson as unknown as GameRegistry
 
 export const registryGames: RegistryGame[] = gameRegistry.games
+
+const llano = (texto: unknown) => String(texto ?? '').trim().split(/\s+/).join(' ').toLowerCase()
+const DE_SERIE = new Set(['', ...registryGames.map((g) => llano(g.content)), ...gameRegistry.textos_de_serie.map(llano)])
+
+/** Lo que el organizador escribió para leer al llegar al nodo: el mismo criterio que `historia_del_nodo` (mision.py). */
+export function textoAlLlegar(nodo: { intro_body?: unknown; content?: unknown }): string {
+  // Sin recortar: también es el valor de la casilla del panel mientras se escribe.
+  const partes = [nodo.intro_body, nodo.content].map((t) => String(t ?? '')).filter((t) => !DE_SERIE.has(llano(t)))
+  if (partes.length === 2 && partes[0].includes(partes[1].trim())) partes.pop()
+  return partes.join('\n\n')
+}
 
 /** Sólo los juegos con ficha en el catálogo del admin, en el orden del registro. */
 export const registryCatalogGames: RegistryGame[] = registryGames.filter(

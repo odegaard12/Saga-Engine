@@ -10,12 +10,12 @@ import { PLANTILLA_CERCA } from './teselasDeCerca'
 import { DESPLAZAMIENTO_PIES_PX } from '../../avatares/retratoDeMapa'
 import { OPACIDAD_BASE_DEL_ARO } from './pulsoDelNodo'
 import { ZOOM_FOTOS_SUELTAS } from './agruparFotos'
-import { FUENTE_TESELAS, CAPA_TESELAS, FUENTE_TESELAS_CERCA, CAPA_TESELAS_CERCA, CAPA_FONDO, COLOR_FONDO_SIN_TESELA, FUENTE_RELIEVE, CAPA_SOMBRAS, FUENTE_RADIO, CAPA_RADIO_RELLENO, CAPA_RADIO_BORDE, FUENTE_RUTA, CAPA_RUTA, CAPA_RUTA_BORDE, FUENTE_NODOS_VOLUMEN, FUENTE_RELIEVE_SOMBRAS, FUENTE_EDIFICIOS, CAPA_EDIFICIOS, EDIFICIOS_EN_EL_MAPA, SIN_TRANSICION, FUENTE_NODOS_ICONOS, FUENTE_FOTOS, CAPA_RUTA_PULSO, FUENTE_JUGADOR, CAPA_JUGADOR, CAPA_AURA, CAPA_TU_SITIO_REAL, CAPA_SUELO_JUGADOR, CAPA_SUELO_OTROS, CAPA_RUTA_FLECHAS, ICONO_FLECHA_RUTA, CAPA_RUTA_FLECHAS_LEJOS, ICONO_FLECHA_LEJOS, CAPA_GUIA_FLECHAS, CAPA_GUIA_SIN_CAMINO, FUENTE_CELEBRACION, CAPA_CELEB_ONDA, CAPA_CELEB_BRILLO, CAPA_CELEB_CHISPAS, CAPA_CELEB_INSIGNIA, ICONO_CELEB_ONDA, ICONO_CELEB_BRILLO, ICONO_CELEB_CHISPA, ICONO_CELEB_INSIGNIA, FUENTE_OTROS, FUENTE_OTROS_LINEAS, CAPA_OTROS_LINEAS, CAPA_OTROS, FUENTE_GUIA, CAPA_GUIA, CAPA_GUIA_BORDE, CAPA_FOTOS, CAPA_NODOS_ICONOS, CAPA_NODOS_HALO, CAPA_NODOS_MONEDA, CAPA_NODOS_MONEDAS_2D, OPACIDAD_DEL_HALO, ICONO_HALO, ALTURA_SIMBOLOS_M, ALTURA_JUGADORES_M, ALTURA_NODOS_M, CAPA_NODOS_SUELO, CAPA_NODO_ENTRADA, RADIO_ENTRADA_PX, TAMANO_NODOS, TAMANO_FOTOS, TAMANO_JUGADOR, TAMANO_CELEBRACION, TAMANO_CHISPAS, OPACIDAD_SIN_TRES_D, VISTO_SIN_CUERPO, CAPA_FOTOS_GRUPO, TAMANO_GRUPO, CAPA_NODOS_VOLUMEN, colorDeLaRuta, COLOR_RUTA_CONTORNO, COLOR_GUIA, COLOR_RADIO } from './capas'
+import { FUENTE_TESELAS, CAPA_TESELAS, FUENTE_TESELAS_CERCA, CAPA_TESELAS_CERCA, CAPA_FONDO, COLOR_FONDO_SIN_TESELA, FUENTE_RELIEVE, CAPA_SOMBRAS, FUENTE_RADIO, CAPA_RADIO_RELLENO, CAPA_RADIO_BORDE, FUENTE_RUTA, CAPA_RUTA, CAPA_RUTA_BORDE, FUENTE_NODOS_VOLUMEN, FUENTE_RELIEVE_SOMBRAS, FUENTE_EDIFICIOS, CAPA_EDIFICIOS, EDIFICIOS_EN_EL_MAPA, SIN_TRANSICION, FUENTE_NODOS_ICONOS, FUENTE_FOTOS, CAPA_RUTA_PULSO, FUENTE_JUGADOR, CAPA_JUGADOR, CAPA_AURA, CAPA_TU_SITIO_REAL, CAPA_SUELO_JUGADOR, CAPA_SUELO_OTROS, CAPA_RUTA_FLECHAS, ICONO_FLECHA_RUTA, CAPA_RUTA_FLECHAS_LEJOS, ICONO_FLECHA_LEJOS, CAPA_GUIA_FLECHAS, CAPA_GUIA_SIN_CAMINO, FUENTE_CELEBRACION, CAPA_CELEB_ONDA, CAPA_CELEB_BRILLO, CAPA_CELEB_CHISPAS, CAPA_CELEB_INSIGNIA, ICONO_CELEB_ONDA, ICONO_CELEB_BRILLO, ICONO_CELEB_CHISPA, ICONO_CELEB_INSIGNIA, FUENTE_OTROS, FUENTE_OTROS_LINEAS, CAPA_OTROS_LINEAS, CAPA_OTROS, FUENTE_GUIA, CAPA_GUIA, CAPA_GUIA_BORDE, CAPA_FOTOS, CAPA_FOTOS_NODO, CAPA_NODOS_ICONOS, CAPA_NODOS_HALO, CAPA_NODOS_MONEDA, CAPA_NODOS_MONEDAS_2D, OPACIDAD_DEL_HALO, ICONO_HALO, ALTURA_SIMBOLOS_M, ALTURA_JUGADORES_M, ALTURA_NODOS_M, CAPA_NODOS_SUELO, CAPA_NODO_ENTRADA, RADIO_ENTRADA_PX, TAMANO_NODOS, TAMANO_FOTOS, TAMANO_PRENDIDA, TAMANO_JUGADOR, TAMANO_CELEBRACION, TAMANO_CHISPAS, OPACIDAD_SIN_TRES_D, VISTO_SIN_CUERPO, CAPA_FOTOS_GRUPO, TAMANO_GRUPO, CAPA_NODOS_VOLUMEN, colorDeLaRuta, COLOR_RUTA_CONTORNO, COLOR_GUIA, COLOR_RADIO } from './capas'
 import { COLECCION_VACIA } from './guia'
 import { prefiereMenosMovimiento } from '../../avatares/celebracion'
 import { CAPAS_HILOS, CAPAS_RADIOS_SUELO, FUENTE_HILOS_2D, FUENTE_RADIOS_2D } from './radiosDeEntrada'
 import { tamanoDelHalo } from '../jugadoresEnMapa'
-import { CENTRO_TARJETA_PX } from './cartelDeFoto'
+import { CENTRO_IMAGEN_PX, DESPLAZAMIENTO_DE_PRENDIDA } from './cartelDeFoto'
 
 /**
  * 23/11: teselado de las fuentes del juego (puntos y trazados) sólo hasta z16 (antes z18, el valor por defecto). Con el
@@ -25,6 +25,11 @@ import { CENTRO_TARJETA_PX } from './cartelDeFoto'
  * menos; el redondeo del teselado queda en ~7 cm (menos de 1 px incluso a z19,5): los puntos no se mueven a la vista.
  */
 export const ZOOM_MAXIMO_GEOJSON = 16
+/**
+ * 29/12: el margen de las teselas de las fuentes que sólo llevan PUNTOS (2 px; de serie, 128). MapLibre no pinta los puntos de fuera de la tesela, pero sí mete sus
+ * iconos en la lámina que sube a la gráfica: al ampliar, cada tesela llevaba los nodos de las vecinas. No puede ser 0: un punto justo en el borde se perdería al redondear.
+ */
+export const MARGEN_DE_PUNTOS_PX = 2
 
 /**
  * 29/11 (poca cobertura: «el mapa aparecía sin cargar, después cargó, pero no se veía bien»): el MISMO satélite, hasta
@@ -85,7 +90,7 @@ const CAPA_DE_FOTOS = {
     'icon-rotation-alignment': 'viewport' as const,
     'icon-size': TAMANO_FOTOS,
     // 23/12: `alza` = lo que sube la tarjeta para apoyarse en tu retrato si estás en su sitio (`alzaDeMiniaturaPx`).
-    'icon-offset': ['interpolate', ['linear'], ['coalesce', ['get', 'alza'], 0], 0, ['literal', [0, CENTRO_TARJETA_PX]], 200, ['literal', [0, CENTRO_TARJETA_PX - 200]]],
+    'icon-offset': ['interpolate', ['linear'], ['coalesce', ['get', 'alza'], 0], 0, ['literal', [0, CENTRO_IMAGEN_PX]], 200, ['literal', [0, CENTRO_IMAGEN_PX - 200]]],
     'symbol-sort-key': ['get', 'orden'],
   },
   paint: {
@@ -174,14 +179,14 @@ export function estiloBase(): maplibregl.StyleSpecification {
         [FUENTE_RADIO]: { type: 'geojson', data: COLECCION_VACIA, maxzoom: ZOOM_MAXIMO_GEOJSON },
         [FUENTE_RUTA]: { type: 'geojson', data: COLECCION_VACIA, maxzoom: ZOOM_MAXIMO_GEOJSON },
         [FUENTE_NODOS_VOLUMEN]: { type: 'geojson', data: COLECCION_VACIA, maxzoom: ZOOM_MAXIMO_GEOJSON },
-        [FUENTE_NODOS_ICONOS]: { type: 'geojson', data: COLECCION_VACIA, maxzoom: ZOOM_MAXIMO_GEOJSON },
-        [FUENTE_FOTOS]: { type: 'geojson', data: COLECCION_VACIA, maxzoom: ZOOM_MAXIMO_GEOJSON },
+        [FUENTE_NODOS_ICONOS]: { type: 'geojson', data: COLECCION_VACIA, buffer: MARGEN_DE_PUNTOS_PX, maxzoom: ZOOM_MAXIMO_GEOJSON },
+        [FUENTE_FOTOS]: { type: 'geojson', data: COLECCION_VACIA, buffer: MARGEN_DE_PUNTOS_PX, maxzoom: ZOOM_MAXIMO_GEOJSON },
         // `fid` = la clave del jugador: su estado `tresD` (feature-state) enciende y apaga su retrato, su aro y su
         // aura SIN rehacer los datos (eso va por el worker y llegaba fotogramas tarde: el halo sin jugador).
-        [FUENTE_JUGADOR]: { type: 'geojson', data: COLECCION_VACIA, promoteId: 'fid', maxzoom: ZOOM_MAXIMO_GEOJSON },
-        [FUENTE_OTROS]: { type: 'geojson', data: COLECCION_VACIA, promoteId: 'fid', maxzoom: ZOOM_MAXIMO_GEOJSON },
+        [FUENTE_JUGADOR]: { type: 'geojson', data: COLECCION_VACIA, promoteId: 'fid', buffer: MARGEN_DE_PUNTOS_PX, maxzoom: ZOOM_MAXIMO_GEOJSON },
+        [FUENTE_OTROS]: { type: 'geojson', data: COLECCION_VACIA, promoteId: 'fid', buffer: MARGEN_DE_PUNTOS_PX, maxzoom: ZOOM_MAXIMO_GEOJSON },
         [FUENTE_OTROS_LINEAS]: { type: 'geojson', data: COLECCION_VACIA, maxzoom: ZOOM_MAXIMO_GEOJSON },
-        [FUENTE_CELEBRACION]: { type: 'geojson', data: COLECCION_VACIA, maxzoom: ZOOM_MAXIMO_GEOJSON },
+        [FUENTE_CELEBRACION]: { type: 'geojson', data: COLECCION_VACIA, buffer: MARGEN_DE_PUNTOS_PX, maxzoom: ZOOM_MAXIMO_GEOJSON },
         [FUENTE_GUIA]: { type: 'geojson', data: COLECCION_VACIA, maxzoom: ZOOM_MAXIMO_GEOJSON },
         // 29/11: el radio de entrada real y los hilos de las estaciones apartadas, en 2D (radiosDeEntrada.ts).
         [FUENTE_RADIOS_2D]: { type: 'geojson', data: COLECCION_VACIA, maxzoom: ZOOM_MAXIMO_GEOJSON },
@@ -1035,9 +1040,16 @@ export function estiloBase(): maplibregl.StyleSpecification {
          * 15/12 (la foto es un cartel): sólo sin cuerpos a la vista (con ellos, `cartel`: la foto es un cartel 3D), y ENCIMA de los
          * retratos y de la celebración: ningún retrato la tapa, tampoco el tuyo justo después de hacerla.
          */
+        // 29/12: prendida en la moneda de su nodo: su misma altura y su mismo tamaño; lo que baja desde el centro de la moneda lo pone asientoDeSimbolos.ts.
+        id: CAPA_FOTOS_NODO,
+        ...CAPA_DE_FOTOS,
+        filter: ['all', ['==', ['get', 'tipo'], 'pila'], ['!=', ['get', 'cartel'], true]],
+        layout: { ...CAPA_DE_FOTOS.layout, 'symbol-height-offset': ALTURA_NODOS_M, 'icon-size': TAMANO_PRENDIDA, 'icon-anchor': 'top', 'icon-offset': DESPLAZAMIENTO_DE_PRENDIDA },
+      },
+      {
         id: CAPA_FOTOS,
         ...CAPA_DE_FOTOS,
-        filter: ['all', ['!=', ['get', 'tipo'], 'grupo'], ['!=', ['get', 'cartel'], true]],
+        filter: ['all', ['==', ['get', 'tipo'], 'foto'], ['!=', ['get', 'cartel'], true]],
       },
     ],
       /**

@@ -7,6 +7,7 @@ import { useI18n } from '../../i18n/useI18n'
 import type { PlayerStage } from '../../types/player'
 import ItemIconSvg from './ItemIconSvg'
 import { cadaMientrasVisible } from '../../shared/cadaMientrasVisible'
+import { filaDePestanas, pestana, pestanaActiva } from '../ui/estilos'
 
 interface CraftingPanelProps {
   user: string
@@ -425,7 +426,7 @@ export function CraftingPanel({ user, stages }: CraftingPanelProps) {
       ) : null}
 
       {activeRecipes.length > 1 ? (
-        <div role="tablist" aria-label={tx.elegir} style={filaPestanas}>
+        <div role="tablist" aria-label={tx.elegir} style={{ ...filaDePestanas, flex: 'none', overflowX: 'auto' }}>
           {activeRecipes.map(({ receta, piezas }) => {
             const sel = receta.recipe_id === actual?.receta.recipe_id
             const quedan = faltan(piezas)
@@ -436,7 +437,7 @@ export function CraftingPanel({ user, stages }: CraftingPanelProps) {
                 role="tab"
                 className="saga-toque"
                 aria-selected={sel}
-                style={sel ? { ...pestana, ...pestanaSel } : pestana}
+                style={{ ...(sel ? pestanaActiva : pestana), ...pestanaDeReceta }}
                 onClick={() => setElegida(receta.recipe_id)}
               >
                 <ItemIconSvg itemId={receta.outputs[0]?.item_id || receta.label} size={22} />
@@ -577,33 +578,15 @@ const headerCount: CSSProperties = {
   color: 'var(--s-texto-2)',
 }
 
-const filaPestanas: CSSProperties = {
-  display: 'flex',
-  gap: 8,
-  overflowX: 'auto',
-  paddingBottom: 2,
-}
-
-const pestana: CSSProperties = {
+/** Con su dibujo y su cuenta: a su ancho, y la fila rueda si no caben. */
+const pestanaDeReceta: CSSProperties = {
+  flex: '1 0 auto',
   display: 'inline-flex',
   alignItems: 'center',
+  justifyContent: 'center',
   gap: 6,
-  flexShrink: 0,
-  minHeight: 36,
-  padding: '0 12px',
-  borderRadius: 999,
-  border: '1px solid var(--s-borde)',
-  background: 'var(--s-superficie-2)',
-  color: 'var(--s-texto)',
-  fontSize: 12.5,
-  fontWeight: 800,
-  cursor: 'pointer',
-}
-
-const pestanaSel: CSSProperties = {
-  background: 'var(--s-acento)',
-  borderColor: 'var(--s-acento)',
-  color: 'var(--s-acento-texto)',
+  padding: '6px 10px 4px',
+  marginBottom: 0,
 }
 
 const pestanaOk: CSSProperties = { fontWeight: 900 }
@@ -789,7 +772,7 @@ const craftBtnApagado: CSSProperties = {
 const craftBtn: CSSProperties = {
   width: '100%',
   padding: '13px 0',
-  borderRadius: 999,
+  borderRadius: 'var(--saga-radio-control)',
   border: '1px solid transparent',
   background: 'var(--s-acento)',
   color: 'var(--s-acento-texto)',

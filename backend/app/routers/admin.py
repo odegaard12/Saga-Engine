@@ -26,6 +26,7 @@ from backend.app.runtime import revisiones as _revisiones
 from backend.app.runtime import teselas as _teselas
 from backend.app.runtime.textos_por_defecto import TEXTOS_POR_DEFECTO, texto_o_defecto
 from backend.app.runtime.core_engine import _as_str, _as_bool, normalize_stage
+from backend.app.runtime.mision import mensaje_al_recoger
 from backend.app.runtime.game_registry import (
     DISPLAY_FAMILIES as REGISTRY_DISPLAY_FAMILIES,
     FAMILIES as REGISTRY_FAMILIES,
@@ -1705,7 +1706,7 @@ def _aplicar_una_vez(main, profile_id, action, cantidad_pedida, op_id, tiempo=No
     return {**resultado, **estado_del_jugador(main, profile_id)}
 
 
-def _anotar_evento_de_mochila(main, profile_id, item_id, label, cantidad, accion, grant_id=None):
+def _anotar_evento_de_mochila(main, profile_id, item_id, label, cantidad, accion, grant_id=None, mensaje=""):
     """Lo que hace el panel con la mochila queda también en el registro de eventos.
 
     La copia de la mochila la reescribe el móvil cada vez que sube la suya: un
@@ -1728,6 +1729,7 @@ def _anotar_evento_de_mochila(main, profile_id, item_id, label, cantidad, accion
             "payload": {
                 "inventory_item_id": item_id,
                 "inventory_label": label or item_id,
+                "inventory_message": mensaje,
                 "inventory_action": accion,
                 "inventory_quantity": max(1, int(cantidad or 1)),
                 "grant_id": grant_id or f"admin:{secrets.token_hex(6)}",
@@ -1841,7 +1843,7 @@ def _alinear_copia_de_mochila(main, profile_id, item_id, label):
     main.save_player_inventory(profile_id, inventario, desde_admin=True)
 
 
-def _dar_objeto_unico(main, profile_id, item_id, label, unidades, grant_id, equivalentes=()):
+def _dar_objeto_unico(main, profile_id, item_id, label, unidades, grant_id, equivalentes=(), mensaje=""):
     """Entrega un objeto de un nodo UNA vez por `grant_id` (`collect:<nodo>`, el mismo que usa el móvil al recogerlo):
     si el móvil ya lo había recogido, no se duplica. `equivalentes` son otras claves que cuentan como la misma entrega.
     Devuelve False si ya estaba entregado."""
@@ -1849,7 +1851,7 @@ def _dar_objeto_unico(main, profile_id, item_id, label, unidades, grant_id, equi
     marca = main._mochila.marca_de_inventario(copia)
     if any(main._mochila.ya_entregado(eventos, clave, marca) for clave in (grant_id, *equivalentes)):
         return False
-    _anotar_evento_de_mochila(main, profile_id, item_id, label, unidades, "collected", grant_id=grant_id)
+    _anotar_evento_de_mochila(main, profile_id, item_id, label, unidades, "collected", grant_id=grant_id, mensaje=mensaje)
     _alinear_copia_de_mochila(main, profile_id, item_id, label)
     return True
 
@@ -1861,13 +1863,14 @@ def _entregar_lo_del_nodo(main, profile_id, stage):
     entregado, avisos = [], []
     node_id = _as_str(stage.get("id")).strip()
     nombre = _nombre_del_nodo(stage)
+    mensaje = mensaje_al_recoger(stage)
     if _es_pegatina_con_objeto(stage):
         # La pegatina del nodo (coleccionable, pista o extra) la entrega el móvil con `qr-nodo:<nodo>`, no con
         # `collect:<nodo>`: con otra clave el objeto entraba dos veces si el jugador ya lo había recogido sin red.
         item_id = _stage_item_id(stage)
         label = _stage_item_label(stage) or nombre or item_id
         unidades = _unidades_que_entrega(stage)
-        if _dar_objeto_unico(main, profile_id, item_id, label, unidades, f"qr-nodo:{node_id}", (f"collect:{node_id}",)):
+        if _dar_objeto_unico(main, profile_id, item_id, label, unidades, f"qr-nodo:{node_id}", (f"collect:{node_id}",), mensaje):
             origen = "coleccionable" if _es_coleccionable(stage) else "pegatina"
             entregado.append({"item_id": item_id, "label": label, "quantity": unidades, "origen": origen})
         else:
@@ -1877,7 +1880,7 @@ def _entregar_lo_del_nodo(main, profile_id, stage):
         item_id = _stage_item_id(stage) or f"item_{node_id}"
         label = _stage_item_label(stage) or nombre or item_id
         unidades = _unidades_que_entrega(stage)
-        if _dar_objeto_unico(main, profile_id, item_id, label, unidades, f"collect:{node_id}"):
+        if _dar_objeto_unico(main, profile_id, item_id, label, unidades, f"collect:{node_id}", mensaje=mensaje):
             entregado.append({"item_id": item_id, "label": label, "quantity": unidades, "origen": "coleccionable"})
         else:
             avisos.append(f"«{label}» ya lo tenía recogido: no se duplica.")
@@ -3426,11 +3429,12 @@ async def mapa_precalentar(request: Request):
         libre_mb = None
     dem_webp = await run_in_threadpool(_bytes_de_carpeta, Path(main.DATA_DIR) / _teselas.CARPETA_RELIEVE_WEBP)
     from backend.app.routers import public as _public_router
+    from backend.app.runtime import mision as _mision
 
-    nodos = []
-    for crudo in main.get_runtime_stages():
-        proyectado = main.project_stage_for_player(crudo, completed=False)
-        nodos.append({k: proyectado[k] for k in ("lat", "lon", "route_track") if k in proyectado})
+    proyectados = _mision.recortar_tras_mapa_mudo(
+        [main.project_stage_for_player(crudo, completed=False) for crudo in main.get_runtime_stages()]
+    )
+    nodos = [{k: nodo[k] for k in ("lat", "lon", "route_track") if k in nodo} for nodo in proyectados]
     return {
         "status": "ok",
         "hora": ahora.strftime("%H:%M"),

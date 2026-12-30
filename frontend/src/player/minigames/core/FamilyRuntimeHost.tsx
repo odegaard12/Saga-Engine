@@ -211,7 +211,7 @@ function FamilyRuntimeHostInterno({
         stage={stage}
         user={user}
         submitting={submitting}
-        onWin={(penaltyMs, tecleoMs) => onWin(penaltyMs, tecleoMs)}
+        onWin={onWinAlMomento}
         onComezar={onComezar}
         onCerrar={onCerrar}
       />

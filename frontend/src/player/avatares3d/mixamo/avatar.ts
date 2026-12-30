@@ -237,7 +237,7 @@ function geometriaBarata(f: THREE.BufferGeometry): THREE.BufferGeometry {
 }
 /** 23/11: de qué partes (geometrías del mapa) sale cada geometría fusionada, y dónde empieza cada una (ver `fusionCuerpo.ts`). */
 const deFusion = new WeakMap<THREE.BufferGeometry, { partes: THREE.BufferGeometry[]; desplazamientos: number[] }>()
-/** Los materiales de la fusión que no van en una lista de dos pasadas (son de cada avatar: se sueltan con él). */
+/** Los materiales de la fusión (son de cada avatar: se sueltan con él). */
 const deFusionPropios = new WeakMap<object, THREE.Material[]>()
 /** La versión barata de una geometría fusionada: el índice barato de cada parte, uno detrás de otro (mismos vértices). */
 function barataFusionada(f: THREE.BufferGeometry, fu: { partes: THREE.BufferGeometry[]; desplazamientos: number[] }): THREE.BufferGeometry | null {
@@ -271,8 +271,7 @@ export function ponerMalla(av: AvatarMotor, malla: 'completa' | 'baja'): void {
     const completa = _mallaCompleta.get(m) as THREE.BufferGeometry
     const g = malla === 'baja' ? geometriaBarata(completa) : completa
     if (g !== completa) {
-      // Lo que `espejar`/`dosPasadas` y el segundo tinte añaden DESPUÉS a la completa (grupos de las dos pasadas, `aRopa`).
-      g.groups = completa.groups.map((x) => ({ ...x }))
+      // Lo que el segundo tinte y los estampados añaden DESPUÉS a la completa.
       if (completa.attributes.aRopa && !g.attributes.aRopa) g.setAttribute('aRopa', completa.attributes.aRopa)
       if (completa.attributes.aEst && !g.attributes.aEst) g.setAttribute('aEst', completa.attributes.aEst)
     }
@@ -330,43 +329,6 @@ export function prepararCuerpoParaElMapa(id: MxId, hechas: number): number {
     for (const m of ([] as THREE.Material[]).concat(mallas[hechas].material)) texturasDeMapa(m.clone())
   }
   return Math.max(0, mallas.length - hechas - 1)
-}
-
-/** Los materiales de `dosPasadas` (son de cada avatar: se sueltan con él). */
-const dePasada = new WeakSet<THREE.Material>()
-
-/**
- * 22/11 (r2): three.js pinta un material transparente de doble cara (el pelo y las pestañas, ver `suavizar`) en dos
- * pasadas, primero las caras de atrás y luego las de delante, cambiando su `side` y marcándolo como cambiado: dos
- * búsquedas de programa (`getProgram`) por malla y fotograma (~5 % del hilo principal con 15 jugadores, CPU ×4). Aquí,
- * las mismas dos pasadas con dos materiales fijos (atrás y delante) sobre dos grupos que cubren toda la geometría:
- * mismo orden (dos grupos de una malla van seguidos y en su orden), mismos programas y mismos píxeles. Sólo en las
- * mallas con piel (los objetos y complementos comparten material entre avatares).
- */
-function dosPasadas(m: THREE.SkinnedMesh): void {
-  const mat = m.material
-  if (Array.isArray(mat) || !mat.transparent || mat.side !== THREE.DoubleSide || mat.forceSinglePass) return
-  const g = m.geometry
-  if (g.groups.length > 0 && !g.userData.dosPasadas) return
-  if (!g.userData.dosPasadas) {
-    g.groups = [
-      { start: 0, count: Infinity, materialIndex: 0 },
-      { start: 0, count: Infinity, materialIndex: 1 },
-    ]
-    g.userData.dosPasadas = true
-  }
-  const lado = (side: THREE.Side) => {
-    const c = mat.clone()
-    c.side = side
-    // `copy` no copia lo que añade el motor (look.ts): sus `defines`, su parche del sombreador y sus uniformes (en userData).
-    c.defines = mat.defines ? { ...mat.defines } : mat.defines
-    c.userData = mat.userData
-    c.onBeforeCompile = mat.onBeforeCompile
-    c.customProgramCacheKey = mat.customProgramCacheKey
-    dePasada.add(c)
-    return c
-  }
-  m.material = [lado(THREE.BackSide), lado(THREE.FrontSide)]
 }
 
 const _hueso = new THREE.Matrix4()
@@ -429,7 +391,6 @@ export function espejar(av: AvatarMotor): void {
   av.root.traverse((o) => {
     const piel = o as THREE.SkinnedMesh
     if (!piel.isSkinnedMesh) return
-    dosPasadas(piel)
     if (piel.skeleton && !huesosVigilados.has(piel.skeleton)) {
       huesosVigilados.add(piel.skeleton)
       piel.skeleton.update = actualizarHuesos
@@ -456,10 +417,6 @@ export function dibujosDe(av: AvatarMotor): number {
 export function liberarAvatar(av: AvatarMotor): void {
   for (const p of av.parts) p.mat.dispose()
   for (const m of deFusionPropios.get(av) ?? []) m.dispose()
-  av.root.traverse((o) => {
-    const mm = (o as THREE.Mesh).material
-    if (Array.isArray(mm)) for (const x of mm) if (dePasada.has(x)) x.dispose()
-  })
   for (const m of av.meshes) m.skeleton?.dispose()
   av.mixer.stopAllAction()
   av.mixer.uncacheRoot(av.model)

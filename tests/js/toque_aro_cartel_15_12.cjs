@@ -51,6 +51,10 @@ out.toque = {
 }
 const yo = { clave: 'yo', esYo: true, x: 200, pies: 400, cabeza: 300 }
 out.toque.pies = L.elegirTocadoConPies([yo], 200, 350)
+// 30/12: al lado del cuerpo (o de su cabeza) no se ve el cuerpo: ahí gana la foto; el dedo, para el jugador, sí tiene margen.
+const delante = { clave: 'delante', esYo: false, x: 236, pies: 420, cabeza: 320 }
+out.toque.corro = [L.elegirTocado([yo, delante], 214, 350), L.elegirTocado([yo, delante], 222, 350), L.elegirTocado([yo, delante], 250, 350)]
+out.toque.alLado = [L.elegirTocadoConPies([yo], 224, 350), L.elegirTocadoConPies([yo], 215, 305), L.elegirTocado([yo], 224, 350), L.elegirTocado([yo], 215, 305)]
 
 // aro: máxima diferencia (px) entre el aro y el retrato, z12-20 y escalas 1 / 0,6.
 out.aroPx = 0

@@ -181,7 +181,7 @@ export function StatusCard({
       <div style={statusTitle}>{playerLabel && !error ? `Entrando como ${playerLabel}` : title}</div>
       <div style={statusBody}>{body}</div>
       {error ? (
-        <button type="button" className="saga-toque" style={statusBotonReintentar} onClick={error.onReintentar}>
+        <button type="button" className="saga-btn-secondary" style={{ marginTop: 8 }} onClick={error.onReintentar}>
           {error.reintentar}
         </button>
       ) : null}
@@ -408,19 +408,6 @@ const statusTitle: CSSProperties = {
   letterSpacing: '-0.02em',
 }
 
-const statusBotonReintentar: CSSProperties = {
-  marginTop: 8,
-  minHeight: 44,
-  padding: '0 22px',
-  borderRadius: 'var(--theme-radius-pill)',
-  border: '1px solid var(--theme-hairline)',
-  background: 'var(--theme-card-inset)',
-  color: 'var(--theme-text)',
-  fontSize: 14,
-  fontWeight: 800,
-  cursor: 'pointer',
-}
-
 const statusBody: CSSProperties = {
   color: 'rgba(255,255,255,.6)',
   fontSize: 12,
@@ -598,7 +585,7 @@ export const finishOverlayStyle = `
 }
 .saga-finish-btn-primary {
   min-height: 48px;
-  border-radius: var(--theme-radius-card);
+  border-radius: var(--saga-radio-control);
   border: none;
   background: var(--theme-primary);
   color: var(--theme-on-primary);
@@ -612,7 +599,7 @@ export const finishOverlayStyle = `
 }
 .saga-finish-btn-secondary {
   min-height: 48px;
-  border-radius: var(--theme-radius-card);
+  border-radius: var(--saga-radio-control);
   border: 1px solid var(--saga-pizarra-borde);
   background: transparent;
   color: var(--s-texto);

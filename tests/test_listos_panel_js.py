@@ -123,3 +123,8 @@ def test_un_parte_mas_nuevo_que_el_visto_a_mano_manda(js):
     # 4/12: antes «Lo he visto en su móvil» tapaba 6 h lo que dijera después el móvil (versión vieja, misión cambiada).
     n = js["elPanel"]["nVistaYParteNuevo"]
     assert n["clase"] == "problema" and n["version"] is True, n
+
+
+def test_cambiar_la_mision_despues_de_verlo_lo_quita_de_listos(js):
+    n = js["elPanel"]["nVistaYOtraMision"]
+    assert n["clase"] == "sin_noticias" and n["mision"] is True, n

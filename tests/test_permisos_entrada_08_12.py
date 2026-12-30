@@ -46,12 +46,24 @@ def test_el_velo_solo_mira_el_mapa_y_el_encuadre(r):
     v = r["velo"]
     assert v["mapaYEncuadre"] and v["sinPartida"]
     assert not v["sinMapa"] and not v["sinEncuadre"] and not v["eligiendoPersonaje"]
+    # 28/12: con la espera de antes de la salida debajo, la carga no se queda delante 16 s (ni por un permiso sin contestar).
+    assert v["conLaEsperaDebajo"]
 
 
-def test_la_tarjeta_dentro_del_juego_sale_una_vez(r):
-    t = r["tarjeta"]
-    assert t["primeraVez"]
-    assert not any(t[k] for k in ("yaContesto", "conElVelo", "conElPrologo", "cerrada", "nadaPendiente", "partidaTerminada", "conUnRetoAbierto"))
+def test_los_permisos_no_salen_flotando_sobre_el_juego():
+    # 28/12 (el dueño: «¿no se pedían en la pantalla de carga, sin estar sobreelevado?»): van en la carga y en la espera, sin copia
+    # flotante sobre el mapa. Dentro del juego, la ubicación se activa con el botón de siempre.
+    app, panel = leer("player", "PlayerApp.tsx"), leer("player", "components", "FieldPrepPanel.tsx")
+    assert "tarjetaEnElJuego" not in app and "createPortal" not in panel and "aria-modal" not in panel
+    assert app.count("<FieldPrepPanel") == 2, "la de la entrada y la de «Prepararse»"
+    assert "HUD.activarGps" in app
+
+
+def test_la_ubicacion_ya_dada_no_se_vuelve_a_pedir_a_mano():
+    gps, app = leer("player", "hooks", "useGpsDelJugador.ts"), leer("player", "PlayerApp.tsx")
+    # El iPhone dice «prompt» en cada apertura: a quien ya la dio en este móvil se le pide una vez al abrir, sin pasar por la lista.
+    assert "estado.state === 'prompt' && hasRememberedGpsReady(user)" in gps and "yaDado: true" in gps
+    assert "offlinePrepVisible && !(hasRememberedGpsReady(user) && browserGpsStatus !== 'error')" in app
 
 
 def test_un_solo_aviso_del_sistema_a_la_vez(r):
@@ -62,7 +74,7 @@ def test_un_solo_aviso_del_sistema_a_la_vez(r):
         assert "puedePedirOtroPermiso(enCursoRef.current)" in cuerpo, f
     assert permisos.count("enCursoRef.current = false") >= 3
     panel = leer("player", "components", "FieldPrepPanel.tsx")
-    assert "disabled={f.ocupado || algunoOcupado}" in panel and "disabled={algunoOcupado}" in panel
+    assert panel.count("disabled={algunoOcupado}") == 1, "un solo botón, apagado mientras el sistema pregunta"
 
 
 def test_la_portada_no_pide_la_ubicacion():
@@ -83,10 +95,8 @@ def test_el_velo_de_la_carga_solo_espera_a_la_tarjeta_sin_contestar():
     app = leer("player", "PlayerApp.tsx")
     efecto = app.split("if (!velo) return undefined")[1].split("}, [velo,")[0]
     assert "veloPuedeRetirarse(" in efecto and "permisosPendientes" not in efecto and "tarjetaRetiene: tarjetaRetieneElVelo" in efecto
-    assert re.search(r"\}, \[velo, mapaListo, gpsAlDia, state\.status, eleccionBloqueaLaEntrada, tarjetaRetieneElVelo\]\)", app)
-    # El encuadre sólo espera al GPS con permiso, y la tarjeta del juego usa la regla de «una vez».
+    assert re.search(r"\}, \[velo, mapaListo, gpsAlDia, state\.status, eleccionBloqueaLaEntrada, tarjetaRetieneElVelo, esperandoLaSalida\]\)", app)
+    # El encuadre sólo espera al GPS con permiso.
     assert "gpsAlDiaTrasMs(ms, gpsBuscandoRef.current, gpsPermisoRef.current)" in app
-    assert "tarjetaEnElJuego({" in app and "yaPreguntado: tarjetaTocadaEnLaCargaRef.current" in app
-    assert "retoAbierto: interactionOpen" in app  # 12/12: no tapa un reto abierto tras recargar
     # El velo sólo continúa la tarjeta que ya estaba en la carga.
     assert "huecoDeLaCargaRef.current === 'permisos'" in app and "const tarjetaEnElVelo" in app

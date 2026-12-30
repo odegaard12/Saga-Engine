@@ -49,6 +49,8 @@ export type ObjetoDelNodo = {
   label: string
   icon: string
   quantity: number
+  /** «Mensaje al recoger» ('' si no hay). */
+  message: string
 }
 
 /**
@@ -74,6 +76,8 @@ export function objetoDelNodo(stage: PlayerStage): ObjetoDelNodo {
     label: String(raw.physical_item_label || stage.title || 'Objeto Coleccionable'),
     icon: String(raw.physical_icon || config.physical_icon || raw.icon || '⭐'),
     quantity: Math.max(1, Math.min(99, Number(rawQuantity) || 1)),
+    // «Mensaje al recoger» del panel. El servidor sólo lo manda si lo escribió el organizador.
+    message: String(raw.content || '').trim(),
   }
 }
 
@@ -129,7 +133,8 @@ export function premioDelNodo(stage: PlayerStage | null | undefined): PremioDelN
     itemId,
     label: String(armado.label || config.reward_item_label || itemId),
     quantity: Math.max(1, Math.min(99, Math.round(Number.isFinite(cantidad) ? cantidad : 1) || 1)),
-    message: String(armado.message || config.reward_message || '').trim(),
+    // Con el premio armado manda el servidor: ya ha quitado el texto que ponía la app sola («¡Has recibido un objeto!»).
+    message: String((armado.item_id ? armado.message : config.reward_message) || '').trim(),
     grantId: `reward:${String(stage.id ?? '')}`,
   }
 }

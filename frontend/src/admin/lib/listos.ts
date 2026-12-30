@@ -133,7 +133,7 @@ export type EstadoFila = {
   clase: 'listo' | 'sin_noticias' | 'problema'
 }
 
-export function estadoDeFila(f: FilaListos, ahoraMs: number, t: Pick<TablaListos, 'mr' | 'v'>): EstadoFila {
+export function estadoDeFila(f: FilaListos, ahoraMs: number, t: Pick<TablaListos, 'mr' | 'v'> & { mc?: number }): EstadoFila {
   const haceMs = f.contactoMs === null ? null : Math.max(0, ahoraMs - f.contactoMs)
   const contacto: Contacto =
     haceMs === null ? (f.parte ? 'gris' : 'nunca') : haceMs < VERDE_MS ? 'verde' : haceMs < GRIS_MS ? 'ambar' : 'gris'
@@ -145,9 +145,13 @@ export function estadoDeFila(f: FilaListos, ahoraMs: number, t: Pick<TablaListos
   const misionCambiada = Boolean(p && t.mr && p.mr && p.mr !== t.mr)
   const versionVieja = Boolean(p && t.v && p.v && p.v !== t.v)
   // 4/12: «Lo he visto en su móvil» vale hasta que el móvil manda un parte MÁS NUEVO: si después cambió la misión o la
-  // versión, o se le cayó la descarga, manda lo que dice ahora (antes lo tapaba 6 horas).
+  // versión, o se le cayó la descarga, manda lo que dice ahora (antes lo tapaba 6 horas). 29/12: tampoco vale si la misión
+  // cambió DESPUÉS de mirarlo: lo que se vio en ese móvil era la de antes.
   const vistoAMano =
-    f.vistoMs !== null && ahoraMs - f.vistoMs < VIEJO_MS && (f.medidoMs === null || f.medidoMs <= f.vistoMs)
+    f.vistoMs !== null &&
+    ahoraMs - f.vistoMs < VIEJO_MS &&
+    (f.medidoMs === null || f.medidoMs <= f.vistoMs) &&
+    f.vistoMs >= (t.mc ?? 0) * 1000
 
   const problemas: string[] = []
   if (contacto === 'nunca') problemas.push('preparar el móvil ahora, con red.')

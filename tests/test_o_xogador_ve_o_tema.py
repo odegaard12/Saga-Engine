@@ -46,4 +46,4 @@ def test_o_velo_do_panel_non_e_azul_marino():
 def test_as_tres_superficies_saen_do_tema():
     for fichero in (PREP,):
         codigo = sin_comentarios(fichero)
-        assert "var(--theme" in codigo, f"{fichero.name} no lee ninguna variable del tema"
+        assert "var(--theme" in codigo or "var(--s-" in codigo, f"{fichero.name} no lee ninguna variable del tema"

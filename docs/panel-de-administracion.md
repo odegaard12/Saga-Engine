@@ -14,7 +14,7 @@ El menú se agrupa así:
 | Juegos y objetos | Juegos, Objetos (y recetas) |
 | Personajes y tienda | Ropa, accesorios y estrellas: dar, quitar y reglas |
 | Historia y textos | Identidad y prólogo |
-| Ajustes | Ajustes de la misión, Avisos al organizador, Pocos datos, Simular (pruebas), Copia de respaldo |
+| Ajustes | Ajustes de la misión, Avisos al organizador, Pocos datos, Simular (pruebas), Copia de respaldo, Importar misión |
 
 ## Construir la misión
 
@@ -75,6 +75,21 @@ Notificaciones por ntfy al móvil del organizador: quién acaba, quién llega pr
 errores del servidor. Hacen falta las dos llaves: el servidor ntfy en el entorno (`SAGA_NTFY_URL`,
 `SAGA_NTFY_TOPIC` y, si hace falta, `SAGA_NTFY_TOKEN`) y el interruptor de cada tipo en el panel, apagado por
 defecto. Los avisos se agrupan y cada cosa avisa una sola vez.
+
+## Importar una misión
+
+En Ajustes, junto a la copia de respaldo. Sustituye los nodos, los juegos, el trazado y la historia por los de un
+archivo JSON: `{"format": "saga-mision", "config": {…}, "stages": […]}`.
+
+- De `config` sólo entran `site_name`, `ui_lang`, `prologue_title`, `prologue_subtitle`, `prologue_body`,
+  `map_center` y `map_zoom`. Jugadores, equipos y claves no se tocan.
+- Al elegir el archivo se ensaya en el servidor y se ven los nodos que entran y los errores, sin guardar nada.
+- Al confirmar baja una copia de respaldo, guarda y compara lo guardado con el archivo. Después lista lo que falta antes
+  de jugarla: reiniciar a los jugadores, la portada, la fecha, los caminos y el mapa de la zona nueva.
+- La propia copia de respaldo se puede importar: vuelven los nodos y la historia; las partidas, no.
+- Un móvil con la app abierta baja la misión nueva si empieza de cero (o si lo reinicias). El mapa de la zona, al abrirla
+  con cobertura.
+- Los archivos de misión llevan las soluciones: no van al repositorio (`scripts/check_repo_privacy.py` lo impide).
 
 ## Copia de respaldo y datos personales
 

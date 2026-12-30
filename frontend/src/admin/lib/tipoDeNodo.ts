@@ -1,3 +1,4 @@
+import { textoAlLlegar } from '../../shared/gameRegistry'
 import { generarPayloadQr } from '../../shared/qrPayload'
 import type { SavedPhysicalQrCard } from '../components/PhysicalQrCardsPanel'
 import type { AdminReactOverviewStage } from './adminApi'
@@ -164,6 +165,7 @@ export function etapaConTipo(stage: AdminReactOverviewStage, tipo: TipoDeNodoNue
         ...cleared,
         ...baseGame,
         title: stage.title || baseGame.label,
+        intro_body: textoAlLlegar(stage),
         game_type: 'logic_circuit',
         game_template_id: 'logic_circuit',
         game_family: baseGame.type,

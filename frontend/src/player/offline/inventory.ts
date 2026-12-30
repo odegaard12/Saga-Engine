@@ -13,6 +13,8 @@ export type InventoryItem = {
   physical_id?: string
   collected_at?: string
   updated_at: string
+  /** Lo que escribió el organizador para este objeto. Suelto y no en `metadata`: el servidor sólo guarda escalares. */
+  message?: string
   metadata?: Record<string, unknown>
 }
 
@@ -36,6 +38,7 @@ export type CollectInventoryItemInput = {
   source?: PhysicalEventSource | 'system'
   node_id?: string
   physical_id?: string
+  message?: string
   metadata?: Record<string, unknown>
   queue_event?: boolean
   /** Clave de entrega única: con ella el servidor la cuenta una sola vez. */
@@ -48,6 +51,14 @@ const MAX_GRANTS = 400
 const INVENTORY_STORAGE_PREFIX = 'saga:inventory:'
 const MAX_ITEMS = 200
 const MAX_TEXT_LENGTH = 160
+/** Como en el servidor (core_engine.read_stage_reward, mochila.sanear_mochila). */
+const MAX_MENSAJE = 1000
+
+/** Dos entregas del mismo objeto con mensajes distintos: se leen los dos (antes el segundo borraba el primero). */
+function juntarMensajes(antes: string, nuevo: string): string {
+  if (!nuevo || antes.includes(nuevo)) return antes
+  return !antes || nuevo.includes(antes) ? nuevo : `${antes}\n\n${nuevo}`
+}
 
 function nowIso(): string {
   return new Date().toISOString()
@@ -228,6 +239,7 @@ export function hydrateInventoryFromServer(user: string, remote: unknown): Inven
     snapshot.items.unshift({
       item_id: itemId,
       label: cleanText(raw?.label, itemId),
+      message: cleanText(raw?.message, '', MAX_MENSAJE) || undefined,
       state: 'collected',
       quantity,
       source: 'system',
@@ -294,6 +306,7 @@ export function collectInventoryItem(input: CollectInventoryItemInput): Inventor
   const nextItem: InventoryItem = {
     item_id: itemId,
     label: cleanText(input.label, itemId),
+    message: juntarMensajes(existing?.message || '', cleanText(input.message, '', MAX_MENSAJE)) || undefined,
     state: 'collected',
     quantity: existing ? existing.quantity + quantity : quantity,
     source: input.source || existing?.source || 'system',

@@ -83,7 +83,7 @@ export class Avatar extends Motor {
     super(id, shared, hold, scene, opts)
     this.clasificar()
     // borde del pelo suavizado; `opts.a2c === false` si quien lo pinta no tiene multimuestreo
-    for (const p of this.parts) if ((p.role === 'hair' || p.role === 'lash') && !p.mat.userData.mascara) suavizar(p.mat, opts.a2c !== false)
+    for (const p of this.parts) if ((p.role === 'hair' || p.role === 'lash') && !p.mat.userData.mascara) { suavizar(p.mat, opts.a2c !== false); p.mesh.renderOrder = 1 }
     this.acc = []            // complementos fuera de la mano: { name, objs:[Group] }
     this.ocultas = []        // mallas que un complemento esconde (pelo bajo el casco, zapatos bajo las zocas)
     this.post = (dt) => { this.actualizarRecorte(); if (this.cruzando) this.pasoCruce(dt) }

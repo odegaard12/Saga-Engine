@@ -73,6 +73,24 @@ export function readMapSettings(borrador: {
   return salida
 }
 
+/**
+ * De lo que se iba a mandar, sólo lo que se tocó en este panel: `borrador` frente a `base`, los ajustes como estaban en el
+ * servidor al cargarlos. 29/12: con dos paneles abiertos, guardar un ajuste en uno devolvía a su valor viejo todo lo que
+ * el otro acababa de cambiar.
+ */
+export function soloLoTocado<V>(
+  payload: Record<string, V>,
+  borrador: Record<string, string>,
+  base: Record<string, string>
+): Record<string, V> {
+  const tocado = (campo: string) => (borrador[campo] ?? '') !== (base[campo] ?? '')
+  return Object.fromEntries(
+    Object.entries(payload).filter(([clave]) =>
+      clave === 'map_center' ? tocado('map_center_lat') || tocado('map_center_lon') : tocado(clave)
+    )
+  )
+}
+
 const CLAVES_DE_TEXTO = [
   'site_name',
   'admin_title',

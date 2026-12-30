@@ -2,6 +2,7 @@ import { SagaQrCode } from '../../shared/qrCard'
 import type { StageLike } from './guided-editor/guidedEditorUtils'
 import { configOf, slugOf } from './guided-editor/guidedEditorUtils'
 import { type PhysicalQrKind } from './PhysicalQrCardsPanel'
+import { textoAlLlegar } from '../../shared/gameRegistry'
 import { savedFallbackCode } from '../lib/stageFields'
 import NodeEditorFrame, { MaquetaMovil, type EstadoGuardado, type SeccionDef } from './editor/NodeEditorFrame'
 import RecompensaDeVestuario from './vestuario/RecompensaDeVestuario'
@@ -218,8 +219,8 @@ export default function AdminQrEditor({
               <label className="wide">
                 <span>Narrativa previa</span>
                 <textarea 
-                  value={stage.intro_body || ''} 
-                  onChange={(e) => onPatch({ intro_body: e.target.value })}
+                  value={textoAlLlegar(stage)}
+                  onChange={(e) => onPatch({ intro_body: e.target.value, content: '', description: '' })}
                   placeholder="Soporta Markdown para imágenes: ![alt](url)."
                   rows={3}
                 />
@@ -302,7 +303,7 @@ export default function AdminQrEditor({
           titulo={qrLabel}
           tipo="QR físico"
           prologoTitulo={String(stage.intro_title || '')}
-          prologo={String(stage.intro_body || '')}
+          prologo={textoAlLlegar(stage)}
           accion="Escanear el QR"
         />
       }

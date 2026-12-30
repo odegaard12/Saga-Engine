@@ -32,6 +32,9 @@ function almacen() {
   }
   S.marcarSalidaLocal(clave)
   r.despues = S.salidaLocalDada(clave)
+  // 29/12: caduca. En el móvil donde se probó días antes tiene que volver a salir la cortina.
+  r.esaTarde = S.salidaLocalDada(clave, Date.now() + 9 * 3600000)
+  r.otroDia = S.salidaLocalDada(clave, Date.now() + 24 * 3600000)
   r.otraMision = S.salidaLocalDada({ ...clave, h: 'ff' + clave.h.slice(2) })
 
   // La copia de la config: con la salida en el futuro NO vale (hay que preguntar), sin cortina vale 5 min.

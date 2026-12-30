@@ -16,10 +16,14 @@ import unicodedata
 from backend.app.runtime.core_engine import (
     normalize_stage,
     preserve_physical_stage_fields,
+    sin_relleno,
     validate_stage,
+    _as_str,
     _clean_code,
+    MAX_MENSAJE_DE_OBJETO,
     MINIGAME_OK_CODE,
 )
+from backend.app.runtime.game_registry import GAMES, REGISTRY
 from backend.app.runtime.minigames import (
     build_stage_minigame_runtime,
     project_cuenta_senales_for_player,
@@ -30,6 +34,7 @@ from backend.app.runtime.minigames import (
     JUEGOS_DE_LOGICA,
     JUEGOS_DE_GRUPO as _JUEGOS_DE_GRUPO,
 )
+from backend.app.runtime.teselas import _puntos_de
 
 
 #: Súbelo cuando cambie la FORMA de lo que `project_stage_for_player` manda al
@@ -37,7 +42,41 @@ from backend.app.runtime.minigames import (
 # 3 (5.49): el mosaico manda la respuesta de la pregunta final con hash.
 # 4 (5.49): los códigos de respaldo van con hash en success.conditions.
 # 5 (6/12): Código partido, Rumbo compartido y Cadena de códigos (y el tiempo fijo de los juegos de grupo).
-PROYECCION_VERSION = 5
+# 6 (29/12): el texto del nodo viaja como historia y el trazado que sale de un mapa mudo ya no delata el sitio.
+PROYECCION_VERSION = 6
+
+
+def _llano(texto):
+    return " ".join(_as_str(texto).split()).casefold()
+
+
+#: Lo que pone la app sola al crear un nodo (hoy y en versiones anteriores): no lo ha escrito el organizador.
+_TEXTOS_DE_SERIE = frozenset(map(_llano, (
+    "",
+    *(juego.get("content") for juego in GAMES),
+    *REGISTRY["textos_de_serie"],
+)))
+
+
+def historia_del_nodo(intro_body, content):
+    """Todo lo que el organizador escribió para leer al llegar, una sola vez.
+
+    29/12: el panel tenía dos casillas, «Texto de la historia» (`intro_body`) y «Texto explicativo del nodo · Lo que
+    lee el jugador al llegar» (`content`), y la app sólo abría la primera: lo escrito en la otra no lo leía nadie salvo
+    en el laberinto y el mosaico. Los textos de serie de cada juego no cuentan: el juego ya explica sus reglas. El
+    panel usa el mismo criterio (`textoAlLlegar`, frontend/src/shared/gameRegistry.ts).
+    """
+    partes = [t for t in (_as_str(intro_body).strip(), _as_str(content).strip()) if _llano(t) not in _TEXTOS_DE_SERIE]
+    if len(partes) == 2 and partes[1] in partes[0]:
+        partes.pop()
+    return "\n\n".join(partes)
+
+
+def mensaje_al_recoger(stage):
+    """«Mensaje al recoger» de un nodo con objeto: lo que se lee en la mochila, o "" si nadie lo escribió."""
+    if not isinstance(stage, dict) or kind_del_nodo(stage) != "coleccionable":
+        return ""
+    return sin_relleno(historia_del_nodo("", stage.get("content")))[:MAX_MENSAJE_DE_OBJETO]
 
 
 def validate_stages(raw_stages):
@@ -94,11 +133,16 @@ def validate_stages(raw_stages):
         id_ = stage.get("id")
         if id_ is None:
             continue
+        # 29/12: un archivo hecho a mano puede traer 3 y "3" (el mismo nodo para todo lo demás) o una lista, que no se puede ni comparar.
+        if isinstance(id_, bool) or not isinstance(id_, (int, float, str)):
+            errores.append({"index": indice, "field": "id", "detail": f"el id del nodo {indice + 1} tiene que ser un número o un texto"})
+            continue
+        id_ = str(id_).strip()
         if id_ in vistos:
             errores.append({
                 "index": indice,
                 "field": "id",
-                "detail": f"id repetido: el nodo {indice} usa el mismo id ({id_}) que el {vistos[id_]}",
+                "detail": f"id repetido: el nodo {indice + 1} usa el mismo id ({id_}) que el {vistos[id_] + 1}",
             })
         else:
             vistos[id_] = indice
@@ -762,13 +806,25 @@ def project_stage_for_player(raw_stage, include_runtime=False, fotos_por_url=Fal
 
     proyectado = preserve_physical_stage_fields(node, out)
 
+    if include_runtime:
+        escrito = _llano(out["content"]) not in _TEXTOS_DE_SERIE
+        if kind_real == "coleccionable":
+            # Aquí `content` es el «Mensaje al recoger»: sale al meter el objeto en la mochila, no antes.
+            proyectado["content"] = sin_relleno(out["content"]) if escrito else ""
+        else:
+            historia = historia_del_nodo(proyectado.get("intro_body"), out["content"])
+            if historia:
+                proyectado["intro_body"] = historia
+            if escrito:
+                proyectado["content"] = ""
+
     if oculto:
         # `route_via`/`route_track` son el trazado que dobla la línea guía
         # HACIA el nodo -es decir, hacia el punto real-. `preserve_physical_stage_fields`
         # los copia siempre desde el nodo crudo; en un nodo "mapa mudo" activo
         # eso apuntaría al sitio exacto que se está ocultando, así que se
-        # quitan de la proyección (el trazado hacia el SIGUIENTE nodo, si lo
-        # hay, no se ve afectado: cada nodo lleva su propio `route_via`).
+        # quitan de la proyección (el del SIGUIENTE nodo, que SALE de aquí, lo
+        # recorta `recortar_tras_mapa_mudo`).
         proyectado.pop("route_via", None)
         proyectado.pop("route_track", None)
 
@@ -796,6 +852,29 @@ def project_stage_for_player(raw_stage, include_runtime=False, fotos_por_url=Fal
         proyectado["qr_hashes"] = sorted({hash_codigo_de_nodo(codigo, sal) for codigo in variantes if codigo})
 
     return proyectado
+
+
+def recortar_tras_mapa_mudo(proyectados):
+    """El trazado que SALE de un mapa mudo sin encontrar empieza en el sitio secreto: se quita lo que cae en su círculo.
+
+    Se cambia en la misma lista, ya proyectada y en el orden de la ruta. Lo usan el paquete del jugador y los dos sitios
+    que calculan sus lotes de mapa: los tres tienen que ver los mismos puntos.
+    """
+    from backend.app.runtime.anti_cheat import haversine_m  # aquí: anti_cheat importa este módulo
+
+    for antes, nodo in zip(proyectados, proyectados[1:]):
+        if antes.get("kind") != "mapa_mudo":
+            continue
+        for clave in ("route_track", "route_via"):
+            if clave not in nodo:
+                continue
+            puntos = [[lat, lon] for lat, lon in _puntos_de(nodo[clave])]
+            dentro = [
+                i for i, (lat, lon) in enumerate(puntos)
+                if haversine_m(antes["lat"], antes["lon"], lat, lon) <= antes["radius"]
+            ]
+            nodo[clave] = puntos[dentro[-1] + 1:] if dentro else puntos
+    return proyectados
 
 
 def stage_accepts_code(raw_stage, code, manual=False):

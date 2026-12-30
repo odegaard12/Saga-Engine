@@ -37,10 +37,12 @@
   width: 100%;
   min-height: 36px;
   margin-top: 4px;
-  border-radius: 14px;
-  background: rgba(15, 23, 42, 0.44);
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  /* 28/12: una línea de texto al pie, sin caja. */
+  background: none;
+  border: 0;
   box-shadow: none;
+  backdrop-filter: none;
+  color: var(--s-texto-2, rgba(203, 213, 225, 0.8));
   pointer-events: none;
   padding: 8px 12px;
 }
@@ -57,7 +59,7 @@
 }
 
 .saga-build-info--inline strong {
-  color: #86efac;
+  color: inherit;
   font-size: 0.78rem;
   letter-spacing: 0.04em;
 }
@@ -78,7 +80,7 @@
 }
 
 .saga-build-info--inline em {
-  color: rgba(203, 213, 225, 0.8);
+  color: inherit;
   font-size: 0.75rem;
   max-width: none;
 }

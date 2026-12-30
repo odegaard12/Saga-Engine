@@ -1,14 +1,14 @@
-// 16/12: los carteles de fotos (cartelesDeFotos.ts) y la cota del relieve (cotaDelRelieve.ts) con las funciones REALES y three.js de
+// 16/12: las fotos de la vista 3D (cartelesDeFotos.ts) y la cota del relieve (cotaDelRelieve.ts) con las funciones REALES y three.js de
 // verdad. Lo comprueba tests/test_carteles_cerca_y_cota_16_12.py.
-//   lejos: a más de 500 m del centro del mapa un cartel ni se calcula ni se pinta (antes, todos en cada fotograma);
-//   cota: el 0 de MapLibre sin tesela de relieve no es cota: sin ella, el cartel ni se pinta ni se toca (antes, a 0 m y tocable);
+//   lejos: a más de 500 m del centro del mapa una foto ni se calcula ni se pinta (antes, todas en cada fotograma);
+//   cota: el 0 de MapLibre sin tesela de relieve no es cota: sin ella, la foto ni se pinta ni se toca (antes, a 0 m y tocable);
 //   liberar: al desmontar se sueltan texturas, materiales y geometrías.
 'use strict'
 const path = require('path')
 const RAIZ = path.resolve(__dirname, '..', '..')
 const FRONT = path.join(RAIZ, 'frontend')
 const THREE = require(path.join(FRONT, 'node_modules', 'three', 'build', 'three.cjs'))
-const { crearCargador } = require('./cargarTs.cjs')
+const { crearEntorno } = require('./entorno_navegador.cjs')
 
 // Lo justo de MapLibre: la coordenada Mercator (la fórmula de la biblioteca).
 const ML = {
@@ -20,17 +20,12 @@ const ML = {
     },
   },
 }
-const externo = (n) => (n === 'three' ? THREE : n === 'maplibre-gl' ? ML : {})
 class ImagenFalsa {}
-const sandbox = {
-  console, Math, Number, String, Array, Set, Map, WeakMap, Boolean, Object, JSON, Infinity, Error, Float32Array, Uint8Array, Uint16Array,
-  Uint32Array, Int16Array, Date, performance,
-  document: { createElement: () => ({ width: 0, height: 0, getContext: () => null }) },
-  Image: ImagenFalsa,
-}
-sandbox.globalThis = sandbox
-sandbox.window = sandbox
-const cargar = crearCargador(sandbox, { externo })
+// Un lienzo que se deja pintar y no hace nada (en Node no hay WebGL: el soporte de la foto se da hecho más abajo).
+const g2d = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true } })
+const ent = crearEntorno({ externo: (n) => (n === 'three' ? THREE : n === 'maplibre-gl' ? ML : undefined) })
+Object.assign(ent.sandbox, { Image: ImagenFalsa, document: { ...ent.sandbox.document, createElement: () => ({ width: 0, height: 0, getContext: () => g2d }) } })
+const cargar = (r) => ent.cargar(path.relative(FRONT, r).split(path.sep).join('/'))
 const cota = cargar(path.join(FRONT, 'src', 'player', 'components', 'mapa', 'cotaDelRelieve.ts'))
 
 // Cuántas liberaciones hay (para `liberar`).
@@ -64,6 +59,7 @@ const out = {}
 // --- carteles ---------------------------------------------------------------------------------------------------------------
 let C = null
 try {
+  cargar(path.join(FRONT, 'src', 'player', 'components', 'bolaRenderizada.ts')).renderizarSoporteDeFoto = () => ({ width: 320, height: 672, data: new Uint8Array(4) })
   C = cargar(path.join(FRONT, 'src', 'player', 'components', 'mapa', 'cartelesDeFotos.ts'))
 } catch (e) {
   out.errorAlCargar = String(e)
@@ -74,10 +70,10 @@ if (C) {
   const kLon = 111320 * Math.cos((LAT * Math.PI) / 180)
   // Uno en el centro, uno a 300 m y 40 a 2-6 km (una partida larga).
   const sitios = [
-    { clave: 'cerca', id: 'a', grupo: 0, lat: LAT, lon: LON },
-    { clave: 'medio', id: 'b', grupo: 0, lat: LAT + 300 / 111320, lon: LON },
+    { clave: 'cerca', id: 'a', grupo: 0, nodo: null, lat: LAT, lon: LON, cuantas: 1 },
+    { clave: 'medio', id: 'b', grupo: 0, nodo: null, lat: LAT + 300 / 111320, lon: LON, cuantas: 1 },
   ]
-  for (let i = 0; i < 40; i++) sitios.push({ clave: 'lejos' + i, id: 'l' + i, grupo: 1, lat: LAT, lon: LON + (2000 + i * 100) / kLon })
+  for (let i = 0; i < 40; i++) sitios.push({ clave: 'lejos' + i, id: 'l' + i, grupo: 1, nodo: null, lat: LAT, lon: LON + (2000 + i * 100) / kLon, cuantas: 1 })
   let elevacion = 0
   let consultas = 0
   const mapa = {
@@ -98,8 +94,8 @@ if (C) {
   })
   const tocadoEnCentro = () => {
     const d = carteles.diagnostico().find((x) => x.clave === 'cerca')
-    if (!d || !d.caja) return null
-    const t = carteles.tocado((d.caja.x0 + d.caja.x1) / 2, (d.caja.y0 + d.caja.y1) / 2)
+    if (!d || !d.marco) return null
+    const t = carteles.tocado((d.marco.x0 + d.marco.x1) / 2, (d.marco.y0 + d.marco.y1) / 2)
     return t ? t.sitio.clave : null
   }
   // Sin tesela de relieve (0) durante 5 s: nada se pinta ni se toca.
@@ -130,7 +126,7 @@ if (C) {
   // 25/12: tu cuerpo no se dibuja (fuera de la pantalla): la foto sigue. Y `mezcla` baja a 0 sólo al salir de la vista 3D.
   {
     let con = true
-    const k = C.crearCartelesDeFotos({ sitios: () => sitios.slice(0, 1), visibles: () => con, repintar: () => {}, tuCuerpo: () => null, gente: () => [], entrada: () => 0 })
+    const k = C.crearCartelesDeFotos({ sitios: () => sitios.slice(0, 1), visibles: () => con, repintar: () => {} })
     elevacion = 120
     const pasa = (t0) => {
       for (let t = 0; t <= 2000; t += 40) k.alRenderizar(ctx(t0 + t))

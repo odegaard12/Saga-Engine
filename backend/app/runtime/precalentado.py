@@ -120,11 +120,12 @@ def lotes_de_ahora() -> tuple[list[str], dict[str, str]]:
     import main
     from backend.app.routers import public
     from backend.app.runtime import mapa3d, plan_lotes
+    from backend.app.runtime import mision as _mision
 
-    nodos = []
-    for crudo in main.get_runtime_stages():
-        proyectado = main.project_stage_for_player(crudo, completed=False)
-        nodos.append({k: proyectado[k] for k in ("lat", "lon", "route_track") if k in proyectado})
+    proyectados = _mision.recortar_tras_mapa_mudo(
+        [main.project_stage_for_player(crudo, completed=False) for crudo in main.get_runtime_stages()]
+    )
+    nodos = [{k: nodo[k] for k in ("lat", "lon", "route_track") if k in nodo} for nodo in proyectados]
     versiones = {
         "mapa3d": mapa3d.version(main.DATA_DIR),
         "relieve": public._version_del_relieve(main.DATA_DIR),

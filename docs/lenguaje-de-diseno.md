@@ -74,7 +74,16 @@ neutro: nada de borde de color a un lado ni barra de acento.
 **Listas y tablas:** columnas alineadas, filas de al menos 44 px de alto si se tocan, separador de una raya
 (`--saga-pizarra-raya`). El panel usa tablas con cabecera; el jugador, filas.
 
-**Pestañas:** texto con subrayado de acento en la activa; sin píldoras de colores.
+**Lista de acciones y ajustes** (`player/components/FilaDeLista.tsx`, clases `.saga-fila` y `.saga-ajuste`): sin cajas. Una
+acción es una fila de 52 px con su nombre, la explicación debajo y la flecha a la derecha; un ajuste con pocas opciones las
+enseña en una línea, la puesta con el subrayado de las pestañas.
+
+**Entrada** (portada, PIN, carga, permisos y espera): la foto de la misión de fondo con un velo, el nombre de la misión
+arriba (`MarcaDeBienvenida`) siempre en el mismo sitio, y debajo filas o un solo botón. Los permisos se piden aquí, una vez,
+y solo los que faltan: nunca en una tarjeta sobre el mapa.
+
+**Pestañas** (`filaDePestanas`, `pestana` y `pestanaActiva` en `player/ui/estilos.ts`): texto con subrayado de acento en la
+activa; sin píldoras de colores. Un enlace dentro de una pantalla va subrayado (`ESTILO_DE_ENLACE`), no como botón.
 
 **Formularios del panel:** etiqueta encima, campo de 44 px, ayuda en `--s-texto-3`, barra de guardar fija abajo con el
 primario a la derecha.

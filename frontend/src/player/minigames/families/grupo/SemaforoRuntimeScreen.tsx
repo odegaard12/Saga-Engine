@@ -34,6 +34,7 @@ import {
   pantalla,
   textoTiempoFijo,
   titulo,
+  type AvisoDeRonda,
 } from './piezas'
 
 /**
@@ -87,9 +88,8 @@ const TEXTOS = {
     comprobar: 'Comprobar',
     intento: (i: number, n: number) => `Intento ${i} de ${n}`,
     noCoincide: 'No coincide. Mira otra vez y vuelve a teclear.',
-    sinIntentos: 'Se acabaron los intentos de esta ronda.',
-    llego: '¡Mensaje entero!',
-    noLlego: 'El mensaje no ha llegado entero',
+    llego: '¡mensaje entero!',
+    noLlego: 'el mensaje no ha llegado entero.',
     preguntaLlego: '¿Llegó entero el mensaje al último?',
     si: 'Sí, entero',
     no: 'No',
@@ -123,11 +123,11 @@ const TEXTOS = {
     papel: {
       s: 'Sinalas ti',
       r: 'Miras e repites',
-      v: 'Miras e compras',
+      v: 'Miras e comprobas',
       '-': 'Hoxe non xogas esta rolda',
     } as Record<Rol, string>,
     papelDetalle: {
-      s: 'Ves a mensaxe e fasa cos brazos, mirando ao seguinte.',
+      s: 'Ves a mensaxe e represéntala cos brazos, mirando ao seguinte.',
       r: 'Miras ao de diante, apuntas o que ves e despois sinálasllo ao seguinte.',
       v: 'Miras ao de diante e tecleas o que ves. O teu móbil comproba.',
       '-': 'Falta alguén ou sodes poucos: esta rolda non conta para ti.',
@@ -143,13 +143,12 @@ const TEXTOS = {
     loQueVes: 'O que ves',
     tocaEl: 'Toca o xesto que ves, en orde',
     borrar: 'Borrar',
-    seLoSenalo: 'Agora sinálolle',
+    seLoSenalo: 'Agora sinálollo',
     comprobar: 'Comprobar',
     intento: (i: number, n: number) => `Intento ${i} de ${n}`,
     noCoincide: 'Non coincide. Mira outra vez e volve teclear.',
-    sinIntentos: 'Rematáronse os intentos desta rolda.',
-    llego: 'Mensaxe enteira!',
-    noLlego: 'A mensaxe non chegou enteira',
+    llego: 'mensaxe enteira!',
+    noLlego: 'a mensaxe non chegou enteira.',
     preguntaLlego: 'Chegou enteira a mensaxe ao último?',
     si: 'Si, enteira',
     no: 'Non',
@@ -196,6 +195,7 @@ export function SemaforoRuntimeScreen({
   const [mostrar, setMostrar] = useState(false)
   const [gesto, setGesto] = useState(0)
   const [fallo, setFallo] = useState('')
+  const [aviso, setAviso] = useState<AvisoDeRonda>(null)
   const [envio, setEnvio] = useState<'sin_enviar' | 'enviando' | 'fallo'>('sin_enviar')
   const ocultarEn = useRef<number | undefined>(undefined)
 
@@ -224,6 +224,7 @@ export function SemaforoRuntimeScreen({
     parche({ rondaInicioMs: estado.rondaInicioMs || Date.now() })
     setGesto(0)
     setFallo('')
+    setAviso(null)
     setMostrar(false)
     setFase(rol === '-' ? 'resultado' : 'accion')
   }
@@ -267,6 +268,7 @@ export function SemaforoRuntimeScreen({
       grupo={tx.grupo}
       sinRed={tx.sinRed}
       paso={estado.empezado && !estado.terminado ? tx.ronda(r + 1) : undefined}
+      aviso={aviso}
     />
   )
 
@@ -311,7 +313,7 @@ export function SemaforoRuntimeScreen({
         </div>
         <small style={detalle}>{textoTiempoFijo(locale === 'gl', config.tiempo_fijo_s)}</small>
         {sinGrupo ? <p style={detalle}>{tx.soloAviso}</p> : null}
-        {config.cadena.length > 2 ? (
+        {config.cadena.length > 1 ? (
           <div style={caja}>
             <small style={detalle}>{tx.falta}</small>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -529,12 +531,13 @@ export function SemaforoRuntimeScreen({
     if (comprobar(config, r, estado.tecleado)) {
       const intentos = estado.intentos + 1
       cerrarFila(true, estado.tecleado, intentos)
+      setAviso({ bien: true, texto: `${tx.ronda(r + 1)}: ${tx.llego}` })
       return
     }
     const intentos = estado.intentos + 1
     if (intentos >= config.intentos) {
       cerrarFila(false, estado.tecleado, intentos)
-      setFallo(tx.sinIntentos)
+      setAviso({ bien: false, texto: `${tx.ronda(r + 1)}: ${tx.noLlego}` })
       return
     }
     parche({ intentos, tecleado: [] })

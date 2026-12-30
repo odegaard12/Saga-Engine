@@ -83,6 +83,25 @@ const repetir = (v, segundos) => Array.from({ length: Math.round(segundos * 10) 
   }
 }
 
+// ---- 1 ter (28/12). A qué atiende quien se para: al compañero de al lado; si no, al nodo o a la foto. Distancias en altos de cuerpo.
+{
+  const yo = { x: 0, y: 0, alto: 2 }
+  const s = (tipo, x, y, clave = tipo) => ({ tipo, clave, x: x * 2, y: y * 2 })
+  const a = (...sitios) => { const f = L.aQueAtiende(yo, sitios); return f && [f.clave, Math.round(f.rumbo)] }
+  out.atiende = {
+    // La Y de Mercator crece hacia el sur: norte = -y, este = +x.
+    norte: a(s('nodo', 0, -3)),
+    este: a(s('nodo', 3, 0)),
+    sur: a(s('foto', 0, 3)),
+    oeste: a(s('foto', -3, 0)),
+    companeroAntes: a(s('nodo', 1, 0), s('companero', 0, -3)),
+    masCercano: a(s('companero', 3, 0, 'lejos'), s('companero', 0, 2, 'cerca')),
+    lejos: a(s('companero', 9, 0), s('nodo', 0, 9), s('foto', 9, 9)),
+    encima: a(s('nodo', 0, 0.1)),
+    nada: a(),
+  }
+}
+
 // ---- 2. La ventana: a 0,6 m/s anda (antes hacía falta 0,9 y patinaba quieto); a 0,2 m/s, quieto.
 {
   const v = (mps) => {

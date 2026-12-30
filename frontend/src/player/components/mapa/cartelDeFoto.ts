@@ -1,12 +1,9 @@
 /**
- * 15/12 (el dueño elige la propuesta A: «mucho mejor integrada»): la foto de campo es un CARTEL clavado en su coordenada. Con cuerpos 3D es un
- * objeto más de la escena (cartelesDeFotos.ts: marco blanco de la altura de un cuerpo, poste corto y sombra, de cara a la cámara, con
- * profundidad real) y los cuerpos lo esquivan como a un sólido (`separarPorFranjas`); sin cuerpos (2D o de lejos) es una MINIATURA con marco blanco
- * y un piquito cuya punta es su coordenada, por encima de los retratos. Sustituye a la chincheta de pie con tallo (9dc4ef0e).
+ * Las medidas de una foto en el mapa, clavada en su coordenada. Con cuerpos 3D es una pieza como los nodos (cartelesDeFotos.ts); en la vista 2D, una
+ * MINIATURA con marco blanco y un piquito cuya punta es su coordenada, por encima de los retratos.
  */
-import { AIRE_ENTRE_CUERPOS_M, AMPLIACION_CUERPO, ESTATURA_REAL_M, RADIO_CUERPO_M, alturaVirtualM, ladoDeRetratoPx, metrosPorPixel } from '../../avatares3d/mixamo/lodAvatares'
-import { PILA_AL_ESTE_M, tamanoFoto } from './capas'
-import { radioDePeanaM } from '../jugadoresEnMapa'
+import { ZOOM_MINIMO_CUERPOS, factorDeTamanoDeNodo, ladoDeRetratoPx, metrosPorPixel } from '../../avatares3d/mixamo/lodAvatares'
+import { LADO_PRENDIDA_PX, tamanoFoto } from './capas'
 
 /** Lado de la tarjeta de la miniatura y relleno de sombra, px de la imagen (a tamaño 1). */
 export const LADO_FOTO_PX = 48
@@ -17,69 +14,53 @@ export const PICO_FOTO_PX = 9
 export const MEDIA_BASE_PICO_PX = 5.5
 export const RADIO_ANCLA_PX = 5
 export const COLOR_ANCLA_DENTRO = '#1e293b' // no-tema: anclaje horneado, igual en la miniatura y en el cartel 3D
-/** Centro de la tarjeta respecto a la punta del piquito (px de la imagen a tamaño 1): `icon-offset` de la capa. */
+/** 29/12: lo que la imagen baja de más por debajo de la tarjeta: con el relleno solo, el anillo del suelo y su sombra salían cortados. */
+export const PIE_FOTO_PX = 7
+/** Centro de la tarjeta respecto a la punta del piquito, y el de su imagen (px de la imagen a tamaño 1): este es el `icon-offset` de la capa. */
 export const CENTRO_TARJETA_PX = -(LADO_FOTO_PX / 2 + PICO_FOTO_PX)
+export const CENTRO_IMAGEN_PX = CENTRO_TARJETA_PX + PIE_FOTO_PX / 2
 
-/** `foto-<id>` (una foto de campo) y `pila-<id>-<n>` (el montón de n fotos de un nodo). */
+/** `foto-<id>` (una foto de campo), `pila-<id>-<n>` (n fotos de campo hechas en el mismo sitio) y `prendida-<id>-<n>` (las n de un nodo, en su moneda). */
 export const iconoDeFoto = (id: string): string => `foto-${id}`
 export const iconoDePila = (id: string, n: number): string => `pila-${id}-${n}`
-export function leerIconoDeFoto(nombre: string): { id: string; pila: number } | null {
-  if (nombre.startsWith('foto-')) return nombre.length > 5 ? { id: nombre.slice(5), pila: 0 } : null
-  const p = /^pila-(.+)-(\d+)$/.exec(nombre)
-  return p ? { id: p[1], pila: Number(p[2]) } : null
+export const iconoDePrendida = (id: string, n: number): string => `prendida-${id}-${n}`
+export function leerIconoDeFoto(nombre: string): { id: string; pila: number; prendida: boolean } | null {
+  if (nombre.startsWith('foto-')) return nombre.length > 5 ? { id: nombre.slice(5), pila: 0, prendida: false } : null
+  const p = /^(pila|prendida)-(.+)-(\d+)$/.exec(nombre)
+  return p ? { id: p[2], pila: Number(p[3]), prendida: p[1] === 'prendida' } : null
 }
 
+/** El tamaño de la pieza 3D (px de pantalla por px de su imagen): el de los nodos. Al acercarse desde donde empiezan los cuerpos sale del suelo poco a poco. */
+export function tamanoDeSoporte(zoom: number): number {
+  const t = Math.min(1, Math.max(0, (zoom - ZOOM_MINIMO_CUERPOS) / 0.4))
+  return factorDeTamanoDeNodo(zoom) * t * t * (3 - 2 * t)
+}
 /**
- * El cartel, en metros de un cuerpo de 1,75 m (se dibuja a la escala de los cuerpos, `alturaVirtualM`): la foto 4:3 con su marco ocupa
- * ANCHO x ALTO y su canto de abajo va a ALTURA_POSTE sobre el suelo: arriba llega a la coronilla de un cuerpo de pie.
+ * 29/12 (el dueño: «la foto se ubica mal, hay que hacerla como los nodos»): las fotos de un NODO van con él. En 3D cuelgan de su poste (`SOPORTE_DE_FOTO.nodo`) y en
+ * 2D la miniatura va prendida del borde de abajo de su moneda, a escala con ella y siempre abajo en la pantalla, sin pisar su número, su tipo, su ✓ ni la marca de grupo.
+ * Antes era un poste aparte a su este, en el plano del mapa: al girar se cruzaba con el nodo, y ampliando barría el suelo y apartaba a la gente.
+ * Medidas en px a tamaño 1 de la moneda: dónde empieza por debajo de su centro, cuánto se va a la izquierda (a la derecha está el ✓) y hasta dónde llega.
  */
-export const ANCHO_CARTEL_M = 1.4
-export const ALTO_CARTEL_M = 1.05
-export const ALTURA_POSTE_M = 0.72
+export const PRENDIDA_BAJO_EL_CENTRO_PX = 5.7
+const PRENDIDA_A_LA_IZQUIERDA_PX = 3.5
+/** Radio del círculo que la envuelve con su moneda (`monedaPx` de un nodo con fotos): no depende del rumbo, así que girar no mueve a nadie. */
+export const ALCANCE_DE_PRENDIDA_PX = Math.hypot(PRENDIDA_A_LA_IZQUIERDA_PX + LADO_PRENDIDA_PX / 2, PRENDIDA_BAJO_EL_CENTRO_PX + LADO_PRENDIDA_PX) + 0.75
+/** Lo que su imagen deja alrededor de la tarjeta (sombra, las de detrás y la cuenta); arriba, lo mínimo: ahí se toca la moneda. Px de la imagen. */
+export const MARGEN_DE_PRENDIDA = { izq: 8, arriba: 3, der: 9, abajo: 9 } as const
+/** El `icon-offset` de su capa (ancla: el centro del borde de arriba de la imagen), px de la imagen. */
+export const DESPLAZAMIENTO_DE_PRENDIDA: [number, number] = [
+  (-PRENDIDA_A_LA_IZQUIERDA_PX * LADO_FOTO_PX) / LADO_PRENDIDA_PX + (MARGEN_DE_PRENDIDA.der - MARGEN_DE_PRENDIDA.izq) / 2,
+  -MARGEN_DE_PRENDIDA.arriba,
+]
 
-/** Lo que crece el cartel (y un cuerpo) a este zoom: metros dibujados por metro de modelo. Continuo. */
-export const escalaDeCartel = (zoom: number, lat: number): number => alturaVirtualM(zoom, lat) / ESTATURA_REAL_M / AMPLIACION_CUERPO
-/**
- * Su huella en el suelo (m), a la escala de ahora: gira de cara a la cámara, así que es un disco de medio ancho (no cambia al girar).
- */
-export const radioDeCartelM = (zoom: number, lat: number): number => (ANCHO_CARTEL_M / 2) * escalaDeCartel(zoom, lat)
-
-/**
- * Lo que la placa de un cartel queda de un cuerpo (m del suelo) a este zoom para no tocarlo: un radio de cuerpo y el aire, y no menos que el
- * radio de tu retrato. La foto NO se mueve nunca (16/12: «al desampliar la foto se desplaza»): son los cuerpos los que se apartan de ella.
- */
-export const holguraCartelCuerpoM = (zoom: number, lat: number): number =>
-  Math.max(RADIO_CUERPO_M * escalaDeCartel(zoom, lat) * AMPLIACION_CUERPO + AIRE_ENTRE_CUERPOS_M, (ladoDeRetratoPx(zoom) / 2 + 2) * metrosPorPixel(zoom, lat))
-
-/**
- * 16/12 (el dueño: «un salto entre la chincheta 3D y la 2D»): la placa 3D es la MISMA tarjeta que la miniatura 2D: tamaño en pantalla
- * `LADO_FOTO_PX * tamanoFoto(zoom)` px (viewport: sin perspectiva, y se inclina hacia la cámara con la vista), su piquito apoya en la
- * coordenada y el centro de la tarjeta queda `-CENTRO_TARJETA_PX` px por encima, como `icon-offset` de la capa 2D. Metros del suelo por px de
- * tarjeta a este zoom y latitud (el cartel 3D se dibuja en px de miniatura y esto lo lleva a metros).
- */
+/** Metros del suelo por px de miniatura (2D) a este zoom y latitud. */
 export const metrosPorPxDeTarjeta = (zoom: number, lat: number): number => tamanoFoto(zoom) * metrosPorPixel(zoom, lat)
 /** La tarjeta de la miniatura (px a tamaño 1): su ancho y el alto total con el piquito. */
 export const ALTO_TARJETA_PX = LADO_FOTO_PX + PICO_FOTO_PX
 /**
- * 23/12 (iPhone: «la foto puesta en mi ubicación gira a mi alrededor y queda debajo de mis pies»): la foto y quien está en su sitio compartían el suelo, así
- * que uno de los dos se apartaba, y al girar el mapa se veía como que uno daba vueltas al otro. Ahora comparten sitio: la foto sube por su poste hasta quedar por
- * encima de las cabezas. Depende sólo de lo cerca que está la gente (`distanciasM`, desde la coordenada) y de su altura dibujada: nunca de la cámara. Continuo.
- * Quien está al lado (a `d`) asoma más arriba en pantalla cuando queda detrás: por eso sube también con la distancia.
- * 25/12 (iPhone: «la foto queda en medio de la gente y estorba»): también en medio de un corro (gente a su alrededor hasta ~1,5 cuerpos), no sólo con alguien encima. Tope de cuerpo y medio: más alta se salía de la pantalla.
- */
-export function alturaDeCartelM(distanciasM: readonly number[], cuerpoM: number): number {
-  let alto = 0
-  for (const d of distanciasM) {
-    const r = d / cuerpoM
-    const t = Math.min(1, Math.max(0, (2.1 - r) / 0.6))
-    alto = Math.max(alto, t * t * (3 - 2 * t) * (1.08 + 0.45 * Math.min(1, r)) * cuerpoM)
-  }
-  return alto
-}
-
-/**
- * 23/12: lo mismo con la miniatura (2D): px de imagen que sube para apoyarse en el borde de arriba de tu retrato cuando estás en su sitio (`dM`, de ti a la
- * foto). Continuo; antes te apartaba a ti y al girar dabas vueltas a su alrededor.
+ * 23/12 (iPhone: «la foto puesta en mi ubicación gira a mi alrededor y queda debajo de mis pies»): la foto y quien está en su sitio comparten el suelo y nadie se
+ * aparta. La pieza 3D lleva el marco por encima de las cabezas; la miniatura (2D) sube estos px de imagen para apoyarse en el borde de arriba de tu retrato
+ * (`dM`, de ti a la foto). Continuo.
  */
 export function alzaDeMiniaturaPx(zoom: number, dM: number, lat: number): number {
   const s = Math.max(0.4, tamanoFoto(zoom))
@@ -88,28 +69,24 @@ export function alzaDeMiniaturaPx(zoom: number, dM: number, lat: number): number
   return t * t * (3 - 2 * t) * r
 }
 
-export type GrupoDeCarteles = { lat: number; lon: number; nodo: boolean; grupo: number; fotos: readonly { id: string | number; url?: string }[] }
-export type SitioDeCartel = { clave: string; id: string; grupo: number; lat: number; lon: number; url?: string; cuantas: number }
+/** Un sitio con fotos en la vista 3D: UNA pieza, con la última de portada y cuántas hay. `nodo`: la clave del nodo del que cuelga, o null si es de campo (clavada en su coordenada). */
+export type SitioDeCartel = { clave: string; id: string; grupo: number; nodo: string | null; lat: number; lon: number; url?: string; cuantas: number }
 
-/**
- * Dónde va el poste de cada sitio a este zoom: UNO por sitio (`fotosPorPoste`), con la última foto de portada y cuántas hay. En campo,
- * EXACTAMENTE en su coordenada a cualquier zoom. El de un nodo, a su este: con cuerpos, fuera de su peana (en metros a la escala de ahora:
- * continuo con el zoom); en 2D (`plano`), donde su miniatura (`PILA_AL_ESTE_M`). Nada depende del rumbo ni de la inclinación.
- */
-export function sitiosDeCarteles(grupos: readonly GrupoDeCarteles[], zoom: number, lat: number, plano = false): SitioDeCartel[] {
-  const alLado = plano ? PILA_AL_ESTE_M : radioDePeanaM(zoom, lat) + radioDeCartelM(zoom, lat) + AIRE_ENTRE_CUERPOS_M
-  return grupos.filter((g) => g.fotos.length > 0).map((g) => ({
-    clave: `${g.grupo}:${g.fotos[0].id}`,
-    id: String(g.fotos[0].id),
-    grupo: g.grupo,
-    lat: g.lat,
-    lon: g.lon + (g.nodo ? alLado / (111320 * Math.cos((g.lat * Math.PI) / 180)) : 0),
-    url: g.fotos[0].url,
-    cuantas: g.fotos.length,
+/** Los de `fotosPorPoste`, en su orden: `grupo` es el índice que abre el visor. Nada depende del zoom, del rumbo ni de la vista. */
+export function sitiosDeCarteles(postes: readonly { lat: number; lon: number; nodo: number; fotos: readonly { id: string | number; url?: string }[] }[]): SitioDeCartel[] {
+  return postes.map(({ lat, lon, nodo, fotos }, grupo) => ({
+    clave: `${nodo}:${grupo}:${fotos[0].id}`,
+    id: String(fotos[0].id),
+    grupo,
+    nodo: nodo >= 0 ? String(nodo) : null,
+    lat,
+    lon,
+    url: fotos[0].url,
+    cuantas: fotos.length,
   }))
 }
 
-/** Las tarjetas que asoman detrás de la portada de un montón, compartidas por la miniatura 2D y el cartel 3D (`x`, `y`: el centro de la tarjeta). */
+/** Las tarjetas que asoman detrás de la portada de un montón (`x`, `y`: el centro de la tarjeta). */
 export function pintarDetrasDelMonton(ctx: CanvasRenderingContext2D, x: number, y: number, cuantas: number): void {
   const detras = (angulo: number, dx: number, dy: number) => {
     ctx.save()
@@ -127,11 +104,11 @@ export function pintarDetrasDelMonton(ctx: CanvasRenderingContext2D, x: number, 
   if (cuantas > 2) detras(-12, -4, 1)
   if (cuantas > 1) detras(9, 4, 0)
 }
-/** Cuántas hay en el montón, en la esquina de arriba a la derecha de la portada. */
-export function pintarCuentaDelMonton(ctx: CanvasRenderingContext2D, x: number, y: number, cuantas: number): void {
+/** Cuántas hay en el montón, en la esquina de arriba a la derecha de la portada (`abajo`: en la de abajo, si arriba está la moneda de su nodo). */
+export function pintarCuentaDelMonton(ctx: CanvasRenderingContext2D, x: number, y: number, cuantas: number, abajo = false): void {
   if (cuantas < 2) return
   const cx = x + LADO_FOTO_PX / 2 - 4
-  const cy = y - LADO_FOTO_PX / 2 + 4
+  const cy = y + (LADO_FOTO_PX / 2 - 4) * (abajo ? 1 : -1)
   ctx.beginPath()
   ctx.arc(cx, cy, 11, 0, Math.PI * 2)
   ctx.fillStyle = '#0f172a' // no-tema: color horneado en la imagen del montón

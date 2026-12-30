@@ -37,6 +37,8 @@ SOLO_ADMIN = (
     # 03/12: el catálogo de juegos (shared/game_registry.json) va en su trozo, compartido por AdminApp, el mapa y el editor
     # (perezosos desde el 03/12). El jugador no lo importa: sólo aparece en la lista de precarga del import() de AdminApp.
     "gameRegistry-",
+    # 29/12: y las fichas de juego del panel (admin/lib/gameCatalog), ahora en su trozo: lo piden AdminApp, PanelDeCampo y sus editores.
+    "gameCatalog-",
 )
 
 requiere_build = pytest.mark.skipif(

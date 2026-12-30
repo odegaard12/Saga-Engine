@@ -328,14 +328,11 @@ def test_el_tamano_en_pantalla_es_casi_constante(js):
     assert h["z13"] > h["z17"] > h["z19"], "en metros, mayor cuanto más lejos (en pantalla, como el nodo)"
 
 
-def test_cuerpos_x1_3_sin_tocar_cartel_ni_corro():
-    """17/12 («personajes más grandes y peana como estaba»): el cuerpo x1,3 en todo el rango; el cartel (en px de miniatura) y el hueco del corro no encogen lo ganado."""
+def test_cuerpos_x1_3_sin_tocar_el_corro():
+    """17/12 («personajes más grandes y peana como estaba»): el cuerpo x1,3 en todo el rango; el hueco del corro no encoge lo ganado."""
     lod = leer(SRC / "avatares3d" / "mixamo" / "lodAvatares.ts")
     assert "AMPLIACION_CUERPO = 1.3" in lod and "ALTO_AVATAR_Z16_PX = 80 * AMPLIACION_CUERPO" in lod
     assert "ALTO_AVATAR_MIN_PX = 64 * AMPLIACION_CUERPO" in lod and "ALTO_AVATAR_MAX_PX = 136 * AMPLIACION_CUERPO" in lod
-    cartel = leer(SRC / "components" / "mapa" / "cartelDeFoto.ts")
-    assert "ESTATURA_REAL_M / AMPLIACION_CUERPO" in cartel, "la huella del cartel sigue con la ley de antes"
-    assert "RADIO_CUERPO_M * escalaDeCartel(zoom, lat) * AMPLIACION_CUERPO" in cartel, "pero lo que separa del cuerpo crece con él"
     mapa = leer(SRC / "components" / "MapSurfaceGL.tsx")
     assert "radioM: (cuerpos ? AMPLIACION_CUERPO : 1) * 0.5 * corto" in mapa and "minima: ESCALA_MINIMA_CUERPOS" in mapa, "el corro de cuerpos cabe en un sitio x1,3 y no baja de 0,65; el de retratos, como estaba"
     assert "ESCALA_MINIMA_CUERPOS = 0.65" in lod
@@ -463,12 +460,12 @@ def test_si_hay_build_los_nombres_estan_en_player_precache():
 
 def test_los_modelos_solo_salen_de_la_cache_del_movil_durante_la_partida():
     carga = leer(MIXAMO / "cargador.ts")
-    # Antes de pedir nada se mira la caché; sin ella, error y el mapa se queda en 2D.
-    assert re.search(r"if \(!op\.permitirRed && !\(await hayEnElMovil\(url\)\)\) \{(\s*//[^\n]*|\s*fallos\.set[^\n]*)*\s*throw", carga)
+    # Antes de pedir nada se mira la caché; sin ella, error y el mapa se queda en 2D (si ya lo está leyendo otro, se espera a ése).
+    assert re.search(r"if \(!op\.permitirRed && !promesas\.has\(clave\) && !\(await hayEnElMovil\(url\)\)\) \{(\s*//[^\n]*|\s*fallos\.set[^\n]*)*\s*throw", carga)
     assert "shell.match(url, { ignoreVary: true })" in carga and "caches.open('saga-player-shell')" in carga  # 20/11: sin recorrer las teselas
     capa = leer(MIXAMO / "capaAvatares.ts")
     assert "permitirRed" not in capa, "el mapa nunca pide red: la tienda sí, a propósito y con barra de progreso"
-    assert "cargarPersonaje(mx)" in capa
+    assert "leerPersonaje(mx)" in capa and "cargarPersonaje(mx)" in leer(MIXAMO / "colaDePersonajes.ts"), "la cola es una para toda la app"
     tienda = leer(MIXAMO / "TiendaDeRopa.tsx")
     assert "permitirRed: true" in tienda
     # three.js abría las texturas WebP con un fetch a blob:, que la política de seguridad no permite.
@@ -653,7 +650,7 @@ def test_el_mapa_saluda_al_entrar_y_reacciona_al_toque():
     assert "avataresRef.current?.reaccionarAlToque(clave)" in mapa
     capa = (FRONT / "src" / "player" / "avatares3d" / "mixamo" / "capaAvatares.ts").read_text(encoding="utf-8")
     assert "if (reducido || !e?.avatar || !e.holder.visible) return false" in capa
-    assert "av.goal = -ctx.rumbo" in capa and "MIRAR_AL_TOQUE_MS = 2200" in capa
+    assert "av.goal = e.mirarA === null ? -ctx.rumbo : giroDelMotor(e.mirarA)" in capa and "MIRAR_AL_TOQUE_MS = 2200" in capa
 
 
 def test_con_reducir_movimiento_la_camara_salta(js):

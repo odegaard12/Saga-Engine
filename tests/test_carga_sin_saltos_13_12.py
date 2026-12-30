@@ -86,7 +86,7 @@ def test_el_velo_solo_retiene_con_la_tarjeta_a_la_vista():
     # La misma condición con la que se pinta la tarjeta en el velo (`tarjetaEnElVelo`): sin ella, nunca se retiene (sin atascos).
     for pieza in ("permisosPendientes", "huecoDeLaCargaRef.current === 'permisos'", "quedanPermisosPorPedir(", "payload.finished"):
         assert pieza in bloque, pieza
-    assert "tarjetaRetiene: tarjetaRetieneElVelo" in app and "tarjetaRetieneElVelo])" in app
+    assert "tarjetaRetiene: tarjetaRetieneElVelo" in app and "eleccionBloqueaLaEntrada, tarjetaRetieneElVelo, esperandoLaSalida])" in app
 
 
 # --- guarda del banco -----------------------------------------------------------------------------------------------

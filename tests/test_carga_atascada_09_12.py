@@ -178,6 +178,7 @@ def test_la_pantalla_explica_el_reintento_y_la_parada_y_el_aviso_es_una_vez():
     assert "reintentando:" in pantalla and "esperando:" in pantalla
     assert "tx.reintentando(" in pantalla and "tx.esperando(" in pantalla
     hook = _fuente("player", "hooks", "useCargaDeMision.ts")
-    assert hook.count("entraYSigue") == 1 and hook.count("descargaCompleta") == 1
+    # 28/12: dos, entrando sola y tras «Entrar igualmente» (lo que falta se sigue bajando en los dos casos).
+    assert hook.count("entraYSigue") == 2 and hook.count("descargaCompleta") == 1
     base = _fuente("player", "playerAppBase.ts")
     assert base.count("entraYSigue:") == 2 and base.count("descargaCompleta:") == 2, "castellano y gallego"

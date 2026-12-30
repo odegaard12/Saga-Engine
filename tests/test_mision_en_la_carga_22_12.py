@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""22/12/2026: en la pantalla de carga la fila «Misión offline» salía con ✓ desde el 0 % (y entrando sin cobertura con el mapa a medias).
-Ahora dice cómo va: «Comprobando…», «Bajando…», ✓ o «A medias», sin contar como permiso pendiente. Datos: tests/js/mision_en_la_carga_22_12.cjs."""
+"""Los permisos en la pantalla de carga. 28/12/2026 (el dueño: «¿por qué se piden siempre?»): sólo sale lo que falta, con un botón para
+todo, y sin la fila «Misión offline» (del 22/12: la descarga ya la cuenta la barra). Datos: tests/js/mision_en_la_carga_22_12.cjs."""
 import json
 import shutil
 import subprocess
@@ -21,24 +21,28 @@ def filas():
     return json.loads(r.stdout)
 
 
-def test_bajando_no_lleva_visto_ni_boton(filas):
-    f = filas["bajando"]
-    assert f["enMarcha"] == "Bajando…" and f["vistos"] == 3 and not f["descargar"]
-    assert "Casi listo · 3 de 4" in f["texto"]
+def test_un_solo_boton_para_los_que_faltan(filas):
+    f = filas["faltanTres"]
+    assert len(f["filas"]) == 3 and f["vistos"] == 0 and f["botones"] == ["Permitir todos", "Seguir sin eso"]
+    assert "Misión offline" not in f["texto"], "la descarga ya la cuenta la barra"
 
 
-def test_a_medias_se_dice_y_como_se_completa(filas):
-    f = filas["incompleta"]
-    assert f["enMarcha"] == "A medias" and "Se completa al abrir con cobertura" in f["texto"] and f["vistos"] == 3
+def test_lo_que_se_da_se_queda_con_su_visto(filas):
+    f = filas["dadaLaCamara"]
+    assert f["filas"] == filas["faltanTres"]["filas"] and f["vistos"] == 1 and "Permitir todos" in f["botones"]
+    f = filas["todoDado"]
+    assert len(f["filas"]) == 3 and f["vistos"] == 3 and f["botones"] == [] and "Permisos dados" in f["texto"]
 
 
-def test_lista_lleva_su_visto(filas):
-    f = filas["lista"]
-    assert f["enMarcha"] is None and f["vistos"] == 4 and "Todo listo · 4 de 4" in f["texto"]
+def test_solo_sale_lo_que_falta_y_se_dice_por_que(filas):
+    # El caso de cada apertura en iPhone: todo dado menos el movimiento, que iOS olvida al cerrar la app.
+    f = filas["soloMovimiento"]
+    assert f["filas"] == ["movimiento"] and f["botones"] == ["Permitir movimiento", "Seguir sin eso"]
+    assert "El iPhone lo pregunta cada vez que abres la app" in f["texto"]
 
 
-def test_la_descarga_no_se_cuenta_como_permiso_que_falta(filas):
-    assert "Falta movimiento · 2 de 4" in filas["faltaUno"]["texto"]
+def test_en_la_espera_no_hay_nada_detras_a_lo_que_seguir(filas):
+    assert filas["enLaEspera"]["botones"] == ["Permitir cámara"]
 
 
 def test_al_reabrir_la_barra_cuenta_el_mapa_ya_bajado(filas):

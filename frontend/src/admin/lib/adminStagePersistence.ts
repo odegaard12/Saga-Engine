@@ -129,6 +129,24 @@ export function mergeStageForSave(
     rune: rawStage?.rune ?? '',
   }
 
+  // 29/12: los nodos importados traen `messages` (y pueden traer `entry`), y en el servidor eso gana a los campos sueltos:
+  // cambiar la pista en el editor no le llegaba al jugador.
+  if (rawStage?.messages) {
+    resultado.messages = {
+      ...(rawStage.messages as Record<string, unknown>),
+      hint: resultado.hint,
+      gps_unavailable: resultado.gps_unavailable_message,
+      locked: resultado.locked_message,
+    }
+  }
+  if (rawStage?.entry) {
+    resultado.entry = {
+      ...(rawStage.entry as Record<string, unknown>),
+      mode: resultado.entry_mode,
+      require_proximity: resultado.require_proximity,
+    }
+  }
+
   // Requisito de mochila y código de emergencia: el editor los cambia en el
   // nodo y antes se perdían aquí (ver stageFields.ts). Se aplican ANTES de
   // construir `minigame`, que lleva una copia de la config.
@@ -307,7 +325,7 @@ function stablePersistenceValue(value: unknown): unknown {
   return value ?? null
 }
 
-function persistenceJson(value: unknown) {
+export function persistenceJson(value: unknown) {
   return JSON.stringify(stablePersistenceValue(value))
 }
 

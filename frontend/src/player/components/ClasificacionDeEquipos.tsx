@@ -4,6 +4,7 @@ import { tiempoDeEquipo } from '../../shared/fechas'
 import { sinCoberturaAhora } from '../offline/redEstado'
 import { fetchConLimite } from '../offline/peticiones'
 import { unaALaVez } from '../offline/unaALaVez'
+import { filaDePestanas, pestana as estiloDePestana, pestanaActiva } from '../ui/estilos'
 
 /**
  * 30/11: la pestaña «Equipos» de la clasificación (boceto v3 02). La calcula el servidor a partir de la individual
@@ -185,7 +186,7 @@ export function PestanasDeClasificacion({
   const { locale } = useI18n()
   const tx = locale === 'gl' ? TEXTOS.gl : TEXTOS.es
   return (
-    <div role="tablist" aria-label={tx.equipos} style={pestanas}>
+    <div role="tablist" aria-label={tx.equipos} style={{ ...filaDePestanas, flex: 'none', marginBottom: 10 }}>
       {(['individual', 'equipos'] as const).map((p) => (
         <button
           key={p}
@@ -194,7 +195,7 @@ export function PestanasDeClasificacion({
           aria-selected={pestana === p}
           className="saga-toque"
           onClick={() => onCambio(p)}
-          style={pestana === p ? { ...pestanaBoton, ...pestanaActiva } : pestanaBoton}
+          style={pestana === p ? pestanaActiva : estiloDePestana}
         >
           {p === 'individual' ? tx.individual : tx.equipos}
         </button>
@@ -313,30 +314,6 @@ export function TablaDeEquipos({
 const VERDE = 'rgb(var(--theme-ok-soft))'
 const AMBAR = 'rgb(var(--s-aviso-rgb, 245, 158, 11))'
 
-const pestanas: CSSProperties = {
-  display: 'grid',
-  gridTemplateColumns: '1fr 1fr',
-  gap: 4,
-  padding: 4,
-  marginBottom: 10,
-  borderRadius: 999,
-  background: 'var(--saga-pizarra-tarjeta)',
-  border: '1px solid var(--saga-pizarra-raya)',
-}
-const pestanaBoton: CSSProperties = {
-  minHeight: 36,
-  borderRadius: 999,
-  border: 'none',
-  background: 'transparent',
-  color: 'var(--s-texto-2)',
-  fontSize: 13.5,
-  fontWeight: 800,
-  cursor: 'pointer',
-}
-const pestanaActiva: CSSProperties = {
-  background: 'var(--theme-text)',
-  color: 'var(--saga-pizarra-a)',
-}
 const chipEstado: CSSProperties = {
   justifySelf: 'start',
   display: 'inline-flex',

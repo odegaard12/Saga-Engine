@@ -40,7 +40,7 @@ def test_la_escena_quieta_no_se_dibuja_y_al_interactuar_si():
 
 def test_el_bucle_de_la_tienda_usa_el_reposo_y_se_despierta_con_cada_cambio():
     t = texto(MIXAMO / "escenaTienda.ts")
-    assert "hayQueDibujar(estado, cambioDeMirada)" in t and "if (!hayQueDibujar" in t
+    assert "hayQueDibujar(estado, cambioDeMirada)" in t and "if (!av || !hayQueDibujar" in t
     for ancla in ("function colocarCamara() {\n    despertar()", "async function mostrar(a: Aspecto) {\n    despertar()", "function aplicar(a: Aspecto) {\n    despertar()",
                   "gesto: (clip) => {\n      despertar()", "enfocar: (nivel, frente, inmediato) => {\n      despertar()"):
         assert ancla in t, ancla

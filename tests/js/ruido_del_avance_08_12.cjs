@@ -35,7 +35,7 @@ async function main() {
     setSubmitting() {},
     setSubmitError() {},
     cerrarHoja() {},
-    sumarAlMarcador() {},
+    sumarAlMarcador() {}, mostrarObjeto() {},
     ponerPartidaSinServidor() {},
     refrescarPartida: async () => partida,
     aviso: (texto) => avisos.push(texto),

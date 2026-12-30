@@ -44,4 +44,11 @@ const out = { duracionMs: S.DURACION_SALIDA_GRUPO_MS }
   s.cambiar(grupo, sueltos, () => icono, 1000, true)
   out.reducido = m(s.posicion('a', sitio.a, 1000), sitio.a)
 }
+{
+  // 29/12: hecho el vuelo y su fundido (600 ms), su sitio vuelve a ser el suyo aunque siga en el grupo
+  const s = S.crearSalidasDeGrupo(clave)
+  s.cambiar(sueltos, grupo, () => icono, 1000, false)
+  out.alFundirse = m(s.posicion('b', sitio.b, 1600), icono)
+  out.trasCerrar = m(s.posicion('b', sitio.b, 6000), sitio.b)
+}
 process.stdout.write(JSON.stringify(out))

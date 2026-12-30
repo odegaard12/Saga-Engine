@@ -106,6 +106,20 @@ def test_la_guarda_caza_la_fecha_la_zona_y_las_fotos_de_una_partida(tmp_path):
     assert "- torre.jpg: foto sin mirar" in salida
 
 
+def test_un_archivo_de_mision_no_entra(tmp_path):
+    """29/12: los archivos de «Importar misión» llevan las soluciones; con otro nombre, tampoco."""
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True, capture_output=True)
+    formato = '{"format": "saga-mision", "config": {}, "stages": []}\n'
+    malos = {"mision.json": "{}\n", "otra.json": formato, "copia.json": formato.replace("mision", "backup"), "track.gpx": "<gpx/>\n"}
+    for nombre, texto in {**malos, "panel.md": formato}.items():
+        (tmp_path / nombre).write_text(texto, encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=tmp_path, check=True, capture_output=True)
+    salida = subprocess.run([sys.executable, str(GUARDA)], cwd=tmp_path, capture_output=True, text=True).stdout
+    for nombre in malos:
+        assert f"- {nombre}:" in salida, (nombre, salida)
+    assert "panel.md" not in salida, "la documentación sí puede nombrar el formato"
+
+
 def test_a_lista_de_palabras_non_entra_no_repositorio():
     """Meterla aquí sería filtrarlas igual, sólo que en un fichero con nombre."""
     seguimiento = subprocess.run(

@@ -86,6 +86,7 @@ import {
 } from './lib/adminRouteGuards'
 import {
   readMapSettings,
+  soloLoTocado,
   verifyMissionSettingsSaved,
   verifyPlayersSaved,
 } from './lib/adminConfigVerify'
@@ -205,6 +206,7 @@ type CmsPanel =
   | 'exportar'
   | 'avisos'
   | 'listos'
+  | 'importar'
 
 const HYDRATION_WARNING =
   'Atención: no se pudo leer el detalle de los nodos guardados, así que los editores pueden enseñar vacíos ' +
@@ -306,6 +308,8 @@ export default function AdminApp() {
   )
   const [settingsSaveError, setSettingsSaveError] = useState<string | null>(null)
   const [missionDraft, setMissionDraft] = useState<Record<string, string>>({})
+  /** Los ajustes como estaban en el servidor al cargarlos: al guardar sólo viaja lo que cambió respecto a esto (soloLoTocado). */
+  const ajustesDelServidorRef = useRef<Record<string, string>>({})
   // 30/11 (pulido): el panel tiene un solo tema (Pizarra); ya no se viste con el tema del jugador (antes `data-tema-admin`).
   const [playerDrafts, setPlayerDrafts] = useState<PlayerDraft[]>([])
   const [playerSaveState, setPlayerSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>(
@@ -689,6 +693,14 @@ export default function AdminApp() {
     }
   }
 
+  function cargarAjustes(borrador: Record<string, string>) {
+    ajustesDelServidorRef.current = borrador
+    setMissionDraft(borrador)
+  }
+
+  const soloAjustesTocados = (borrador: Record<string, string>) =>
+    soloLoTocado(borrador, borrador, ajustesDelServidorRef.current)
+
   function updateMissionDraft(key: string, value: string) {
     setMissionDraft((current) => ({
       ...current,
@@ -764,7 +776,7 @@ export default function AdminApp() {
       payload.mission_pass = missionPassInput
     }
 
-    return { payload }
+    return { payload: soloLoTocado(payload, missionDraft, ajustesDelServidorRef.current) }
   }
 
   async function saveMissionSettings() {
@@ -777,6 +789,12 @@ export default function AdminApp() {
       return
     }
     const payload = construido.payload
+    if (Object.keys(payload).length === 0) {
+      setMissionDirty(false)
+      setSettingsSaveState('saved')
+      setLocalNotice('No había ningún ajuste cambiado.')
+      return
+    }
 
     // Una fecha de salida FUTURA en plena partida bloquea a todos hasta esa hora
     // (nadie puede completar un nodo), y hasta ahora se guardaba sin preguntar.
@@ -849,7 +867,7 @@ export default function AdminApp() {
 
       setConfig((current) => mergePublicConfig(current, publica ?? payload))
       setOverview((current) => mergeServerPeople(current, refreshed))
-      setMissionDraft(
+      cargarAjustes(
         buildMissionDraft({
           ...((config || {}) as unknown as Record<string, unknown>),
           ...payload,
@@ -864,8 +882,13 @@ export default function AdminApp() {
       }
       // 03/12: lo guardado manda sobre un «quitar la clave» o «dar la salida» que siguiera esperando red en la cola: si
       // saliese después, quitaría la clave nueva o pisaría la fecha recién puesta.
+      // 30/12: sólo si se ha guardado ESE ajuste: cambiar el título se llevaba por delante una salida dada sin cobertura.
       operacionesPendientes()
-        .filter((o) => o.tipo === 'mision' && (o.accion === 'salida' || 'mission_pass' in payload))
+        .filter(
+          (o) =>
+            o.tipo === 'mision' &&
+            ((o.accion === 'salida' && 'mission_launch_at' in payload) || (o.accion === 'quitar_clave' && 'mission_pass' in payload))
+        )
         .forEach((o) => descartarOperacion(o.opId))
       setLocalNotice('Ajustes guardados y verificados en el servidor.')
     } catch (err) {
@@ -1116,6 +1139,12 @@ export default function AdminApp() {
    */
   function alOperacion(evento: EventoDeOperacion) {
     const { op } = evento
+    if (evento.tipo === 'descartada') {
+      contextoDeOpRef.current.delete(op.opId)
+      if (op.tipo !== 'mision') setProfileActionState(({ [op.profileId]: _, ...resto }) => resto)
+      setLocalNotice(null)
+      return
+    }
     // 03/12: quitar la clave / dar la salida (AccionesDeMision enseña el estado al lado del botón). La respuesta trae cómo
     // quedó la misión: se pone en su sitio sin releer la vista general (con 2G eran ~5 KB y otra ida y vuelta).
     if (op.tipo === 'mision') {
@@ -1150,6 +1179,7 @@ export default function AdminApp() {
         const at = d.mission_launch_at
         setConfig((current) => (current ? ({ ...current, mission_launch_at: at } as PublicConfig) : current))
         // El borrador también: guardar después otros ajustes no puede volver a la fecha de antes.
+        ajustesDelServidorRef.current = { ...ajustesDelServidorRef.current, mission_launch_at: fechaParaElInput(at) }
         setMissionDraft((current) => ({ ...current, mission_launch_at: fechaParaElInput(at) }))
       }
       setLocalNotice(
@@ -1353,7 +1383,7 @@ export default function AdminApp() {
           }
         : {}),
       ...(actual.playersDirty ? { players: actual.playerDrafts } : {}),
-      ...(actual.missionDirty ? { mission: withoutMissionPass(actual.missionDraft) } : {}),
+      ...(actual.missionDirty ? { mission: withoutMissionPass(soloAjustesTocados(actual.missionDraft)) } : {}),
     }
   }
 
@@ -1394,7 +1424,7 @@ export default function AdminApp() {
       exportado: ahora.toISOString(),
       nodos: overview?.stages || [],
       jugadores: playersDirty ? playerDrafts : undefined,
-      ajustes: missionDirty ? withoutMissionPass(missionDraft) : undefined,
+      ajustes: missionDirty ? withoutMissionPass(soloAjustesTocados(missionDraft)) : undefined,
     })
   }
 
@@ -1541,7 +1571,8 @@ export default function AdminApp() {
       payload.profiles || [],
       sourceConfig as unknown as PublicConfig
     )
-    let ajustes = buildMissionDraft(sourceConfig)
+    let ajustes: Record<string, string> = buildMissionDraft(sourceConfig)
+    ajustesDelServidorRef.current = ajustes
     let nodosSinGuardar = false
     let jugadoresSinGuardar = false
     let ajustesSinGuardar = false
@@ -1752,6 +1783,8 @@ export default function AdminApp() {
       // Los nodos sí se sustituyen (el panel ya avisó de lo que se perdía). Los
       // borradores de jugadores y de ajustes NO se pisan si tienen cambios.
       setOverview(payload)
+      // 29/12: una acción que siga en la cola y acabe rechazada ya no puede deshacer hasta la misión de antes.
+      contextoDeOpRef.current.forEach((contexto) => (contexto.rollback = null))
       // Al volver la red no se cierra el nodo que se está mirando.
       setSelectedStage((actual) =>
         alVolverLaRed && actual ? (payload.stages?.find((s) => String(s.id) === String(actual.id)) ?? null) : null
@@ -1768,7 +1801,7 @@ export default function AdminApp() {
         )
       }
       if (!ajustesSinGuardar) {
-        setMissionDraft(buildMissionDraft(sourceConfig))
+        cargarAjustes(buildMissionDraft(sourceConfig))
       }
 
       setLocalNotice(
@@ -1826,6 +1859,7 @@ export default function AdminApp() {
   async function reloadMissionAfterConflict() {
     const recargado = await refreshOverview()
     if (recargado) clearAdminDrafts()
+    return recargado
   }
 
   async function saveLocalStages() {
@@ -2334,7 +2368,7 @@ export default function AdminApp() {
         physical_node_kind: 'collectible',
         physical_item_id: item.id,
         physical_item_label: item.label,
-        content: `Misión: Recoge ${item.label} en esta ubicación real.`,
+        content: '',
         objective: `Objeto: ${item.label}`,
         config: {
           ...defaultGamePatch.config,
@@ -2701,7 +2735,7 @@ export default function AdminApp() {
         saveError={saveError}
         hasUnsavedWork={hasUnsavedWork}
         saveConflict={saveConflict}
-        onReloadMission={() => void reloadMissionAfterConflict()}
+        onReloadMission={reloadMissionAfterConflict}
         onDismissConflict={() => setSaveConflict(false)}
         onDownloadLocalChanges={downloadLocalChanges}
         onLogout={() => void handleLogout()}

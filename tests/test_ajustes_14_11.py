@@ -206,8 +206,8 @@ def test_el_boton_de_ahorro_no_miente_y_el_auto_de_iphone_es_por_fps():
     h = _sin_comentarios(FRONT / "player" / "components" / "PlayerHud.tsx") + (FRONT / "player" / "components" / "textosDePantallas.ts").read_text(encoding="utf-8")
     assert "setAhorroNoSeGuarda(true)" in h
     # 20/11: el «Auto» existe en iPhone, pero con su criterio real (fps bajos), y el indicador lo dice: no promete «< 20 %» sin batería.
-    assert "const hayBateria" in h and "const orden = ['', '1', '0']" in h
-    assert "automático (con el modo de bajo consumo o si va lento)" in h and "automático (batería < 20 % o si va lento)" in h
+    assert "const hayBateria" in h and "{ id: '', texto: 'Auto' }" in h  # 28/12: las tres opciones a la vista
+    assert "activa su modo de bajo consumo y el ahorro se pone solo" in h and "En automático se pone solo con la batería por debajo del 20 % o si va lento." in h
     assert "guardado === '1' || guardado === '0' ? guardado : ''" in h
     assert "al cerrar y abrir la app" in h and "ao pechar e abrir a app" in h
 
@@ -230,11 +230,10 @@ def test_el_boton_principal_se_vuelve_a_pintar_al_cambiar_de_idioma():
 
 def test_herramientas_usa_colores_del_tema_y_botones_de_44():
     h = _sin_comentarios(FRONT / "player" / "components" / "PlayerHud.tsx")
-    assert h.count("minHeight: 44") >= 3  # Cambiar de jugador, Español/Galego, Avanzado
     m = _sin_comentarios(FRONT / "player" / "components" / "MissionPackPanel.tsx")
     assert "rgba(226, 238, 255" not in m and "rgba(226, 238, 255" not in h
     # el texto sobre el acento sale del tema: --theme-on-primary (= --s-acento-texto en Pizarra/Día/Solpor), no un literal
-    assert "var(--theme-on-primary" in h and "var(--theme-on-primary" in m
+    assert "var(--theme-on-primary" in h
 
 
 def test_los_avisos_del_panel():

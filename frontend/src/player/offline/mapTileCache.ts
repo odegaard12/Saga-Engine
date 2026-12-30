@@ -1781,6 +1781,11 @@ export function rangoDeTesela(etiqueta: string): number {
   return 4
 }
 
+/** La firma de la ruta de estos nodos: dice si el mapa guardado es el suyo sin rehacer el plan entero. */
+export function firmaDeLaRuta(stages: PlayerStage[]): string {
+  return firmaDePuntos(uniqueStagePoints(stages))
+}
+
 /**
  * Qué teselas necesita una ruta. Puro: no toca red ni almacén, y por eso sirve
  * para COMPROBAR si el mapa guardado vale antes de decidir si hay que bajar algo.

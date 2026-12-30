@@ -72,29 +72,13 @@ export function veloPuedeRetirarse(e: {
   mapaListo: boolean
   gpsAlDia: boolean
   tarjetaRetiene?: boolean
+  /** 28/12: debajo está la espera de antes de la salida, opaca y con la misma tarjeta: ni el mapa ni el permiso la retrasan. */
+  esperaDebajo?: boolean
 }): boolean {
   if (e.eleccionBloquea) return false
+  if (e.ready && e.esperaDebajo) return true
   if (e.ready && e.tarjetaRetiene) return false
   return !e.ready || (e.mapaListo && e.gpsAlDia)
-}
-
-/**
- * La tarjeta «Antes de salir» DENTRO del juego (la que sale tras el velo). Una sola vez: si el jugador ya contestó algo
- * en la pantalla de carga no vuelve (era «dio uno, desaparecieron y volvieron a pedirse»); lo que se quedó sin dar se pide
- * al usarlo (el escáner pide la cámara, la brújula el movimiento) o desde Herramientas. Si no tocó nada (carga corta, o
- * entrada sin pantalla de carga), sale aquí una vez.
- */
-export function tarjetaEnElJuego(e: {
-  velo: boolean
-  prologo: boolean
-  prepCerrada: boolean
-  finished: boolean
-  pendientes: boolean
-  yaPreguntado: boolean
-  /** 12/12: un reto, la cámara de campo o un envío abiertos (tras recargar a mitad de un minijuego): la tarjeta no los tapa. */
-  retoAbierto?: boolean
-}): boolean {
-  return !e.velo && !e.prologo && !e.prepCerrada && !e.finished && e.pendientes && !e.yaPreguntado && !e.retoAbierto
 }
 
 /**

@@ -26,7 +26,8 @@ const JS_DE = new Map()
 function transpilar(fichero) {
   if (!JS_DE.has(fichero)) {
     const opciones = { module: ts.ModuleKind.CommonJS, target: 'ES2020', esModuleInterop: true, jsx: 'react-jsx' }
-    JS_DE.set(fichero, ts.transpileModule(fs.readFileSync(fichero, 'utf8'), { compilerOptions: opciones }).outputText)
+    const js = ts.transpileModule(fs.readFileSync(fichero, 'utf8'), { compilerOptions: opciones }).outputText
+    JS_DE.set(fichero, js.replace(/import\.meta\.url/g, "'http://localhost/'")) // en CommonJS no existe: lo usan los que crean un worker
   }
   return JS_DE.get(fichero)
 }

@@ -906,6 +906,7 @@ def grant_stage_reward(user, profile_id, current_node):
             "payload": {
                 "inventory_item_id": premio.get("item_id"),
                 "inventory_label": premio.get("label"),
+                "inventory_message": main._as_str(premio.get("message")),
                 "inventory_action": "collected",
                 "inventory_quantity": main._positive_int(premio.get("quantity"), 1),
                 "grant_id": grant_id,

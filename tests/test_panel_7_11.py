@@ -80,4 +80,5 @@ def test_el_mapa_del_constructor_usa_el_del_jugador_y_no_carto():
 def test_la_copia_de_respaldo_baja_json_y_gpx():
     s = leer("components/AdminMissionControlShell.tsx")
     bloque = s.split("async function handleExportBackup()", 1)[1][:1800]
-    assert "saga-copia-${marcaDeTiempo()}.json" in bloque and "saga-ruta-${marcaDeTiempo()}.gpx" in bloque
+    assert "${marcaDeTiempo()}.json" in s.split("async function bajarCopia()", 1)[1][:500]
+    assert "await bajarCopia()" in bloque and "saga-ruta-${marcaDeTiempo()}.gpx" in bloque

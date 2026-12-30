@@ -92,8 +92,8 @@ def test_los_juegos_con_resultado_envian_al_ganar():
         fuente = _leer(juego)
         assert ganado in fuente, juego
         assert "victoria.continuar" in fuente, juego
-    # 30/11: la Cerradura de tres llaves también cierra con «Seguir la ruta» (onCerrar), y gana con quedarse=true.
-    assert host.count("onWin={onWinAlMomento}") == 4 and host.count("onCerrar={onCerrar}") == 10  # + Semáforo y Contrabando; 6/12: + Código, Rumbo y Cadena
+    # 30/11: la Cerradura de tres llaves también cierra con «Seguir la ruta» (onCerrar). 29/12: y gana al momento, como los demás.
+    assert host.count("onWin={onWinAlMomento}") == 5 and host.count("onCerrar={onCerrar}") == 10  # + Semáforo y Contrabando; 6/12: + Código, Rumbo y Cadena
     hoja = (RAIZ / "frontend" / "src" / "player" / "components" / "InteractionSheet.tsx").read_text(encoding="utf-8")
     assert "onSubmitCode('OK', tempo, castigo, false, quedarse)" in hoja
     assert "onCerrar={handleClose}" in hoja

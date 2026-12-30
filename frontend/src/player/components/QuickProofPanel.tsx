@@ -20,7 +20,6 @@ interface QuickProofPanelProps {
   mobile: boolean
   hidden: boolean
   openSignal?: number
-  showLauncher?: boolean
   /** Envía el código de respaldo del nodo con el tiempo de cámara, sin penalización. */
   onRescueCode?: (code: string, timeSpentMs: number) => Promise<boolean> | boolean | void
   /** Huella de la pegatina del nodo que toca ahora (hashes, nunca el código; auditoría 15/10). */
@@ -151,7 +150,6 @@ export function QuickProofPanel({
   mobile,
   hidden,
   openSignal = 0,
-  showLauncher = true,
   onRescueCode,
   activeQr = null,
   penalizacionRespaldoMs,
@@ -874,7 +872,7 @@ export function QuickProofPanel({
     }
   }
 
-  if (!showLauncher && mode === 'idle' && !notice) return null
+  if (mode === 'idle' && !notice) return null
 
   // El panel se saca a document.body con un portal.
   //
@@ -1049,13 +1047,6 @@ export function QuickProofPanel({
         ? createPortal(scannerPanel, document.body)
         : null}
 
-      {showLauncher ? (
-        <div style={dock}>
-          <button type="button" style={dockButtonWide} onClick={() => void startQrScan()}>
-            QR
-          </button>
-        </div>
-      ) : null}
     </div>
   )
 }
@@ -1073,47 +1064,6 @@ function getWrapperStyle(mobile: boolean): CSSProperties {
     alignSelf: 'center',
     gridColumn: 2,
   }
-}
-
-const dock: CSSProperties = {
-  width: '100%',
-  display: 'grid',
-  gridTemplateColumns: '1fr',
-  alignItems: 'center',
-  gap: 6,
-  padding: 6,
-  borderRadius: 'var(--theme-radius-card)',
-  border: '1px solid rgba(255,255,255,.12)',
-  background: 'linear-gradient(180deg, rgba(var(--theme-line), .19), rgba(var(--theme-sheen-a), calc(.16 * var(--theme-solid))))',
-  boxShadow: '0 14px 30px rgba(var(--theme-ink), .20)',
-  backdropFilter: 'var(--theme-blur)',
-  WebkitBackdropFilter: 'var(--theme-blur)',
-}
-
-const dockButton: CSSProperties = {
-  minWidth: 0,
-  minHeight: 44,
-  padding: '0 12px',
-  display: 'grid',
-  placeItems: 'center',
-  borderRadius: 'var(--theme-radius-card)',
-  border: '1px solid rgba(255,255,255,.08)',
-  background: 'rgba(var(--theme-ink-mid), .42)',
-  color: 'rgba(248,250,252,.90)',
-  fontSize: 12,
-  lineHeight: 1,
-  fontWeight: 950,
-  letterSpacing: '0.05em',
-  textTransform: 'uppercase',
-  textAlign: 'center',
-  boxShadow: 'inset 0 1px 0 rgba(255,255,255,.06)',
-}
-
-const dockButtonWide: CSSProperties = {
-  ...dockButton,
-  background: 'rgba(var(--theme-ink-mid), .42)',
-  border: '1px solid rgba(255,255,255,.08)',
-  color: 'rgba(248,250,252,.90)',
 }
 
 const canvasStyle: CSSProperties = {

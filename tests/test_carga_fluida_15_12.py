@@ -36,7 +36,8 @@ def _m(t, pct=40, tarjeta=(390, 700), vh=844, fase="Bajando el mapa…", click=F
 def test_la_tarjeta_esta_desde_el_primer_fotograma_y_solo_se_pliega_despacio():
     app = leer("PlayerApp.tsx")
     # Sin esperar a la comprobación (en iOS llegaba tarde): la tarjeta está ya, y una vez fuera se queda.
-    assert "const conTarjeta = pendientesYa || !permisos.comprobado || permisosEnLaCargaRef.current" in app
+    # 28/12: manda lo recordado en el móvil (`probables`), y con todo dado no sale nada.
+    assert "const conTarjeta = pendientesYa || permisosEnLaCargaRef.current" in app
     assert "huecoDeLaCargaRef.current = conTarjeta ? 'permisos' : 'prevision'" in app
     # Sólo se va con «Seguir sin eso», plegándose en 320 ms (alto y hueco), nunca de golpe.
     celda = app[app.index("const celdaDeLaTarjeta = "):][:500]
@@ -51,14 +52,14 @@ def test_la_mision_y_lo_resuelto_se_quedan_con_su_check():
     app = leer("PlayerApp.tsx")
     # El velo sigue con la MISMA tarjeta (la misión con su ✓, no «Descargar») y sin apagarla al estar todo dado.
     # 22/12: la misión con su estado de verdad (salía con ✓ desde el 0 %).
-    assert "tarjetaDePermisosCon(hayGpsParaLaTarjeta, offlineListo === false ? 'incompleta' : 'lista', !prepCerrada)" in app
+    assert "tarjetaDePermisosCon(hayGpsParaLaTarjeta, !prepCerrada)" in app
+    # 28/12: la descarga ya la cuenta la barra; aquí sólo permisos, y sólo los que faltaban al abrir.
+    assert "misionEnLaCarga" not in app and "vistas={permisosVistosRef.current}" in app
     assert "SALIDA_EN_SU_SITIO" not in app
     panel = leer("components", "FieldPrepPanel.tsx")
-    # Con todo dado, la tarjeta no encoge y no hay botón grande que la haga crecer en la carga.
-    assert "enLaCarga && pendientes.length === 0 ? (" in panel and "data-saga-prep-todo-dado" in panel
-    # 21/12 («debajo de Cámara queda mucho hueco vacío»): en su sitio, del mismo alto, «Permisos dados».
-    assert "minHeight: 44" in panel[panel.index("const todoDado") :][:200]
-    assert "const botonGrande = pendientes.length === 1 && !enLaCarga" in panel
+    # Lo dado se queda con su ✓ y el botón deja un texto de su mismo alto: nada encoge bajo el dedo.
+    assert "if (!f.hecho) salidas.add(f.clave)" in panel and "data-saga-prep-todo-dado" in panel
+    assert "minHeight: 46" in panel[panel.index("const todoDado") :][:200]
 
 
 def test_la_guarda_caza_el_todo_descargado_que_se_va():
@@ -77,16 +78,17 @@ def test_la_tarjeta_cabe_en_667_844_y_932():
     regla = "[data-saga-anim='pantalla-de-carga'][data-modo='entrada'] [data-saga-logo] { display: none !important; }"
     antes = carga[:carga.index(regla)]
     assert antes.rstrip().endswith("*/"), "fuera de cualquier @media"
-    # En 667 (iPhone SE): sin antetítulo y más junta al tiempo, decidido por el alto de la ventana (no cambia después).
+    # En 667 (iPhone SE): más junta a la barra, decidido por el alto de la ventana (no cambia después).
     bajo = carga[carga.index("@media (max-height: 700px) {"):][:1600]
-    assert "[data-saga-prep-antetitulo] { display: none !important; }" in bajo
     assert "[data-saga-carga-hueco] { padding-top: 6px !important; }" in bajo
     # 21/12: con las horas del tiempo, el aire de encima del título se cede en pantallas bajas.
     assert "clamp(12px, 100vh - 655px, max(40px, 7vh))" in leer("components", "Bienvenida.tsx")
     panel = leer("components", "FieldPrepPanel.tsx")
-    fila = panel[panel.index("const filaEnLaCarga"):][:250]
-    assert "minHeight: 44," in fila and "padding: '1px 0'," in fila
-    assert "whiteSpace: 'nowrap'" in panel[panel.index("const paraQueEnLaCarga"):][:250]
+    # 28/12: los permisos van antes que el tiempo, justo debajo de la barra: es lo que hay que tocar.
+    app = leer("PlayerApp.tsx")
+    ayuda = app[app.index("function contenidoDeLaCarga(") if "function contenidoDeLaCarga(" in app else app.index("contenidoDeLaCarga = "):]
+    assert ayuda.index("tarjetaDePermisosCon(") < ayuda.index("<PrevisionDePartida />")
+    assert "minHeight: 48," in panel[panel.index("const fila: CSSProperties"):][:200]
 
 
 def test_la_guarda_caza_la_tarjeta_fuera_de_la_ventana():

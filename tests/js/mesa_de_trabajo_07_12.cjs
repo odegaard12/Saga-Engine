@@ -25,7 +25,7 @@ async function jugar(e, payload, opciones = {}) {
     setSubmitting() {},
     setSubmitError() {},
     cerrarHoja() {},
-    sumarAlMarcador() {},
+    sumarAlMarcador() {}, mostrarObjeto() {},
     ponerPartidaSinServidor(p) {
       actual = p
     },

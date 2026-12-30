@@ -139,9 +139,8 @@ export function BuildInfoBadge({ mode = 'floating' }: BuildInfoBadgeProps) {
         aria-label="Versión desplegada de SAGA Engine"
         data-tick={tick}
       >
-        <span>🚀</span>
         {version ? <strong>{version}</strong> : <strong>dev</strong>}
-        {commit ? <code style={{ fontSize: '0.75rem', color: 'rgba(186,230,253,0.8)', fontFamily: 'monospace' }}>{commit}</code> : null}
+        {commit ? <code>{commit}</code> : null}
         {deployTime ? <em>· {deployTime}</em> : null}
         {deployAbsolute ? <em>· build {deployAbsolute}</em> : <em>· cargado {loadedAtText}</em>}
       </aside>

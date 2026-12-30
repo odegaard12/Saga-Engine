@@ -46,5 +46,5 @@ def test_el_audiocontext_se_crea_despues_del_primer_toque():
 def test_la_primera_apertura_compila_en_paralelo_sin_congelar():
     e = leer("avatares3d/mixamo/escenaTienda.ts")
     assert "r.debug.checkShaderErrors = false" in e
-    assert "await r.compileAsync(escena, camara)" in e
-    assert "if (compilando) return" in e and "r.render(escena, camara)" in e  # 2/12: sin compilar y sólo si hay cambio (reposoDeEscena.ts)
+    assert "await preparar(nuevo.root)" in e and "const listo = r.compileAsync(raiz, camara, escena)" in e
+    assert "if (!av || !hayQueDibujar(" in e and "r.render(escena, camara)" in e  # 2/12: sin nadie que ver no se dibuja, y sólo si hay cambio (reposoDeEscena.ts)

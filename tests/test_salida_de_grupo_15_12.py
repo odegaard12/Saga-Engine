@@ -36,6 +36,12 @@ def test_vuelve_al_icono_al_alejar(d):
     assert c["empiezaM"] == 0 and c["acabaM"] == 0 and c["saltoMaxM"] <= 0.1 * c["recorridoM"], c
 
 
+def test_en_el_grupo_cada_uno_sigue_en_su_sitio(d):
+    # 29/12 (el dueño: «tardan 10-15 segundos y aparecen todos de golpe»): el vuelo al icono no caducaba y cada compañero se quedaba para
+    # siempre en el punto donde se formó el grupo: al ampliar caían fuera de la pantalla y nadie cargaba ni montaba su personaje.
+    assert d["alFundirse"] == 0 and d["trasCerrar"] == 0, d
+
+
 def test_sin_movimiento_si_se_pide(d):
     assert d["reducido"] == 0
 

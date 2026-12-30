@@ -19,7 +19,8 @@ def test_botones_de_cierre_con_toque_de_44():
     for f in ("player/components/PlayerHud.tsx", "player/components/RankingSheet.tsx"):
         assert "saga-toque saga-toque-cierre" in leer(f)
     assert ".saga-toque.saga-toque-cierre::after" in leer("mobile-themes.css")
-    assert "button::after" in leer("player/avatares3d/mixamo/tienda.css")
+    atajos = leer("player/avatares3d/mixamo/tienda.css").split(".saga-tienda-vitrina .saga-tienda-atajos button {", 1)[1].split("}")[0]
+    assert "min-height: 44px;" in atajos
 
 
 def test_aviso_de_cobertura_no_se_pisa_con_el_chip():

@@ -1426,11 +1426,10 @@ body.theme-dia .saga-tienda-hoja {
 body.theme-dia .saga-finish-stats,
 body.theme-dia li.saga-rank-row,
 body.theme-dia .saga-tienda-pestana:not(.saga-tienda-pestana-activa),
-body.theme-dia .saga-tienda-boton-cara,
 body.theme-dia .saga-tienda-estrellas,
 body.theme-dia .saga-tienda-estrellas-ayuda,
 body.theme-dia .saga-tienda-cerrar,
-body.theme-dia .saga-tienda-cara {
+body.theme-dia .saga-tienda-cara:not(.saga-tienda-cara-activa) {
   background: var(--s-superficie-2) !important;
   color: var(--s-texto) !important;
   border-color: var(--s-borde) !important;
@@ -1525,11 +1524,10 @@ body.theme-solpor .saga-tienda-hoja {
 body.theme-solpor .saga-finish-stats,
 body.theme-solpor li.saga-rank-row,
 body.theme-solpor .saga-tienda-pestana:not(.saga-tienda-pestana-activa),
-body.theme-solpor .saga-tienda-boton-cara,
 body.theme-solpor .saga-tienda-estrellas,
 body.theme-solpor .saga-tienda-estrellas-ayuda,
 body.theme-solpor .saga-tienda-cerrar,
-body.theme-solpor .saga-tienda-cara {
+body.theme-solpor .saga-tienda-cara:not(.saga-tienda-cara-activa) {
   background: var(--s-superficie-2) !important;
   color: var(--s-texto) !important;
   border-color: var(--s-borde) !important;
