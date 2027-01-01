@@ -40,6 +40,7 @@ _CLAVES: dict[str, tuple[type, int]] = {
     "pc": (int, 1),  # cámara
     "pm": (int, 1),  # movimiento (brújula)
     "ps": (int, 1),  # almacenamiento persistente
+    "ab": (str, 24),  # segundos en abrirse la última vez: «comprobado/mapa listo/dentro»
 }
 _CANDADO = threading.Lock()
 #: Última señal de la cola o de la caja negra por jugador (s del servidor).

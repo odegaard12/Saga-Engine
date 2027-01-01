@@ -13,7 +13,7 @@ from PIL import Image
 import main
 from backend.app.routers import public
 from backend.app.runtime import plan_lotes, teselas
-from tests.test_cargas_22_11 import PNG, _leer_lote, _pixeles, _sin_milimetros
+from tests.test_cargas_22_11 import PNG, _con_su_escalon, _leer_lote, _pixeles
 
 RAIZ = Path(__file__).resolve().parents[1]
 
@@ -58,7 +58,7 @@ def test_el_lote_f_avif_pesa_la_mitad_y_se_guarda(cliente):
     assert len(cuerpo) < 0.7 * len(DOBLE), "si no ahorra, no compensa"
     # El relieve, en WebP y con sus alturas (el AVIF pierde: sólo para la foto).
     tipo_relieve, relieve = lote["/dem-tiles/12/50/60.png"]
-    assert tipo_relieve == "image/webp" and _pixeles(relieve) == _sin_milimetros(PNG)
+    assert tipo_relieve == "image/webp" and _pixeles(relieve) == _con_su_escalon(PNG, 12)
     # La sencilla provisional ni se convierte ni se guarda como si fuera la doble.
     assert lote["/map-tiles/2x/15/101/200.png"] == ("image/jpeg", SENCILLA)
     guardadas = [p.name for p in (datos / "tile_cache_2x_avif").rglob("*.bin")]

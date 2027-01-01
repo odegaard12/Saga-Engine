@@ -236,6 +236,7 @@ import { aspectoDe, aspectoPorDefecto, GESTO_DE_LLEGADA, partsAAspecto, saludoDe
 import type { ComplementoDeAvatares, JugadorAvatar } from '../avatares3d/mixamo/capaAvatares'
 import { adelantarElMapa, recordarPersonajes } from '../avatares3d/adelantar'
 import { EVENTO_ORGANIZADOR, organizadorActivo } from '../utils/modoOrganizador'
+import { hayWebGL } from '../utils/sinMapa'
 import { crearOcultadoresDeNodos, siluetasDeNodos } from './ocultarTrasNodos'
 import { agruparNodosA, agruparNodosLejos, etiquetaDeGrupo, repartirNodos, ZOOM_MINIMO_SIN_GRUPOS, zoomDeRepartoDeNodos } from './repartoDeNodos'
 import { pintarRadiosDeEntrada } from './mapa/radiosDeEntrada'
@@ -759,6 +760,8 @@ export function MapSurfaceGL({
    * decide cuándo salen es la capa (`ESPERA_CON_GRUPO_MS` desde que hay uno listo); esto sólo es un seguro por si no saliera ninguno. Abrirlo antes sacaba a todos en plano.
    */
   const TOPE_CON_CUERPOS_MS = 25000
+  /** 31/12: lo que la pantalla de carga espera, con el mapa ya listo, a que los cuerpos de la vista estén montados (ver `esperarCuerpos`). */
+  const TOPE_DE_CUERPOS_BAJO_EL_VELO_MS = 8000
   const lejosDeJugadores = (zoom: number): boolean => {
     if (estaLejos(zoom)) {
       esperaDelGrupoRef.current = 0
@@ -952,19 +955,8 @@ export function MapSurfaceGL({
         ? { lat: currentStage.lat, lon: currentStage.lon }
         : { lat: 42.4333, lon: -3.65 })
 
-    // Sin WebGL, MapLibre lanza al construirse. Se mira antes -sin dejar un
-    // contexto vivo- y también se atrapa el lanzamiento, por si el
+    // Sin WebGL, MapLibre lanza al construirse. Se mira antes -una vez por sesión, ver sinMapa.ts- y también se atrapa el lanzamiento, por si el
     // navegador cambia de opinión entre una cosa y otra.
-    const hayWebGL = (() => {
-      try {
-        const lienzo = document.createElement('canvas')
-        const contexto = lienzo.getContext('webgl2') || lienzo.getContext('webgl')
-        contexto?.getExtension('WEBGL_lose_context')?.loseContext()
-        return Boolean(contexto)
-      } catch {
-        return false
-      }
-    })()
     let mapaCreado: maplibregl.Map | null = null
     // Diagnóstico (`?mapa=…`, ver conmutadoresMapa.ts): sin parámetro ni sesión, ninguno y nada cambia.
     // 20/11: sin modo organizador ni `?depurar-mapa`/`?mapa=` en la dirección, los conmutadores guardados se restablecen a «Normal»
@@ -989,7 +981,7 @@ export function MapSurfaceGL({
     refrescarColoresDelMapa()
     const pixelRatioForzado = pixelRatioDelMapa(conmutadoresActivos, window.devicePixelRatio)
     registrarProtocoloDeCerca(maplibregl.addProtocol)
-    if (hayWebGL) {
+    if (hayWebGL()) {
       try {
         mapaCreado = new maplibregl.Map({
       ...(pixelRatioForzado ? { pixelRatio: pixelRatioForzado } : {}),
@@ -1776,6 +1768,19 @@ export function MapSurfaceGL({
     }
     adelantarSiguientesRef.current = adelantarSiguientes
 
+    // 31/12 (cargas): la carga ya acaba antes que los personajes, y sin esto la pantalla se iba con los retratos planos a la vista. Con tope, y sin
+    // esperar a quien no tiene cuerpo que sacar (vista 2D, de lejos, con el ahorro o sin sus modelos en el móvil).
+    const esperarCuerpos = async () => {
+      const inicio = performance.now()
+      for (;;) {
+        const capa = avataresRef.current
+        const ms = performance.now() - inicio
+        if (!mapaRef.current || !tresDRef.current || ms > TOPE_DE_CUERPOS_BAJO_EL_VELO_MS) return
+        if (capa ? capa.cuerposEnsenados() || (ms > 400 && !capa.cuerposEnCamino()) : ms > 1500) return
+        await new Promise((resolver) => window.setTimeout(resolver, 80))
+      }
+    }
+
     // 22/11: al quedarse quieto el mapa ('idle') o a los 8 s, no mirando cada 250 ms.
     let pintadoVisto = false
     const alPintarse = () => {
@@ -1793,7 +1798,7 @@ export function MapSurfaceGL({
       window.clearTimeout(esperarPintado)
       mapa.off('idle', alPintarse)
       setMapaPintado(true)
-      void calentar(vivo).finally(() => {
+      const terminar = () => {
         if (!mapaRef.current) return
         // 1/11: el calentamiento deja el lienzo transparente mientras salta de zoom; si se corta a mitad (excepción, mapa
         // lento) no puede quedarse así: se vería el fondo gris en vez del mapa.
@@ -1802,7 +1807,8 @@ export function MapSurfaceGL({
         setMapaListo(true)
         capaNodosRef.current?.arrancarAnimacion()
         adelantarSiguientes()
-      })
+      }
+      void calentar(vivo).then(esperarCuerpos).then(terminar, terminar)
     }
     mapa.on('idle', alPintarse)
     // 30/12 (el dueño: «que salgan los personajes antes»): los cuerpos se empiezan a montar con el primer fotograma. Esperaban a que estuvieran TODAS las teselas:

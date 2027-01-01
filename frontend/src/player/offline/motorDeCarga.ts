@@ -528,14 +528,29 @@ export function avanceDeComprobar(transcurridoMs: number): number {
 /** 07/12: lo que tarda, como mucho, en pintarse el mapa tras bajarlo (el tope de PlayerApp). La barra llega a 99 en ese tiempo. */
 export const TOPE_DEL_MAPA_MS = 16000
 
+/** 01/01: la misma curva para la barra (CSS) y la cifra: esta Bézier es justo `t * (2 - t)`. Frena al final en vez de clavarse en 99. */
+export const CURVA_DEL_MAPA = 'cubic-bezier(.3333,.6667,.6667,1)'
+
 /**
  * 07/12 («se quedó en 95 con Casi listo»): preparando el mapa tras la carga, la barra avanza sola desde donde iba hasta
  * 99 en `TOPE_DEL_MAPA_MS` (nunca por debajo de `base`, nunca 100: el 100 es el mapa pintado). Es un tiempo, no una medida,
  * pero el tiempo es lo único que de verdad acota esta espera.
  */
-export function avanceDelMapa(base: number, transcurridoMs: number): number {
-  const t = Math.max(0, Math.min(1, transcurridoMs / TOPE_DEL_MAPA_MS))
-  return Math.max(base, Math.min(99, Math.round(base + (99 - base) * t)))
+export function avanceDelMapa(base: number, transcurridoMs: number, tramoMs = TOPE_DEL_MAPA_MS): number {
+  const t = Math.max(0, Math.min(1, transcurridoMs / tramoMs))
+  return Math.max(base, Math.min(99, Math.round(base + (99 - base) * t * (2 - t))))
+}
+
+/**
+ * 31/12: lo que se le da a ese tramo. Con todo guardado el mapa tarda bastante menos de 16 s y la pantalla se iba con la cifra por el 70: vale lo que
+ * tardó la última vez en ESTE móvil (`apuntarApertura`: «comprobado/mapa/dentro» en segundos) y más de la mitad otra vez (a lo de siempre la barra va por el 86 %); sin apunte, 11 s. Tras una descarga
+ * (`base` alta) queda poco tramo y vale el tope de siempre.
+ */
+export function tramoDelMapaMs(base: number, apunte: string | null | undefined): number {
+  if (base >= 60) return TOPE_DEL_MAPA_MS
+  const [comprobado, mapa] = (apunte ?? '').split('/').map(Number)
+  const ultimo = (mapa - comprobado) * 1000
+  return ultimo > 0 ? Math.min(TOPE_DEL_MAPA_MS, Math.max(3000, ultimo * 1.6)) : 11_000
 }
 
 /**
@@ -717,7 +732,9 @@ export function darPorTerminada(estado: EstadoDeCarga): EstadoDeCarga {
  */
 export function minutosQueQuedan(ms: number | null | undefined): number | null {
   if (ms === null || ms === undefined || !Number.isFinite(ms) || ms < 45_000) return null
-  return Math.max(1, Math.round(ms / 60_000))
+  const minutos = Math.max(1, Math.round(ms / 60_000))
+  // 01/01: con mala cobertura la cuenta bailaba (7, 11, 21, 30, 16…): a partir de 8, de cinco en cinco.
+  return minutos < 8 ? minutos : Math.round(minutos / 5) * 5
 }
 
 /* ------------------------------------------------------------------ *

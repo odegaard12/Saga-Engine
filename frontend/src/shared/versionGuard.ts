@@ -125,20 +125,25 @@ export async function prepararVersionNueva({ deCero = false } = {}): Promise<
         (f) => /^\/assets\/[^?#]+\.(?:mjs|js|css)$/.test(f) && !f.startsWith('/assets/avatares/')
       )
 
-    for (const ruta of new Set([...arranque, ...dinamicos])) {
-      if (!deCero && (await cache.match(ruta, { ignoreSearch: true }))) continue
+    // 01/01: de cuatro en cuatro. De uno en uno, con mala cobertura eran unos 140 viajes de ida y vuelta seguidos.
+    const cola = [...new Set([...arranque, ...dinamicos])]
+    let falla = false
+    const bajar = async () => {
+      for (let ruta = cola.shift(); ruta !== undefined && !falla; ruta = cola.shift()) {
+        if (!deCero && ((await cache.match(ruta)) || (await cache.match(ruta, { ignoreSearch: true })))) continue
 
-      const respuesta = await fetchConLimite(
-        ruta,
-        // Directa a la red: por el service worker volvía la misma copia guardada, y si estaba rota seguía rota.
-        { cache: 'reload', credentials: 'same-origin', headers: CABECERA_DE_CARGA },
-        20000
-      )
-      if (!respuesta.ok || !tipoCuadra(ruta, respuesta.headers.get('content-type') || '')) {
-        return { listo: false }
+        const respuesta = await fetchConLimite(
+          ruta,
+          // Directa a la red: por el service worker volvía la misma copia guardada, y si estaba rota seguía rota.
+          { cache: 'reload', credentials: 'same-origin', headers: CABECERA_DE_CARGA },
+          20000
+        )
+        if (!respuesta.ok || !tipoCuadra(ruta, respuesta.headers.get('content-type') || '')) falla = true
+        else await cache.put(ruta, respuesta.clone())
       }
-      await cache.put(ruta, respuesta.clone())
     }
+    await Promise.all([bajar(), bajar(), bajar(), bajar()])
+    if (falla) return { listo: false }
 
     // El punto de cambio, lo ÚLTIMO: hasta aquí no se ha tocado lo que sirve la caché.
     await cache.put('/', pagina.clone())

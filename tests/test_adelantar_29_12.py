@@ -55,7 +55,9 @@ def test_la_app_y_el_mapa_pasan_por_ahi():
     pide = mapa[mapa.index("recordarPersonajes([miAspectoRef.current.mx"):][:200]
     assert "adelantarElMapa()" in pide and "if (sinWebGL || mapaPintado) return" in mapa[:mapa.index("recordarPersonajes([miAspectoRef.current.mx")][-120:]
     # ... y monta los cuerpos también ahí debajo: compilarlos la primera vez son varios segundos.
-    assert "setMapaPintado(true)\n      void calentar(vivo)" in mapa.replace("\r\n", "\n") and "if (!capaNodos || sinWebGL || !mapaPintado) return undefined" in mapa
+    assert "setMapaPintado(true)\n      const terminar = " in mapa.replace("\r\n", "\n") and "if (!capaNodos || sinWebGL || !mapaPintado) return undefined" in mapa
+    # 31/12: y la carga, que ya acaba antes que ellos, no se retira sin sus cuerpos (con tope, y sin esperar si no van a salir).
+    assert "void calentar(vivo).then(esperarCuerpos).then(terminar, terminar)" in mapa and "ms > TOPE_DE_CUERPOS_BAJO_EL_VELO_MS" in mapa
     # 30/12: sus medidas (altura, talle, fase del paso) se toman ahí, no al montarlo con el mapa a la vista.
     cuerpo = (JUGADOR / "avatares3d" / "mixamo" / "avatar.ts").read_text(encoding="utf-8")
     assert "} else liberarAvatar(nuevo({ mx: id } as Aspecto, true))\n  return Math.max(0, mallas.length - hechas)" in cuerpo.replace("\r\n", "\n")

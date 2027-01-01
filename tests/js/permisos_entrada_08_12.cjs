@@ -19,6 +19,9 @@ const salida = {
     concedidoBuscandoTope: m.gpsAlDiaTrasMs(8000, true, 'concedido'),
     concedidoConFix: m.gpsAlDiaTrasMs(1300, false, 'concedido'),
     muyPronto: m.gpsAlDiaTrasMs(500, false, 'concedido'),
+    // 31/12: el mapa ya nació en tu posición: no hay deslizamiento que esperar.
+    naceEnTi: m.gpsAlDiaTrasMs(200, false, 'concedido', true),
+    naceEnTiBuscando: m.gpsAlDiaTrasMs(1300, true, 'concedido', true),
   },
   // 13/12: lo sin contestar (cámara/movimiento sin pedir o pidiéndose, ubicación en «prompt») retiene el velo; lo ya dado o denegado no.
   porPedir: {

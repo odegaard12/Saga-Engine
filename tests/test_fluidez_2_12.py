@@ -32,7 +32,6 @@ KEYFRAMES_CAROS_CONOCIDOS = {
     "saga-ficha-velo-fuera": "ídem, al irse",
     "saga-ficha-latido": "aro de «conectado» en la ficha, 3 vueltas",
     "sagaMesaBrilla": "brillo del botón de la Mesa (mochila, con el mapa tapado)",
-    "sagaCargaPliega": "la pantalla de carga se pliega (una vez)",
     "eco-aro": "Eco rítmico (no está en la ruta): trazo del aro",
 }
 # Infinitos con propiedades caras que ya existían (todos dentro de pantallas que tapan el mapa; ninguno en la ruta de 5 juegos).

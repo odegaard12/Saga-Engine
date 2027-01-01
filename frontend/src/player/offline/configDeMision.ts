@@ -1,5 +1,5 @@
 import type { PublicConfig } from '../../types/player'
-import { fetchPublicConfig } from '../../shared/api'
+import { configDeApertura, type ConfigConHora } from '../../shared/api'
 import {
   buildFallbackPublicConfig,
   cachePublicConfig,
@@ -36,10 +36,14 @@ export interface ConfigObtenida {
  * servidor que llegue quede registrada con el instante en que se recibió.
  */
 export async function pedirConfigYApuntarLaHora(): Promise<PublicConfig> {
-  const config = await fetchPublicConfig()
-  registrarHoraDelServidor(config.server_time_ms, Date.now())
-  cachePublicConfig(config)
-  return config
+  return (await pedirConfigConHora()).config
+}
+
+async function pedirConfigConHora(pedida = configDeApertura(true)): Promise<ConfigConHora> {
+  const llegada = await pedida
+  registrarHoraDelServidor(llegada.config.server_time_ms, llegada.recibidaEn)
+  cachePublicConfig(llegada.config)
+  return llegada
 }
 
 /**
@@ -51,10 +55,15 @@ export async function obtenerConfigDeLaMision(args: {
   guardada?: PublicConfig | null
   /** Recibida a las (hora del móvil) — la del paquete. */
   guardadaRecibidaEn?: number | null
+  /** 31/12: la que la carga pidió a la vez que la partida. Si ésa falló, se pide otra. */
+  pedida?: Promise<ConfigConHora>
 }): Promise<ConfigObtenida> {
   try {
-    const config = await pedirConfigYApuntarLaHora()
-    return { config, fresca: true, recibidaEn: Date.now(), esRespaldo: false }
+    const { config, recibidaEn } = await pedirConfigConHora(args.pedida).catch((error) => {
+      if (!args.pedida) throw error
+      return pedirConfigConHora()
+    })
+    return { config, fresca: true, recibidaEn, esRespaldo: false }
   } catch {
     if (!esConfigDeRespaldo(args.guardada)) {
       return {

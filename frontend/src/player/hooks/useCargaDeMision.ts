@@ -4,6 +4,7 @@ import type { PlayerGamePayload } from '../../types/player'
 import { cargarTodo } from '../offline/cargaCompleta'
 import { partesSinCompletar } from '../offline/motorDeCarga'
 import { conDatosMoviles } from '../offline/redEstado'
+import { esperarEntradaTerminada } from '../offline/recargaSegura'
 import type { EstadoDeLoGuardado } from '../offline/revisiones'
 import { aplicarTema } from '../../shared/tema'
 import { NOTICES, type LoadState, type NoticeTone } from '../playerAppBase'
@@ -123,6 +124,20 @@ export function useCargaDeMision({
 
         initialLoadDoneRef.current = true
         setState({ status: 'ready', payload: resultado.payload, config: resultado.config })
+
+        // 31/12 (cargas): el mapa guardado se cuenta entero ya jugando. Si falta algo, se baja de fondo, como cuando el organizador cambia la ruta.
+        if (resultado.repasarMapa) {
+          const { repasarMapa } = resultado
+          void esperarEntradaTerminada(60_000)
+            .then(() => new Promise((resolver) => setTimeout(resolver, 5000)))
+            .then(() => cancelled || repasarMapa())
+            .then((entero) => {
+              if (cancelled || entero) return
+              relevoDeFondoRef.current = true
+              setOfflineListo(false)
+            })
+            .catch(() => undefined)
+        }
 
         // 09/12: entró sola porque una parte no acababa; lo que falte sigue bajando de fondo. Un aviso al entrar y otro al
         // terminar (una vez cada uno): ni se repiten ni salen si la pantalla ya no es la de este jugador.

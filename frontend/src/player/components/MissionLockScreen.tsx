@@ -309,8 +309,9 @@ export function MissionLockScreen({
       <div style={{ ...FONDO_DE_BIENVENIDA.velo, position: 'fixed' }} />
       <div style={COLUMNA_DE_BIENVENIDA}>
         <div style={centro}>
-          <CabeceraDeBienvenida nombre={nombre} foto={foto} linea={nombre ? `${tx.hola}, ${nombre}` : ''} />
+          <CabeceraDeBienvenida nombre={nombre} foto={foto} linea={null} />
           <OpcionesDeEntrada
+            linea={nombre ? `${tx.hola}, ${nombre}` : tx.hola}
             usuario={usuario}
             locale={locale}
             hayFoto={!!foto}

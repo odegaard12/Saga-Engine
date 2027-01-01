@@ -56,7 +56,7 @@ def test_la_comprobacion_final_nunca_retiene_la_pantalla(r):
     resumen = (FRONT / "components" / "ResumenDeDescarga.tsx").read_text(encoding="utf-8")
     assert "comprobarConLimite(user)" in resumen and "if (!user || c === null) return null" in resumen
     cache = (FRONT / "offline" / "mapTileCache.ts").read_text(encoding="utf-8")
-    assert "async function urlsYaGuardadas(cache: Cache, urls: string[])" in cache, "keys() de miles de teselas tardaba minutos: consultas en tandas"
+    assert "async function urlsYaGuardadas(cache: Cache, urls: string[]" in cache, "keys() de miles de teselas tardaba minutos: consultas en tandas"
 
 
 _TESELA_COLGADA = r"""

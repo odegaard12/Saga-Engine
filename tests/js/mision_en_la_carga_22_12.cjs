@@ -19,7 +19,8 @@ const lista = (extra, vistas) =>
   )
 const resumen = (html) => ({
   filas: [...html.matchAll(/data-saga-permiso="(\w+)"/g)].map((m) => m[1]),
-  vistos: (html.match(/>✓</g) || []).length,
+  html,
+  frase: html.replace(/<[^>]+>/g, ''),
   botones: [...html.matchAll(/<button[^>]*>([^<]*)</g)].map((m) => m[1]),
   texto: html.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|'),
 })
@@ -28,10 +29,11 @@ const faltanTres = resumen(lista({ hasBrowserGps: false, browserGpsStatus: 'idle
 const dadaLaCamara = resumen(lista({ hasBrowserGps: false, browserGpsStatus: 'idle', permisoMovimiento: 'idle' }, vistas))
 const todoDado = resumen(lista({}, vistas))
 const soloMovimiento = resumen(lista({ permisoMovimiento: 'idle', movimientoDeAntes: true }, new Set()))
+const camaraDenegada = resumen(lista({ permisoCamara: 'error', permisoMovimiento: 'idle' }, new Set()))
 const enLaEspera = resumen(lista({ permisoCamara: 'idle', onDismiss: undefined }, new Set()))
 // La barra al reabrir con parte del mapa ya en el móvil: 1.000 de 4.000 guardadas y ninguna nueva todavía.
 const mapa = e.cargar('src/player/offline/mapTileCache.ts')
 const pct = (p) => mapa.crearAvanceDelMapa()({ label: 'Mapa offline', ...p }).hecho / 8.5
 const barra = { deCero: pct({ done: 0, total: 4000 }), reabrir: pct({ done: 0, total: 3000, yaEstaban: 1000 }), fin: pct({ done: 3000, total: 3000, yaEstaban: 1000 }) }
 
-console.log(JSON.stringify({ barra, faltanTres, dadaLaCamara, todoDado, soloMovimiento, enLaEspera }))
+console.log(JSON.stringify({ barra, faltanTres, dadaLaCamara, todoDado, soloMovimiento, camaraDenegada, enLaEspera }))

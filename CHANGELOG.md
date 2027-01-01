@@ -19,6 +19,23 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.16.0
+
+**Pantalla de carga**
+- Enseña una cosa cada vez, siempre en el mismo sitio: los permisos, el tiempo o el botón de entrar. La barra queda debajo y no se mueve. Antes se juntaban avisos, filas, enlaces y notas, y cada momento parecía otra pantalla.
+- Los permisos se piden con una frase y un botón. La lista con cada uno sigue en «Prepararse», y si se negó alguno se dice cuál y cómo arreglarlo.
+- Poner la foto, cambiar de jugador y el panel del organizador están al tocar tu nombre. Los créditos del mapa, plegados abajo.
+- El tiempo va en una curva con las seis horas, la lluvia debajo y el viento al lado.
+- La barra y la cifra suben con la misma curva y a la vez. La cifra se quedaba atrás y luego varios segundos clavada en 99.
+- Con mala cobertura los minutos que quedan no bailan (7, 21, 30, 16…): a partir de ocho van de cinco en cinco.
+
+**Carga y descarga**
+- Abrir con todo guardado tarda unos 3 segundos menos: la configuración se pide una sola vez, lo guardado se lee a la vez y el mapa se comprueba por muestra al entrar y entero ya jugando.
+- El relieve pesa menos de la mitad (38 MB a 17 por móvil) y se ve igual.
+- Los personajes se leen del móvil de tres en tres, una sola vez, y están puestos cuando se abre el mapa.
+- Una versión nueva de la app baja sus ficheros de cuatro en cuatro.
+- El panel dice cuánto tardó en abrirse en cada móvil.
+
 ## 6.15.2
 
 **Mapa**

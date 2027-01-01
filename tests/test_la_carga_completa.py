@@ -1026,6 +1026,11 @@ def test_prepararse_pinta_micro_espacio_guia_ios_y_lista_final(r):
     assert r["renderizado"]["prepararseConFallo"] == {"reintentar": True}
 
 
+def test_los_minutos_que_quedan_no_bailan(r):
+    # 01/01: con mala cobertura decía 7, 11, 21, 30, 16… en medio minuto: a partir de 8, de cinco en cinco.
+    assert r["ritmo"]["textos"]["min"] == 3 and r["ritmo"]["textos"]["deCincoEnCinco"] == [7, 10, 10, 15, 20]
+
+
 def test_la_tarjeta_de_permisos_de_la_entrada_sigue_siendo_la_de_siempre(r):
     t = r["renderizado"]["tarjetaDeEntrada"]
     assert t == {"filaDeMision": False, "sinMicrofono": True, "sinListaFinal": True, "filas": True}

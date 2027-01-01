@@ -44,7 +44,7 @@ def test_el_vigilante_no_baja_ni_recarga_con_la_pantalla_de_carga_delante():
 def test_el_velo_cuenta_como_algo_abierto_y_avisa_al_terminar_la_entrada():
     app = leer("player", "PlayerApp.tsx")
     assert re.search(r"algoAbiertoRef\.current =\s*velo \|\|", app)
-    assert "marcarEntradaTerminada()" in app and "state.status === 'ready' && !velo" in app
+    assert "if (state.status !== 'ready' || velo) return\n    marcarEntradaTerminada()" in app
     seguro = leer("player", "offline", "recargaSegura.ts")
     assert "export function esperarEntradaTerminada" in seguro and "export function marcarEntradaTerminada" in seguro
 

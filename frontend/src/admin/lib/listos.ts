@@ -21,6 +21,7 @@ export type ParteDatos = {
   z?: number | null
   mc?: number | null
   pj?: number | null
+  ab?: string | null
   s?: number | null
   pu?: number | null
   pc?: number | null

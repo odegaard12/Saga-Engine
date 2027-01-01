@@ -299,6 +299,8 @@ export type OfflineMapTileSummary = {
   grafo?: EstadoDelGrafo
   /** Cuándo se miró por última vez si el servidor tenía red de caminos. */
   grafo_comprobado_en?: string
+  /** 31/12: cuándo se contaron TODAS las teselas por última vez y estaban (ver `mapaContadoHacePoco`). */
+  contado_en?: string
   /** El navegador dijo que no cabía más: la descarga quedó a medias por eso. */
   sin_espacio?: boolean
   cached_at: string
@@ -603,6 +605,9 @@ function addBBoxTilesWithBudget(
   }
 }
 
+/** 31/12: cuándo se vio por última vez en la caché que el mapa estaba (`comprobarMapaGuardado`). */
+let mapaVistoEn = 0
+
 /** 31/10: cuántas teselas del plan de esta ruta NO están en el móvil (sin contar las que el origen no tiene). */
 export async function teselasQueFaltan(
   stages: PlayerStage[],
@@ -620,6 +625,8 @@ export async function teselasQueFaltan(
     resumen?.firma === firmaDelPlan() &&
     evaluarMapaPorResumen({ resumen, firmaRutaActual: plan.firmaRuta }).estado === 'ok'
   ) {
+    // 31/12 (cargas): al abrir con todo bajado, la carga lo acaba de mirar: no se le vuelve a preguntar a la caché con el mapa montándose.
+    if (Math.abs(Date.now() - mapaVistoEn) < 2 * 60_000) return { total: plan.urls.length, faltan: 0 }
     urls = muestraDeTeselas(urls, 200)
   }
   const guardadas = await urlsYaGuardadas(await caches.open(TILE_CACHE_NAME), urls)
@@ -724,11 +731,14 @@ function cuentaRecordada(urls: string[]): Set<string> | null {
  * `keys()` frente a 1,4 s de consultas en paralelo. Era la pantalla de carga parada en «Comprobando el mapa
  * guardado» y el resumen final sin acabar nunca. Va en tandas para no abrir miles de consultas a la vez.
  */
-async function urlsYaGuardadas(cache: Cache, urls: string[]): Promise<Set<string>> {
+async function urlsYaGuardadas(cache: Cache, urls: string[], despacio = false): Promise<Set<string>> {
   const guardadas = new Set<string>()
+  // 31/12: `despacio`, jugando: tandas cortas con un respiro, que el mapa y los personajes también leen del disco.
+  const cuantas = despacio ? 60 : 500
   try {
-    for (let i = 0; i < urls.length; i += 500) {
-      const tanda = urls.slice(i, i + 500)
+    for (let i = 0; i < urls.length; i += cuantas) {
+      if (despacio && i) await esperar(60)
+      const tanda = urls.slice(i, i + cuantas)
       // Con la query: el relieve lleva su versión (`?v=`) y uno de otra versión no vale.
       const hay = await Promise.all(
         tanda.map((url) => cache.match(url, { ignoreVary: true }).then(Boolean, () => false))
@@ -1311,24 +1321,25 @@ async function fetchAndCacheUrls(
     const teselas = teselasDelLote(buffer, lista)
     if (!teselas) return null
     const guardadasEnElLote = new Set<string>()
-    for (const { ruta, tipo, inicio, largo } of teselas) {
-      if (!respuestaDeTeselaValida({ ok: true, tipo: tipo || 'image/png', bytes: largo })) continue
-      // 02/12 (descarga): una vista del mismo buffer, no `buffer.slice` (otra copia de cada tesela: `Response` ya copia).
-      // Guardarlas de a varias a la vez se midió y no compensa: con los cuatro lotes en vuelo el disco ya va a su ritmo
-      // (1,8 ms por tesela en vez de 2,1: unos 2 s de una descarga de más de 90).
-      const guardada = await guardar(
-        ruta,
-        new Response(new Uint8Array(buffer, inicio, largo), {
-          headers: { 'Content-Type': tipo || 'image/png', 'Cache-Control': 'public, max-age=86400' },
-        })
-      )
-      if (guardada) {
+    // 31/12 (cargas): todas las del lote a la vez. En Chromium da igual (medido el 2/12 y ahora), pero en WebKit, el motor del iPhone, de una en una
+    // son 7,6 ms por tesela y a la vez 0,4: con ~5000 teselas, medio minuto de la primera descarga.
+    await Promise.all(
+      teselas.map(async ({ ruta, tipo, inicio, largo }) => {
+        if (!respuestaDeTeselaValida({ ok: true, tipo: tipo || 'image/png', bytes: largo })) return
+        // 02/12 (descarga): una vista del mismo buffer, no `buffer.slice` (otra copia de cada tesela: `Response` ya copia).
+        const guardada = await guardar(
+          ruta,
+          new Response(new Uint8Array(buffer, inicio, largo), {
+            headers: { 'Content-Type': tipo || 'image/png', 'Cache-Control': 'public, max-age=86400' },
+          })
+        )
+        if (!guardada) return
         guardadasEnElLote.add(ruta)
         resueltas += 1
         bytes += largo
         if (activo) activo.guardadas += 1
-      }
-    }
+      })
+    )
     if (guardadasEnElLote.size >= 10) {
       teselasVistas += guardadasEnElLote.size
       bytesVistos += teselas.reduce((suma, t) => suma + (guardadasEnElLote.has(t.ruta) ? t.largo : 0), 0)
@@ -1940,6 +1951,16 @@ export interface ComprobacionDeMapa {
   actualizadoSinBajar: boolean
 }
 
+/**
+ * 31/12: contar el mapa entero son segundos de disco y batería en un iPhone (cada consulta lee la tesela): con la cuenta hecha y buena, no se repite
+ * hasta dentro de 12 h por muchas veces que se abra la app en la ruta. Bajar algo del mapa la borra (el resumen se escribe de nuevo).
+ */
+const CUENTA_ENTERA_VALE_MS = 12 * 60 * 60 * 1000
+export function mapaContadoHacePoco(ahora = Date.now()): boolean {
+  const en = Date.parse(getOfflineMapTileSummary()?.contado_en || '')
+  return Number.isFinite(en) && ahora >= en && ahora - en < CUENTA_ENTERA_VALE_MS
+}
+
 /** Cada cuánto se vuelve a mirar si el servidor ya tiene red de caminos. */
 const REPASO_DEL_GRAFO_MS = 6 * 60 * 60 * 1000
 
@@ -1957,7 +1978,7 @@ const REPASO_DEL_GRAFO_MS = 6 * 60 * 60 * 1000
  */
 export async function comprobarMapaGuardado(
   stages: PlayerStage[],
-  opciones: { sinRed?: boolean } = {}
+  opciones: { sinRed?: boolean; porMuestra?: boolean; despacio?: boolean } = {}
 ): Promise<ComprobacionDeMapa> {
   const plan = planificarTeselas(stages)
 
@@ -2005,16 +2026,19 @@ export async function comprobarMapaGuardado(
    * teselas en la caché: el navegador puede vaciar una sin la otra, una escritura pudo no llegar al disco, y con 24 de
    * ~2500 un hueco pasaba por «al día» y salía en blanco sin red. Con la red se puede arreglar: se cuentan todas
    * (consultas exactas en paralelo, ~1 s por cada 3000). Sin red no hay nada que bajar: basta la muestra para avisar.
+   * 31/12 (cargas): contarlas costaba 5 s de los 13 de cada apertura, y en WebKit cada consulta lee la tesela entera del disco. Al entrar se mira la
+   * muestra (`porMuestra`) y se cuentan todas ya dentro (`repasarMapa` en cargaCompleta.ts): el hueco se rellena igual, sin hacer esperar.
    */
   let guardadasYa: Set<string> | null = null
   if (evaluacion.estado === 'ok' && 'caches' in window) {
     try {
       const cache = await caches.open(TILE_CACHE_NAME)
       const delPlan = plan.urls.filter((url) => !inexistentes.has(url))
-      const mirar = opciones.sinRed ? muestraDeTeselas(delPlan) : delPlan
-      guardadasYa = await urlsYaGuardadas(cache, mirar)
+      const porMuestra = opciones.sinRed || opciones.porMuestra
+      const mirar = porMuestra ? muestraDeTeselas(delPlan) : delPlan
+      guardadasYa = await urlsYaGuardadas(cache, mirar, opciones.despacio)
       if (mirar.some((url) => !guardadasYa?.has(url))) evaluacion = { estado: 'incompleto', motivo: 'incompleto' }
-      if (opciones.sinRed) guardadasYa = null
+      if (porMuestra) guardadasYa = null
     } catch {
       evaluacion = { estado: 'incompleto', motivo: 'incompleto' }
     }
@@ -2025,6 +2049,9 @@ export async function comprobarMapaGuardado(
   }
 
   if (evaluacion.estado === 'ok') {
+    const deAhora = getOfflineMapTileSummary()
+    if (guardadasYa && deAhora) guardarResumen({ ...deAhora, contado_en: new Date().toISOString() })
+    if (grafo !== 'falta') mapaVistoEn = Date.now()
     return {
       evaluacion: grafo === 'falta' ? { estado: 'incompleto', motivo: 'incompleto' } : evaluacion,
       faltan: null,
@@ -2039,7 +2066,7 @@ export async function comprobarMapaGuardado(
   if ('caches' in window) {
     try {
       const cache = await caches.open(TILE_CACHE_NAME)
-      const guardadas = guardadasYa ?? (await urlsYaGuardadas(cache, plan.urls))
+      const guardadas = guardadasYa ?? (await urlsYaGuardadas(cache, plan.urls, opciones.despacio))
       recordarCuenta(plan.urls, guardadas)
       faltan = plan.urls.filter((url) => !guardadas.has(url) && !inexistentes.has(url)).length
     } catch {

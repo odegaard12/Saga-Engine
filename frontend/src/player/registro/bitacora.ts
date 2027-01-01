@@ -19,6 +19,7 @@ import { cuerpoGzip } from '../offline/peticiones'
 type Valor = string | number | boolean
 export type TipoDeEntrada =
   | 'inicio'
+  | 'dentro'
   | 'oculta'
   | 'visible'
   | 'sin_red'

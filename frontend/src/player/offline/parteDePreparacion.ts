@@ -51,6 +51,8 @@ export type Parte = {
   pm: number | null
   /** Almacenamiento persistente concedido. */
   ps: number | null
+  /** 31/12: lo que tardó en abrirse la última vez, en segundos: «todo comprobado/mapa listo/dentro». */
+  ab?: string
 }
 
 export const TIPO_DEL_PARTE = 'preparacion'
@@ -62,9 +64,30 @@ export const REFRESCO_MS = 3 * 60 * 60_000
 
 const clave = (user: string) => `saga:parte:${user}`
 
-/** Lo que identifica el contenido del parte (sin hora). */
+/** Lo que identifica el contenido del parte (sin hora). Lo que tardó en abrirse cambia cada vez: viaja con el siguiente, no lo provoca. */
 export function firmaDelParte(p: Parte): string {
-  return JSON.stringify(Object.keys(p).sort().map((k) => [k, p[k as keyof Parte]]))
+  return JSON.stringify(Object.keys(p).filter((k) => k !== 'ab').sort().map((k) => [k, p[k as keyof Parte]]))
+}
+
+const CLAVE_APERTURA = 'saga:apertura'
+/** Ya se está en el mapa: guarda lo que ha tardado (ms desde que se abrió la página en cada tramo) y lo devuelve en segundos. */
+export function apuntarApertura(tramosMs: number[]): string {
+  const segundos = tramosMs.map((ms) => (ms / 1000).toFixed(1)).join('/')
+  try {
+    globalThis.localStorage?.setItem(CLAVE_APERTURA, segundos)
+  } catch {
+    // Sin almacenamiento no viaja: es diagnóstico.
+  }
+  return segundos
+}
+
+export function aperturaApuntada(): { ab?: string } {
+  try {
+    const ab = globalThis.localStorage?.getItem(CLAVE_APERTURA)
+    return ab ? { ab } : {}
+  } catch {
+    return {}
+  }
 }
 
 export type Envio = { accion: 'nada' } | { accion: 'ya' } | { accion: 'esperar'; ms: number }
@@ -162,6 +185,7 @@ export async function medirParte(user: string, playerUrl = '/'): Promise<Parte> 
     // Sin `requestPermission` (Android, escritorio) no hay permiso de movimiento que dar: vale.
     pm: typeof orientacion?.requestPermission !== 'function' ? 1 : guardado('saga:permiso:movimiento', globalThis.sessionStorage) ? 1 : null,
     ps,
+    ...aperturaApuntada(),
   }
 }
 

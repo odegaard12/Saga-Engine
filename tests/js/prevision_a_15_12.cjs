@@ -13,16 +13,14 @@ const tiempo = (h, mas = {}) => ({ disponible: true, actualizado: base, fuente: 
 const conLluvia = tiempo(horas([0, 0, 0, 2, 1, 0]))
 const seco = tiempo(horas([0, 0, 0, 0, 0, 0]))
 const r = (x, l = 'es') => t.resumenDePrevision(x, l)
-const c = (x, l = 'es') => t.casillasDePrevision(x, l)
 console.log(JSON.stringify({
-  // 16/12 (opción B): dos casillas, cifra grande y texto pequeño
-  casillas: {
-    lluvia: c(conLluvia).lluvia, lluviaGl: c(conLluvia, 'gl').lluvia, ahora: c(tiempo(horas([0.7, 0, 0, 0, 0, 0]))).lluvia,
-    prob: c(tiempo(horas([null, null, null, null, null, null], { prob_lluvia: 70 }))).lluvia, probSinAgua: c(tiempo(horas([0, 0, 0, 0, 0, 0], { prob_lluvia: 70 }))).lluvia.llueve, seco: c(seco).lluvia, viento: c(tiempo(horas([0, 0, 0, 0, 0, 0], { racha: 14 }))).viento, vientoGl: c(tiempo(horas([0], { racha: 14 })), 'gl').viento,
-    rachas: c(seco).viento, sinDato: c(null),
-  },
+  curva: (() => {
+    const con = conLluvia.horas.map((h, i) => ({ ...h, temp: [13, 14, 15, 14, 13, 13][i] }))
+    const v = t.curvaDePrevision(con)
+    return { temps: v.puntos.map((p) => p.temp), y: v.puntos.map((p) => p.y), barras: v.barras.map((b) => b.alto), huecos: t.curvaDePrevision([{ ...con[0], temp: null }, con[1]]).puntos.length, sinDato: t.curvaDePrevision([{ temp: null, lluvia_mm: null, prob_lluvia: null }]) }
+  })(),
   // 23/12: unas décimas con probabilidad baja no son lluvia; de lo guardado, sólo lo que queda por venir
-  decimas: [r(tiempo(horas([0, 0.3, 0, 0, 0, 0], { prob_lluvia: 14 }))).llueve, c(tiempo(horas([0, 0.3, 0, 0, 0, 0], { prob_lluvia: 14 }))).lluvia.cifra],
+  decimas: r(tiempo(horas([0, 0.3, 0, 0, 0, 0], { prob_lluvia: 14 }))).llueve,
   vigente: {
     recien: t.loVigente(conLluvia, base + 60_000).horas.length, a4h: t.loVigente(conLluvia, base + 4.5 * 3600_000).horas.map((h) => h.lluvia_mm),
     ayer: t.loVigente(conLluvia, base + 19 * 3600_000), nada: t.loVigente(null),

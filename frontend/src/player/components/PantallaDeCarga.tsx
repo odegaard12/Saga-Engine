@@ -6,6 +6,7 @@ import {
   algunaFallo,
   avanceDeComprobar,
   avanceDelMapa,
+  CURVA_DEL_MAPA,
   avanceDesdeElSuelo,
   mapaEnPreparacion,
   pasoConAvance,
@@ -13,7 +14,7 @@ import {
   TOPE_ANTES_DEL_MAPA,
   TOPE_MS_POR_PASO,
   VELOCIDAD_AL_CERRAR,
-  TOPE_DEL_MAPA_MS,
+  tramoDelMapaMs,
   faseDeCarga,
   minutosQueQuedan,
   parteEnCurso,
@@ -26,17 +27,22 @@ import {
   type ParteId,
 } from '../offline/motorDeCarga'
 import { creditosDelMapa } from './creditosMapa'
+import { aperturaApuntada } from '../offline/parteDePreparacion'
 import { conDatosMoviles } from '../offline/redEstado'
 import { useResumenDeDescarga } from './ResumenDeDescarga'
 import { useWakeLock } from '../hooks/useWakeLock'
 import { ANIMACION_DE_ENTRADA_DE_PANTALLA, consumirEntradaSuave } from '../ui/entradaDePantalla'
 import { getPlayerNameFromLocation } from '../../shared/playerRoute'
-import { OpcionesDeEntrada } from './OpcionesDeEntrada'
+import { ESTILO_DE_ENLACE, OpcionesDeEntrada } from './OpcionesDeEntrada'
 import {
   CabeceraDeBienvenida,
+  BOTON_DEL_HUECO,
+  CAJA_SOBRE_LA_FOTO,
   COLUMNA_DE_BIENVENIDA,
   FONDO_DE_BIENVENIDA,
   SOBRE_LA_FOTO,
+  TEXTO_DEL_HUECO,
+  TITULO_DEL_HUECO,
   datosDeBienvenida,
   fotoDelJugador,
 } from './Bienvenida'
@@ -94,7 +100,6 @@ const TEXTOS = {
           ? 'Queda alrededor de un minuto'
           : `Quedan unos ${min} minutos`,
     lenta: 'La descarga va lenta: puedes dejarla puesta con wifi.',
-    velocidad: (mbps: number) => `${mbps >= 10 ? Math.round(mbps) : mbps.toFixed(1).replace('.', ',')} MB/s`,
     fallo: 'No se pudo completar',
     // 09/12: la barra nunca se queda parada sin decir por qué.
     reintentando: (lista: string, n: number, de: number) => `Sin avance en ${lista}: reintentando (${n} de ${de})…`,
@@ -102,6 +107,9 @@ const TEXTOS = {
     sinEspacio: 'Sin espacio en el móvil',
     entrarIgualmente: 'Entrar igualmente',
     entrarYa: 'Entrar ya',
+    yaPuedes: 'Ya puedes entrar',
+    vaLenta: 'La descarga va lenta',
+    creditos: '© Créditos del mapa',
     datosMoviles: 'Con datos móviles esta descarga gasta unos 170 MB.',
     sinRedDescargando: 'Sin cobertura ahora: la descarga sigue sola cuando vuelva.',
     sinRedGuardado: 'Sin cobertura: preparando el mapa que ya tienes guardado.',
@@ -140,13 +148,15 @@ const TEXTOS = {
           ? 'Queda arredor dun minuto'
           : `Quedan uns ${min} minutos`,
     lenta: 'A descarga vai lenta: podes deixala posta con wifi.',
-    velocidad: (mbps: number) => `${mbps >= 10 ? Math.round(mbps) : mbps.toFixed(1).replace('.', ',')} MB/s`,
     fallo: 'Non se puido completar',
     reintentando: (lista: string, n: number, de: number) => `Sen avance en ${lista}: tentando de novo (${n} de ${de})…`,
     esperando: (parte: string) => `Agardando datos de ${parte}…`.replace('de o ', 'do ').replace('de a ', 'da '),
     sinEspacio: 'Sen espazo no móbil',
     entrarIgualmente: 'Entrar igualmente',
     entrarYa: 'Entrar xa',
+    yaPuedes: 'Xa podes entrar',
+    vaLenta: 'A descarga vai lenta',
+    creditos: '© Créditos do mapa',
     datosMoviles: 'Con datos móbiles esta descarga gasta uns 170 MB.',
     sinRedDescargando: 'Sen cobertura agora: a descarga segue soa cando volva.',
     sinRedGuardado: 'Sen cobertura: preparando o mapa que xa tes gardado.',
@@ -390,10 +400,11 @@ export function PantallaDeCarga({
   // El tramo puede volver a empezar (con la cifra aún por detrás): lo ya alcanzado no se pierde.
   const pctVistoRef = useRef<number | null>(null)
   const tramoDeBarraRef = useRef<{ inicio: number; desde: number } | null>(null)
+  const [tramoMs] = useState(() => tramoDelMapaMs(maximo, aperturaApuntada().ab))
   const sueloDeBarraRef = useRef(0)
   if (!mapaEnCurso && tramoDeBarraRef.current) {
     const { inicio, desde } = tramoDeBarraRef.current
-    sueloDeBarraRef.current = Math.max(sueloDeBarraRef.current, avanceDelMapa(desde, Date.now() - inicio))
+    sueloDeBarraRef.current = Math.max(sueloDeBarraRef.current, avanceDelMapa(desde, Date.now() - inicio, tramoMs))
     tramoDeBarraRef.current = null
   }
   const sueloDeBarra = sueloDeBarraRef.current
@@ -408,7 +419,7 @@ export function PantallaDeCarga({
   }, [mapaEnCurso])
   const real =
     mapaEnCurso && tramoMapa !== null && realBase !== null && realBase < 100
-      ? Math.max(realBase, avanceDelMapa(tramoMapa.base, ahoraMapa - tramoMapa.inicio))
+      ? Math.max(realBase, avanceDelMapa(tramoMapa.base, ahoraMapa - tramoMapa.inicio, tramoMs))
       : realBase
   // Lo que avanzó la barra sola también cuenta como «ya enseñado»: si luego se pausa (permisos) no retrocede.
   if (real !== null && real > maximo && real < 100) setMaximo(real)
@@ -451,10 +462,17 @@ export function PantallaDeCarga({
       const ahora = Date.now()
       const ms = Math.min(ahora - ultimoPasoRef.current, TOPE_MS_POR_PASO)
       ultimoPasoRef.current = ahora
-      setSuave((s) => pasoConAvance(s, pctBruto, ms, bajando, cerrando ? VELOCIDAD_AL_CERRAR : undefined))
+      // 31/12: preparando el mapa el hilo va a tirones y la cifra se quedaba en 5 con un tercio de la barra lleno (la barra la mueve el
+      // compositor): dice lo que la barra enseña en ese momento.
+      const barra = tramoDeBarraRef.current
+      setSuave((s) =>
+        barra
+          ? Math.max(s ?? 0, avanceDelMapa(barra.desde, ahora - barra.inicio, tramoMs))
+          : pasoConAvance(s, pctBruto, ms, bajando, cerrando ? VELOCIDAD_AL_CERRAR : undefined)
+      )
     }, 100)
     return () => window.clearInterval(id)
-  }, [pctBruto, cerrando, bajando])
+  }, [pctBruto, cerrando, bajando, tramoMs])
   // 16/12 (el dueño: «llega al 93, 94, 95, 92, 93: ¡retrocede!»): lo que se ve NUNCA baja (máximo de lo ya enseñado), venga de donde venga lo real
   // (un recuento, un tramo del mapa que arranca más abajo, la barra recién montada).
   const pctMaxRef = useRef(continuar ? ultimoPctMostrado : modo === 'entrada' ? pisoDeLaEntrada() : 0)
@@ -510,7 +528,7 @@ export function PantallaDeCarga({
     desde !== null
       ? 'none'
       : mapaEnCurso
-        ? `transform ${TOPE_DEL_MAPA_MS}ms linear, background-color .4s ease`
+        ? `transform ${tramoMs}ms ${CURVA_DEL_MAPA}, background-color .4s ease`
         : subiendoAlTope
           ? `transform ${DURACION_DE_BARRA_COMPROBANDO_MS}ms linear, background-color .4s ease`
           : relleno.transition
@@ -536,7 +554,7 @@ export function PantallaDeCarga({
 
   // 21/11 (C1): en la entrada, «Hola, …» como la bienvenida (el estado lo dicen la barra, su línea y la tarjeta); el
   // título, si falló, en «Prepararse» (sobre el juego) o sin saber aún quién eres.
-  const cabecera = fallo || modo === 'preparacion' || !nombre ? titulo : `${tx.hola}, ${nombre}`
+  const cabecera = titulo
 
   // Qué se prepara, en palabras; el tiempo sólo si la espera es larga.
   // 10/12: bajado todo y a la espera del juego (antes de que siga el velo) ya se dice lo que viene, «Preparando el mapa…», sin
@@ -563,9 +581,6 @@ export function PantallaDeCarga({
   }, [])
   // 28/12: ya en el velo no se baja nada a la vista: «Quedan unos 2 minutos» se quedaba junto al 99 % del mapa.
   const minutos = enCurso && !listo && enLinea && !continuar ? minutosQueQuedan(partes[enCurso].restanteMs) : null
-  // 04/12: la velocidad de ahora (por lo recibido, también dentro de cada lote) y el aviso de «va lenta».
-  const velocidadBps = enCurso && !listo && enLinea && !continuar ? partes[enCurso].velocidadBps : undefined
-  const textoVelocidad = velocidadBps && velocidadBps >= 1000 ? tx.velocidad(velocidadBps / 1e6) : ''
   const vaLenta = enCurso !== null && !listo && enLinea && !continuar && partes[enCurso].lenta === true
 
   // 09/12: reintento automático en curso (lo que falló o se atascó): se dice, y no sale como fallo.
@@ -624,6 +639,118 @@ export function PantallaDeCarga({
     if (!continuar) ultimoEntrar = entrarEnPantalla
   })
 
+  // 01/01 («la veo muy sobrecargada de cosas»): UNA línea bajo la barra. Dice lo que se está haciendo o, si hay algo que contar
+  // (sin cobertura, cuánto queda, un reintento), eso en su lugar: antes iban las dos.
+  const notaDeLaBarra =
+    !enLinea && (!listo || mapaEnCurso)
+      ? listo
+        ? tx.sinRedGuardado
+        : tx.sinRedDescargando
+      : marcaDeReintento && !listo
+        ? tx.reintentando(enumerar(enReintento.map((id) => tx.partes[id]), tx.y), marcaDeReintento.ronda, marcaDeReintento.de)
+        : bajando && pct !== null && pct < habia
+          ? tx.sigueDondeIba
+          : minutos !== null
+            ? tx.quedan(minutos)
+            : vaLenta
+              ? tx.lenta
+              : parada && enCurso
+                ? tx.esperando(tx.partes[enCurso])
+                : !listo && bajando && conDatosMoviles()
+                  ? tx.datosMoviles
+                  : ''
+
+  const bloqueDeLaBarra = sinCobertura ? (
+      <div style={avisoSinRed} role="alert">
+        {tx.sinCobertura}
+      </div>
+    ) : (
+      <div style={bloqueBarra}>
+        <div
+          style={pista}
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={pct ?? undefined}
+          aria-valuetext={[fase, pct === null ? '' : `${pct} %`].filter(Boolean).join(' · ')}
+          data-saga-carga-barra
+        >
+          <div
+            data-indeterminada={pct === null ? '' : undefined}
+            style={{
+              ...relleno,
+              // Preparando el mapa, la barra NO vuelve a empezar: sigue donde iba (el último tramo) y late.
+              width: pct === null ? '38%' : '100%',
+              transform: destinoDeBarra === null ? undefined : `translateX(${destinoDeBarra - 100}%)`,
+              animation: mapaEnCurso || parada || entrando
+                ? LATIDO_DE_LA_BARRA
+                : pct === null
+                  ? 'sagaCargaDesliza 1.4s infinite ease-in-out'
+                  : 'none',
+              // Lleno y en verde cuando está todo comprobado en el móvil; ámbar si falló.
+              background: fallo ? 'var(--s-aviso)' : completo ? 'var(--s-ok)' : 'var(--s-acento)',
+              // Recién montada tras la carga: el primer fotograma, sin transición.
+              transition: transicionDeBarra,
+            }}
+          />
+        </div>
+        <div style={filaFase}>
+          {/* Una sola línea que se releva: el resumen sustituye a la fase sin quedarse vacía. */}
+          <span
+            data-saga-carga-fase
+            data-saga-resumen-descarga={resumen && listo && !preparando ? resumen.estado : undefined}
+          >
+            <Relevo texto={notaDeLaBarra || (resumen && listo && !preparando && resumen.estado !== 'completo' ? resumen.texto : fase)} />
+          </span>
+          {listo && !preparando && resumen?.estado === 'incompleto' ? null : listo && !preparando && resumen?.cuentaAtras ? (
+            <span style={numero} data-saga-carga-cuenta>
+              {resumen.cuentaAtras}
+            </span>
+          ) : pct !== null ? (
+            <span style={numero} data-saga-carga-pct>
+              {pct} %
+            </span>
+          ) : null}
+        </div>
+      </div>
+  )
+
+  // 01/01: en la entrada, UN solo hueco encima de la barra con UNA cosa: los permisos, «Entrar ya» (o el fallo) o el tiempo.
+  const verAccion = modo === 'entrada' && !conPermisos && (fallo || puedeEntrarIgualmente)
+  const accion = (
+    <div style={bloqueDeAccion} data-saga-carga-entrar>
+      <strong style={TITULO_DEL_HUECO}>
+        <Relevo texto={fallo ? tx.tituloFallo : verEntrar.boton === tx.entrarYa ? tx.yaPuedes : tx.vaLenta} />
+      </strong>
+      {errores.length ? (
+        <div style={errorEstilo} role="alert" data-saga-carga-error>
+          {errores.map((texto) => (
+            <span key={texto}>{texto}</span>
+          ))}
+        </div>
+      ) : null}
+      <span style={TEXTO_DEL_HUECO} data-saga-carga-nota data-saga-carga-falta={verEntrar.nota ? '' : undefined}>
+        <Relevo texto={verEntrar.nota} />
+      </span>
+      {fallo && onReintentar ? (
+        <button type="button" className="saga-btn-primary" style={BOTON_DEL_HUECO} onClick={onReintentar}>
+          {tx.reintentar}
+        </button>
+      ) : null}
+      {hayEntrar || entrarAlApagarse ? (
+        <button
+          type="button"
+          className={fallo ? 'saga-toque' : 'saga-btn-primary'}
+          style={fallo ? { ...ESTILO_DE_ENLACE, justifySelf: 'center' } : BOTON_DEL_HUECO}
+          onClick={onEntrarIgualmente}
+          disabled={Boolean(entrarAlApagarse) || !puedeEntrarIgualmente}
+        >
+          <Relevo texto={verEntrar.boton} />
+        </button>
+      ) : null}
+    </div>
+  )
+
   const cuerpo = (
     <div
       data-saga-anim="pantalla-de-carga"
@@ -641,9 +768,10 @@ export function PantallaDeCarga({
       <div style={COLUMNA_DE_BIENVENIDA}>
         <div style={centro} data-saga-carga-centro>
           {/* Al cambiar, el anterior se apaga mientras el nuevo entra: ni sustitución en seco ni hueco vacío. */}
-          <CabeceraDeBienvenida nombre={nombre} foto={foto} linea={<Relevo texto={cabecera} />} />
+          <CabeceraDeBienvenida nombre={nombre} foto={foto} linea={modo === 'entrada' ? null : <Relevo texto={cabecera} />} />
           {modo === 'entrada' ? (
             <OpcionesDeEntrada
+              linea={nombre ? `${tx.hola}, ${nombre}` : titulo}
               usuario={getPlayerNameFromLocation() || ''}
               locale={locale}
               hayFoto={!!foto}
@@ -652,88 +780,9 @@ export function PantallaDeCarga({
             />
           ) : null}
 
-          {sinCobertura ? (
-            <div style={avisoSinRed} role="alert">
-              {tx.sinCobertura}
-            </div>
-          ) : (
-            <div style={bloqueBarra}>
-              <div
-                style={pista}
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={pct ?? undefined}
-                aria-valuetext={[fase, pct === null ? '' : `${pct} %`].filter(Boolean).join(' · ')}
-                data-saga-carga-barra
-              >
-                <div
-                  data-indeterminada={pct === null ? '' : undefined}
-                  style={{
-                    ...relleno,
-                    // Preparando el mapa, la barra NO vuelve a empezar: sigue donde iba (el último tramo) y late.
-                    width: pct === null ? '38%' : '100%',
-                    transform: destinoDeBarra === null ? undefined : `translateX(${destinoDeBarra - 100}%)`,
-                    animation: mapaEnCurso || parada || entrando
-                      ? LATIDO_DE_LA_BARRA
-                      : pct === null
-                        ? 'sagaCargaDesliza 1.4s infinite ease-in-out'
-                        : 'none',
-                    // Lleno y en verde cuando está todo comprobado en el móvil; ámbar si falló.
-                    background: fallo ? 'var(--s-aviso)' : completo ? 'var(--s-ok)' : 'var(--s-acento)',
-                    // Recién montada tras la carga: el primer fotograma, sin transición.
-                    transition: transicionDeBarra,
-                  }}
-                />
-              </div>
-              <div style={filaFase}>
-                {/* Una sola línea que se releva: el resumen sustituye a la fase sin quedarse vacía. */}
-                <span
-                  data-saga-carga-fase
-                  data-saga-resumen-descarga={resumen && listo && !preparando ? resumen.estado : undefined}
-                >
-                  <Relevo texto={resumen && listo && !preparando && resumen.estado !== 'completo' ? resumen.texto : fase} />
-                </span>
-                {listo && !preparando && resumen?.estado === 'incompleto' ? null : listo && !preparando && resumen?.cuentaAtras ? (
-                  <span style={numero} data-saga-carga-cuenta>
-                    {resumen.cuentaAtras}
-                  </span>
-                ) : pct !== null ? (
-                  <span style={numero} data-saga-carga-pct>
-                    {pct} %
-                  </span>
-                ) : null}
-              </div>
-              {/* Siempre ocupa su línea: que aparezca no empuja lo de debajo. Preparando el mapa, aquí va lo
-                  descargado (la barra es del mapa). */}
-              {/* Sin relevo: aquí corre la cuenta atrás, que cambia cada segundo. */}
-              <span style={notaTiempo} data-saga-carga-tiempo>
-                {!enLinea && (!listo || mapaEnCurso)
-                  ? listo ? tx.sinRedGuardado : tx.sinRedDescargando
-                  : marcaDeReintento && !listo
-                  ? tx.reintentando(
-                      enumerar(enReintento.map((id) => tx.partes[id]), tx.y),
-                      marcaDeReintento.ronda,
-                      marcaDeReintento.de
-                    )
-                  : bajando && pct !== null && pct < habia
-                  ? tx.sigueDondeIba
-                  : vaLenta
-                  ? [tx.lenta, minutos !== null ? tx.quedan(minutos) : ''].filter(Boolean).join(' ')
-                  : minutos !== null
-                  ? [tx.quedan(minutos), textoVelocidad].filter(Boolean).join(' · ')
-                  : textoVelocidad && !mapaEnCurso
-                    ? textoVelocidad
-                  : parada && enCurso
-                      ? tx.esperando(tx.partes[enCurso])
-                    : !listo && conDatosMoviles()
-                      ? tx.datosMoviles
-                      : ''}
-              </span>
-            </div>
-          )}
+          {modo === 'preparacion' ? bloqueDeLaBarra : null}
 
-          {errores.length ? (
+          {modo === 'preparacion' && errores.length ? (
             <div style={errorEstilo} role="alert" data-saga-carga-error>
               {errores.map((texto) => (
                 <span key={texto}>{texto}</span>
@@ -741,65 +790,33 @@ export function PantallaDeCarga({
             </div>
           ) : null}
 
-          {fallo && onReintentar ? (
+          {modo === 'preparacion' && fallo && onReintentar ? (
             <button type="button" style={botonPrimario} onClick={onReintentar}>
               {tx.reintentar}
             </button>
           ) : null}
-
-
-
         </div>
 
-        {/* 21/11 (C1): la tarjeta (tiempo o permisos) abajo del todo, como el tiempo de la bienvenida. */}
-        {children ? <div style={hueco} data-saga-carga-hueco>{children}</div> : null}
-
-        <div style={pieDeEntrar}>
-          {/* 14/12: sin hueco reservado (dejaba un vacío entre la barra y la tarjeta y la hacía saltar al pasar al velo).
-              Mientras no se ofrece está plegado (alto 0) y, al ofrecerse, se despliega despacio. 14/12 tarde: DEBAJO de la
-              previsión y la tarjeta (entre la barra y ellas las bajaba ~100 px de golpe al abrirse): ahora no mueve nada.
-              Si se apaga (terminó la carga) conserva su hueco, como en el velo. */}
-          {entrarAlApagarse || hayEntrar ? (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateRows: entrarAlApagarse || puedeEntrarIgualmente ? '1fr' : '0fr',
-                transition: 'grid-template-rows var(--saga-dur-media) var(--saga-curva-entra)',
-                width: '100%',
-                justifyItems: 'center',
-              }}
-              data-saga-carga-entrar-pliegue={entrarAlApagarse || puedeEntrarIgualmente ? 'abierto' : 'plegado'}
-            >
-              <div
-                style={{
-                  ...bloqueEntrar,
-                  overflow: 'hidden',
-                  minHeight: 0,
-                  animation: entrarAlApagarse ? SALIDA_EN_SU_SITIO : puedeEntrarIgualmente ? RELEVO_DE_TEXTO : undefined,
-                  visibility: entrarAlApagarse || puedeEntrarIgualmente ? undefined : 'hidden',
-                }}
-                aria-hidden={Boolean(entrarAlApagarse) || !puedeEntrarIgualmente || undefined}
-                data-saga-carga-entrar
-              >
-                <button
-                  type="button"
-                  style={botonSecundario}
-                  onClick={onEntrarIgualmente}
-                  disabled={Boolean(entrarAlApagarse) || !puedeEntrarIgualmente}
-                >
-                  <Relevo texto={verEntrar.boton} />
-                </button>
-                <span style={nota} data-saga-carga-nota data-saga-carga-falta={verEntrar.nota ? '' : undefined}>
-                  <Relevo texto={verEntrar.nota} />
-                </span>
-              </div>
+        {modo === 'preparacion' ? (
+          <div style={hueco} data-saga-carga-hueco>
+            {children}
+          </div>
+        ) : (
+          <>
+            <div style={huecoDeEntrada} data-saga-carga-hueco>
+              <CapaDelHueco visible={!verAccion}>{children}</CapaDelHueco>
+              <CapaDelHueco visible={verAccion}>{accion}</CapaDelHueco>
             </div>
-          ) : null}
-        </div>
+            <div style={pieDeLaBarra}>{bloqueDeLaBarra}</div>
+          </>
+        )}
 
-        <p style={creditos} data-saga-creditos-mapa>
-          {creditosDelMapa(locale)}
-        </p>
+        <details style={creditos} className="saga-creditos">
+          <summary style={{ ...ESTILO_DE_ENLACE, ...resumenDeCreditos }}>{tx.creditos}</summary>
+          <p style={textoDeCreditos} data-saga-creditos-mapa>
+            {creditosDelMapa(locale)}
+          </p>
+        </details>
       </div>
 
       <style>
@@ -808,10 +825,6 @@ export function PantallaDeCarga({
           [data-saga-sin-entrada] [data-saga-anim='prep-tarjeta'] { animation: none !important; }
           /* 15/12: previsión y tarjeta, al ancho de la barra (antes 340 y 360 px: ni alineadas con ella ni entre sí). */
           [data-saga-carga-hueco] [data-saga-tiempo='prevision'], [data-saga-carga-hueco] [data-saga-anim='prep-tarjeta'] { width: 100% !important; }
-          @keyframes sagaCargaPliega {
-            from { max-height: 140px; }
-            to { max-height: 0; margin-top: -16px; }
-          }
           @keyframes sagaCargaDesliza {
             0% { transform: translateX(-110%); }
             100% { transform: translateX(320%); }
@@ -835,10 +848,9 @@ export function PantallaDeCarga({
             [data-saga-anim='pantalla-de-carga'][data-con-permisos] [data-saga-carga-centro] { gap: 9px !important; }
             /* 14/12: y en toda la entrada, no sólo con la tarjeta: al salir los permisos la barra subía 8 px. */
             [data-saga-anim='pantalla-de-carga'][data-modo='entrada'] [data-saga-carga-centro] { gap: 9px !important; }
-            [data-saga-anim='pantalla-de-carga'][data-con-permisos] [data-saga-carga-entrar] { gap: 2px !important; }
-            [data-saga-anim='pantalla-de-carga'][data-con-permisos] [data-saga-carga-nota] { min-height: 1.4em !important; }
             [data-saga-anim='pantalla-de-carga'] [data-saga-carga-hueco] { padding-top: 6px !important; }
           }
+          .saga-creditos > summary::-webkit-details-marker { display: none; }
           @keyframes sagaCargaTextoAviva {
             from { opacity: .35; }
           }
@@ -899,6 +911,9 @@ const centro: CSSProperties = {
   gap: 16,
 }
 
+/** La frase grande, la pequeña y el botón del hueco: la misma forma para los permisos y para «Entrar ya». */
+export const bloqueDeAccion: CSSProperties = { width: '100%', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6 }
+
 const bloqueBarra: CSSProperties = { width: '100%', display: 'grid', gap: 8, marginTop: 6 }
 
 const pista: CSSProperties = {
@@ -924,16 +939,11 @@ const filaFase: CSSProperties = {
   display: 'flex',
   justifyContent: 'space-between',
   gap: 12,
-  minHeight: 16,
+  // Dos líneas reservadas: un aviso largo no empuja la barra.
+  minHeight: 34,
   fontSize: 12.5,
+  lineHeight: 1.35,
   fontWeight: 700,
-  color: 'var(--s-texto-2)',
-}
-
-const notaTiempo: CSSProperties = {
-  minHeight: 15,
-  fontSize: 12,
-  fontWeight: 600,
   color: 'var(--s-texto-2)',
 }
 
@@ -949,11 +959,9 @@ export const ESTILO_DE_LA_BARRA = { bloque: bloqueBarra, pista, relleno, fila: f
 const errorEstilo: CSSProperties = {
   display: 'grid',
   gap: 2,
-  maxWidth: 300,
-  fontSize: 12,
+  fontSize: 13,
   lineHeight: 1.4,
   fontWeight: 700,
-  textAlign: 'center',
   color: 'var(--s-aviso)',
 }
 
@@ -982,39 +990,42 @@ const botonPrimario: CSSProperties = {
   cursor: 'pointer',
 }
 
-const bloqueEntrar: CSSProperties = {
+/** Lo de la entrada va abajo, encima de la barra, y crece hacia arriba: la barra no se mueve nunca. */
+const huecoDeEntrada: CSSProperties = {
+  ...SOBRE_LA_FOTO,
+  width: '100%',
+  marginTop: 'auto',
+  paddingTop: 18,
   display: 'grid',
-  gap: 6,
-  justifyItems: 'center',
-  maxWidth: 300,
+  gridTemplateColumns: 'minmax(0, 1fr)',
+  alignItems: 'end',
 }
+const pieDeLaBarra: CSSProperties = { ...SOBRE_LA_FOTO, width: '100%', paddingTop: 18 }
 
-/** Un enlace discreto bajo «Hola, …»: lo que se toca mide 44 px (`saga-toque`), pero se lee como texto, no como botón. */
-
-const botonSecundario: CSSProperties = {
-  minHeight: 44,
-  padding: '0 22px',
-  borderRadius: 12,
-  border: '1px solid var(--s-borde)',
-  background: 'transparent',
-  color: 'var(--s-texto)',
-  fontSize: 12.5,
-  fontWeight: 800,
-  cursor: 'pointer',
+/**
+ * Una de las cosas que comparten el hueco: todas ocupan la misma celda, apoyadas abajo, y sólo se ve una. El relevo es un fundido
+ * (la que se va primero, la que llega después): nada se monta ni se desmonta, así que nada salta.
+ */
+export function CapaDelHueco({ visible, children }: { visible: boolean; children: ReactNode }) {
+  return (
+    <div
+      data-saga-capa={visible ? 'visible' : 'oculta'}
+      style={{
+        ...COLUMNA_DE_LA_CARGA,
+        gridArea: '1 / 1',
+        alignSelf: 'end',
+        opacity: visible ? 1 : 0,
+        // `inherit`, no `visible`: dentro de otra capa escondida, `visible` la volvía a hacer tocable (y legible por el lector).
+        visibility: visible ? 'inherit' : 'hidden',
+        transition: visible
+          ? 'opacity var(--saga-dur-larga) var(--saga-curva-entra) var(--saga-dur-media)'
+          : 'opacity var(--saga-dur-media) var(--saga-curva-sale), visibility 0s linear var(--saga-dur-media)',
+      }}
+    >
+      {children}
+    </div>
+  )
 }
-
-const nota: CSSProperties = {
-  fontSize: 12,
-  lineHeight: 1.4,
-  // 20/11: siempre el hueco de dos líneas: «Tu ruta ya está guardada…» ocupa dos y movía la previsión al cambiar.
-  minHeight: '2.8em',
-  fontWeight: 600,
-  textAlign: 'center',
-  color: 'var(--s-texto-2)',
-}
-
-/** 14/12 tarde: «Entrar igualmente» va bajo la tarjeta, sobre la foto (se lee en claro como lo de arriba). */
-const pieDeEntrar: CSSProperties = { ...SOBRE_LA_FOTO, width: '100%', display: 'grid', justifyItems: 'center', paddingTop: 12 }
 
 /**
  * 15/12 (iPhone: «todo desplazado a la derecha, la tarjeta toca el borde»): la columna de lo que va bajo la barra. Con la
@@ -1037,15 +1048,26 @@ const hueco: CSSProperties = {
   paddingTop: 10,
 }
 
-const creditos: CSSProperties = {
-  ...SOBRE_LA_FOTO,
-  margin: 'auto 0 0',
-  paddingTop: 18,
-  // 7/11: discretos, en el color terciario del tema, sin opacidad (con ella, en Día se perdían). La licencia pide citar,
-  // no esconder. 05/12: 12 px (a 10,5 no se leía) y más anchos para seguir en tres líneas.
-  maxWidth: 340,
+// 7/11: discretos, en el color terciario del tema. 01/01: plegados en una línea; al tocarla se abren por encima de la barra (sin moverla).
+const creditos: CSSProperties = { ...SOBRE_LA_FOTO, position: 'relative', width: '100%', marginTop: 4, textAlign: 'center' }
+const resumenDeCreditos: CSSProperties = {
+  display: 'inline-grid',
+  placeItems: 'center',
+  listStyle: 'none',
   fontSize: 12,
-  lineHeight: 1.35,
+  fontWeight: 600,
+  textDecoration: 'none',
   color: 'var(--s-texto-3)',
-  textAlign: 'center',
+}
+const textoDeCreditos: CSSProperties = {
+  position: 'absolute',
+  bottom: '100%',
+  left: 0,
+  right: 0,
+  margin: 0,
+  padding: '12px 14px',
+  borderRadius: 12,
+  fontSize: 12,
+  lineHeight: 1.45,
+  ...CAJA_SOBRE_LA_FOTO,
 }

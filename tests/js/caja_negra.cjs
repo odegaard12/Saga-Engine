@@ -83,7 +83,8 @@ async function cajaNegra() {
 
   // Cierre inesperado: la app murió con un nodo abierto y el último pulso fue hace 90 s.
   e.local.setItem('saga:bitacora-abierta:B', '1')
-  e.local.setItem('saga:bitacora-pulso:B', String(Date.now() - 90_000))
+  // Con la hora del entorno (parada desde que se creó): con la de verdad, un PC cargado restaba lo que hubiera tardado la prueba.
+  e.local.setItem('saga:bitacora-pulso:B', String(vm.runInContext('Date.now()', e.sandbox) - 90_000))
   b.instalarBitacora('B')
   const inicioB = entradas(e, 'B').find((x) => x.k === 'inicio')
 

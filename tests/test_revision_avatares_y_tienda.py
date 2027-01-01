@@ -182,7 +182,7 @@ def test_el_cableado_del_paso_y_los_gestos():
 def test_sin_modelos_no_se_reintenta_en_bucle_y_se_reintenta_al_volver_la_red():
     cargador = leer(MIXAMO / "cargador.ts")
     # El fichero que no está en el móvil cuenta como intento fallido: si no, cada fotograma reintentaba.
-    assert re.search(r"hayEnElMovil\(url\)\)\) \{\s*//[^\n]*\n\s*fallos\.set\(clave", cargador)
+    assert re.search(r"if \(guardado === null\) \{\s*//[^\n]*\n\s*fallos\.set\(clave", cargador)
     assert "(fallos.get('anims') ?? 0) > 0" in cargador, "sin animaciones tampoco hay personaje, sea cual sea"
     capa = leer(MIXAMO / "capaAvatares.ts")
     assert "reintentarCarga()" in capa and "olvidarFallos()" in capa

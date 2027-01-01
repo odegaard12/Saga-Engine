@@ -19,7 +19,7 @@ export function recordarPersonajes(ids: string[]): void {
 }
 
 export async function adelantarElMapa(
-  mapa = (): Promise<unknown> => import('../components/MapSurfaceGL'),
+  mapa = (): Promise<unknown> => Promise.all([import('../components/MapSurfaceGL'), import('./mixamo/capaAvatares')]),
   cola = () => import('./mixamo/colaDePersonajes')
 ): Promise<void> {
   try {

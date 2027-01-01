@@ -245,7 +245,7 @@ def test_o_velo_espera_a_que_o_mapa_pinte(fonte: str) -> None:
     assert "setTimeout(() => setMapaListo(true), 16000)" in app, "sin tope, la carga podría ser eterna"
     # Bajo el velo se hornean los nodos y se pasa por los zooms de alrededor:
     # antes los nodos salían al llegar a la zona y al desampliar había blanco.
-    assert "void calentar(vivo).finally(" in fonte and "alFaltarImagen({ id })" in fonte
+    assert "void calentar(vivo).then(esperarCuerpos).then(terminar, terminar)" in fonte and "alFaltarImagen({ id })" in fonte
     # El precalentado se para si alguien mueve el mapa de verdad (gesto, seguir,
     # encuadrar) y entonces NO devuelve la cámara a donde estaba: pisaba el
     # "centrar en mí" cuando la carga se quitaba por tope antes de acabar.

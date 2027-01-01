@@ -44,6 +44,7 @@ const ETIQUETA_POR_TIPO: Record<string, string> = {
   time_returned: 'Tiempo devuelto por fallos de la app',
   // Caja negra del móvil (llega en lotes al volver la cobertura).
   app_inicio: 'Abre la app',
+  app_dentro: 'Entra en el mapa',
   app_oculta: 'Sale de la app',
   app_visible: 'Vuelve a la app',
   app_sin_red: 'Se queda sin red',

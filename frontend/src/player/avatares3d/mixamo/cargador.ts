@@ -15,7 +15,7 @@ import { urlDeAgarre, urlDeAnimaciones, urlDeObjetosDeMano, urlDePersonaje } fro
  *
  *  - Los GLB van en la lista de la parte «App» de la pantalla de carga
  *    (`player-precache.json`); aquí sólo se LEEN de la caché del móvil.
- *  - `hayEnElMovil` comprueba la caché ANTES de pedir nada. Si un modelo no
+ *  - `guardadoEnElMovil` mira la caché ANTES de pedir nada. Si un modelo no
  *    está, el mapa se queda con el retrato redondo de siempre: ni un solo byte se
  *    pide en mitad de la partida. La tienda de ropa sí puede bajar lo que le
  *    falte (`permitirRed`): es una pantalla que el jugador abre a propósito,
@@ -94,20 +94,20 @@ export type OpcionesDeCarga = {
   alAvanzar?: (cargado: number, total: number) => void
 }
 
-/** ¿El navegador tiene ya este fichero guardado (service worker / Cache API)? */
-export async function hayEnElMovil(url: string): Promise<boolean> {
+/** El fichero que ya está en el móvil (Cache API); `null` si no está y `undefined` si no hay forma de saberlo (que lo pida el navegador). */
+async function guardadoEnElMovil(url: string): Promise<Response | null | undefined> {
   try {
-    if (typeof caches === 'undefined') return true
+    if (typeof caches === 'undefined') return undefined
     // 20/11: en la caché de la app y por dirección exacta (sin query). `caches.match` con ignoreSearch recorría también las
     // ~10 600 teselas del mapa: 7-14 s por consulta en un móvil con la ruta guardada.
     const shell = await caches.open('saga-player-shell')
     const guardado = (await shell.match(url, { ignoreVary: true })) || (await shell.match(url.split('?')[0], { ignoreVary: true }))
-    if (guardado) return true
+    if (guardado) return guardado
     // Sin service worker (desarrollo sin él, HTTP de red local) la caché del shell
     // no existe y no hay forma de saberlo: se deja pasar, el navegador decidirá.
-    return !('serviceWorker' in navigator) || !navigator.serviceWorker.controller
+    return !('serviceWorker' in navigator) || !navigator.serviceWorker.controller ? undefined : null
   } catch {
-    return true
+    return undefined
   }
 }
 
@@ -129,7 +129,8 @@ async function cargarFichero(
   op: OpcionesDeCarga
 ) {
   if (listos.has(clave)) return
-  if (!op.permitirRed && !promesas.has(clave) && !(await hayEnElMovil(url))) {
+  const guardado = op.permitirRed || promesas.has(clave) ? undefined : await guardadoEnElMovil(url)
+  if (guardado === null) {
     // Cuenta como intento fallido: si no, cada fotograma volvía a intentarlo (y a avisar) sin parar.
     fallos.set(clave, (fallos.get(clave) ?? 0) + 1)
     throw new Error(`avatares: ${url} no está en el móvil`)
@@ -140,7 +141,8 @@ async function cargarFichero(
   if (enCurso) return enCurso
   const p = (async () => {
     try {
-      const gltf = await leerGlb(url, op.alAvanzar)
+      // 31/12 (cargas): de lo que se acaba de encontrar. Pedirlo otra vez por el service worker era buscarlo dos veces.
+      const gltf = guardado ? await loader.parseAsync(await guardado.arrayBuffer(), '') : await leerGlb(url, op.alAvanzar)
       await alTerminar(gltf)
       listos.add(clave)
     } catch (e) {
@@ -165,19 +167,8 @@ export async function cargarAnimaciones(op: OpcionesDeCarga = {}): Promise<void>
   )
 }
 
-export async function cargarPersonaje(id: MxId, op: OpcionesDeCarga = {}): Promise<void> {
-  await cargarAnimaciones(op)
-  // 22/11: sus mapas de brillo, convertidos en un worker antes de registrarlo (ver rugosidad.ts).
-  await cargarFichero(
-    id,
-    urlDePersonaje(id),
-    async (gltf) => {
-      await prepararRugosidades(gltf.scene)
-      registrarBase(id, gltf.scene)
-    },
-    op
-  )
-  // Los agarres son un extra: si faltan, el personaje se ve igual (sin objetos en las manos).
+/** Los agarres son un extra: si faltan, el personaje se ve igual (sin objetos en las manos). */
+async function cargarAgarre(id: MxId, op: OpcionesDeCarga): Promise<void> {
   try {
     const urlObjetos = urlDeObjetosDeMano()
     if (urlObjetos) {
@@ -204,6 +195,27 @@ export async function cargarPersonaje(id: MxId, op: OpcionesDeCarga = {}): Promi
   } finally {
     agarresResueltos.add(id)
   }
+}
+
+export async function cargarPersonaje(id: MxId, op: OpcionesDeCarga = {}): Promise<void> {
+  const cuerpo = () =>
+    cargarFichero(
+      id,
+      urlDePersonaje(id),
+      async (gltf) => {
+        // 22/11: sus mapas de brillo, convertidos en un worker antes de registrarlo (ver rugosidad.ts).
+        await prepararRugosidades(gltf.scene)
+        registrarBase(id, gltf.scene)
+      },
+      op
+    )
+  // Bajándolo (la tienda), uno detrás de otro: el progreso es el de cada fichero. 31/12: leyéndolo del móvil, a la vez: en cadena, cada uno esperaba a que
+  // la caché contestase al anterior.
+  if (op.permitirRed) {
+    await cargarAnimaciones(op)
+    await cuerpo()
+    await cargarAgarre(id, op)
+  } else await Promise.all([cargarAnimaciones(op), cuerpo(), cargarAgarre(id, op)])
 }
 
 export function personajeCargado(id: MxId): boolean {

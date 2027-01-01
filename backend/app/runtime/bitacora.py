@@ -21,6 +21,7 @@ from backend.app.runtime import reloj_del_movil as _reloj
 #: tipo -> (texto para el panel, gravedad de la fila)
 TIPOS: dict[str, tuple[str, str | None]] = {
     "inicio": ("Abre la app", None),
+    "dentro": ("Entra en el mapa", None),
     "oculta": ("Sale de la app", None),
     "visible": ("Vuelve a la app", None),
     "sin_red": ("Se queda sin red", None),

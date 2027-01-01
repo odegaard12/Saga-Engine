@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
-import { FalloDeEntrada, fetchPublicConfig, textoDeEspera, unlockMission } from './api'
+import { configDeApertura, FalloDeEntrada, fetchPublicConfig, textoDeEspera, unlockMission } from './api'
 import { getLocale, type Locale } from '../i18n'
 import { useTeclado } from './useTeclado'
 import { getCachedPublicConfig } from './offlinePublicConfig'
@@ -220,8 +220,8 @@ export default function PuertaDeMision({ children }: { children: ReactNode }) {
           if (!cancelado) setEstado((previo) => (previo === 'mirando' ? 'abierta' : previo))
         }, ESPERA_DE_LA_PUERTA_CON_MISION_MS)
       : 0
-    fetchPublicConfig()
-      .then((config) => {
+    configDeApertura()
+      .then(({ config }) => {
         if (!cancelado) setEstado(claveHaceFalta(config) ? 'cerrada' : 'abierta')
       })
       .catch((fallo) => {

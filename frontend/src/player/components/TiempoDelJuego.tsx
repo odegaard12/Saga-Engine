@@ -267,6 +267,21 @@ function leerGuardado(): Tiempo | null {
 
 /** 11/12: lo último que llegó, en memoria: una tarjeta que se monta de nuevo (la carga, el velo) sale ya con el tiempo puesto. */
 let ultimoTiempo: Tiempo | null = null
+/** 31/12 (cargas): al abrir lo pedían la carga, el velo y el juego, uno tras otro: la respuesta de hace menos de un minuto vale para todos. */
+let compartida: { en: number; datos: Promise<unknown> } | null = null
+function pedirTiempo(): Promise<unknown> {
+  if (compartida && Math.abs(Date.now() - compartida.en) < 60_000) return compartida.datos
+  const datos = fetchConLimite('/api/tiempo', { cache: 'no-store', credentials: 'same-origin' }, 8000).then((r) => {
+    if (!r.ok) throw new Error(`HTTP ${r.status}`)
+    return r.json() as Promise<unknown>
+  })
+  const esta = { en: Date.now(), datos }
+  compartida = esta
+  datos.catch(() => {
+    if (compartida === esta) compartida = null
+  })
+  return datos
+}
 
 /**
  * 23/12: de lo guardado, sólo lo que queda por venir. La previsión de ayer salía entera al abrir («Choiva ás 18h», sin decir que eran las de ayer)
@@ -289,13 +304,7 @@ function useTiempo(): Tiempo | null {
       if (ultimo && (document.visibilityState !== 'visible' || sinCoberturaAhora())) return
       ultimo = Date.now()
       try {
-        const respuesta = await fetchConLimite(
-          '/api/tiempo',
-          { cache: 'no-store', credentials: 'same-origin' },
-          8000
-        )
-        if (!respuesta.ok || !vivo) return
-        const datos = await respuesta.json()
+        const datos = (await pedirTiempo()) as Tiempo | null
         if (!vivo) return
         if (datos?.disponible === true) {
           ultimoTiempo = datos as Tiempo
@@ -515,32 +524,29 @@ export function resumenDePrevision(tiempo: Tiempo | null, locale: keyof typeof T
   return { lluvia, llueve: primera >= 0, viento, credito: quien ? tx.ofrecidoPor(quien) : '' }
 }
 
-/**
- * 16/12 (el dueño elige la opción B, que sustituye a las 6 columnas por hora de la A): dos casillas con la cifra grande y el texto pequeño debajo: la lluvia (lo que más cae por hora en
- * las horas a la vista: «0,7 mm/h»; sin agua medible, la probabilidad; seco, «0») y el viento de la hora con más rachas («12 km/h»,
- * «Viento SO, rachas 30»). Sin dato, «—».
- */
-export function casillasDePrevision(tiempo: Tiempo | null, locale: keyof typeof TEXTOS) {
-  const tx = TEXTOS[locale]
-  const horas = tiempo?.horas ?? []
-  let lluvia = { cifra: '—', unidad: '', texto: '', llueve: false }
-  if (horas.length) {
-    const mojada = horas.findIndex(llueve)
-    const cuando = (k: number) => (k === 0 ? tx.lluviaAhora : tx.lluviaA(new Date(horas[k].hora).getHours()))
-    // La hora es la de la primera gota y la cifra, lo que más cae en una hora de las que llueve.
-    const agua = Math.max(0, ...horas.filter(llueve).map((h) => h.lluvia_mm ?? 0))
-    if (agua >= 0.1) lluvia = { cifra: agua.toFixed(1).replace('.', ','), unidad: 'mm/h', texto: cuando(mojada), llueve: true }
-    else if (mojada >= 0) lluvia = { cifra: `${Math.round(Math.max(...horas.map((h) => h.prob_lluvia ?? 0)))}`, unidad: '%', texto: tx.probLluvia, llueve: true }
-    else lluvia = { cifra: '0', unidad: 'mm/h', texto: tx.sinLluviaHasta((new Date(horas[horas.length - 1].hora).getHours() + 1) % 24), llueve: false }
-  }
-  const conViento = horas.filter((h) => h.viento !== null && h.viento !== undefined)
-  const fuerte = conViento.length ? conViento.reduce((a, b) => ((b.racha ?? b.viento ?? 0) > (a.racha ?? a.viento ?? 0) ? b : a)) : tiempo?.ahora
-  let viento = { cifra: '—', unidad: '', texto: '' }
-  if (fuerte && fuerte.viento !== null && fuerte.viento !== undefined) {
-    const r = fuerte.racha !== null && fuerte.racha !== undefined && fuerte.racha > fuerte.viento + 5 ? Math.round(fuerte.racha) : null
-    viento = { cifra: `${Math.round(fuerte.viento)}`, unidad: 'km/h', texto: [tx.vientoRumbo(rumbo(fuerte.dir, tx.rumbos)), r !== null ? tx.rachas(r) : ''].filter(Boolean).join(', ') }
-  }
-  return { lluvia, viento }
+/** De dónde sale la línea de temperaturas: el dibujo mide `ANCHO` y cada hora ocupa lo mismo que su columna de debajo. */
+const ANCHO = 330
+const ALTO = 74
+/** Lluvia que llena la barra (mm en una hora): con eso ya empapa. */
+const MM_DE_BARRA_LLENA = 4
+
+/** La línea de temperaturas y las barras de lluvia de esas horas. Con menos de 4 grados de diferencia no se estira: un grado no es una montaña. */
+export function curvaDePrevision(horas: Pick<Hora, 'temp' | 'lluvia_mm' | 'prob_lluvia'>[]) {
+  const paso = ANCHO / Math.max(1, horas.length)
+  const temps = horas.map((h) => h.temp).filter((t): t is number => t !== null && t !== undefined)
+  const alta = Math.max(...temps)
+  const salto = 26 / Math.max(4, alta - Math.min(...temps))
+  const puntos = horas.flatMap((h, i) =>
+    h.temp === null || h.temp === undefined ? [] : [{ i, x: (i + 0.5) * paso, y: 20 + (alta - h.temp) * salto, temp: Math.round(h.temp) }]
+  )
+  let linea = ''
+  puntos.forEach((p, k) => {
+    const antes = puntos[k - 1]
+    const medio = antes ? (antes.x + p.x) / 2 : 0
+    linea += antes ? ` C${medio} ${antes.y} ${medio} ${p.y} ${p.x} ${p.y}` : `M${p.x} ${p.y}`
+  })
+  const barras = horas.flatMap((h, i) => (llueve(h) ? [{ x: (i + 0.5) * paso - 8, alto: Math.round(6 + 26 * Math.min(1, (h.lluvia_mm ?? 0) / MM_DE_BARRA_LLENA)) }] : []))
+  return { puntos, linea, barras }
 }
 
 /**
@@ -548,9 +554,9 @@ export function casillasDePrevision(tiempo: Tiempo | null, locale: keyof typeof 
  *
  * 14/12 (iPhone: «aparece el tiempo, de repente desaparece, pone "Todo descargado" y pide permisos: brusco»): tenía dos
  * tamaños y no existía hasta llegar el dato. Ahora siempre el mismo marco; mientras no hay dato, las horas y «—».
- * 15/12 (propuesta A, elegida por el dueño): arriba lo importante (la lluvia y, a la derecha, el viento) y debajo 6
- * columnas: hora, cielo de esa hora y temperatura (en el azul del tema si llueve). El pie, «Ofrecido por …», en la esquina
- * y fuera del flujo: llegar el dato, cambiar de lluvia o dejar de ser viejo no cambia su alto.
+ * 31/12 (el dueño: «hay que mejorar el banner, es un poco feo»; propuesta A): sin caja, sobre la foto. Arriba la temperatura de ahora con la lluvia y
+ * el viento en palabras; debajo, seis horas con su temperatura en una línea, la lluvia en barras y el cielo de cada una. El pie, «Ofrecido por …»,
+ * en la esquina y fuera del flujo: llegar el dato, cambiar de lluvia o dejar de ser viejo no cambia su alto.
  */
 export function PrevisionDePartida() {
   const tiempo = useTiempo()
@@ -572,52 +578,64 @@ export function PrevisionDePartida() {
     </div>
   ) : null
 
-  const casillas = casillasDePrevision(tiempo, locale)
   // 21/12 (el dueño, iPhone: «no muestra el tiempo por horas, 10, 12…, sólo choiva y vento; eso no me gusta»): vuelven las 6 columnas. Sin dato, las
   // mismas columnas con «—»: el alto no cambia al llegar.
   const horasDe: Hora[] = tiempo?.horas?.length
     ? tiempo.horas
     : Array.from({ length: 6 }, (_, i) => ({ hora: ahora + i * 3600_000, temp: null, cielo: null, prob_lluvia: null, lluvia_mm: null, racha: null }))
-  const horas = horasDe.map((hora) => {
-    const mojada = llueve(hora)
-    const cielo = hora.cielo ?? (mojada ? 'lluvia' : null)
-    return (
-      <div key={hora.hora} style={celda} data-saga-tiempo-hora>
-        <span style={horaEstilo}>{new Date(hora.hora).getHours()}h</span>
-        {cielo ? <IconoCielo cielo={cielo} noche={hora.noche} size={19} /> : <span style={{ width: 19, height: 19 }} />}
-        <b style={mojada ? { ...tempEstilo, color: AGUA } : tempEstilo}>
-          {hora.temp !== null && hora.temp !== undefined ? `${Math.round(hora.temp)}°` : '—'}
-        </b>
-      </div>
-    )
-  })
+  const { puntos, linea, barras } = curvaDePrevision(horasDe)
+  const temp = tiempo?.ahora?.temp ?? horasDe[0].temp
+  const horaDe = (h: Hora) => `${new Date(h.hora).getHours()}h`
   return (
     <section
       // 28/12: sin dato no se enseña un marco lleno de rayas: guarda su sitio y entra fundiendo cuando llega.
-      style={{ ...tarjeta, padding: '5px 14px 17px', gap: 4, position: 'relative', opacity: tiempo ? 1 : 0, transition: 'opacity var(--saga-dur-larga) var(--saga-curva-entra)' }}
+      style={{ ...prevision, opacity: tiempo ? 1 : 0 }}
       aria-hidden={tiempo ? undefined : true}
       data-saga-tiempo="prevision"
       data-sin-dato={tiempo ? undefined : ''}
       data-llueve={resumen.llueve ? '' : undefined}
       aria-label={tx.prevision}
     >
-      <div style={casillasEstilo}>
-        <div style={casilla} data-saga-tiempo="lluvia">
-          <span style={cifraEstilo}>
-            <span style={casillas.lluvia.llueve ? { color: AGUA } : undefined}>{casillas.lluvia.cifra}</span>
-            {casillas.lluvia.unidad ? <span style={unidadEstilo}>{casillas.lluvia.unidad}</span> : null}
-          </span>
-          <span style={textoCasilla}>{casillas.lluvia.texto || '\u00a0'}</span>
-        </div>
-        <div style={{ ...casilla, ...casillaDerecha }} data-saga-tiempo="viento">
-          <span style={cifraEstilo}>
-            {casillas.viento.cifra}
-            {casillas.viento.unidad ? <span style={unidadEstilo}>{casillas.viento.unidad}</span> : null}
-          </span>
-          <span style={textoCasilla}>{casillas.viento.texto || '\u00a0'}</span>
+      <div style={cabeceraDePrevision}>
+        <span style={tempGrande}>{temp !== null && temp !== undefined ? `${Math.round(temp)}°` : '—'}</span>
+        <div style={{ minWidth: 0 }}>
+          <div style={fraseEstilo} data-saga-tiempo="lluvia">
+            {resumen.lluvia || '\u00a0'}
+          </div>
+          <div style={vientoEstilo} data-saga-tiempo="viento">
+            {resumen.viento ? <IconoViento size={15} /> : null}
+            {resumen.viento || '\u00a0'}
+          </div>
         </div>
       </div>
-      <div style={{ ...rejilla, gridTemplateColumns: `repeat(${horasDe.length}, 1fr)` }}>{horas}</div>
+      <svg
+        viewBox={`0 0 ${ANCHO} ${ALTO}`}
+        style={{ display: 'block', width: '100%', overflow: 'visible' }}
+        role="img"
+        aria-label={puntos.map((p) => `${horaDe(horasDe[p.i])} ${p.temp}°`).join(', ')}
+      >
+        {barras.map((b) => (
+          <rect key={b.x} x={b.x} y={ALTO - b.alto} width={16} height={b.alto} rx={3} fill={AGUA} />
+        ))}
+        <path d={`M0 ${ALTO - 0.5}H${ANCHO}`} stroke="var(--s-borde)" />
+        <path d={linea} fill="none" stroke="var(--s-texto)" strokeWidth={2.6} strokeLinecap="round" />
+        {puntos.map((p) => (
+          <text key={p.i} x={p.x} y={p.y - 9} textAnchor="middle" fill="var(--s-texto)" fontSize={14} fontWeight={800}>
+            {p.temp}°
+          </text>
+        ))}
+      </svg>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${horasDe.length}, 1fr)` }}>
+        {horasDe.map((hora) => {
+          const cielo = hora.cielo ?? (llueve(hora) ? 'lluvia' : null)
+          return (
+            <div key={hora.hora} style={celda} data-saga-tiempo-hora>
+              {cielo ? <IconoCielo cielo={cielo} noche={hora.noche} size={21} /> : <span style={{ width: 21, height: 21 }} />}
+              <span style={horaEstilo}>{horaDe(hora)}</span>
+            </div>
+          )
+        })}
+      </div>
       {etiquetas}
       <span style={atribucion} data-saga-tiempo="atribucion">
         {[resumen.credito, viejo ? tx.datoDe(horaCorta(tiempo!.actualizado)) : ''].filter(Boolean).join(' · ')}
@@ -722,57 +740,41 @@ const botonAviso: CSSProperties = {
   cursor: 'pointer',
 }
 
-/** La misma tarjeta que la de permisos (FieldPrepPanel): sólida, filo fino, radio del tema. */
-const tarjeta: CSSProperties = {
+/** Va sobre la foto de la carga (`SOBRE_LA_FOTO`): sin caja, con sombra en la letra para que se lea con cualquier foto. */
+const prevision = {
+  '--theme-info-soft': '143, 214, 255', // no-tema: el agua, sobre la foto (en Día es un azul oscuro)
   boxSizing: 'border-box',
+  position: 'relative',
   width: 'min(100%, 340px)',
   display: 'grid',
-  gap: 12,
-  padding: '14px 16px 12px',
-  borderRadius: 'var(--theme-radius-card)',
+  gap: 6,
+  paddingBottom: 19,
   color: 'var(--s-texto)',
-  background: 'var(--theme-card)',
-  border: 'var(--theme-border-w) solid var(--theme-hairline)',
-  boxShadow: 'var(--theme-card-shadow)',
   textAlign: 'left',
-}
+  textShadow: '0 1px 6px rgba(0, 0, 0, .6)',
+  transition: 'opacity var(--saga-dur-larga) var(--saga-curva-entra)',
+} as CSSProperties
 
-const rejilla: CSSProperties = { display: 'grid', gap: 2, paddingTop: 4, borderTop: '1px solid var(--theme-hairline)' }
+const cabeceraDePrevision: CSSProperties = { display: 'flex', alignItems: 'center', gap: 13, paddingBottom: 4 }
 
-const celda: CSSProperties = { display: 'grid', justifyItems: 'center', gap: 1, minWidth: 0, color: 'var(--s-texto)' }
+const tempGrande: CSSProperties = { flex: 'none', fontSize: 48, fontWeight: 300, lineHeight: '46px', letterSpacing: '-.03em', fontVariantNumeric: 'tabular-nums' }
 
-const horaEstilo: CSSProperties = { fontSize: 12, fontWeight: 700, lineHeight: '13px', color: 'rgb(var(--theme-line))', fontVariantNumeric: 'tabular-nums' }
+const fraseEstilo: CSSProperties = { fontSize: 17, fontWeight: 800, lineHeight: '22px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
 
-const tempEstilo: CSSProperties = { fontSize: 15, fontWeight: 900, lineHeight: '18px', color: 'var(--s-texto)', fontVariantNumeric: 'tabular-nums' }
-
-const casillasEstilo: CSSProperties = { display: 'grid', gridTemplateColumns: '1fr 1fr', alignItems: 'stretch' }
-
-const casilla: CSSProperties = { display: 'grid', gap: 1, minWidth: 0, padding: '4px 0 2px', whiteSpace: 'nowrap' }
-
-/** La segunda casilla, con un filo fino a su izquierda que la separa de la primera. */
-const casillaDerecha: CSSProperties = { paddingLeft: 14, borderLeft: '1px solid var(--theme-hairline)' }
-
-const cifraEstilo: CSSProperties = {
+const vientoEstilo: CSSProperties = {
   display: 'flex',
-  alignItems: 'baseline',
-  gap: 4,
-  fontSize: 24,
-  fontWeight: 900,
-  lineHeight: '26px',
-  color: 'var(--s-texto)',
-  fontVariantNumeric: 'tabular-nums',
+  alignItems: 'center',
+  gap: 6,
+  fontSize: 13.5,
+  fontWeight: 600,
+  lineHeight: '19px',
+  color: 'var(--s-texto-2)',
+  whiteSpace: 'nowrap',
 }
 
-const unidadEstilo: CSSProperties = { fontSize: 12, fontWeight: 700, color: 'rgb(var(--theme-line))' }
+const celda: CSSProperties = { display: 'grid', justifyItems: 'center', gap: 2, minWidth: 0 }
 
-const textoCasilla: CSSProperties = {
-  fontSize: 12,
-  fontWeight: 700,
-  lineHeight: '14px',
-  color: 'rgb(var(--theme-line))',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-}
+const horaEstilo: CSSProperties = { fontSize: 13, fontWeight: 700, lineHeight: '16px', color: 'var(--s-texto-2)', fontVariantNumeric: 'tabular-nums' }
 
 const etiquetaAviso: CSSProperties = {
   display: 'inline-flex',
@@ -793,9 +795,9 @@ const atribucion: CSSProperties = {
   // 16/12 (iPhone: «Choiva, ofrecido por OpenMeteo queda cortado»): de borde a borde, en una línea y a la derecha;
   // si no cabe, puntos suspensivos en vez de partirse o salirse.
   position: 'absolute',
-  left: 14,
-  right: 12,
-  bottom: 3,
+  left: 0,
+  right: 0,
+  bottom: 0,
   textAlign: 'right',
   whiteSpace: 'nowrap',
   overflow: 'hidden',
@@ -803,5 +805,5 @@ const atribucion: CSSProperties = {
   lineHeight: '14px',
   fontSize: 12,
   fontWeight: 600,
-  color: 'rgba(var(--theme-line), .6)',
+  color: 'var(--s-texto-3)',
 }

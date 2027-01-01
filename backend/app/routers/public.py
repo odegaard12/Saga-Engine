@@ -297,7 +297,7 @@ def version_de_teselas() -> str:
         _teselas.PNOA_VACIA_BYTES,
         _BASE_RELIEVE,
         _teselas.PARAMETROS_WEBP_RELIEVE,
-        _teselas.MASCARA_FINA_RELIEVE,
+        _teselas.CARPETA_RELIEVE_WEBP,
         _teselas.PARAMETROS_AVIF_FOTO,
     ]
     return hashlib.sha1(json.dumps(datos, sort_keys=True).encode("utf-8")).hexdigest()[:10]
@@ -1175,7 +1175,7 @@ async def _convertir_relieve_a_webp(z: int, x: int, y: int, png: bytes):
         en_cache = await _leer_de_cache(ruta_binario, ruta_tipo, "image/webp")
         if en_cache:
             return en_cache
-    webp = await _en_hilo_de_teselas(_teselas.relieve_a_webp, png)
+    webp = await _en_hilo_de_teselas(_teselas.relieve_a_webp, png, z)
     if webp is None:
         return None
     if guardar:

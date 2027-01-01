@@ -18,7 +18,7 @@ def test_el_relleno_se_mueve_con_transform_del_compositor_y_no_con_width():
 
 def test_preparando_el_mapa_y_comprobando_la_barra_lleva_una_transicion_larga_sin_depender_del_hilo():
     c = leer("components/PantallaDeCarga.tsx")
-    assert "`transform ${TOPE_DEL_MAPA_MS}ms linear, background-color .4s ease`" in c
+    assert "`transform ${tramoMs}ms ${CURVA_DEL_MAPA}, background-color .4s ease`" in c
     assert "mapaEnCurso\n          ? 99" in c
     # por debajo de avanceDeComprobar (tope 10): la barra nunca adelanta a la cifra ni retrocede al llegar lo real
     assert "TOPE_DE_BARRA_COMPROBANDO = 8" in c and "DURACION_DE_BARRA_COMPROBANDO_MS = 16000" in c

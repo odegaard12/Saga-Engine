@@ -50,30 +50,35 @@ def _pixeles(contenido: bytes):
     return imagen.tobytes()
 
 
-def _sin_milimetros(contenido: bytes):
-    """22/12: los píxeles del original con el canal azul (1/256 m) a pasos de 6 cm, que es lo que lleva el WebP."""
+def _con_su_escalon(contenido: bytes, z: int):
+    """Los píxeles del original con la altura a los escalones de su zoom, que es lo que lleva el WebP."""
     p = bytearray(_pixeles(contenido))
-    p[2::3] = bytes(v & teselas.MASCARA_FINA_RELIEVE for v in p[2::3])
+    for banda, mascara in zip((1, 2), teselas.mascaras_de_relieve(z)):
+        p[banda::3] = bytes(v & mascara for v in p[banda::3])
     return bytes(p)
 
 
-def test_el_relieve_en_webp_pesa_menos_y_la_altura_no_cambia_ni_7_cm():
-    webp = teselas.relieve_a_webp(PNG)
+# 31/12: de cerca, 12 cm; de lejos, donde cada píxel mide decenas de metros, hasta 4 m.
+@pytest.mark.parametrize("z, escalon", [(5, 4), (8, 4), (10, 4), (11, 2), (12, 1), (13, 0.5), (14, 0.125), (15, 0.0625)])
+def test_el_relieve_en_webp_pesa_menos_y_la_altura_baja_como_mucho_el_escalon_de_su_zoom(z, escalon):
+    webp = teselas.relieve_a_webp(PNG, z)
     assert webp is not None and webp[:4] == b"RIFF" and webp[8:12] == b"WEBP"
     assert len(webp) < len(PNG)
-    assert _pixeles(webp) == _sin_milimetros(PNG), "sin pérdida salvo los milímetros"
+    assert _pixeles(webp) == _con_su_escalon(PNG, z), "sin pérdida salvo lo que no se ve"
     a, b = _pixeles(PNG), _pixeles(webp)
     bajada = [(a[i] - b[i]) * 256 + a[i + 1] - b[i + 1] + (a[i + 2] - b[i + 2]) / 256 for i in range(0, len(a), 3)]
-    assert 0 <= min(bajada) and max(bajada) < 0.0626
+    assert 0 <= min(bajada) and max(bajada) < escalon
     # El mar sigue en 0 justo: un 0 es «sin tesela o mar» para el móvil.
     mar = io.BytesIO()
     Image.new("RGB", (256, 256), (128, 0, 0)).save(mar, format="PNG")
-    assert set(_pixeles(teselas.relieve_a_webp(mar.getvalue()) or mar.getvalue())) == {128, 0}
-    # Lo que no es un PNG de relieve no se toca.
-    assert teselas.relieve_a_webp(b"no es una imagen") is None
+    assert set(_pixeles(teselas.relieve_a_webp(mar.getvalue(), z) or mar.getvalue())) == {128, 0}
+
+
+def test_lo_que_no_es_un_png_de_relieve_no_se_toca():
+    assert teselas.relieve_a_webp(b"no es una imagen", 12) is None
     jpeg = io.BytesIO()
     Image.new("RGB", (8, 8), (1, 2, 3)).save(jpeg, format="JPEG")
-    assert teselas.relieve_a_webp(jpeg.getvalue()) is None
+    assert teselas.relieve_a_webp(jpeg.getvalue(), 12) is None
 
 
 def _leer_lote(cuerpo: bytes):
@@ -119,7 +124,7 @@ def test_el_lote_con_f_webp_trae_el_relieve_en_webp_y_el_satelite_igual(cliente)
     lote = _leer_lote(r.content)
     assert lote["/map-tiles/15/100/200.png"] == ("image/jpeg", b"\xff\xd8JPEG")
     tipo, cuerpo = lote["/dem-tiles/12/50/60.png"]
-    assert tipo == "image/webp" and _pixeles(cuerpo) == _sin_milimetros(PNG)
+    assert tipo == "image/webp" and _pixeles(cuerpo) == _con_su_escalon(PNG, 12)
     # Se guarda la primera vez: la siguiente no se recodifica.
     assert (datos / teselas.CARPETA_RELIEVE_WEBP / "12" / "50" / "60.bin").read_bytes() == cuerpo
 

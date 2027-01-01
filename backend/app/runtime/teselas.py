@@ -20,6 +20,7 @@ Tres defensas, todas aquí:
 """
 from __future__ import annotations
 
+import hashlib
 import math
 import os
 import threading
@@ -389,19 +390,27 @@ def leer_varias_de_cache(pares: list) -> list:
 RELIEVE_IGN_EN_EL_MAPA = False
 #: Cómo se recodifica el relieve (ver `relieve_a_webp`). Entra en la versión de las teselas (public.version_de_teselas).
 PARAMETROS_WEBP_RELIEVE = {"lossless": True, "method": 2, "quality": 50, "exact": True}
-#: 22/12: bits del canal azul (1/256 m) que se conservan: los cuatro altos, pasos de 6 cm. Los otros son ruido (el modelo
-#: de elevaciones no llega ni al medio metro) y, sin pérdida, eran casi la mitad del peso. Medido en la ruta: 62 -> 33 MB.
-MASCARA_FINA_RELIEVE = 0xF0
-#: Con el paso en el nombre: si cambia, no se sirve lo guardado con el de antes.
-CARPETA_RELIEVE_WEBP = "dem_webp_%02x" % MASCARA_FINA_RELIEVE
+#: Escalón de altura (m) que se guarda en cada zoom; el resto es ruido y, sin pérdida, la mitad del peso (22/12: 6 cm en todos, 62 -> 33 MB).
+#: 31/12: el píxel de un zoom lejano mide decenas de metros, y con 6 cm el relieve de lejos pesaba más que el de cerca. Con estos el sombreado cambia
+#: como mucho uno de los 256 niveles de la textura con la que MapLibre lo pinta, igual que antes. Medido en la ruta: 38 -> 17 MB. Potencias de dos.
+ESCALON_RELIEVE_M = {8: 4, 9: 4, 10: 4, 11: 2, 12: 1, 13: 0.5, 14: 0.125}
+ESCALON_RELIEVE_DE_CERCA_M = 0.0625
+#: Con los escalones en el nombre: si cambian, no se sirve lo guardado con los de antes.
+CARPETA_RELIEVE_WEBP = "dem_webp_" + hashlib.sha1(repr((ESCALON_RELIEVE_M, ESCALON_RELIEVE_DE_CERCA_M)).encode()).hexdigest()[:6]
 
 
-def relieve_a_webp(png: bytes) -> bytes | None:
+def mascaras_de_relieve(z: int) -> tuple[int, int]:
+    """Bits que se conservan del verde (metros) y del azul (1/256 m) en una pieza de este zoom."""
+    quitar = int(ESCALON_RELIEVE_M.get(z, ESCALON_RELIEVE_DE_CERCA_M if z > 14 else 4) * 256) - 1
+    return 0xFF & ~(quitar >> 8), 0xFF & ~quitar
+
+
+def relieve_a_webp(png: bytes, z: int) -> bytes | None:
     """La misma tesela de relieve (terrain-RGB) en WebP sin pérdida, o None si no compensa o no se puede.
 
     22/11 (cargas): el relieve era el 60 % de los ~70 MB de la primera carga (unas 440 teselas de ~95 KB). En WebP sin
-    pérdida pesa un tercio menos. 22/12: antes se quitan los milímetros (`MASCARA_FINA_RELIEVE`): la altura baja 6 cm como
-    mucho, el mar (0) sigue en 0 y pesa casi la mitad que sin quitarlos. `method=2`:
+    pérdida pesa un tercio menos. 22/12: antes se quita lo que no se ve (`ESCALON_RELIEVE_M`): la altura baja un escalón
+    como mucho, el mar (0) sigue en 0 y pesa menos de la mitad que sin quitarlo. `method=2`:
     ~80 ms por tesela en un PC (64 % del PNG); `method=6` ahorra un 1 % más y tarda 100 veces más. `exact=True`
     conserva el RGB de los píxeles transparentes. MapLibre decodifica la imagen por su contenido, no por el tipo (las
     teselas de satélite ya son JPEG aunque se llamen .png).
@@ -415,7 +424,8 @@ def relieve_a_webp(png: bytes) -> bytes | None:
         if imagen.format != "PNG" or imagen.mode not in ("RGB", "RGBA"):
             return None
         bandas = list(imagen.split())
-        bandas[2] = bandas[2].point(lambda v: v & MASCARA_FINA_RELIEVE)
+        for banda, mascara in zip((1, 2), mascaras_de_relieve(z)):
+            bandas[banda] = bandas[banda].point(lambda v, m=mascara: v & m)
         imagen = Image.merge(imagen.mode, bandas)
         salida = io.BytesIO()
         imagen.save(salida, format="WEBP", **PARAMETROS_WEBP_RELIEVE)

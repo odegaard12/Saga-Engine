@@ -183,6 +183,7 @@ function Ficha(props: { f: FilaListos; e: EstadoFila; ahora: number; mc: number;
           siNo(p.pm, 'movimiento', 'movimiento'),
           siNo(p.ps, 'almacenamiento persistente', 'almacenamiento no persistente'),
           p.pj ? `faltan ${p.pj} personajes` : p.pj === 0 ? 'personajes ✓' : 'personajes ¿?',
+          ...(p.ab ? [`se abre en ${Math.round(Number(p.ab.split('/').pop()))} s`] : []),
         ].join(' · '),
       ].join('\n'),
     })

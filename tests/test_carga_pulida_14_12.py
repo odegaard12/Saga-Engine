@@ -44,11 +44,13 @@ def test_entrar_igualmente_solo_si_la_descarga_esta_atascada_y_se_queda():
 def test_sin_hueco_reservado_ni_salto_de_la_barra():
     c = leer("components", "PantallaDeCarga.tsx")
     assert "{ ...bloqueEntrar, visibility: 'hidden' }" not in c, "sin hueco reservado entre la barra y la tarjeta"
-    assert "gridTemplateRows: entrarAlApagarse || puedeEntrarIgualmente ? '1fr' : '0fr'" in c, "se despliega, no empuja de golpe"
+    # 01/01: «Entrar ya» sale en el hueco único, encima de la barra, y nunca a la vez que los permisos.
+    assert "const verAccion = modo === 'entrada' && !conPermisos && (fallo || puedeEntrarIgualmente)" in c
+    assert "<CapaDelHueco visible={verAccion}>{accion}</CapaDelHueco>" in c
     # La cara se quita en pantallas bajas en TODA la entrada, no al salir los permisos (eso subía la barra).
     assert "[data-saga-anim='pantalla-de-carga'][data-modo='entrada'] [data-saga-logo] { display: none !important; }" in c
     # El hueco pegado a lo de arriba: crece hacia abajo sin mover lo que ya está.
-    hueco = c[c.index("const hueco: CSSProperties"):c.index("const creditos")]
+    hueco = c[c.index("const hueco: CSSProperties"):c.index("const huecoDeEntrada") if c.index("const huecoDeEntrada") > c.index("const hueco: CSSProperties") else c.index("const creditos")]
     assert "marginTop: 'auto'" not in hueco
 
 

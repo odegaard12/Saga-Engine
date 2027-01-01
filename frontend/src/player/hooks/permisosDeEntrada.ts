@@ -35,14 +35,16 @@ export function puedePedirLaPosicion(permiso: PermisoGps, silenciosa: boolean): 
 export const TOPE_ESPERA_GPS_MS = 8000
 /** Con fix o sin GPS que esperar, lo que tarda la cámara en acabar de encuadrar. */
 export const ESPERA_ENCUADRE_MS = 1200
+/** 31/12: si tu posición ya se sabía al crear el mapa, nace en ti y no hay nada que encuadrar: un par de fotogramas. */
+export const ESPERA_YA_ENCUADRADO_MS = 200
 
 /**
  * ¿Ya se puede dar por bueno el encuadre de la cámara? Sólo se espera al GPS si está buscando CON permiso: sin él
  * (sin contestar o denegado) no va a llegar ningún fix y esperarlo eran 8 s de barra parada.
  */
-export function gpsAlDiaTrasMs(ms: number, buscando: boolean, permiso: PermisoGps): boolean {
+export function gpsAlDiaTrasMs(ms: number, buscando: boolean, permiso: PermisoGps, yaEncuadrado = false): boolean {
   if (ms >= TOPE_ESPERA_GPS_MS) return true
-  return ms >= ESPERA_ENCUADRE_MS && !(buscando && permiso === 'concedido')
+  return ms >= (yaEncuadrado ? ESPERA_YA_ENCUADRADO_MS : ESPERA_ENCUADRE_MS) && !(buscando && permiso === 'concedido')
 }
 
 /**

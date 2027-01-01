@@ -41,7 +41,7 @@ def test_preparando_el_mapa_la_barra_se_ve_y_lo_descargado_va_debajo():
 def test_logo_solo_se_quita_con_permisos_y_creditos_pequenos():
     c = leer("components/PantallaDeCarga.tsx")
     assert "[data-continuar] img { display: none; }" not in c
-    cred = c.split("const creditos: CSSProperties = {", 1)[1][:500]
+    cred = c.split("const resumenDeCreditos: CSSProperties = {", 1)[1][:500]
     # 05/12: 12 px (a 10,5 no se leía); sigue en el color terciario y sin opacidad.
     assert "fontSize: 12," in cred and "color: 'var(--s-texto-3)'," in cred and "opacity" not in cred
     # 21/11 (C1): la altura la da la cabecera de la bienvenida (misma columna), no un relleno propio.

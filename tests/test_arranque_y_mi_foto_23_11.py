@@ -75,7 +75,7 @@ def test_la_bienvenida_ofrece_poner_mi_foto_si_no_hay():
     assert "ponerFoto: 'Poner mi foto'" in b and "ponerFoto: 'Poñer a miña foto'" in b
     assert 'capture="user"' in b and "fotoDeArchivo(archivo)" in b
     # Pregunta al servidor si no hay foto (config guardada vieja) y sólo ofrece con la ficha encontrada y sin foto.
-    assert "fetchPublicConfig()" in b and "if (!vivo || !perfil) return" in b
+    assert "configDeApertura()" in b and "if (!vivo || !perfil) return" in b
     assert "void recordarMiFoto(usuario, cara).then((hecho) => hecho && avisar.current())" in b, "foto cambiada en el panel: se refresca"
     assert "recordarMiFoto(getPlayerNameFromLocation() || '', foto)" in leer("src/player/components/Bienvenida.tsx")
     assert "fotoDelJugador(datosDeBienvenida().cara)" in leer("src/player/components/PantallaDeCarga.tsx")

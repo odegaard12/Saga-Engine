@@ -8,7 +8,8 @@ import { esMxId, type MxId } from './catalogo'
  *
  * Leer un modelo es casi todo ESPERA (la caché, abrir sus texturas, el worker): se leen `CARGAS_A_LA_VEZ`. Lo que sí ocupa el hilo (preparar sus
  * mallas) va por turnos, una malla cada vez y dejando pintar al mapa entre dos. 29/12: de uno en uno y con pausas fijas eran ~0,8 s por personaje,
- * diez personajes casi 15 s, y el dueño los esperaba mirando el número del grupo.
+ * diez personajes casi 15 s, y el dueño los esperaba mirando el número del grupo. 31/12: el sitio se suelta al acabar de LEER; hasta tener también sus
+ * mallas, el cuarto no empezaba a leerse hasta 5 s después que los tres primeros.
  */
 const CARGAS_A_LA_VEZ = 3
 let cargando = 0
@@ -28,18 +29,18 @@ async function leer(mx: MxId): Promise<void> {
   try {
     // El simplificador (WebAssembly) tiene que estar listo antes de crear el primer cuerpo; si falla, se pinta entero.
     await Promise.all([cargarPersonaje(mx), simplificadorListo.catch(() => undefined)])
-    for (let resto = 1, hechas = 0; resto > 0; hechas += 1) {
-      const n = hechas
-      const trozo = turno.then(() => pausa(ritmo.enMovimiento ? 40 : 4)).then(() => prepararCuerpoParaElMapa(mx, n))
-      turno = trozo.catch(() => undefined)
-      // Prepararlas antes sólo ahorra el tirón: si una falla, se hará al montar el cuerpo.
-      resto = await trozo.catch(() => 0)
-    }
-    preparados.add(mx)
   } finally {
     cargando -= 1
     esperanSuCarga.shift()?.()
   }
+  for (let resto = 1, hechas = 0; resto > 0; hechas += 1) {
+    const n = hechas
+    const trozo = turno.then(() => pausa(ritmo.enMovimiento ? 40 : 4)).then(() => prepararCuerpoParaElMapa(mx, n))
+    turno = trozo.catch(() => undefined)
+    // Prepararlas antes sólo ahorra el tirón: si una falla, se hará al montar el cuerpo.
+    resto = await trozo.catch(() => 0)
+  }
+  preparados.add(mx)
 }
 
 /** Lee un personaje y prepara sus mallas. Quien lo pide mientras otro lo está leyendo espera al mismo. */

@@ -1993,7 +1993,7 @@ async function renderizado() {
       titulo: html.includes('No se ha podido completar'),
       error: html.includes('Faltan 3 teselas del mapa'),
       reintentar: html.includes('Reintentar'),
-      entrarIgualmente: html.includes('Entrar igualmente') && !html.includes('visibility:hidden'),
+      entrarIgualmente: html.includes('Entrar igualmente') && (html.match(/data-saga-capa="\w+"/g) || []).pop() === 'data-saga-capa="visible"',
       avisoDeLoQueFalta: html.includes('Lo que falta se baja solo. Hasta que acabe, sin cobertura no tendrás el mapa.'),
       errorConSuParte: html.includes('Mapa: Faltan 3 teselas del mapa'),
     }
@@ -2005,8 +2005,8 @@ async function renderizado() {
     enMarcha.mapa = { ...motor.parteVacia('mapa'), estado: 'al_dia' }
     const html2 = pintar(carga.PantallaDeCarga, { partes: enMarcha, modo: 'entrada', onEntrarIgualmente: ruido })
     res.pantallaEnMarcha = {
-      // 5.58: el hueco del botón está desde el principio, invisible: «ofrecido» = el texto y sin visibility:hidden.
-      entrarIgualmente: html2.includes('Entrar igualmente') && !html2.includes('visibility:hidden'),
+      // 5.58: el botón está desde el principio, invisible. 01/01: en la segunda capa del hueco: «ofrecido» = esa capa a la vista.
+      entrarIgualmente: html2.includes('Entrar igualmente') && (html2.match(/data-saga-capa="\w+"/g) || []).pop() === 'data-saga-capa="visible"',
       // 30 % de la app con la misión y el mapa ya guardados (27/11: cuentan como hechos), sobre el 90 de la entrada (15/12):
       // (4 x 30 + 1 x 100 + 15 x 100) / 20 = 86 -> 77.
       porcentaje: html2.includes('>77 %<'),
@@ -2102,7 +2102,7 @@ async function renderizado() {
       filaDeMision: html.includes('Misión offline'),
       sinMicrofono: !html.includes('Micrófono'),
       sinListaFinal: !html.includes('data-saga-lista'),
-      filas: ['Ubicación', 'Movimiento', 'Cámara'].every((t) => html.includes(t)),
+      filas: ['la ubicación', 'el movimiento', 'la cámara'].every((t) => html.includes(t)),
     }
   }
 
@@ -2331,6 +2331,7 @@ async function ritmo() {
     casiMinuto: motor.minutosQueQuedan(70000),
     min: motor.minutosQueQuedan(185000),
     h: motor.minutosQueQuedan(75 * 60000),
+    deCincoEnCinco: [7, 8, 11, 13, 21].map((m) => motor.minutosQueQuedan(m * 60000)),
     nulo: motor.minutosQueQuedan(null),
   }
   const carga = (app, mision, mapa) => ({ app, mision, mapa })

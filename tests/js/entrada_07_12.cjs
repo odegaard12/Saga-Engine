@@ -45,6 +45,8 @@ const salida = {
   recorridoEntrarYa: recorrido([{ partes: entrarYa }, { partes: entrarYa, args: pintado }]),
   baseEntrarYa: base,
   avance: [0, 4000, 8000, 16000, 60000].map((ms) => motor.avanceDelMapa(base, ms)),
+  // 31/12: el tramo dura lo que tardó la última vez en este móvil.
+  tramos: [motor.tramoDelMapaMs(5, '3.0/7.0/9.5'), motor.tramoDelMapaMs(5, null), motor.tramoDelMapaMs(5, '1.0/60.0/61.0'), motor.tramoDelMapaMs(90, '3.0/7.0/9.5')],
   avanceDesdeAlto: [0, 8000, 16000].map((ms) => motor.avanceDelMapa(97, ms)),
   mapaEnCurso: {
     entrarYa: motor.mapaEnPreparacion({ continuar: true, preparandoMapa: true, fallo: false }),

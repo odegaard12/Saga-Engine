@@ -45,7 +45,8 @@ def test_la_entrada_tiene_una_sola_cuenta(r):
 def test_preparando_el_mapa_la_barra_avanza_y_llega_a_99_sin_100(r):
     assert r["avance"] == sorted(r["avance"]) and r["avance"][0] == r["baseEntrarYa"]
     assert r["avance"][-1] == 99
-    assert r["avanceDesdeAlto"] == [97, 98, 99]
+    assert r["avanceDesdeAlto"] == [97, 99, 99]
+    assert [round(ms) for ms in r["tramos"]] == [6400, 11000, 16000, 16000], "lo de la última vez y un poco más, con tope"
 
 
 def test_entrar_ya_dice_preparando_el_mapa_en_vez_de_casi_listo(r):
@@ -87,6 +88,6 @@ def test_el_velo_espera_al_primer_fix_con_tope():
     reglas = (SRC / "player" / "hooks" / "permisosDeEntrada.ts").read_text(encoding="utf-8")
     assert "return !e.ready || (e.mapaListo && e.gpsAlDia)" in reglas
     assert "export const TOPE_ESPERA_GPS_MS = 8000" in reglas and "export const ESPERA_ENCUADRE_MS = 1200" in reglas
-    assert "gpsAlDiaTrasMs(ms, gpsBuscandoRef.current, gpsPermisoRef.current)" in app
+    assert "gpsAlDiaTrasMs(ms, gpsBuscandoRef.current, gpsPermisoRef.current, naceEnTiRef.current)" in app
     # El efecto va ANTES de los return tempranos (error 310: un hook detrás de ellos rompe la pantalla del jugador).
     assert app.index("[mapaListo, gpsAlDia]") < app.index("if (eleccion === 'comprobando')")

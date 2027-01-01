@@ -97,9 +97,9 @@ def test_el_servidor_da_el_relieve_suelto_en_webp_si_se_pide(monkeypatch, tmp_pa
     assert r.status_code == 200 and r.headers["content-type"] == "image/webp"
     assert r.headers["cache-control"] == "no-store"
     pix = lambda b: Image.open(io.BytesIO(b)).convert("RGB").tobytes()  # noqa: E731
-    # 22/12: la misma altura, sin los milímetros (los cuatro bits bajos del azul)
+    # 31/12: la misma altura, en metros enteros a este zoom (`ESCALON_RELIEVE_M`): el azul son las fracciones de metro.
     esperado = bytearray(pix(PNG))
-    esperado[2::3] = bytes(b & 0xF0 for b in esperado[2::3])
+    esperado[2::3] = bytes(len(esperado) // 3)
     assert pix(r.content) == bytes(esperado)
     # Sin `f=webp`, el PNG de siempre (los móviles de antes y MapLibre).
     r = c.get("/dem-tiles/12/50/60.png", params={"v": "abc"})

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Los permisos en la pantalla de carga. 28/12/2026 (el dueño: «¿por qué se piden siempre?»): sólo sale lo que falta, con un botón para
-todo, y sin la fila «Misión offline» (del 22/12: la descarga ya la cuenta la barra). Datos: tests/js/mision_en_la_carga_22_12.cjs."""
+todo (01/01: dicho en una frase, sin lista), y sin la fila «Misión offline» (del 22/12: la descarga ya la cuenta la barra). Datos: tests/js/mision_en_la_carga_22_12.cjs."""
 import json
 import shutil
 import subprocess
@@ -23,26 +23,33 @@ def filas():
 
 def test_un_solo_boton_para_los_que_faltan(filas):
     f = filas["faltanTres"]
-    assert len(f["filas"]) == 3 and f["vistos"] == 0 and f["botones"] == ["Permitir todos", "Seguir sin eso"]
+    assert len(f["filas"]) == 3 and f["botones"] == ["Dar permisos", "Seguir sin eso"]
+    assert "Para jugar hacen falta la ubicación, el movimiento y la cámara" in f["frase"]
     assert "Misión offline" not in f["texto"], "la descarga ya la cuenta la barra"
 
 
-def test_lo_que_se_da_se_queda_con_su_visto(filas):
+def test_lo_que_se_da_no_se_cae_de_la_frase(filas):
     f = filas["dadaLaCamara"]
-    assert f["filas"] == filas["faltanTres"]["filas"] and f["vistos"] == 1 and "Permitir todos" in f["botones"]
+    assert f["filas"] == filas["faltanTres"]["filas"] and f["botones"] == ["Dar permisos", "Seguir sin eso"]
     f = filas["todoDado"]
-    assert len(f["filas"]) == 3 and f["vistos"] == 3 and f["botones"] == [] and "Permisos dados" in f["texto"]
+    assert f["botones"] == [] and "Permisos dados" in f["texto"]
 
 
 def test_solo_sale_lo_que_falta_y_se_dice_por_que(filas):
     # El caso de cada apertura en iPhone: todo dado menos el movimiento, que iOS olvida al cerrar la app.
     f = filas["soloMovimiento"]
-    assert f["filas"] == ["movimiento"] and f["botones"] == ["Permitir movimiento", "Seguir sin eso"]
+    assert f["filas"] == ["movimiento"] and f["botones"] == ["Dar permisos", "Seguir sin eso"]
+    assert "Para jugar hace falta el movimiento" in f["frase"]
     assert "El iPhone lo pregunta cada vez que abres la app" in f["texto"]
 
 
+def test_lo_denegado_se_dice_con_su_nombre_y_como_arreglarlo(filas):
+    f = filas["camaraDenegada"]
+    assert "Para jugar hace falta la cámara" in f["frase"] and "Lo denegaste." in f["texto"] and 'role="alert"' in f["html"]
+
+
 def test_en_la_espera_no_hay_nada_detras_a_lo_que_seguir(filas):
-    assert filas["enLaEspera"]["botones"] == ["Permitir cámara"]
+    assert filas["enLaEspera"]["botones"] == ["Dar permisos"]
 
 
 def test_al_reabrir_la_barra_cuenta_el_mapa_ya_bajado(filas):

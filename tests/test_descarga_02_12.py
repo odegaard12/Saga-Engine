@@ -162,7 +162,8 @@ def test_el_movil_guarda_cada_tesela_una_vez_y_cuenta_lo_guardado_una_sola_vez()
     for caso in (r["sola"], r["conCuenta"]):
         assert caso["completo"] and caso["guardadas"] >= caso["requested"], "todas las teselas del plan quedan guardadas"
         assert caso["tipo"] == "image/png" and caso["bytes"] is True, "con su tipo y sus bytes, sin la copia de `slice`"
-        assert caso["maxPuts"] <= 4, "una a una dentro de cada lote (cuatro lotes a la vez): guardarlas a la vez no compensó"
+        # 31/12: las de un lote a la vez (eran una a una): en el motor de Safari, 120 piezas de 916 a 47 ms.
+        assert 4 < caso["maxPuts"] <= 4 * 120, "las de un lote a la vez, y cuatro lotes como mucho"
         assert caso["puts"] == caso["guardadas"], "cada tesela se guarda una sola vez"
     assert r["sola"]["consultasDeLaDescarga"] == r["sola"]["requested"] + 1, "sin comprobación previa, la descarga cuenta"
     assert r["conCuenta"]["consultasDeLaDescarga"] <= 1, "tras la comprobación, la descarga reutiliza su cuenta"

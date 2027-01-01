@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
-import { entrarComoJugador, FalloDeEntrada, fetchPublicConfig, textoDeEspera } from '../shared/api'
+import { configDeApertura, entrarComoJugador, FalloDeEntrada, textoDeEspera } from '../shared/api'
 import type { PlayerProfile, PublicConfig } from '../types/player'
 import { getPlayerAvatarInitials, getPlayerAvatarUrl, getPlayerColor } from '../shared/playerIdentity'
 import { cachePublicConfig, getCachedPublicConfig, TEXTO_DEL_RESPALDO } from '../shared/offlinePublicConfig'
@@ -305,7 +305,7 @@ export default function LoginApp() {
       }
 
       try {
-        const config = await fetchPublicConfig()
+        const { config } = await configDeApertura()
         cachePublicConfig(config)
         // 23/11: la copia de SU foto en este móvil (la bienvenida la pinta al instante y sin red): la del jugador recordado.
         const mio = leerJugadorRecordado()

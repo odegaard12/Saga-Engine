@@ -1,5 +1,5 @@
 import type { PlayerGamePayload, PlayerStage, PublicConfig } from '../../types/player'
-import { fetchFieldProofs, fetchPlayerGame } from '../../shared/api'
+import { configDeApertura, fetchFieldProofs, fetchPlayerGame } from '../../shared/api'
 import { getCachedPublicConfig } from '../../shared/offlinePublicConfig'
 import { esErrorDeCuota, pedirAlmacenamientoPersistente } from './almacenamiento'
 import { obtenerConfigDeLaMision } from './configDeMision'
@@ -16,6 +16,7 @@ import {
   comprobarMapaGuardado,
   crearAvanceDelMapa,
   fijarVersionDeRedDeCaminos,
+  mapaContadoHacePoco,
   fijarVersionDelMapa3d,
   prefetchMissionMapTiles,
 } from './mapTileCache'
@@ -149,6 +150,8 @@ export interface ResultadoDeCarga {
    */
   entroSola?: boolean
   seguir?: Promise<EstadoDeCarga>
+  /** 31/12: al entrar se miró una muestra del mapa guardado. Esto lo cuenta entero, para llamarlo ya jugando: `false` = falta algo. */
+  repasarMapa?: () => Promise<boolean>
 }
 
 interface Contexto {
@@ -165,6 +168,8 @@ interface Contexto {
   detenido(): boolean
   /** «Prepararse»: además, se refrescan los otros jugadores de este móvil. */
   refrescarOtros: boolean
+  /** 31/12: al entrar, el mapa guardado se comprueba por una muestra (ver `repasarMapa`). */
+  porMuestra: boolean
   /** 30/11: la parte «App» bajó una versión que no es la de esta página (ver `recargarEnLaVersionNueva`). */
   versionNuevaBajada?: boolean
   /** 04/12: por qué hacía falta la misión cuando `guardarMisionYa` la bajó y guardó en esta carga (la parte la valida). */
@@ -586,7 +591,7 @@ function parteMapa(ctx: Contexto): ParteDeCarga {
       }
 
       fijarVersionDeRedDeCaminos(ctx.config.road_graph_version)
-      const comprobacion = await comprobarMapaGuardado(nodos())
+      const comprobacion = await comprobarMapaGuardado(nodos(), { porMuestra: ctx.porMuestra })
 
       if (comprobacion.evaluacion.estado === 'ok') {
         return {
@@ -757,6 +762,9 @@ async function cargarTodoInterno(
   // 30/11 (offline total): en CADA apertura, no sólo cuando hay algo que bajar. Chrome lo concede según el uso (y la
   // app instalada): quien lo bajó todo el primer día y luego sólo abre se quedaba sin pedirlo nunca más.
   void pedirAlmacenamientoPersistente()
+  // 31/12 (cargas): la configuración sale a la vez que la partida (iban en fila).
+  const configPedida = enPreparacion ? undefined : configDeApertura(true)
+  configPedida?.catch(() => undefined)
 
   const guardado = await getStoredMissionPack(user).catch(() => null)
   // 13/11: con avances en la cola que el paquete no recogió (sin espacio al guardarlo), el paquete va a su nivel real.
@@ -843,6 +851,7 @@ async function cargarTodoInterno(
     user,
     guardada: guardado?.config,
     guardadaRecibidaEn: guardado?.config_recibida_en,
+    pedida: configPedida,
   })
   if (!cfg.esRespaldo) opciones.alConocerConfig?.(cfg.config)
   // Antes de comprobar el mapa: la versión va en las URL del relieve y en la firma.
@@ -892,7 +901,11 @@ async function cargarTodoInterno(
     reconciliar,
     detenido,
     refrescarOtros: enPreparacion,
+    porMuestra: !enPreparacion,
   }
+  const repasarMapa = async () =>
+    mapaContadoHacePoco() ||
+    (await comprobarMapaGuardado(contexto.payloadFinal?.stages ?? contexto.stagesIniciales, { despacio: true })).evaluacion.estado === 'ok'
 
   // 04/12: la misión primero y guardada del todo (ver guardarMisionYa); después se comprueba lo demás.
   await guardarMisionYa(contexto)
@@ -941,6 +954,7 @@ async function cargarTodoInterno(
       loGuardado: null,
       entroIgualmente: false,
       huboPantalla: false,
+      ...(enPreparacion ? null : { repasarMapa }),
     }
   }
 
@@ -1057,6 +1071,8 @@ async function cargarTodoInterno(
     loGuardado: null,
     entroIgualmente: !entroSola && opciones.entrarIgualmente() && partesSinCompletar(final).length > 0,
     huboPantalla: true,
+    // Si el mapa quedó a medias ya se sabe que falta: lo termina quien lleva la descarga de fondo.
+    ...(!enPreparacion && (final.mapa.estado === 'al_dia' || final.mapa.estado === 'listo') ? { repasarMapa } : null),
     ...(entroSola
       ? {
           entroSola: true,

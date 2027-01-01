@@ -33,16 +33,22 @@ def _m(t, pct=40, tarjeta=(390, 700), vh=844, fase="Bajando el mapa…", click=F
 
 
 # --- 1. la tarjeta, la final desde el primer fotograma --------------------------------------------------------------
-def test_la_tarjeta_esta_desde_el_primer_fotograma_y_solo_se_pliega_despacio():
+def test_los_permisos_estan_desde_el_primer_fotograma_y_se_relevan_fundiendo():
     app = leer("PlayerApp.tsx")
     # Sin esperar a la comprobación (en iOS llegaba tarde): la tarjeta está ya, y una vez fuera se queda.
     # 28/12: manda lo recordado en el móvil (`probables`), y con todo dado no sale nada.
-    assert "const conTarjeta = pendientesYa || permisosEnLaCargaRef.current" in app
+    assert "const conTarjeta = pendientesYa\n" in app.replace("\r\n", "\n")
     assert "huecoDeLaCargaRef.current = conTarjeta ? 'permisos' : 'prevision'" in app
-    # Sólo se va con «Seguir sin eso», plegándose en 320 ms (alto y hueco), nunca de golpe.
-    celda = app[app.index("const celdaDeLaTarjeta = "):][:500]
-    assert "gridTemplateRows: abierta ? '1fr' : '0fr'" in celda and "var(--saga-dur-larga)" in celda
-    assert app.count("<div style={celdaDeLaTarjeta(!prepCerrada)} data-saga-sin-entrada>") == 2, "en la carga y en el velo"
+    # 01/01: un solo hueco encima de la barra: permisos o tiempo, los dos siempre puestos y en la misma celda (nada salta).
+    assert app.count("huecoDeLaEntrada(") == 2 and "const huecoDeLaEntrada = (" in app, "el mismo en la carga y en el velo"
+    hueco = app[app.index("const huecoDeLaEntrada = ("):][:800]
+    assert "<CapaDelHueco visible={conTarjeta}>" in hueco and "<CapaDelHueco visible={!conTarjeta}>" in hueco
+    carga = leer("components", "PantallaDeCarga.tsx")
+    capa = carga[carga.index("export function CapaDelHueco("):][:900]
+    assert "gridArea: '1 / 1'" in capa and "alignSelf: 'end'" in capa and "var(--saga-dur-larga)" in capa
+    # Y la barra va DEBAJO del hueco, que crece hacia arriba: no se mueve pase lo que pase encima.
+    assert carga.index("<div style={huecoDeEntrada}") < carga.index("<div style={pieDeLaBarra}>{bloqueDeLaBarra}</div>")
+    assert "marginTop: 'auto'" in carga[carga.index("const huecoDeEntrada"):][:200]
     css = (RAIZ / "frontend" / "src" / "mobile-themes.css").read_text(encoding="utf-8")
     assert "--saga-dur-larga: 320ms;" in css
 
@@ -52,7 +58,7 @@ def test_la_mision_y_lo_resuelto_se_quedan_con_su_check():
     app = leer("PlayerApp.tsx")
     # El velo sigue con la MISMA tarjeta (la misión con su ✓, no «Descargar») y sin apagarla al estar todo dado.
     # 22/12: la misión con su estado de verdad (salía con ✓ desde el 0 %).
-    assert "tarjetaDePermisosCon(hayGpsParaLaTarjeta, !prepCerrada)" in app
+    assert "huecoDeLaEntrada(tarjetaEnElVelo, hayGpsParaLaTarjeta)" in app
     # 28/12: la descarga ya la cuenta la barra; aquí sólo permisos, y sólo los que faltaban al abrir.
     assert "misionEnLaCarga" not in app and "vistas={permisosVistosRef.current}" in app
     assert "SALIDA_EN_SU_SITIO" not in app
@@ -84,10 +90,6 @@ def test_la_tarjeta_cabe_en_667_844_y_932():
     # 21/12: con las horas del tiempo, el aire de encima del título se cede en pantallas bajas.
     assert "clamp(12px, 100vh - 655px, max(40px, 7vh))" in leer("components", "Bienvenida.tsx")
     panel = leer("components", "FieldPrepPanel.tsx")
-    # 28/12: los permisos van antes que el tiempo, justo debajo de la barra: es lo que hay que tocar.
-    app = leer("PlayerApp.tsx")
-    ayuda = app[app.index("function contenidoDeLaCarga(") if "function contenidoDeLaCarga(" in app else app.index("contenidoDeLaCarga = "):]
-    assert ayuda.index("tarjetaDePermisosCon(") < ayuda.index("<PrevisionDePartida />")
     assert "minHeight: 48," in panel[panel.index("const fila: CSSProperties"):][:200]
 
 
@@ -130,6 +132,7 @@ def test_la_cifra_sigue_entre_tandas_y_alcanza_lo_ya_hecho_sin_saltos(r):
     assert r["tope"] == 90
     carga = leer("components", "PantallaDeCarga.tsx")
     assert "pasoConAvance(s, pctBruto, ms, bajando, cerrando ? VELOCIDAD_AL_CERRAR : undefined)" in carga
+    assert "Math.max(s ?? 0, avanceDelMapa(barra.desde, ahora - barra.inicio, tramoMs))" in carga, "31/12: con el mapa, la cifra es la de la barra"
     assert "avanceDesdeElSuelo(sueloAlAbrir, ahoraComprobar - inicioComprobar)" in carga
     assert "const calculado = medido === null || ancla === null ? medido : reescalar(medido, ancla, topeDeLaFase)" in carga
 
@@ -168,7 +171,7 @@ def test_la_guarda_caza_mesetas_y_saltos():
 def test_al_pintarse_el_mapa_el_relleno_no_vuelve_atras():
     carga = leer("components", "PantallaDeCarga.tsx")
     # En el mismo render en que acaba el tramo (no un estado, que llega un render tarde) y sin perder lo ya alcanzado.
-    assert "sueloDeBarraRef.current = Math.max(sueloDeBarraRef.current, avanceDelMapa(desde, Date.now() - inicio))" in carga
+    assert "sueloDeBarraRef.current = Math.max(sueloDeBarraRef.current, avanceDelMapa(desde, Date.now() - inicio, tramoMs))" in carga
     assert "if (!mapaEnCurso && tramoDeBarraRef.current) {" in carga
     assert ": Math.max(pct, sueloDeBarra)" in carga
     assert "setSueloDeBarra" not in carga

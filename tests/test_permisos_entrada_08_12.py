@@ -40,6 +40,7 @@ def test_el_velo_no_espera_a_un_gps_sin_permiso(r):
     assert g["sinPermisoBuscando"] and g["denegadoBuscando"]  # 1,3 s y listo: no llegará ningún fix
     assert not g["concedidoBuscando"] and g["concedidoBuscandoTope"]  # con permiso, hasta el tope de 8 s
     assert g["concedidoConFix"] and not g["muyPronto"]
+    assert g["naceEnTi"] and not g["naceEnTiBuscando"]  # con el mapa ya creado en ti, al momento
 
 
 def test_el_velo_solo_mira_el_mapa_y_el_encuadre(r):
@@ -74,7 +75,7 @@ def test_un_solo_aviso_del_sistema_a_la_vez(r):
         assert "puedePedirOtroPermiso(enCursoRef.current)" in cuerpo, f
     assert permisos.count("enCursoRef.current = false") >= 3
     panel = leer("player", "components", "FieldPrepPanel.tsx")
-    assert panel.count("disabled={algunoOcupado}") == 1, "un solo botón, apagado mientras el sistema pregunta"
+    assert panel.count("disabled={algunoOcupado}") == 2, "un botón en la entrada y otro en «Prepararse», apagados mientras el sistema pregunta"
 
 
 def test_la_portada_no_pide_la_ubicacion():
@@ -97,6 +98,6 @@ def test_el_velo_de_la_carga_solo_espera_a_la_tarjeta_sin_contestar():
     assert "veloPuedeRetirarse(" in efecto and "permisosPendientes" not in efecto and "tarjetaRetiene: tarjetaRetieneElVelo" in efecto
     assert re.search(r"\}, \[velo, mapaListo, gpsAlDia, state\.status, eleccionBloqueaLaEntrada, tarjetaRetieneElVelo, esperandoLaSalida\]\)", app)
     # El encuadre sólo espera al GPS con permiso.
-    assert "gpsAlDiaTrasMs(ms, gpsBuscandoRef.current, gpsPermisoRef.current)" in app
+    assert "gpsAlDiaTrasMs(ms, gpsBuscandoRef.current, gpsPermisoRef.current, naceEnTiRef.current)" in app
     # El velo sólo continúa la tarjeta que ya estaba en la carga.
     assert "huecoDeLaCargaRef.current === 'permisos'" in app and "const tarjetaEnElVelo" in app

@@ -221,6 +221,31 @@ export async function fetchPlayerGame(
   }
 }
 
+/**
+ * 31/12 (cargas): al abrir, la configuración la pedían la puerta de la misión, la portada, la ficha de entrada y la carga, una detrás de otra: hasta
+ * cuatro viajes de red antes de ver nada. Ahora la de hace menos de 15 s vale para todas, con la hora a la que llegó (de ella sale el reloj de la misión).
+ * `paraLaCarga`: cada carga estrena la suya; la segunda (cambio de jugador, «Prepararse», refresco) la vuelve a pedir.
+ */
+const CONFIG_DE_APERTURA_MS = 15_000
+export interface ConfigConHora {
+  config: PublicConfig
+  recibidaEn: number
+}
+let deApertura: { en: number; pedida: Promise<ConfigConHora>; usada: boolean } | null = null
+
+export function configDeApertura(paraLaCarga = false): Promise<ConfigConHora> {
+  if (!deApertura || Math.abs(Date.now() - deApertura.en) > CONFIG_DE_APERTURA_MS || (paraLaCarga && deApertura.usada)) {
+    const pedida = fetchPublicConfig().then((config) => ({ config, recibidaEn: Date.now() }))
+    const esta = { en: Date.now(), pedida, usada: false }
+    deApertura = esta
+    pedida.catch(() => {
+      if (deApertura === esta) deApertura = null
+    })
+  }
+  if (paraLaCarga) deApertura.usada = true
+  return deApertura.pedida
+}
+
 export async function fetchPublicConfig(): Promise<PublicConfig> {
   const timeout = withTimeoutSignal(7000)
 
@@ -322,6 +347,7 @@ export const EVENTO_SUBIR_COLA = 'saga:subir-cola'
 // 2/12: 15 s y no 8: con poca cobertura la clave buena tardaba más que el corte y parecía un fallo (PBKDF2 en el servidor + red lenta).
 export async function unlockMission(password: string): Promise<void> {
   await pedirEntrada('/api/mission/unlock', { password }, 15000)
+  deApertura = null // la de antes decía que faltaba la clave
   // 23/11: con la misión abierta, lo que esperaba en la cola sube YA, no en el siguiente ciclo de 30 s.
   window.dispatchEvent(new CustomEvent(EVENTO_SUBIR_COLA))
 }

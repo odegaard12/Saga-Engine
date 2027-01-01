@@ -134,7 +134,7 @@ export function CabeceraDeBienvenida({
     <div style={cabeceraEstilo}>
       <MarcaDeBienvenida titulo={portada.titulo} linea={portada.sub} />
       <Cara foto={foto} nombre={nombre || portada.titulo} alFallar={alFallar} />
-      <div style={hola}>{linea}</div>
+      {linea ? <div style={hola}>{linea}</div> : null}
     </div>
   )
 }
@@ -174,6 +174,16 @@ export const SOBRE_LA_FOTO = {
   '--s-error': '#fca5a5', // no-tema: sobre la foto del login
   color: 'var(--s-texto)',
 } as CSSProperties
+/** 01/01: lo que se pide en la entrada tiene una sola forma (permisos, «Entrar ya», un fallo): frase grande, frase pequeña y un botón. */
+export const TITULO_DEL_HUECO: CSSProperties = { fontSize: 21, fontWeight: 800, lineHeight: 1.25, textWrap: 'balance', textShadow: '0 2px 12px rgba(0,0,0,.5)' } // no-tema: sobre la foto del login
+export const TEXTO_DEL_HUECO: CSSProperties = { fontSize: 14, lineHeight: 1.45, color: 'var(--s-texto-2)' }
+export const BOTON_DEL_HUECO: CSSProperties = { width: '100%', minHeight: 52, marginTop: 10, fontSize: 16 }
+/** Lo que se despliega sobre la foto (el menú del nombre, los créditos): oscuro en los tres temas. */
+export const CAJA_SOBRE_LA_FOTO: CSSProperties = {
+  background: '#141d33', // no-tema: sobre la foto del login
+  color: 'rgba(255,255,255,.9)', // no-tema: sobre la foto del login
+  boxShadow: '0 12px 32px rgba(0,0,0,.45)', // no-tema: sobre la foto del login
+}
 const cabeceraEstilo: CSSProperties = { width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }
 const marca: CSSProperties = { margin: 0, fontWeight: 900, letterSpacing: '.18em', fontSize: 42, textShadow: '0 2px 18px rgba(0,0,0,.5)', paddingLeft: '.18em' } // no-tema: sobre la foto del login
 const caraMarco: CSSProperties = { flexShrink: 0, marginTop: 'max(22px, 5vh)', width: 92, height: 92, borderRadius: '50%', background: 'linear-gradient(145deg, var(--s-acento), color-mix(in srgb, var(--s-acento) 55%, black))', border: '3px solid var(--s-acento, #38bdf8)', overflow: 'hidden', display: 'grid', placeItems: 'center', position: 'relative', boxShadow: '0 8px 28px rgba(0,0,0,.45)' } // no-tema: sobre la foto del login
@@ -186,4 +196,4 @@ const caraImg: CSSProperties = {
 }
 const inicial: CSSProperties = { fontSize: 40, fontWeight: 900, color: '#fff', textShadow: '0 2px 8px rgba(0,0,0,.25)' } // no-tema: sobre el acento
 const sub: CSSProperties = { fontSize: 15, opacity: 0.9, marginTop: 4, textShadow: '0 1px 10px rgba(0,0,0,.6)' } // no-tema
-const hola: CSSProperties = { fontSize: 26, fontWeight: 800, marginTop: 10, textAlign: 'center', textShadow: '0 2px 12px rgba(0,0,0,.5)' } // no-tema: sobre la foto del login
+export const hola: CSSProperties = { fontSize: 26, fontWeight: 800, marginTop: 10, textAlign: 'center', textShadow: '0 2px 12px rgba(0,0,0,.5)' } // no-tema: sobre la foto del login

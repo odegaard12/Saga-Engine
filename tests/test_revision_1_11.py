@@ -17,8 +17,8 @@ def test_la_prevision_sigue_mientras_se_prepara_el_mapa():
     velo = app.split("preparandoMapa={", 1)[1].split("</PantallaDeCarga>", 1)[0]
     # 14/12: la previsión NO se apaga ni vuelve: está siempre (compacta con la tarjeta debajo) y el velo sólo continúa la tarjeta.
     # 08/12: el velo sólo continúa la tarjeta de la carga (15/12: la misma, que se queda con sus ✓ hasta entrar).
-    assert "{huecoDeLaCargaRef.current === 'permisos' ? (" in velo
-    assert "<PrevisionDePartida" in velo and "compacta=" not in velo   # 15/12: una sola forma
+    # 01/01: el mismo hueco que en la carga (permisos o tiempo), con una sola forma.
+    assert "{huecoDeLaEntrada(tarjetaEnElVelo, hayGpsParaLaTarjeta)}" in velo and "compacta=" not in velo
     # 10/12: sin fundido de entrada propio (el tiempo se iba y volvía al pasar de la bienvenida al velo)
     assert "animation: ENTRADA_EN_SU_SITIO" not in velo
     assert "export const ENTRADA_EN_SU_SITIO = RELEVO_DE_TEXTO" in leer("player/components/PantallaDeCarga.tsx")
@@ -103,7 +103,8 @@ def test_el_hook_junta_los_back_y_el_lienzo_del_mapa_siempre_vuelve_a_verse():
     assert "export function abrirHoja(" in h and "sobran += 1" in h and "if (sobran > 0) sobran -= 1" in h
     assert "window.history.go(-n)" in h and "window.history.back()" not in h
     mapa = leer("player/components/MapSurfaceGL.tsx")
-    fin = mapa.split("void calentar(vivo).finally(() => {", 1)[1].split("})", 1)[0]
+    assert ".then(terminar, terminar)" in mapa
+    fin = mapa.split("const terminar = () => {", 1)[1].split("adelantarSiguientes()", 1)[0]
     # Si el calentamiento se cortaba a mitad (excepción, mapa deshecho), el lienzo se quedaba transparente: mapa «gris».
     assert "getCanvas().style.opacity = ''" in fin
 

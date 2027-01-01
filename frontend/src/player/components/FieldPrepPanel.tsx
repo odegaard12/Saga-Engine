@@ -5,7 +5,7 @@ import type { PlayerGpsStatus } from '../../types/player'
 import { esIos, formatearBytes } from '../offline/almacenamiento'
 import type { ElementoDeLista } from '../offline/motorDeCarga'
 import type { EstadoDeEspacio, FaseDePreparacion } from '../offline/usePreparacion'
-import { SOBRE_LA_FOTO } from './Bienvenida'
+import { BOTON_DEL_HUECO, SOBRE_LA_FOTO, TEXTO_DEL_HUECO, TITULO_DEL_HUECO } from './Bienvenida'
 import { ESTILO_DE_ENLACE } from './OpcionesDeEntrada'
 
 export type EstadoPermiso = 'idle' | 'pidiendo' | 'ok' | 'error'
@@ -82,7 +82,11 @@ const TEXTOS_PANEL = {
     paraUbicacion: 'Tu posición y la línea al siguiente nodo',
     buscando: 'Buscando…',
     permitir: 'Permitir',
-    permitirTodos: 'Permitir todos',
+    darPermisos: 'Dar permisos',
+    paraJugar: (uno: boolean) => (uno ? 'Para jugar hace falta ' : 'Para jugar hacen falta '),
+    nombres: { gps: 'la ubicación', movimiento: 'el movimiento', camara: 'la cámara' } as Record<string, string>,
+    y: ' y ',
+    teLoPregunta: 'Tu móvil te lo pregunta ahora. Di que sí a todo.',
     movimiento: 'Movimiento',
     paraMovimiento: 'La brújula y el laberinto',
     movimientoCadaVez: 'El iPhone lo pregunta cada vez que abres la app',
@@ -124,7 +128,11 @@ const TEXTOS_PANEL = {
     paraUbicacion: 'A túa posición e a liña ao seguinte nodo',
     buscando: 'Buscando…',
     permitir: 'Permitir',
-    permitirTodos: 'Permitir todos',
+    darPermisos: 'Dar permisos',
+    paraJugar: (uno: boolean) => (uno ? 'Para xogar fai falta ' : 'Para xogar fan falta '),
+    nombres: { gps: 'a localización', movimiento: 'o movemento', camara: 'a cámara' } as Record<string, string>,
+    y: ' e ',
+    teLoPregunta: 'O teu móbil pregúntacho agora. Di que si a todo.',
     movimiento: 'Movemento',
     paraMovimiento: 'A brúxula e o labirinto',
     movimientoCadaVez: 'O iPhone pregúntao cada vez que abres a app',
@@ -364,7 +372,55 @@ export function FieldPrepPanel({
   // El consejo de instalar sólo importa en iPhone y sólo si aún no está instalada.
   const aconsejarInstalar = Boolean(preparacion) && !preparacion?.instalada && esIos()
 
-  const cuerpo = (
+  const pedir = pendientes.length === 1 ? pendientes[0].accion : preparacion ? preparacion.onPedirTodos : onPedirTodos
+
+  // 01/01 (el dueño: «muy sobrecargada, ¿cómo la harías más fácil?»): en la entrada no hay lista: una frase con lo que hace falta
+  // (lo que se va dando no se cae de ella), otra con qué va a pasar, y un botón. La lista, sólo en «Prepararse».
+  const denegados = pendientes.filter((f) => f.fallo)
+  const nombrados = denegados.length ? denegados : aLaVista
+  const simple = preparacion ? null : !pendientes.length ? (
+    <div style={todoDado} role="status" data-saga-prep-todo-dado>
+      {tx.todoDado}
+    </div>
+  ) : (
+    <>
+      <strong style={TITULO_DEL_HUECO}>
+        {tx.paraJugar(nombrados.length === 1)}
+        {nombrados.map((f, i) => (
+          <span key={f.clave} data-saga-permiso={f.clave}>
+            {i === 0 ? '' : i === nombrados.length - 1 ? tx.y : ', '}
+            {tx.nombres[f.clave]}
+          </span>
+        ))}
+      </strong>
+      <span style={denegados.length ? { ...TEXTO_DEL_HUECO, color: 'var(--s-aviso)' } : TEXTO_DEL_HUECO} role={denegados.length ? 'alert' : undefined}>
+        {denegados.length
+          ? esIos()
+            ? tx.denegadoIos
+            : tx.denegadoOtro
+          : movimientoDeAntes && pendientes.every((f) => f.clave === 'movimiento')
+            ? tx.movimientoCadaVez
+            : tx.teLoPregunta}
+      </span>
+      <button
+        type="button"
+        className="saga-btn-primary"
+        style={BOTON_DEL_HUECO}
+        disabled={algunoOcupado}
+        onClick={pedir}
+      >
+        {algunoOcupado ? tx.esperando : tx.darPermisos}
+      </button>
+      {/* En la espera de antes de la salida (sin `onDismiss`) no hay nada detrás a lo que seguir. */}
+      {onDismiss ? (
+        <button type="button" style={{ ...ESTILO_DE_ENLACE, justifySelf: 'center', textDecoration: 'none' }} onClick={onDismiss}>
+          {tx.seguirSinEso}
+        </button>
+      ) : null}
+    </>
+  )
+
+  const cuerpo = simple ?? (
     <>
         <strong style={titulo}>{tx.titulo}</strong>
         {aLaVista.map((f) => (
@@ -431,32 +487,23 @@ export function FieldPrepPanel({
             className="saga-btn-primary"
             style={botonAncho}
             disabled={algunoOcupado}
-            onClick={pendientes.length === 1 ? pendientes[0].accion : preparacion ? preparacion.onPedirTodos : onPedirTodos}
+            onClick={pedir}
           >
             {algunoOcupado
               ? tx.esperando
               : pendientes.length > 1
-                ? preparacion
-                  ? tx.pedirTodos
-                  : tx.permitirTodos
+                ? tx.pedirTodos
                 : pendientes[0].clave === 'espacio'
                   ? tx.proteger
                   : `${tx.permitir} ${pendientes[0].que.toLowerCase()}`}
           </button>
-        ) : preparacion ? (
-          preparacion.fase === 'listo' ? (
-            <button type="button" className="saga-btn-primary" style={botonAncho} onClick={preparacion.onCerrar}>
-              {tx.todoListoCerrar}
-            </button>
-          ) : null
-        ) : (
-          <div style={todoDado} role="status" data-saga-prep-todo-dado>
-            {tx.todoDado}
-          </div>
-        )}
-        {/* En la espera de antes de la salida (sin `onDismiss`) no hay nada detrás a lo que seguir. */}
-        {onDismiss && (preparacion || pendientes.length) ? (
-          <button type="button" style={{ ...ESTILO_DE_ENLACE, justifySelf: 'center' }} onClick={preparacion ? preparacion.onCerrar : onDismiss}>
+        ) : preparacion?.fase === 'listo' ? (
+          <button type="button" className="saga-btn-primary" style={botonAncho} onClick={preparacion.onCerrar}>
+            {tx.todoListoCerrar}
+          </button>
+        ) : null}
+        {onDismiss ? (
+          <button type="button" style={{ ...ESTILO_DE_ENLACE, justifySelf: 'center' }} onClick={preparacion?.onCerrar}>
             {tx.seguirSinEso}
           </button>
         ) : null}
@@ -468,6 +515,7 @@ export function FieldPrepPanel({
       data-saga-anim="prep-tarjeta"
       style={{
         ...lista,
+        gap: simple ? 6 : undefined,
         opacity: saliendo ? 0 : 1,
         transition: saliendo ? 'opacity var(--saga-motion-sale) var(--saga-curva-sale)' : undefined,
         animation: saliendo ? 'none' : 'sagaPanelEntra var(--saga-dur-larga) var(--saga-curva-entra) both',

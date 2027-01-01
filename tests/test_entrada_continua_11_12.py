@@ -44,7 +44,7 @@ def test_el_tiempo_de_partida_no_se_quita_y_vuelve():
     app = leer("player/PlayerApp.tsx")
     # la previsión sólo se apaga en su sitio si estuvo a la vista (si no, saldría un parpadeo de entrada y salida)
     # 14/12 tarde: ya no se apaga ni se compacta: una sola forma, en todas las pantallas de la entrada (`contenidoDeLaCarga`).
-    assert "previsionEnLaCargaRef.current = true\n" in app and "<PrevisionDePartida />" in app and "compacta" not in app
+    assert "<PrevisionDePartida />" in app and "compacta" not in app
 
 
 def test_el_velo_se_puede_tocar_y_no_esta_oculto_al_lector():

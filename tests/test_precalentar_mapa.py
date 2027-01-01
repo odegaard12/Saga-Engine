@@ -56,7 +56,7 @@ def test_sin_sesion_del_panel_no_responde(monkeypatch):
 
 def test_da_disco_libre_dem_webp_y_los_nodos_del_nivel_cero(panel):
     _, datos = panel
-    carpeta = datos / "dem_webp_f0" / "14" / "1"
+    carpeta = datos / admin_router._teselas.CARPETA_RELIEVE_WEBP / "14" / "1"
     carpeta.mkdir(parents=True)
     (carpeta / "2.bin").write_bytes(b"x" * 3 * 1048576)
     (carpeta / "2.ct").write_bytes(b"image/webp")

@@ -102,7 +102,8 @@ if (typeof document !== 'undefined') {
   // cámara al principio de la ruta.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return
-    const ctx = getAudioCtx()
+    // 31/12: el que haya. Crearlo aquí paraba el hilo 0,4-0,7 s al volver a la app sin haber tocado nada; ya lo crea el primer toque.
+    const ctx = audioCtx
     if (ctx && ctx.state === 'suspended') {
       ctx.resume().catch(() => { /* se reintentará en el siguiente sonido */ })
     }

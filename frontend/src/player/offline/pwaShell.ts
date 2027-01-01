@@ -383,6 +383,18 @@ function rutasEsperadas(playerUrl: string, lista: string[]): string[] {
 }
 
 /**
+ * 31/12 (cargas): por su dirección exacta, que es inmediato. Sin mirar lo que va detrás de «?» Chrome recorre la caché entera en cada consulta: al
+ * abrir eran 173 recorridos a la vez y los modelos de los personajes esperaban detrás. Así sólo si no sale por la directa, y nunca con los de
+ * /assets/ (llevan su huella en el nombre y se guardan sin «?»): tras una versión nueva faltan cien, y eran cien recorridos por ronda.
+ */
+const buscarGuardado = async (cache: Cache, ruta: string) =>
+  (await cache.match(ruta)) || (ruta.startsWith('/assets/') ? undefined : await cache.match(ruta, { ignoreSearch: true }))
+
+/** 31/12: en el mismo minuto preguntan lo mismo la carga, su resumen y el parte para el panel: si estaba todo, vale lo que se acaba de ver. */
+const VALE_LO_VISTO_MS = 2 * 60_000
+let todoEstaba: { url: string; en: number; informe: InformeDePaquetes } | null = null
+
+/**
  * ¿Están en la caché TODOS los paquetes que puede pedir el jugador?
  *
  * Es lo que decide si el panel «Prepararse antes de saír» puede decir que está
@@ -402,6 +414,9 @@ export async function verificarPaquetesDelJugador(
     sinLista: true,
   }
   if (typeof window === 'undefined' || !('caches' in window)) return vacio
+  if (opciones.soloCopia && todoEstaba?.url === playerUrl && Math.abs(Date.now() - todoEstaba.en) < VALE_LO_VISTO_MS)
+    return todoEstaba.informe
+  todoEstaba = null
 
   const leida = await leerListaDePaquetes(Boolean(opciones.soloCopia))
   if (!leida) return vacio
@@ -411,9 +426,7 @@ export async function verificarPaquetesDelJugador(
     const cache = await caches.open(PLAYER_SHELL_CACHE)
     const esperados = rutasEsperadas(playerUrl, lista)
     // 01/11: en paralelo. Una a una (con ignoreSearch, que recorre la caché) eran >20 s con el mapa pintándose.
-    const estan = await Promise.all(
-      esperados.map((ruta) => cache.match(ruta, { ignoreSearch: true }).then(Boolean))
-    )
+    const estan = await Promise.all(esperados.map((ruta) => buscarGuardado(cache, ruta).then(Boolean)))
     const faltan: string[] = esperados.filter((_, i) => !estan[i])
     // Sin red la lista es la copia de la última vez. Si un despliegue se bajó el HTML nuevo (el service worker lo
     // guarda al abrir con cobertura) y la red se cayó antes de bajar sus paquetes, la copia es de la versión VIEJA y
@@ -434,13 +447,15 @@ export async function verificarPaquetesDelJugador(
         faltan.push(...paquetesDeEstaPagina().filter((ruta) => !listados.has(ruta)))
       }
     }
-    return {
+    const informe = {
       total: esperados.length,
       guardados: esperados.length - faltan.length,
       faltan,
       completo: faltan.length === 0,
       sinLista: false,
     }
+    if (informe.completo) todoEstaba = { url: playerUrl, en: Date.now(), informe }
+    return informe
   } catch {
     return { ...vacio, sinLista: false, completo: false }
   }
@@ -473,8 +488,11 @@ export function contentTypeCuadra(ruta: string, tipo: string | null | undefined)
 /** Dónde están los modelos y retratos de los avatares 3D (ver avatares3d/mixamo/rutas.ts). */
 const RUTA_DE_AVATARES = '/assets/avatares/'
 
-/** Cuántas descargas a la vez: con cobertura justa, 40 en paralelo se ahogan entre sí. */
-const DESCARGAS_A_LA_VEZ = 4
+/**
+ * Cuántas descargas a la vez: con cobertura justa, 40 en paralelo se ahogan entre sí. 31/12: 8 (eran 4): son ficheros de 1 a 100 KB y casi todo el
+ * tiempo se va en esperar la respuesta de cada uno.
+ */
+const DESCARGAS_A_LA_VEZ = 8
 
 export { CABECERA_DE_CARGA }
 
@@ -649,16 +667,16 @@ export async function descargarPaquetesDelJugador(
   const esDeEstaVersion = async (pagina: Response) =>
     !listados || paquetesDelHtml(await pagina.clone().text()).every((r) => listados.has(r))
 
-  const quedanPorGuardar = async (): Promise<string[]> => {
+  // 31/12: tras cada ronda se miran los que faltaban, no otra vez todos.
+  const quedanPorGuardar = async (rutas = esperados): Promise<string[]> => {
     // 01/11: en paralelo (ver verificarPaquetesDelJugador).
     const estan = await Promise.all(
-      esperados.map(async (ruta) => {
-        if (!paginas.has(ruta)) return Boolean(await cache.match(ruta, { ignoreSearch: true }))
-        const copia = (await cache.match(ruta)) || (await cache.match(ruta, { ignoreSearch: true }))
-        return Boolean(copia) && (await esDeEstaVersion(copia!))
+      rutas.map(async (ruta) => {
+        const copia = await buscarGuardado(cache, ruta)
+        return Boolean(copia) && (!paginas.has(ruta) || (await esDeEstaVersion(copia!)))
       })
     )
-    return esperados.filter((_, i) => !estan[i])
+    return rutas.filter((_, i) => !estan[i])
   }
 
   // Los modelos de los avatares 3D viajan con la parte «App»: se cuentan aparte en el detalle.
@@ -745,7 +763,7 @@ export async function descargarPaquetesDelJugador(
       Array.from({ length: Math.min(DESCARGAS_A_LA_VEZ, pendientes.length) }, trabajador)
     )
 
-    faltan = await quedanPorGuardar()
+    faltan = await quedanPorGuardar(faltan)
     avataresFaltan = faltan.filter(esDeAvatar).length
     obligatoriosFaltan = pendientesDe(faltan).filter((r) => !esDeAvatar(r)).length
     avisar(faltan.length)
@@ -800,7 +818,7 @@ export async function descargarRutasDeAvatares(
     for (let ruta = cola.shift(); ruta !== undefined; ruta = cola.shift()) {
       if (cancelado()) return
       try {
-        if (await cache.match(ruta, { ignoreSearch: true })) {
+        if (await buscarGuardado(cache, ruta)) {
           guardadas += 1
         } else {
           const r = await fetchConLimite(

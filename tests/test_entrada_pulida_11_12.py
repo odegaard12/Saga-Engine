@@ -41,7 +41,7 @@ def test_el_tiempo_esta_desde_el_primer_fotograma_de_la_carga_y_no_se_quita_al_s
     app = leer("player/PlayerApp.tsx")
     # 14/12 tarde: lo de debajo de la barra (previsión y, si hacen falta, permisos) es el mismo en toda la entrada.
     ayuda = app[app.index("const contenidoDeLaCarga = () => {"):]
-    assert "<PrevisionDePartida />" in ayuda[:2000] and app.count("{contenidoDeLaCarga()}") >= 4
+    assert "huecoDeLaEntrada(conTarjeta" in ayuda[:2000] and app.count("{contenidoDeLaCarga()}") >= 4
     assert "{!huecoListo ? null :" not in app
 
 
