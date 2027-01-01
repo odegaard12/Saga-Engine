@@ -45,6 +45,7 @@ def _estado(main, cfg=None):
         "clasificacion": _equipos.clasificacion(main, cfg),
         "cofres": _cerradura.informe(main, cfg),
         "juegos_grupo": _grupo.informe(main, cfg),
+        "avisos": _grupo.avisos(main, cfg),
     }
 
 

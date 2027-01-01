@@ -165,7 +165,7 @@ export function BalanzaRuntimeScreen({ resolved, stage, submitting, onWin, onCom
 
   if (!partida.empezado) {
     return (
-      <div className="lg-root">
+      <div key="inicio" className="lg-root mg-entra">
         <ObjetoDeJuego src={balanza} />
         <Cabecera
           titulo={t.titulo}
@@ -208,7 +208,7 @@ export function BalanzaRuntimeScreen({ resolved, stage, submitting, onWin, onCom
     '--desde': giro === 0 ? (ultima?.r ?? 0) : 0,
   } as CSSProperties
   return (
-    <div className="lg-root" ref={raiz}>
+    <div key="juego" className="lg-root mg-entra" ref={raiz}>
       <Cabecera
         titulo={t.titulo}
         chips={
@@ -412,7 +412,7 @@ export function BalanzaRuntimeScreen({ resolved, stage, submitting, onWin, onCom
           </div>
           {aviso ? <Aviso tono={aviso.tono}>{aviso.texto}</Aviso> : null}
           {/* 22/11: `quedan > 0`, no `quedan`: sin pesadas pintaba un «0» suelto bajo los botones. */}
-          {!eligiendo && quedan > 0 && (!izquierda.length || !derecha.length) ? (
+          {!aviso && !eligiendo && quedan > 0 && (!izquierda.length || !derecha.length) ? (
             <p className="lg-pie">{t.ayuda}</p>
           ) : null}
         </>

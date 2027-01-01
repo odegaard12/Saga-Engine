@@ -48,16 +48,15 @@ type Phase = 'ready' | 'playing' | 'success' | 'failed'
 const CSS = `
 .tilt-shell,.tilt-shell *{box-sizing:border-box}
 .tilt-shell{width:100%;border:1px solid rgba(var(--a-texto-rgb, 255, 255, 255), .15);border-radius:var(--theme-radius-panel, 22px);background:color-mix(in srgb, var(--mg-board) 60%, transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 8px 32px rgba(var(--theme-ink-deep, 0, 0, 0), 0.3), inset 0 0 20px rgba(var(--theme-done), 0.05);color:var(--mg-text)}
-.tilt-body{display:grid;gap:13px;padding:15px}
+.tilt-body{display:grid;gap:13px;padding:4px 2px 8px}
 .tilt-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .tilt-head h2{margin:0;font-size:clamp(23px,7vw,31px);line-height:1;font-weight:950;letter-spacing:-.045em}
 .tilt-head p{margin:6px 0 0;color:rgba(var(--a-texto-rgb, 244, 244, 245), .8);font-size:12px;line-height:1.4}
 .tilt-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-.tilt-stat{padding:8px;border:1px solid rgba(var(--a-texto-rgb, 255, 255, 255), .1);border-radius:var(--theme-radius-card, 13px);background:rgba(var(--a-texto-rgb, 255, 255, 255), .05);text-align:center;box-shadow:inset 0 2px 10px rgba(var(--theme-ink-deep, 0, 0, 0), 0.2)}
-.tilt-stat strong{display:block;color:var(--mg-good);font-size:17px;text-shadow:0 0 8px color-mix(in srgb, var(--mg-good) 40%, transparent)}
-.tilt-stat span{display:block;margin-top:3px;color:rgba(var(--a-texto-rgb, 244, 244, 245), .6);font-size:12px;font-weight:900;text-transform:uppercase}
-.tilt-board-wrap{padding:7px;border:1px solid rgba(var(--a-texto-rgb, 255, 255, 255), .08);border-radius:var(--theme-radius-panel, 20px);background:rgba(var(--theme-ink-deep, 0, 0, 0), 0.3);box-shadow:inset 0 4px 15px rgba(var(--theme-ink-deep, 0, 0, 0), 0.5)}
-.tilt-board{position:relative;display:block;width:100%;max-width:min(540px,36dvh);margin:auto;overflow:hidden;border:3px solid rgba(var(--theme-done), 0.6);border-radius:var(--theme-radius-card, 14px);background:var(--mg-deep);aspect-ratio:1;box-shadow:0 0 15px rgba(var(--theme-done), 0.3), inset 0 0 20px rgba(var(--theme-ink-deep, 0, 0, 0), 0.8)}
+.tilt-stat{text-align:center}
+.tilt-stat strong{display:block;color:var(--mg-text);font-size:19px;font-variant-numeric:tabular-nums}
+.tilt-stat span{display:block;color:var(--mg-text-2);font-size:12px;font-weight:700}
+.tilt-board{position:relative;display:block;width:100%;max-width:min(540px,40dvh);margin:auto;overflow:hidden;border:3px solid rgba(var(--theme-done), 0.6);border-radius:var(--theme-radius-card, 14px);background:var(--mg-deep);aspect-ratio:1;box-shadow:0 0 15px rgba(var(--theme-done), 0.3), inset 0 0 20px rgba(var(--theme-ink-deep, 0, 0, 0), 0.8)}
 /* 22/11 (diseño A, «la luz sigue a la bola»): el laberinto se pinta en un lienzo, sólo la ventana que se ve, y se
    desplaza bajo la bola, que se queda quieta en el centro. Los colores del lienzo son las variables --tilt-*
    de abajo (paredes claras sobre suelo oscuro en los dos temas: más de 10:1). */
@@ -104,9 +103,12 @@ const CSS = `
 .tilt-result-icon{display:grid;width:70px;height:70px;margin:auto;place-items:center;border-radius:var(--theme-radius-pill, 999px);background:var(--mg-good-fondo);border:2px solid var(--mg-good);color:var(--mg-good);font-size:32px;box-shadow:0 0 20px color-mix(in srgb, var(--mg-good) 40%, transparent)}
 .tilt-result.fail .tilt-result-icon{background:var(--mg-bad-fondo);border-color:var(--mg-bad);color:var(--mg-bad);box-shadow:0 0 20px color-mix(in srgb, var(--mg-bad) 40%, transparent)}
 .tilt-result h2{margin:0;font-size:27px}
+.tilt-inicio{display:grid;gap:12px;padding:4px 2px 8px}
+.tilt-inicio h2,.tilt-inicio p{margin:0}
+.tilt-inicio p{color:var(--mg-text-2);font-size:14px;line-height:1.4}
 .tilt-result p{margin:0;color:rgba(var(--a-texto-rgb, 244, 244, 245), .8);font-size:13px;line-height:1.5}
-.tilt-sensor{color:var(--mg-good);font-size:12px;font-weight:900;text-align:center;text-shadow:0 0 5px color-mix(in srgb, var(--mg-good) 50%, transparent)}
-@media(max-width:430px){.tilt-body{padding:11px;gap:8px}.tilt-pad{grid-template-columns:repeat(3,54px)}}
+.tilt-sensor{color:var(--mg-text-2);font-size:13px;font-weight:700;text-align:center}
+@media(max-width:430px){.tilt-body{gap:8px}.tilt-pad{grid-template-columns:repeat(3,54px)}}
 /* Medido en el móvil: cabecera 97 + estadísticas 53 + tablero + ayuda 41 +
    sensor 14 + pad 109 + acciones 45, más el botón de código de respaldo. Con el
    tablero grande la suma se pasaba 68 px de la pantalla y lo de abajo quedaba
@@ -115,11 +117,13 @@ const CSS = `
   .tilt-head p{display:none}
   .tilt-help{display:none}
   .tilt-aviso{display:block}
-  .tilt-body{gap:8px;padding:10px}
+  .tilt-body{gap:8px}
   .tilt-head h2{font-size:clamp(19px,5.5vw,24px)}
 }
-@media(max-height:700px){.tilt-board{max-width:min(540px,30dvh)}.tilt-pad{grid-template-rows:repeat(2,46px)}}
-@media(max-height:600px){.tilt-board{max-width:min(540px,26dvh)}.tilt-stat{padding:5px}}
+/* Con la cruceta a la vista el tablero cede sitio; sin ella (lo normal, inclinando) es todo suyo. */
+.tilt-shell[data-cruceta] .tilt-board{max-width:min(540px,32dvh)}
+@media(max-height:700px){.tilt-board{max-width:min(540px,38dvh)}.tilt-shell[data-cruceta] .tilt-board{max-width:min(540px,28dvh)}.tilt-pad{grid-template-rows:repeat(2,46px)}}
+@media(max-height:600px){.tilt-board{max-width:min(540px,32dvh)}.tilt-shell[data-cruceta] .tilt-board{max-width:min(540px,24dvh)}}
 `
 
 /** Casillas que caben de lado en el tablero: el laberinto (21×21 a 25×25) es de 5 a 8 veces lo que se ve. */
@@ -808,17 +812,16 @@ export function TiltMazeRuntimeScreen({
 
   if (phase === 'ready') {
     return (
-      <section className="tilt-shell saga-glass-panel" data-phase={phase}>
+      <section key="inicio" className="tilt-shell saga-glass-panel mg-entra" data-phase={phase}>
         <style>{CSS}</style>
 
-        <div className="tilt-result">
-          <h2>{title}</h2>
-
+        <div className="tilt-inicio">
           {/* Un laberinto de muestra, NO el de la partida: enseñar el trazado dejaría planear la ruta antes de inclinar nada. */}
           <ObjetoDeJuego src={objeto} />
-
-          <p>{instructions}</p>
-          <p>{t.leyenda}</p>
+          <h2>{title}</h2>
+          <p>
+            {instructions} {t.leyenda}
+          </p>
 
           <button type="button" className="tilt-primary" onClick={() => void start()}>
             {t.iniciar}
@@ -883,7 +886,7 @@ export function TiltMazeRuntimeScreen({
   }
 
   return (
-    <section className="tilt-shell" data-phase={phase}>
+    <section key="juego" className="tilt-shell mg-entra" data-phase={phase} data-cruceta={botonesVisibles || undefined}>
       <style>{CSS}</style>
 
       <div className="tilt-body">
@@ -913,7 +916,7 @@ export function TiltMazeRuntimeScreen({
           </div>
         </div>
 
-        <div className="tilt-board-wrap">
+        <div>
           <div className="tilt-board">
             {/**
              * 22/11 (diseño A): el laberinto se pinta en el lienzo, a oscuras salvo el círculo de luz, y se corre bajo

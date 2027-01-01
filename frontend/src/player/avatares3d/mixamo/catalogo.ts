@@ -595,10 +595,10 @@ export function gestoVigente(clip: unknown): string | null {
  * 24/10: es el de llegar al nodo, y saludar dos veces en el mismo nodo (al entrar y al completarlo) se repetía.
  */
 export const GESTOS_DE_FESTEJO: readonly string[] = [
+  // 04/12: brazos arriba con dos tirones y los puños cerrados (hecho en Blender). 01/01: el primero, es el que se lee de lejos.
+  'ge__festejo',
   'ge__clapping',
   'ge__happy_hand_gesture',
-  // 04/12: brazos arriba con dos tirones y los puños cerrados (hecho en Blender; no está en el menú de gestos)
-  'ge__festejo',
 ]
 
 /** 24/10 (personajes «Con peso»): el gesto al ENTRAR en el radio del nodo y el de quien tocas en el mapa. */

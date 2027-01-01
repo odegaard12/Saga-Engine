@@ -45,17 +45,16 @@
 }
 .lg-chips {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 2px 12px;
   flex-wrap: wrap;
   justify-content: flex-end;
 }
+/* 01/01: la ronda y los intentos son datos, no botones: texto sin píldora. */
 .lg-chip {
-  border-radius: var(--theme-radius-pill);
-  padding: 4px 10px;
-  font-size: 12px;
-  font-weight: 800;
-  background: var(--saga-pizarra-tarjeta, rgba(var(--a-texto-rgb, 255, 255, 255), 0.08));
-  border: 1px solid var(--saga-pizarra-raya, rgba(var(--a-texto-rgb, 255, 255, 255), 0.14));
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mg-text-2);
   white-space: nowrap;
 }
 .lg-chip-pena {
@@ -851,17 +850,12 @@
 /* Interrogatorio «Careo» (elegido por el organizador el 30/10): una fila por sospechoso y un hueco, como en Mastermind.
    La llave de la pregunta vuela al hueco del señalado (y de uno a otro); se acusa con el botón azul. */
 .lg-regla {
-  justify-self: start;
   display: flex;
   align-items: center;
   gap: 8px;
   margin: 0;
-  padding: 6px 12px 6px 10px;
-  border-radius: var(--theme-radius-pill);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 800;
-  background: rgba(var(--theme-info, 56, 189, 248), 0.16);
-  color: var(--mg-info);
 }
 .lg-regla svg {
   width: 18px;
@@ -1085,6 +1079,51 @@
   font-size: 15px;
 }
 
+/* 01/01: en Safari con sus barras (unos 660 px de alto) el botón de la Balanza y del Interrogatorio, y el aviso de los tres, caían
+   fuera de la hoja. Se aprieta el aire, nunca los botones; con 18 y 27 bolas no cabe todo y los botones van pegados abajo. */
+@media (max-height: 760px) {
+  .lg-root {
+    gap: 8px;
+  }
+  .lg-intentos {
+    max-height: 30vh;
+  }
+  .lg-careo {
+    gap: 4px;
+  }
+  .lg-sospechoso {
+    padding-block: 4px;
+  }
+  .lg-dice {
+    padding-block: 3px;
+  }
+  .lg-root:has(.lg-historial) .lg-escena {
+    padding-block: 8px 6px;
+  }
+  .lg-root:has(.lg-historial) .lg-balanza {
+    width: 72%;
+    margin-inline: auto;
+  }
+  .lg-root:has(.lg-historial) .lg-fichas .lg-ficha {
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+  }
+  /* La fila llega hasta el borde de la hoja (sus 14 px de aire y la franja del iPhone): si no, asoman bolas por debajo. */
+  .lg-root:has(.lg-bolas) > .lg-fila {
+    --aire: calc(14px + env(safe-area-inset-bottom, 0px));
+    position: sticky;
+    bottom: calc(-1 * var(--aire));
+    z-index: 2;
+    margin-bottom: calc(-1 * var(--aire));
+    padding-block: 6px var(--aire);
+    background: var(--saga-pizarra);
+  }
+  .lg-root:has(.lg-bolas) > .lg-fila ~ * {
+    position: relative;
+    z-index: 3;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .lg-boton,
   .lg-bola .lg-ficha,

@@ -9,6 +9,8 @@ con el filtro de zona de un móvil. Además: sin `Access-Control-Allow-Origin: *
 import os
 import struct
 import tempfile
+import time
+import types
 from pathlib import Path
 
 os.environ.setdefault("ADMIN_PASS", "pytest_admin_password")
@@ -238,6 +240,9 @@ def test_las_teselas_ya_no_llevan_cors_abierto(sitio):
 def test_el_tope_de_teselas_sueltas_por_ip(sitio, monkeypatch):
     cliente = _con_la_clave(sitio)
     monkeypatch.setattr(main, "TESELAS_SUELTAS_RATE_LIMIT_MAX", 5)
+    # 01/01: el reloj parado a mitad de un minuto: si la prueba cruzaba el cambio, el tope volvía a cero y fallaba sin motivo.
+    fijo = time.time() // 60 * 60 + 30
+    monkeypatch.setattr(public, "time", types.SimpleNamespace(**{**vars(time), "time": lambda: fijo}))
 
     codigos = [cliente.get(_foto(DENTRO)).status_code for _ in range(3)]
     codigos += [cliente.get(_relieve(DENTRO_DEM)).status_code for _ in range(2)]

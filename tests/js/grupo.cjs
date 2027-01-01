@@ -15,8 +15,10 @@ out.dados = claves.map((c) => [0, 1, 2, 3].map((r) => G.dadosDe(c, r, 3)))
 out.huellas = (arg.huellas || []).map(([sal, msg]) => G.huellaDe(sal, msg))
 const cadena = (arg.cadena || []).map((id) => ({ id, nombre: id }))
 out.roles = [0, 1, 2].map((r) => cadena.map((m) => G.rolDe(cadena, m.id, r, arg.ausentes || [])))
-const config = { huellas: arg.config_huellas || {} }
-out.comprueba = (arg.tecleados || []).map(([r, t]) => G.comprobar(config, r, t))
+const config = { cadena, huellas: arg.config_huellas || {}, huellas_de: arg.config_huellas_de }
+out.comprueba = (arg.tecleados || []).map(([r, t, aus]) => G.comprobar(config, r, t, aus || []))
+out.puede = (arg.puede || []).map(([quien, r, aus]) => G.puedeComprobar(config, quien, r, aus))
+out.palabras = (arg.palabras || []).map(([equipo, ids, aus]) => G.palabraDelGrupo(equipo, ids, aus))
 // Contrabando: tres dudas sobre una mesa de tres con dos dados (ni apostador ni retador pierden fuera de turno).
 let e = G.dudoInicial({ mesa: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], dados: 2 }, [])
 for (const d of arg.log || []) e = G.aplicarDuda(e, d)

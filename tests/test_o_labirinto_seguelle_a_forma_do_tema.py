@@ -23,7 +23,6 @@ def regla(selector: str) -> str:
 
 
 SELECTORES_CARD = (
-    ".tilt-stat{",
     ".tilt-board{position:relative",
     ".tilt-help{",
     ".tilt-actions button,.tilt-primary{",
@@ -33,7 +32,6 @@ SELECTORES_CARD = (
 
 SELECTORES_PANEL = (
     ".tilt-shell{",
-    ".tilt-board-wrap{",
 )
 
 SELECTORES_PILDORA = (".tilt-result-icon{",)

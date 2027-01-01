@@ -251,6 +251,14 @@ ${porSubir}
           />
         }
       />
+      {/* Los del reparto guardado: con cambios sin guardar ya no dicen la verdad. */}
+      {cambiado
+        ? null
+        : datos.avisos?.map((texto) => (
+            <p key={texto} className="fl-suelta fl-nota" data-tono="aviso">
+              {texto}
+            </p>
+          ))}
 
       {borrador.lista.length ? (
         <>

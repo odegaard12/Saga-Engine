@@ -1,11 +1,7 @@
 # -*- coding: utf-8 -*-
 """5/11/2026: las tres propuestas que aprobó el organizador tras el repaso de textos y 3D."""
-import json
-import shutil
-import subprocess
+import re
 from pathlib import Path
-
-import pytest
 
 RAIZ = Path(__file__).resolve().parent.parent
 SRC = RAIZ / "frontend" / "src" / "player"
@@ -15,20 +11,31 @@ def leer(relativo: str) -> str:
     return (SRC / relativo).read_text(encoding="utf-8-sig")
 
 
-def test_la_cabecera_del_juego_se_oculta_si_repite_el_titulo():
-    node = shutil.which("node")
-    if not node:
-        pytest.skip("sin node")
-    p = subprocess.run([node, str(RAIZ / "tests" / "js" / "cabecera_5_11.cjs")], capture_output=True, text=True,
-                       encoding="utf-8", timeout=120, cwd=str(RAIZ))
-    assert p.returncode == 0, p.stderr[-2000:]
-    assert json.loads(p.stdout) == {"igual": True, "tildes": True, "distinto": False, "vacio": False}
-    # Las tres pantallas con cabecera la usan; el hueco se queda para que la ficha de la derecha no se mueva.
-    for f, uso in (
-        ("minigames/families/motionChallenge/DinamoRuntimeScreen.tsx", "{cabeceraRepetida(tx.kicker, tx.titulo) ? '' : tx.kicker}"),
-        ("minigames/families/bearingHunt/FarosRuntimeScreen.tsx", "{cabeceraRepetida(tx.kicker, tx.titulo) ? '' : tx.kicker}"),
-    ):
-        assert uso in leer(f), f
+def test_en_pantallas_bajas_los_botones_de_logica_y_eco_se_ven():
+    """01/01: con las barras de Safari (660 px) el botón de la Balanza y «Verla otra vez» caían fuera de la hoja."""
+    css = leer("minigames/families/logica/logica.css")
+    baja = css.split("@media (max-height: 760px) {", 1)[1].split("@media (prefers-reduced-motion", 1)[0]
+    fila = baja.split(".lg-root:has(.lg-bolas) > .lg-fila {", 1)[1].split("}", 1)[0]
+    assert "position: sticky" in fila and "env(safe-area-inset-bottom" in fila
+    assert "max-height: 760px" in leer("minigames/families/sequenceCode/eco.css")
+    m = leer("minigames/families/logica/MastermindRuntimeScreen.tsx")
+    assert "lista.current?.scrollTo(" in m and "[intentos.length]" in m, "el último intento, siempre a la vista"
+
+
+def test_los_juegos_individuales_empiezan_igual():
+    """01/01: título, una explicación y «Empezar»; sin antetítulos, sin píldoras y sin nada en marcha detrás."""
+    fam = "minigames/families/"
+    for f in ("sequenceCode/EcoRitmicoRuntimeScreen", "logica/MastermindRuntimeScreen", "logica/BalanzaRuntimeScreen",
+              "logica/InterrogatorioRuntimeScreen", "wordTrap/RuntimeScreen", "tiltMaze/RuntimeScreen", "sparkRadar/RuntimeScreen"):
+        assert re.search(r'key="inicio"\s+className="[^"]*mg-entra', leer(f"{fam}{f}.tsx")), f
+    for f in ("motionChallenge/DinamoRuntimeScreen", "bearingHunt/FarosRuntimeScreen"):
+        s = leer(f"{fam}{f}.tsx")
+        assert "kicker" not in s and "border-radius:99px; background:var(--saga-pizarra-tarjeta)" not in s, f
+    assert "border" not in leer(fam + "logica/logica.css").split(".lg-chip {")[1].split("}")[0]
+    # Chispas: la pantalla de reglas va antes que el marcador. Circuito: la primera vez espera al botón.
+    chispas = leer(fam + "sparkRadar/RuntimeScreen.tsx")
+    assert chispas.index("if (phase === 'ready') {") < chispas.index("<div style={hud}>")
+    assert "phase !== 'ready' || !yaEmpezoRef.current" in leer(fam + "circuitMatrix/RuntimeScreen.tsx")
 
 
 def test_la_tienda_dice_solo_el_nombre_del_personaje():

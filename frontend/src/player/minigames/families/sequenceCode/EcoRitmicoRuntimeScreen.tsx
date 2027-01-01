@@ -321,7 +321,7 @@ export function EcoRitmicoRuntimeScreen({ resolved, stage, submitting, onWin, on
 
   if (!partida.empezado) {
     return (
-      <div className="lg-root">
+      <div key="inicio" className="lg-root mg-entra">
         <ObjetoDeJuego src={tambor} />
         <Cabecera titulo={t.titulo} chips={chips}>
           {t.intro(rondas, largas > 0)}
@@ -371,7 +371,7 @@ export function EcoRitmicoRuntimeScreen({ resolved, stage, submitting, onWin, on
             ? [t.fallo, 'mal']
             : [t.ronda(ronda, rondas), '']
   return (
-    <div className="lg-root">
+    <div key="juego" className="lg-root mg-entra">
       <Cabecera titulo={t.titulo} chips={chips} />
       <p className={`eco-estado ${tono}`} aria-live="polite">
         {estado}

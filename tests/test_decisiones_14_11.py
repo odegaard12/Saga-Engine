@@ -78,6 +78,11 @@ def test_el_cableado_de_las_salidas():
     assert "SALIDA_MINIMA_MS" in regenerar and "fuera >= SALIDA_MINIMA_MS" in regenerar
 
 
+def test_ninguna_senal_nace_encima_de_otra(js):
+    assert js["radarSitio"]["minima"] >= 24, "una falsa tapaba a una buena: tocarla era un fallo injusto"
+    assert js["radarSitio"]["dentro"] is True
+
+
 def test_el_radar_devuelve_el_tiempo_de_una_salida_corta(js):
     r = js["radar"]
     assert r["corta3s"] == 103_000 and r["justoMenos"] == 105_999

@@ -90,12 +90,7 @@ const STYLES = `
 .mosaic-counter {
   flex: 0 0 auto;
   display: grid;
-  justify-items: center;
-  min-width: 64px;
-  padding: 6px 10px;
-  border: 1px solid var(--saga-pizarra-raya, rgba(var(--a-texto-rgb, 255, 255, 255), .14));
-  border-radius: var(--theme-radius-card, 15px);
-  background: var(--saga-pizarra-tarjeta, rgba(var(--a-texto-rgb, 255, 255, 255), .08));
+  justify-items: end;
 }
 
 /* 22/11: la cifra en el texto del tema (el verde es para «bien», no para un contador) y el rótulo legible fuera. */
@@ -296,13 +291,9 @@ const STYLES = `
   position: static;
   display: grid;
   gap: 7px;
-  padding: 10px 12px;
-  border: 1px solid rgba(var(--a-texto-rgb, 255, 255, 255), .12);
-  border-radius: var(--theme-radius-card, 12px);
-  background: var(--mg-deep);
   color: var(--mg-text);
-  font-size: 12px;
-  font-weight: 850;
+  font-size: 15px;
+  font-weight: 800;
 }
 
 .mosaic-preview-meta {
@@ -312,24 +303,8 @@ const STYLES = `
   gap: 12px;
 }
 
-.mosaic-preview-meta b {
-  color: var(--mg-good);
-  font-size: 12px;
-  letter-spacing: .02em;
-  text-transform: uppercase;
-}
-
 .mosaic-preview-meta span {
-  display: grid;
-  width: 28px;
-  height: 28px;
-  place-items: center;
-  border: 1px solid color-mix(in srgb, var(--mg-good) 34%, transparent);
-  border-radius: var(--theme-radius-pill);
-  background: color-mix(in srgb, var(--mg-good) 11%, transparent);
-  color: var(--mg-good);
-  font-size: 12px;
-  font-weight: 950;
+  font-variant-numeric: tabular-nums;
 }
 
 .mosaic-preview-progress {
@@ -1104,10 +1079,8 @@ export function PlaceMosaicRuntimeScreen({
               <div className="mosaic-preview-meta">
                 <b>{previewKind === 'peek' ? t.referenciaRapida : t.memoriza}</b>
 
-                <span>{previewSeconds}</span>
+                <span>{previewSeconds} s</span>
               </div>
-
-              <div>{previewKind === 'peek' ? t.detalleRapido : t.observaConCalma}</div>
 
               <div className="mosaic-preview-progress">
                 <i
@@ -1307,8 +1280,6 @@ export function PlaceMosaicRuntimeScreen({
   }
 
 
-  const description = t.descripcionPorDefecto
-
   const movesLeft = maxMoves > 0 ? Math.max(0, maxMoves - moves) : null
 
   const correctPieces = order.reduce(
@@ -1326,8 +1297,6 @@ export function PlaceMosaicRuntimeScreen({
         <header className="mosaic-head">
           <div>
             <h2>{t.reconstruye}</h2>
-
-            <p>{description}</p>
           </div>
 
           <div className="mosaic-counter">

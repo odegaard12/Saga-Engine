@@ -122,6 +122,8 @@ def test_la_celebracion_dura_menos_de_2_5_s_y_respeta_las_reglas(js):
     assert c["reducidaMq"] == [True, False, False]
     assert c["fases"] == ["festejo", "festejo", "vuelo", "vuelo", "vuelo", "inactiva", "inactiva"]
     assert c["cancela"] == [True, "inactiva", False], "tocar el mapa la corta"
+    # 01/01: los compañeros, con las mismas reglas: ni en la primera lectura, ni al saltar varios, ni al bajar (p0), ni por un dato que falta (p2).
+    assert c["companeros"] == [[], ["p0"], ["p2"], ["p1", "p2"]]
 
 
 def test_la_ruta_andada_se_corta_en_dos_tramos_que_se_tocan(js):

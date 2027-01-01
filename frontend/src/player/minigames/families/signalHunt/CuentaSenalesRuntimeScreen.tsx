@@ -121,7 +121,7 @@ const STYLES = `
 .csn-card {
   position: relative;
   display: grid;
-  gap: 12px;
+  gap: 10px;
   padding: 0;
 }
 .csn-cabecera {
@@ -137,13 +137,10 @@ const STYLES = `
   line-height: 1.1;
 }
 .csn-chip {
-  border-radius: var(--theme-radius-pill);
-  padding: 4px 10px;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: 13px;
+  font-weight: 700;
   white-space: nowrap;
-  background: var(--saga-pizarra-tarjeta);
-  border: 1px solid var(--saga-pizarra-raya);
+  color: var(--mg-text-2);
 }
 .csn-pregunta {
   display: grid;
@@ -174,7 +171,7 @@ const STYLES = `
 }
 .csn-display {
   position: relative;
-  height: clamp(76px, 15vh, 124px);
+  height: clamp(72px, 14vh, 124px);
   aspect-ratio: 618 / 292;
   margin: 0 auto;
 }

@@ -30,12 +30,10 @@ RUNTIME = (
 # pequeño para contar como "cara" del tema, no un olvido.
 SELECTORES_CARD_O_PANEL = (
     ".mosaic-shell {",
-    ".mosaic-counter {",
     ".mosaic-card {",
     ".mosaic-board {",
     ".mosaic-shell button {",
     ".mosaic-preview {",
-    ".mosaic-preview-overlay {",
     ".mosaic-completed-photo {",
     ".mosaic-next-step {",
     ".mosaic-question {",
@@ -44,7 +42,6 @@ SELECTORES_CARD_O_PANEL = (
 # Las que son círculos/píldoras de verdad.
 SELECTORES_PILDORA = (
     ".mosaic-progress-track {",
-    ".mosaic-preview-meta span {",
     ".mosaic-preview-progress {",
     ".mosaic-completed-badge {",
     ".mosaic-choice-index {",

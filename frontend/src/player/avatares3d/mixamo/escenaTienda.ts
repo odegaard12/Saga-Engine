@@ -415,10 +415,11 @@ export function crearEscenaDeTienda(
       if (px[i] > 0 && px[i] < 255) for (let j = i - 3; j < i; j += 1) px[j] = (px[j] * 255) / px[i]
     const lienzo = document.createElement('canvas')
     lienzo.width = lienzo.height = N
-    lienzo.getContext('2d')?.putImageData(new ImageData(px, N, N), 0, 0)
+    // 01/01: en memoria (`willReadFrequently`): con el lienzo en la gráfica, la primera `toDataURL` paraba la pantalla 115 ms.
+    lienzo.getContext('2d', { willReadFrequently: true })?.putImageData(new ImageData(px, N, N), 0, 0)
     const final = document.createElement('canvas')
     final.width = final.height = lado
-    const fctx = final.getContext('2d')
+    const fctx = final.getContext('2d', { willReadFrequently: true })
     if (!fctx) return ''
     fctx.imageSmoothingQuality = 'high'
     fctx.scale(1, -1) // la gráfica cuenta las filas de abajo arriba

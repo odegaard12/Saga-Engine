@@ -128,6 +128,14 @@ def test_pulso_dorado_del_nodo_hecho(efectos):
     assert r["pulsado"] is False and r["piezas"] == 0
 
 
+def test_al_llegar_al_nodo_sale_una_onda_de_su_color(efectos):
+    assert efectos["efectos"]["onda"] == {"onda": True, "piezas": 2, "ms": 1300}
+    assert efectos["efectosReducido"]["onda"]["onda"] is False and efectos["efectosReducido"]["onda"]["piezas"] == 0
+    mapa = leer(COMP / "MapSurfaceGL.tsx")
+    i = mapa.index("avataresRef.current?.festejar(CLAVE_YO, GESTO_DE_LLEGADA)")
+    assert "!mapaCubierto()) ondaDeLlegada(" in mapa[i : i + 500], "una vez por nodo y nunca bajo una hoja"
+
+
 def test_la_celebracion_usa_el_pulso_y_no_retrasa_el_vuelo():
     mapa = leer(COMP / "MapSurfaceGL.tsx")
     i = mapa.index("const sellado = sellarNodo(mapa, donde)")

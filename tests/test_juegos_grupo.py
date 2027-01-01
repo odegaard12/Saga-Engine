@@ -81,11 +81,20 @@ def test_el_movil_saca_lo_mismo_que_el_servidor():
     log = [[3, 4, 0, 1, 1], [2, 3, 2, 0, 2], [1, 2, 1, 2, 2]]
     js = _js({"claves": claves, "huellas": [[sal, msg]], "cadena": ["a", "b", "c"], "ausentes": ["b"],
               "config_huellas": {"1": {"sal": sal, "h": grupo.huella(sal, msg)}},
-              "tecleados": [[1, msg], [1, [(g + 1) % 8 for g in msg]]], "log": log})
+              "config_huellas_de": {"1": {"c": {"sal": "x", "h": grupo.huella("x", [1, 2, 3, 4])}}},
+              "tecleados": [[1, msg], [1, [(g + 1) % 8 for g in msg]], [1, [1, 2, 3, 4], ["b"]], [1, msg, ["b"]]],
+              # Ronda 1 (orden b, c, a): cierra «a» con todos; sin «b» señala «c» y «a» sigue pudiendo. En la ronda 0
+              # cierra «c», que aquí no tiene ninguna huella; «b» señala.
+              "puede": [["a", 1, []], ["a", 1, ["b"]], ["c", 0, []], ["b", 1, []]],
+              "palabras": [["faro", ["a", "b", "c"], []], ["faro", ["c", "b", "a"], []], ["faro", ["a", "b", "c"], ["b"]], ["ria", ["a", "b", "c"], []]],
+              "log": log})
     assert js["mensajes"] == [[grupo.mensaje(c, r) for r in range(3)] for c in claves]
     assert js["dados"] == [[grupo.dados(c, r, 3) for r in range(4)] for c in claves]
     assert js["huellas"] == [grupo.huella(sal, msg)]
-    assert js["comprueba"] == [True, False]
+    assert js["comprueba"] == [True, False, True, False]
+    assert js["puede"] == [True, True, False, False]
+    # La palabra del grupo es la misma sólo si en los dos móviles están el mismo equipo, la misma gente y los mismos que faltan.
+    assert len(set(js["palabras"])) == 4 and all(len(p) < 16 for p in js["palabras"])
     esperado = [[("s" if p == orden[0] else "v" if p == orden[-1] else "r") if p in orden else "-"
                  for p in ("a", "b", "c")] for orden in (grupo.presentes(grupo.orden_de_ronda(["a", "b", "c"], r), ["b"]) for r in range(3))]
     assert js["roles"] == esperado
@@ -309,6 +318,10 @@ def test_el_nodo_lleva_la_chapa_y_el_movil_recibe_solo_lo_suyo(mision):
     msg = grupo.mensaje(grupo.clave_de(secreto, SEMAFORO, "faro", "Bea"), 1)
     assert grupo.huella(c["huellas"]["1"]["sal"], msg) == c["huellas"]["1"]["h"]
     assert "".join(map(str, msg)) not in texto
+    # 01/01: y la de cada compañero en cada ronda, para poder comprobar si falta alguien y cierra la fila otro.
+    assert {r: set(d) for r, d in c["huellas_de"].items()} == {str(r): {"Bea", "Cris"} for r in range(3)}
+    deb = c["huellas_de"]["1"]["Bea"]
+    assert grupo.huella(deb["sal"], msg) == deb["h"]
     _, cd = _config_de(dani, "Dani", SEMAFORO)
     assert cd["equipo"] == "ria" and cd["clave"] != c["clave"]
     # Contrabando: la mesa de su equipo y sus dados por clave propia.
@@ -353,6 +366,74 @@ def test_semaforo_con_y_sin_red_premio_trampa_y_movil_caido(mision):
     assert inf["jugadores"]["Fran"]["estado"] == "dudoso" and "atajo" in inf["jugadores"]["Fran"]["motivos"]
     assert desbloqueos_glue.estrellas_de("Fran")["ganadas"] == 1 * 2  # sin premio del juego; el nodo sigue superado
     assert main.load_player_progress()["Fran"] == 2
+
+
+def _a_mitad(claves, papeles, lo_de, sin=("a",)):
+    """Tres jugadores; tras la ronda 0, `sin` se va y los otros dos lo marcan (en la ronda 0 no faltaba nadie)."""
+    G, todo = list(claves), {}
+    for p in G:
+        if p not in sin:
+            todo[p] = []
+    for r in range(3):
+        faltan = [] if r == 0 else list(sin)
+        orden = grupo.presentes(grupo.orden_de_ronda(G, r), faltan)
+        mascara = sum(1 << i for i, p in enumerate(G) if p in faltan)
+        for i, p in enumerate(orden):
+            if p in todo:
+                papel = papeles(i, len(orden))
+                todo[p].append([r, papel, lo_de(papel, orden, r), 1, 5_000 if papel == "f" else 30_000, 1, mascara])
+    return todo
+
+
+def test_quien_se_va_a_mitad_no_le_quita_las_estrellas_a_los_demas():
+    claves = {p: grupo.clave_de("s", 1, "faro", p) for p in ("a", "b", "c")}
+    largo = grupo.largo_codigo(3)
+
+    def trozos(papel, orden, r):
+        return ".".join("".join(map(str, grupo.fragmento(claves[m], r, largo))) for m in orden[:-1]) if papel == "t" else ""
+
+    def visto(papel, orden, r):
+        return "" if papel == "s" else "".join(map(str, grupo.mensaje(claves[orden[0]], r)))
+
+    for quien in ("a", "b"):
+        quedan = {p for p in claves if p != quien}
+        codigo = _a_mitad(claves, lambda i, n: "t" if i == n - 1 else "f", trozos, sin=(quien,))
+        res = grupo.revisar_codigo({p: {"aus": [quien], "c": f} for p, f in codigo.items()}, [list(claves)], claves)
+        assert {p: (res[p]["estado"], res[p]["rondas_ok"]) for p in quedan} == {p: ("confirmado", 3) for p in quedan}, quien
+        sem = _a_mitad(claves, lambda i, n: "s" if i == 0 else "v" if i == n - 1 else "r", visto, sin=(quien,))
+        res = grupo.revisar_semaforo({p: {"aus": [quien], "r": f} for p, f in sem.items()}, [list(claves)], claves)
+        assert {p: (res[p]["estado"], res[p]["rondas_ok"]) for p in quedan} == {p: ("confirmado", 3) for p in quedan}, quien
+
+
+def test_quien_sigue_la_ruta_sin_jugar_no_cobra_las_rondas_de_los_demas():
+    claves = {p: grupo.clave_de("s", 1, "faro", p) for p in ("a", "b", "c")}
+    largo = grupo.largo_codigo(3)
+    codigo = _a_mitad(claves, lambda i, n: "t" if i == n - 1 else "f",
+                      lambda papel, orden, r: ".".join("".join(map(str, grupo.fragmento(claves[m], r, largo))) for m in orden[:-1]) if papel == "t" else "")
+    filas = {p: {"aus": ["a"], "c": f} for p, f in codigo.items()}
+    filas["a"] = {"aus": [], "c": []}  # mandó «seguir sin jugarlo»
+    res = grupo.revisar_codigo(filas, [list(claves)], claves)
+    assert res["a"]["rondas_ok"] == 0 and res["b"]["rondas_ok"] == res["c"]["rondas_ok"] == 3
+    # En Contrabando, igual: la partida de tres rondas es de quien la apuntó.
+    log = _partida_honrada(["a", "b", "c"], claves, random.Random(3), 2)
+    gana = grupo.repetir_dudo(claves, ["a", "b", "c"], [], log, 2, 6)["ganador"]
+    mesa = {p: {"aus": [], "l": log, "g": gana} for p in ("b", "c")} | {"a": {"aus": [], "l": [], "g": -1}}
+    res = grupo.revisar_dudo(mesa, [["a", "b", "c"]], claves, [], 6, {"premio_estrellas": 2, "premio_ganador": 0})
+    assert len(log) >= 3 and [res[p]["estrellas"] for p in "abc"] == [0, 2, 2]
+
+
+def test_el_panel_avisa_de_los_equipos_sin_hacer(mision):
+    a = grupo.avisos_de_equipos
+    assert a(0, {}, ["Ana"]) == [] and a(2, {"Faro": ["Ana", "Bea"]}, []) == []
+    assert len(a(2, {"Faro": ["Ana"], "Ría": []}, ["Bea", "Cris"])) == 3
+    admin = _admin()
+    sin = admin.post("/api/admin/listos", json={}).json()["ge"]
+    assert len(sin) == 1 and "no hay equipos" in sin[0]
+    _formar(admin, EQUIPOS_6)
+    assert "ge" not in admin.post("/api/admin/listos", json={}).json()
+    _formar(admin, {k: v for k, v in EQUIPOS_6.items() if k != "Fran"})
+    avisos = admin.post("/api/admin/listos", json={}).json()["ge"]
+    assert len(avisos) == 1 and "Fran" in avisos[0]
 
 
 def test_semaforo_con_un_movil_caido_se_revisa_con_los_presentes(mision):

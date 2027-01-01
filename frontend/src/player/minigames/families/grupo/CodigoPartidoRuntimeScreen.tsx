@@ -1,4 +1,3 @@
-import { ObjetoDeJuego } from '../../core/ObjetoDeJuego'
 import objeto from '../../objetos3d/partido.webp'
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../../../../i18n/useI18n'
@@ -15,26 +14,27 @@ import {
   fragmentoDe,
   guardar,
   leer,
+  mascaraDe,
   teclistaDe,
   trozoCorrecto,
   type ConfigCodigo,
   type EstadoCodigo,
-  type FilaCodigo,
 } from './grupo'
 import {
-  Ausentes,
-  Cabecera,
+  Final,
+  Inicio,
   MAGENTA,
+  Pantalla,
+  SiAlgoFalla,
   Teclado,
-  botonDeInicio, botonPrincipal,
+  botonPrincipal,
   botonSecundario,
-  caja,
   detalle,
-  pantalla,
+  frase,
   premio,
-  textoTiempoFijo,
   titulo,
   type AvisoDeRonda,
+  type GrupoEnPantalla,
 } from './piezas'
 
 /**
@@ -46,90 +46,64 @@ import {
 
 const TEXTOS = {
   es: {
-    grupo: 'Juego de grupo',
-    sinRed: 'Funciona sin red',
     titulo: 'Código partido',
-    ronda: (n: number) => `Ronda ${n} de ${RONDAS}`,
-    reglas: [
-      'El código de cada ronda está repartido: cada móvil tiene un trozo.',
-      'Mantén pulsado para ver el tuyo: 8 segundos en total por ronda. Luego, de memoria.',
-      'Díctaselo a quien teclea. Cada ronda teclea otro.',
-      'Quien teclea tiene 3 intentos por ronda.',
+    resumen: 'El código está repartido: cada móvil guarda un trozo.',
+    pasos: [
+      'Mira tu trozo: tienes 8 segundos en cada ronda.',
+      'Díctaselo de memoria a quien teclea.',
+      'En cada ronda teclea otra persona, con 3 intentos.',
     ],
-    fila: 'El grupo',
-    tu: '(tú)',
-    falta: '¿Alguien sin móvil o que se ha ido? Márcalo en todos los móviles: su trozo desaparece.',
-    soloAviso: 'Te has quedado sin grupo: sigue la ruta (este nodo no da estrellas así).',
-    empezar: 'Empezar',
-    seguirSolo: 'Seguir la ruta',
-    tuTrozo: 'Tu trozo',
-    ver: 'Mantén pulsado para verlo',
+    ronda: (n: number) => `Ronda ${n} de ${RONDAS}`,
+    tuTrozo: (n: string) => `Díctaselo a ${n}`,
+    ver: 'Mantén pulsado para ver tu trozo',
     escondido: 'Tu trozo está escondido',
-    quedan: (s: number) => `Te quedan ${s} s de mirar`,
-    agotado: 'Ya no puedes mirarlo más: díctalo de memoria.',
-    dicta: (n: string) => `Díctaselo a ${n}.`,
-    hecho: 'Ya lo he dictado',
+    quedan: (s: number) => `Te quedan ${s} s de mirar.`,
+    agotado: 'Ya no puedes mirarlo más: de memoria.',
+    espera: (n: string) => `Espera a que ${n} diga si está bien.`,
+    hecho: 'Ya ha comprobado: siguiente ronda',
     teclea: 'Tecleas tú',
-    tecleaDetalle: 'Toca el trozo de cada uno y escribe lo que te dicte.',
-    trozoDe: (n: string) => n,
+    tecleaDetalle: 'Toca un nombre y escribe lo que te dicte.',
     borrar: 'Borrar',
     comprobar: 'Comprobar',
     intento: (i: number, n: number) => `Intento ${i} de ${n}`,
-    mal: (nombres: string) => `No cuadra: ${nombres}.`,
+    mal: (nombres: string) => `No cuadra lo de ${nombres}.`,
     bien: '¡código entero!',
     sinIntentos: 'se acabaron los intentos.',
     sigue: 'Siguiente ronda',
     esperaA: (n: string) => `Teclea ${n}. Cuando acabe, pasad a la siguiente ronda.`,
-    fin: 'Se acabó',
-    resumen: (ok: number, de: number) => `Rondas que tecleaste enteras: ${ok} de ${de}`,
-    seConfirma: 'Las estrellas se confirman cuando alguien del grupo tenga cobertura.',
-    seguir: 'Seguir la ruta',
-    enviando: 'Guardando…',
-    reintentar: 'Reintentar',
-    noSeAcepto: 'No se ha podido guardar. Vuelve a intentarlo.',
+    fin: 'Fin del código',
+    resumenFinal: (ok: number, de: number) => `Rondas que tecleaste enteras: ${ok} de ${de}`,
+    premio: (n: number) => `Hasta ${n} ${n === 1 ? 'estrella' : 'estrellas'} para el grupo`,
   },
   gl: {
-    grupo: 'Xogo de grupo',
-    sinRed: 'Funciona sen rede',
     titulo: 'Código partido',
-    ronda: (n: number) => `Rolda ${n} de ${RONDAS}`,
-    reglas: [
-      'O código de cada rolda está repartido: cada móbil ten un anaco.',
-      'Mantén premido para ver o teu: 8 segundos en total por rolda. Despois, de memoria.',
-      'Dítallo a quen teclea. Cada rolda teclea outro.',
-      'Quen teclea ten 3 intentos por rolda.',
+    resumen: 'O código está repartido: cada móbil garda un anaco.',
+    pasos: [
+      'Mira o teu anaco: tes 8 segundos en cada rolda.',
+      'Dítallo de memoria a quen teclea.',
+      'En cada rolda teclea outra persoa, con 3 intentos.',
     ],
-    fila: 'O grupo',
-    tu: '(ti)',
-    falta: 'Alguén sen móbil ou que marchou? Márcao en todos os móbiles: o seu anaco desaparece.',
-    soloAviso: 'Quedaches sen grupo: segue a ruta (este nodo non dá estrelas así).',
-    empezar: 'Comezar',
-    seguirSolo: 'Seguir a ruta',
-    tuTrozo: 'O teu anaco',
-    ver: 'Mantén premido para velo',
+    ronda: (n: number) => `Rolda ${n} de ${RONDAS}`,
+    tuTrozo: (n: string) => `Dítallo a ${n}`,
+    ver: 'Mantén premido para ver o teu anaco',
     escondido: 'O teu anaco está agochado',
-    quedan: (s: number) => `Quédanche ${s} s de mirar`,
-    agotado: 'Xa non podes miralo máis: dítao de memoria.',
-    dicta: (n: string) => `Dítallo a ${n}.`,
-    hecho: 'Xa o ditei',
+    quedan: (s: number) => `Quédanche ${s} s de mirar.`,
+    agotado: 'Xa non podes miralo máis: de memoria.',
+    espera: (n: string) => `Agarda a que ${n} diga se está ben.`,
+    hecho: 'Xa comprobou: seguinte rolda',
     teclea: 'Tecleas ti',
-    tecleaDetalle: 'Toca o anaco de cada un e escribe o que che dite.',
-    trozoDe: (n: string) => n,
+    tecleaDetalle: 'Toca un nome e escribe o que che dite.',
     borrar: 'Borrar',
     comprobar: 'Comprobar',
     intento: (i: number, n: number) => `Intento ${i} de ${n}`,
-    mal: (nombres: string) => `Non cadra: ${nombres}.`,
+    mal: (nombres: string) => `Non cadra o de ${nombres}.`,
     bien: 'código enteiro!',
     sinIntentos: 'rematáronse os intentos.',
     sigue: 'Seguinte rolda',
     esperaA: (n: string) => `Teclea ${n}. Cando remate, pasade á seguinte rolda.`,
-    fin: 'Rematou',
-    resumen: (ok: number, de: number) => `Roldas que tecleaches enteiras: ${ok} de ${de}`,
-    seConfirma: 'As estrelas confírmanse cando alguén do grupo teña cobertura.',
-    seguir: 'Seguir a ruta',
-    enviando: 'Gardando…',
-    reintentar: 'Tentar de novo',
-    noSeAcepto: 'Non se puido gardar. Téntao de novo.',
+    fin: 'Fin do código',
+    resumenFinal: (ok: number, de: number) => `Roldas que tecleaches enteiras: ${ok} de ${de}`,
+    premio: (n: number) => `Ata ${n} ${n === 1 ? 'estrela' : 'estrelas'} para o grupo`,
   },
 }
 
@@ -190,7 +164,7 @@ function TrozoSecreto({
         display: 'grid',
         placeItems: 'center',
         width: '100%',
-        minHeight: 104,
+        minHeight: 132,
         borderRadius: 18,
         border: '3px solid',
         borderColor: visto ? MAGENTA : 'var(--mg-border)',
@@ -215,11 +189,11 @@ function TrozoSecreto({
       onContextMenu={(e) => e.preventDefault()}
     >
       {visto ? (
-        <b style={{ fontSize: 36, letterSpacing: 8 }}>{digitos.join('')}</b>
+        <b style={{ fontSize: 46, letterSpacing: 10 }}>{digitos.join('')}</b>
       ) : (
         <span style={{ display: 'grid', gap: 4, justifyItems: 'center' }}>
           <b style={{ fontSize: 28, letterSpacing: 6 }}>• • •</b>
-          <small style={{ fontSize: 12 }}>{ayuda}</small>
+          <small style={{ fontSize: 15, fontWeight: 800 }}>{ayuda}</small>
         </span>
       )}
     </button>
@@ -235,34 +209,43 @@ export function CodigoPartidoRuntimeScreen({
   onComezar,
 }: CodigoPartidoRuntimeProps) {
   const { locale } = useI18n()
-  const gl = locale === 'gl'
-  const tx = gl ? TEXTOS.gl : TEXTOS.es
+  const tx = locale === 'gl' ? TEXTOS.gl : TEXTOS.es
   const config = resolved.config as unknown as ConfigCodigo
   const nodo = String(stage.id ?? '')
   const [estado, setEstado] = useState<EstadoCodigo>(() => leer('codigo', user, nodo, codigoVacio))
   const [editando, setEditando] = useState('')
   const [fallos, setFallos] = useState<string[]>([])
   const [aviso, setAviso] = useState<AvisoDeRonda>(null)
-  const [envio, setEnvio] = useState<'sin_enviar' | 'enviando' | 'fallo'>('sin_enviar')
 
   // Se juega mirando y hablando con el grupo: salir de la app no da ventaja (el trozo se esconde solo).
   useSinRetoEnPantalla(true)
   useEffect(() => guardar('codigo', user, nodo, estado), [user, nodo, estado])
 
-  const grupo = config.grupo || []
-  const nombre = (id: string) => grupo.find((m) => m.id === id)?.nombre ?? id
+  const miembros = config.grupo || []
+  const nombre = (id: string) => miembros.find((m) => m.id === id)?.nombre ?? id
   const r = estado.ronda
-  const teclista = teclistaDe(grupo, r, estado.ausentes)
-  const dictan = dictanEn(grupo, r, estado.ausentes)
-  const sinGrupo = config.solo || grupo.filter((m) => !estado.ausentes.includes(m.id)).length < 2
+  const teclista = teclistaDe(miembros, r, estado.ausentes)
+  const dictan = dictanEn(miembros, r, estado.ausentes)
   const vistaMs = config.vista_ms || 8000
+  const ronda = tx.ronda(r + 1)
 
   function parche(p: Partial<EstadoCodigo>) {
     setEstado((e) => ({ ...e, ...p }))
   }
 
-  function cerrarRonda(fila: FilaCodigo) {
-    const filas = [...estado.filas.filter((f) => f[0] !== r), fila]
+  const grupo: GrupoEnPantalla = {
+    equipo: config.equipo,
+    miembros,
+    user,
+    ausentes: estado.ausentes,
+    onAusentes: (ausentes) => parche({ ausentes }),
+  }
+
+  function cerrarRonda(papel: string, tecleado: string, intentos: number, ms: number, entero: 0 | 1) {
+    const filas = [
+      ...estado.filas.filter((f) => f[0] !== r),
+      [r, papel, tecleado, intentos, ms, entero, mascaraDe(miembros, estado.ausentes)] as EstadoCodigo['filas'][number],
+    ]
     const sigue = r + 1 < RONDAS
     parche({
       filas,
@@ -285,123 +268,66 @@ export function CodigoPartidoRuntimeScreen({
     const intentos = estado.intentos + 1
     const tecleado = dictan.map((m) => estado.tecleado[m] || '').join('.')
     const ms = estado.rondaInicioMs ? Date.now() - estado.rondaInicioMs : 0
-    if (!malos.length) {
-      cerrarRonda([r, 't', tecleado, intentos, ms, 1])
-      setAviso({ bien: true, texto: `${tx.ronda(r + 1)}: ${tx.bien}` })
-      return
-    }
-    if (intentos >= (config.intentos || 3)) {
-      cerrarRonda([r, 't', tecleado, intentos, ms, 0])
-      setAviso({ bien: false, texto: `${tx.ronda(r + 1)}: ${tx.sinIntentos}` })
+    if (!malos.length || intentos >= (config.intentos || 3)) {
+      cerrarRonda('t', tecleado, intentos, ms, malos.length ? 0 : 1)
+      setAviso({ bien: !malos.length, texto: `${ronda}: ${malos.length ? tx.sinIntentos : tx.bien}` })
       return
     }
     parche({ intentos })
     setFallos(malos)
+    setEditando(malos[0])
   }
 
-  async function enviar(sinJugar = false) {
-    if (envio === 'enviando') return
+  const enviar = (sinJugar = false) => {
     registrarEvidencia(nodo, sinJugar ? evidenciaSinJugar(estado.ausentes) : evidenciaCodigo(estado, Date.now()))
-    setEnvio('enviando')
-    const res = await onWin(0, undefined)
-    if (res === false) setEnvio('fallo')
+    return onWin(0, undefined)
   }
-
-  const botonEnviar = (sinJugar = false) => (
-    <>
-      {envio === 'fallo' ? <small style={{ ...detalle, color: 'var(--mg-bad)' }}>{tx.noSeAcepto}</small> : null}
-      <button
-        type="button"
-        className="saga-toque"
-        style={botonPrincipal}
-        disabled={envio === 'enviando' || submitting}
-        onClick={() => void enviar(sinJugar)}
-      >
-        {envio === 'enviando' ? tx.enviando : envio === 'fallo' ? tx.reintentar : sinJugar ? tx.seguirSolo : tx.seguir}
-      </button>
-    </>
-  )
-
-  const cabecera = (
-    <Cabecera grupo={tx.grupo} sinRed={tx.sinRed} paso={estado.empezado && !estado.terminado ? tx.ronda(r + 1) : undefined} aviso={aviso} />
-  )
-  const ausentes = (
-    <Ausentes grupo={grupo} user={user} ausentes={estado.ausentes} texto={tx.falta} onCambio={(a) => parche({ ausentes: a })} />
-  )
 
   if (!estado.empezado) {
     return (
-      <div style={pantalla} data-grupo-paso="intro">
-        {cabecera}
-        <ObjetoDeJuego src={objeto} />
-        <h3 style={titulo}>{tx.titulo}</h3>
-        <ol style={{ ...detalle, margin: 0, paddingLeft: 18, display: 'grid', gap: 4 }}>
-          {tx.reglas.map((t) => (
-            <li key={t}>{t}</li>
-          ))}
-        </ol>
-        <div style={caja}>
-          <b>{tx.fila}</b>
-          <small style={detalle}>{grupo.map((m) => `${m.nombre}${m.id === user ? ` ${tx.tu}` : ''}`).join(' · ')}</small>
-        </div>
-        <small style={detalle}>{textoTiempoFijo(gl, config.tiempo_fijo_s)}</small>
-        {config.solo ? null : ausentes}
-        {sinGrupo ? (
-          <>
-            <p style={detalle}>{tx.soloAviso}</p>
-            {botonEnviar(true)}
-          </>
-        ) : (
-          <button
-            type="button"
-            className="saga-toque"
-            style={botonDeInicio}
-            onClick={() => {
-              parche({ empezado: true, inicioMs: Date.now(), rondaInicioMs: Date.now() })
-              onComezar?.()
-            }}
-          >
-            {tx.empezar}
-          </button>
-        )}
-      </div>
+      <Inicio
+        objeto={objeto}
+        nombre={tx.titulo}
+        resumen={tx.resumen}
+        pasos={tx.pasos}
+        grupo={grupo}
+        solo={config.solo}
+        tiempo={config.tiempo_fijo_s}
+        submitting={submitting}
+        onEmpezar={() => {
+          parche({ empezado: true, inicioMs: Date.now(), rondaInicioMs: Date.now() })
+          onComezar?.()
+        }}
+        onSinJugar={() => enviar(true)}
+      />
     )
   }
 
   if (estado.terminado) {
     const mias = estado.filas.filter((f) => f[1] === 't')
     return (
-      <div style={pantalla} data-grupo-paso="fin">
-        {cabecera}
-        <h3 style={titulo}>{tx.fin}</h3>
-        {mias.length ? <b style={premio}>{tx.resumen(mias.filter((f) => f[5] === 1).length, mias.length)}</b> : null}
-        <div style={caja}>
-          <small style={detalle}>{textoTiempoFijo(gl, config.tiempo_fijo_s)}</small>
-          <small style={detalle}>{tx.seConfirma}</small>
-        </div>
-        {botonEnviar()}
-      </div>
+      <Final
+        nombre={tx.fin}
+        objeto={objeto}
+        estrellas={estado.filas.length && config.premio_estrellas ? tx.premio(config.premio_estrellas) : ''}
+        tiempo={config.tiempo_fijo_s}
+        submitting={submitting}
+        onEnviar={() => enviar()}
+      >
+        {mias.length ? <b style={premio}>{tx.resumenFinal(mias.filter((f) => f[5] === 1).length, mias.length)}</b> : null}
+      </Final>
     )
   }
 
-  if (!teclista) {
-    return (
-      <div style={pantalla} data-grupo-paso="sin-grupo">
-        {cabecera}
-        <p style={detalle}>{tx.soloAviso}</p>
-        {ausentes}
-        {botonEnviar()}
-      </div>
-    )
-  }
+  const siAlgoFalla = <SiAlgoFalla grupo={grupo} onTerminar={() => parche({ terminado: true, rondaInicioMs: 0 })} />
 
   if (teclista === user) {
     const largo = config.largo || 4
+    const enCurso = editando || dictan.find((m) => (estado.tecleado[m] || '').length < largo) || dictan[0]
     return (
-      <div style={pantalla} data-grupo-paso="teclear">
-        {cabecera}
+      <Pantalla paso="teclear" ronda={`${ronda} · ${tx.intento(estado.intentos + 1, config.intentos || 3)}`} aviso={aviso}>
         <h3 style={titulo}>{tx.teclea}</h3>
-        <p style={detalle}>{tx.tecleaDetalle}</p>
+        <p style={frase}>{tx.tecleaDetalle}</p>
         <div style={{ display: 'grid', gap: 6 }}>
           {dictan.map((m) => (
             <button
@@ -411,35 +337,34 @@ export function CodigoPartidoRuntimeScreen({
               style={{
                 ...botonSecundario,
                 display: 'flex',
+                alignItems: 'center',
                 justifyContent: 'space-between',
                 padding: '0 14px',
-                outline: editando === m ? '2px solid var(--theme-primary)' : fallos.includes(m) ? '2px solid var(--mg-bad)' : 'none',
+                outline: fallos.includes(m) ? '2px solid var(--mg-bad)' : enCurso === m ? '2px solid var(--theme-primary)' : 'none',
               }}
               onClick={() => setEditando(m)}
             >
-              <span>{tx.trozoDe(nombre(m))}</span>
-              <b style={{ letterSpacing: 4 }}>{(estado.tecleado[m] || '').padEnd(largo, '·')}</b>
+              <span>{nombre(m)}</span>
+              <b style={{ letterSpacing: 5, fontSize: 21 }}>{(estado.tecleado[m] || '').padEnd(largo, '·')}</b>
             </button>
           ))}
         </div>
-        {editando ? (
-          <Teclado
-            valor={estado.tecleado[editando] || ''}
-            largo={largo}
-            borrar={tx.borrar}
-            onCambio={(v) => {
-              parche({ tecleado: { ...estado.tecleado, [editando]: v } })
-              if (v.length === largo) {
-                const siguiente = dictan.find((m) => m !== editando && (estado.tecleado[m] || '').length < largo)
-                if (siguiente) setEditando(siguiente)
-              }
-            }}
-          />
-        ) : null}
         {fallos.length ? (
-          <small style={{ ...detalle, color: 'var(--mg-bad)' }}>{tx.mal(fallos.map(nombre).join(', '))}</small>
+          <p style={{ ...detalle, color: 'var(--mg-bad)', fontWeight: 800 }}>{tx.mal(fallos.map(nombre).join(', '))}</p>
         ) : null}
-        <small style={detalle}>{tx.intento(estado.intentos + 1, config.intentos || 3)}</small>
+        <Teclado
+          // Un trozo que no cuadra sigue a la vista, pero la primera cifra nueva empieza de cero.
+          valor={fallos.includes(enCurso) ? '' : estado.tecleado[enCurso] || ''}
+          largo={largo}
+          borrar={tx.borrar}
+          sinVisor
+          onCambio={(v) => {
+            parche({ tecleado: { ...estado.tecleado, [enCurso]: v } })
+            setFallos(fallos.filter((f) => f !== enCurso))
+            const siguiente = v.length === largo ? dictan.find((m) => m !== enCurso && (estado.tecleado[m] || '').length < largo) : enCurso
+            setEditando(siguiente || enCurso)
+          }}
+        />
         <button
           type="button"
           className="saga-toque"
@@ -449,17 +374,16 @@ export function CodigoPartidoRuntimeScreen({
         >
           {tx.comprobar}
         </button>
-        {ausentes}
-      </div>
+        {siAlgoFalla}
+      </Pantalla>
     )
   }
 
-  if (dictan.includes(user)) {
+  if (teclista && dictan.includes(user)) {
     const restante = Math.max(0, vistaMs - estado.vistoMs)
     return (
-      <div style={pantalla} data-grupo-paso="dictar">
-        {cabecera}
-        <h3 style={titulo}>{tx.tuTrozo}</h3>
+      <Pantalla paso="dictar" ronda={ronda} aviso={aviso}>
+        <h3 style={titulo}>{tx.tuTrozo(nombre(teclista))}</h3>
         <TrozoSecreto
           digitos={fragmentoDe(config.clave, r, config.largo || 4)}
           restanteMs={restante}
@@ -467,32 +391,27 @@ export function CodigoPartidoRuntimeScreen({
           oculto={tx.escondido}
           onVisto={(ms) => setEstado((e) => ({ ...e, vistoMs: Math.min(vistaMs, e.vistoMs + ms) }))}
         />
-        <small style={{ ...detalle, textAlign: 'center' }}>
-          {restante > 0 ? tx.quedan(Math.ceil(restante / 1000)) : tx.agotado}
-        </small>
-        <p style={detalle}>{tx.dicta(nombre(teclista))}</p>
-        <button
-          type="button"
-          className="saga-toque"
-          style={botonPrincipal}
-          onClick={() => cerrarRonda([r, 'f', '', 0, estado.vistoMs, 0])}
-        >
+        <p style={{ ...detalle, textAlign: 'center' }}>
+          {restante > 0 ? tx.quedan(Math.ceil(restante / 1000)) : tx.agotado} {tx.espera(nombre(teclista))}
+        </p>
+        <button type="button" className="saga-toque" style={botonPrincipal} onClick={() => cerrarRonda('f', '', 0, estado.vistoMs, 0)}>
           {tx.hecho}
         </button>
-        {ausentes}
-      </div>
+        {siAlgoFalla}
+      </Pantalla>
     )
   }
 
-  // Marcado como ausente en su propio móvil por error: que lo desmarque o siga sin ronda.
+  // Nadie con quien jugar (todos marcados): que los desmarque o acabe aquí.
   return (
-    <div style={pantalla} data-grupo-paso="espera">
-      {cabecera}
-      <p style={detalle}>{tx.esperaA(nombre(teclista))}</p>
-      <button type="button" className="saga-toque" style={botonPrincipal} onClick={() => cerrarRonda([r, '-', '', 0, 0, 0])}>
-        {tx.sigue}
-      </button>
-      {ausentes}
-    </div>
+    <Pantalla paso={teclista ? 'espera' : 'sin-grupo'} ronda={ronda}>
+      {teclista ? <p style={frase}>{tx.esperaA(nombre(teclista))}</p> : null}
+      {teclista ? (
+        <button type="button" className="saga-toque" style={botonPrincipal} onClick={() => cerrarRonda('-', '', 0, 0, 0)}>
+          {tx.sigue}
+        </button>
+      ) : null}
+      {siAlgoFalla}
+    </Pantalla>
   )
 }

@@ -8,6 +8,12 @@
   opacity: 0.92;
   transition: opacity 0.18s ease;
 }
+/* 01/01: a 660 px de alto «Verla otra vez» quedaba debajo del borde de la hoja. */
+@media (max-height: 760px) {
+  .eco-tablero {
+    width: 224px;
+  }
+}
 .eco-tablero.activo {
   opacity: 1;
 }
@@ -243,7 +249,10 @@
 }
 .eco-sonido {
   color: var(--mg-text);
-  border-color: color-mix(in srgb, var(--mg-text) 55%, transparent);
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: var(--saga-pizarra-tarjeta);
+  border: 1px solid color-mix(in srgb, var(--mg-text) 55%, transparent);
   display: inline-grid;
   place-items: center;
   min-height: 32px;
@@ -253,7 +262,7 @@
   min-width: 44px;
   position: relative;
 }
-/* 22/11: el chip mide 32 px de alto; el toque llega a 44 sin agrandar el dibujo. */
+/* 22/11: el botón mide 32 px de alto; el toque llega a 44 sin agrandar el dibujo. */
 .eco-sonido::after {
   content: '';
   position: absolute;

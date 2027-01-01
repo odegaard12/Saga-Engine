@@ -82,27 +82,12 @@ const STYLES = `
   margin-top: 8px;
   color: rgba(var(--a-texto-rgb, 255, 255, 255), .96);
 }
-.cp-card {
-  position: relative;
-  overflow: hidden;
-  border-radius: 24px;
-  padding: 18px 16px;
-  background:
-    radial-gradient(circle at 50% 0%, rgba(var(--a-texto-rgb, 255, 255, 255), .10), transparent 34%),
-    linear-gradient(180deg, rgba(var(--a-texto-rgb, 255, 255, 255), .075), rgba(var(--a-texto-rgb, 255, 255, 255), .035));
-  border: 1px solid rgba(var(--a-texto-rgb, 255, 255, 255), .12);
-  box-shadow: inset 0 1px 0 rgba(var(--a-texto-rgb, 255, 255, 255), .13), 0 16px 42px rgba(var(--theme-ink-deep, 0, 0, 0), .16);
-  /* 4/12: sin desenfoque de fondo; la hoja deja ver el mapa y el desenfoque se rehacía con cada cambio del mapa. */
+.cp-cuerpo {
   display: grid;
-  gap: 14px;
-  text-align: center;
+  gap: 12px;
 }
-.cp-overline {
-  font-size: 12px;
-  letter-spacing: .16em;
-  text-transform: uppercase;
-  color: rgba(var(--a-texto-rgb, 226, 238, 255), .8);
-  font-weight: 800;
+.cp-cuerpo h2 {
+  margin: 0;
 }
 .cp-distance {
   font-size: 34px;
@@ -126,15 +111,14 @@ const STYLES = `
 }
 .cp-btn {
   width: 100%;
-  min-height: 54px;
+  min-height: 50px;
   border: none;
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--theme-primary);
   color: var(--mg-on-primary);
   font-size: 16px;
   font-weight: 900;
   cursor: pointer;
-  box-shadow: 0 10px 28px var(--mg-sombra);
 }
 .cp-btn:disabled {
   background: rgba(var(--a-texto-rgb, 255, 255, 255), .10);
@@ -297,9 +281,9 @@ export function CheckpointRuntimeScreen({
   return (
     <div className="cp-root">
       <style>{STYLES}</style>
-      <div className="cp-card">
+      <div className="cp-cuerpo">
         <ObjetoDeJuego src={stage.minigame?.config?.game_id === 'mapa_mudo' ? mapa : inRange ? banderaHecha : bandera} />
-        <span className="cp-overline">{t.puntoDeControl}</span>
+        <h2 role="status">{statusText}</h2>
 
         {requireProximity && hasSource ? (
           <div className="cp-distance">
@@ -308,7 +292,6 @@ export function CheckpointRuntimeScreen({
           </div>
         ) : null}
 
-        <div className="cp-status">{statusText}</div>
         {sinGps ? <div className="cp-status">{t.sinGpsCuesta(duracionLegible(costeSinGps))}</div> : null}
 
         <button

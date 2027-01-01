@@ -1,4 +1,3 @@
-import { ObjetoDeJuego } from '../../core/ObjetoDeJuego'
 import objeto from '../../objetos3d/banderas.webp'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useI18n } from '../../../../i18n/useI18n'
@@ -13,154 +12,148 @@ import {
   evidenciaSinJugar,
   guardar,
   leer,
+  mascaraDe,
   mensajeDe,
+  ordenDeRonda,
+  presentes,
   puedeComprobar,
   rolDe,
   semaforoVacio,
   type ConfigSemaforo,
   type EstadoSemaforo,
+  type FilaSemaforo,
   type Rol,
 } from './grupo'
 import {
-  Cabecera,
+  Final,
   Gesto,
+  Inicio,
   NOMBRES_DE_GESTO,
-  botonDeInicio, botonPrincipal,
+  Pantalla,
+  SiAlgoFalla,
+  botonPrincipal,
   botonSecundario,
-  caja,
   detalle,
-  enlace,
+  frase,
   premio,
-  pantalla,
-  textoTiempoFijo,
   titulo,
   type AvisoDeRonda,
+  type GrupoEnPantalla,
 } from './piezas'
 
 /**
  * Semáforo de brazos (boceto v4 01-02): un mensaje de gestos viaja con los brazos, de lejos y sin hablar, por una fila
  * de 2-4 personas; el último lo teclea y su móvil comprueba contra una huella. Sin red. Ver backend/app/runtime/grupo.py
  * para lo que rehace el servidor (el mensaje, el resultado, la velocidad y la coherencia de la cadena).
+ *
+ * 01/01: la fila se enseña en el orden de ESA ronda (salía siempre el de la primera y no cuadraba con los papeles), se
+ * puede marcar a quien se va en cualquier momento y, si cambia quien señala, el último sigue pudiendo comprobar.
  */
 
 const TEXTOS = {
   es: {
-    grupo: 'Juego de grupo',
-    sinRed: 'Funciona sin red',
     titulo: 'Semáforo de brazos',
-    ronda: (n: number) => `Ronda ${n} de ${RONDAS}`,
-    reglas: [
-      'Poneos en fila, a 20-30 m unos de otros, a la vista y sin hablar.',
-      'Quien señala ve el mensaje y lo hace con los brazos, un gesto cada 3 s.',
-      'Los del medio miran, apuntan lo que ven y se lo señalan al siguiente.',
-      'El último lo teclea y su móvil dice si ha llegado entero.',
+    resumen: 'Pasáis un mensaje de gestos de un extremo a otro de la fila, sin hablar.',
+    pasos: [
+      'Poneos en fila, a unos 20-30 m y viéndoos bien.',
+      'El primero hace los gestos con los brazos; cada uno se los repite al siguiente.',
+      'El último los marca en su móvil, que dice si han llegado bien.',
     ],
-    fila: 'La fila',
-    tu: '(tú)',
-    falta: '¿Alguien sin móvil? Márcalo (en todos los móviles):',
-    soloAviso: 'Te has quedado sin grupo: sigue la ruta (este nodo no da estrellas así).',
-    seguirSolo: 'Seguir la ruta',
-    empezar: 'Empezar',
+    ronda: (n: number) => `Ronda ${n} de ${RONDAS}`,
+    tu: 'Tú',
+    hace: { s: 'señala', r: 'mira y repite', v: 'mira y comprueba' },
+    haces: { s: 'señalas', r: 'miras y repites', v: 'miras y compruebas' },
     papel: {
       s: 'Señalas tú',
       r: 'Miras y repites',
       v: 'Miras y compruebas',
-      '-': 'Hoy no juegas esta ronda',
+      '-': 'Esta ronda no juegas',
     } as Record<Rol, string>,
     papelDetalle: {
-      s: 'Ves el mensaje y lo haces con los brazos, mirando al siguiente.',
-      r: 'Miras al de delante, apuntas lo que ves y luego se lo señalas al siguiente.',
-      v: 'Miras al de delante y tecleas lo que ves. Tu móvil comprueba.',
+      s: 'Ponte el primero. Verás el mensaje: hazlo con los brazos mirando al siguiente.',
+      r: 'Apunta lo que te señalen y luego repíteselo al siguiente.',
+      v: 'Ponte el último. Marca lo que te señalen: tu móvil comprueba.',
       '-': 'Falta alguien o sois pocos: esta ronda no cuenta para ti.',
     } as Record<Rol, string>,
+    alFinal: (n: string) => `${n} pasa al final de la fila.`,
+    pasasAlFinal: 'Tú pasas al final de la fila.',
     listos: '¡Listos!',
-    tuMensaje: 'Tu mensaje',
-    mostrar: 'Mostrar el mensaje',
+    tuMensaje: 'Haz este gesto',
+    mostrar: 'Ver el mensaje',
     ocultar: 'Esconder',
-    copia: 'Copia la figura, como delante de un espejo. Cada gesto, 3 segundos, quieto.',
+    copia: 'Como delante de un espejo. Aguanta 3 segundos, quieto.',
     siguiente: 'Siguiente gesto',
-    hecho: 'Ya lo he señalado',
+    hecho: 'Ya están todos',
     gestoDe: (i: number, n: number) => `Gesto ${i} de ${n}`,
-    loQueVes: 'Lo que ves',
-    tocaEl: 'Toca el gesto que ves, en orden',
+    repetir: 'Otra vez desde el primero',
+    loQueVes: '¿Qué gestos te hacen?',
     borrar: 'Borrar',
-    seLoSenalo: 'Ahora se lo señalo',
+    seLoSenalo: 'Ahora los hago yo',
     comprobar: 'Comprobar',
     intento: (i: number, n: number) => `Intento ${i} de ${n}`,
-    noCoincide: 'No coincide. Mira otra vez y vuelve a teclear.',
+    noCoincide: 'No coincide. Pídele que los repita y vuelve a marcarlos.',
     llego: '¡mensaje entero!',
     noLlego: 'el mensaje no ha llegado entero.',
-    preguntaLlego: '¿Llegó entero el mensaje al último?',
+    preguntaLlego: '¿Ha llegado bien al último?',
+    preguntaDetalle: 'Su móvil lo dice: preguntadle a voces.',
     si: 'Sí, entero',
     no: 'No',
     sigue: 'Siguiente ronda',
-    fin: 'Se acabó',
-    resumen: (ok: number) => `Mensajes que llegaron enteros: ${ok} de ${RONDAS}`,
-    premio: (n: number) => `+${n} estrellas`,
-    seConfirma: 'Las estrellas se confirman cuando alguien del grupo tenga cobertura.',
-    seguir: 'Seguir la ruta',
-    enviando: 'Guardando…',
-    reintentar: 'Reintentar',
-    noSeAcepto: 'No se ha podido guardar. Vuelve a intentarlo.',
+    fin: 'Fin del semáforo',
+    resumenFinal: (ok: number) => `Mensajes que llegaron enteros: ${ok} de ${RONDAS}`,
+    premio: (n: number) => (n ? `+${n} ${n === 1 ? 'estrella' : 'estrellas'}` : ''),
   },
   gl: {
-    grupo: 'Xogo de grupo',
-    sinRed: 'Funciona sen rede',
     titulo: 'Semáforo de brazos',
-    ronda: (n: number) => `Rolda ${n} de ${RONDAS}`,
-    reglas: [
-      'Poñédevos en fila, a 20-30 m uns dos outros, á vista e sen falar.',
-      'Quen sinala ve a mensaxe e fai os xestos cos brazos, un cada 3 s.',
-      'Os do medio miran, apuntan o que ven e sinálanllo ao seguinte.',
-      'O último teclea e o seu móbil di se chegou enteira.',
+    resumen: 'Pasades unha mensaxe de xestos dun extremo a outro da fila, sen falar.',
+    pasos: [
+      'Poñédevos en fila, a uns 20-30 m e véndovos ben.',
+      'O primeiro fai os xestos cos brazos; cada un repíteos ao seguinte.',
+      'O último márcaos no seu móbil, que di se chegaron ben.',
     ],
-    fila: 'A fila',
-    tu: '(ti)',
-    falta: 'Alguén sen móbil? Márcao (en todos os móbiles):',
-    soloAviso: 'Quedaches sen grupo: segue a ruta (este nodo non dá estrelas así).',
-    seguirSolo: 'Seguir a ruta',
-    empezar: 'Comezar',
+    ronda: (n: number) => `Rolda ${n} de ${RONDAS}`,
+    tu: 'Ti',
+    hace: { s: 'sinala', r: 'mira e repite', v: 'mira e comproba' },
+    haces: { s: 'sinalas', r: 'miras e repites', v: 'miras e comprobas' },
     papel: {
       s: 'Sinalas ti',
       r: 'Miras e repites',
       v: 'Miras e comprobas',
-      '-': 'Hoxe non xogas esta rolda',
+      '-': 'Esta rolda non xogas',
     } as Record<Rol, string>,
     papelDetalle: {
-      s: 'Ves a mensaxe e represéntala cos brazos, mirando ao seguinte.',
-      r: 'Miras ao de diante, apuntas o que ves e despois sinálasllo ao seguinte.',
-      v: 'Miras ao de diante e tecleas o que ves. O teu móbil comproba.',
+      s: 'Ponte o primeiro. Verás a mensaxe: faina cos brazos mirando ao seguinte.',
+      r: 'Apunta o que che sinalen e despois repítello ao seguinte.',
+      v: 'Ponte o último. Marca o que che sinalen: o teu móbil comproba.',
       '-': 'Falta alguén ou sodes poucos: esta rolda non conta para ti.',
     } as Record<Rol, string>,
+    alFinal: (n: string) => `${n} pasa ao final da fila.`,
+    pasasAlFinal: 'Ti pasas ao final da fila.',
     listos: 'Listos!',
-    tuMensaje: 'A túa mensaxe',
-    mostrar: 'Amosar a mensaxe',
+    tuMensaje: 'Fai este xesto',
+    mostrar: 'Ver a mensaxe',
     ocultar: 'Agochar',
-    copia: 'Copia a figura, coma diante dun espello. Cada xesto, 3 segundos, quieto.',
+    copia: 'Coma diante dun espello. Aguanta 3 segundos, quieto.',
     siguiente: 'Seguinte xesto',
-    hecho: 'Xa o sinalei',
+    hecho: 'Xa están todos',
     gestoDe: (i: number, n: number) => `Xesto ${i} de ${n}`,
-    loQueVes: 'O que ves',
-    tocaEl: 'Toca o xesto que ves, en orde',
+    repetir: 'Outra vez desde o primeiro',
+    loQueVes: 'Que xestos che fan?',
     borrar: 'Borrar',
-    seLoSenalo: 'Agora sinálollo',
+    seLoSenalo: 'Agora fágoos eu',
     comprobar: 'Comprobar',
     intento: (i: number, n: number) => `Intento ${i} de ${n}`,
-    noCoincide: 'Non coincide. Mira outra vez e volve teclear.',
+    noCoincide: 'Non coincide. Pídelle que os repita e volve marcalos.',
     llego: 'mensaxe enteira!',
     noLlego: 'a mensaxe non chegou enteira.',
-    preguntaLlego: 'Chegou enteira a mensaxe ao último?',
+    preguntaLlego: 'Chegou ben ao último?',
+    preguntaDetalle: 'O seu móbil dino: preguntádelle a voces.',
     si: 'Si, enteira',
     no: 'Non',
     sigue: 'Seguinte rolda',
-    fin: 'Rematou',
-    resumen: (ok: number) => `Mensaxes que chegaron enteiras: ${ok} de ${RONDAS}`,
-    premio: (n: number) => `+${n} estrelas`,
-    seConfirma: 'As estrelas confírmanse cando alguén do grupo teña cobertura.',
-    seguir: 'Seguir a ruta',
-    enviando: 'Gardando…',
-    reintentar: 'Tentar de novo',
-    noSeAcepto: 'Non se puido gardar. Téntao de novo.',
+    fin: 'Fin do semáforo',
+    resumenFinal: (ok: number) => `Mensaxes que chegaron enteiras: ${ok} de ${RONDAS}`,
+    premio: (n: number) => (n ? `+${n} ${n === 1 ? 'estrela' : 'estrelas'}` : ''),
   },
 }
 
@@ -196,7 +189,6 @@ export function SemaforoRuntimeScreen({
   const [gesto, setGesto] = useState(0)
   const [fallo, setFallo] = useState('')
   const [aviso, setAviso] = useState<AvisoDeRonda>(null)
-  const [envio, setEnvio] = useState<'sin_enviar' | 'enviando' | 'fallo'>('sin_enviar')
   const ocultarEn = useRef<number | undefined>(undefined)
 
   // Fuera de la ronda no hay nada que memorizar: salir de la app (en el monte, mirando a los demás) no cuenta.
@@ -205,17 +197,27 @@ export function SemaforoRuntimeScreen({
   useEffect(() => () => window.clearTimeout(ocultarEn.current), [])
 
   const r = estado.ronda
+  const ids = config.cadena.map((m) => m.id)
   const rol: Rol = rolDe(config.cadena, user, r, estado.ausentes)
   const n = 3 + r
   const mensaje = mensajeDe(config.clave, r)
+  const nombre = (id: string) => config.cadena.find((m) => m.id === id)?.nombre ?? id
+  const ronda = tx.ronda(r + 1)
 
   function parche(p: Partial<EstadoSemaforo>) {
     setEstado((e) => ({ ...e, ...p }))
   }
 
-  function empezar() {
-    parche({ empezado: true, inicioMs: Date.now() })
-    onComezar?.()
+  const grupo: GrupoEnPantalla = {
+    equipo: config.equipo,
+    miembros: config.cadena,
+    user,
+    ausentes: estado.ausentes,
+    onAusentes: (ausentes) => {
+      // A mitad de una ronda cambian los papeles (y quizá el mensaje): se vuelve a «¡Listos!» de la misma ronda.
+      parche({ ausentes, tecleado: [] })
+      setFase('preparar')
+    },
   }
 
   function listos() {
@@ -231,13 +233,14 @@ export function SemaforoRuntimeScreen({
 
   function cerrarFila(llego: boolean, tecleado: number[], intentos: number) {
     const ms = estado.rondaInicioMs ? Date.now() - estado.rondaInicioMs : 0
-    const fila: [number, string, string, number, number, number] = [
+    const fila: FilaSemaforo = [
       r,
       rol,
       tecleado.join(''),
       intentos,
       ms,
       llego ? 1 : 0,
+      mascaraDe(config.cadena, estado.ausentes),
     ]
     const filas = [...estado.filas.filter((f) => f[0] !== r), fila]
     if (r + 1 < RONDAS) parche({ filas, ronda: r + 1, tecleado: [], intentos: 0, rondaInicioMs: 0 })
@@ -248,197 +251,105 @@ export function SemaforoRuntimeScreen({
   function mostrarMensaje() {
     setMostrar(true)
     window.clearTimeout(ocultarEn.current)
-    ocultarEn.current = window.setTimeout(() => setMostrar(false), 25000)
+    ocultarEn.current = window.setTimeout(() => setMostrar(false), 40000)
   }
 
-  // 6/12: quien se queda solo (equipo de uno, o todos los demás marcados como ausentes) sigue la ruta sin estrellas.
-  const sinGrupo = config.solo || config.cadena.filter((m) => !estado.ausentes.includes(m.id)).length < 2
-
-  async function enviar(sinJugar = false) {
-    if (envio === 'enviando') return
+  const enviar = (sinJugar = false) => {
     registrarEvidencia(nodo, sinJugar ? evidenciaSinJugar(estado.ausentes) : evidenciaSemaforo(estado, Date.now()))
-    setEnvio('enviando')
-    const res = await onWin(0, undefined)
-    if (res === false) setEnvio('fallo')
+    return onWin(0, undefined)
   }
 
-  const ok = estado.filas.filter((f) => f[5] === 1).length
-  const cabecera = (
-    <Cabecera
-      grupo={tx.grupo}
-      sinRed={tx.sinRed}
-      paso={estado.empezado && !estado.terminado ? tx.ronda(r + 1) : undefined}
-      aviso={aviso}
-    />
-  )
-
-  // --- Fila de gestos de un mensaje ---
-  const fila = (secuencia: number[], espejo: boolean, actual: number) => (
-    <div style={filaGestos}>
-      {secuencia.map((g, i) => (
-        <div
-          key={i}
-          style={{
-            ...casillaGesto,
-            borderColor: i === actual ? 'var(--theme-primary)' : 'transparent',
-            opacity: i < actual ? 0.45 : 1,
-          }}
-        >
-          <Gesto n={g} ancho={46} espejo={espejo} />
-          <small style={{ fontWeight: 800 }}>{i + 1}</small>
-        </div>
-      ))}
-    </div>
-  )
-
-  // --- Intro ---
+  // --- Entrada ---
   if (!estado.empezado) {
     return (
-      <div style={pantalla} data-grupo-paso="intro">
-        {cabecera}
-        <ObjetoDeJuego src={objeto} />
-        <h3 style={titulo}>{tx.titulo}</h3>
-        <ol style={{ ...detalle, margin: 0, paddingLeft: 18, display: 'grid', gap: 4 }}>
-          {tx.reglas.map((t) => (
-            <li key={t}>{t}</li>
-          ))}
-        </ol>
-        <div style={caja}>
-          <b>{tx.fila}</b>
-          <small style={detalle}>
-            {config.cadena
-              .map((m, i) => `${i ? ' → ' : ''}${m.nombre}${m.id === user ? ` ${tx.tu}` : ''}`)
-              .join('')}
-          </small>
-        </div>
-        <small style={detalle}>{textoTiempoFijo(locale === 'gl', config.tiempo_fijo_s)}</small>
-        {sinGrupo ? <p style={detalle}>{tx.soloAviso}</p> : null}
-        {config.cadena.length > 1 ? (
-          <div style={caja}>
-            <small style={detalle}>{tx.falta}</small>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {config.cadena
-                .filter((m) => m.id !== user)
-                .map((m) => {
-                  const falta = estado.ausentes.includes(m.id)
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      className="saga-toque"
-                      style={{
-                        ...botonSecundario,
-                        minHeight: 44,
-                        padding: '0 12px',
-                        fontSize: 13,
-                        opacity: falta ? 1 : 0.7,
-                        outline: falta ? '2px solid var(--mg-bad)' : 'none',
-                      }}
-                      onClick={() =>
-                        parche({
-                          ausentes: falta
-                            ? estado.ausentes.filter((a) => a !== m.id)
-                            : [...estado.ausentes, m.id],
-                        })
-                      }
-                    >
-                      {m.nombre}
-                    </button>
-                  )
-                })}
-            </div>
-          </div>
-        ) : null}
-        {sinGrupo ? (
-          <button
-            type="button"
-            className="saga-toque"
-            style={botonPrincipal}
-            disabled={envio === 'enviando' || submitting}
-            onClick={() => void enviar(true)}
-          >
-            {envio === 'enviando' ? tx.enviando : envio === 'fallo' ? tx.reintentar : tx.seguirSolo}
-          </button>
-        ) : (
-          <button type="button" className="saga-toque" style={botonDeInicio} onClick={empezar}>
-            {tx.empezar}
-          </button>
-        )}
-      </div>
+      <Inicio
+        objeto={objeto}
+        nombre={tx.titulo}
+        resumen={tx.resumen}
+        pasos={tx.pasos}
+        grupo={grupo}
+        solo={config.solo}
+        tiempo={config.tiempo_fijo_s}
+        submitting={submitting}
+        onEmpezar={() => {
+          parche({ empezado: true, inicioMs: Date.now() })
+          onComezar?.()
+        }}
+        onSinJugar={() => enviar(true)}
+      />
     )
   }
 
   // --- Fin ---
   if (estado.terminado) {
-    const estrellas = Math.floor((config.premio_estrellas * ok) / RONDAS)
+    const ok = estado.filas.filter((f) => f[5] === 1).length
     return (
-      <div style={pantalla} data-grupo-paso="fin">
-        {cabecera}
-        <h3 style={titulo}>{tx.fin}</h3>
-        <b style={premio}>{tx.resumen(ok)}</b>
-        <b style={premio}>{tx.premio(estrellas)}</b>
-        <div style={caja}>
-          <small style={detalle}>{textoTiempoFijo(locale === 'gl', config.tiempo_fijo_s)}</small>
-          <small style={detalle}>{tx.seConfirma}</small>
-        </div>
-        {envio === 'fallo' ? (
-          <small style={{ ...detalle, color: 'var(--mg-bad)' }}>{tx.noSeAcepto}</small>
-        ) : null}
-        <button
-          type="button"
-          className="saga-toque"
-          style={botonPrincipal}
-          disabled={envio === 'enviando' || submitting}
-          onClick={() => void enviar()}
-        >
-          {envio === 'enviando' ? tx.enviando : envio === 'fallo' ? tx.reintentar : tx.seguir}
-        </button>
-      </div>
+      <Final
+        nombre={tx.fin}
+        objeto={objeto}
+        estrellas={tx.premio(Math.floor((config.premio_estrellas * ok) / RONDAS))}
+        tiempo={config.tiempo_fijo_s}
+        submitting={submitting}
+        onEnviar={() => enviar()}
+      >
+        <b style={premio}>{tx.resumenFinal(ok)}</b>
+      </Final>
     )
   }
 
+  const siAlgoFalla = <SiAlgoFalla grupo={grupo} onTerminar={() => parche({ terminado: true, rondaInicioMs: 0 })} />
+
   // --- Preparar la ronda ---
   if (fase === 'preparar') {
+    const orden = presentes(ordenDeRonda(ids, r), estado.ausentes)
+    // Quien acaba de señalar pasa de primero a último: sin decirlo, la fila de la ronda 2 no cuadraba con el monte.
+    const ultimo = orden[orden.length - 1]
     return (
-      <div style={pantalla} data-grupo-paso="preparar" data-rol={rol}>
-        {cabecera}
+      <Pantalla paso="preparar" rol={rol} ronda={ronda} aviso={aviso}>
         <h3 style={titulo}>{tx.papel[rol]}</h3>
-        <p style={detalle}>{tx.papelDetalle[rol]}</p>
-        <div style={caja}>
-          <b>{tx.fila}</b>
-          <small style={detalle}>
-            {config.cadena
-              .map((m, i) => `${i ? ' → ' : ''}${m.nombre}${m.id === user ? ` ${tx.tu}` : ''}`)
-              .join('')}
-          </small>
-        </div>
+        <p style={frase}>{tx.papelDetalle[rol]}</p>
+        {orden.length > 1 ? (
+          <ol style={lista}>
+            {orden.map((id, i) => {
+              const papel = i === 0 ? 's' : i === orden.length - 1 ? 'v' : 'r'
+              const mio = id === user
+              return (
+                <li key={id} style={{ ...puesto, fontWeight: mio ? 900 : 600, color: mio ? 'var(--mg-text)' : 'var(--mg-text-2)' }}>
+                  <span>
+                    {i + 1}. {mio ? tx.tu : nombre(id)}
+                  </span>
+                  <span>{mio ? tx.haces[papel] : tx.hace[papel]}</span>
+                </li>
+              )
+            })}
+          </ol>
+        ) : null}
+        {r > 0 && orden.length > 1 ? (
+          <p style={detalle}>{ultimo === user ? tx.pasasAlFinal : tx.alFinal(nombre(ultimo))}</p>
+        ) : null}
         <button type="button" className="saga-toque" style={botonPrincipal} onClick={listos}>
           {tx.listos}
         </button>
-      </div>
+        {siAlgoFalla}
+      </Pantalla>
     )
   }
 
   // --- Resultado de la ronda (quien no comprueba declara si llegó entero) ---
   if (fase === 'resultado') {
     return (
-      <div style={pantalla} data-grupo-paso="resultado">
-        {cabecera}
+      <Pantalla paso="resultado" ronda={ronda}>
         {rol === '-' ? (
           <>
             <h3 style={titulo}>{tx.papel['-']}</h3>
-            <button
-              type="button"
-              className="saga-toque"
-              style={botonPrincipal}
-              onClick={() => cerrarFila(false, [], 0)}
-            >
+            <button type="button" className="saga-toque" style={botonPrincipal} onClick={() => cerrarFila(false, [], 0)}>
               {tx.sigue}
             </button>
           </>
         ) : (
           <>
             <h3 style={titulo}>{tx.preguntaLlego}</h3>
+            <p style={frase}>{tx.preguntaDetalle}</p>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               <button
                 type="button"
@@ -459,65 +370,65 @@ export function SemaforoRuntimeScreen({
             </div>
           </>
         )}
-      </div>
+        {siAlgoFalla}
+      </Pantalla>
     )
   }
 
-  // --- Quien señala (o repite lo que tecleó) ---
+  // --- Quien señala (o repite lo que tecleó): un gesto cada vez, en grande ---
   if (fase === 'senalar' || rol === 's') {
     const secuencia = rol === 's' ? mensaje : estado.tecleado
     const ultimo = gesto >= secuencia.length - 1
+    const actual = Math.min(gesto, secuencia.length - 1)
     return (
-      <div style={pantalla} data-grupo-paso="senalar" data-rol={rol}>
-        {cabecera}
-        <h3 style={titulo}>{rol === 's' ? tx.tuMensaje : tx.seLoSenalo}</h3>
+      <Pantalla paso="senalar" rol={rol} ronda={ronda}>
         {rol === 's' && !mostrar ? (
-          <button
-            type="button"
-            className="saga-toque"
-            style={botonSecundario}
-            onClick={mostrarMensaje}
-          >
-            {tx.mostrar}
-          </button>
+          <>
+            <h3 style={titulo}>{tx.papel.s}</h3>
+            <button type="button" className="saga-toque" style={botonPrincipal} onClick={mostrarMensaje}>
+              {tx.mostrar}
+            </button>
+          </>
         ) : (
           <>
-            {fila(secuencia, true, gesto)}
-            <p style={detalle}>{tx.copia}</p>
-            <small style={{ ...detalle, textAlign: 'center' }}>
-              {tx.gestoDe(Math.min(gesto + 1, secuencia.length), secuencia.length)}
-            </small>
-            {ultimo ? (
+            <h3 style={titulo}>{tx.tuMensaje}</h3>
+            <div style={{ display: 'grid', justifyItems: 'center', gap: 4 }}>
+              <Gesto n={secuencia[actual]} ancho={150} espejo />
+              <b style={{ fontSize: 17 }}>{tx.gestoDe(actual + 1, secuencia.length)}</b>
+            </div>
+            <p style={{ ...detalle, textAlign: 'center' }}>{tx.copia}</p>
+            <button
+              type="button"
+              className="saga-toque"
+              style={botonPrincipal}
+              onClick={() => (ultimo ? setFase('resultado') : setGesto(gesto + 1))}
+            >
+              {ultimo ? tx.hecho : tx.siguiente}
+            </button>
+            <div style={{ display: 'grid', gridTemplateColumns: rol === 's' ? '2fr 1fr' : '1fr', gap: 8 }}>
               <button
                 type="button"
                 className="saga-toque"
-                style={botonPrincipal}
-                onClick={() => setFase('resultado')}
+                style={{ ...botonSecundario, fontSize: 15 }}
+                disabled={!gesto}
+                onClick={() => setGesto(0)}
               >
-                {tx.hecho}
+                {tx.repetir}
               </button>
-            ) : (
-              <button
-                type="button"
-                className="saga-toque"
-                style={botonPrincipal}
-                onClick={() => setGesto(gesto + 1)}
-              >
-                {tx.siguiente}
-              </button>
-            )}
-            {rol === 's' ? (
-              <button type="button" style={enlace} onClick={() => setMostrar(false)}>
-                {tx.ocultar}
-              </button>
-            ) : null}
+              {rol === 's' ? (
+                <button type="button" className="saga-toque" style={{ ...botonSecundario, fontSize: 15 }} onClick={() => setMostrar(false)}>
+                  {tx.ocultar}
+                </button>
+              ) : null}
+            </div>
           </>
         )}
-      </div>
+        {siAlgoFalla}
+      </Pantalla>
     )
   }
 
-  // --- Quien mira: teclea lo que ve ---
+  // --- Quien mira: marca lo que ve ---
   const pulsar = (g: number) =>
     estado.tecleado.length < n && parche({ tecleado: [...estado.tecleado, g] })
   const completo = estado.tecleado.length === n
@@ -528,16 +439,15 @@ export function SemaforoRuntimeScreen({
       setFase('resultado')
       return
     }
-    if (comprobar(config, r, estado.tecleado)) {
-      const intentos = estado.intentos + 1
+    const intentos = estado.intentos + 1
+    if (comprobar(config, r, estado.tecleado, estado.ausentes)) {
       cerrarFila(true, estado.tecleado, intentos)
-      setAviso({ bien: true, texto: `${tx.ronda(r + 1)}: ${tx.llego}` })
+      setAviso({ bien: true, texto: `${ronda}: ${tx.llego}` })
       return
     }
-    const intentos = estado.intentos + 1
     if (intentos >= config.intentos) {
       cerrarFila(false, estado.tecleado, intentos)
-      setAviso({ bien: false, texto: `${tx.ronda(r + 1)}: ${tx.noLlego}` })
+      setAviso({ bien: false, texto: `${ronda}: ${tx.noLlego}` })
       return
     }
     parche({ intentos, tecleado: [] })
@@ -545,10 +455,9 @@ export function SemaforoRuntimeScreen({
   }
 
   return (
-    <div style={pantalla} data-grupo-paso="ver" data-rol={rol}>
-      {cabecera}
+    <Pantalla paso="ver" rol={rol} ronda={rol === 'v' && puede ? `${ronda} · ${tx.intento(estado.intentos + 1, config.intentos)}` : ronda}>
       <h3 style={titulo}>{tx.loQueVes}</h3>
-      <div style={filaGestos}>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gap: 6 }}>
         {Array.from({ length: n }, (_, i) => (
           <div
             key={i}
@@ -557,16 +466,11 @@ export function SemaforoRuntimeScreen({
               borderColor: i === estado.tecleado.length ? 'var(--theme-primary)' : 'transparent',
             }}
           >
-            {estado.tecleado[i] !== undefined ? (
-              <Gesto n={estado.tecleado[i]} ancho={46} />
-            ) : (
-              <b style={{ fontSize: 26, color: 'var(--mg-text-2)' }}>?</b>
-            )}
-            <small style={{ fontWeight: 800 }}>{i + 1}</small>
+            {estado.tecleado[i] !== undefined ? <Gesto n={estado.tecleado[i]} ancho={42} /> : <b style={hueco}>{i + 1}</b>}
           </div>
         ))}
       </div>
-      <small style={detalle}>{tx.tocaEl}</small>
+      {fallo ? <p style={{ ...detalle, color: 'var(--mg-bad)', fontWeight: 800 }}>{fallo}</p> : null}
       <div style={paleta}>
         {Array.from({ length: 8 }, (_, g) => (
           <button
@@ -577,23 +481,10 @@ export function SemaforoRuntimeScreen({
             aria-label={`${NOMBRES_DE_GESTO[g]}`}
             onClick={() => pulsar(g)}
           >
-            <Gesto n={g} ancho={40} />
-            <small style={{ fontWeight: 800, color: 'var(--mg-text-2)' }}>
-              {NOMBRES_DE_GESTO[g]}
-            </small>
+            <Gesto n={g} ancho={52} />
           </button>
         ))}
       </div>
-      {rol === 'v' && puede ? (
-        <small style={{ ...detalle, textAlign: 'center' }}>
-          {tx.intento(estado.intentos + 1, config.intentos)}
-        </small>
-      ) : null}
-      {fallo ? (
-        <small style={{ ...detalle, color: 'var(--mg-bad)', textAlign: 'center', fontWeight: 800 }}>
-          {fallo}
-        </small>
-      ) : null}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 8 }}>
         <button
           type="button"
@@ -620,31 +511,34 @@ export function SemaforoRuntimeScreen({
           {rol === 'v' ? tx.comprobar : tx.seLoSenalo}
         </button>
       </div>
-    </div>
+      {siAlgoFalla}
+    </Pantalla>
   )
 }
 
-const filaGestos: CSSProperties = {
+const lista: CSSProperties = { margin: 0, padding: 0, listStyle: 'none', display: 'grid' }
+const puesto: CSSProperties = {
   display: 'flex',
-  gap: 6,
-  justifyContent: 'center',
-  flexWrap: 'wrap',
+  justifyContent: 'space-between',
+  gap: 10,
+  padding: '9px 0',
+  borderTop: '1px solid var(--mg-border)',
+  fontSize: 16,
 }
 const casillaGesto: CSSProperties = {
   display: 'grid',
-  justifyItems: 'center',
-  gap: 2,
-  padding: '8px 6px',
-  borderRadius: 14,
+  placeItems: 'center',
+  minHeight: 68,
+  borderRadius: 12,
   border: '2px solid',
   background: 'var(--mg-cell)',
-  minWidth: 54,
+  minWidth: 0,
 }
+const hueco: CSSProperties = { fontSize: 20, color: 'var(--mg-text-2)' }
 const paleta: CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }
 const teclaGesto: CSSProperties = {
   display: 'grid',
-  justifyItems: 'center',
-  gap: 0,
+  placeItems: 'center',
   padding: '6px 0',
   borderRadius: 12,
   border: 'none',

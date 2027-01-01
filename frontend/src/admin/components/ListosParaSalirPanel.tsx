@@ -113,6 +113,11 @@ export default function ListosParaSalirPanel() {
           : 'Cargando…'}
         {tabla.mc ? ` · la misión cambió ${horaCorta(tabla.mc * 1000, ahora).replace(/^(\d)/, 'hoy a las $1')}` : ''}
       </p>
+      {tabla.ge?.map((texto) => (
+        <p key={texto} className="fl-suelta fl-nota" data-tono="aviso">
+          {texto}
+        </p>
+      ))}
 
       <Grupo
         dato={tabla.filas.length ? `${cuenta.listos} listos · ${cuenta.sinNoticias} sin noticias hoy · ${cuenta.problemas} con problemas` : null}

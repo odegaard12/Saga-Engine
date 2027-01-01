@@ -13,6 +13,7 @@ import {
   GRACIA_SENAL_APAGADA_MS,
   finTrasSalida,
   readNumberOCero,
+  sitioLibre,
   tocaSenalRecienApagada,
 } from './reglas'
 
@@ -70,6 +71,11 @@ function GlifoSenal() {
   )
 }
 
+const FONDO_SENAL =
+  'radial-gradient(circle at 35% 30%, rgb(var(--theme-done-soft)), rgb(var(--theme-done)) 55%, color-mix(in srgb, rgb(var(--theme-done)) 60%, rgb(var(--theme-ink-deep, 2, 6, 23))))'
+const FONDO_FALSA =
+  'radial-gradient(circle at 35% 30%, color-mix(in srgb, rgb(var(--theme-pin-todo)) 40%, var(--theme-text)), rgb(var(--theme-pin-todo)) 55%, color-mix(in srgb, rgb(var(--theme-pin-todo)) 60%, rgb(var(--theme-ink-deep, 2, 6, 23))))'
+
 function readNumber(config: unknown, key: string, fallback: number): number {
   const raw = (config as Record<string, unknown>)?.[key]
   const value = Number(raw)
@@ -110,7 +116,7 @@ export function SparkRadarRuntimeScreen({
   const [phase, setPhase] = useState<Phase>('ready')
   // 21/11: el velo (reglas, ganado, tiempo agotado) entra y sale fundido; antes, al pulsar Comenzar o Reintentar, se
   // iba en seco y al acabar aparecía de golpe. Mientras sale, lo que decía.
-  const conVelo = phase !== 'playing'
+  const conVelo = phase === 'won' || phase === 'lost'
   const veloPresencia = usePresencia(conVelo)
   const faseVelo = useValorCongelado(phase, conVelo)
   const [sparks, setSparks] = useState<Spark[]>([])
@@ -257,9 +263,7 @@ export function SparkRadarRuntimeScreen({
           {
             id: nextIdRef.current++,
             kind,
-            // Margen del 12% para que ninguna chispa quede pegada al borde.
-            x: 12 + Math.random() * 76,
-            y: 12 + Math.random() * 76,
+            ...sitioLibre([...prev, ...apagadasRef.current], Math.random),
             bornAt: Date.now(),
             lifeMs: kind === 'echo' ? duracion * 0.9 : duracion,
             doble,
@@ -393,8 +397,38 @@ export function SparkRadarRuntimeScreen({
     [flash]
   )
 
+  // 01/01: las reglas, antes y aparte. Iban dentro del radar, apretadas y con el marcador de una partida sin empezar encima.
+  if (phase === 'ready') {
+    return (
+      <div key="inicio" className="mg-entra" style={wrapper}>
+        <style>{STYLES}</style>
+        <div style={{ ...radar, aspectRatio: '2 / 1', maxWidth: '100%', maxHeight: '24vh' }} aria-hidden="true">
+          <div style={{ ...crosshairH }} />
+          <div style={{ ...crosshairV }} />
+          <div style={{ ...sweep, inset: '-50% 0' }} />
+          <span style={{ ...sparkButton, left: '33%', top: '50%', background: FONDO_SENAL }}>
+            <GlifoSenal />
+          </span>
+          <span style={{ ...sparkButton, left: '67%', top: '50%', background: FONDO_FALSA }}>✖</span>
+        </div>
+        <h2 style={{ margin: 0 }}>{tx.titulo}</h2>
+        <p style={reglas}>
+          {tx.reglaAntes}
+          <b style={{ color: 'rgb(var(--theme-done-soft))' }}>{tx.verdes}</b>
+          {tx.reglaEntre}
+          <b style={{ color: 'var(--mg-bad)' }}>{tx.rojas}</b>
+          {tx.reglaDespues(echoPenaltyS)}
+        </p>
+        <p style={reglas}>{tx.objetivo(targetHits, timeLimitS)}</p>
+        <button type="button" style={{ ...primaryButton, width: '100%' }} onClick={start}>
+          {tx.comenzar}
+        </button>
+      </div>
+    )
+  }
+
   return (
-    <div style={wrapper}>
+    <div key="juego" className="mg-entra" style={wrapper}>
       <style>{STYLES}</style>
       <div style={hud}>
         <div style={hudBlock}>
@@ -455,10 +489,7 @@ export function SparkRadarRuntimeScreen({
               animation: `${sparkButton.animation}, sagaSparkOut .16s ease-in ${Math.max(160, spark.lifeMs - 160)}ms forwards`,
               left: `${spark.x}%`,
               top: `${spark.y}%`,
-              background:
-                spark.kind === 'signal'
-                  ? 'radial-gradient(circle at 35% 30%, rgb(var(--theme-done-soft)), rgb(var(--theme-done)) 55%, color-mix(in srgb, rgb(var(--theme-done)) 60%, rgb(var(--theme-ink-deep, 2, 6, 23))))'
-                  : 'radial-gradient(circle at 35% 30%, color-mix(in srgb, rgb(var(--theme-pin-todo)) 40%, var(--theme-text)), rgb(var(--theme-pin-todo)) 55%, color-mix(in srgb, rgb(var(--theme-pin-todo)) 60%, rgb(var(--theme-ink-deep, 2, 6, 23))))',
+              background: spark.kind === 'signal' ? FONDO_SENAL : FONDO_FALSA,
               boxShadow:
                 spark.kind === 'signal'
                   ? spark.doble && !spark.tocada
@@ -481,22 +512,7 @@ export function SparkRadarRuntimeScreen({
             }}
             onTransitionEnd={veloPresencia.alTerminar}
           >
-            {faseVelo === 'ready' ? (
-              <>
-                <strong style={overlayTitle}>{tx.titulo}</strong>
-                <p style={overlayText}>
-                  {tx.reglaAntes}
-                  <span style={{ color: 'rgb(var(--theme-done-soft))' }}>{tx.verdes}</span>
-                  {tx.reglaEntre}
-                  <span style={{ color: 'var(--mg-bad)' }}>{tx.rojas}</span>
-                  {tx.reglaDespues(echoPenaltyS)}
-                </p>
-                <p style={overlayGoal}>{tx.objetivo(targetHits, timeLimitS)}</p>
-                <button type="button" style={primaryButton} onClick={start}>
-                  {tx.comenzar}
-                </button>
-              </>
-            ) : faseVelo === 'won' ? (
+            {faseVelo === 'won' ? (
               <>
                 <strong style={overlayTitle}>{tx.recuperada}</strong>
                 <p style={overlayText}>
@@ -601,10 +617,6 @@ const hud: CSSProperties = {
 const hudBlock: CSSProperties = {
   display: 'grid',
   gap: 2,
-  padding: '8px 10px',
-  borderRadius: 'var(--theme-radius-card, 14px)',
-  background: 'rgba(var(--theme-ink), .72)',
-  border: '1px solid rgba(var(--theme-line), .2)',
   textAlign: 'center',
 }
 
@@ -612,7 +624,7 @@ const hudLabel: CSSProperties = {
   fontSize: 12,
   fontWeight: 900,
   letterSpacing: '.06em',
-  color: 'rgb(var(--theme-line))',
+  color: 'var(--mg-text-2)',
 }
 
 const hudValue: CSSProperties = {
@@ -722,7 +734,8 @@ const sparkButton: CSSProperties = {
   display: 'grid',
   placeItems: 'center',
   fontSize: 22,
-  color: 'var(--mg-text)',
+  // El dibujo va sobre el color de la chispa, no sobre el fondo del tema: en Día salía oscuro sobre oscuro.
+  color: 'white',
   cursor: 'pointer',
   animation: 'sagaSparkIn .16s ease-out',
   touchAction: 'manipulation',
@@ -754,6 +767,13 @@ const overlayText: CSSProperties = {
   lineHeight: 1.4,
   color: 'var(--mg-text-2)',
   maxWidth: 280,
+}
+
+const reglas: CSSProperties = {
+  margin: 0,
+  fontSize: 14,
+  lineHeight: 1.4,
+  color: 'var(--mg-text-2)',
 }
 
 const overlayGoal: CSSProperties = {

@@ -226,8 +226,14 @@ las claves, rehace la partida y anota lo dudoso en el panel de equipos («Juegos
   Con 5 o más, el Semáforo reparte en dos filas (no una de 5) y en Contrabando el tope de dudas evita que un equipo de 5
   tarde más de 5 min o que los eliminados se aburran: al llegar al tope gana quien conserve más dados (empate, sin
   ganador). Se admiten de 2 a 4 equipos (`MAX_EQUIPOS` en `equipos.py`).
-- Un móvil caído se marca ausente en el resto de móviles al empezar: el juego sigue con los presentes y el servidor
-  revisa lo que haya subido. Sin informe, el jugador pasa el nodo igual y se queda «sin datos» (sin premio del juego).
+- **Quién está y quién falta:** al empezar («¿Estáis todos?») y en cualquier momento de la partida («¿Falta alguien o
+  estáis atascados?») se toca el nombre de quien falta y el juego se reparte entre los presentes. Todos tienen que marcar
+  a los mismos: lo comprueban sin red con la **palabra del grupo**, que sólo coincide si la lista es igual en todos los
+  móviles. Cada ronda guarda quién faltaba en ella, así que irse a mitad no le quita las estrellas a nadie.
+- **Nadie se queda atascado:** «Terminar aquí» cierra la partida con las rondas ya jugadas y deja seguir la ruta. Quien
+  no juega pasa el nodo igual, sin estrellas; sin informe, queda «sin datos».
+- **Avisos de equipos:** si la ruta lleva juegos de grupo y hay jugadores sin equipo o equipos de una persona o vacíos,
+  el panel lo dice en «Listos para salir» y en «Equipos» (`grupo.avisos_de_equipos`).
 - Mentir al apostar es el juego; mentir al contar o al decir quién pierde, no. Enseñar los dados a un compañero es
   una trampa que no se puede vigilar: por eso el premio es pequeño y el juego no depende de que nadie la haga.
 

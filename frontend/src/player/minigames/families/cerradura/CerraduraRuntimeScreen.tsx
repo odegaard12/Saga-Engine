@@ -18,6 +18,7 @@ import {
   probar,
   type ConfigDeCofre,
 } from './cerradura'
+import { botonPrincipal, botonSecundario, caja, detalle, premio, titulo } from '../grupo/piezas'
 import { ObjetoDeJuego } from '../../core/ObjetoDeJuego'
 import objeto from '../../objetos3d/tres_llaves.webp'
 import cofreAbierto from '../../objetos3d/cofre_abierto.webp'
@@ -30,26 +31,25 @@ import cofreAbierto from '../../objetos3d/cofre_abierto.webp'
 
 const TEXTOS = {
   es: {
-    grupo: 'Juego de grupo',
-    sinRed: 'Funciona sin red',
+    enGrupo: 'En grupo, sin cobertura también',
     titulo: 'Cerradura de tres llaves',
     tu: '(tú)',
     tuya: 'Tú',
     libre: 'sin dueño',
     yMas: (n: number) => ` +${n}`,
-    pista: 'Dile tu llave al grupo y pregunta las suyas: tu móvil no puede saberlas.',
+    pista: 'Cada uno gana una llave y dice su número en alto. Con los tres, abrís cada uno en vuestro móvil.',
+    pistaTengo: 'Di tu número en alto y pregunta los otros dos: tu móvil no puede saberlos.',
     ganar: 'Ganar tu llave',
     teclearBoton: 'Teclear la combinación',
-    jugarSuya: 'Jugar su llave (+1 min)',
-    jugarLibre: 'Jugar esta llave',
+    jugarSuya: 'Jugarla yo, +1 min',
+    jugarLibre: 'Ganarla',
     paso: (n: number) => `Paso ${n} de 4`,
     ganaTitulo: 'Gana tu llave',
     ganaOtra: (nombre: string) => `Juega la llave de ${nombre}`,
-    ganaDetalle: 'Un reto corto, sólo tuyo.',
     tuLlave: (n: number) => `Tu llave: ${n}`,
     suLlave: (nombre: string, n: number) => `La llave de ${nombre}: ${n}`,
     dila: 'Díselo en voz alta al grupo',
-    siNoLlega: 'Si alguien no llega: «Jugar su llave» (+1 min)',
+    siNoLlega: 'Si alguien no llega, puedes jugar su llave: te suma 1 min.',
     volver: 'Volver al cofre',
     teclearTitulo: 'Teclea las tres llaves',
     enElOrden: 'En el orden del cofre:',
@@ -72,26 +72,25 @@ const TEXTOS = {
     cerradura: (s: string) => `Cerradura ${s}`,
   },
   gl: {
-    grupo: 'Xogo de grupo',
-    sinRed: 'Funciona sen rede',
+    enGrupo: 'En grupo, sen cobertura tamén',
     titulo: 'Pechadura de tres chaves',
     tu: '(ti)',
     tuya: 'Ti',
     libre: 'sen dono',
     yMas: (n: number) => ` +${n}`,
-    pista: 'Dille a túa chave ao grupo e pregunta as súas: o teu móbil non pode sabelas.',
+    pista: 'Cada un gaña unha chave e di o seu número en alto. Cos tres, abrides cada un no voso móbil.',
+    pistaTengo: 'Di o teu número en alto e pregunta os outros dous: o teu móbil non pode sabelos.',
     ganar: 'Gañar a túa chave',
     teclearBoton: 'Teclear a combinación',
-    jugarSuya: 'Xogar a súa chave (+1 min)',
-    jugarLibre: 'Xogar esta chave',
+    jugarSuya: 'Xogala eu, +1 min',
+    jugarLibre: 'Gañala',
     paso: (n: number) => `Paso ${n} de 4`,
     ganaTitulo: 'Gaña a túa chave',
     ganaOtra: (nombre: string) => `Xoga a chave de ${nombre}`,
-    ganaDetalle: 'Un reto curto, só teu.',
     tuLlave: (n: number) => `A túa chave: ${n}`,
     suLlave: (nombre: string, n: number) => `A chave de ${nombre}: ${n}`,
     dila: 'Dillo en voz alta ao grupo',
-    siNoLlega: 'Se alguén non chega: «Xogar a súa chave» (+1 min)',
+    siNoLlega: 'Se alguén non chega, podes xogar a súa chave: súmache 1 min.',
     volver: 'Volver ao cofre',
     teclearTitulo: 'Teclea as tres chaves',
     enElOrden: 'Na orde do cofre:',
@@ -236,15 +235,14 @@ export function CerraduraRuntimeScreen({
     window.setTimeout(() => setMal(false), 1600)
   }
 
-  const cabecera = (n: number) => <span style={chipPaso}>{tx.paso(n)}</span>
+  const cabecera = (n: number) => <small style={{ ...detalle, marginBottom: -8 }}>{tx.paso(n)}</small>
 
   if (paso === 'reto' && reto) {
     const propio = jugando === config.mio
     return (
-      <div style={pantalla} data-cofre-paso="reto">
+      <div key={paso} className="mg-paso" data-cofre-paso="reto">
         {cabecera(1)}
         <h3 style={titulo}>{propio ? tx.ganaTitulo : tx.ganaOtra(nombre(jugando))}</h3>
-        <p style={detalle}>{tx.ganaDetalle}</p>
         <FamilyRuntimeHost
           key={`llave-${jugando}`}
           resolved={reto}
@@ -265,7 +263,7 @@ export function CerraduraRuntimeScreen({
     const llave = estado.llaves[jugando]?.valor ?? 0
     const propio = jugando === config.mio
     return (
-      <div style={pantalla} data-cofre-paso="llave">
+      <div key={paso} className="mg-paso" data-cofre-paso="llave">
         {cabecera(2)}
         <h3 style={titulo}>{propio ? tx.tuLlave(llave) : tx.suLlave(nombre(jugando), llave)}</h3>
         <ObjetoDeJuego src={objeto} />
@@ -295,7 +293,7 @@ export function CerraduraRuntimeScreen({
     const restante = Math.ceil(Math.max(0, bloqueadoHasta - ahora) / 1000)
     const pulsar = (d: number) => tecleado.length < 3 && !restante && setTecleado([...tecleado, d])
     return (
-      <div style={pantalla} data-cofre-paso="teclear">
+      <div key={paso} className="mg-paso" data-cofre-paso="teclear">
         {cabecera(3)}
         <h3 style={titulo}>{tx.teclearTitulo}</h3>
         <p style={detalle}>
@@ -361,7 +359,7 @@ export function CerraduraRuntimeScreen({
 
   if (paso === 'abierto') {
     return (
-      <div style={pantalla} data-cofre-paso="abierto">
+      <div key={paso} className="mg-paso" data-cofre-paso="abierto">
         {cabecera(4)}
         <h3 style={titulo}>{tx.abierto}</h3>
         <ObjetoDeJuego src={cofreAbierto} celebra />
@@ -396,35 +394,26 @@ export function CerraduraRuntimeScreen({
   // El cofre (boceto 06).
   const tengoLaMia = conocidas[config.mio]
   return (
-    <div style={pantalla} data-cofre-paso="cofre">
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <span style={{ ...chip, background: MAGENTA, color: TINTA }}>
-          {tx.grupo}
-        </span>
-        <span style={{ ...chip, background: 'var(--mg-good-fondo)', color: 'var(--mg-good)' }}>
-          {tx.sinRed}
-        </span>
-      </div>
-      <h3 style={titulo}>{tx.titulo}</h3>
+    <div key={paso} className="mg-paso" data-cofre-paso="cofre">
       <ObjetoDeJuego src={objeto} />
-      <div style={filaTarjetas}>
+      <div style={{ display: 'grid', gap: 4 }}>
+        <h3 style={titulo}>{tx.titulo}</h3>
+        <small style={detalle}>{tx.enGrupo}</small>
+      </div>
+      <p style={{ ...detalle, fontSize: 17, color: 'var(--mg-text)' }}>{tengoLaMia ? tx.pistaTengo : tx.pista}</p>
+      <div style={{ display: 'grid' }}>
         {config.cerraduras.map((c, i) => (
-          <div
-            key={c.simbolo}
-            style={{ ...tarjeta, borderColor: c.color }}
-            data-cerradura={c.simbolo}
-          >
-            <span style={{ display: 'flex', gap: 6, alignItems: 'center', minWidth: 0, maxWidth: '100%' }}>
-              <b style={{ color: `color-mix(in srgb, ${c.color} 40%, var(--mg-text))` }}>{GLIFO[i]}</b>
-              {/* 26/12: en la tuya, «Tú»: con el nombre delante no cabía y se cortaba justo el «(tú)». */}
-              <small style={recorte}>{i === config.mio ? tx.tuya : nombre(i)}</small>
-            </span>
-            <b style={digito}>{estado.llaves[i] ? estado.llaves[i].valor : '?'}</b>
-            {!estado.llaves[i] && i !== config.mio ? (
+          <div key={c.simbolo} style={filaDeLlave} data-cerradura={c.simbolo}>
+            <b style={{ fontSize: 20, color: `color-mix(in srgb, ${c.color} 60%, var(--mg-text))` }}>{GLIFO[i]}</b>
+            {/* 26/12: en la tuya, «Tú»: con el nombre delante no cabía y se cortaba justo el «(tú)». */}
+            <b style={recorte}>{i === config.mio ? tx.tuya : nombre(i)}</b>
+            {estado.llaves[i] || i === config.mio ? (
+              <b style={digito}>{estado.llaves[i] ? estado.llaves[i].valor : '?'}</b>
+            ) : (
               <button
                 type="button"
                 className="saga-toque"
-                style={enlace}
+                style={{ ...botonSecundario, minHeight: 44, padding: '0 12px', fontSize: 15 }}
                 onClick={() => {
                   setJugando(i)
                   setPaso('reto')
@@ -432,11 +421,10 @@ export function CerraduraRuntimeScreen({
               >
                 {c.libre ? tx.jugarLibre : tx.jugarSuya}
               </button>
-            ) : null}
+            )}
           </div>
         ))}
       </div>
-      <p style={detalle}>{tx.pista}</p>
       <button
         type="button"
         className="saga-toque"
@@ -455,73 +443,29 @@ export function CerraduraRuntimeScreen({
   )
 }
 
-const TINTA = '#141a28' // no-tema: sobre el magenta, igual en los tres temas
-const MAGENTA = '#d946ef' // no-tema: el color de los nodos de minijuego (COLOR_TIPO.minijuego)
-const pantalla: CSSProperties = {
+/** Una llave por renglón: el símbolo, de quién es y su número (o el botón para jugarla). */
+const filaDeLlave: CSSProperties = {
   display: 'grid',
-  gap: 12,
-  padding: '4px 2px 8px',
-  color: 'var(--mg-text)',
-}
-const titulo: CSSProperties = { margin: 0, fontSize: 22, fontWeight: 900, letterSpacing: '-0.02em' }
-const detalle: CSSProperties = {
-  margin: 0,
-  fontSize: 13,
-  color: 'var(--mg-text-2)',
-  lineHeight: 1.4,
-}
-const centro: CSSProperties = { display: 'grid', placeItems: 'center' }
-const chip: CSSProperties = {
-  padding: '4px 10px',
-  borderRadius: 999,
-  fontSize: 12,
-  fontWeight: 800,
-  color: 'var(--mg-text)',
-}
-const chipPaso: CSSProperties = {
-  ...chip,
-  justifySelf: 'start',
-  background: 'var(--mg-cell)',
-  color: 'var(--mg-text-2)',
-}
-const filaTarjetas: CSSProperties = {
-  display: 'grid',
-  gridTemplateColumns: 'repeat(3, 1fr)',
+  gridTemplateColumns: '26px 1fr auto',
+  alignItems: 'center',
   gap: 8,
-}
-const tarjeta: CSSProperties = {
-  display: 'grid',
-  gap: 6,
-  justifyItems: 'center',
-  padding: '10px 6px',
-  borderRadius: 14,
-  border: '2px solid',
-  background: 'var(--mg-cell)',
-  minWidth: 0,
+  minHeight: 56,
+  borderTop: '1px solid var(--mg-border)',
 }
 const digito: CSSProperties = {
   fontSize: 30,
   fontWeight: 900,
   lineHeight: 1,
+  paddingRight: 8,
   fontVariantNumeric: 'tabular-nums',
 }
-const digitoGrande: CSSProperties = { ...digito, fontSize: 44 }
-const enlace: CSSProperties = {
-  border: 'none',
-  background: 'transparent',
-  color: 'var(--mg-text-2)',
-  fontSize: 12,
-  fontWeight: 800,
-  textDecoration: 'underline',
-  cursor: 'pointer',
-  padding: 0,
-}
+const digitoGrande: CSSProperties = { ...digito, fontSize: 52 }
 const recorte: CSSProperties = {
   minWidth: 0,
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
-  fontWeight: 800,
+  fontSize: 17,
 }
 const tarjetaLlave: CSSProperties = {
   display: 'flex',
@@ -560,32 +504,4 @@ const tecla: CSSProperties = {
   fontSize: 20,
   fontWeight: 900,
   cursor: 'pointer',
-}
-const botonPrincipal: CSSProperties = {
-  minHeight: 52,
-  borderRadius: 'var(--saga-radio-control)',
-  border: 'none',
-  background: 'var(--theme-primary)',
-  color: 'var(--mg-on-primary)',
-  fontSize: 16,
-  fontWeight: 900,
-  cursor: 'pointer',
-}
-const botonSecundario: CSSProperties = {
-  ...botonPrincipal,
-  background: 'var(--mg-cell)',
-  color: 'var(--mg-text)',
-}
-const premio: CSSProperties = {
-  textAlign: 'center',
-  fontSize: 17,
-  fontWeight: 900,
-  color: 'var(--mg-warn)',
-}
-const caja: CSSProperties = {
-  display: 'grid',
-  gap: 4,
-  padding: 12,
-  borderRadius: 14,
-  background: 'var(--mg-cell)',
 }

@@ -30,7 +30,6 @@ def constante(nombre: str) -> str:
 
 
 SEGUEN_O_TEMA = {
-    "hudBlock": "card",
     "progressTrack": "pill",
     "resumo": "card",
 }

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { cabeceraRepetida } from '../../core/cabecera'
 import { useI18n } from '../../../../i18n/useI18n'
 import { avisarPeticionDePermisoPropia } from '../../../utils/permissionPromptGuard'
 import { registrarEvidencia } from '../../../avance/evidencia'
@@ -64,7 +63,6 @@ const ANILLO = 2 * Math.PI * 23
 const TX = {
   es: {
     titulo: 'Faros',
-    kicker: 'Reto de giro',
     reglas: (n: number, s: number) =>
       `Gira con el móvil y enciende ${n} faros: mantén la mirilla ${s}\u00a0s sobre cada uno. Evita las luces rojas.`,
     nFaros: (n: number) => `${n} faros`,
@@ -99,7 +97,6 @@ const TX = {
   },
   gl: {
     titulo: 'Faros',
-    kicker: 'Reto de xiro',
     reglas: (n: number, s: number) =>
       `Xira co móbil e acende ${n} faros: mantén a mira ${s} s sobre cada un. Evita as luces vermellas.`,
     nFaros: (n: number) => `${n} faros`,
@@ -190,9 +187,8 @@ const ESTILOS = `
 }
 .faros h2 { margin:0; }
 .faros-cabeza { display:flex; justify-content:space-between; align-items:center; gap:8px; }
-.faros-kicker { font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--mg-acento); }
-.faros-chip { font-size:12px; font-weight:800; padding:4px 10px; border-radius:99px; background:var(--saga-pizarra-tarjeta); border:1px solid var(--saga-pizarra-borde); }
-.faros-tarjeta { background:var(--saga-pizarra-tarjeta); border:1px solid var(--saga-pizarra-raya, var(--saga-pizarra-borde)); border-radius:18px; padding:8px; display:flex; flex-direction:column; gap:10px; }
+.faros-chip { font-size:13px; font-weight:700; color:var(--mg-text-2); white-space:nowrap; }
+.faros-tarjeta { display:flex; flex-direction:column; gap:10px; }
 
 .faros-escena { position:relative; height:clamp(180px, 34dvh, 290px); border-radius:13px; overflow:hidden; isolation:isolate;
   background:linear-gradient(180deg, var(--fs-cielo-1) 0%, var(--fs-cielo-2) 30%, var(--fs-cielo-3) 50%, var(--fs-mar-1) 50%, var(--fs-mar-2) 100%); }
@@ -285,9 +281,9 @@ const ESTILOS = `
 .faros-icono.on .lin { fill:var(--fs-luz-viva); }
 .faros-leyenda { display:flex; align-items:center; justify-content:center; gap:6px; font-size:12.5px; margin:0; opacity:.85; text-align:center; }
 .faros-leyenda i { width:9px; height:9px; border-radius:50%; background:var(--fs-barco); flex:none; }
-.faros-linea { text-align:center; font-size:14px; line-height:1.4; opacity:.85; margin:0; }
-.faros-aviso { text-align:center; font-size:13px; color:var(--mg-warn); margin:0; }
-.faros-permiso { border:1px solid var(--mg-warn); border-radius:12px; padding:10px 12px; font-size:13px; line-height:1.4; text-align:left; }
+.faros-linea { font-size:14px; line-height:1.4; opacity:.85; margin:0; }
+.faros-aviso { font-size:13px; color:var(--mg-warn); margin:0; }
+.faros-permiso { font-size:13px; line-height:1.4; }
 .faros-permiso b { display:block; color:var(--mg-warn); font-size:14px; margin-bottom:2px; }
 .faros-boton { min-height:50px; border:0; border-radius:14px; background:var(--theme-primary); color:var(--mg-on-primary); font-weight:800; font-size:16px; width:100%; }
 @media (prefers-reduced-motion: reduce) {
@@ -692,12 +688,11 @@ export function FarosRuntimeScreen({ resolved, stage, submitting, onWin, onComez
     <div className="faros">
       <style>{ESTILOS}</style>
       <div className="faros-cabeza">
-        <span className="faros-kicker">{cabeceraRepetida(tx.kicker, tx.titulo) ? '' : tx.kicker}</span>
+        <h2>{tx.titulo}</h2>
         <span className="faros-chip">
           {fase === 'reglas' ? tx.nFaros(total) : `${hechos}/${total}`}
         </span>
       </div>
-      <h2>{tx.titulo}</h2>
       <div className="faros-tarjeta">
         <div
           ref={escenaRef}

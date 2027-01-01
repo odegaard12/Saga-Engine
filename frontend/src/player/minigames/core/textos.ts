@@ -77,7 +77,7 @@ const es = {
     titulo: 'Laberinto de equilibrio',
     instrucciones: 'Inclina el móvil o usa los botones para alcanzar la salida.',
     leyenda: 'A oscuras: recoge las llaves ◆ en orden, evita los agujeros × y llega a la bandera ⚑.',
-    iniciar: 'Iniciar laberinto',
+    iniciar: 'Empezar',
     superado: 'Laberinto superado',
     superadoDetalle: 'Has recogido todas las llaves y alcanzado la salida.',
     intentoTerminado: 'Intento terminado',
@@ -119,7 +119,6 @@ const es = {
   },
 
   checkpoint: {
-    puntoDeControl: 'Nodo',
     distancia: (metros: number) => `Distancia al punto · zona de ${metros} m`,
     sinCoordenadas: 'Este punto no tiene coordenadas. Puedes continuar.',
     informativo: 'Punto informativo. Lee el texto y continúa.',
@@ -187,6 +186,7 @@ const es = {
     memoriza: 'Memoriza',
     tuTurno: 'Repite el trazado',
     alReves: 'Al revés: del último al primero',
+    titulo: 'Circuito',
     preparado: 'Preparado',
     fijate: 'Fíjate en el trazado. Al final se queda entero un momento.',
     marca: (quedan: number) =>
@@ -195,7 +195,8 @@ const es = {
       `Marca las casillas al revés, de la última a la primera. ${quedan === 1 ? 'Te queda 1 fallo: el siguiente quema la matriz' : `Te quedan ${quedan} fallos`}. Cada fallo suma +5 s.`,
     // 4/12: la cuenta atrás ya dice qué hay que hacer después (antes sólo «mira la matriz»).
     cuentaAtras: (n: number) => `Memoriza el trazado que se enciende y luego repítelo. Empieza en ${n}…`,
-    tienes: (n: number) => (n === 1 ? 'Tienes 1 fallo: al fallar se quema la matriz.' : `Puedes fallar hasta ${n} veces.`) + ' Cada fallo suma +5 s.',
+    tienes: (n: number, alReves: boolean) =>
+      `Se enciende un trazado: memorízalo y repítelo${alReves ? ' al revés, de la última casilla a la primera' : ''}. ${n === 1 ? 'Al primer fallo se quema la matriz.' : `Puedes fallar hasta ${n} veces.`} Cada fallo suma +5 s.`,
     celda: (fila: number, columna: number) => `Celda ${fila}, ${columna}`,
     reiniciar: 'Reiniciar',
     empezarYa: (n: number) => `Empezar ya (${n})`,
@@ -218,8 +219,6 @@ const es = {
     altFotoCompletada: 'Fotografía completada',
     referenciaRapida: 'Referencia rápida',
     memoriza: 'Memoriza',
-    detalleRapido: 'Comprueba un detalle antes de volver al mosaico.',
-    observaConCalma: 'Observa con calma las formas, los colores y los detalles principales.',
     volverAlMosaico: 'Volver al mosaico',
     empezarAhora: 'Empezar',
     imagenCompletada: 'Imagen completada',
@@ -238,7 +237,6 @@ const es = {
     preguntaAyuda: 'Elige la respuesta correcta.',
     preguntaSelecciona: 'Elige la que puedas comprobar.',
     comprobar: 'Comprobar respuesta',
-    descripcionPorDefecto: 'Reconstruye la fotografía.',
     reconstruye: 'Reconstruye el lugar',
     movimientos: 'movimientos',
     restantes: 'restantes',
@@ -335,7 +333,7 @@ const es = {
     rojas: 'rojas',
     reglaDespues: (segundos: number) =>
       `: son señales falsas. Cada roja y cada toque al aire te quitan ${segundos} s de la cuenta atrás.`,
-    objetivo: (aciertos: number, segundos: number) => `${aciertos} señales en ${segundos}s`,
+    objetivo: (aciertos: number, segundos: number) => `${aciertos} señales en ${segundos} s`,
     comenzar: 'Empezar',
     recuperada: 'Señal recuperada',
     aciertosAntes: 'Aciertos: ',
@@ -343,7 +341,7 @@ const es = {
     fallosReloj: (n: number, segundos: number) =>
       `${n} ${n === 1 ? 'fallo' : 'fallos'}: −${segundos} s de la cuenta atrás. No suman a tu tiempo.`,
     sinFallos: 'Ni un solo fallo.',
-    tiempo: (segundos: string) => `Tiempo: ${segundos}s`,
+    tiempo: (segundos: string) => `Tiempo: ${segundos} s`,
     filaCazadas: 'Señales cazadas',
     filaFalsas: 'Fallos',
     filaPenalizacion: 'Penalización',
@@ -415,7 +413,7 @@ const gl: Textos = {
     titulo: 'Labirinto de equilibrio',
     instrucciones: 'Inclina o móbil ou usa os botóns para chegar á saída.',
     leyenda: 'Ás escuras: recolle as chaves ◆ en orde, evita os buratos × e chega á bandeira ⚑.',
-    iniciar: 'Iniciar labirinto',
+    iniciar: 'Comezar',
     superado: 'Labirinto superado',
     superadoDetalle: 'Recolliches todas as chaves e chegaches á saída.',
     intentoTerminado: 'Intento rematado',
@@ -457,7 +455,6 @@ const gl: Textos = {
   },
 
   checkpoint: {
-    puntoDeControl: 'Nodo',
     distancia: (metros: number) => `Distancia ao punto · zona de ${metros} m`,
     sinCoordenadas: 'Este punto non ten coordenadas. Podes continuar.',
     informativo: 'Punto informativo. Le o texto e continúa.',
@@ -525,6 +522,7 @@ const gl: Textos = {
     memoriza: 'Memoriza',
     tuTurno: 'Repite o trazado',
     alReves: 'Ao revés: do último ao primeiro',
+    titulo: 'Circuíto',
     preparado: 'Preparado',
     fijate: 'Fíxate no trazado. Ao final quédase enteiro un momento.',
     marca: (quedan: number) =>
@@ -532,7 +530,8 @@ const gl: Textos = {
     marcaAlReves: (quedan: number) =>
       `Marca as casas ao revés, da última á primeira. ${quedan === 1 ? 'Quédache 1 erro: o seguinte queima a matriz' : `Quédanche ${quedan} erros`}. Cada erro suma +5 s.`,
     cuentaAtras: (n: number) => `Memoriza o trazado que se acende e despois repíteo. Comeza en ${n}…`,
-    tienes: (n: number) => (n === 1 ? 'Tes 1 erro: ao fallar queimas a matriz.' : `Podes fallar ata ${n} veces.`) + ' Cada erro suma +5 s.',
+    tienes: (n: number, alReves: boolean) =>
+      `Acéndese un trazado: memorízao e repíteo${alReves ? ' ao revés, da última casa á primeira' : ''}. ${n === 1 ? 'Ao primeiro erro quéimase a matriz.' : `Podes fallar ata ${n} veces.`} Cada erro suma +5 s.`,
     celda: (fila: number, columna: number) => `Cela ${fila}, ${columna}`,
     reiniciar: 'Reiniciar',
     empezarYa: (n: number) => `Comezar xa (${n})`,
@@ -555,8 +554,6 @@ const gl: Textos = {
     altFotoCompletada: 'Fotografía completada',
     referenciaRapida: 'Referencia rápida',
     memoriza: 'Memoriza',
-    detalleRapido: 'Comproba un detalle antes de volver ao mosaico.',
-    observaConCalma: 'Observa con calma as formas, as cores e os detalles principais.',
     volverAlMosaico: 'Volver ao mosaico',
     empezarAhora: 'Comezar',
     imagenCompletada: 'Imaxe completada',
@@ -575,7 +572,6 @@ const gl: Textos = {
     preguntaAyuda: 'Escolle a resposta correcta.',
     preguntaSelecciona: 'Escolle a que poidas comprobar.',
     comprobar: 'Comprobar resposta',
-    descripcionPorDefecto: 'Reconstrúe a fotografía.',
     reconstruye: 'Reconstrúe o lugar',
     movimientos: 'movementos',
     restantes: 'restantes',
@@ -670,7 +666,7 @@ const gl: Textos = {
     rojas: 'vermellas',
     reglaDespues: (segundos: number) =>
       `: son sinais falsos. Cada vermella e cada toque ao aire quítanche ${segundos} s da conta atrás.`,
-    objetivo: (aciertos: number, segundos: number) => `${aciertos} sinais en ${segundos}s`,
+    objetivo: (aciertos: number, segundos: number) => `${aciertos} sinais en ${segundos} s`,
     comenzar: 'Comezar',
     recuperada: 'Sinal recuperado',
     aciertosAntes: 'Acertos: ',
@@ -678,7 +674,7 @@ const gl: Textos = {
     fallosReloj: (n: number, segundos: number) =>
       `${n} ${n === 1 ? 'fallo' : 'fallos'}: −${segundos} s da conta atrás. Non soman ao teu tempo.`,
     sinFallos: 'Sen un só fallo.',
-    tiempo: (segundos: string) => `Tempo: ${segundos}s`,
+    tiempo: (segundos: string) => `Tempo: ${segundos} s`,
     filaCazadas: 'Sinais cazados',
     filaFalsas: 'Fallos',
     filaPenalizacion: 'Penalización',
@@ -791,11 +787,11 @@ export const JUEGOS_EN_UNA_LINEA: Record<ClaveDeJuego, Record<Locale, [string, s
   },
   matriz: {
     es: [
-      'Matriz de circuitos',
+      'Circuito',
       'Fíjate en el trazado que se enciende y márcalo después; a veces, al revés. Cada fallo suma 5 s.',
     ],
     gl: [
-      'Matriz de circuítos',
+      'Circuíto',
       'Fíxate no trazado que se acende e márcao despois; ás veces, ao revés. Cada fallo suma 5 s.',
     ],
   },

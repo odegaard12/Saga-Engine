@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { cabeceraRepetida } from '../../core/cabecera'
 import type { PlayerStage } from '../../../../types/player'
 import type { ResolvedMotionChallengeMinigame } from '../../core/resolver'
 import { useI18n } from '../../../../i18n/useI18n'
@@ -54,7 +53,6 @@ const CALIBRAR_MS = 3000
 const TX = {
   es: {
     titulo: 'Dinamo',
-    kicker: 'Reto de movimiento',
     suave: 'Lento',
     rapido: 'Rápido',
     reglas:
@@ -83,7 +81,6 @@ const TX = {
   },
   gl: {
     titulo: 'Dínamo',
-    kicker: 'Reto de movemento',
     suave: 'Lento',
     rapido: 'Rápido',
     reglas:
@@ -166,9 +163,7 @@ const ESTILOS = `
 }
 .dinamo h2 { margin:0; }
 .dn-cabeza { display:flex; justify-content:space-between; align-items:center; gap:8px; }
-.dn-kicker { font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--mg-acento); }
-.dn-chip { font-size:12px; font-weight:800; padding:4px 10px; border-radius:99px; background:var(--saga-pizarra-tarjeta); border:1px solid var(--saga-pizarra-borde); white-space:nowrap; }
-.dn-tarjeta { background:var(--saga-pizarra-tarjeta); border:1px solid var(--saga-pizarra-raya); border-radius:18px; padding:8px; }
+.dn-chip { font-size:13px; font-weight:700; color:var(--mg-text-2); white-space:nowrap; }
 .dn-escena { position:relative; height:clamp(230px, 46dvh, 400px); border-radius:14px; overflow:hidden; background:var(--dn-cielo-1); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--dn-cielo-3) 60%, transparent); }
 .dn-escena.corta { height:clamp(200px, 36dvh, 340px); }
 .dn-escena canvas { display:block; width:100%; height:100%; }
@@ -189,8 +184,8 @@ const ESTILOS = `
 .dn-tramos span { flex:1; min-width:0; text-align:center; font-size:12px; font-weight:800; padding:6px 4px; border-radius:9px; border:1px solid var(--mg-line); color:var(--mg-text-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .dn-tramos span.hecha { border-color:var(--mg-good); color:var(--mg-good); }
 .dn-tramos span.ahora { background:var(--theme-primary); border-color:var(--theme-primary); color:var(--mg-on-primary); }
-.dn-linea { text-align:center; font-size:14px; line-height:1.45; color:var(--mg-text-2); margin:10px 4px 0; }
-.dn-aviso { text-align:center; font-size:13px; color:var(--mg-warn); margin:8px 0 0; }
+.dn-linea { font-size:14px; line-height:1.45; color:var(--mg-text-2); margin:10px 0 0; }
+.dn-aviso { font-size:13px; color:var(--mg-warn); margin:8px 0 0; }
 .dn-boton { min-height:50px; border:0; border-radius:14px; background:var(--theme-primary); color:var(--mg-on-primary); font-weight:800; font-size:16px; width:100%; margin-top:12px; touch-action:manipulation; }
 .dn-boton.secundario { background:var(--mg-cell); color:var(--mg-text); border:2px solid var(--theme-primary); }
 .dn-tactil { min-height:84px; font-size:19px; user-select:none; -webkit-user-select:none; }
@@ -513,15 +508,14 @@ export function DinamoRuntimeScreen({ resolved, stage, onWin, submitting, onCome
     <div className="dinamo">
       <style>{ESTILOS}</style>
       <div className="dn-cabeza">
-        <span className="dn-kicker">{cabeceraRepetida(tx.kicker, tx.titulo) ? '' : tx.kicker}</span>
+        <h2>{tx.titulo}</h2>
         <span className="dn-chip">
           {/* 22/11: sólo la fase. Con el ritmo detrás, a 360 px el chip partía en dos renglones al empezar y toda la
               hoja bajaba 30 px; el ritmo ya lo dice el cartel de la escena. */}
           {fase === 'reglas' ? tx.nFases(fases.length) : tx.fase(faseVista, fases.length)}
         </span>
       </div>
-      <h2>{tx.titulo}</h2>
-      <div className="dn-tarjeta">
+      <div>
         <div
           ref={marcoRef}
           className={`dn-escena${tactil && !hecho ? ' corta' : ''}`}

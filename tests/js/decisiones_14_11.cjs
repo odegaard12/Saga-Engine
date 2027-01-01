@@ -74,6 +74,19 @@ async function correr() {
       sinTiempo: r.finTrasSalida(100_000, 10_000, 10_000, 6_000),
       relojAtras: r.finTrasSalida(100_000, 10_000, 9_000, 6_000),
     }
+    // 01/01: ninguna señal nace encima de otra (con las tres que puede haber ya en el radar).
+    let n = 1
+    const azar = () => ((n = (n * 16807) % 2147483647) / 2147483647)
+    let minima = 999
+    for (let k = 0; k < 2000; k++) {
+      const hay = []
+      for (let i = 0; i < 4; i++) {
+        const p = r.sitioLibre(hay, azar)
+        for (const o of hay) minima = Math.min(minima, Math.hypot(o.x - p.x, o.y - p.y))
+        hay.push(p)
+      }
+    }
+    res.radarSitio = { minima, dentro: r.sitioLibre([], azar).x >= 12 }
   }
 
   // 3) Entrada directa de la PWA en el jugador recordado.

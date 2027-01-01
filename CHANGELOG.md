@@ -19,6 +19,29 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.17.0
+
+**Juegos de grupo**
+- Antes de empezar preguntan «¿Estáis todos?». Se toca a quien falta y sale una palabra que tiene que ser la misma en todos los móviles: si no coincide, alguien marcó a gente distinta. Funciona sin cobertura.
+- Si alguien se va a mitad, se le marca y se sigue con los demás. Antes el resto perdía las estrellas, y la Cadena de códigos se partía.
+- «Terminar aquí» cierra la partida con lo jugado. Nadie se queda atascado esperando a otro móvil.
+- Contrabando ya no da estrellas a quien eligió seguir sin jugar.
+- Las pantallas dicen una cosa cada vez: a quién le toca, qué tiene que hacer y el botón.
+- El panel avisa antes de salir si hay juegos de grupo y alguien está sin equipo, o solo en el suyo.
+
+**Juegos individuales**
+- Todos empiezan igual: el nombre, una explicación corta y «Empezar». Sin píldoras, cajas dentro de cajas ni la misma frase dos veces.
+- El Circuito espera a que pulses «Empezar». Arrancaba solo, y quien estaba leyendo perdía el primer destello.
+- El Laberinto tiene el tablero más grande, también con la cruceta.
+- Chispas enseña la chispa buena y la falsa antes de jugar, y ya no nace una encima de otra: tocar una buena tapada por una falsa contaba como fallo.
+- Mastermind baja solo hasta el último intento. Desde el quinto quedaba escondido.
+- Con las barras de Safari puestas, los botones de la Balanza, el Interrogatorio y el Eco rítmico quedaban debajo del borde. Ahora se ven siempre, también con 27 bolas.
+
+**Mapa y personajes**
+- Cuando un compañero completa un nodo, su personaje lo celebra en tu mapa. Si tienes algo delante, lo hace al cerrarlo.
+- Al llegar a un nodo sale de él una onda de su color, una vez.
+- Las miniaturas de la tienda no paran la pantalla al hacerse.
+
 ## 6.16.0
 
 **Pantalla de carga**

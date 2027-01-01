@@ -184,6 +184,12 @@ def panel(main, since: Any = 0, huella: Any = "", mr: Any = "", version: str = "
         salida["mc"] = int(mision.get("desde") or 0)
         salida["v"] = version
 
+    from backend.app.runtime import grupo as _grupo
+
+    de_equipos = _grupo.avisos(main, cfg)
+    if de_equipos:
+        salida["ge"] = de_equipos  # 01/01: juegos de grupo con los equipos sin hacer
+
     filas = []
     for pid, e in jugadores.items():
         if pid in indice and isinstance(e, dict) and int(e.get("c") or 0) >= desde:

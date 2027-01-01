@@ -1,13 +1,73 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useState, useEffect, type CSSProperties, type ReactNode } from 'react'
+import { useI18n } from '../../../../i18n/useI18n'
+import { ObjetoDeJuego } from '../../core/ObjetoDeJuego'
+import { palabraDelGrupo, type Miembro } from './grupo'
 
 const CARA_DADO = '#f4f4f8' // no-tema: el dado es el juego
 const PUNTO_DADO = '#141a28' // no-tema
-
-// Piezas comunes de los juegos de grupo ligeros (4/12): la carta secreta («mantén pulsado para ver»), el muñeco de
-// gestos y los estilos de la hoja (los mismos de la Cerradura: tema `--mg-*`).
-
 export const MAGENTA = '#d946ef' // no-tema: el color de los nodos de minijuego
-const TINTA = '#141a28' // no-tema: sobre el magenta, igual en los tres temas
+
+// Piezas comunes de los juegos de grupo (4/12; 01/01: la entrada, quién falta, la salida y el final son los mismos en
+// todos): la carta secreta («mantén pulsado para ver»), el muñeco de gestos y los estilos de la hoja (tema `--mg-*`).
+
+const COMUN = {
+  es: {
+    enGrupo: 'En grupo, sin cobertura también',
+    empezar: 'Empezar',
+    estaisTodos: '¿Estáis todos?',
+    estamos: 'Sí, a jugar',
+    jugarSin: (nombres: string) => `Jugar sin ${nombres}`,
+    tu: 'Tú',
+    quienFalta: 'Toca a quien falte o no tenga móvil. Hacedlo en todos los móviles.',
+    palabra: 'Vuestra palabra',
+    palabraDetalle: 'Decidla en alto: tiene que salir la misma a todos. Si no, repasad a quién habéis marcado.',
+    tiempo: (min: number) => `Cuenta ${min} min para todos: jugad sin prisa.`,
+    tiempoFin: (min: number) => `Este nodo cuenta ${min} min para todos.`,
+    soloAviso: 'Te has quedado sin grupo: sigue la ruta. Este nodo no da estrellas así.',
+    sinJugar: 'Seguir sin jugarlo',
+    sinJugarAviso: 'Te quedas sin las estrellas de este juego. Los demás pueden jugarlo igual: que te marquen.',
+    problema: '¿Falta alguien o estáis atascados?',
+    terminar: 'Terminar aquí',
+    terminarAviso: 'Cuenta lo que ya habéis hecho. Que los demás hagan lo mismo en su móvil.',
+    jugando: 'Seguir la partida',
+    volver: 'Volver',
+    seConfirma: 'Las estrellas se confirman al volver la cobertura.',
+    seguir: 'Seguir la ruta',
+    enviando: 'Guardando…',
+    reintentar: 'Reintentar',
+    noSeAcepto: 'No se ha podido guardar. Vuelve a intentarlo.',
+  },
+  gl: {
+    enGrupo: 'En grupo, sen cobertura tamén',
+    empezar: 'Comezar',
+    estaisTodos: 'Estades todos?',
+    estamos: 'Si, a xogar',
+    jugarSin: (nombres: string) => `Xogar sen ${nombres}`,
+    tu: 'Ti',
+    quienFalta: 'Toca a quen falte ou non teña móbil. Facédeo en todos os móbiles.',
+    palabra: 'A vosa palabra',
+    palabraDetalle: 'Dicídea en alto: ten que saírlles a mesma a todos. Se non, repasade a quen marcastes.',
+    tiempo: (min: number) => `Conta ${min} min para todos: xogade sen présa.`,
+    tiempoFin: (min: number) => `Este nodo conta ${min} min para todos.`,
+    soloAviso: 'Quedaches sen grupo: segue a ruta. Este nodo non dá estrelas así.',
+    sinJugar: 'Seguir sen xogalo',
+    sinJugarAviso: 'Quedas sen as estrelas deste xogo. Os demais poden xogalo igual: que te marquen.',
+    problema: 'Falta alguén ou estades atascados?',
+    terminar: 'Rematar aquí',
+    terminarAviso: 'Conta o que xa fixestes. Que os demais fagan o mesmo no seu móbil.',
+    jugando: 'Seguir a partida',
+    volver: 'Volver',
+    seConfirma: 'As estrelas confírmanse ao volver a cobertura.',
+    seguir: 'Seguir a ruta',
+    enviando: 'Gardando…',
+    reintentar: 'Tentar de novo',
+    noSeAcepto: 'Non se puido gardar. Téntao de novo.',
+  },
+}
+
+function useComun() {
+  return useI18n().locale === 'gl' ? COMUN.gl : COMUN.es
+}
 
 /**
  * La carta secreta: lo escondido se ve MIENTRAS se mantiene pulsado y se esconde al soltar, al salir del dedo o al
@@ -63,7 +123,7 @@ export function CartaSecreta({
       ) : (
         <span style={{ display: 'grid', gap: 4, justifyItems: 'center' }}>
           <b style={{ fontSize: 28, letterSpacing: 6 }}>• • •</b>
-          <small style={{ fontSize: 12 }}>{ayuda}</small>
+          <small style={{ fontSize: 15, fontWeight: 800 }}>{ayuda}</small>
         </span>
       )}
     </button>
@@ -90,37 +150,33 @@ const carta: CSSProperties = {
 
 export const NOMBRES_DE_GESTO = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] as const
 
-/** Brazo: ángulo desde «abajo» (0°) pasando por «en cruz» (90°) hasta «arriba» (180°). */
-const brazo = (lado: -1 | 1, grados: number) => {
-  const a = (grados * Math.PI) / 180
-  return `M30 24 L${(30 + lado * Math.sin(a) * 19).toFixed(1)} ${(24 + Math.cos(a) * 19).toFixed(1)}`
-}
-
-const POSES: string[] = [
-  `${brazo(-1, 150)} ${brazo(1, 150)}`, // A: los dos arriba
-  `${brazo(-1, 90)} ${brazo(1, 90)}`, // B: en cruz
-  `${brazo(-1, 150)} ${brazo(1, 20)}`, // C: izquierdo arriba (como lo ve quien mira)
-  `${brazo(-1, 20)} ${brazo(1, 150)}`, // D: derecho arriba
-  `${brazo(-1, 90)} ${brazo(1, 20)}`, // E: izquierdo en cruz
-  `${brazo(-1, 20)} ${brazo(1, 90)}`, // F: derecho en cruz
-  'M30 24 L17 22 L25 9 M30 24 L43 22 L35 9', // G: manos a la cabeza
-  'M30 24 L41 40 M30 24 L19 40', // H: brazos cruzados en el pecho
+/** Cada brazo: cuánto se separa del cuerpo (0 = abajo, 90 = en cruz, 180 = arriba) y cuánto dobla el codo hacia dentro. */
+type Brazo = [hombro: number, codo: number]
+const POSES: [izquierdo: Brazo, derecho: Brazo][] = [
+  [[152, 0], [152, 0]], // A: los dos arriba
+  [[90, 0], [90, 0]], // B: en cruz
+  [[152, 0], [16, 0]], // C: izquierdo arriba (como lo ve quien mira)
+  [[16, 0], [152, 0]], // D: derecho arriba
+  [[90, 0], [16, 0]], // E: izquierdo en cruz
+  [[16, 0], [90, 0]], // F: derecho en cruz
+  [[108, 118], [108, 118]], // G: manos a la cabeza
+  [[38, -128], [38, -128]], // H: brazos cruzados en el pecho
 ]
 
 /**
  * Un gesto como lo ve QUIEN MIRA. Quien señala lo ve en espejo (`espejo`): copia la figura como delante de un cristal.
+ * 01/01: los brazos van articulados (hombro y codo) y pasan de un gesto al siguiente moviéndose, no de golpe.
  */
 export function Gesto({
   n,
   ancho = 54,
   espejo = false,
-  color = 'currentColor',
 }: {
   n: number
   ancho?: number
   espejo?: boolean
-  color?: string
 }) {
+  const pose = POSES[n % 8]
   return (
     <svg
       viewBox="0 0 60 80"
@@ -130,10 +186,21 @@ export function Gesto({
       aria-label={`Gesto ${NOMBRES_DE_GESTO[n]}`}
       style={espejo ? { transform: 'scaleX(-1)' } : undefined}
     >
-      <g stroke={color} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" fill="none">
-        <circle cx="30" cy="12" r="7" />
-        <path d="M30 19 L30 48 M30 48 L22 70 M30 48 L38 70" />
-        <path d={POSES[n % 8]} />
+      <g stroke="currentColor" strokeWidth={4.2} strokeLinecap="round" strokeLinejoin="round" fill="none">
+        <circle cx="30" cy="12" r="6.4" />
+        <path d="M25 25 L35 25 M30 25 L30 48 M30 48 L23 70 M30 48 L37 70" />
+        {([-1, 1] as const).map((lado) => {
+          const [hombro, codo] = pose[lado < 0 ? 0 : 1]
+          const x = 30 + lado * 5
+          return (
+            <g key={lado} className="gesto-brazo" style={{ transformOrigin: `${x}px 25px`, transform: `rotate(${-lado * hombro}deg)` }}>
+              <path d={`M${x} 25 L${x} 36`} />
+              <g className="gesto-brazo" style={{ transformOrigin: `${x}px 36px`, transform: `rotate(${-lado * codo}deg)` }}>
+                <path d={`M${x} 36 L${x} 47`} />
+              </g>
+            </g>
+          )
+        })}
       </g>
     </svg>
   )
@@ -199,50 +266,33 @@ export function Dado({
   )
 }
 
-export const pantalla: CSSProperties = {
-  display: 'grid',
-  gap: 12,
-  padding: '4px 2px 8px',
-  color: 'var(--mg-text)',
-}
 export const titulo: CSSProperties = {
   margin: 0,
-  fontSize: 22,
+  fontSize: 24,
+  lineHeight: 1.15,
   fontWeight: 900,
   letterSpacing: '-0.02em',
 }
 export const detalle: CSSProperties = {
   margin: 0,
-  fontSize: 13,
+  fontSize: 15,
   color: 'var(--mg-text-2)',
   lineHeight: 1.4,
 }
-export const centro: CSSProperties = { display: 'grid', placeItems: 'center' }
-export const chip: CSSProperties = {
-  padding: '4px 10px',
-  borderRadius: 999,
-  fontSize: 12,
-  fontWeight: 800,
-  color: 'var(--mg-text)',
-}
-export const chipPaso: CSSProperties = {
-  ...chip,
-  justifySelf: 'start',
-  background: 'var(--mg-cell)',
-  color: 'var(--mg-text-2)',
-}
+/** Lo que hay que hacer ahora mismo, en una frase que se lea de pie y al sol. */
+export const frase: CSSProperties = { margin: 0, fontSize: 17, lineHeight: 1.35, color: 'var(--mg-text)' }
 export const botonPrincipal: CSSProperties = {
   minHeight: 52,
   borderRadius: 'var(--saga-radio-control)',
   border: 'none',
   background: 'var(--theme-primary)',
   color: 'var(--mg-on-primary)',
-  fontSize: 16,
+  fontSize: 17,
   fontWeight: 900,
   cursor: 'pointer',
 }
-/** «Empezar» a la vista aunque las reglas no quepan: se queda pegado al borde de abajo de la hoja. */
-export const botonDeInicio: CSSProperties = { ...botonPrincipal, position: 'sticky', bottom: 8, zIndex: 1, boxShadow: '0 12px 0 10px var(--saga-pizarra-b)' }
+/** «Empezar» a la vista aunque lo demás no quepa: se queda pegado al borde de abajo de la hoja. */
+const botonDeInicio: CSSProperties = { ...botonPrincipal, position: 'sticky', bottom: 8, zIndex: 1, boxShadow: '0 12px 0 10px var(--saga-pizarra-b)' }
 export const botonSecundario: CSSProperties = {
   ...botonPrincipal,
   background: 'var(--mg-cell)',
@@ -250,91 +300,118 @@ export const botonSecundario: CSSProperties = {
 }
 export const caja: CSSProperties = {
   display: 'grid',
-  gap: 4,
+  gap: 8,
   padding: 12,
   borderRadius: 14,
   background: 'var(--mg-cell)',
 }
 export const premio: CSSProperties = {
   textAlign: 'center',
-  fontSize: 17,
+  fontSize: 19,
   fontWeight: 900,
   color: 'var(--mg-warn)',
 }
-export const enlace: CSSProperties = {
+const enlace: CSSProperties = {
   border: 'none',
   background: 'transparent',
   color: 'var(--mg-text-2)',
-  fontSize: 12,
-  fontWeight: 800,
+  fontSize: 15,
+  fontWeight: 700,
   textDecoration: 'underline',
+  textUnderlineOffset: 3,
   cursor: 'pointer',
   minHeight: 44,
   padding: 0,
 }
+/** Elegir a una persona o un valor: se marca con el borde, no con el color de fondo. */
+export const elegir = (marcado: boolean, color = 'var(--theme-primary)'): CSSProperties => ({
+  ...botonSecundario,
+  minHeight: 44,
+  padding: '0 14px',
+  fontSize: 16,
+  fontWeight: 800,
+  background: 'color-mix(in srgb, var(--mg-text) 10%, var(--mg-cell))',
+  outline: marcado ? `2px solid ${color}` : 'none',
+})
+export const filaDeNombres: CSSProperties = { display: 'flex', gap: 8, flexWrap: 'wrap' }
 
 export type AvisoDeRonda = { bien: boolean; texto: string } | null
 
-export function Cabecera({
-  grupo,
-  sinRed,
+/** Cada paso del juego: entra con un movimiento corto, para que se note que la pantalla ha cambiado. */
+export function Pantalla({
   paso,
+  rol,
+  ronda,
   aviso,
+  children,
 }: {
-  grupo: string
-  sinRed: string
-  paso?: string
+  paso: string
+  rol?: string
+  /** «Ronda 1 de 3», en texto normal encima del título. */
+  ronda?: string
   /** 29/12: cómo acabó la ronda anterior. Se pasaba a la siguiente sin decir si había salido bien. */
   aviso?: AvisoDeRonda
+  children: ReactNode
 }) {
   return (
-    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-      <span style={{ ...chip, background: MAGENTA, color: TINTA }}>{grupo}</span>
-      <span style={{ ...chip, background: 'var(--mg-good-fondo)', color: 'var(--mg-good)' }}>
-        {sinRed}
-      </span>
-      {paso ? <span style={chipPaso}>{paso}</span> : null}
+    <div key={`${paso}:${ronda ?? ''}`} className="mg-paso" data-grupo-paso={paso} data-rol={rol}>
       {aviso ? (
-        <b role="status" style={{ flexBasis: '100%', fontSize: 15, color: aviso.bien ? 'var(--mg-good)' : 'var(--mg-warn)' }}>
+        <b role="status" style={{ fontSize: 17, color: aviso.bien ? 'var(--mg-good)' : 'var(--mg-warn)' }}>
           {aviso.texto}
         </b>
       ) : null}
+      {ronda ? <small style={{ ...detalle, marginBottom: -8 }}>{ronda}</small> : null}
+      {children}
     </div>
   )
 }
 
-/** 6/12: el tiempo fijo del nodo, dicho en la pantalla (el mismo para todos: no hace falta correr). */
-export function textoTiempoFijo(gl: boolean, segundos?: number): string {
-  const min = Math.max(1, Math.round((segundos ?? 180) / 60))
-  return gl
-    ? `Este nodo conta ${min} min para todos, xoguedes o que xoguedes: non hai que correr.`
-    : `Este nodo cuenta ${min} min para todos, juguéis lo que juguéis: no hay que correr.`
+/** Una salida que no se pulsa sin querer: el primer toque la explica y el segundo la da. */
+function Salida({ texto, aviso, volver, onSalir }: { texto: string; aviso: string; volver: string; onSalir: () => void }) {
+  const [seguro, setSeguro] = useState(false)
+  if (!seguro)
+    return (
+      <button type="button" className="saga-toque" style={enlace} onClick={() => setSeguro(true)}>
+        {texto}
+      </button>
+    )
+  return (
+    <div style={{ display: 'grid', gap: 8 }} role="alert">
+      <p style={{ ...detalle, color: 'var(--mg-text)' }}>{aviso}</p>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+        <button type="button" className="saga-toque" style={elegir(false)} onClick={() => setSeguro(false)}>
+          {volver}
+        </button>
+        <button type="button" className="saga-toque" style={elegir(true, 'var(--mg-bad)')} onClick={onSalir}>
+          {texto}
+        </button>
+      </div>
+    </div>
+  )
 }
 
-/**
- * Marcar a quien falta (o se quedó sin móvil): su parte desaparece. 6/12: en los juegos nuevos se puede marcar en
- * cualquier momento, no sólo antes de empezar.
- */
-export function Ausentes({
-  grupo,
-  user,
-  ausentes,
-  texto,
-  onCambio,
-}: {
-  grupo: { id: string; nombre: string }[]
+export type GrupoEnPantalla = {
+  equipo: string
+  miembros: Miembro[]
   user: string
   ausentes: string[]
-  texto: string
-  onCambio: (ausentes: string[]) => void
-}) {
-  const otros = grupo.filter((m) => m.id !== user)
-  if (!otros.length) return null
+  onAusentes: (ausentes: string[]) => void
+}
+
+/** Quién juega, en orden; tocar a alguien lo marca como que falta. Debajo, la palabra que tiene que salir en todos. */
+function ElGrupo({ equipo, miembros, user, ausentes, onAusentes }: GrupoEnPantalla) {
+  const tx = useComun()
   return (
-    <div style={caja}>
-      <small style={detalle}>{texto}</small>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {otros.map((m) => {
+    <div style={{ display: 'grid', gap: 12 }}>
+      <p style={{ ...detalle, fontSize: 16, color: 'var(--mg-text)' }}>{tx.quienFalta}</p>
+      <div style={filaDeNombres}>
+        {miembros.map((m, i) => {
+          if (m.id === user)
+            return (
+              <b key={m.id} style={{ display: 'flex', alignItems: 'center', minHeight: 44, paddingRight: 6, fontSize: 16 }}>
+                {i + 1}. {tx.tu}
+              </b>
+            )
           const falta = ausentes.includes(m.id)
           return (
             <button
@@ -343,22 +420,187 @@ export function Ausentes({
               className="saga-toque"
               aria-pressed={falta}
               style={{
-                ...botonSecundario,
-                minHeight: 44,
-                padding: '0 12px',
-                fontSize: 13,
-                opacity: falta ? 1 : 0.7,
-                outline: falta ? '2px solid var(--mg-bad)' : 'none',
+                ...elegir(falta, 'var(--mg-bad)'),
                 textDecoration: falta ? 'line-through' : 'none',
+                color: falta ? 'var(--mg-text-2)' : 'var(--mg-text)',
               }}
-              onClick={() => onCambio(falta ? ausentes.filter((a) => a !== m.id) : [...ausentes, m.id])}
+              onClick={() => onAusentes(falta ? ausentes.filter((a) => a !== m.id) : [...ausentes, m.id])}
             >
-              {m.nombre}
+              {i + 1}. {m.nombre}
             </button>
           )
         })}
       </div>
+      <div style={{ ...caja, justifyItems: 'center', textAlign: 'center', gap: 4 }}>
+        <span style={{ fontSize: 15, color: 'var(--mg-text-2)' }}>{tx.palabra}</span>
+        <b data-palabra-del-grupo="" style={{ fontSize: 34, lineHeight: 1.1 }}>
+          {palabraDelGrupo(equipo, miembros.map((m) => m.id), ausentes)}
+        </b>
+        <span style={detalle}>{tx.palabraDetalle}</span>
+      </div>
     </div>
+  )
+}
+
+/** El botón que acaba el nodo: guarda el informe del grupo y, si el servidor no lo acepta, deja repetir. */
+function BotonSeguir({ texto, submitting, onEnviar }: { texto: string; submitting: boolean; onEnviar: () => Promise<void | boolean> }) {
+  const tx = useComun()
+  const [envio, setEnvio] = useState<'sin_enviar' | 'enviando' | 'fallo'>('sin_enviar')
+  return (
+    <>
+      {envio === 'fallo' ? <small style={{ ...detalle, color: 'var(--mg-bad)' }}>{tx.noSeAcepto}</small> : null}
+      <button
+        type="button"
+        className="saga-toque"
+        style={botonPrincipal}
+        disabled={envio === 'enviando' || submitting}
+        onClick={async () => {
+          if (envio === 'enviando') return
+          setEnvio('enviando')
+          if ((await onEnviar()) === false) setEnvio('fallo')
+        }}
+      >
+        {envio === 'enviando' ? tx.enviando : envio === 'fallo' ? tx.reintentar : texto}
+      </button>
+    </>
+  )
+}
+
+const minutos = (segundos?: number) => Math.max(1, Math.round((segundos ?? 180) / 60))
+
+/** La entrada de todos los juegos de grupo: el objeto, una frase, tres pasos y «Empezar»; después, quién juega. */
+export function Inicio({
+  objeto,
+  nombre,
+  resumen,
+  pasos,
+  grupo,
+  solo,
+  sinDestino,
+  tiempo,
+  submitting,
+  onEmpezar,
+  onSinJugar,
+}: {
+  objeto: string
+  nombre: string
+  resumen: string
+  pasos: string[]
+  grupo: GrupoEnPantalla
+  solo: boolean
+  /** Rumbo compartido sin sitio escondido: no hay nada que jugar. */
+  sinDestino?: string
+  tiempo?: number
+  submitting: boolean
+  onEmpezar: () => void
+  onSinJugar: () => Promise<void | boolean>
+}) {
+  const tx = useComun()
+  const [saliendo, setSaliendo] = useState(false)
+  const [repasando, setRepasando] = useState(false)
+  // 6/12: quien se queda solo (equipo de uno, o todos los demás marcados) sigue la ruta sin estrellas.
+  const sinGrupo = solo || grupo.miembros.filter((m) => !grupo.ausentes.includes(m.id)).length < 2
+  const porQue = sinDestino || (solo ? tx.soloAviso : '')
+  const faltan = grupo.miembros.filter((m) => grupo.ausentes.includes(m.id)).map((m) => m.nombre)
+
+  if (repasando && !solo && !sinDestino)
+    return (
+      <Pantalla paso="grupo">
+        <h3 style={titulo}>{tx.estaisTodos}</h3>
+        <ElGrupo {...grupo} />
+        {sinGrupo ? (
+          <>
+            <p style={frase}>{tx.soloAviso}</p>
+            <BotonSeguir texto={tx.seguir} submitting={submitting} onEnviar={onSinJugar} />
+          </>
+        ) : (
+          <button type="button" className="saga-toque" style={botonPrincipal} onClick={onEmpezar}>
+            {faltan.length ? tx.jugarSin(faltan.join(', ')) : tx.estamos}
+          </button>
+        )}
+      </Pantalla>
+    )
+
+  return (
+    <Pantalla paso="intro">
+      <ObjetoDeJuego src={objeto} />
+      <div style={{ display: 'grid', gap: 4 }}>
+        <h3 style={titulo}>{nombre}</h3>
+        <small style={detalle}>{tx.enGrupo}</small>
+      </div>
+      <p style={frase}>{resumen}</p>
+      <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 8 }}>
+        {pasos.map((t, i) => (
+          <li key={t} style={{ ...detalle, fontSize: 16, color: 'var(--mg-text)', display: 'grid', gridTemplateColumns: '22px 1fr' }}>
+            <b aria-hidden="true">{i + 1}</b>
+            <span>{t}</span>
+          </li>
+        ))}
+      </ol>
+      {porQue ? <p style={frase}>{porQue}</p> : <small style={detalle}>{tx.tiempo(minutos(tiempo))}</small>}
+      {porQue || saliendo ? (
+        <BotonSeguir texto={saliendo ? tx.sinJugar : tx.seguir} submitting={submitting} onEnviar={onSinJugar} />
+      ) : (
+        <>
+          <button type="button" className="saga-toque" style={botonDeInicio} onClick={() => setRepasando(true)}>
+            {tx.empezar}
+          </button>
+          <Salida texto={tx.sinJugar} aviso={tx.sinJugarAviso} volver={tx.volver} onSalir={() => setSaliendo(true)} />
+        </>
+      )}
+    </Pantalla>
+  )
+}
+
+/** A mitad de partida, en todos los pasos: marcar a quien se ha ido y, si no hay manera, acabar con lo hecho. */
+export function SiAlgoFalla({ grupo, onTerminar, aviso }: { grupo?: GrupoEnPantalla; onTerminar: () => void; aviso?: string }) {
+  const tx = useComun()
+  const [abierto, setAbierto] = useState(false)
+  if (!abierto)
+    return (
+      <button type="button" className="saga-toque" style={enlace} aria-expanded={false} onClick={() => setAbierto(true)}>
+        {tx.problema}
+      </button>
+    )
+  return (
+    <div style={{ display: 'grid', gap: 8 }}>
+      {grupo ? <ElGrupo {...grupo} /> : null}
+      <Salida texto={tx.terminar} aviso={aviso ?? tx.terminarAviso} volver={tx.jugando} onSalir={onTerminar} />
+    </div>
+  )
+}
+
+/** El final de todos: qué ha pasado, las estrellas y «Seguir la ruta». */
+export function Final({
+  nombre,
+  objeto,
+  estrellas,
+  children,
+  tiempo,
+  submitting,
+  onEnviar,
+}: {
+  nombre: string
+  objeto: string
+  estrellas: string
+  children?: ReactNode
+  tiempo?: number
+  submitting: boolean
+  onEnviar: () => Promise<void | boolean>
+}) {
+  const tx = useComun()
+  return (
+    <Pantalla paso="fin">
+      {estrellas ? <ObjetoDeJuego src={objeto} celebra /> : null}
+      <h3 style={{ ...titulo, textAlign: 'center' }}>{nombre}</h3>
+      {children}
+      {estrellas ? <b style={premio}>{estrellas}</b> : null}
+      <small style={{ ...detalle, textAlign: 'center' }}>
+        {estrellas ? `${tx.seConfirma} ` : ''}
+        {tx.tiempoFin(minutos(tiempo))}
+      </small>
+      <BotonSeguir texto={tx.seguir} submitting={submitting} onEnviar={onEnviar} />
+    </Pantalla>
   )
 }
 
@@ -368,17 +610,22 @@ export function Teclado({
   largo,
   onCambio,
   borrar,
+  sinVisor = false,
 }: {
   valor: string
   largo: number
   onCambio: (valor: string) => void
   borrar: string
+  /** Lo tecleado ya se ve en otro sitio de la pantalla. */
+  sinVisor?: boolean
 }) {
   return (
     <div style={{ display: 'grid', gap: 8 }}>
-      <div style={{ ...caja, textAlign: 'center', fontSize: 28, fontWeight: 900, letterSpacing: 6, minHeight: 44 }}>
-        {valor.padEnd(largo, '·')}
-      </div>
+      {sinVisor ? null : (
+        <div style={{ ...caja, textAlign: 'center', fontSize: 30, fontWeight: 900, letterSpacing: 8, minHeight: 44 }}>
+          {valor.padEnd(largo, '·')}
+        </div>
+      )}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6 }}>
         {[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((d) => (
           <button
@@ -393,7 +640,7 @@ export function Teclado({
           </button>
         ))}
       </div>
-      <button type="button" style={enlace} onClick={() => onCambio(valor.slice(0, -1))} disabled={!valor}>
+      <button type="button" className="saga-toque" style={enlace} onClick={() => onCambio(valor.slice(0, -1))} disabled={!valor}>
         {borrar}
       </button>
     </div>

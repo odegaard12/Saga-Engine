@@ -44,7 +44,7 @@ const STYLES = `
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 0 17px 17px;
+  padding: 0 2px 8px;
   border: 0;
   background: transparent;
 }
@@ -52,7 +52,7 @@ const STYLES = `
 .circuit-body {
   position: relative;
   display: grid;
-  padding: 17px;
+  padding: 4px 2px 12px;
   gap: 14px;
 }
 
@@ -105,6 +105,10 @@ const STYLES = `
 
 .circuit-board {
   display: grid;
+  width: 100%;
+  /* El tablero es cuadrado: sin este tope, en un móvil bajo empujaba el botón fuera de la pantalla. */
+  max-width: 44dvh;
+  margin: 0 auto;
   gap: 7px;
 }
 
@@ -513,10 +517,12 @@ export function CircuitMatrixRuntimeScreen({
   const faseRef = useRef(phase)
   faseRef.current = phase
 
+  const yaEmpezoRef = useRef(false)
   const start = useCallback(() => {
     // Doble toque en «Empezar ya»: el segundo sacaba OTRO camino (otra semilla) y contaba otro intento.
     if (faseRef.current === 'preview' || faseRef.current === 'playing') return
     lastTapAtRef.current = 0
+    yaEmpezoRef.current = true
 
     if (patternMode === 'random_each_game') {
       setRunSeed(siguienteSemilla())
@@ -532,7 +538,10 @@ export function CircuitMatrixRuntimeScreen({
   }, [patternMode, seed, onComezar])
 
   /**
-   * La secuencia arranca sola tras una cuenta atrás de 3.
+   * La secuencia arranca sola tras una cuenta atrás de 3, MENOS la primera vez.
+   *
+   * 01/01: a los tres segundos de abrir el nodo ya se estaba encendiendo el trazado, sin tiempo de leer las reglas. El reloj del
+   * nodo espera a `onComezar`, así que leerlas no cuesta nada; al reintentar ya se saben y sí arranca sola.
    *
    * Antes había que pulsar "Iniciar" y el cronómetro del nodo ya iba corriendo
    * mientras tanto: tiempo muerto que no servía para nada. Y no vale con
@@ -542,7 +551,7 @@ export function CircuitMatrixRuntimeScreen({
   const [cuentaAtras, setCuentaAtras] = useState<number | null>(null)
 
   useEffect(() => {
-    if (phase !== 'ready') {
+    if (phase !== 'ready' || !yaEmpezoRef.current) {
       setCuentaAtras(null)
       return
     }
@@ -689,7 +698,7 @@ export function CircuitMatrixRuntimeScreen({
         <div className={`circuit-juego${enFinal ? ' tapado' : ''}`} aria-hidden={enFinal ? true : undefined}>
             <div className="circuit-status">
               <strong>
-                {faseTablero === 'preview' ? t.memoriza : faseTablero === 'playing' ? (alReves ? t.alReves : t.tuTurno) : t.preparado}
+                {faseTablero === 'preview' ? t.memoriza : faseTablero === 'playing' ? (alReves ? t.alReves : t.tuTurno) : cuentaAtras === null ? t.titulo : t.preparado}
               </strong>
               <span>
                 {faseTablero === 'preview'
@@ -699,7 +708,7 @@ export function CircuitMatrixRuntimeScreen({
                       (alReves ? t.marcaAlReves : t.marca)(Math.max(0, maxErrors - fallosTablero))
                     : cuentaAtras !== null && cuentaAtras > 0
                       ? t.cuentaAtras(cuentaAtras)
-                      : t.tienes(maxErrors)}
+                      : t.tienes(maxErrors, alReves)}
               </span>
             </div>
 
@@ -774,8 +783,8 @@ export function CircuitMatrixRuntimeScreen({
               {t.reiniciar}
             </button>
           ) : (
-            // Arranca sola: el botón sólo sirve para adelantar la cuenta atrás.
-            <button type="button" className="circuit-button" onClick={start} disabled={submitting}>
+            // Al reintentar arranca sola: ahí el botón sólo adelanta la cuenta atrás.
+            <button type="button" className="circuit-button success" onClick={start} disabled={submitting}>
               {cuentaAtras !== null && cuentaAtras > 0 ? t.empezarYa(cuentaAtras) : t.empezar}
             </button>
           )}

@@ -1006,6 +1006,8 @@ export type AdminEquiposRespuesta = {
   rev?: string
   jugadores: { id: string; display_name: string; color: string; avatar_initials: string }[]
   bloqueados: boolean
+  /** 01/01: qué falta en los equipos para los juegos de grupo de esta misión. */
+  avisos?: string[]
   /** 4/12: el cierre común de la clasificación (individual y equipos) y cuántos han acabado. */
   cierre?: {
     cerrada: boolean

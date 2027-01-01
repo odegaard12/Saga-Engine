@@ -283,13 +283,15 @@ function App() {
     const reloj = window.setInterval(() => setT((performance.now() - desde()) / 1000), 250)
     return () => window.clearInterval(reloj)
   }, [])
+  // 01/01: cuántos nodos llevan los demás (`__h.setHechos(n)`): al subir uno, sus personajes lo festejan.
+  const [hechos, setHechos] = useState(4)
   const rgente = pares(q.get('rgente')).map((p, i) => { const s = enM(p); return mkOtro(i + 1, s.lat, s.lon) })
-  const otros = rgente.length ? rgente : esc.map(([e, n], i) => {
+  const otros = (rgente.length ? rgente : esc.map(([e, n], i) => {
     const rumbo = (i * 2.4) % (2 * Math.PI)
     // 5 m x 0,1 rad/s = 0,5 m/s de pico. 24/12, `mover=2`: andan 30 m (más que los 12 de la banda muerta) y se paran, para ver los gestos de al pararse. 28/12, `mover=3`: al revés, vienen de 30 m y se paran en su sitio, juntos.
     const d = q.get('mover') === '2' ? Math.min(30, Math.max(0, 1.7 * t)) : q.get('mover') === '3' ? Math.min(0, 1.7 * t - 30) : 5 * Math.sin(0.1 * t + i)
     return mkOtro(i + 1, yo.lat + (n + d * Math.cos(rumbo)) / 111320, yo.lon + (e + d * Math.sin(rumbo)) / kLon)
-  })
+  })).map((o) => ({ ...o, level: hechos }))
   const fotos =
     q.get('fotos') === '2'
       ? // n=M: la foto M metros al norte de ti (0 = en tu sitio exacto).
@@ -310,6 +312,7 @@ function App() {
     window.__h = {
       setTresD,
       setNivel,
+      setHechos,
       setYo,
       setSeguir,
       centrar: () => { setSeguir(true); setFoco({ target: 'player', token: Date.now() }) },

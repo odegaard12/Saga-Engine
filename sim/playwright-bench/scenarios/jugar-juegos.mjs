@@ -176,7 +176,10 @@ export async function run() {
         await esperar(500)
         const ini = Date.now()
         try {
-          if (id === 'logic_circuit') await circuito(page, r)
+          if (id === 'logic_circuit') {
+            await page.locator('[data-testid="juego"] button', { hasText: /empezar|comenzar/i }).first().tap()
+            await circuito(page, r)
+          }
           if (id === 'spark_radar') {
             await page.locator('[data-testid="juego"] button', { hasText: /comenzar|empezar|listo|jugar/i }).first().tap()
             await chispas(page, r)

@@ -217,7 +217,7 @@ export function InterrogatorioRuntimeScreen({
 
   if (!partida.empezado) {
     return (
-      <div className="lg-root">
+      <div key="inicio" className="lg-root mg-entra">
         <ObjetoDeJuego src={tablon} />
         <Cabecera titulo={t.titulo}>{t.intro}</Cabecera>
         {/* 5/11: un caso resuelto, para entender el juego antes de empezar. */}
@@ -244,7 +244,7 @@ export function InterrogatorioRuntimeScreen({
   const sel = sel0
   const inicial = (n: string) => n.trim().charAt(0).toUpperCase()
   return (
-    <div className="lg-root" ref={raiz}>
+    <div key="juego" className="lg-root mg-entra" ref={raiz}>
       <Cabecera
         titulo={t.titulo}
         chips={

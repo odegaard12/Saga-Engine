@@ -11,9 +11,11 @@
   animation: objeto-entra 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
 }
 /* Las reglas de los juegos de grupo son largas: objeto más bajo para que quepan. */
-[data-grupo-paso='intro'] .objeto-juego,
-[data-cofre-paso='cofre'] .objeto-juego {
+[data-grupo-paso='intro'] .objeto-juego {
   height: clamp(92px, 18vh, 170px);
+}
+[data-cofre-paso='cofre'] .objeto-juego {
+  height: clamp(76px, 13vh, 150px);
 }
 .objeto-juego.celebra {
   animation-duration: 0.7s;
@@ -27,5 +29,52 @@
 @media (prefers-reduced-motion: reduce) {
   .objeto-juego {
     animation: none;
+  }
+}
+/* 01/01: cada paso de un juego de grupo entra con un movimiento corto (sin él, la pantalla cambiaba de golpe y no se
+   veía que tocaba hacer otra cosa) y el muñeco de gestos mueve los brazos de un gesto al siguiente. */
+.mg-paso {
+  display: grid;
+  gap: 14px;
+  padding: 4px 2px 8px;
+  color: var(--mg-text);
+}
+.mg-paso,
+.mg-entra {
+  animation: mg-paso-entra 0.24s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes mg-paso-entra {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+}
+/* Los dados ruedan al salir del cubilete, uno detrás de otro. */
+.dados-salen > svg {
+  animation: dado-rueda 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+.dados-salen > svg:nth-child(2) {
+  animation-delay: 70ms;
+}
+.dados-salen > svg:nth-child(3) {
+  animation-delay: 140ms;
+}
+@keyframes dado-rueda {
+  from {
+    transform: translate(-34px, -14px) rotate(-200deg) scale(0.6);
+    opacity: 0;
+  }
+}
+.gesto-brazo {
+  transition: transform 0.38s cubic-bezier(0.3, 0.1, 0.2, 1.1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mg-paso,
+  .mg-entra,
+  .dados-salen > svg {
+    animation: none;
+  }
+  .gesto-brazo {
+    transition: none;
   }
 }

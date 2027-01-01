@@ -56,6 +56,9 @@ out.lista = [...P.PERSONAJES]
     maxMs: C.DURACION_MAXIMA_MS,
     totalMs: C.DURACION_FESTEJO_MS + C.DURACION_VUELO_MS,
   }
+  const vistos = new Map()
+  const mira = (...n) => C.quienesAvanzan(vistos, n.map((nivel, i) => ({ clave: `p${i}`, nivel })))
+  out.celeb.companeros = [mira(2, 2, 0), mira(3, 2, undefined), mira(3, 4, 1), mira(2, 5, 2)]
   const c = new C.Celebracion()
   c.iniciar(C.decidirCelebracion(e), 0)
   const fases = [0, 999, 1000, 2000, 2299, 2300, 3000].map((t) => c.avanzar(t).fase)

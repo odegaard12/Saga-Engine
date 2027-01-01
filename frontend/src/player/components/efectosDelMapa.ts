@@ -153,6 +153,38 @@ export function verRutaEntera(
   })
 }
 
+/**
+ * Llegas al radio del nodo: dos anillos de su color salen de la peana, a ras de suelo, y se apagan en el borde de su
+ * radio, que es donde estás tú al llegar: no te pasan por encima (1,3 s, una vez por nodo).
+ */
+export const ONDA_MS = 1300
+export function ondaDeLlegada(
+  mapa: CamaraDeEfectos,
+  donde: Punto,
+  color: string,
+  radioPx: number,
+  matchMedia: ConsultaDeMedios = consultaDeLaVentana()
+): boolean {
+  if (prefiereMenosMovimiento(matchMedia)) return false
+  const k = Math.max(0.3, Math.cos((mapa.getPitch() * Math.PI) / 180))
+  const hasta = Math.min(4, Math.max(0.9, radioPx / 60))
+  for (const retraso of [0, 260]) {
+    pieza(
+      mapa,
+      `width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;opacity:0;border:4px solid #ffffff;box-shadow:0 0 0 4px ${color},0 0 20px ${color};`, // no-tema: blanco sobre el suelo del mapa
+      donde,
+      ONDA_MS + 50
+    ).animate?.(
+      [
+        { opacity: 0.95, scale: `${0.6} ${0.6 * k}` },
+        { opacity: 0, scale: `${hasta} ${hasta * k}` },
+      ],
+      { duration: ONDA_MS - 260, delay: retraso, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }
+    )
+  }
+  return true
+}
+
 export const PULSO_MS = 2000
 const ORO = '251, 191, 36'
 /** Cuánto va dorada la moneda del nodo recién hecho antes de volver a su gris de siempre (un solo cambio de icono). */

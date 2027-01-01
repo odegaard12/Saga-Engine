@@ -22,6 +22,25 @@ export function finTrasSalida(finMs: number, desdeMs: number, hastaMs: number, m
   return fuera > 0 && fuera < minimaMs ? finMs + fuera : finMs
 }
 
+/**
+ * Dónde nace una señal (% del radar, con margen del 12 % al borde), sin pisar a las que hay ni a las que se acaban de apagar.
+ * 01/01: era un punto cualquiera: una falsa podía salir encima de una buena y tocarla era un fallo que no lo era.
+ */
+export const SEPARACION_PCT = 26
+export function sitioLibre(otras: readonly { x: number; y: number }[], azar: () => number): { x: number; y: number } {
+  let mejor = { x: 50, y: 50 }
+  let lejos = -1
+  for (let i = 0; i < 80 && lejos < SEPARACION_PCT; i++) {
+    const p = { x: 12 + azar() * 76, y: 12 + azar() * 76 }
+    const d = Math.min(...otras.map((o) => Math.hypot(o.x - p.x, o.y - p.y)), SEPARACION_PCT)
+    if (d > lejos) {
+      lejos = d
+      mejor = p
+    }
+  }
+  return mejor
+}
+
 /** Cuánto se perdona un toque que cae donde una señal REAL acaba de apagarse (ms). */
 export const GRACIA_SENAL_APAGADA_MS = 250
 

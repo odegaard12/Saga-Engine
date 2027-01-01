@@ -66,6 +66,21 @@ export function decidirCelebracion(e: EntradaDeCelebracion): PlanCelebracion | n
 }
 
 /**
+ * 01/01: qué compañeros acaban de completar un nodo, para que su personaje también lo festeje en tu mapa (antes, a tu
+ * lado, no hacía nada). Las mismas reglas que lo tuyo: de un nivel EXACTAMENTE al siguiente y nunca en la primera
+ * lectura. Anota en `niveles` el de ahora.
+ */
+export function quienesAvanzan(niveles: Map<string, number>, ahora: readonly { clave: string; nivel: unknown }[]): string[] {
+  const avanzan: string[] = []
+  for (const { clave, nivel } of ahora) {
+    if (typeof nivel !== 'number' || !Number.isFinite(nivel)) continue
+    if (niveles.get(clave) === nivel - 1) avanzan.push(clave)
+    niveles.set(clave, nivel)
+  }
+  return avanzan
+}
+
+/**
  * Las fases de una celebración. El tiempo entra por parámetro.
  *
  *   inactiva -> festejo -> vuelo -> inactiva

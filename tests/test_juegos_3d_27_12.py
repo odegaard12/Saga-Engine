@@ -23,10 +23,13 @@ def test_las_imagenes_de_los_juegos_pesan_poco():
 
 
 def test_cada_juego_de_grupo_ensena_su_objeto_y_deja_empezar_a_la_vista():
+    grupo = JUEGOS / "families" / "grupo"
+    intro = (grupo / "piezas.tsx").read_text(encoding="utf-8").split("export function Inicio(")[1].split("{tx.empezar}")[0]
+    assert "<ObjetoDeJuego src={objeto} />" in intro and "style={botonDeInicio}" in intro
     for f in ("CodigoPartido", "Dudo", "RelevoEncadenado", "RumboCompartido", "Semaforo"):
-        s = (JUEGOS / "families" / "grupo" / f"{f}RuntimeScreen.tsx").read_text(encoding="utf-8")
-        intro = s.split('data-grupo-paso="intro"')[1].split("{tx.empezar}")[0]
-        assert "<ObjetoDeJuego src={objeto} />" in intro and "style={botonDeInicio}" in intro, f
+        s = (grupo / f"{f}RuntimeScreen.tsx").read_text(encoding="utf-8")
+        # 01/01: la misma entrada en los cinco, y en todos se puede seguir sin jugar y salir a mitad.
+        assert "<Inicio" in s and "objeto={objeto}" in s and "onSinJugar=" in s and "<SiAlgoFalla" in s and "<Final" in s, f
 
 
 def test_las_imagenes_de_los_juegos_se_usan_todas():

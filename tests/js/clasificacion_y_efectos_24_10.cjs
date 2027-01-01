@@ -83,6 +83,8 @@ function efectos(reducido) {
   const sellado = sello.m.sellarNodo(sello.mapa, { lat: 40.4, lon: -3.6 }, sello.medios)
   const pulsoE = entornoConMapa(reducido)
   const pulsado = pulsoE.m.pulsoDorado(pulsoE.mapa, { lat: 40.4, lon: -3.6 }, pulsoE.medios)
+  const llega = entornoConMapa(reducido)
+  const onda = llega.m.ondaDeLlegada(llega.mapa, { lat: 40.4, lon: -3.6 }, '#0ea5e9', 90, llega.medios)
   const ruta = entornoConMapa(reducido)
   const nodos = [{ lat: 40.41, lon: -3.69 }, { lat: 40.42, lon: -3.68 }, { lat: 'x', lon: 1 }, { lat: 40.4, lon: -3.7 }]
   const vista = ruta.m.verRutaEntera(ruta.mapa, nodos, ruta.medios)
@@ -94,6 +96,7 @@ function efectos(reducido) {
     tocar: { anima, llamadas: tocar.llamadas.length, duracion: o.duration, zoom: o.zoom, offset: o.offset, pitch: 'pitch' in o, piezas: tocar.piezas.length, animaciones: tocar.piezas.reduce((n, p) => n + p.animaciones, 0) },
     sello: { sellado, piezas: sello.piezas.length, texto: sello.piezas[0] && (sello.piezas[0].hijo || sello.piezas[0]).textContent },
     pulso: { pulsado, piezas: pulsoE.piezas.length, animaciones: pulsoE.piezas.reduce((n, p) => n + p.animaciones, 0), ms: pulsoE.m.PULSO_MS, oro: pulsoE.piezas.every((p) => /251, 191, 36|255,\s*2[0-9]{2}/.test((p.hijo || p).style.cssText || '')) },
+    onda: { onda, piezas: llega.piezas.length, ms: llega.m.ONDA_MS },
     ruta: { vista, corta, llamadas: ruta.llamadas.length, duracion: of.duration, caja, pitch: of.pitch, bearing: of.bearing },
     constantes: { ENCUADRE_MS: tocar.m.ENCUADRE_MS, VER_RUTA_MS: tocar.m.VER_RUTA_MS, SELLO_MS: tocar.m.SELLO_MS },
   }

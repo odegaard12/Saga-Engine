@@ -89,7 +89,7 @@ if (etapa && cfgExtra) {
   if (etapa.config) etapa.config = { ...etapa.config, ...extra }
 }
 const r = resolveStageMinigame(etapa)
-aplicarTema(null)
+aplicarTema(params.get('tema'))
 
 // `#lejos=1`: el jugador empieza a ~1 km del nodo; `window.__ponerPos(lat, lon)` lo mueve. `#rechaza=1`: el servidor
 // no acepta el primer aviso de «completado» (onWin devuelve false), como un nodo ya hecho o un desfase de reloj.

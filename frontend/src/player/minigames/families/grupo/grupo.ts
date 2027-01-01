@@ -14,6 +14,8 @@ export type ConfigSemaforo = {
   gestos: number
   clave: string
   huellas: Record<string, { sal: string; h: string }>
+  /** 01/01: por ronda, la huella del mensaje de cada uno de los DEMÁS: si falta alguien, compruebe quien compruebe. */
+  huellas_de?: Record<string, Record<string, { sal: string; h: string }>>
   solo: boolean
   cadena: Miembro[]
   premio_estrellas: number
@@ -34,6 +36,19 @@ export type ConfigDudo = {
 }
 
 export const h = (texto: string): string => sha256Hex(texto)
+
+// Palabras que se dicen igual en castellano y en gallego, y que no se confunden a voces.
+const PALABRAS = ['Lobo', 'Pato', 'Gato', 'Foca', 'Burro', 'Cabra', 'Vaca', 'Tigre', 'Mapa', 'Barco', 'Bota', 'Saco', 'Limón', 'Tomate', 'Copa', 'Vela']
+
+/**
+ * 01/01: la palabra del grupo. Los móviles no se hablan, así que no pueden avisar de que juegan con grupos distintos
+ * (uno se bajó la misión antes de cambiar los equipos, o no marcó a quien falta). Sale de quién juega y en qué orden:
+ * si en todos pone la misma, todos reparten igual los papeles; si en uno cambia, se ve antes de empezar.
+ */
+export function palabraDelGrupo(equipo: string, ids: string[], ausentes: string[]): string {
+  const n = parseInt(h(`${equipo}:${presentes(ids, ausentes).join('|')}`).slice(0, 8), 16)
+  return `${PALABRAS[n % PALABRAS.length]} ${1 + (Math.floor(n / PALABRAS.length) % 9)}`
+}
 
 // ---------------------------------------------------------------------------
 // Semáforo de brazos
@@ -76,32 +91,33 @@ export function rolDe(cadena: Miembro[], user: string, r: number, ausentes: stri
   return pres[pres.length - 1] === user ? 'v' : 'r'
 }
 
-/** ¿Puede este móvil comprobar el mensaje? Sólo si quien señala y quien comprueba son los planeados (la huella). */
+/** La huella del mensaje de quien señala en la ronda `r` (la de la misión sin actualizar sólo trae la de quien tocaba). */
+function huellaDelMensaje(config: ConfigSemaforo, r: number, ausentes: string[]) {
+  const plan = ordenDeRonda(
+    config.cadena.map((m) => m.id),
+    r
+  )
+  const senala = presentes(plan, ausentes)[0]
+  return config.huellas_de?.[String(r)]?.[senala] ?? (senala === plan[0] ? config.huellas[String(r)] : undefined)
+}
+
+/** ¿Puede este móvil comprobar el mensaje? Si cierra la fila y tiene la huella de quien señala. */
 export function puedeComprobar(
   config: ConfigSemaforo,
   user: string,
   r: number,
   ausentes: string[]
 ): boolean {
-  const ids = config.cadena.map((m) => m.id)
-  const plan = ordenDeRonda(ids, r)
-  const pres = presentes(plan, ausentes)
-  return (
-    Boolean(config.huellas[String(r)]) &&
-    pres.length >= 2 &&
-    pres[0] === plan[0] &&
-    pres[pres.length - 1] === user &&
-    plan[plan.length - 1] === user
-  )
+  return rolDe(config.cadena, user, r, ausentes) === 'v' && Boolean(huellaDelMensaje(config, r, ausentes))
 }
 
-export function comprobar(config: ConfigSemaforo, r: number, tecleado: number[]): boolean {
-  const hu = config.huellas[String(r)]
-  return Boolean(hu) && huellaDe(hu.sal, tecleado) === hu.h
+export function comprobar(config: ConfigSemaforo, r: number, tecleado: number[], ausentes: string[]): boolean {
+  const hu = huellaDelMensaje(config, r, ausentes)
+  return hu !== undefined && huellaDe(hu.sal, tecleado) === hu.h
 }
 
-/** [ronda, rol, tecleado, intentos, ms, llegó entero (1/0)]: lo que viaja al servidor. */
-export type FilaSemaforo = [number, string, string, number, number, number]
+/** [ronda, rol, tecleado, intentos, ms, llegó entero (1/0), quién faltaba (máscara)]: lo que viaja al servidor. */
+export type FilaSemaforo = [number, string, string, number, number, number, number]
 
 export type EstadoSemaforo = {
   filas: FilaSemaforo[]
@@ -164,6 +180,8 @@ export type EstadoDudo = {
   ausentes: string[]
   inicioMs: number
   empezado: boolean
+  /** Lo dejan a medias: cuenta lo jugado hasta ahí. */
+  dejado?: boolean
 }
 
 export function dudoInicial(config: ConfigDudo, ausentes: string[]): EstadoDudo {
@@ -195,7 +213,7 @@ export function ganadoresDe(e: EstadoDudo): number[] {
 }
 
 export function terminado(e: EstadoDudo, rondasMax: number): boolean {
-  return e.vivos.filter((v) => v > 0).length <= 1 || e.log.length >= rondasMax
+  return Boolean(e.dejado) || e.vivos.filter((v) => v > 0).length <= 1 || e.log.length >= rondasMax
 }
 
 /** Quién pierde un dado según lo contado: si había la cantidad apostada o más, pierde quien dudó. */
@@ -274,8 +292,9 @@ export function trozoCorrecto(config: ConfigCodigo, r: number, miembro: string, 
   return Boolean(hu) && huellaDe(hu.sal, tecleado) === hu.h
 }
 
-/** [ronda, papel («t» teclea, «f» dicta, «-»), tecleado («123.456»), intentos, ms (de ronda o mirando), entero (1/0)]. */
-export type FilaCodigo = [number, string, string, number, number, number]
+/** [ronda, papel («t» teclea, «f» dicta, «-»), tecleado («123.456»), intentos, ms (de ronda o mirando), entero (1/0),
+ * quién faltaba en esa ronda (máscara)]. */
+export type FilaCodigo = [number, string, string, number, number, number, number]
 
 export type EstadoCodigo = {
   filas: FilaCodigo[]

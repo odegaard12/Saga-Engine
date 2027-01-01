@@ -105,16 +105,12 @@ const STYLES = `
 .wtp-timer {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   gap: 5px;
-  min-width: 64px;
-  padding: 5px 11px;
-  border-radius: var(--theme-radius-pill);
-  font-size: 14px;
+  min-width: 52px;
+  font-size: 17px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  background: var(--saga-pizarra-tarjeta);
-  border: 1px solid var(--saga-pizarra-raya);
 }
 .wtp-timer svg {
   width: 15px;
@@ -125,8 +121,6 @@ const STYLES = `
   stroke-linecap: round;
 }
 .wtp-timer.wtp-timer-low {
-  background: var(--mg-bad-fondo);
-  border-color: color-mix(in srgb, var(--mg-bad) 45%, transparent);
   color: var(--mg-bad);
 }
 .wtp-timerbar {
@@ -732,7 +726,7 @@ export function WordTrapRuntimeScreen({ resolved, stage, submitting, onWin, onCo
       setEmpezada(true)
     }
     return (
-      <div className="wtp-root">
+      <div key="inicio" className="wtp-root mg-entra">
         <style>{STYLES}</style>
         <div className="wtp-card">
           <ObjetoDeJuego src={objeto} />
@@ -764,7 +758,7 @@ export function WordTrapRuntimeScreen({ resolved, stage, submitting, onWin, onCo
           : tx.leeConCalma
 
   return (
-    <div className="wtp-root">
+    <div key="juego" className="wtp-root mg-entra">
       <style>{STYLES}</style>
       <div className="wtp-card">
         <div className="wtp-topbar">

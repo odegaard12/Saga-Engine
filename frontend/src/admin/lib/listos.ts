@@ -40,6 +40,8 @@ export type RespuestaListos = {
   c?: [number, number][]
   /** 03/12: la entrada y la salida (`<k>|<salida>`, ver AccionesDeMision.tsx), sólo si cambió. */
   pk?: string
+  /** 01/01: qué falta en los equipos para los juegos de grupo (ausente = nada). */
+  ge?: string[]
 }
 
 export type FilaListos = {
@@ -65,6 +67,7 @@ export type TablaListos = {
   filas: FilaListos[]
   /** 03/12: la entrada y la salida, como la dio el servidor (`<k>|<salida>`). */
   pk?: string
+  ge?: string[]
 }
 
 export const VERDE_MS = 5 * 60_000
@@ -112,6 +115,7 @@ export function fusionar(t: TablaListos, r: RespuestaListos): TablaListos {
     v: r.v ?? t.v,
     filas,
     ...(r.pk !== undefined || t.pk !== undefined ? { pk: r.pk ?? t.pk } : {}),
+    ...(r.ge?.length ? { ge: r.ge } : {}),
   }
 }
 

@@ -43,6 +43,7 @@ import {
   ALTO_BOLA_PX,
   ANCHO_BOLA_PX,
   CENTRO_HALO_3D_PX,
+  COLOR_TIPO,
   DESPLAZAMIENTO_ANCLA_PX,
   cargarBolasGuardadas,
   dibujarSuelo,
@@ -267,6 +268,7 @@ import {
   decidirCelebracion,
   onda as curvaOnda,
   prefiereMenosMovimiento,
+  quienesAvanzan,
   rebote as curvaRebote,
   CADUCA_ESPERANDO_MS,
   DURACION_FESTEJO_MS,
@@ -295,7 +297,7 @@ import {
   PASO_2D_3D_MS,
   ZOOM_AL_INCLINAR,
 } from './movimientoDeCamara'
-import { destelloDeMoneda, encuadrarJugador, ENCUADRE_MS, ORO_MONEDA_MS, pulsoDorado, sellarNodo, verRutaEntera, VER_RUTA_MS } from './efectosDelMapa'
+import { destelloDeMoneda, encuadrarJugador, ENCUADRE_MS, ondaDeLlegada, ORO_MONEDA_MS, pulsoDorado, sellarNodo, verRutaEntera, VER_RUTA_MS } from './efectosDelMapa'
 import { AvisoDeDesbloqueo } from '../avatares3d/mixamo/AvisoDeDesbloqueo'
 import { alturaEnPantallaPx, tamanoJugador, ladoDeRetratoPx, cuerpoTapaAlCartel, formaQuePermiteTresD, recogidaAlAgrupar, separacionEntreCuerposM, ZOOM_ESCALA_DE_MUNDO, ZOOM_MINIMO_AVATARES, ZOOM_MINIMO_CUERPOS, INCLINACION_MINIMA_GRADOS, AMPLIACION_CUERPO, ESCALA_MINIMA_CUERPOS } from '../avatares3d/mixamo/lodAvatares'
 import { ALCANCE_DE_PRENDIDA_PX, ALTO_TARJETA_PX, LADO_FOTO_PX, PICO_FOTO_PX, alzaDeMiniaturaPx, iconoDeFoto, metrosPorPxDeTarjeta, iconoDePila, iconoDePrendida, leerIconoDeFoto, sitiosDeCarteles, type SitioDeCartel } from './mapa/cartelDeFoto'
@@ -670,7 +672,7 @@ export function MapSurfaceGL({
   // El reparto de los nodos cercanos en arco (repartoDeNodos.ts), con la vista del mapa de ahora.
   const pintarNodosRef = useRef<() => void>(() => {})
   // Dónde se dibuja el nodo en juego (puede ir apartado en arco): también se abre tocándolo ahí.
-  const sitioDelActualRef = useRef<{ lat: number; lon: number } | null>(null)
+  const sitioDelActualRef = useRef<{ lat: number; lon: number; color: string } | null>(null)
   /** Los nodos en 3D (three.js dentro del mapa). Se crea una vez. */
   const capaNodosRef = useRef<CapaNodosTresD | null>(null)
   if (!capaNodosRef.current) capaNodosRef.current = crearCapaNodosTresD(CAPA_NODOS_TRES_D)
@@ -847,6 +849,18 @@ export function MapSurfaceGL({
   /** 16/12: el zoom con que ibas siguiéndote (se anota al acabar cada movimiento mientras sigues): la diana vuelve a él. */
   const vistaSiguiendoRef = useRef<{ zoom: number } | null>(null)
   const celebrarRef = useRef<(() => void) | null>(null)
+  /** 01/01: el nivel que llevaba cada compañero y quién tiene un festejo por hacer (espera si el mapa está tapado). */
+  const nivelesDeOtrosRef = useRef(new Map<string, number>())
+  const porFestejarRef = useRef(new Map<string, number>())
+  const festejarOtros = useCallback(() => {
+    if (mapaCubierto()) return
+    let turno = 0
+    for (const [clave, desde] of porFestejarRef.current) {
+      // Uno tras otro: todos a la vez parecería una coreografía.
+      if (performance.now() - desde < CADUCA_ESPERANDO_MS) window.setTimeout(() => avataresRef.current?.festejar(clave), 300 * ++turno)
+    }
+    porFestejarRef.current.clear()
+  }, [])
   /** Al acabar la ruta, la vista de la ruta entera espera al festejo: se cancela si el jugador toca el mapa. */
   const verRutaRef = useRef(0)
   /** La cámara está encuadrando al compañero que tocaste: su ficha espera para crear el muñeco (el tirón). */
@@ -2232,7 +2246,9 @@ export function MapSurfaceGL({
       movilRef.current?.arrancar()
       // 19/11: la hoja del juego aún se está yendo al destapar y se comía el principio del pulso: se espera a que acabe.
       window.setTimeout(() => {
-        if (!mapaCubierto()) celebrarRef.current?.()
+        if (mapaCubierto()) return
+        celebrarRef.current?.()
+        festejarOtros()
       }, 450)
     })
     const alVolver = () => {
@@ -3384,9 +3400,16 @@ export function MapSurfaceGL({
         if (texto) bocadillos()?.mostrar(el.clave, el.tipo === 'grupo' ? `${j.display_name}: ${texto}` : texto)
       }
     }
+    for (const clave of quienesAvanzan(
+      nivelesDeOtrosRef.current,
+      (otherPlayers || []).map((j) => ({ clave: claveDeJugador(j), nivel: j.level }))
+    )) {
+      porFestejarRef.current.set(clave, performance.now())
+    }
+    festejarOtros()
     dibujarMovil()
     arrancarBucle()
-  }, [otherPlayers, zoomActual, playerPosition, missionStages?.length, dibujarMovil, arrancarBucle, bocadillos, tresD, pintarFuente, giroDeLaVista, monedas, versionEstilo])
+  }, [otherPlayers, zoomActual, playerPosition, missionStages?.length, festejarOtros, dibujarMovil, arrancarBucle, bocadillos, tresD, pintarFuente, giroDeLaVista, monedas, versionEstilo])
 
   /**
    * 24/10 (personajes «Con peso»): al ENTRAR en el radio del nodo tu muñeco saluda, una sola vez por nodo (salir y
@@ -3401,6 +3424,10 @@ export function MapSurfaceGL({
     const dentro = metrosEntre(playerPosition, { lat: currentStage.lat, lon: currentStage.lon }) <= radio
     if (saludoDeLlegada(saludadosRef.current, String(currentStage.id ?? currentLevel), dentro)) {
       avataresRef.current?.festejar(CLAVE_YO, GESTO_DE_LLEGADA)
+      // 01/01: y el nodo contesta con una onda de su color, una vez (antes, al llegar, sólo cambiaba el botón).
+      const nodo = sitioDelActualRef.current
+      const mapa = mapaRef.current
+      if (mapa && nodo && !mapaCubierto()) ondaDeLlegada(mapa, nodo, nodo.color, radio / metrosPorPixel(mapa.getZoom(), nodo.lat))
     }
   }, [playerPosition, currentStage, currentLevel])
 
@@ -4044,7 +4071,7 @@ export function MapSurfaceGL({
         if (vivo.getLayer(CAPA_NODO_ENTRADA)) vivo.setLayoutProperty(CAPA_NODO_ENTRADA, 'visibility', 'none')
       }
       const actual = repartibles.find((n) => n.actual)
-      sitioDelActualRef.current = actual ? sitioDe(actual) : null
+      sitioDelActualRef.current = actual ? { ...sitioDe(actual), color: COLOR_TIPO[actual.tipo] } : null
       // 30/11: el aro de entrada del nodo en juego latía en el DOM (mapa/pulsoDelNodo.ts), en 3D.
       // 10/12: ya no (`null`): era un disco plano de píxeles sin perspectiva, que de cerca (radio de cientos de px) salía como un halo
       // ampliado y no coincidía con el suelo al inclinar. El aro es ahora el polígono en metros de arriba.

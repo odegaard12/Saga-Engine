@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { PlayerStage } from '../../../../types/player'
 import { useSinRetoEnPantalla } from '../../../hooks/useSinRetoEnPantalla'
 import type { ResolvedMinigame } from '../../core/resolver'
@@ -62,6 +62,12 @@ export function MastermindRuntimeScreen({ resolved, stage, submitting, onWin, on
     [semilla, largo, simbolos, repetir]
   )
 
+  // 01/01: la lista tiene tope de alto: sin esto, desde el quinto intento el último (el que hace falta leer) quedaba escondido.
+  const lista = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    lista.current?.scrollTo({ top: lista.current.scrollHeight })
+  }, [intentos.length])
+
   const ganar = async () => {
     anotarPartida(stage?.id, 'mastermind', partida, { intentos: intentos.length + 1, rondas })
     const ok = await onWin(partida.fallos * penaS * 1000)
@@ -107,7 +113,7 @@ export function MastermindRuntimeScreen({ resolved, stage, submitting, onWin, on
 
   if (!partida.empezado) {
     return (
-      <div className="lg-root">
+      <div key="inicio" className="lg-root mg-entra">
         <ObjetoDeJuego src={cofre} />
         <Cabecera
           titulo={t.titulo}
@@ -134,7 +140,7 @@ export function MastermindRuntimeScreen({ resolved, stage, submitting, onWin, on
 
   const resuelto = partida.datos.resuelto === true
   return (
-    <div className="lg-root">
+    <div key="juego" className="lg-root mg-entra">
       <Cabecera
         titulo={t.titulo}
         chips={
@@ -151,7 +157,7 @@ export function MastermindRuntimeScreen({ resolved, stage, submitting, onWin, on
           </>
         }
       />
-      <div className="lg-intentos" aria-live="polite">
+      <div className="lg-intentos" aria-live="polite" ref={lista}>
         {intentos.map((intento, n) => {
           // Ganado: sólo la fila que abrió el cofre, y el sitio para él.
           if (resuelto && n < intentos.length - 1) return null

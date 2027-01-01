@@ -206,8 +206,33 @@ def mensaje(clave: str, r: int) -> list[int]:
     return [int(h(f"{clave}:m:{r}:{k}")[:8], 16) % GESTOS for k in range(3 + r)]
 
 
+def orden_jugado(grupo: list[str], r: int, filas_r: dict[str, list], aus, papel: str) -> list[str]:
+    """Quién jugó la ronda `r`, tal y como la cerró quien la comprobó (`papel`: «v» en el Semáforo, «t» en Código partido).
+
+    01/01: cada fila lleva quién faltaba AL CERRAR ESA ronda (séptima casilla, máscara de puestos). Con la lista de
+    ausentes del final para todas, si alguien se iba a mitad se rehacían sin él también las rondas que sí jugó: quien
+    había comprobado bien salía «resultado_falso» y perdía todas las estrellas. Sin la casilla (móvil sin actualizar),
+    como antes."""
+    orden = orden_de_ronda(grupo, r)
+    for p, e in filas_r.items():
+        if e[1] == papel and len(e) > 6:
+            suyo = presentes(orden, [m for i, m in enumerate(grupo) if e[6] >> i & 1])
+            if suyo and suyo[-1] == p:
+                return suyo
+    return presentes(orden, aus)
+
+
+def _rondas_de(fila: dict, clave: str) -> set[int]:
+    """Las rondas en las que ese jugador estuvo: quien siguió la ruta sin jugar no cobra las de los demás."""
+    return {e[0] for e in fila.get(clave, []) if e[1] != "-"}
+
+
 def sal_de(secreto: str, node_id: Any, equipo: str, cadena: int, r: int) -> str:
     return h(f"{secreto}:sal:{node_id}:{equipo or '*'}:{cadena}:{r}")[:10]
+
+
+def sal_mensaje(secreto: str, node_id: Any, equipo: str, pid: str, r: int) -> str:
+    return h(f"{secreto}:salm:{node_id}:{equipo or '*'}:{pid}:{r}")[:10]
 
 
 def huella(sal: str, msg: list[int]) -> str:
@@ -433,16 +458,24 @@ def proyectar(config: dict, node_id: Any, player_id: Any, node: dict | None = No
         cadenas = partir(miembros, TOPE_CADENA)
         ci = next((i for i, c in enumerate(cadenas) if pid in c), 0)
         cadena = cadenas[ci] if cadenas else [pid]
-        huellas = {}
+        huellas, de_cada_uno = {}, {}
         if len(cadena) >= 2:
             for r in range(RONDAS):
+                # 01/01: las huellas de los mensajes de los DEMÁS (como en Código partido): si falta alguien cambian quien
+                # señala y quien comprueba, y su móvil también tiene que poder decir si llegó entero.
+                de_cada_uno[str(r)] = {}
+                for m in cadena:
+                    if m != pid:
+                        sal = sal_mensaje(secreto, node_id, equipo, m, r)
+                        de_cada_uno[str(r)][m] = {"sal": sal, "h": huella(sal, mensaje(clave_de(secreto, node_id, equipo, m), r))}
                 orden = orden_de_ronda(cadena, r)
                 if orden[-1] == pid:
                     msg = mensaje(clave_de(secreto, node_id, equipo, orden[0]), r)
                     sal = sal_de(secreto, node_id, equipo, ci, r)
                     huellas[str(r)] = {"sal": sal, "h": huella(sal, msg)}
         return {**base, "rondas": RONDAS, "intentos": INTENTOS, "gestos": GESTOS,
-                "clave": clave_de(secreto, node_id, equipo, pid), "huellas": huellas, "solo": len(cadena) < 2,
+                "clave": clave_de(secreto, node_id, equipo, pid), "huellas": huellas, "huellas_de": de_cada_uno,
+                "solo": len(cadena) < 2,
                 "cadena": [{"id": p, "nombre": nombres.get(p, p)} for p in cadena]}
     if game_id in (CODIGO, RUMBO, RELEVO):
         grupos = partir(miembros, TOPE_GRUPO)
@@ -541,7 +574,8 @@ def _datos_limpios(evidencia) -> dict:
         for e in g["r"][:RONDAS * 2]:
             if isinstance(e, (list, tuple)) and len(e) >= 6:
                 filas.append([_entero(e[0], 0, 0, 20), str(e[1])[:1], "".join(c for c in str(e[2]) if c.isdigit())[:8],
-                              _entero(e[3], 0, 0, 99), _entero(e[4], 0, 0, 3_600_000), _entero(e[5], 0, 0, 1)])
+                              _entero(e[3], 0, 0, 99), _entero(e[4], 0, 0, 3_600_000), _entero(e[5], 0, 0, 1),
+                              *[_entero(x, 0, 0, 31) for x in e[6:7]]])  # 01/01: quién faltaba en esa ronda
         salida["r"] = filas
     if isinstance(g.get("l"), list):
         filas = []
@@ -557,7 +591,8 @@ def _datos_limpios(evidencia) -> dict:
             if isinstance(e, (list, tuple)) and len(e) >= 6:
                 tecleado = "".join(c for c in str(e[2]) if c.isdigit() or c == ".")[:40]
                 filas.append([_entero(e[0], 0, 0, 20), str(e[1])[:1], tecleado,
-                              _entero(e[3], 0, 0, 99), _entero(e[4], 0, 0, 3_600_000), _entero(e[5], 0, 0, 1)])
+                              _entero(e[3], 0, 0, 99), _entero(e[4], 0, 0, 3_600_000), _entero(e[5], 0, 0, 1),
+                              *[_entero(x, 0, 0, 31) for x in e[6:7]]])
         salida["c"] = filas
     if "llego" in g:  # Rumbo compartido
         salida["llego"] = _entero(g.get("llego"), 0, 0, 1)
@@ -640,14 +675,14 @@ def revisar_semaforo(filas: dict[str, dict], cadenas: list[list[str]], claves: d
             aus = set()
             for p in cadena:
                 aus |= {str(a) for a in (filas.get(p) or {}).get("aus", [])}
-            orden = presentes(orden_de_ronda(cadena, r), aus)
+            orden = orden_jugado(cadena, r, filas_r, aus, "v")
             if len(orden) < 2:
                 ok_por_ronda[r] = None
                 continue
             msg = mensaje(claves[orden[0]], r)
             esperado = "".join(str(g) for g in msg)
             ver = filas_r.get(orden[-1])
-            if ver is not None:
+            if ver is not None and ver[1] == "v":
                 verdad = ver[2] == esperado
                 ok_por_ronda[r] = verdad
                 if ver[3] > INTENTOS:
@@ -673,7 +708,8 @@ def revisar_semaforo(filas: dict[str, dict], cadenas: list[list[str]], claves: d
                 continue
             seguros = [v for v in ok_por_ronda.values() if v is not None]
             declarados = sum(1 for e in fila.get("r", []) if e[5] == 1)
-            ok = sum(1 for v in seguros if v) if seguros else declarados
+            suyas = _rondas_de(fila, "r")
+            ok = sum(1 for r, v in ok_por_ronda.items() if v and r in suyas) if seguros else declarados
             ms = sorted(motivos[p])
             salida[p] = {"estado": "dudoso" if ms else ("confirmado" if seguros else "pendiente"),
                          "motivos": ms, "rondas_ok": 0 if ms else min(RONDAS, ok)}
@@ -719,7 +755,8 @@ def revisar_dudo(filas: dict[str, dict], mesas: list[list[str]], claves: dict[st
             gana = yo in res["ganadores"] and len(res["ganadores"]) == 1 and res["rondas"] > 0
             jugadas = res["rondas"]
             estrellas = 0
-            if not motivos and jugadas >= 3:
+            # 01/01: quien no apuntó ninguna ronda siguió la ruta sin jugar: cobraba la partida de los demás.
+            if mio and not motivos and jugadas >= 3:
                 estrellas = config["premio_estrellas"] + (config.get("premio_ganador", 0) if gana else 0)
             salida[p] = {"estado": "dudoso" if motivos else "confirmado", "motivos": motivos, "rondas": jugadas,
                          "gana": bool(gana), "estrellas": estrellas}
@@ -734,7 +771,8 @@ def _resumen_por_rondas(grupo, filas, motivos, ok_por_ronda, clave_filas) -> dic
         if fila is None:
             continue
         declarados = sum(1 for e in fila.get(clave_filas, []) if e[5] == 1)
-        ok = sum(1 for v in seguros if v) if seguros else declarados
+        suyas = _rondas_de(fila, clave_filas)
+        ok = sum(1 for r, v in ok_por_ronda.items() if v and r in suyas) if seguros else declarados
         ms = sorted(motivos[p])
         salida[p] = {"estado": "dudoso" if ms else ("confirmado" if seguros else "pendiente"),
                      "motivos": ms, "rondas_ok": 0 if ms else min(RONDAS, ok)}
@@ -756,9 +794,9 @@ def revisar_codigo(filas: dict[str, dict], grupos: list[list[str]], claves: dict
             aus |= {str(a) for a in (filas.get(p) or {}).get("aus", [])}
         for r in range(RONDAS):
             filas_r = {p: e for p in grupo for e in (filas.get(p) or {}).get("c", []) if e[0] == r}
-            orden = presentes(orden_de_ronda(grupo, r), aus)
+            orden = orden_jugado(grupo, r, filas_r, aus, "t")
             teclea = filas_r.get(orden[-1]) if len(orden) >= 2 else None
-            if teclea is None:
+            if teclea is None or teclea[1] != "t":
                 ok_por_ronda[r] = None
                 continue
             trozos = {m: "".join(str(d) for d in fragmento(claves[m], r, largo)) for m in orden[:-1]}
@@ -915,6 +953,35 @@ def informe(main, cfg=None) -> list[dict]:
                 "premio_estrellas": config["premio_estrellas"],
             })
     return salida
+
+
+def avisos_de_equipos(juegos: int, equipos: dict[str, list[str]], sin_equipo: list[str]) -> list[str]:
+    """01/01: lo que hay que arreglar en los equipos ANTES de la ruta si la misión tiene juegos de grupo (pura, nombres).
+
+    Los grupos viajan al móvil con la misión: sin equipos salían por el orden de las fichas, y a quien se quedaba sin
+    equipo (o solo en el suyo) el juego le decía en pleno monte que no podía jugar. Nadie lo avisaba."""
+    if not juegos:
+        return []
+    cuantos = "un juego de grupo" if juegos == 1 else f"{juegos} juegos de grupo"
+    if not equipos:
+        return [f"La misión tiene {cuantos} y no hay equipos: los grupos saldrán por el orden de las fichas. Haz los equipos antes de que descarguen."]
+    avisos = [f"{nombre}: {'no tiene a nadie' if not gente else gente[0] + ' va en solitario'}. No podrá jugar {cuantos}."
+              for nombre, gente in equipos.items() if len(gente) < 2]
+    if sin_equipo:
+        avisos.append(f"Sin equipo: {', '.join(sin_equipo)}. No podrá{'n' if len(sin_equipo) > 1 else ''} jugar {cuantos}.")
+    return avisos
+
+
+def avisos(main, cfg=None) -> list[str]:
+    # La Cerradura no cuenta: a solas se juegan las tres llaves.
+    cfg = cfg if isinstance(cfg, dict) else main.load_config()
+    juegos = sum(1 for s in main.get_runtime_stages() if es_grupo(s))
+    if not juegos:
+        return []
+    eq = _equipos.de_la_config(cfg)
+    gente = [(str(p.get("id")), str(p.get("display_name") or p.get("id"))) for p in main.get_player_profiles(cfg) if p.get("id")]
+    equipos = {e["nombre"]: [n for i, n in gente if eq["asignacion"].get(i) == e["id"]] for e in eq["lista"]}
+    return avisos_de_equipos(juegos, equipos, [n for i, n in gente if not eq["asignacion"].get(i)])
 
 
 def estrellas_de(main, pid: str, cfg=None) -> int:
