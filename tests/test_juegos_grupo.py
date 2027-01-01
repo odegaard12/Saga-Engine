@@ -180,6 +180,22 @@ def test_revision_del_semaforo_honrado_y_pendiente():
     assert grupo.revisar_semaforo({}, [cadena], claves) == {}
 
 
+def test_jugar_limpio_y_rapido_no_es_trampa():
+    """01/01: los mínimos de tiempo pillaban a gente honrada, que se quedaba sin estrellas."""
+    cadena = ["a", "b", "c", "d"]
+    claves = {p: grupo.clave_de("s", 1, "e", p) for p in cadena}
+    # El último pulsa «¡Listos!» cuando ya le llegan los gestos: su reloj sólo cuenta lo que tarda en marcarlos.
+    filas = _semaforo_honrado(cadena, claves)
+    for f in filas.values():
+        for fila in f["r"]:
+            fila[4] = 4000
+    r = grupo.revisar_semaforo(filas, [cadena], claves)
+    assert all(r[p]["motivos"] == [] for p in cadena), r
+    # Chispas del relevo: la primera sale a los 0,7 s y las demás cada vez más seguidas; sin fallar ninguna, 7,4 s.
+    limpio = 700 + sum(700 * (1 - 0.25 * k / 12) for k in range(1, 12))
+    assert 6000 < grupo.MS_MINIMO_TRAMO < limpio < 8000
+
+
 def test_revision_del_semaforo_trampas():
     cadena = ["a", "b", "c"]
     claves = {p: grupo.clave_de("s", 1, "e", p) for p in cadena}

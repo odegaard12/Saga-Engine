@@ -1728,6 +1728,7 @@
       "duration": "4-8 min",
       "runtime_status": "runtime_ready",
       "offline_status": "offline_ready",
+      "retired_for": "codigo_partido",
       "completion_method": "team",
       "node_kind": "minijuego",
       "custom_editor": false,

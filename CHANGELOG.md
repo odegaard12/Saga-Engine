@@ -19,6 +19,23 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.18.0
+
+**Juegos de grupo**
+- Las estrellas ya no se pierden por jugar bien y rápido. El servidor daba por trampa ganar un tramo de la Cadena en menos de 8 segundos, y se puede en 7,4; en el Semáforo, marcar los gestos sin esperar; y en Código partido, teclear lo que ya te habían dictado.
+- Cerradura de tres llaves: tu número ya está puesto al ir a abrir el cofre. Solo se teclean los que te dicen los demás, con su nombre debajo. Desde el teclado se puede volver atrás.
+- Si se rehacen los equipos después de ganar la llave, el cofre usa el número del equipo nuevo. Con el viejo no abría nunca.
+- En un iPhone con las barras de Safari, «Comprobar» y «Seguir la ruta» quedaban por debajo del borde en la Cerradura, Código partido y la Cadena.
+- Rumbo compartido sale del catálogo del panel: pide buen GPS en todos los móviles a la vez. Un nodo que ya lo tenga se sigue jugando.
+
+**Mapa mudo**
+- Ya no enseña metros. La distancia iba al centro de la zona, que está movido a propósito, y mandaba a un sitio equivocado. Ahora solo dice si te falta llegar a la zona o si ya puedes buscar dentro.
+- Al llegar a un punto de control desaparece el «0 m».
+
+**Personajes**
+- Cuando dos se paran juntos, uno le cuenta algo al otro moviendo las manos, con un movimiento grabado de una persona real. Antes solo se encogían de hombros o pensaban.
+- La sombra bajo los pies es más marcada y apoya a la gente en el suelo igual que a los nodos.
+
 ## 6.17.0
 
 **Juegos de grupo**

@@ -253,7 +253,9 @@ export function CheckpointRuntimeScreen({
             ? t.sinGps
             : inRange
               ? t.llegaste
-              : t.acercate
+              : llegada
+                ? t.buscaEnLaZona
+                : t.acercate
 
   async function handleComplete() {
     if (wonRef.current || submitting) return
@@ -285,7 +287,8 @@ export function CheckpointRuntimeScreen({
         <ObjetoDeJuego src={stage.minigame?.config?.game_id === 'mapa_mudo' ? mapa : inRange ? banderaHecha : bandera} />
         <h2 role="status">{statusText}</h2>
 
-        {requireProximity && hasSource ? (
+        {/* 01/01: en «Mapa mudo» `source` es el centro difuso, movido a propósito: su distancia llevaba a un sitio equivocado. */}
+        {requireProximity && hasSource && !llegada && !inRange ? (
           <div className="cp-distance">
             {formatMeters(distance)}
             <small>{t.distancia(Math.round(radius))}</small>

@@ -47,6 +47,7 @@ from contextlib import contextmanager
 from typing import Any
 
 from backend.app.runtime import equipos as _equipos
+from backend.app.runtime.anti_cheat import _suelo_chispas
 
 SEMAFORO = "semaforo_brazos"
 DUDO = "dudo_contrabando"
@@ -65,8 +66,9 @@ RONDAS = 3
 TOPE_CADENA = 4
 GESTOS = 8
 INTENTOS = 3
-#: Cada gesto se mantiene unos 3 s; por debajo de la mitad (1,5 s por gesto y salto) no hay manera de que sea real.
-MS_MINIMO_POR_GESTO = 1500
+#: Lo que se tarda en MARCAR cada gesto. 01/01: antes eran 1,5 s por gesto y por salto de la fila, pero el reloj del último
+#: empieza cuando él pulsa «¡Listos!»: si lo hacía con los gestos ya llegándole, perdía las estrellas sin hacer nada malo.
+MS_MINIMO_POR_GESTO = 500
 
 # --- Contrabando ---
 TOPE_MESA = 5
@@ -79,11 +81,14 @@ LARGO_CODIGO = {2: 6, 3: 4, 4: 3, 5: 3}
 INTENTOS_CODIGO = 3
 #: Lo que se puede mirar el trozo propio en cada ronda, en total (luego, de memoria).
 VISTA_MS = 8000
+#: Lo que se tarda en teclear cada cifra (se la pueden haber dictado antes de abrir la ronda).
+MS_MINIMO_POR_CIFRA = 150
 
 # --- Cadena de códigos ---
-#: El reto de cada tramo (Chispas corto, como el de la Cerradura): por debajo de esto no hay manera de ganarlo.
-MS_MINIMO_TRAMO = 8000
+#: El reto de cada tramo: Chispas corto, como el de la Cerradura.
 RETO_RELEVO = {"game_id": "spark_radar", "target_hits": 12, "time_limit_s": 30, "echo_ratio": 0.2}
+#: Lo que tardan en SALIR esas chispas. 01/01: eran 8 s a ojo, y sin fallar ninguna se gana en 7,5.
+MS_MINIMO_TRAMO = _suelo_chispas({"config": RETO_RELEVO})
 
 
 def h(texto: str) -> str:
@@ -691,7 +696,7 @@ def revisar_semaforo(filas: dict[str, dict], cadenas: list[list[str]], claves: d
                     pass  # acertó y dijo que no: no es trampa
                 if (not verdad) and ver[5] == 1:
                     motivos[orden[-1]].add("resultado_falso")
-                minimo = (len(orden) - 1) * len(msg) * MS_MINIMO_POR_GESTO
+                minimo = len(msg) * MS_MINIMO_POR_GESTO
                 if ver[4] and ver[4] < minimo:
                     motivos[orden[-1]].add("demasiado_rapido")
                 # Cadena coherente: si acierta el mensaje entero, quien se lo señalaba (el anterior) debía tener
@@ -806,7 +811,7 @@ def revisar_codigo(filas: dict[str, dict], grupos: list[list[str]], claves: dict
                 motivos[orden[-1]].add("intentos_de_mas")
             if not verdad and teclea[5] == 1:
                 motivos[orden[-1]].add("resultado_falso")
-            if teclea[4] and teclea[4] < 2000 + 250 * largo * len(trozos):
+            if teclea[4] and teclea[4] < MS_MINIMO_POR_CIFRA * largo * len(trozos):
                 motivos[orden[-1]].add("demasiado_rapido")
             for m in orden[:-1]:
                 suyo = filas_r.get(m)

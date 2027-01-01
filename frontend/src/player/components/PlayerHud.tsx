@@ -368,8 +368,9 @@ export function PlayerHud({
   const rangeDisplay = getRangeDisplay(finished, distanceMeters, inRange)
   // Kilómetros cuando toca: viniendo de casa salía "ACHÉGATE MÁIS · 25412 m",
   // que es un número que no dice nada de un vistazo.
+  // 01/01: en mapa mudo no: `distanceMeters` va al centro difuso, movido a propósito, y «Sigue buscando · 120 m» guiaba hasta él.
   const distanceLabel =
-    distanceMeters === null
+    distanceMeters === null || String(currentStage?.kind || '') === 'mapa_mudo'
       ? null
       : distanceMeters < 1000
         ? `${distanceMeters} m`

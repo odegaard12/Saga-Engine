@@ -40,6 +40,15 @@ def test_nadie_le_mete_la_mano_a_quien_tiene_delante():
         assert clip not in con
 
 
+def test_charlan_de_verdad_y_solo_entre_ellos():
+    """01/01: al pararse juntos sólo se encogían de hombros o pensaban. El gesto de contar algo lo hacen solos: no es una pieza de la tienda."""
+    cat = (RAIZ / "frontend/src/player/avatares3d/mixamo/catalogo.ts").read_text(encoding="utf-8")
+    assert "companero: [GESTO_DE_HABLAR, 'ge__being_cocky', GESTO_DE_HABLAR, 'ge__pensar']" in cat
+    assert "|| c === GESTO_DE_HABLAR ? c : null" in cat and "clip: 'ge__hablar'" not in cat
+    motor = (RAIZ / "frontend/src/player/avatares3d/mixamo/motor/motor.ts").read_text(encoding="utf-8")
+    assert "ge__hablar: { manos:" in motor, "también con bordón, cesta o paraguas en las manos"
+
+
 def test_se_habla_de_cara_y_sin_giro_de_vuelta():
     capa = CAPA.read_text(encoding="utf-8")
     hacer = capa[capa.index("function hacerAlgoSuyo(") :]

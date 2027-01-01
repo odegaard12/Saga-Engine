@@ -323,6 +323,7 @@ export function CodigoPartidoRuntimeScreen({
 
   if (teclista === user) {
     const largo = config.largo || 4
+    const completo = dictan.every((m) => (estado.tecleado[m] || '').length >= largo)
     const enCurso = editando || dictan.find((m) => (estado.tecleado[m] || '').length < largo) || dictan[0]
     return (
       <Pantalla paso="teclear" ronda={`${ronda} · ${tx.intento(estado.intentos + 1, config.intentos || 3)}`} aviso={aviso}>
@@ -364,16 +365,17 @@ export function CodigoPartidoRuntimeScreen({
             const siguiente = v.length === largo ? dictan.find((m) => m !== enCurso && (estado.tecleado[m] || '').length < largo) : enCurso
             setEditando(siguiente || enCurso)
           }}
-        />
-        <button
-          type="button"
-          className="saga-toque"
-          style={botonPrincipal}
-          disabled={dictan.some((m) => (estado.tecleado[m] || '').length < largo)}
-          onClick={comprobar}
         >
-          {tx.comprobar}
-        </button>
+          <button
+            type="button"
+            className="saga-toque"
+            style={completo ? botonPrincipal : { ...botonPrincipal, opacity: 0.45 }}
+            disabled={!completo}
+            onClick={comprobar}
+          >
+            {tx.comprobar}
+          </button>
+        </Teclado>
         {siAlgoFalla}
       </Pantalla>
     )

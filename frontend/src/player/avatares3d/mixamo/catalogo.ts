@@ -558,6 +558,8 @@ export const GESTOS: readonly { clip: string; es: string; gl: string }[] = [
 ]
 
 /** Lo que hace cada uno por su cuenta al pararse: cada vez uno distinto, y dos jugadores no empiezan por el mismo. */
+/** 01/01: contar algo a quien se tiene al lado. Lo hacen solos: no está en la tienda ni en el menú de gestos. */
+export const GESTO_DE_HABLAR = 'ge__hablar'
 export const GESTOS_AL_PARARSE = ['ge__otear', 'ge__reloj', 'ge__pensar'] as const
 
 /**
@@ -565,7 +567,7 @@ export const GESTOS_AL_PARARSE = ['ge__otear', 'ge__reloj', 'ge__pensar'] as con
  * 30/12: con alguien delante, sólo gestos pegados al cuerpo: `ge__dismissing_gesture` saca la mano a 0,67 m y se la metía dentro.
  */
 export const GESTOS_CON: Readonly<Record<'companero' | 'nodo' | 'foto', readonly string[]>> = {
-  companero: ['ge__being_cocky', 'ge__pensar'],
+  companero: [GESTO_DE_HABLAR, 'ge__being_cocky', GESTO_DE_HABLAR, 'ge__pensar'],
   nodo: ['ge__pensar', 'ge__otear'],
   foto: ['ge__pensar'],
 }
@@ -587,7 +589,7 @@ export const GESTOS_RETIRADOS: Readonly<Record<string, string>> = {
 export function gestoVigente(clip: unknown): string | null {
   if (typeof clip !== 'string') return null
   const c = GESTOS_RETIRADOS[clip] ?? clip
-  return GESTOS.some((g) => g.clip === c) || GESTOS_DE_FESTEJO.includes(c) ? c : null
+  return GESTOS.some((g) => g.clip === c) || GESTOS_DE_FESTEJO.includes(c) || c === GESTO_DE_HABLAR ? c : null
 }
 
 /**

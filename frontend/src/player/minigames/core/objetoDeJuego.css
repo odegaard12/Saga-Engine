@@ -17,6 +17,11 @@
 [data-cofre-paso='cofre'] .objeto-juego {
   height: clamp(76px, 13vh, 150px);
 }
+/* El final lleva el premio y la nota de las estrellas: con las barras de Safari, el botón de seguir quedaba debajo. */
+[data-grupo-paso='fin'] .objeto-juego,
+[data-cofre-paso='abierto'] .objeto-juego {
+  height: clamp(110px, 21vh, 230px);
+}
 .objeto-juego.celebra {
   animation-duration: 0.7s;
 }

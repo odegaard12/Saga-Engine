@@ -71,8 +71,11 @@ def test_mapa_mudo_no_se_completa_desde_el_centro_difuso(js):
     stage = _mapa_mudo()
     # El centro que ve el móvil está lejos del punto (si no, la prueba no prueba nada).
     assert abs(stage["lat"] - PUNTO["lat"]) + abs(stage["lon"] - PUNTO["lon"]) > 1e-4
-    assert js["mapaMudoEnElCentroDifuso"] == {"hayBoton": True, "habilitado": False}
-    assert js["mapaMudoEnElPunto"] == {"hayBoton": True, "habilitado": True}
+    # 01/01: y sin distancia: va al centro difuso, que está movido a propósito, y guiaba hasta un sitio equivocado.
+    assert js["mapaMudoEnElCentroDifuso"] == {"hayBoton": True, "habilitado": False, "distancia": False}
+    assert js["mapaMudoEnElPunto"] == {"hayBoton": True, "habilitado": True, "distancia": False}
+    hud = (RAIZ / "frontend/src/player/components/PlayerHud.tsx").read_text(encoding="utf-8")
+    assert "distanceMeters === null || String(currentStage?.kind || '') === 'mapa_mudo'" in hud
 
 
 def test_contrabando_el_eliminado_sigue_apuntando_dudas(js):

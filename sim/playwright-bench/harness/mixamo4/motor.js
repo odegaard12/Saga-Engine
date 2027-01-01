@@ -144,6 +144,7 @@ export const CON_LO_QUE_LLEVA = {
   ge__festejo: { manos: [[0.08, 0.24, 0.06], [0.08, 0.4, 0.04]], ritmo: [0, 0.06, 0], veces: 3 },
   ge__dismissing_gesture: { manos: [null, [0.24, 0.16, 0.2]], ritmo: [0.05, 0, 0.03], veces: 2 },
   ge__being_cocky: { manos: [[0.1, 0.1, 0.04], [0.1, 0.1, 0.04]], ritmo: [0, 0.015, 0], veces: 1 },
+  ge__hablar: { manos: [[0.05, 0.08, 0.05], [0.06, 0.12, 0.06]], ritmo: [0.02, 0.035, 0.02], veces: 4 },
   ge__ven: { manos: [null, [0.06, 0.22, 0.12]], ritmo: [-0.06, 0, -0.07], veces: 3 },
   ge__reverencia: { manos: [[0.08, 0.04, -0.04], [0.14, 0.05, 0]], ritmo: [0, 0, 0], veces: 0 },
   ge__otear: { manos: [null, [0.08, 0.2, 0.12]], ritmo: [0, 0, 0], veces: 0 },

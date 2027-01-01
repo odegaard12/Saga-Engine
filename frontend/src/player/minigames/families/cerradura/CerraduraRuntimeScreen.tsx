@@ -14,6 +14,7 @@ import {
   ganarLlave,
   guardarEstado,
   leerEstado,
+  llaveDeSemilla,
   penalizacionMs,
   probar,
   type ConfigDeCofre,
@@ -47,22 +48,23 @@ const TEXTOS = {
     ganaTitulo: 'Gana tu llave',
     ganaOtra: (nombre: string) => `Juega la llave de ${nombre}`,
     tuLlave: (n: number) => `Tu llave: ${n}`,
-    suLlave: (nombre: string, n: number) => `La llave de ${nombre}: ${n}`,
+    yaTuya: '¡Ya tienes tu llave!',
+    yaSuya: (nombre: string) => `Ya tienes la llave de ${nombre}`,
     dila: 'Díselo en voz alta al grupo',
-    siNoLlega: 'Si alguien no llega, puedes jugar su llave: te suma 1 min.',
+    siNoLlega: 'Si alguien no llega, juega tú su llave: +1 min.',
     volver: 'Volver al cofre',
-    teclearTitulo: 'Teclea las tres llaves',
-    enElOrden: 'En el orden del cofre:',
+    teclearTitulo: 'Teclea las llaves que te faltan',
+    lasTres: 'Ya tienes las tres llaves',
     cadaUno: 'Cada uno lo teclea en SU móvil',
     abrir: 'Abrir',
     borrar: 'Borrar',
+    atras: 'Volver',
     noAbre: 'No abre. Pregunta otra vez las llaves.',
     espera: (s: number) => `Espera ${s} s para volver a probar`,
     abierto: '¡Cofre abierto!',
     premio: (n: number) => `+${n} estrellas`,
     siLeFalta: 'Si a alguien le falta, díselo antes de seguir.',
     seConfirma: 'Se confirma cuando tengas cobertura.',
-    losDemas: 'Tus compañeros abren el suyo en sus móviles.',
     prestadas: (n: number) =>
       n === 1 ? 'Jugaste 1 llave ajena: +1 min.' : `Jugaste ${n} llaves ajenas: +${n} min.`,
     seguir: 'Seguir la ruta',
@@ -88,22 +90,23 @@ const TEXTOS = {
     ganaTitulo: 'Gaña a túa chave',
     ganaOtra: (nombre: string) => `Xoga a chave de ${nombre}`,
     tuLlave: (n: number) => `A túa chave: ${n}`,
-    suLlave: (nombre: string, n: number) => `A chave de ${nombre}: ${n}`,
+    yaTuya: 'Xa tes a túa chave!',
+    yaSuya: (nombre: string) => `Xa tes a chave de ${nombre}`,
     dila: 'Dillo en voz alta ao grupo',
-    siNoLlega: 'Se alguén non chega, podes xogar a súa chave: súmache 1 min.',
+    siNoLlega: 'Se alguén non chega, xoga ti a súa chave: +1 min.',
     volver: 'Volver ao cofre',
-    teclearTitulo: 'Teclea as tres chaves',
-    enElOrden: 'Na orde do cofre:',
+    teclearTitulo: 'Teclea as chaves que che faltan',
+    lasTres: 'Xa tes as tres chaves',
     cadaUno: 'Cada un tecléao no SEU móbil',
     abrir: 'Abrir',
     borrar: 'Borrar',
+    atras: 'Volver',
     noAbre: 'Non abre. Pregunta outra vez as chaves.',
     espera: (s: number) => `Agarda ${s} s para volver probar`,
     abierto: 'Cofre aberto!',
     premio: (n: number) => `+${n} estrelas`,
     siLeFalta: 'Se a alguén lle falta, dillo antes de seguir.',
     seConfirma: 'Confírmase cando teñas cobertura.',
-    losDemas: 'Os teus compañeiros abren o seu nos seus móbiles.',
     prestadas: (n: number) =>
       n === 1 ? 'Xogaches 1 chave allea: +1 min.' : `Xogaches ${n} chaves alleas: +${n} min.`,
     seguir: 'Seguir a ruta',
@@ -178,6 +181,11 @@ export function CerraduraRuntimeScreen({
   }
   const colores = config.cerraduras.map((c) => c.color)
   const conocidas = [0, 1, 2].map((i) => Boolean(estado.llaves[i]))
+  // De la semilla de ahora, no de lo guardado: si se rehacen los equipos, tu número es el del equipo nuevo.
+  const valorDe = (i: number) => (conocidas[i] ? llaveDeSemilla(config.cerraduras[i].semilla) : undefined)
+  // 01/01: lo que este móvil ya sabe (tu llave y las que jugaste por otro) va puesto: sólo se teclean las que te dicen.
+  const faltan = [0, 1, 2].filter((i) => !conocidas[i])
+  const combinacion = [0, 1, 2].map((i) => valorDe(i) ?? tecleado[faltan.indexOf(i)])
 
   function ganar(i: number) {
     const nuevo = ganarLlave(estado, config, i, Date.now())
@@ -218,9 +226,9 @@ export function CerraduraRuntimeScreen({
   }
 
   function abrir() {
-    const r = probar(estado, config, tecleado)
+    const r = probar(estado, config, combinacion)
     if (r.abre) {
-      setEstado({ ...r.estado, combinacion: tecleado, tecleoMs: tecleoDesde.current ? Date.now() - tecleoDesde.current : undefined })
+      setEstado({ ...r.estado, combinacion, tecleoMs: tecleoDesde.current ? Date.now() - tecleoDesde.current : undefined })
       setPaso('abierto')
       return
     }
@@ -260,21 +268,20 @@ export function CerraduraRuntimeScreen({
   }
 
   if (paso === 'llave') {
-    const llave = estado.llaves[jugando]?.valor ?? 0
     const propio = jugando === config.mio
     return (
       <div key={paso} className="mg-paso" data-cofre-paso="llave">
         {cabecera(2)}
-        <h3 style={titulo}>{propio ? tx.tuLlave(llave) : tx.suLlave(nombre(jugando), llave)}</h3>
+        <h3 style={titulo}>{propio ? tx.yaTuya : tx.yaSuya(nombre(jugando))}</h3>
         <ObjetoDeJuego src={objeto} />
-        <div style={{ ...tarjetaLlave, borderColor: colores[jugando] }}>
+        <div style={tarjetaLlave}>
           <span style={{ display: 'grid', gap: 4 }}>
-            <b style={{ color: colores[jugando] }}>
+            <b style={{ color: `color-mix(in srgb, ${colores[jugando]} 60%, var(--mg-text))` }}>
               {GLIFO[jugando]} {nombre(jugando)}
             </b>
             <small style={detalle}>{tx.dila}</small>
           </span>
-          <b style={digitoGrande}>{llave}</b>
+          <b style={digitoGrande}>{valorDe(jugando)}</b>
         </div>
         <small style={{ ...detalle, textAlign: 'center' }}>{tx.siNoLlega}</small>
         <button
@@ -291,22 +298,23 @@ export function CerraduraRuntimeScreen({
 
   if (paso === 'teclear') {
     const restante = Math.ceil(Math.max(0, bloqueadoHasta - ahora) / 1000)
-    const pulsar = (d: number) => tecleado.length < 3 && !restante && setTecleado([...tecleado, d])
+    const completa = tecleado.length === faltan.length
+    const pulsar = (d: number) => !completa && !restante && setTecleado([...tecleado, d])
     return (
       <div key={paso} className="mg-paso" data-cofre-paso="teclear">
         {cabecera(3)}
-        <h3 style={titulo}>{tx.teclearTitulo}</h3>
-        <p style={detalle}>
-          {tx.enElOrden} {GLIFO.join(' ')}
-        </p>
+        <h3 style={titulo}>{faltan.length ? tx.teclearTitulo : tx.lasTres}</h3>
         <div style={filaCasillas}>
           {[0, 1, 2].map((i) => (
-            <span
-              key={i}
-              aria-label={tx.cerradura(GLIFO[i])}
-              style={{ ...casilla, borderColor: mal ? 'var(--mg-bad)' : colores[i] }}
-            >
-              {tecleado[i] ?? '_'}
+            <span key={i} style={{ display: 'grid', gap: 6, minWidth: 0 }}>
+              <span
+                aria-label={`${tx.cerradura(GLIFO[i])}: ${combinacion[i] ?? '?'}`}
+                role="img"
+                style={{ ...casilla, borderColor: mal && !conocidas[i] ? 'var(--mg-bad)' : colores[i] }}
+              >
+                {combinacion[i] ?? <span style={{ fontSize: 24, color: `color-mix(in srgb, ${colores[i]} 60%, var(--mg-text))` }}>{GLIFO[i]}</span>}
+              </span>
+              <b style={{ ...recorte, fontSize: 15, textAlign: 'center' }}>{i === config.mio ? tx.tuya : nombre(i)}</b>
             </span>
           ))}
         </div>
@@ -316,7 +324,7 @@ export function CerraduraRuntimeScreen({
               key={d}
               type="button"
               className="saga-toque"
-              style={tecla}
+              style={restante ? { ...tecla, opacity: 0.45 } : tecla}
               onClick={() => pulsar(d)}
               disabled={Boolean(restante)}
             >
@@ -339,15 +347,15 @@ export function CerraduraRuntimeScreen({
             type="button"
             className="saga-toque"
             style={botonSecundario}
-            onClick={() => setTecleado(tecleado.slice(0, -1))}
+            onClick={() => (tecleado.length ? setTecleado(tecleado.slice(0, -1)) : setPaso('cofre'))}
           >
-            {tx.borrar}
+            {tecleado.length ? tx.borrar : tx.atras}
           </button>
           <button
             type="button"
             className="saga-toque"
-            style={tecleado.length === 3 ? botonPrincipal : { ...botonPrincipal, opacity: 0.45 }}
-            disabled={tecleado.length !== 3 || Boolean(restante)}
+            style={completa && !restante ? botonPrincipal : { ...botonPrincipal, opacity: 0.45 }}
+            disabled={!completa || Boolean(restante)}
             onClick={abrir}
           >
             {tx.abrir}
@@ -368,10 +376,10 @@ export function CerraduraRuntimeScreen({
           {stage.reward?.label ? ` · ${stage.reward.label}` : ''}
         </b>
         <div style={caja}>
-          {estado.llaves[config.mio] ? <b style={{ fontSize: 20 }}>{tx.tuLlave(estado.llaves[config.mio].valor)}</b> : null}
+          {conocidas[config.mio] ? <b style={{ fontSize: 20 }}>{tx.tuLlave(valorDe(config.mio) ?? 0)}</b> : null}
           <small style={{ ...detalle, color: 'var(--mg-text)' }}>{tx.siLeFalta}</small>
           <small style={detalle}>
-            {tx.seConfirma} {tx.losDemas}
+            {tx.seConfirma}
             {estado.prestadas.length ? ` ${tx.prestadas(estado.prestadas.length)}` : ''}
           </small>
         </div>
@@ -408,7 +416,7 @@ export function CerraduraRuntimeScreen({
             {/* 26/12: en la tuya, «Tú»: con el nombre delante no cabía y se cortaba justo el «(tú)». */}
             <b style={recorte}>{i === config.mio ? tx.tuya : nombre(i)}</b>
             {estado.llaves[i] || i === config.mio ? (
-              <b style={digito}>{estado.llaves[i] ? estado.llaves[i].valor : '?'}</b>
+              <b style={digito}>{valorDe(i) ?? '?'}</b>
             ) : (
               <button
                 type="button"
@@ -474,7 +482,6 @@ const tarjetaLlave: CSSProperties = {
   gap: 12,
   padding: '12px 16px',
   borderRadius: 16,
-  border: '2px solid',
   background: 'var(--mg-cell)',
 }
 const filaCasillas: CSSProperties = {

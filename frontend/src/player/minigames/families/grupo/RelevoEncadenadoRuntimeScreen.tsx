@@ -263,17 +263,18 @@ export function RelevoEncadenadoRuntimeScreen({
           <p style={frase}>
             {puedoCorrer ? tx.yaHecho : estado.tramo >= total - 1 ? tx.codigoFinal : tx.esperaCodigo}
           </p>
-          <Teclado valor={codigo} largo={4} borrar={tx.borrar} onCambio={setCodigo} />
+          <Teclado valor={codigo} largo={4} borrar={tx.borrar} onCambio={setCodigo}>
+            <button
+              type="button"
+              className="saga-toque"
+              style={{ ...(puedoCorrer ? botonSecundario : botonPrincipal), opacity: codigo.length < 4 ? 0.45 : 1 }}
+              disabled={codigo.length < 4}
+              onClick={usarCodigo}
+            >
+              {tx.probar}
+            </button>
+          </Teclado>
           {mal ? <p style={{ ...detalle, color: 'var(--mg-bad)', fontWeight: 800 }}>{tx.noEs}</p> : null}
-          <button
-            type="button"
-            className="saga-toque"
-            style={puedoCorrer ? botonSecundario : botonPrincipal}
-            disabled={codigo.length < 4}
-            onClick={usarCodigo}
-          >
-            {tx.probar}
-          </button>
         </>
       ) : null}
       <SiAlgoFalla grupo={grupo} aviso={tx.rendirseAviso} onTerminar={() => setRendido(true)} />

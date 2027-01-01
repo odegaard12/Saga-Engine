@@ -43,8 +43,10 @@ Juegos retirados: el Pulso de hierro (`pulso_hierro`, fusionado el 15/11 con el 
 equipo (`team_relay`), el Desafío de audio (`audio_challenge`) y la Caza de rumbo (`bearing_hunt` de un solo objetivo).
 Siguen en el registro con `retired_for` y un nodo viejo carga con su alias (`minigames.alias_de_juego` en el servidor,
 `aliasDeJuego` en `core/resolver.ts`): Eco rítmico (el Pulso), punto de control, Eco rítmico (el Audio) y Faros.
-Los juegos de grupo (Cerradura, Semáforo, Contrabando, Código partido, Rumbo compartido y Cadena de códigos) están
-abajo, en «Equipos y presencia».
+El 01/01 salió también del panel Rumbo compartido: necesita buen GPS en todos los móviles a la vez. Un nodo que ya lo tenga
+se sigue jugando; el panel propone cambiarlo por Código partido.
+Los juegos de grupo (Cerradura, Semáforo, Contrabando, Código partido y Cadena de códigos) están abajo, en «Equipos y
+presencia».
 
 Algunos tipos antiguos se siguen aceptando como alias (`type_aliases` del registro): por ejemplo un nodo guardado con
 `interaction_type: "checkpoint"` se sirve como `signal_hunt` con `game_id: "simple_checkpoint"`.
@@ -188,7 +190,7 @@ las claves, rehace la partida y anota lo dudoso en el panel de equipos («Juegos
 - **Semáforo de brazos:** una fila de 2-4 (con 5 o más, dos filas) a 20-30 m, a la vista y sin hablar. Quien señala
   ve un mensaje de 3-5 gestos y lo hace con los brazos; los del medio apuntan lo que ven y se lo señalan al siguiente; el
   último lo teclea y su móvil lo comprueba contra una huella con sal (3 intentos). Tres rondas y la fila gira. El
-  servidor rehace el mensaje y marca `resultado_falso`, `demasiado_rapido` (menos de 1,5 s por gesto y salto),
+  servidor rehace el mensaje y marca `resultado_falso`, `demasiado_rapido` (menos de 0,5 s por gesto marcado),
   `intentos_de_mas` y `atajo` (el último acierta lo que quien se lo señalaba no tenía: vio el móvil del primero).
 - **Contrabando ¡dudo!:** dados mentirosos en una mesa de 2-5 (con 6 o más, varias). 3 dados cada uno hasta 3 en la mesa
   y 2 con más, para que dure lo mismo. Se apuesta en voz alta; al dudar se enseña, se cuenta (los 1 valen) y pierde un
@@ -200,7 +202,7 @@ las claves, rehace la partida y anota lo dudoso en el panel de equipos («Juegos
   5). Teclea uno (por turnos) y los demás le dictan su trozo, que sólo se ve manteniendo pulsado y poco rato (8 s). El
   móvil de quien teclea comprueba cada trozo con huellas con sal. Servidor: `resultado_falso`, `intentos_de_mas`,
   `demasiado_rapido`, `atajo` (acertó el trozo de quien nunca lo miró) y `mira_de_mas`.
-- **Rumbo compartido** (2-5): el camino del nodo a un sitio escondido (`destino_lat`/`destino_lon`, a 60-200 m) está
+- **Rumbo compartido** (2-5, retirado del panel): el camino del nodo a un sitio escondido (`destino_lat`/`destino_lon`, a 60-200 m) está
   partido en un tramo por jugador (rumbo y metros, con desvíos que sólo se anulan sumándolos todos). El tramo de quien
   falta aparece en todos los móviles. La llegada la nota el GPS del móvil; el servidor la cruza con el GPS del avance
   (`llegada_falsa`). Sin destino, el nodo deja seguir sin jugar. Límite conocido: el destino viaja en la config del

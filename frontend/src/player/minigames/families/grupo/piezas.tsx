@@ -611,6 +611,7 @@ export function Teclado({
   onCambio,
   borrar,
   sinVisor = false,
+  children,
 }: {
   valor: string
   largo: number
@@ -618,6 +619,8 @@ export function Teclado({
   borrar: string
   /** Lo tecleado ya se ve en otro sitio de la pantalla. */
   sinVisor?: boolean
+  /** El botón de comprobar: en la fila de «Borrar», que debajo no cabía en un iPhone con las barras de Safari. */
+  children: ReactNode
 }) {
   return (
     <div style={{ display: 'grid', gap: 8 }}>
@@ -640,9 +643,18 @@ export function Teclado({
           </button>
         ))}
       </div>
-      <button type="button" className="saga-toque" style={enlace} onClick={() => onCambio(valor.slice(0, -1))} disabled={!valor}>
-        {borrar}
-      </button>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 8 }}>
+        <button
+          type="button"
+          className="saga-toque"
+          style={valor ? botonSecundario : { ...botonSecundario, opacity: 0.45 }}
+          onClick={() => onCambio(valor.slice(0, -1))}
+          disabled={!valor}
+        >
+          {borrar}
+        </button>
+        {children}
+      </div>
     </div>
   )
 }

@@ -2693,7 +2693,7 @@ export default function PlayerApp() {
 
     if (runtime.reason === 'out_of_range') {
       showNotice(
-        distanceMeters !== null ? N.demasiadoLejos(distanceMeters) : N.fueraDeRango,
+        llegadaDelNodo ? runtime.helperText : distanceMeters !== null ? N.demasiadoLejos(distanceMeters) : N.fueraDeRango,
         'warn'
       )
       return

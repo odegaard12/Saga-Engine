@@ -31,7 +31,7 @@ function mapaMudo(stage, pos) {
     })
   )
   const boton = html.match(/<button[^>]*class="cp-btn"[^>]*>/)
-  return { hayBoton: Boolean(boton), habilitado: Boolean(boton) && !/disabled/.test(boton[0]) }
+  return { hayBoton: Boolean(boton), habilitado: Boolean(boton) && !/disabled/.test(boton[0]), distancia: html.includes('class="cp-distance"') }
 }
 
 /** Contrabando con C ya sin dados: su móvil tiene que poder seguir apuntando dudas (si no, no acaba nunca). */

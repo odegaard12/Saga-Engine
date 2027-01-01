@@ -22,6 +22,18 @@ def test_en_pantallas_bajas_los_botones_de_logica_y_eco_se_ven():
     assert "lista.current?.scrollTo(" in m and "[intentos.length]" in m, "el último intento, siempre a la vista"
 
 
+def test_en_pantallas_bajas_se_ve_el_boton_de_los_juegos_de_grupo():
+    """01/01: a 660 px, «Comprobar» y «Seguir la ruta» quedaban debajo del borde."""
+    css = leer("minigames/core/objetoDeJuego.css")
+    final = css.split("[data-grupo-paso='fin'] .objeto-juego,", 1)[1].split("}", 1)[0]
+    assert "[data-cofre-paso='abierto'] .objeto-juego" in final and "21vh" in final
+    grupo = "minigames/families/grupo/"
+    teclado = leer(grupo + "piezas.tsx").split("export function Teclado(", 1)[1]
+    assert "{children}" in teclado and "gridTemplateColumns: '1fr 2fr'" in teclado, "borrar y comprobar, en la misma fila"
+    for f in ("CodigoPartidoRuntimeScreen", "RelevoEncadenadoRuntimeScreen"):
+        assert "</Teclado>" in leer(f"{grupo}{f}.tsx"), f
+
+
 def test_los_juegos_individuales_empiezan_igual():
     """01/01: título, una explicación y «Empezar»; sin antetítulos, sin píldoras y sin nada en marcha detrás."""
     fam = "minigames/families/"

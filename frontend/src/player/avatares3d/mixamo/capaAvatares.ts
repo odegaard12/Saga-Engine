@@ -264,9 +264,9 @@ let mallaDeSombra: THREE.Mesh | null = null
 function crearSombra(): THREE.Mesh {
   if (!mallaDeSombra) {
     mallaDeSombra = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.85, 0.85).rotateX(-Math.PI / 2),
+      new THREE.PlaneGeometry(1.3, 1.3).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({
-        map: manchaRedonda(64, 0, [[0, 0.46], [0.35, 0.28], [0.7, 0.07], [1, 0]]),
+        map: manchaRedonda(64, 0, [[0, 0.6], [0.25, 0.46], [0.5, 0.2], [0.75, 0.06], [1, 0]]),
         side: THREE.DoubleSide,
         forceSinglePass: true,
         transparent: true,

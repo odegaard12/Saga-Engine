@@ -37,6 +37,7 @@ from backend.app.runtime import game_registry
 from backend.app.runtime.anti_cheat import MINIGAME_HARD_FLOOR_MS_BY_GAME
 from backend.app.runtime.core_engine import normalize_stage
 from backend.app.runtime.minigames import (
+    alias_de_juego,
     MINIGAME_SPECS,
     SUPPORTED_MINIGAME_TYPES,
     normalize_minigame_config,
@@ -184,6 +185,9 @@ def test_los_juegos_no_listos_no_se_ofrecen_como_nuevos():
     assert por_id["spark_radar"]["runtime_status"] == "runtime_ready"
     for game_id in ("team_relay", "audio_challenge", "bearing_hunt"):
         assert por_id[game_id].get("retired_for"), game_id
+    # 01/01: fuera del panel (pide buen GPS en todos los móviles a la vez); el nodo que lo tenga se sigue jugando tal cual.
+    assert por_id["rumbo_compartido"]["retired_for"] == "codigo_partido"
+    assert alias_de_juego("circuit_matrix", {"game_id": "rumbo_compartido"})[1]["game_id"] == "rumbo_compartido"
     # 7/11: manual_password y photo_scout (planned, nunca hechos) salieron del registro.
     for game_id in ("manual_password", "photo_scout"):
         assert game_id not in por_id, game_id
@@ -223,9 +227,9 @@ def test_servidor_normaliza_la_config_por_defecto_sin_perder_el_juego(juego):
     normalizada = normalize_minigame_config(juego["family"], config)
     # Pulso de hierro (retirado 15/11): se normaliza como Simón (ver tests/test_pulso_hierro.py).
     # 6/12: igual los otros retirados (team_relay, audio_challenge, bearing_hunt).
-    esperado = juego.get("retired_for") or juego["id"]
-    assert normalizada["game_id"] == esperado
-    if juego.get("retired_for"):
+    sustituto = None if juego["id"] == "rumbo_compartido" else juego.get("retired_for")  # 01/01: éste, sólo fuera del panel
+    assert normalizada["game_id"] == (sustituto or juego["id"])
+    if sustituto:
         return
     json.dumps(normalizada)  # serializable: es lo que se guarda y se manda al móvil
     # Idempotente: normalizar lo ya normalizado no lo cambia.
@@ -241,7 +245,7 @@ def test_servidor_normalize_stage_conserva_familia_y_juego(juego):
     if juego["id"] == "pulso_hierro":  # retirado 15/11: se sirve como Simón
         assert (nodo["interaction"]["type"], nodo["interaction"]["config"]["game_id"]) == ("circuit_matrix", "sequence_code")
         return
-    if juego.get("retired_for"):  # 6/12: los demás retirados, con su alias
+    if juego.get("retired_for") and juego["id"] != "rumbo_compartido":  # 6/12: los demás retirados, con su alias
         assert nodo["interaction"]["config"]["game_id"] == juego["retired_for"]
         return
     assert nodo["interaction"]["type"] == juego["family"]

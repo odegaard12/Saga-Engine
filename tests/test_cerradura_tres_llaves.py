@@ -10,6 +10,7 @@ import os
 import tempfile
 import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 os.environ.setdefault("ADMIN_PASS", "pytest_admin_password")
 os.environ.setdefault("SAGA_DATA_DIR", tempfile.mkdtemp(prefix="saga-test-cofre-"))
@@ -26,6 +27,16 @@ from test_equipos import JUG, NODO_COFRE, _admin, _avanzar, _formar, _jugador, m
 def _f(j, s, llave=None, abierto=None, ok=1, prestadas=(), lejos=0):
     return {"jugador": j, "simbolo": s, "llave_ms": llave, "llave_lejos": lejos, "abierto_ms": abierto,
             "combinacion_ok": ok, "prestadas": list(prestadas)}
+
+
+def test_lo_que_el_movil_ya_sabe_va_puesto_al_teclear():
+    """01/01: había que acordarse también del número propio, y desde el teclado no se podía volver al cofre."""
+    s = (Path(__file__).resolve().parent.parent / "frontend/src/player/minigames/families/cerradura/CerraduraRuntimeScreen.tsx").read_text(encoding="utf-8")
+    assert "const combinacion = [0, 1, 2].map((i) => valorDe(i) ?? tecleado[faltan.indexOf(i)])" in s
+    assert "probar(estado, config, combinacion)" in s
+    # De la semilla de ahora: con los equipos rehechos, el número guardado ya no abriría nunca.
+    assert "llaveDeSemilla(config.cerraduras[i].semilla)" in s and ".valor}" not in s
+    assert "setPaso('cofre'))" in s
 
 
 def test_cofre_confirmado_pendiente_y_completo():
