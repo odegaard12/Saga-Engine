@@ -105,5 +105,7 @@ def test_el_movil_repone_una_vez_con_su_id_y_su_hora(js):
     assert [hora for nivel, _cid, hora in c["enCola"] if nivel == 2] == ["2026-11-24T10:00:00.000Z"]
     assert c["subidos"] == [[3, False], [1, False], [2, True]], "la hora de entonces viaja como local_created_at"
     assert c["segunda"] == {"synced": 3, "failed": 0} and c["pendientes"] == 0
-    assert c["otraVez"] == 0, "cada recibo se repone una sola vez"
+    assert c["otraVez"] == 0, "mientras no lo vuelva a aceptar, cada recibo se repone una sola vez"
+    assert c["segundaVez"] >= 2, "segunda conmutación: los recibos ya repuestos y aceptados valen otra vez"
+    assert 0 < c["vueltas"] < 20, "y un servidor que dijera siempre «voy por detrás» no los repone sin fin"
     assert c["trasOlvidar"] is None

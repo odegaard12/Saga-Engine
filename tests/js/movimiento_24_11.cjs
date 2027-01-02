@@ -15,6 +15,80 @@ const en = (e, n) => ({ lat: base.lat + n / mLat, lon: base.lon + e / mLon })
 const r2 = (x) => Math.round(x * 100) / 100
 const out = {}
 
+// ---- 0. 01/01: la charla de dos que se paran juntos, en orden: [quién, clip, a los cuántos ms].
+const charla = (si) => {
+  const [a, b] = L.turnosDeCharla('a', 'b', 'hablar', 'si', 1000, si)
+  const lista = []
+  for (const [quien, t0] of [['a', a], ['b', b]]) for (let t = t0; t; t = t.luego) lista.push([quien, t.clip, t.en - 1000, t.con ?? null])
+  return lista.sort((x, y) => x[2] - y[2])
+}
+out.charla = charla(true)
+out.gestoSuelto = charla(false)
+out.charlaMs = L.CHARLA_MS
+// 02/01: la vista de quien escucha, un minuto a 30 por segundo, de dos personas.
+out.vista = [0.2, 0.8].map((f) => {
+  const v = Array.from({ length: 1800 }, (_, i) => L.vistaViva((i * 1000) / 30, f))
+  return { max: r2(Math.max(...v.map(Math.abs))), paso: r2(Math.max(...v.slice(1).map((x, i) => Math.abs(x - v[i])))), fija: r2(v.filter((x) => Math.abs(x) < 0.06).length / v.length) }
+})
+
+// ---- 0 bis. 02/01: el muñeco va por el camino aunque el GPS falle unos metros, y se despega sin salto si de verdad se sale.
+{
+  const R = ent.cargar('src/player/avatares/rutaAndada.ts')
+  const camino = [[en(0, -500), en(0, 500)]]
+  const aparta = (d, r = 8) => r2((R.alCamino(camino, en(d, 3), r).lon - base.lon) * mLon)
+  const pasos = Array.from({ length: 61 }, (_, i) => aparta(i / 2))
+  out.alCamino = {
+    dentro: [0, 4, 8].map((d) => aparta(d)),
+    lejos: [24, 30, 300].map((d) => aparta(d)),
+    mayorSalto: r2(Math.max(...pasos.slice(1).map((x, i) => x - pasos[i]))),
+    nuncaAtras: pasos.slice(1).every((x, i) => x >= pasos[i] - 0.011),
+    sinCamino: r2((R.alCamino([], en(4, 0), 8).lon - base.lon) * mLon),
+  }
+  // Andando al norte a 1,3 m/s con ±6 m de ruido: cuánto se aparta del camino lo que se dibuja, con y sin él.
+  const lado = (conCamino, precisionM = 8, tipo = 'yo') => {
+    let azar = 7
+    const ruido = () => ((azar = (azar * 16807) % 2147483647) / 2147483647 - 0.5) * 12
+    const f = new F.FuentePosicion()
+    if (conCamino) f.camino = camino
+    let peor = 0
+    for (let s = 0; s < 120; s += 1) {
+      f.fijar('x', tipo, en(ruido(), s * 1.3 + ruido()), s * 1000, { precisionM })
+      if (s > 5) for (let k = 0; k < 4; k += 1) peor = Math.max(peor, Math.abs((f.deslizador('x', tipo).posicion(s * 1000 + k * 250).lon - base.lon) * mLon))
+    }
+    return r2(peor)
+  }
+  out.ladoAndando = { sin: lado(false), con: lado(true), companeroSin: lado(false, 8, 'jugador'), companeroCon: lado(true, 8, 'jugador'), prueba: lado(true, 0.1) }
+}
+
+// ---- 0 ter. 02/01: un compañero, con un punto cada 30 s, por un camino en escalera: va por la curva, a paso constante y mirando por donde va.
+{
+  const esquinas = [en(0, 0), en(40, 0), en(40, 40), en(80, 40), en(80, 80), en(120, 80)]
+  const R = ent.cargar('src/player/avatares/rutaAndada.ts')
+  const sobreElCamino = (m) => {
+    const { andado } = R.cortarTrazado(esquinas, m)
+    return andado[andado.length - 1] ?? esquinas[0]
+  }
+  const f = new F.FuentePosicion()
+  f.camino = [esquinas.slice(0, 3), esquinas.slice(2)]
+  for (let s = 0; s <= 120; s += 30) f.fijar('c', 'jugador', sobreElCamino(s * 1.3), s * 1000, { precisionM: 8 })
+  const d = f.deslizador('c', 'jugador')
+  const puntos = Array.from({ length: 33 }, (_, i) => d.posicion(120000 + i * 1000))
+  const metros = puntos.slice(1).map((p, i) => Math.hypot((p.lon - puntos[i].lon) * mLon, (p.lat - puntos[i].lat) * mLat))
+  out.porLaCurva = {
+    fuera: r2(Math.max(...puntos.map((p) => R.proyectarEnTrazado(esquinas, p).distanciaM))),
+    masRapido: r2(Math.max(...metros)),
+    rumbos: [...new Set(puntos.slice(0, 32).map((_, i) => Math.round(d.rumbo(120000 + i * 1000))))],
+    llega: r2(Math.hypot((puntos[32].lon - sobreElCamino(156).lon) * mLon, (puntos[32].lat - sobreElCamino(156).lat) * mLat)),
+    // Y un salto de verdad a mitad de la curva se coloca en su sitio (no sigue por la de antes).
+    trasSalto: (() => {
+      f.fijar('c', 'jugador', en(900, 900), 130000, { precisionM: 8 })
+      const p = d.posicion(130500)
+      return [Math.round((p.lon - base.lon) * mLon), Math.round((p.lat - base.lat) * mLat)]
+    })(),
+    horquilla: R.porLaCurva([[en(0, 0), en(0, 200), en(8, 200), en(8, 0)]], en(0, 20), en(8, 20)),
+  }
+}
+
 // ---- 1. El clip por la velocidad real: una secuencia de velocidades cada 100 ms -> marchas y cuándo cambian.
 function secuencia(vs, reducido = false) {
   const s = { marcha: 'quieto', rapidaDesde: NaN }

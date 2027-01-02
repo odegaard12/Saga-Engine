@@ -14,26 +14,17 @@ def leer(rel: str) -> str:
 # --- Dinamo ---------------------------------------------------------------------------------------------------------
 
 
-def test_dinamo_la_luz_de_la_bici_se_mueve_seguida_y_barata():
-    """22/11 (propuesta C): la escena es un lienzo a 60 fps que suaviza entre las lecturas del juego (20 Hz); antes, la
-    aguja y el rotor del dial giraban con transform y una transición de un tic por lo mismo."""
+def test_dinamo_el_farol_gira_sin_lienzo_ni_fotogramas_propios():
+    """01/01 (el dueño no quería la escena de la bici): farol de Blender, una orden en grande y nada más."""
     s = leer("motionChallenge/DinamoRuntimeScreen.tsx")
-    e = leer("motionChallenge/escenaDinamo.ts")
-    # Un fotograma por refresco, parado en las reglas, con movimiento reducido y con la pestaña oculta.
-    assert "id = requestAnimationFrame(fotograma)" in s and "'visibilitychange'" in s
-    assert "const animar = !reducido && fase !== 'reglas'" in s
-    # Movimiento reducido: el del sistema EN VIVO; sin animar, la escena se repinta quieta con cada lectura.
-    assert "usePrefiereMenosMovimiento()" in s and "MOVIMIENTO_REDUCIDO" not in s
-    assert "if (!animar) escenaRef.current?.dibujar(performance.now(), 0, datosRef.current, false)" in s
-    # La luz y la velocidad se acercan a lo leído en cada fotograma (no saltan de lectura en lectura).
-    assert "luz += ((lleno ? 1 : alcanceLuz(e.carga)) - luz) * k(" in e
-    assert "vel += ((e.activo ? velocidadCamino(e.rel) : 0) - vel) * k(0.35)" in e
-    # Nada nuevo por fotograma: ni degradados, ni lienzos, ni objetos; lo fijo se pinta al cambiar de tamaño.
-    fotograma = e.split("function dibujar(")[1].split("return { redimensionar, dibujar }")[0]
-    for prohibido in ("create", "new ", "lienzo(", "[]", "{ "):
-        assert prohibido not in fotograma.replace("${", ""), prohibido
-    # El final de la luz se enmascara con destination-out (destination-in borraría el resto del lienzo).
-    assert "cv.globalCompositeOperation = 'destination-out'" in e
+    f = leer("motionChallenge/Farol.tsx")
+    assert not (JUEGOS / "motionChallenge" / "escenaDinamo.ts").exists()
+    assert "canvas" not in s + f and "requestAnimationFrame" not in s + f
+    # La manivela la mueve el navegador: al cambiar el ritmo sólo cambia la velocidad, así que no salta de fotograma.
+    assert "a.playbackRate = velocidad" in f and "a.pause()" in f
+    assert "usePrefiereMenosMovimiento()" in s and "quieto={reducido}" in s
+    # En el borde de la zona la orden no parpadea entre «Más rápido» y «¡Así!».
+    assert "ahora - o.otraDesde >= ORDEN_MS" in s
 
 
 def test_dinamo_doble_toque_en_empezar_no_pide_dos_permisos():
@@ -149,12 +140,9 @@ def test_cuenta_la_pregunta_no_baila_con_el_gps_en_el_borde():
 # --- Lo que salió en las capturas a 360 x 640 (Pizarra y Día) ---------------------------------------------------------
 
 
-def test_dinamo_el_chip_no_parte_la_cabecera_al_empezar():
+def test_dinamo_con_el_permiso_denegado_no_dice_ademas_que_el_movil_no_da_el_movimiento():
     s = leer("motionChallenge/DinamoRuntimeScreen.tsx")
-    assert "white-space:nowrap; }" in s.split(".dn-chip {")[1].split("\n")[0]
-    assert "{fase === 'reglas' ? tx.nFases(fases.length) : tx.fase(faseVista, fases.length)}" in s
-    # Con el permiso denegado no se dice además que el móvil no da el movimiento.
-    assert "{sensor !== 'denegado' ? <p className=\"dn-aviso\">{tx.sinSensor}</p> : null}" in s
+    assert "{ofrecerTactil && sensor !== 'denegado' ? <p className=\"dn-aviso\">{tx.sinSensor}</p> : null}" in s
 
 
 def test_toques_de_44_en_rumbo_y_eco():

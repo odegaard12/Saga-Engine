@@ -28,7 +28,7 @@ function mundo({ yo, otros, z, peana = true }) {
 }
 
 const out = { radios: {}, casos: 0, peorDentroM: Infinity, yoMovido: 0, antesDentro: 0, peorTopeM: 0 }
-for (const z of [16, 17.5, 19]) {
+for (const z of [17, 17.5, 19]) {
   out.radios[z] = r2(J.radioDePeanaM(z, base.lat))
   for (const n of [1, 6, 14]) for (const yo of [en(1, 1), en(-12, -6), en(-60, -40)]) {
     const otros = CERCA.slice(0, n).map(([e, k]) => en(e, k))

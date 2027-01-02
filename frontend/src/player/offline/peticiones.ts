@@ -140,7 +140,8 @@ export async function fetchSinParon(
     paron = setTimeout(() => control.abort(), tiempos.paronMs ?? PARON_DEL_CUERPO_MS)
   }
   try {
-    const respuesta = await fetch(input, { ...init, signal: control.signal })
+    // 02/01: lo gordo, detrás de la cola y del latido
+    const respuesta = await fetch(input, { priority: 'low', ...init, signal: control.signal })
     latido()
     if (!respuesta.body) return { respuesta, cuerpo: await respuesta.arrayBuffer(), cortado: false }
     const lector = respuesta.body.getReader()

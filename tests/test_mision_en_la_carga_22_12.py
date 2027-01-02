@@ -24,7 +24,7 @@ def filas():
 def test_un_solo_boton_para_los_que_faltan(filas):
     f = filas["faltanTres"]
     assert len(f["filas"]) == 3 and f["botones"] == ["Dar permisos", "Seguir sin eso"]
-    assert "Para jugar hacen falta la ubicación, el movimiento y la cámara" in f["frase"]
+    assert "Permiso de ubicación, movimiento y cámara" in f["frase"]
     assert "Misión offline" not in f["texto"], "la descarga ya la cuenta la barra"
 
 
@@ -39,13 +39,13 @@ def test_solo_sale_lo_que_falta_y_se_dice_por_que(filas):
     # El caso de cada apertura en iPhone: todo dado menos el movimiento, que iOS olvida al cerrar la app.
     f = filas["soloMovimiento"]
     assert f["filas"] == ["movimiento"] and f["botones"] == ["Dar permisos", "Seguir sin eso"]
-    assert "Para jugar hace falta el movimiento" in f["frase"]
+    assert "Permiso de movimiento" in f["frase"]
     assert "El iPhone lo pregunta cada vez que abres la app" in f["texto"]
 
 
 def test_lo_denegado_se_dice_con_su_nombre_y_como_arreglarlo(filas):
     f = filas["camaraDenegada"]
-    assert "Para jugar hace falta la cámara" in f["frase"] and "Lo denegaste." in f["texto"] and 'role="alert"' in f["html"]
+    assert "Permiso de cámara" in f["frase"] and "Lo denegaste." in f["texto"] and 'role="alert"' in f["html"]
 
 
 def test_en_la_espera_no_hay_nada_detras_a_lo_que_seguir(filas):

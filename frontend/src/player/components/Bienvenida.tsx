@@ -175,9 +175,9 @@ export const SOBRE_LA_FOTO = {
   color: 'var(--s-texto)',
 } as CSSProperties
 /** 01/01: lo que se pide en la entrada tiene una sola forma (permisos, «Entrar ya», un fallo): frase grande, frase pequeña y un botón. */
-export const TITULO_DEL_HUECO: CSSProperties = { fontSize: 21, fontWeight: 800, lineHeight: 1.25, textWrap: 'balance', textShadow: '0 2px 12px rgba(0,0,0,.5)' } // no-tema: sobre la foto del login
-export const TEXTO_DEL_HUECO: CSSProperties = { fontSize: 14, lineHeight: 1.45, color: 'var(--s-texto-2)' }
-export const BOTON_DEL_HUECO: CSSProperties = { width: '100%', minHeight: 52, marginTop: 10, fontSize: 16 }
+export const TITULO_DEL_HUECO: CSSProperties = { fontSize: 16, fontWeight: 800, lineHeight: 1.25, textWrap: 'balance', textShadow: '0 2px 12px rgba(0,0,0,.5)' } // no-tema: sobre la foto del login
+export const TEXTO_DEL_HUECO: CSSProperties = { fontSize: 13, lineHeight: 1.4, color: 'var(--s-texto-2)' }
+export const BOTON_DEL_HUECO: CSSProperties = { width: '100%', minHeight: 48, fontSize: 16 }
 /** Lo que se despliega sobre la foto (el menú del nombre, los créditos): oscuro en los tres temas. */
 export const CAJA_SOBRE_LA_FOTO: CSSProperties = {
   background: '#141d33', // no-tema: sobre la foto del login

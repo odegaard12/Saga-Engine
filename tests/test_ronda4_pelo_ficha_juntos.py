@@ -138,8 +138,8 @@ def test_el_paso_a_retrato_es_solo_cosa_del_zoom_y_del_tope(js):
     assert l["media"] == 6 and l["baja"] == 3
     assert l["mismoSitio"] == ["yo", "detras"], "el de detrás de ti ya no se queda en retrato tapado"
     assert l["permite"] == [False, True, True, False]
-    # 15/12: el retrato pasó a 1,4 en z20 (capas.ts) y la curva lo sigue (el aro de tu retrato iba despegado con 1,9).
-    assert l["tamano"] == [0.8, 0.974, 1.14, 1.4, 1.4], "la curva de TAMANO_JUGADOR del mapa"
+    # 02/01: crece con el suelo desde z17 (así, con un sitio fijo para cada uno, no se pisan)
+    assert l["tamano"] == [0.64, 0.704, 1.08, 1.4, 1.4], "la curva de TAMANO_JUGADOR del mapa"
     assert l["salida"] == [1, 0.5, 0, 0]
     lod = leer(MIXAMO / "lodAvatares.ts")
     assert "SolapeEnPantalla" not in lod

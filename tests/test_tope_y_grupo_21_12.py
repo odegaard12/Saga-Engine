@@ -21,11 +21,6 @@ def test_con_cuerpos_nadie_va_en_grupo_y_tu_cuerpo_sale_con_los_demas():
     assert "(quiere && !(j.esYo && opciones.conGrupoContigo?.()))" in capa
 
 
-def test_el_icono_del_grupo_sale_de_ti_y_de_las_fotos():
-    assert "fuente.separacionGrupoYoM = huella(zoom)" in M
-    assert "for (const o of this.obstaculosFijos) {" in F[F.index("private grupoFueraDeTodo(") :]
-
-
 def test_el_grupo_contigo_va_como_chapita_en_tu_retrato():
     assert "...(el === grupoContigoRef.current ? { oculto: true } : {})," in M
     assert "icono: `otros-mas-${grupoContigoRef.current.jugadores.length}`," in M
@@ -36,7 +31,7 @@ def test_el_grupo_contigo_va_como_chapita_en_tu_retrato():
 def test_el_sitio_en_el_suelo_no_depende_de_la_camara():
     # 21/12 (noche, iPhone): «mi jugador se reubica si yo giro»
     i = M.index("function ponerSeparacion(")
-    cuerpo = M[i : M.index("const ZOOM_DE_REFERENCIA", i)]
+    cuerpo = M[i : M.index("\n}\n", i)]
     assert "getBearing" not in cuerpo and cuerpo.count("getPitch") == 1, "la inclinación sólo decide si hay cuerpos"
 
 
@@ -63,7 +58,7 @@ def test_los_cuerpos_se_montan_antes_en_2d():
 
 
 def test_la_miniatura_2d_es_solida():
-    assert "...fuente.obstaculosFijos," in M and "const miniaturas2D = () => {" in M
+    assert "fuente.obstaculosFijos = [...peanas, ...miniaturas]" in M
 
 
 def test_los_retratos_del_grupo_se_registran_antes_de_abrirlo():

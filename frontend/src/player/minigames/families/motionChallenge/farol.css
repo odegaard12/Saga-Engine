@@ -1,0 +1,155 @@
+.dinamo {
+  display: grid;
+  gap: 10px;
+  color: var(--mg-text);
+}
+.dinamo h2 {
+  margin: 0;
+}
+.dn-orden {
+  margin: 0 0 8px;
+  min-height: 2.4em;
+  display: grid;
+  place-content: center;
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 800;
+  text-align: center;
+  text-wrap: balance;
+}
+.dn-orden.bien {
+  color: var(--mg-good);
+}
+.dn-barra {
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--mg-cell);
+}
+.dn-barra > span {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--theme-primary);
+  transform-origin: left;
+  transition: transform 0.2s linear;
+}
+.dn-aviso {
+  font-size: 14px;
+  text-align: center;
+  color: var(--mg-warn);
+  margin: 0 0 10px;
+}
+.dn-boton {
+  width: 100%;
+  min-height: 50px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--theme-primary);
+  color: var(--mg-on-primary);
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 16px;
+  touch-action: manipulation;
+}
+.dn-tactil {
+  min-height: 84px;
+  font-size: 19px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.dn-tactil:active {
+  transform: scale(0.98);
+}
+/* Día pone el texto oscuro en toda la hoja con !important (mobile-themes.css): lo de color recupera el suyo con más peso. */
+.dinamo.dinamo.dinamo.dinamo.dinamo .dn-orden.bien {
+  color: var(--mg-good) !important;
+}
+.dinamo.dinamo.dinamo.dinamo.dinamo .dn-boton {
+  color: var(--mg-on-primary) !important;
+}
+.farol {
+  position: relative;
+  width: min(100%, clamp(190px, 40vh, 330px));
+  aspect-ratio: 1;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+.farol > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.farol-luz {
+  transition: opacity 0.35s linear;
+}
+/* Sitio de la manivela dentro de la imagen: lo dice farol_webp.py al hacer la tira. */
+.farol-manivela {
+  position: absolute;
+  left: 51.74%;
+  top: 46.53%;
+  width: 38.72%;
+  height: 41.67%;
+  overflow: hidden;
+}
+.farol-manivela > img {
+  display: block;
+  width: 1600%;
+  max-width: none;
+  height: 100%;
+}
+.farol.celebra {
+  animation: farol-salta 0.7s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes farol-salta {
+  0% {
+    transform: scale(0.94);
+  }
+  45% {
+    transform: scale(1.06);
+  }
+}
+/* La muestra de antes de empezar: el móvil se agita, la manivela gira y el farol se enciende. */
+.farol > .farol-movil {
+  inset: auto auto 2% 3%;
+  width: 24%;
+  height: auto;
+  transform-origin: 50% 90%;
+}
+.farol.demo > .farol-movil {
+  animation: farol-agita 0.42s ease-in-out infinite alternate;
+}
+.farol.demo > .farol-luz {
+  animation: farol-prende 3.4s ease-in-out infinite;
+}
+@keyframes farol-agita {
+  from {
+    transform: translateX(-9%) rotate(-13deg);
+  }
+  to {
+    transform: translateX(9%) rotate(13deg);
+  }
+}
+@keyframes farol-prende {
+  0%,
+  8% {
+    opacity: 0;
+  }
+  70%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .farol.celebra,
+  .farol.demo > .farol-movil,
+  .farol.demo > .farol-luz {
+    animation: none;
+  }
+}

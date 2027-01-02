@@ -33,24 +33,10 @@ def test_quien_esta_contigo_va_en_tu_retrato(d):
     assert d["sitioContigoM"] < 0.01
 
 
-def test_el_corro_se_recoge_con_el_zoom_sin_que_nadie_se_meta_en_otro(d):
-    r = d["recogida"]
-    assert r["z18"] == r["z17"] == 1 and r["umbral"] == r["minima"] and 0.4 <= r["minima"] <= 0.7, r
-    assert r["salto"] < 0.02, "continuo"
-    assert all(abs(p - 0.6) < 1e-6 for p in d["proporcion"]), "sitios y cuerpos, en la misma proporción"
-    assert d["yoMovidoM"] < 1e-6, "tú no te mueves"
-
-
-def test_los_cuerpos_encogen_lo_mismo_que_sus_distancias():
-    m = (RAIZ / "frontend/src/player/components/MapSurfaceGL.tsx").read_text(encoding="utf-8-sig")
-    assert "fuente.recogida = cuerpos ? recogidaAlAgrupar(zoom) : 1" in m
-    assert m.count("* fuente.recogida })") == 3, "tú, los demás y los que van dentro de un grupo"
-
-
 def test_el_cruce_se_dibuja_a_30_por_segundo():
     """Con el ritmo de lejos (un dibujo cada 250 ms) el recuento entraba en dos saltos (0, 0,62, 1) y había un instante sin cuerpos ni número."""
     m = (RAIZ / "frontend/src/player/components/MapSurfaceGL.tsx").read_text(encoding="utf-8-sig")
     assert "(cruzando ? INTERVALO_DEL_CRUCE_MS : intervaloDeDibujoMs(mapaRef.current.getZoom()))" in m
-    assert "const cruzando = fundidoOtrosRef.current.activo(t) || salidasRef.current.activo(t) ||" in m
+    assert "const cruzando = fundidoOtrosRef.current.activo(t) ||" in m
     s = (RAIZ / "frontend/src/player/avatares/movimientoSuave.ts").read_text(encoding="utf-8")
     assert "export const INTERVALO_DEL_CRUCE_MS = 33" in s

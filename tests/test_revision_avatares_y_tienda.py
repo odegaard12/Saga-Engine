@@ -49,16 +49,10 @@ def js():
 
 def test_el_avatar_mide_lo_que_un_nodo_a_z18_z19(js):
     t = js["tamano"]
-    # 5.48: claramente más grandes (en el iPhone seguían siendo pequeños): 80 a z16, ~90 a z17, ~101 a z18, ~126 a z20.
-    # 17/12: x1,3 en todo el rango (el dueño: «personajes más grandes»): 104 px a z16 sobre la base de 80, ~44 a z16 en pantalla, ~88 a z17, ~132 a z18, ~167 a z20.
-    # 21/12: bajo z17,5 crece y mengua como el nodo: ~94 a z16, ~113 a z17.
-    assert 88 < t["z16"] < 100 and 105 < t["z17"] < 120 and 129 < t["z18"] < 134 and 163 < t["z20"] < 170
-    assert t["min"] > 0 and t["max"] <= 177, "de z17,5 a z20 entre 83 y 177 px (más lejos se encoge con el mapa)"
-    assert t["z18"] > 92, "a z18 ya mide lo que un nodo (~92 px) o algo más"
-    for z in ("z18", "z20"):
-        antes = 44 * 2 ** (0.2 * (int(z[1:]) - 16))
-        assert t[z] / antes >= 1.4, f"{z}: bastante más que en la 5.47"
-    assert t["creciente"] is True and t["pasoMaxEntreMediosZooms"] < 40, "continuo (bajo z17,5 cambia a ritmo de mundo)"
+    # 02/01 («crecían y menguaban moviéndose, no quedaban fijos»): crecen casi como el mapa: ~62 px a z16, 80 a z17, 117 a z18 y 250 de z19,5 en adelante.
+    assert 55 < t["z16"] < 70 and 75 < t["z17"] < 85 and 110 < t["z18"] < 125 and 240 < t["z20"] < 260
+    assert t["min"] > 0 and t["max"] <= 260
+    assert t["creciente"] is True and t["pasoMaxEntreMediosZooms"] < 65, "continuo"
 
 
 def test_el_tamano_es_el_mismo_en_metros_y_en_pantalla_a_cualquier_latitud(js):
@@ -99,8 +93,7 @@ def test_se_toca_el_cuerpo_del_avatar_y_no_el_hueco_alzado_del_simbolo(js):
 
 def test_el_retrato_y_el_3d_comparten_la_curva_de_tamano():
     mapa = fuente_del_mapa()
-    assert re.search(r"const TAMANO_JUGADOR[^=]*=\s*\[\s*'interpolate', \['exponential', 1\.25\], \['zoom'\],\s*(//[^\n]*\s*)?12, \['\*', 0\.8, SIN_ESCALON, \['case', \['==', \['get', 'grupo'\], true\], 1\.6, 1\]\],\s*20, \['\*', 1\.4, SIN_ESCALON\],", mapa), \
-        "retrato (5.48, 15/12): 46 px en z12, ~56 en z16, ~69 en z18,5 y 81 en z20 (el dueño: «retratos enormes que tapan el nodo»)"
+    assert "PARADAS_TAMANO_JUGADOR.flatMap(" in mapa, "retrato: la curva de `PARADAS_TAMANO_JUGADOR`, la misma en el mapa y en la cuenta"
     assert "'circle-radius': ['interpolate', ['exponential', 1.25], ['zoom'], 12, 16, 20, 38]" in mapa
     capa = leer(MIXAMO / "capaAvatares.ts")
     assert "alturaVirtualM(ctx.zoom, centro.lat)" in capa, "el 3D se dimensiona con la latitud real y no con una constante"
@@ -157,7 +150,8 @@ def test_el_paso_se_anima_a_la_velocidad_que_se_ve(js):
     for z, m in p["patinaje"].items():
         assert m["ahora"] < m["antes"] or m["antes"] <= 1.0, f"z{z}: menos patinaje que antes ({m})"
     # 5.48: muñecos más grandes (más patinaje a igual paso) -> paso más pausado (mínimo 0,6 y k^0,5): sigue por debajo.
-    assert p["patinaje"]["19.5"]["ahora"] < 2.4 and p["patinaje"]["18"]["ahora"] < 6.0
+    # 02/01: a z19,5 el cuerpo mide 250 px (antes 163): lo que patina, en proporción, lo mismo
+    assert p["patinaje"]["19.5"]["ahora"] < 2.4 * 250 / 163 and p["patinaje"]["18"]["ahora"] < 6.0
 
 
 def test_el_cableado_del_paso_y_los_gestos():

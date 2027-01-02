@@ -164,19 +164,9 @@ function mundo(ids, yoPos, orden) {
     abanicosDistintos: new Set(todos.filter((e) => e.abanico).map((e) => e.abanico.id)).size,
   }
 }
-// ---- 9. Cruzar z16: quien iba en un grupo no salta al deshacerse (el umbral de agrupar se funde a 0 hacia z16).
+// ---- 9. El umbral de agrupar se funde a 0 hacia el paso a personas (quien se suelta sale ya en su sitio: zoom_fijo_02_01.cjs).
 {
   const J = crearEntorno().cargar('src/player/components/jugadoresEnMapa.ts')
-  let peor = 0
-  for (let k = 0; k < 200; k++) {
-    const n = 2 + Math.floor(azar() * 6)
-    const js = Array.from({ length: n }, (_, i) => ({ user: 'u' + i, display_name: 'x', presence: 'live', ...en((azar() - 0.5) * 400, (azar() - 0.5) * 400) }))
-    const lejos = J.planDeJugadores(js, 15.99)
-    for (const j of js) {
-      const el = lejos.find((e) => e.jugadores.some((x) => x.user === j.user))
-      peor = Math.max(peor, m({ lat: el.lat, lon: el.lon }, j))
-    }
-  }
-  out.cruceZ16 = { peorSaltoM: Math.round(peor * 100) / 100, fundido: [15, 15.5, 16].map((z) => Math.round(J.fundidoDelGrupo(z) * 1000) / 1000) }
+  out.cruce = { fundido: [16, 16.5, 17].map((z) => Math.round(J.fundidoDelGrupo(z) * 1000) / 1000) }
 }
 process.stdout.write(JSON.stringify(out))

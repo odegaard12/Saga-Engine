@@ -23,11 +23,11 @@ for (const zoom of [6, 8, 11, 14, 14.9]) {
   const plan = j.planDeJugadores(comp, zoom, { propio: yo, evitar: nodos })
   const otra = j.planDeJugadores(comp, zoom, { propio: yo, evitar: nodos })
   if (JSON.stringify(plan) !== JSON.stringify(otra)) out.determinista = false
-  // Desvío máximo (m) de cada elemento respecto de su punto real (yo y cada compañero suelto; el grupo, a su centroide).
+  // Desvío máximo (m) de cada elemento respecto de su punto real (yo y cada compañero suelto; el grupo, al de alguien suyo: 02/01).
   let peor = 0
   for (const el of plan) {
     const dibujado = j.desplazar(el, el.corro)
-    const real = el.clave === j.CLAVE_PROPIO_EN_PLAN ? yo : el.tipo === 'grupo' ? { lat: el.jugadores.reduce((s, q) => s + q.lat, 0) / el.jugadores.length, lon: el.jugadores.reduce((s, q) => s + q.lon, 0) / el.jugadores.length } : el.jugadores[0]
+    const real = el.clave === j.CLAVE_PROPIO_EN_PLAN ? yo : el.tipo === 'grupo' ? el.jugadores.reduce((m0, q) => (metros(dibujado, q) < metros(dibujado, m0) ? q : m0)) : el.jugadores[0]
     peor = Math.max(peor, metros(dibujado, real))
   }
   out.desvioJugadores[zoom] = peor

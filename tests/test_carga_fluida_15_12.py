@@ -39,11 +39,13 @@ def test_los_permisos_estan_desde_el_primer_fotograma_y_se_relevan_fundiendo():
     # 28/12: manda lo recordado en el móvil (`probables`), y con todo dado no sale nada.
     assert "const conTarjeta = pendientesYa\n" in app.replace("\r\n", "\n")
     assert "huecoDeLaCargaRef.current = conTarjeta ? 'permisos' : 'prevision'" in app
-    # 01/01: un solo hueco encima de la barra: permisos o tiempo, los dos siempre puestos y en la misma celda (nada salta).
+    # 02/01 («no me puso el tiempo»): los permisos en su hueco y el tiempo SIEMPRE debajo, fuera de él: ya no se tapan el uno al otro.
     assert app.count("huecoDeLaEntrada(") == 2 and "const huecoDeLaEntrada = (" in app, "el mismo en la carga y en el velo"
     hueco = app[app.index("const huecoDeLaEntrada = ("):][:800]
-    assert "<CapaDelHueco visible={conTarjeta}>" in hueco and "<CapaDelHueco visible={!conTarjeta}>" in hueco
+    assert "<CapaDelHueco visible={conTarjeta}>" in hueco and "PrevisionDePartida" not in hueco
     carga = leer("components", "PantallaDeCarga.tsx")
+    entrada = carga[carga.index("<div style={huecoDeEntrada}"):]
+    assert entrada.index("<CapaDelHueco visible={verAccion}>") < entrada.index("<PrevisionDePartida />") < entrada.index("<div style={pieDeLaBarra}>")
     capa = carga[carga.index("export function CapaDelHueco("):][:900]
     assert "gridArea: '1 / 1'" in capa and "alignSelf: 'end'" in capa and "var(--saga-dur-larga)" in capa
     # Y la barra va DEBAJO del hueco, que crece hacia arriba: no se mueve pase lo que pase encima.

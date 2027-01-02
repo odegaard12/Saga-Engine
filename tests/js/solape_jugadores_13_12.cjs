@@ -133,10 +133,11 @@ out.fundido = {
   curva: [0, 0.25, 0.5, 0.75, 1].map((x) => Math.round(L.curvaDeMezcla(x) * 1000) / 1000),
   duracionFundidoJugadoresMs: F.DURACION_FUNDIDO_JUGADORES_MS,
 }
-// Continuidad del umbral de agrupado en z16.
+// Continuidad del umbral de agrupado en el paso a personas.
 {
   const u = (z, solape) => J.umbralDeAgrupadoM(z, base.lat, solape)
-  out.umbral = { z15_99: Math.round(u(15.99, true) * 100) / 100, z16: Math.round(u(16, true) * 100) / 100, z16_01: Math.round(u(16.01, true) * 100) / 100, sinSolapeZ16: u(16, false) }
+  const z0 = J.ZOOM_SEPARAR
+  out.umbral = { antes: u(z0 - 0.01, true), en: u(z0, true), despues: u(z0 + 0.01, true), sinSolape: u(z0, false) }
   const j = (id, e) => ({ user: id, display_name: id, lat: base.lat, lon: base.lon + e / mLon })
   const tres = [j('a', 0), j('b', 3), j('c', 6)]
   const sin = J.planDeJugadores(tres, 17.5, { lejos: false, racimos: false })

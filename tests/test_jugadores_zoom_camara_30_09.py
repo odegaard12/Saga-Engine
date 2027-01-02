@@ -351,9 +351,9 @@ def test_la_miniatura_de_una_foto_pequena_no_se_amplia(cliente, tmp_path):
 def test_a_zoom_bajo_se_juntan_por_pantalla_y_no_por_metros_fijos(js):
     m = js["mapaSolape"]
     # Dos compañeros a ~700 m: a zoom 11 sus retratos se taparían (un retrato son ~2,6 km), así que se apartan lado a
-    # lado; a zoom 13 ya no se tocan y cada uno va en su sitio.
+    # lado; a zoom 14 (200 px) ya no se tocan y cada uno va en su sitio.
     # 16/11: a z11 se agrupan (icono con el 2, sin mover a nadie) en vez de apartarse en píxeles (= kilómetros).
     assert m["a700mZ11"] == [["grupo", 2, False]]
-    assert m["a700mZ13"] == [["jugador", 1, False], ["jugador", 1, False]]
+    assert m["a700mZ14"] == [["jugador", 1, False], ["jugador", 1, False]]
     # A 50 m y zoom 16 (0,9 m/px: 55 px) siguen sueltos y se abren un poco para no pisarse; nunca se agrupan.
     assert [x[:2] for x in m["a50mZ16"]] == [["jugador", 1], ["jugador", 1]]

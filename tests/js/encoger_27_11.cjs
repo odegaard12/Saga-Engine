@@ -42,7 +42,7 @@ function sitios(n, R, semilla) {
 }
 
 const out = { casos: {}, transicion: {}, coste: {} }
-for (const R of [50, 30]) for (const z of [16, 17.5, 19]) for (const vista of ['2D', '3D']) for (const n of [7, 10, 15]) {
+for (const R of [50, 30]) for (const z of [17, 17.5, 19]) for (const vista of ['3D']) for (const n of [7, 10, 15]) {
   let solapes = 0, burbuja = 0, escala = 1, fueraDelHalo = 0, yoEscala = 1
   for (const semilla of [7, 11, 23, 41, 97]) {
     const { fu, h } = fuente(z, vista, R, true)

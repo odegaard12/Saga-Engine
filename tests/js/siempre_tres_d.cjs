@@ -37,6 +37,7 @@ out.trato = {
   completoParado: t({ parado: true }),
   baratoAndando: t({ barato: true }),
   baratoParado: t({ barato: true, parado: true }),
+  baratoParadoBaja: t({ barato: true, parado: true, calidad: 'baja' }),
   baratoBaja: t({ barato: true, calidad: 'baja' }),
 }
 // el recorte por tareas largas: nunca por debajo de uno y devuelve un cuerpo a las dos ventanas buenas

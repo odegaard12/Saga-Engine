@@ -336,7 +336,7 @@ def test_a_guia_do_xogador_ao_nodo_vai_polo_camino(fonte: str) -> None:
     # con cada cambio de estilo y reteselaba todo diez veces por segundo.
     assert "previo.fuente === fuente && previo.datos === datos" in fonte
     assert "previo.fuente === fuente && previo.json === json" in fonte
-    assert "...camino.slice(mejor).map(" in fonte, "la guía volvió a ser una recta"
+    assert "...queda.map(" in fonte and "cortarTrazado(camino, aqui.progresoM).resto" in fonte, "la guía volvió a ser una recta"
     assert "const FUERA_DE_TRAZADO_M = 500" in fonte and "const DE_VUELTA_AL_TRAZADO_M = 400" in fonte
     assert "Fuera del trazado" in fonte
 

@@ -19,27 +19,30 @@ export type Calidad = 'baja' | 'media' | 'alta'
 export const CALIDADES: readonly Calidad[] = ['baja', 'media', 'alta']
 
 /** Por debajo de este zoom manda el retrato redondo (y la agrupación en manchas). */
-export const ZOOM_MINIMO_AVATARES = 16
-/** 16/12: el zoom desde el que hay cuerpos con la vista 3D (el cambio de grupo a cuerpos es único, para todos); por debajo, grupos enteros. */
-/** 16/12: bajo z16,15 con 14 en un nodo ya no caben en el anillo de su peana (el reparto salta de 40 a 130 m): ahí manda el grupo. */
-export const ZOOM_MINIMO_CUERPOS = 16.15
+export const ZOOM_MINIMO_AVATARES = 17
+/** El zoom al que se abre el mapa y al que se vuelve a ti: por encima del paso a personas, para que un pellizco mínimo no las junte en su número. */
+export const ZOOM_DE_JUEGO = 17.5
 /**
- * 23/12 (iPhone: «desamplío y van todos en grupo moviéndose hasta que de repente pasan a la vista de +7»): de z17 a `ZOOM_MINIMO_CUERPOS` el corro se
- * recoge con el dedo: cada cuerpo encoge y se acerca al icono que los va a juntar en la MISMA proporción (nadie se mete en otro), y al cruzar vuelan a él
- * los últimos píxeles (`salidaDeGrupo`). Antes medían casi lo mismo hasta el umbral y ahí desaparecían. 1 = suelto; `RECOGIDO_AL_AGRUPAR` = a punto de agruparse.
+ * El zoom desde el que hay cuerpos con la vista 3D; por debajo, un número por cada montón de gente. 02/01: el mismo que el de los retratos sueltos, así
+ * 2D y 3D enseñan a la misma gente en los mismos sitios. Cada uno tiene UN sitio en el suelo a cualquier zoom (`ponerSeparacion`): por debajo de éste, los
+ * cuerpos (que menguan como los nodos) ya no cabrían en él.
  */
-export const RECOGIDO_AL_AGRUPAR = 0.55
-const ZOOM_EMPIEZA_A_RECOGERSE = 17
-export function recogidaAlAgrupar(zoom: number): number {
-  const t = Math.min(1, Math.max(0, (zoom - ZOOM_MINIMO_CUERPOS) / (ZOOM_EMPIEZA_A_RECOGERSE - ZOOM_MINIMO_CUERPOS)))
-  return RECOGIDO_AL_AGRUPAR + (1 - RECOGIDO_AL_AGRUPAR) * t * t * (3 - 2 * t)
-}
+export const ZOOM_MINIMO_CUERPOS = ZOOM_MINIMO_AVATARES
 /** Con el mapa casi cenital un cuerpo de pie sólo enseñaría la coronilla: retrato. */
 export const INCLINACION_MINIMA_GRADOS = 20
 
 export const TOPE_DE_AVATARES: Record<Calidad, number> = { baja: 3, media: 6, alta: 10 }
 /** Cada cuántos fotogramas se anima el que NO es de los primeros del orden. */
 export const CADA_N_FOTOGRAMAS_LEJANOS: Record<Calidad, number> = { baja: 3, media: 2, alta: 1 }
+/**
+ * 02/01 (el dueño: «se mueven raro para hablar y se quedan quietos, no es fluido»): cuando ya no se mueve nadie, el reposo va frenando hasta pararse, y desde
+ * ahí no se pinta nada. Antes eran 5 s a 4 fotogramas por segundo (y los demás, uno de cada tres: 1,3 poses por segundo) y un corte en seco a media respiración.
+ */
+export const SE_ASIENTAN_MS = 1500
+export function ritmoDeReposo(quietosMs: number): number {
+  const t = Math.min(1, Math.max(0, quietosMs / SE_ASIENTAN_MS))
+  return 1 - t * t * (3 - 2 * t)
+}
 /** Milisegundos entre fotogramas que se pide al mapa mientras hay avatares. */
 export const MS_ENTRE_FOTOGRAMAS: Record<Calidad, number> = { baja: 50, media: 40, alta: 33 }
 /**
@@ -294,8 +297,9 @@ export function tratoDelCuerpo(o: {
 }): TratoDelCuerpo {
   if (o.esYo) return { cada: 1, malla: 'completa' }
   const lejanos = CADA_N_FOTOGRAMAS_LEJANOS[o.calidad]
-  if (!o.barato) return { cada: o.parado ? Math.max(3, lejanos) : o.rango < 3 ? 1 : lejanos, malla: 'completa' }
-  return { cada: o.parado ? null : Math.max(2, lejanos), malla: 'baja' }
+  if (!o.barato) return { cada: o.parado ? Math.max(2, lejanos) : o.rango < 3 ? 1 : lejanos, malla: 'completa' }
+  // 02/01: parado entre otros que se mueven, respira (a 10 poses por segundo): congelado era una estatua. Con la calidad baja, sí.
+  return { cada: o.parado ? (o.calidad === 'baja' ? null : 3) : Math.max(2, lejanos), malla: 'baja' }
 }
 
 /**
@@ -575,6 +579,37 @@ export function ratoAlPararse(
   return Math.floor(desfaseDeReposo(o.clave) * 1000) + s.vez
 }
 
+/** Un gesto pendiente: cuál, cuándo, con quién habla y el que le toca después. */
+export type Turno = { clip: string; en: number; con?: string; luego?: Turno }
+/** Lo que tarda el otro en contestar, y cada cuánto cambia quién habla (lo que dura el gesto de contar algo y un respiro). */
+export const CONTESTA_MS = 1300
+export const TURNO_MS = 4100
+/** Lo que dura una charla entera, con el último gesto: lo que siguen mirándose (y escuchando los de al lado). */
+export const CHARLA_MS = 2 * TURNO_MS + CONTESTA_MS + 3000
+/**
+ * Lo que hacen dos que se paran juntos: `a` hace su gesto y `b` contesta. Si `charla`: habla `b`, asiente `a`, y `a` remata encogiéndose de hombros.
+ * 02/01 (el dueño: «se vuelven raro para hablar y se quedan quietos»): un ida y vuelta eran 7 s y se quedaban clavados mirándose; ahora, 12.
+ */
+export function turnosDeCharla(a: string, b: string, clip: string, respuesta: string, en: number, charla: boolean): [Turno, Turno] {
+  const deA: Turno = { clip, en }
+  const deB: Turno = { clip: respuesta, en: en + CONTESTA_MS, con: a }
+  if (charla) {
+    const remate: Turno = { clip: 'ge__being_cocky', en: en + 2 * TURNO_MS, con: b }
+    deA.luego = { clip: 'ge__head_nod_yes', en: en + TURNO_MS + CONTESTA_MS, con: b, luego: remate }
+    deB.luego = { clip, en: en + TURNO_MS, con: a, luego: { clip: 'ge__head_nod_yes', en: remate.en + CONTESTA_MS, con: a } }
+  }
+  return [deA, deB]
+}
+/**
+ * 02/01: nadie mira fijo a quien tiene delante. Lo que se aparta la vista (rad) de aquello que se mira: un vaivén pequeño y, cada 5 s, un momento hacia otro lado.
+ * `fase` (0-1) por persona, para que no lo hagan a la vez.
+ */
+export function vistaViva(ms: number, fase: number): number {
+  const t = ms / 1000 + fase * 31
+  const c = (t % 5) / 5
+  return 0.05 * Math.sin(t * 1.1) + (c < 0.2 ? 0.34 * Math.sin((c / 0.2) * Math.PI) * (fase < 0.5 ? 1 : -1) : 0)
+}
+
 /** Lo que alguien puede tener al lado en el mapa: otro jugador parado, un nodo o una foto. `x`/`y` en unidades de Mercator. */
 export type SitioCercano = { tipo: 'companero' | 'nodo' | 'foto'; clave: string; x: number; y: number }
 /** Hasta dónde se fija en algo, en altos de su propio cuerpo DIBUJADO: se mide lo que se ve, no los metros del terreno. */
@@ -705,77 +740,54 @@ export function metrosPorPixel(zoom: number, latitud: number): number {
   return (METROS_POR_PX_Z0 * Math.cos((latitud * Math.PI) / 180)) / 2 ** zoom
 }
 
+/** Lo más que encoge un corro de cuerpos 3D por no caber. */
+export const ESCALA_MINIMA_CUERPOS = 0.8
 /**
- * Alto en pantalla (px CSS) del avatar a zoom 16 y cuánto crece por nivel de zoom (x2^0,17).
- * 5.48: bastante más grandes (en el iPhone seguían viéndose pequeños): 80 px a z16, ~90 a z17, ~101 a z18,
- * ~113 a z19 y ~126 a z20, entre 64 y 136 px. Con el mapa inclinado el cuerpo se ve algo más bajo (~0,88): a
- * z18-z19 un jugador mide lo que un nodo (~92 px) o algo más.
+ * 02/01 (el dueño: «al ampliar se hacían más grandes y pequeños, pero moviéndose; no quedaban fijos en la ubicación»): el zoom con cuyas medidas se
+ * reparte TODO lo que está en el suelo (gente, peanas, monedas, fotos). El sitio de cada uno sale de aquí y no del zoom que se mira.
  */
-/** 17/12 (el dueño: «personajes más grandes»): todo el rango de alturas del cuerpo, x1,3 (la peana, el poste, el nodo y el halo no cambian). */
-export const AMPLIACION_CUERPO = 1.3
-/** Lo más que encoge un corro de cuerpos 3D por no caber: 0,65 (era 0,5 y con 14 ya se veían así), de modo que x1,3 se nota. */
-export const ESCALA_MINIMA_CUERPOS = 0.65
-export const ALTO_AVATAR_Z16_PX = 80 * AMPLIACION_CUERPO
-export const CRECE_AVATAR_POR_ZOOM = 0.17
-export const ALTO_AVATAR_MIN_PX = 64 * AMPLIACION_CUERPO
-export const ALTO_AVATAR_MAX_PX = 136 * AMPLIACION_CUERPO
-/** 16/12: bajo este zoom el cuerpo se encoge como el mundo (metros fijos). */
-export const ZOOM_ESCALA_DE_MUNDO = 17.5
+export const ZOOM_DEL_SUELO = 17.75
+/** Alto del cuerpo en pantalla (px CSS) a ese zoom. */
+export const ALTO_AVATAR_PX = 105
 
 /**
- * Alto del avatar en PANTALLA (px CSS) según el zoom: 80 px a z16 y crece despacio al acercarse (~101 a z18, ~126
- * a z20), sin pasar de 136 px ni bajar de 64. Con el zoom tan cerca que su tamaño REAL (1,75 m) ya es mayor, pasa a
- * ser ese tamaño real: así de cerquísima se ve del tamaño de verdad frente a calles y casas, sin salto. Es el mismo
- * número para el 3D y para el retrato redondo (`TAMANO_JUGADOR` en el mapa sigue esta curva).
+ * Alto del avatar en PANTALLA (px CSS) a este zoom: crece y mengua EXACTAMENTE como el nodo (`factorDeTamanoDeNodo`), así la proporción entre los dos es la
+ * misma siempre (21/12: «al desampliar el personaje queda muy pequeño y el nodo enorme; al ampliar, el nodo más pequeño»). Tan cerca que su tamaño REAL
+ * (1,75 m) ya es mayor, ése.
  */
 export function alturaEnPantallaPx(zoom: number, latitud = 42.6): number {
-  // 21/12 (el dueño, iPhone: «al desampliar el personaje queda muy pequeño y el nodo enorme; al ampliar, el nodo más pequeño»): el cuerpo
-  // crece y mengua EXACTAMENTE como el nodo (`factorDeTamanoDeNodo`, el `icon-size` de las chinchetas), con su tamaño de z17,5 como
-  // referencia: la proporción nodo/cuerpo es la misma a cualquier zoom. Antes (16/12) bajo z17,5 medía lo mismo en metros (la mitad por
-  // nivel) mientras el nodo sólo menguaba x1,15: a z16,5 el cuerpo era un tercio del nodo y a z19,5 casi igual.
-  // De cerca (z17,5+), la curva de siempre: crece como el nodo casi igual (x1,27 frente a x1,42 hasta z19,5) y con más los corros se apretaban.
-  const comodo =
-    zoom >= ZOOM_ESCALA_DE_MUNDO
-      ? Math.min(ALTO_AVATAR_MAX_PX, Math.max(ALTO_AVATAR_MIN_PX, ALTO_AVATAR_Z16_PX * 2 ** (CRECE_AVATAR_POR_ZOOM * (zoom - 16))))
-      : (CUERPO_A_Z_REFERENCIA_PX * factorDeTamanoDeNodo(zoom)) / factorDeTamanoDeNodo(ZOOM_ESCALA_DE_MUNDO)
-  const real = ESTATURA_REAL_M / metrosPorPixel(zoom, latitud)
-  return Math.max(comodo, real)
+  return Math.max((ALTO_AVATAR_PX * factorDeTamanoDeNodo(zoom)) / factorDeTamanoDeNodo(ZOOM_DEL_SUELO), ESTATURA_REAL_M / metrosPorPixel(zoom, latitud))
 }
 
-/** El alto del cuerpo (px) en `ZOOM_ESCALA_DE_MUNDO`, el de la curva de antes en ese zoom: ~124 px. */
-const CUERPO_A_Z_REFERENCIA_PX = Math.min(ALTO_AVATAR_MAX_PX, Math.max(ALTO_AVATAR_MIN_PX, ALTO_AVATAR_Z16_PX * 2 ** (CRECE_AVATAR_POR_ZOOM * (ZOOM_ESCALA_DE_MUNDO - 16))))
-
 /**
- * 16/11 (el organizador: «los nodos no guardan el tamaño de donde están: se amplían aunque tengamos vista de Galicia»): el
- * `icon-size` de las chinchetas (TAMANO_NODOS de MapSurfaceGL) en función del zoom. Misma curva que el estilo (interpolación
- * exponencial de base 1,15 entre paradas): si se toca allí, se toca aquí. 21/12: vive aquí porque el cuerpo la sigue; jugadoresEnMapa la reexporta.
+ * El `icon-size` de las chinchetas (TAMANO_NODOS, mapa/capas.ts). 02/01: exponencial de base 2, casi con el mapa (x2 por nivel): nodos y cuerpos crecen como
+ * las casas y los caminos que tienen al lado (un cuerpo, de 80 px en z17 a 250 en z19,5: 35-20 m de suelo). Cuanto más parejo va con el suelo, más juntos
+ * caben sin pisarse a ningún zoom: con una recta (88-215 px) quince amigos ocupaban 120 m. De lejos, fijo, con el número legible.
+ * Sólo dos paradas: con más, MapLibre topa el tamaño en el de la tesela (ver `SIN_ESCALON`).
  */
-export const PARADAS_TAMANO_NODO: readonly (readonly [number, number])[] = [[8, 0.7], [12, 0.76], [19.5, 3.6]]
+export const PARADAS_TAMANO_NODO: readonly (readonly [number, number])[] = [[15.5, 1.1], [19.5, 4.87]]
+export const BASE_TAMANO_NODO = 2
 export function factorDeTamanoDeNodo(zoom: number): number {
-  const p = PARADAS_TAMANO_NODO
-  if (zoom <= p[0][0]) return p[0][1]
-  for (let i = 1; i < p.length; i += 1) {
-    if (zoom <= p[i][0]) {
-      const [z0, v0] = p[i - 1]
-      const [z1, v1] = p[i]
-      const f = (1.15 ** (zoom - z0) - 1) / (1.15 ** (z1 - z0) - 1)
-      return v0 + f * (v1 - v0)
-    }
-  }
-  return p[p.length - 1][1]
+  const [[z0, v0], [z1, v1]] = PARADAS_TAMANO_NODO
+  const b = BASE_TAMANO_NODO
+  return v0 + ((v1 - v0) * (b ** (Math.min(z1, Math.max(z0, zoom)) - z0) - 1)) / (b ** (z1 - z0) - 1)
 }
 
 /**
- * El `icon-size` del retrato de un jugador a este zoom: la misma curva que `TAMANO_JUGADOR` en el mapa
- * (interpolación exponencial de base 1,25 entre 0,8 a z12 y 1,4 a z20; 15/12: antes 1,9, y el aro de tu retrato quedaba despegado).
+ * El `icon-size` de un retrato 2D (círculo de 50 px a tamaño 1) y el del icono de un grupo: las paradas de `TAMANO_JUGADOR` en el mapa, rectas entre dos.
+ * 02/01: desde que se ven las personas (z17) el retrato crece con el suelo, como la moneda del nodo (36 px en z17, 54 en z18): si no, al alejar se pisaban,
+ * porque ya nadie se aparta con el zoom. Tope de 70 px (15/12: «retratos ENORMES que tapan el nodo»). El grupo, grande de lejos (21/12: «ese 7 es muy pequeño»).
+ * En zoom ENTERO: MapLibre se salta las paradas que caen dentro de una tesela.
  */
-export const TAMANO_JUGADOR_CURVA = { base: 1.25, z0: 12, t0: 0.8, z1: 20, t1: 1.4 } as const
-export function tamanoJugador(zoom: number): number {
-  const { base, z0, t0, z1, t1 } = TAMANO_JUGADOR_CURVA
-  const z = Math.min(z1, Math.max(z0, Number.isFinite(zoom) ? zoom : z0))
-  const f = (base ** (z - z0) - 1) / (base ** (z1 - z0) - 1)
-  return t0 + (t1 - t0) * f
+export const PARADAS_TAMANO_JUGADOR: readonly (readonly [number, number, number])[] = [[12, 0.64, 1.28], [17, 0.72, 1.12], [18, 1.08, 1.12], [20, 1.4, 1.4]]
+const enParadas = (zoom: number, cual: 1 | 2): number => {
+  const P = PARADAS_TAMANO_JUGADOR
+  if (!(zoom > P[0][0])) return P[0][cual]
+  const i = P.findIndex((p) => zoom <= p[0])
+  return i < 0 ? P[P.length - 1][cual] : P[i - 1][cual] + ((zoom - P[i - 1][0]) / (P[i][0] - P[i - 1][0])) * (P[i][cual] - P[i - 1][cual])
 }
+export const tamanoJugador = (zoom: number): number => enParadas(zoom, 1)
+export const tamanoDeGrupo = (zoom: number): number => enParadas(zoom, 2)
 /** Lado (px CSS, sin perspectiva) del círculo de un retrato a este zoom con la `escala` de su grupo (la propiedad `escala` del punto). */
 export const ladoDeRetratoPx = (zoom: number, escala = 1): number => 50 * tamanoJugador(zoom) * escala
 

@@ -118,7 +118,7 @@ class Movil:
         if not self.cola:
             return
         tanda = list(self.cola)
-        cuerpo = self._post("/api/events/sync", {"user": self.user, "events": tanda,
+        cuerpo = self._post("/api/events/sync", {"user": self.user, "events": tanda, **self._mochila(),
                                                  "client_sent_at_ms": int(time.time() * 1000)})
         if cuerpo is None:
             return
@@ -141,6 +141,24 @@ class Movil:
         niveles = [n for n in detras if isinstance(n, int)]
         if niveles and self.reponer_recibos(min(niveles)):
             self.subir()
+
+    def _mochila(self):
+        """La mochila viaja con la cola (cuerpoDeSincronizacion), como estaba ANTES de gastar lo que gastan los nodos que
+        suben (reconstruirMochilaAntesDeConsumir). Sin ella, tras volver de una copia vieja el servidor no veía la llave,
+        rechazaba para siempre el nodo que la pide y arrastraba a los siguientes: un fallo del ensayo, no del móvil."""
+        en_cola = {e["node_id"] for e in self.cola if e["type"] == "node_completed"}
+        recogidos = {e["node_id"] for e in self.cola if e["type"] == "inventory_item_collected"}
+        items = {}
+        for i, e in enumerate(ETAPAS):
+            if e.get("physical_item_id") and (i < self.nivel or str(e["id"]) in recogidos):
+                it = items.setdefault(e["physical_item_id"], {"item_id": e["physical_item_id"], "label": e.get("physical_item_label", ""),
+                                                              "quantity": 0, "state": "collected", "source": "qr", "updated_at": _iso()})
+                it["quantity"] += 1
+            if e.get("consume_required_item") and i < self.nivel and str(e["id"]) not in en_cola and e["required_item_id"] in items:
+                it = items[e["required_item_id"]]
+                it["quantity"] = max(0, it["quantity"] - 1)
+                it["state"] = "collected" if it["quantity"] else "used"
+        return {"inventory_snapshot": {"user": self.user, "updated_at": _iso(), "items": list(items.values())}} if items else {}
 
     def _recoger(self, e):
         """El objeto de una pegatina (coleccionable/pista/extra) entra en la mochila antes del avance."""

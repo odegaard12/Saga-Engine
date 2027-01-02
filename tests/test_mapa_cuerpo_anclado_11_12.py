@@ -32,7 +32,7 @@ def d():
 def test_con_peso_el_cuerpo_se_aparta_mas_cuanto_mas_alejas(d):
     # el síntoma: lo que ocurría con el peso del cuerpo
     cp = d["conPeso"]
-    assert cp["16"]["cuerpoM"] > 3 and cp["16"]["cuerpoM"] > cp["20"]["cuerpoM"], cp
+    assert cp["17"]["cuerpoM"] > 3 and cp["17"]["cuerpoM"] > cp["20"]["cuerpoM"], cp
     # tu dibujo (retrato, aro, cámara) ya iba siempre en tu sitio
     assert all(v["dibujoM"] < 0.01 for v in cp.values()), cp
 

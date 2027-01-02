@@ -64,7 +64,7 @@ def test_un_nombre_y_una_regla_por_juego_y_la_guia_los_lee():
     assert "export const JUEGOS_EN_UNA_LINEA" in textos and "const JUEGOS = JUEGOS_EN_UNA_LINEA" in guia
     assert "\nconst JUEGOS: Record" not in guia
     assert "separados medio segundo" not in textos + guia
-    assert "(lento, rápido, lento)" in textos.split("export const JUEGOS_EN_UNA_LINEA")[1]
+    assert "girar la manivela" in textos.split("export const JUEGOS_EN_UNA_LINEA")[1]
     # Nombres del catálogo, iguales en la Guía y en la pantalla del juego.
     for gid, nombre in (("spark_radar", "Chispas"), ("shake_charge", "Dinamo"), ("rumbo_doble", "Faros"),
                         ("qr_collectible", "Pegatina QR"), ("simple_checkpoint", "Punto de control")):

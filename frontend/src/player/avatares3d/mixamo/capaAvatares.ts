@@ -10,7 +10,7 @@ import { congelarPose, crearAvatarMapa, dibujosDe, liberarAvatar, ponerMalla, ty
 import { olvidarFallos, resumenDeCarga, seIntentoCargar } from './cargador'
 import { leerPersonaje, personajePreparado, ritmo } from './colaDePersonajes'
 import { recordarPersonajes } from '../adelantar'
-import { claveDeAspecto, GESTO_AL_TOCARLO, GESTOS_AL_PARARSE, GESTOS_CON, GESTOS_DE_FESTEJO, GESTOS_DE_RESPUESTA, gestoVigente, type Aspecto } from './catalogo'
+import { claveDeAspecto, GESTO_AL_TOCARLO, GESTOS_AL_PARARSE, GESTOS_CON, GESTOS_DE_FESTEJO, GESTOS_DE_RESPUESTA, GESTO_DE_HABLAR, gestoVigente, type Aspecto } from './catalogo'
 import { motivoDeRetrato, type EstadoDelModelo, type MotivoDeRetrato } from './diagnosticoMapa'
 import {
   cargarFotosGuardadas,
@@ -45,6 +45,8 @@ import {
   ESPERA_MAXIMA_DE_MODELOS_MS,
   GobernadorDeCalidad,
   MS_ENTRE_FOTOGRAMAS,
+  SE_ASIENTAN_MS,
+  ritmoDeReposo,
   DT_MAXIMO_DEL_MOTOR_S,
   elegirTocado,
   elegirTocadoConPies,
@@ -56,7 +58,11 @@ import {
   amplitudDelPaso,
   rumboConMargen,
   desfaseDeReposo,
+  CHARLA_MS,
   aQueAtiende,
+  turnosDeCharla,
+  vistaViva,
+  type Turno,
   ratoAlPararse,
   type SitioCercano,
   type RatosDelCuerpo,
@@ -157,7 +163,8 @@ type Entrada = {
   /** 30/12: el gesto que hará cuando acabe de girarse (se habla de cara, no girando), y hasta cuándo lleva la vista en ello. */
   mirarDesde: number
   ojosHasta: number
-  dice: { clip: string; en: number } | null
+  ojosA: number
+  dice: Turno | null
   /** Milisegundos medios que cuesta animarlo (diagnóstico y presupuesto). */
   costeMs: number
   /** Por qué NO va en 3D en este fotograma (`null` = va en 3D). Sólo para `?depurar-mapa`. */
@@ -404,13 +411,16 @@ export interface ComplementoDeAvatares extends ComplementoDeCapa {
 
 /** Lo que mira a la cámara quien tocas: lo que dura su gesto (unos 2 s); luego vuelve a su rumbo y el mapa se queda quieto. */
 const MIRAR_AL_TOQUE_MS = 2200
-/** 28/12: lo que mira a su compañero, al nodo o a la foto: el gesto y un poco más. Cabe en lo que el mapa sigue despierto tras un gesto. */
+/** 28/12: lo que mira al nodo, a la foto o a quien le hizo un gesto suelto. */
 const ATENDER_MS = 9000
+/** 02/01: por debajo de este giro (rad) el cuerpo no se mueve: el motor lo haría resbalando, sin pasos. Lo pone el cuello, que llega a 0,9. */
+const GIRO_CON_PASOS = 0.35
+/** Hasta dónde (en altos del cuerpo) se vuelve la cabeza de los de al lado hacia quien habla. */
+const OYE_LA_CHARLA = 5
 /** Hasta aquí (rad) no hace falta volver el cuerpo hacia quien se mira: basta la cabeza. */
 const GIRO_DE_CABEZA = 0.45
-/** Lo que tarda en darse por aludido quien oye que le hablan, y en contestar. */
+/** Lo que tarda en darse por aludido quien oye que le hablan. */
 const REACCION_MS = 350
-const CONTESTA_MS = 1300
 /** 16/12: cada cuánto se vuelve a pedir la cota del terreno a quien ya tiene una, se pinte o no (ver `cotaDelRelieve`). */
 const COTA_LEJANA_MS = 2000
 /** 29/12: cuántos cuerpos se tienen montados aunque no se vean (los más cercanos). Una partida son 8-15 móviles. */
@@ -548,7 +558,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       pantalla: null,
       ultimoGesto: 0,
       dibujado: null,
-      mirarHasta: 0, mirarA: null, mirarDesde: 0, ojosHasta: 0, dice: null,
+      mirarHasta: 0, mirarA: null, mirarDesde: 0, ojosHasta: 0, ojosA: 0, dice: null,
       costeMs: 0,
       motivo: null,
       sinCotaDesde: 0,
@@ -1266,7 +1276,7 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
         e.dice = null
         e.ojosHasta = 0
       }
-      if (ctx.ahora > e.ojosHasta) av.mirar(null)
+      av.mirar(ctx.ahora < e.ojosHasta ? e.ojosA + vistaViva(ctx.ahora, desfaseDeReposo(e.clave)) : null)
       if (ctx.ahora < e.mirarHasta) {
         // Lo acaban de tocar: de cara a quien mira el mapa mientras dura el gesto; después, a su rumbo. O atiende a lo que tiene al lado.
         if (e.mirarA === null) av.goal = -ctx.rumbo
@@ -1283,8 +1293,10 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       const girando = Math.abs(Math.atan2(Math.sin(av.goal - av.heading), Math.cos(av.goal - av.heading))) > 1e-3
       if (girando || av.mirando || e.dice) hayMovimiento = true
       if (e.dice && ctx.ahora >= e.dice.en) {
-        complemento.gesto(e.clave, e.dice.clip)
-        e.dice = null
+        // Si aquel con quien habla echó a andar (o ya no está), no sigue él solo.
+        const solo = e.dice.con !== undefined && entradas.get(e.dice.con)?.andando !== false
+        if (!solo) complemento.gesto(e.clave, e.dice.clip)
+        e.dice = solo ? null : (e.dice.luego ?? null)
       }
 
       // 24/12: al pararse, algo suyo (otear, mirar la hora, pensar). Sólo cuerpos completos, dos a la vez como mucho y nunca en la calidad baja.
@@ -1296,15 +1308,17 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
         const ocupados = [...entradas.values()].filter((x) => x.holder.visible && x.avatar && (x.avatar.gest.length > 0 || x.dice)).length
         if (ocupados < 2) hacerAlgoSuyo(e, rato, ESTATURA_REAL_M * tam, ctx.ahora)
       }
+      // 02/01: hasta ese primer rato (unos segundos) sigue vivo: dormido no le llegaba la hora, y si otro despertaba el mapa arrancaba de golpe.
+      if (!reducido && calidad !== 'baja' && e.ratos.alPararse && !baratos.has(e.clave)) hayMovimiento = true
 
-      e.acumulado += ctx.dt
       e.fotograma += 1
       /**
        * Revisión 19/10 de batería: el mixer de quien está parado y sin gesto (sólo respira) se avanza uno de
-       * cada 3 fotogramas como poco, con el tiempo acumulado, así que no va más lento, sólo a menos saltos.
+       * cada 2 fotogramas como poco, con el tiempo acumulado, así que no va más lento, sólo a menos saltos.
        * El propio, siempre.
        */
       const parado = !girando && !av.mirando && !e.dice && !andaAun && !av.turn && av.gest.length === 0 && ctx.ahora - e.ultimoGesto > 600
+      e.acumulado += ctx.dt * (parado && !ctx.enMovimiento ? ritmoDeReposo(ctx.ahora - quietoDesde) : 1)
       const trato = tratoDelCuerpo({
         esYo: e.jugador.esYo,
         barato: baratos.has(e.clave),
@@ -1426,15 +1440,14 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       else {
         /**
          * Revisión 19/10 de batería: con todos quietos se pedían 12-20 fotogramas por segundo sólo para que
-         * respiraran. Ahora, quietos, uno cada 250 ms, y pasados 5 s ninguno: el mapa repinta igual cuando
+         * respiraran. Quietos, los de asentarse (`ritmoDeReposo`) y después ninguno: el mapa repinta igual cuando
          * alguien se mueve (setData de su punto) o hace un gesto (`gesto` pide fotograma), y entonces se
          * vuelve a la cadencia normal. Una pausa larga no baja la calidad: el medidor ignora dt > 400 ms.
          */
         const ahora = performance.now()
-        if (hayMovimiento || hayGestoEnCurso() || pendienteConstruir) {
-          quietoDesde = ahora
-          e = MS_ENTRE_FOTOGRAMAS[calidad]
-        } else e = ahora - quietoDesde > 5000 && !leyendo ? null : 250
+        if (hayMovimiento || hayGestoEnCurso() || pendienteConstruir || ritmo.enMovimiento) quietoDesde = ahora
+        const quietos = ahora - quietoDesde
+        e = quietos < SE_ASIENTAN_MS ? MS_ENTRE_FOTOGRAMAS[calidad] : leyendo ? 250 : null
       }
       esperaPedida = e ?? 0
       return e
@@ -1615,6 +1628,8 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     const foco = e.dibujado && aQueAtiende({ ...e.dibujado, alto }, sitios)
     const gestos = foco ? GESTOS_CON[foco.tipo] : GESTOS_AL_PARARSE
     const clip = gestos[rato % gestos.length]
+    const charla = foco?.tipo === 'companero' && clip === GESTO_DE_HABLAR
+    const dura = charla ? CHARLA_MS + 1500 : ATENDER_MS
     if (!foco) {
       complemento.gesto(e.clave, clip)
       return
@@ -1624,11 +1639,12 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
       const av = x.avatar as AvatarMotor
       const h = giroDelMotor(rumbo)
       const d = Math.atan2(Math.sin(h - av.heading), Math.cos(h - av.heading))
-      const falta = Math.max(0, Math.abs(d) - GIRO_DE_CABEZA)
+      const sobra = Math.abs(d) - GIRO_DE_CABEZA
+      const falta = sobra < GIRO_CON_PASOS ? 0 : sobra
       // Tú no te giras (tu rumbo es el de tu móvil): sólo la cabeza, y nada si lo tienes detrás.
       if (x.jugador.esYo && Math.abs(d) > 1.9) return espera
-      av.mirar(h)
-      x.ojosHasta = ahora + ATENDER_MS
+      x.ojosA = h
+      x.ojosHasta = ahora + dura
       if (x.jugador.esYo) return espera
       x.mirarA = av.heading + Math.sign(d) * falta
       x.mirarDesde = ahora + espera
@@ -1638,8 +1654,22 @@ export function crearComplementoDeAvatares(opciones: OpcionesDeAvatares): Comple
     const listo = mirar(e, foco.rumbo, 0)
     const otro = foco.tipo === 'companero' ? entradas.get(foco.clave) : undefined
     const atento = otro ? mirar(otro, (foco.rumbo + 180) % 360, REACCION_MS) : 0
-    e.dice = { clip, en: ahora + Math.max(listo, atento) }
-    if (otro) otro.dice = { clip: GESTOS_DE_RESPUESTA[rato % GESTOS_DE_RESPUESTA.length], en: e.dice.en + CONTESTA_MS }
+    const en = ahora + Math.max(listo, atento)
+    if (otro) [e.dice, otro.dice] = turnosDeCharla(e.clave, otro.clave, clip, GESTOS_DE_RESPUESTA[rato % GESTOS_DE_RESPUESTA.length], en, charla)
+    else e.dice = { clip, en }
+    // 02/01: los que están al lado escuchan: vuelven la cabeza (nunca el cuerpo) hacia los dos que hablan.
+    if (!charla || !e.dibujado || !otro?.dibujado) return
+    const medio = { x: (e.dibujado.x + otro.dibujado.x) / 2, y: (e.dibujado.y + otro.dibujado.y) / 2 }
+    for (const x of entradas.values()) {
+      if (x === otro || !quien(x)) continue
+      const dx = medio.x - x.dibujado!.x
+      const dy = medio.y - x.dibujado!.y
+      const h = giroDelMotor((Math.atan2(dx, -dy) * 180) / Math.PI)
+      const av = x.avatar as AvatarMotor
+      if (Math.hypot(dx, dy) > OYE_LA_CHARLA * alto || Math.abs(Math.atan2(Math.sin(h - av.heading), Math.cos(h - av.heading))) > 1.3) continue
+      x.ojosA = h
+      x.ojosHasta = ahora + CHARLA_MS - 2500 * desfaseDeReposo(x.clave)
+    }
   }
   function hayGestoEnCurso() {
     const ahora = performance.now()

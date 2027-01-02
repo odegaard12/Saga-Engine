@@ -19,7 +19,7 @@ def test_los_golpeadores_de_eco_caben_sin_pisarse():
 def test_las_imagenes_de_los_juegos_pesan_poco():
     # Van en la descarga previa de todos los móviles.
     peso = sum(f.stat().st_size for f in (JUEGOS / "objetos3d").glob("*.webp"))
-    assert 0 < peso < 400_000
+    assert 0 < peso < 450_000  # 02/01: y el farol de la dinamo
 
 
 def test_cada_juego_de_grupo_ensena_su_objeto_y_deja_empezar_a_la_vista():

@@ -324,23 +324,21 @@ def test_el_tamano_en_pantalla_es_casi_constante(js):
     h = js["alturaVirtual"]
     # 21/12 (el dueño: «al desampliar el personaje queda muy pequeño y el nodo enorme»): el cuerpo crece y mengua como el nodo
     # (`factorDeTamanoDeNodo`); ya no mide lo mismo en metros bajo z17,5, crece en metros al alejarse como la chincheta.
-    assert 45 < h["z17"] < 55 and 14.5 < h["z19"] < 19 and h["z25"] == 1.75, "nunca por debajo de su tamaño real"
+    assert 32 < h["z17"] < 40 and 18 < h["z19"] < 25 and h["z25"] == 1.75, "nunca por debajo de su tamaño real"
     assert h["z13"] > h["z17"] > h["z19"], "en metros, mayor cuanto más lejos (en pantalla, como el nodo)"
 
 
-def test_cuerpos_x1_3_sin_tocar_el_corro():
-    """17/12 («personajes más grandes y peana como estaba»): el cuerpo x1,3 en todo el rango; el hueco del corro no encoge lo ganado."""
+def test_cuerpos_y_corro_miden_lo_mismo_a_cualquier_zoom():
+    """02/01: el cuerpo crece con el mapa y el corro se mide una vez, a `ZOOM_DEL_SUELO`."""
     lod = leer(SRC / "avatares3d" / "mixamo" / "lodAvatares.ts")
-    assert "AMPLIACION_CUERPO = 1.3" in lod and "ALTO_AVATAR_Z16_PX = 80 * AMPLIACION_CUERPO" in lod
-    assert "ALTO_AVATAR_MIN_PX = 64 * AMPLIACION_CUERPO" in lod and "ALTO_AVATAR_MAX_PX = 136 * AMPLIACION_CUERPO" in lod
+    assert "ALTO_AVATAR_PX = 105" in lod and "ZOOM_DEL_SUELO = 17.75" in lod
     mapa = leer(SRC / "components" / "MapSurfaceGL.tsx")
-    assert "radioM: (cuerpos ? AMPLIACION_CUERPO : 1) * 0.5 * corto" in mapa and "minima: ESCALA_MINIMA_CUERPOS" in mapa, "el corro de cuerpos cabe en un sitio x1,3 y no baja de 0,65; el de retratos, como estaba"
-    assert "ESCALA_MINIMA_CUERPOS = 0.65" in lod
+    assert "radioM: 0.5 * corto * metrosPorPixel(Z, latitud), t: 1, minima: ESCALA_MINIMA_CUERPOS" in mapa
+    assert "ESCALA_MINIMA_CUERPOS = 0.8" in lod
     assert "ESCALA_MINIMA_GRUPO = 0.5" in leer(SRC / "posicion" / "fuentePosicion.ts")
     pos = leer(SRC / "posicion" / "fuentePosicion.ts")
-    assert "ESCALA_MINIMA_GENTE_3D = 0.5" in pos and "MARGEN_CUERPOS_EN_HALO = 3" in pos, "en 3D, con el halo repleto, los demás encogen hasta 0,5 para que quepan todos"
+    assert "ESCALA_MINIMA_GENTE_3D = 0.8" in pos and "MARGEN_CUERPOS_EN_HALO = 3" in pos, "en 3D, con el halo repleto, los demás encogen hasta 0,8 para que quepan todos"
     assert "Math.min(dentro.has(id) ? this.escalaGente : 1, this.sObjetivo.get(id) ?? 1)" in pos, "halo y corro no encogen dos veces"
-    assert "cuerpos ? 1 : 1 / AMPLIACION_CUERPO" in mapa, "en 2D el aro del cuerpo cuenta como antes"
     assert "RADIO_PEANA_PX = 18.5" in leer(SRC / "components" / "jugadoresEnMapa.ts"), "la peana, como estaba"
 
 

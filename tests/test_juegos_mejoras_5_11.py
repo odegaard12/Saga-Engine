@@ -52,7 +52,7 @@ def test_dinamo_tres_fases_cortas_lento_rapido_lento():
     assert (_n("shake_charge", 2)["dinamo_fases"], _n("shake_charge", 2)["dinamo_segundos"]) == (3, 12)
     assert (_n("shake_charge", 3)["dinamo_fases"], _n("shake_charge", 3)["dinamo_segundos"]) == (3, 15)
     assert "const centros = [0.7, 1.35, 0.7, 1.35, 0.7, 1.35]" in _leer(FAM / "motionChallenge" / "dinamo.ts")
-    assert "actual.centro < 1 ? tx.ritmoLento : tx.ritmoRapido" in _leer(FAM / "motionChallenge" / "DinamoRuntimeScreen.tsx")
+    assert "actual.centro < 1 ? tx.ahoraLento : tx.ahoraRapido" in _leer(FAM / "motionChallenge" / "DinamoRuntimeScreen.tsx")
 
 
 def test_mosaico_demostracion_de_girar():

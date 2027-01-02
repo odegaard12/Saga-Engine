@@ -83,8 +83,8 @@ const TEXTOS_PANEL = {
     buscando: 'Buscando…',
     permitir: 'Permitir',
     darPermisos: 'Dar permisos',
-    paraJugar: (uno: boolean) => (uno ? 'Para jugar hace falta ' : 'Para jugar hacen falta '),
-    nombres: { gps: 'la ubicación', movimiento: 'el movimiento', camara: 'la cámara' } as Record<string, string>,
+    permisoDe: 'Permiso de ',
+    nombres: { gps: 'ubicación', movimiento: 'movimiento', camara: 'cámara' } as Record<string, string>,
     y: ' y ',
     teLoPregunta: 'Tu móvil te lo pregunta ahora. Di que sí a todo.',
     movimiento: 'Movimiento',
@@ -129,8 +129,8 @@ const TEXTOS_PANEL = {
     buscando: 'Buscando…',
     permitir: 'Permitir',
     darPermisos: 'Dar permisos',
-    paraJugar: (uno: boolean) => (uno ? 'Para xogar fai falta ' : 'Para xogar fan falta '),
-    nombres: { gps: 'a localización', movimiento: 'o movemento', camara: 'a cámara' } as Record<string, string>,
+    permisoDe: 'Permiso de ',
+    nombres: { gps: 'localización', movimiento: 'movemento', camara: 'cámara' } as Record<string, string>,
     y: ' e ',
     teLoPregunta: 'O teu móbil pregúntacho agora. Di que si a todo.',
     movimiento: 'Movemento',
@@ -385,7 +385,7 @@ export function FieldPrepPanel({
   ) : (
     <>
       <strong style={TITULO_DEL_HUECO}>
-        {tx.paraJugar(nombrados.length === 1)}
+        {tx.permisoDe}
         {nombrados.map((f, i) => (
           <span key={f.clave} data-saga-permiso={f.clave}>
             {i === 0 ? '' : i === nombrados.length - 1 ? tx.y : ', '}
@@ -402,21 +402,17 @@ export function FieldPrepPanel({
             ? tx.movimientoCadaVez
             : tx.teLoPregunta}
       </span>
-      <button
-        type="button"
-        className="saga-btn-primary"
-        style={BOTON_DEL_HUECO}
-        disabled={algunoOcupado}
-        onClick={pedir}
-      >
-        {algunoOcupado ? tx.esperando : tx.darPermisos}
-      </button>
-      {/* En la espera de antes de la salida (sin `onDismiss`) no hay nada detrás a lo que seguir. */}
-      {onDismiss ? (
-        <button type="button" style={{ ...ESTILO_DE_ENLACE, justifySelf: 'center', textDecoration: 'none' }} onClick={onDismiss}>
-          {tx.seguirSinEso}
+      <div style={filaDeBotones}>
+        <button type="button" className="saga-btn-primary" style={BOTON_DEL_HUECO} disabled={algunoOcupado} onClick={pedir}>
+          {algunoOcupado ? tx.esperando : tx.darPermisos}
         </button>
-      ) : null}
+        {/* En la espera de antes de la salida (sin `onDismiss`) no hay nada detrás a lo que seguir. */}
+        {onDismiss ? (
+          <button type="button" style={{ ...ESTILO_DE_ENLACE, textDecoration: 'none' }} onClick={onDismiss}>
+            {tx.seguirSinEso}
+          </button>
+        ) : null}
+      </div>
     </>
   )
 
@@ -515,7 +511,7 @@ export function FieldPrepPanel({
       data-saga-anim="prep-tarjeta"
       style={{
         ...lista,
-        gap: simple ? 6 : undefined,
+        gap: simple ? 4 : undefined,
         opacity: saliendo ? 0 : 1,
         transition: saliendo ? 'opacity var(--saga-motion-sale) var(--saga-curva-sale)' : undefined,
         animation: saliendo ? 'none' : 'sagaPanelEntra var(--saga-dur-larga) var(--saga-curva-entra) both',
@@ -558,6 +554,9 @@ const queEs: CSSProperties = { fontSize: 15, fontWeight: 700, lineHeight: 1.25 }
 
 // Esto se lee de pie, en la calle, antes de salir a andar.
 const paraQue: CSSProperties = { fontSize: 13, lineHeight: 1.35, color: 'var(--s-texto-2)' }
+
+/** En la entrada, el botón y «Seguir sin eso» en la misma línea: debajo va el tiempo. */
+const filaDeBotones: CSSProperties = { display: 'grid', gridAutoFlow: 'column', gridTemplateColumns: 'minmax(0, 1fr)', alignItems: 'center', gap: 10, marginTop: 4 }
 
 const botonAncho: CSSProperties = { width: '100%', marginTop: 10 }
 

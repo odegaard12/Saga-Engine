@@ -51,8 +51,3 @@ def test_el_aro_lleva_la_escala_de_tu_grupo():
     assert "ladoDeRetratoPx(mapa.getZoom(), fuenteRef.current.escala(CLAVE_YO))" in m
 
 
-def test_salida_de_grupo_lee_el_dibujo_antes_de_podar():
-    m = MAPA.read_text(encoding="utf-8-sig")
-    cambiar = m.index("salidasRef.current.cambiar(")
-    assert cambiar < m.index("fuente.podar(vivas)\n    salidasRef.current.podar(vivas)".replace("\n", "\r\n" if "\r\n" in m else "\n"))
-    assert "Object.assign(b, { lat: d.lat, lon: d.lon, escala: fuente.escala(b.clave) })" in m

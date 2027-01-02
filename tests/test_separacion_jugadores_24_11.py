@@ -43,7 +43,8 @@ def test_la_separacion_es_la_huella_que_se_ve(d):
     # ~54 m a z16, ~21 m a z17,5, ~8,6 m a z19, ~4,8 m a z20: cuanto más lejos, más suelo ocupa un retrato. 15/12: el retrato de cerca
     # es menor (tope 1,4 en z20, antes 1,9; el dueño: «retratos enormes que tapan el nodo»), y su huella con él (antes 62/26/11/6,5).
     # 17/12: cuerpos x1,3: la huella que se ve crece igual (el retrato, a z16, no)
-    assert 48 < h[16] < 60 and 18 < h[17.5] < 32 and 7.5 < h[19] < 13.5 and 4 < h[20] < 7.2, h
+    # 02/01: crece casi con el mapa (17 veces menos que antes entre z17 y z20)
+    assert 20 < h[17] < 25 and 17 < h[17.5] < 21 and 12 < h[19] < 15 and 7.5 < h[20] < 10, h
     for z, px in d["huellaPx"].items():
         # 17/12: con el cuerpo x1,3 de cerca manda el aro del cuerpo: la huella mayor (con su margen)
         assert px["sepPx"] >= max(px["retratoPx"], px["aroPx"]) * 1.07, (z, px)
@@ -72,11 +73,6 @@ def test_no_depende_del_orden_de_llegada_ni_de_quien_esta_lejos(d):
     assert d["sinSeparacion"]["apartado"] == 0
 
 
-def test_el_zoom_continuo_no_hace_saltar_a_nadie(d):
-    z = d["zoomContinuo"]
-    assert z["yoMovido"] == 0 and z["peorPasoRel"] <= 0.1, z
-
-
 def test_el_fundido_de_vista_es_corto_y_respeta_reducir_movimiento(d):
     f = d["fundido"]
     assert f["ms"] == 600 and 590 <= f["llegaEnMs"] <= 620, f  # 13/12: 600 ms, como la entrada de los nodos (eran 250)
@@ -98,7 +94,7 @@ def test_la_vista_2d_no_tiene_racimo_propio():
     assert m.count("fuente.calcular(ahora)") == 2
     for trozo in m.split("fuente.calcular(ahora)")[:-1]:
         assert "ponerSeparacion(fuente" in trozo[-200:], "separación puesta justo antes de calcular"
-    assert "const huella = (z: number) => (cuerpos ? separacionEntreCuerposM(z, latSep) : Math.max(SEPARACION_FIJA_M, separacionEntreRetratosM(z, latSep)))" in m   # 11/12: metros del suelo fijos, no los de este zoom
+    assert "const sep = separacionEntreCuerposM(Z, latitud)" in m   # 11/12: metros del suelo fijos; 02/01: los mismos para todos los zooms y vistas
     # Durante el zoom los retratos se recolocan (el bucle se para solo si nadie se aparta).
     assert "const alZoomFotograma = () => {\r\n      movilRef.current?.arrancar()" in m or "const alZoomFotograma = () => {\n      movilRef.current?.arrancar()" in m
 

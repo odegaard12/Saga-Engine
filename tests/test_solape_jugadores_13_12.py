@@ -46,10 +46,10 @@ def test_sin_pares_que_se_pisen_entre_los_demas_y_menos_con_tu_cuerpo(d):
     assert all(v["yoCuerpo"] for v in b.values())
 
 
-def test_el_umbral_de_agrupado_es_continuo_en_z16(d):
+def test_el_umbral_de_agrupado_es_continuo_al_pasar_a_personas(d):
     u = d["umbral"]
-    assert abs(u["z15_99"] - u["z16"]) / u["z16"] < 0.01 and abs(u["z16_01"] - u["z16"]) / u["z16"] < 0.01, u
-    assert u["sinSolapeZ16"] == 0, "sin la opción, como antes: de z16 nadie se agrupa"
+    assert abs(u["antes"] - u["en"]) / u["en"] < 0.01 and abs(u["despues"] - u["en"]) / u["en"] < 0.01, u
+    assert u["sinSolape"] == 0, "sin la opción, al pasar a personas nadie se agrupa"
     g = d["grupos"]
     # 15/12 (tarde, «en 2D todos se ven»): de cerca (z17,5) nadie en grupo, con solape o sin él
     assert g["sin"] == ["jugador"] * 3 and g["con"] == [["jugador", 1]] * 3, g
@@ -83,4 +83,4 @@ def test_el_mapa_y_la_capa_usan_lo_nuevo():
     assert "fundidoOtrosRef.current.salientes(ahora)" in m and "fundidoOtrosRef.current.entrada(base.clave, ahora)" in m
     assert "Math.floor(mapa.getZoom() * 4)" in m, "se rehace quién se pisa cada cuarto de nivel de zoom"
     # no se toca el halo de entrada, ni las fotos de campo, ni la separación fija entre personas
-    assert "const huella = (z: number) => (cuerpos ? separacionEntreCuerposM(z, latSep) : Math.max(SEPARACION_FIJA_M, separacionEntreRetratosM(z, latSep)))" in m
+    assert "const sep = separacionEntreCuerposM(Z, latitud)" in m

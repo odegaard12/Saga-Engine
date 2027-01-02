@@ -32,11 +32,9 @@ zoomA.obstaculosEscala = [{ ...en(0, 0.5), radioM: 4 }]
 let t = 1000
 const pasos = (f, n, cada = 400) => { for (let i = 0; i < n; i += 1) f.calcular((t += cada)) }
 zoomA.obstaculosFijos = [{ ...en(0, 0.5), radioM: 4 }]
-zoomA.escalaApartado = 1
 pasos(zoomA, 5)
 const antes = escalas(zoomA)
 zoomA.obstaculosFijos = [{ ...en(40, 0), radioM: 0.8 }]
-zoomA.escalaApartado = 0.2
 pasos(zoomA, 5)
 const despues = escalas(zoomA)
 
@@ -67,8 +65,8 @@ const meta = encoge.sObjetivo.get('j0') ?? 1
 pasos(encoge, 1, 16)
 const tras16ms = encoge.escala('j0')
 
-// 4) quien va dentro de un grupo no empuja: tú, b a 3 m al norte y a (en un grupo) entre los dos
-function apartadoDeB(enGrupo) {
+// 4) tú, b a 3 m al norte y a entre los dos: b deja sitio a los dos
+function apartadoDeB() {
   const f = new F.FuentePosicion()
   f.separacionM = 7
   f.separacionYoM = 7
@@ -78,7 +76,6 @@ function apartadoDeB(enGrupo) {
   f.fijar('yo', 'yo', yo, 0)
   f.fijar('a', 'jugador', en(0, 1.5), 0)
   f.fijar('b', 'jugador', en(0, 3), 0)
-  if (enGrupo) f.enGrupo = new Set(['a'])
   f.calcular(5000)
   const d = aM(f.dibujo('b', 5000))
   return Math.round((d.n - 3) * 1000) / 1000
@@ -86,6 +83,5 @@ function apartadoDeB(enGrupo) {
 
 process.stdout.write(JSON.stringify({
   antes, despues, rehechas, calculos, enUno, meta, tras16ms,
-  bConAEnGrupo: apartadoDeB(true),
-  bConASuelto: apartadoDeB(false),
+  bConA: apartadoDeB(),
 }))

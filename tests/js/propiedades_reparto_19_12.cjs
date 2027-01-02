@@ -17,7 +17,7 @@ const L = ent.cargar('src/player/avatares3d/mixamo/lodAvatares.ts')
 const C = ent.cargar('src/player/components/mapa/cartelDeFoto.ts')
 const tsx = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'player', 'components', 'MapSurfaceGL.tsx'), 'utf8')
 const ini = tsx.indexOf('function ponerSeparacion(')
-const fin = tsx.indexOf('\nconst ZOOM_DE_REFERENCIA', ini)
+const fin = tsx.indexOf('\n}\n', ini) + 2
 const js = ts.transpileModule(tsx.slice(ini, fin), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText
 const deps = { ...J, ...L, ...C, ...F, ZOOM_DE_REFERENCIA: 17.5 }
 const nombres = Object.keys(deps).filter((k) => /^[A-Za-z_$][\w$]*$/.test(k))
@@ -112,7 +112,7 @@ for (let i = 0; i < N; i += 1) {
   const real = { yo: s.yo }
   s.otros.forEach((p, j) => { real['o' + j] = p })
   const h = J.huellasDelHaloM(s.z, lat)
-  const huella = fu.separacionM * fu.escalaApartado
+  const huella = fu.separacionM
   // 1) solapes: nadie a menos de la huella (que encoge con su escala) de otro
   let peor = null
   for (let a = 0; a < ids.length; a += 1) for (let b = a + 1; b < ids.length; b += 1) {

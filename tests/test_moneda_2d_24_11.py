@@ -50,7 +50,7 @@ def test_no_depende_del_orden_ni_cambia_el_3d(d):
 
 def test_lejos_nadie_se_aparta_y_entra_con_el_zoom(d):
     lj = d["lejos"]
-    assert lj["mpp14"] == 0 and lj["mpp15"] == 0 and lj["mediaEn155"] == 0.5 and lj["enteraEn16"] == 1, lj
+    assert lj["mpp155"] == 0 and lj["mpp16"] == 0 and lj["mediaEn165"] == 0.5 and lj["enteraEn17"] == 1, lj
 
 
 def test_zoom_y_cambio_de_vista_sin_saltos(d):
@@ -72,7 +72,7 @@ def test_coste_por_dibujo(d):
 def test_la_moneda_se_mide_con_la_separacion_y_cuenta_solo_en_2d():
     m = leer("components/MapSurfaceGL.tsx")
     # Medida en el mismo sitio que la separación (antes de cada cálculo de la fuente) y sin crear nada.
-    assert "medirMonedas(mapa.getZoom(), lat ?? mapa.getCenter().lat, fuente.monedas)" in m
+    assert "medirMonedas(Z, latitud, fuente.monedas)" in m
     assert m.count("ponerSeparacion(") == 4
     # Peso: sólo con las monedas puestas y con el retrato a la vista (1 − mezcla del cuerpo).
     # 24/11: también tu retrato ('al-lado'); con las alternativas, tú no cuentas (10/12: ahora 'translucido').

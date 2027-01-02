@@ -52,6 +52,6 @@ def test_charlan_de_verdad_y_solo_entre_ellos():
 def test_se_habla_de_cara_y_sin_giro_de_vuelta():
     capa = CAPA.read_text(encoding="utf-8")
     hacer = capa[capa.index("function hacerAlgoSuyo(") :]
-    assert "e.dice = { clip, en: ahora + Math.max(listo, atento) }" in hacer, "el gesto, cuando ya están de cara"
+    assert "const en = ahora + Math.max(listo, atento)" in hacer and "e.dice = { clip, en }" in hacer, "el gesto, cuando ya están de cara"
     assert "x.mirarHasta = Number.POSITIVE_INFINITY" in hacer and "if (e.mirarA !== null) e.mirarHasta = 0" in capa, "se quedan así hasta echar a andar"
     assert "if (x.jugador.esYo && Math.abs(d) > 1.9) return espera" in hacer, "tu muñeco no se tuerce para mirar atrás"

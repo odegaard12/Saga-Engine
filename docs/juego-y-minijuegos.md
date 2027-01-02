@@ -35,7 +35,7 @@ Todo esto (títulos, familias, configuración por defecto, claves, estado) vive 
 | Balanza (`balanza`) | `circuit_matrix` | Encontrar la bola que pesa más con pocas pesadas | — |
 | Laberinto de equilibrio (`tilt_maze`) | `circuit_matrix` | Guiar una bola inclinando el móvil | Acelerómetro |
 | Chispas (`spark_radar`) | `circuit_matrix` | Reflejos: tocar las señales buenas y esquivar las malas | — |
-| Dinamo (`shake_charge`) | `motion_challenge` | Agitar el móvil en pulsos para cargar una antena | Acelerómetro |
+| Dinamo (`shake_charge`) | `motion_challenge` | Agitar el móvil para girar la manivela y encender un farol | Acelerómetro |
 | Faros (`rumbo_doble`) | `bearing_hunt` | Girar con el móvil y encender los faros escondidos alrededor (inventados: no apuntan a ningún sitio real) sin alumbrar los barcos | Giro del móvil |
 | Trampa de palabras (`trampa_palabras`) | `word_trap` | Rondas contrarreloj con opciones casi idénticas | — |
 

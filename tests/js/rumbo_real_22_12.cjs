@@ -14,7 +14,7 @@ const L = ent.cargar('src/player/avatares3d/mixamo/lodAvatares.ts')
 const C = ent.cargar('src/player/components/mapa/cartelDeFoto.ts')
 const fuenteTsx = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'player', 'components', 'MapSurfaceGL.tsx'), 'utf8')
 const ini = fuenteTsx.indexOf('function ponerSeparacion(')
-const js = ts.transpileModule(fuenteTsx.slice(ini, fuenteTsx.indexOf('\nconst ZOOM_DE_REFERENCIA', ini)), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText
+const js = ts.transpileModule(fuenteTsx.slice(ini, fuenteTsx.indexOf('\n}\n', ini) + 2), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText
 const deps = { ...J, ...L, ...C, ...F, ZOOM_DE_REFERENCIA: 17.5 }
 const nombres = Object.keys(deps).filter((k) => /^[A-Za-z_$][\w$]*$/.test(k))
 const ponerSeparacion = new Function(...nombres, `${js}\nreturn ponerSeparacion`)(...nombres.map((k) => deps[k]))
@@ -52,7 +52,7 @@ function medir(gente, z, vista, foto, nodo) {
   const yo = em(fu.retratoPropio('yo', 100000))
   const D = gente.map((_, i) => em(fu.dibujo('o' + String(i).padStart(2, '0'), 100000)))
   const S = gente.map((_, i) => fu.escala('o' + String(i).padStart(2, '0')))
-  const sep = fu.separacionM * fu.escalaApartado
+  const sep = fu.separacionM
   let junto = Infinity
   const P = [yo, ...D], E = [1, ...S]
   for (let i = 0; i < P.length; i += 1) for (let j = i + 1; j < P.length; j += 1) junto = Math.min(junto, Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]) / ((sep * (E[i] + E[j])) / 2))

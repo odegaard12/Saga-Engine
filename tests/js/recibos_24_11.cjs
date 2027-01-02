@@ -53,7 +53,20 @@ async function restaurarCopia() {
   const segunda = await mp.syncPendingOfflineEvents('A')
   const ultimo = srv.cuerposDeSync[srv.cuerposDeSync.length - 1]
 
+  // 02/01: segunda conmutación (vuelve la primera Pi, también con copia vieja): los mismos recibos valen otra vez, y el tope corta.
+  const segundaVez = await mp.reponerRecibos('A', 1)
+  pasar(120_000)
+  await mp.syncPendingOfflineEvents('A')
+  let vueltas = 0
+  while ((await mp.reponerRecibos('A', 1)) && vueltas < 20) {
+    vueltas += 1
+    pasar(120_000)
+    await mp.syncPendingOfflineEvents('A')
+  }
+
   return {
+    segundaVez,
+    vueltas,
     primera: { synced: primera.synced, failed: primera.failed },
     enCola,
     idOriginalDelNodo1: srv.cuerposDeSync[0].events[1].client_event_id,

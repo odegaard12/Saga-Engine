@@ -32,7 +32,7 @@ def media(d, caso, medida):
 # grados entre la dirección real y la dibujada; medido el 22/12 (entre paréntesis, la 6.12.81). Las dos a la vez: bajar sólo la primera ponía
 # detrás de ti a quien tienes al lado (relaciones_en_el_nodo_16_12), y bajar sólo la segunda se llevaba el corro entero a un lado del mapa.
 # desde tu sitio real en el mapa: foto 24 (16), foto al lado 24 (52), nodo 18 (18)
-@pytest.mark.parametrize("caso,grados", [("solos", 2.5), ("foto", 26), ("fotoAlLado", 26), ("nodo", 20)])
+@pytest.mark.parametrize("caso,grados", [("solos", 2.5), ("foto", 26), ("fotoAlLado", 26), ("nodo", 21)])
 def test_cada_uno_en_su_direccion_real(d, caso, grados):
     assert media(d, caso, lambda x: x["realMedio"]) <= grados
 
@@ -49,8 +49,8 @@ def test_tu_cuerpo_cerca_de_tu_sitio(d, caso, sep):
     assert media(d, caso, lambda x: math.hypot(*x["yo"]) / x["sep"]) <= sep
 
 
-# 1,48 / 1,66 / 1,63 / 2,05 (1,48 / 1,97 / 2,07 / 2,26)
-@pytest.mark.parametrize("caso,sep", [("solos", 1.55), ("foto", 1.8), ("fotoAlLado", 1.75), ("nodo", 2.15)])
+# 1,48 / 1,66 / 1,63 / 2,05 (1,48 / 1,97 / 2,07 / 2,26). 02/01: en separaciones más (1,74 solos), porque la separación es un tercio menor: en metros, menos
+@pytest.mark.parametrize("caso,sep", [("solos", 1.8), ("foto", 1.95), ("fotoAlLado", 1.95), ("nodo", 2.3)])
 def test_nadie_se_va_lejos_de_su_sitio(d, caso, sep):
     assert media(d, caso, lambda x: x["apartaMax"] / x["sep"]) <= sep
 

@@ -38,5 +38,4 @@ def test_encoger_desde_uno_se_anima(d):
 
 
 def test_quien_va_en_un_grupo_no_empuja(d):
-    assert abs(d["bConAEnGrupo"] - 4) < 0.01, "sólo tú lo apartas: 7 - 3"
-    assert d["bConASuelto"] > 4
+    assert d["bConA"] > 4

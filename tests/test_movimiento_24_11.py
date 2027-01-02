@@ -87,6 +87,30 @@ def test_al_pararse_atiende_a_lo_que_tiene_al_lado(d):
     assert "const repartibles = base.filter((n) => !n.mudo)" in mapa and "...postesRef.current.map((p) => ({ tipo: 'nodo'" in mapa
 
 
+def test_charlan_por_turnos(d):
+    """01/01: hablaba uno, el otro asentía y se acababa. 02/01 («se quedan quietos»): habla uno, le contestan, habla el otro, asiente el primero, remata y le asienten."""
+    assert [x[:2] for x in d["charla"]] == [["a", "hablar"], ["b", "si"], ["b", "hablar"], ["a", "ge__head_nod_yes"], ["a", "ge__being_cocky"], ["b", "ge__head_nod_yes"]]
+    cuando = [x[2] for x in d["charla"]]
+    assert cuando[2] > 3700 and cuando[2] - cuando[1] > 2630, "nadie empieza sin que acabe el gesto de antes (3,7 s hablar y 2,63 s asentir)"
+    assert cuando[4] - cuando[3] > 2630 and cuando[5] - cuando[2] > 3700, "ninguno de los dos pisa su propio gesto"
+    assert cuando[5] + 2630 <= d["charlaMs"] < 13000, "se miran lo que dura la charla, y no más: con ella el mapa no descansa"
+    assert [x[3] for x in d["charla"]] == [None, "a", "a", "b", "b", "a"], "quien se queda solo no sigue hablando"
+    assert [x[:2] for x in d["gestoSuelto"]] == [["a", "hablar"], ["b", "si"]], "encogerse de hombros no abre conversación"
+    capa = (RAIZ / "frontend/src/player/avatares3d/mixamo/capaAvatares.ts").read_text(encoding="utf-8")
+    assert "entradas.get(e.dice.con)?.andando !== false" in capa
+
+
+def test_quien_escucha_no_mira_fijo(d):
+    for v in d["vista"]:
+        assert 0.25 < v["max"] < 0.45 and v["paso"] < 0.05 and v["fija"] > 0.7, v
+    capa = (RAIZ / "frontend/src/player/avatares3d/mixamo/capaAvatares.ts").read_text(encoding="utf-8")
+    assert "vistaViva(ctx.ahora, desfaseDeReposo(e.clave))" in capa
+    hacer = capa[capa.index("function hacerAlgoSuyo(") :]
+    assert "if (!charla || !e.dibujado || !otro?.dibujado) return" in hacer and "x.mirarA" not in hacer[hacer.index("if (!charla ||") : hacer.index("function hayGestoEnCurso")], "los de al lado, sólo la cabeza"
+    assert "sobra < GIRO_CON_PASOS ? 0 : sobra" in hacer, "sin pasos no se gira el cuerpo"
+    assert "e.ratos.alPararse && !baratos.has(e.clave)) hayMovimiento = true" in capa, "el mapa no se duerme justo antes de que hagan algo"
+
+
 def test_echa_a_andar_desde_medio_metro_por_segundo(d):
     v = d["ventana"]
     assert v["a06"] == 0.6 and v["a02"] == 0 and v["a13"] == 1.3, v
@@ -130,4 +154,24 @@ def test_los_companeros_deslizan_con_ritmo_de_latido():
     assert "ritmoInicialMs: 30000" in fuente and "velocidadMinima: 0.6" in fuente and "saltoM: 150" in fuente
     suave = leer("avatares/movimientoSuave.ts")
     assert "const imposible = tramo / Math.max(1e-3, pasaron / 1000) > VELOCIDAD_MAX_DESLIZ_MS" in suave
-    assert "duracionDeTramo(salto, this.ritmoMs, this.maxMs, this.velocidadMinima)" in suave
+    assert "duracionDeTramo(this.metros, this.ritmoMs, this.maxMs, this.velocidadMinima)" in suave  # los del trozo de camino que anda
+
+
+def test_el_muneco_va_por_el_camino_aunque_el_gps_falle(d):
+    """02/01: con el error normal del GPS se dibuja sobre el trazado; quien se sale de verdad se despega poco a poco, sin salto."""
+    c = d["alCamino"]
+    assert c["dentro"] == [0, 0, 0] and c["lejos"] == pytest.approx([24, 30, 300], abs=0.05)
+    assert c["mayorSalto"] <= 0.8 and c["nuncaAtras"], "medio metro más de GPS no puede mover el muñeco más de 0,8 m"
+    assert c["sinCamino"] == pytest.approx(4, abs=0.02), "sin trazado, donde diga su GPS"
+    a = d["ladoAndando"]
+    assert a["sin"] > 3 and a["con"] < 0.1 and a["companeroSin"] > 3 and a["companeroCon"] < 0.1
+    assert a["prueba"] > 1, "en modo prueba, donde se toca"
+
+
+def test_un_companero_va_por_la_curva_y_no_la_corta(d):
+    c = d["porLaCurva"]
+    assert c["fuera"] < 0.1, "de punto a punto (uno cada 30 s) no se sale del camino"
+    assert c["masRapido"] <= 1.35 and c["llega"] <= 12.1, "a paso de persona, sin acelerones en las esquinas; como mucho, la banda muerta por delante"
+    assert sorted(r % 360 for r in c["rumbos"]) == [0, 90], "mira hacia donde va el trozo en el que está"
+    assert c["trasSalto"] == [900, 900]
+    assert c["horquilla"] is None, "a la otra pata de una horquilla se cruza en recta: no da toda la vuelta"

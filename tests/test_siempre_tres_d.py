@@ -1,5 +1,5 @@
 """23/11: «personajes planos NUNCA». Con `SIEMPRE_EN_TRES_D` todos los disponibles van en 3D real; el tope de la calidad
-sólo reparte cuerpos COMPLETOS y BARATOS (menos ritmo de pose, pose congelada si están quietos, malla de pocos triángulos).
+sólo reparte cuerpos COMPLETOS y BARATOS (menos ritmo de pose, pose congelada si están quietos con la calidad baja, malla de pocos triángulos).
 La lógica pura corre en Node (tests/js/siempre_tres_d.cjs)."""
 import json
 import shutil
@@ -45,7 +45,8 @@ def test_el_trato_baja_en_orden_ritmo_pose_congelada_malla(js):
     assert t["yo"] == {"cada": 1, "malla": "completa"}
     assert t["primero"]["cada"] == 1 and t["completoAndando"]["malla"] == "completa"
     assert t["baratoAndando"] == {"cada": 2, "malla": "baja"}
-    assert t["baratoParado"] == {"cada": None, "malla": "baja"}
+    # 02/01: parado entre gente que se mueve también respira; congelado, sólo con la calidad baja
+    assert t["baratoParado"] == {"cada": 3, "malla": "baja"} and t["baratoParadoBaja"] == {"cada": None, "malla": "baja"}
     assert t["baratoBaja"]["cada"] >= t["baratoAndando"]["cada"]
 
 

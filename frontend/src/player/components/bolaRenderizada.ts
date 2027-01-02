@@ -752,7 +752,7 @@ const LADO_MARCO = 2.3
 const LADO_HUECO = 1.94
 const LADO_FOTO = 2.06 // se mete un poco bajo el marco
 const GIRO_MARCO = -0.45
-const BAJO_EL_MARCO = 3.7
+const BAJO_EL_MARCO = 3.85 // por encima de la cabeza de quien está en su sitio, a cualquier zoom
 const CENTRO_MARCO = BAJO_EL_MARCO + LADO_MARCO / 2
 const BISEL = 0.06
 /**
@@ -804,7 +804,7 @@ function medirSoporte(s: Pick<SoporteDeFoto, 'ancho' | 'alto' | 'pieX' | 'bajoEl
   return { ...s, e, f, ka: u1 - e, kc: v1 - f, kd: v2 - f, marco: { x0: Math.min(...us), y0: Math.min(...vs), x1: Math.max(...us), y1: Math.max(...vs) } }
 }
 const BAJO_EL_PIE_PX = (RADIO_SOMBRA_FOTO * Math.sin(PHI) + 0.06) * PX_POR_METRO
-const ALTO_SOPORTE = 80
+const ALTO_SOPORTE = 82
 export const SOPORTE_DE_FOTO: Record<'campo' | 'nodo', SoporteDeFoto> = {
   campo: medirSoporte({
     ancho: 40,

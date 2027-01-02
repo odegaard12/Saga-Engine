@@ -3,7 +3,7 @@
  * Sólo datos: el orden de las capas y quién las añade siguen en MapSurfaceGL.
  */
 import type * as maplibregl from 'maplibre-gl'
-import { calidadInicial, entornoDelMovil, factorDeTamanoDeNodo, tamanoJugador } from '../../avatares3d/mixamo/lodAvatares'
+import { BASE_TAMANO_NODO, calidadInicial, entornoDelMovil, factorDeTamanoDeNodo, PARADAS_TAMANO_JUGADOR, PARADAS_TAMANO_NODO, tamanoJugador, ZOOM_MINIMO_CUERPOS } from '../../avatares3d/mixamo/lodAvatares'
 
 export const FUENTE_TESELAS = 'saga-raster'
 export const CAPA_TESELAS = 'saga-raster-capa'
@@ -186,16 +186,10 @@ export const METROS_POR_PX_Z0 = 78271.517
  * paradas: con más, el tramo que cubre cada tesela vuelve a tener tope.
  */
 export const SIN_ESCALON: maplibregl.ExpressionSpecification = ['number', ['get', 'escala'], 1]
-// Base 1,15 entre 0,6 (z12) y 3,6 (z19,5): 1,12 en z14, 1,44 en z15, 1,81 en z16,
-// 2,24 en z17 y 3,29 en z19; lo mismo que la curva de seis paradas de antes.
 export const TAMANO_NODOS: maplibregl.ExpressionSpecification = [
-  'interpolate', ['exponential', 1.15], ['zoom'],
-  // 20/11 (el organizador: «el número es muy pequeño, al desampliar no se lee»): suelo legible a vista de región: moneda ~25 px y número
-  // ~12 px (el icono de grupo, disco de 31 px con el número a 14 px). Misma curva en PARADAS_TAMANO_NODO (jugadoresEnMapa.ts).
-  8, ['*', 0.7, SIN_ESCALON],
-  12, ['*', 0.76, SIN_ESCALON],
-  19.5, ['*', 3.6, SIN_ESCALON],
-]
+  'interpolate', ['exponential', BASE_TAMANO_NODO], ['zoom'],
+  ...PARADAS_TAMANO_NODO.flatMap(([z, v]): unknown[] => [z, ['*', v, SIN_ESCALON]]),
+] as unknown as maplibregl.ExpressionSpecification
 // 12/12 (Óscar: «la foto es demasiado grande y al alejar sigue igual»): de 0,5-1,3 a 0,45-0,8 (tarjeta de 21 a 37 px).
 // 14/12 (6.12.56 en el iPhone: «es MUY PEQUEÑA»): a zoom de juego, legible: tarjeta de 48 px a z15, 65 a z17, 73 a z18,5 y 82 a z20 (lado 48
 // del icono por el tamaño); al alejar sigue encogiendo (24 px a z12). Lineal por tramos, sin escalón. `tamanoFoto(z)` es la misma curva en JS.
@@ -206,9 +200,8 @@ const LADO_ICONO_FOTO_PX = 48 // el de LADO_FOTO_PX (cartelDeFoto.ts, que import
 export const PARADAS_TAMANO_FOTO: readonly (readonly [number, number])[] = [
   // 16/12 (el dueño: «tiene que estar 100 % opaca siempre»): la foto ya NO se funde por opacidad con el zoom (translúcida a medias): aparece y desaparece
   // CRECIENDO desde nada (a z16 mide 0) hasta su tamaño de juego en z17, siempre opaca; la misma curva que el cartel 3D (`tamanoFoto`).
-  // 23/12: con los cuerpos que se recogen (z17 -> z16,15) la foto encoge como ellos y desaparece en el último tramo; antes acababa en un puntito suelto.
-  [16.15, 0],
-  [16.45, (0.75 * RELACION_FOTO_RETRATO * 50 * tamanoJugador(17)) / LADO_ICONO_FOTO_PX],
+  // 02/01: entera al llegar a las personas. Las paradas, en zoom entero salvo la primera: MapLibre se salta las que caen dentro de una tesela.
+  [ZOOM_MINIMO_CUERPOS - 0.5, 0],
   ...[17, 18, 19, 20].map((z): [number, number] => [z, (RELACION_FOTO_RETRATO * 50 * tamanoJugador(z)) / LADO_ICONO_FOTO_PX]),
 ]
 // De lejos, nada (tamaño 0 por debajo de z16); desde z17 (donde empiezan los cuerpos y el cartel 3D) a su tamaño de juego.
@@ -226,36 +219,29 @@ export function tamanoFoto(zoom: number): number {
 }
 /**
  * 29/12: la foto prendida en la moneda de su nodo: lado de la tarjeta (px a tamaño 1 de la moneda) y su `icon-size`, el de la moneda (`TAMANO_NODOS`: la misma curva entre
- * z17 y z19,5) a cualquier zoom; entre z16,15 y z17 crece desde nada, como las de campo.
+ * z17 y z19,5) a cualquier zoom; entre z16,5 y z17 crece desde nada, como las de campo.
  */
 export const LADO_PRENDIDA_PX = 18
 const prendidaA = (z: number): number => (factorDeTamanoDeNodo(z) * LADO_PRENDIDA_PX) / LADO_ICONO_FOTO_PX
 export const TAMANO_PRENDIDA: maplibregl.ExpressionSpecification = [
-  'interpolate', ['exponential', 1.15], ['zoom'],
+  'interpolate', ['exponential', BASE_TAMANO_NODO], ['zoom'],
   PARADAS_TAMANO_FOTO[0][0], ['*', 0, SIN_ESCALON],
   17, ['*', prendidaA(17), SIN_ESCALON],
   19.5, ['*', prendidaA(19.5), SIN_ESCALON],
 ]
 /** Lado de la tarjeta de la foto a tamaño 1, en px (el icono de `dibujarFoto` lleva además 4 px de margen). */
 export const LADO_TARJETA_FOTO_PX = 46
-// Retrato (círculo de 50 px a tamaño 1, sin punta desde el 11/11) y suelo del jugador: 0,8 en z12 (53 px), ~1,12 en z16 (74 px), ~1,42 en z18
-// (94 px), ~1,64 en z19 (108 px) y 1,9 en z20 (125 px): la misma curva que el avatar 3D (`alturaEnPantallaPx`,
-// 80/101/113/126 px), para que el paso 3D <-> retrato no pegue un salto de tamaño. 5.48: más grandes.
-// 15/12 (iPhone, 13 junto al nodo en 2D: «retratos ENORMES que tapan el nodo y salen por la barra»): de cerca, menos: tope 1,4 en z20
-// (retrato de 58 px: 56 a z16, 69 a z18,5, 77 a z19,5 y 81 a z20; antes 65/88/102/110). Ya no hace falta casar con el cuerpo: la vista es TODA 3D o TODA 2D.
+// Retrato y suelo del jugador, y el icono de un grupo (`grupo` en el punto): ver `PARADAS_TAMANO_JUGADOR`.
 export const TAMANO_JUGADOR: maplibregl.ExpressionSpecification = [
-  'interpolate', ['exponential', 1.25], ['zoom'],
-  // 21/12 (el dueño: «al desampliar mucho, ese 7 es muy pequeño»): el icono de un grupo (`grupo` en el punto), x1,6 de lejos (~1,5 veces un retrato en z13) y como un retrato de cerca
-  12, ['*', 0.8, SIN_ESCALON, ['case', ['==', ['get', 'grupo'], true], 1.6, 1]],
-  20, ['*', 1.4, SIN_ESCALON],
-]
+  'interpolate', ['linear'], ['zoom'],
+  ...PARADAS_TAMANO_JUGADOR.flatMap(([z, uno, grupo]): unknown[] => [z, ['*', ['case', ['==', ['get', 'grupo'], true], grupo, uno], SIN_ESCALON]]),
+] as unknown as maplibregl.ExpressionSpecification
 
 /** Celebración: como los nodos, con `s` (dato del punto) como multiplicador. */
 export const TAMANO_CELEBRACION: maplibregl.ExpressionSpecification = [
-  'interpolate', ['exponential', 1.15], ['zoom'],
-  12, ['*', 0.6, ['number', ['get', 's'], 1]],
-  19.5, ['*', 3.6, ['number', ['get', 's'], 1]],
-]
+  'interpolate', ['exponential', BASE_TAMANO_NODO], ['zoom'],
+  ...PARADAS_TAMANO_NODO.flatMap(([z, v]): unknown[] => [z, ['*', v, ['number', ['get', 's'], 1]]]),
+] as unknown as maplibregl.ExpressionSpecification
 export const TAMANO_CHISPAS: maplibregl.ExpressionSpecification = [
   'interpolate', ['linear'], ['zoom'],
   12, ['*', 0.45, ['number', ['get', 's'], 1]],

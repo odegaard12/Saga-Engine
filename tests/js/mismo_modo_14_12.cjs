@@ -29,11 +29,6 @@ function cuerposQueCedenAntes(pies, huellaPx) {
   return ceden
 }
 
-// 15/12 (noche): en fila (uno delante de otro hacia el norte, a 1 m, tú el segundo) y una pareja casi encima (0,1 m).
-function fila(n) {
-  return Array.from({ length: n - 1 }, (_, i) => ({ user: 'f' + i, display_name: 'F' + i, presence: 'online', lat: base.lat + (i === 0 ? -1 : i) / mLat, lon: base.lon + (i === n - 2 ? 0.1 : 0) / mLon }))
-}
-
 // Gente a 0-10 m de ti, determinista.
 function gente(n) {
   let s = 12345 + n
@@ -56,18 +51,14 @@ const CAMARA_PX = 1.5 * 664
 function escena(otros, z, incl, despues, rumbo = 0, cuerpo = false, version = despues ? 'fijo' : 'v56') {
   const fuente = new F.FuentePosicion()
   if (version === 'fijo') {
-    // 15/12 (tarde): con cuerpos, lo que ocupan a la escala de ahora (`separacionEntreCuerposM`), como el mapa.
-    // el reparto con la de referencia (z16) y el apartado escalado a la de ahora (`escalaApartado`)
-    // y con retratos (2D), su huella en pantalla en metros (`separacionEntreRetratosM`), como `ponerSeparacion`
-    const huella = (zz) => (cuerpo ? L.separacionEntreCuerposM(zz, base.lat) : Math.max(F.SEPARACION_FIJA_M, J.separacionEntreRetratosM(zz, base.lat)))
-    const sep = huella(L.ZOOM_MINIMO_AVATARES)
+    // 02/01: la misma separación para todos los zooms y vistas, como `ponerSeparacion`
+    const sep = L.separacionEntreCuerposM(L.ZOOM_DEL_SUELO, base.lat)
     fuente.separacionM = sep
     fuente.separacionYoM = sep
-    fuente.escalaApartado = huella(Math.max(L.ZOOM_MINIMO_AVATARES, z)) / sep
     fuente.separacionYoEnSuelo = true
     fuente.inflar = true
     // como `ponerSeparacion` en un iPhone (390 px de lado corto): el corro cabe en un radio de media pantalla a z19,5
-    fuente.cabe = { radioM: 0.5 * 390 * J.metrosPorPixel(19.5, base.lat), t: huella(19.5) / sep }
+    fuente.cabe = { radioM: 0.5 * 390 * J.metrosPorPixel(L.ZOOM_DEL_SUELO, base.lat), t: 1, minima: L.ESCALA_MINIMA_CUERPOS }
   } else {
     fuente.separacionM = 6
     fuente.separacionYoM = Math.ceil((J.umbralDeSolapeM(z, base.lat) / 2) * 2) / 2
@@ -218,92 +209,5 @@ for (const c of ['discrepancias', 'pares', 'conYo']) out.tabla[c] = { antes: sum
   const b = F.grupoFueraDeTi({ lat: base.lat + 40 / mLat, lon: base.lon }, yo, 30, 'g')
   const c = F.grupoFueraDeTi(yo, yo, 30, 'g')
   out.grupo = { norte: Math.round((2 + a.norte) * 100) / 100, lejos: [b.este, b.norte], encima: Math.round(Math.hypot(c.este, c.norte) * 100) / 100 }
-}
-// 15/12 (el dueño: «al ampliar o girar se reubican»): con cuerpos (z16-20, cenital a 60°, rumbo 0-90°) cada uno en el MISMO punto del
-// suelo: lo que se mueve un jugador (m) entre todas las cámaras, nadie en grupo y la distancia mínima entre dos personas (contigo incluido).
-// 15/12 (tarde, «un jugador no puede estar dentro de otro»): la distancia mínima entre dos cuerpos es la de su escala (`separacionEntreCuerposM`):
-// `holguraM` = la menor (distancia − separación a ese zoom) de todos los pares (≥ 0: ningún cilindro se mete en otro); y lo que se mueve
-// un jugador de un paso de zoom de 0,05 al siguiente (continuo, sin saltos), y entre cámaras al mismo zoom (0 m).
-// 15/12 (noche, el dueño: «si uno está más al norte / más adelante que yo, tiene que verse más adelante»): para todos los pares (tú
-// incluido), signo(Δnorte real) == signo(Δnorte dibujado) y lo mismo este-oeste (pares con |Δ real| > 1 cm), y lo más lejos de su
-// sitio real que se dibuja alguien (m).
-out.orden = {}
-function orden(otros, z, cuerpo, k) {
-  const els = escena(otros, z, 0, true, 0, cuerpo).filter((e) => e.tipo === 'jugador')
-  const mpp = J.metrosPorPixel(z, base.lat)
-  const p = [{ gx: 0, gy: 0, rgx: 0, rgy: 0 }, ...els]
-  const o = (out.orden[(cuerpo ? '3d_' : '2d_') + k] ??= { pares: 0, violaciones: 0, lejosMaxM: 0 })
-  for (const e of els) o.lejosMaxM = Math.max(o.lejosMaxM, Math.round(Math.hypot(e.gx - e.rgx, e.gy - e.rgy) * mpp * 10) / 10)
-  // y en pantalla: lo más lejos de ti que se dibuja alguien (px) a z16, z18 y z19,5
-  for (const zz of [16, 18, 19.5]) if (Math.abs(z - zz) < 0.025) o['radioPx_z' + zz] = Math.round(Math.max(...els.map((e) => Math.hypot(e.gx, e.gy))))
-  // y la escala de grupo más pequeña (cuerpos y retratos), tras asentarse
-  o.escalaMin = Math.min(o.escalaMin ?? 1, ...els.map((e) => Math.round(e.escala * 100) / 100))
-  for (let a = 0; a < p.length; a += 1)
-    for (let b = a + 1; b < p.length; b += 1)
-      for (const [r, d] of [['rgx', 'gx'], ['rgy', 'gy']]) {
-        const dr = (p[a][r] - p[b][r]) * mpp
-        if (Math.abs(dr) <= 0.01) continue
-        o.pares += 1
-        if (Math.sign(dr) !== Math.sign(p[a][d] - p[b][d])) o.violaciones += 1
-      }
-}
-for (let z = 16; z <= 19.5001; z += 0.05) for (const c of [false, true]) orden(fila(5), z, c, 'fila5')
-
-out.fijo = {}
-for (const n of [2, 5, 10, 15]) {
-  const otros = gente(n)
-  let grupos = 0
-  let holgura = Infinity
-  let mueveCamara = 0
-  let pasoZoom = 0
-  let pasoZoomPx = 0
-  let previo = null
-  for (let z = 16; z <= 19.5001; z += 0.05) {
-    const sep = L.separacionEntreCuerposM(z, base.lat)
-    orden(otros, z, true, 'n' + n)
-    const mpp = J.metrosPorPixel(z, base.lat)
-    const vistas = (Math.round(z * 20) % 10 === 0 ? [[0, 0], [45, 37], [60, 90]] : [[60, 0]]).map(([incl, rumbo]) => escena(otros, z, incl, true, rumbo, true))
-    const sitio = (els) => new Map(els.map((e) => [e.clave, { e: e.gx * mpp, n: e.gy * mpp }]))
-    const s0 = sitio(vistas[0])
-    for (const els of vistas) {
-      grupos += els.filter((e) => e.tipo === 'grupo').length
-      for (const [k, p] of sitio(els)) mueveCamara = Math.max(mueveCamara, Math.hypot(p.e - s0.get(k).e, p.n - s0.get(k).n))
-    }
-    // 15/12 (noche): con la escala de grupo, cada cuerpo ocupa su parte de la huella (s·sep/2 de radio)
-    const sEs = new Map(vistas[0].map((e) => [e.clave, e.escala]))
-    const suelo = [{ e: 0, n: 0, s: vistas[0].escalaYo }, ...[...s0].map(([k, q]) => ({ ...q, s: sEs.get(k) }))]
-    for (let a = 0; a < suelo.length; a += 1) for (let b = a + 1; b < suelo.length; b += 1) holgura = Math.min(holgura, Math.hypot(suelo[a].e - suelo[b].e, suelo[a].n - suelo[b].n) - (sep * (suelo[a].s + suelo[b].s)) / 2)
-    if (previo) for (const [k, p] of s0) if (previo.has(k)) { const d = Math.hypot(p.e - previo.get(k).e, p.n - previo.get(k).n); pasoZoom = Math.max(pasoZoom, d); pasoZoomPx = Math.max(pasoZoomPx, d / mpp) }
-    previo = s0
-  }
-  out.fijo['n' + n] = { mueveCamaraM: Math.round(mueveCamara * 1000) / 1000, grupos, holguraM: Math.round(holgura * 100) / 100, pasoZoomMaxM: Math.round(pasoZoom * 100) / 100, pasoZoomMaxPx: Math.round(pasoZoomPx * 10) / 10 }
-}
-out.separacionCuerpos = Object.fromEntries([16, 17, 18, 19, 19.5].map((z) => [z, Math.round(L.separacionEntreCuerposM(z, base.lat) * 100) / 100]))
-// 15/12 (tarde, «en 2D todos se ven»): 2D cenital, z16-20 a pasos de 0,05: grupos (desde z16, ninguno), el menor hueco entre dos retratos
-// (px de borde a borde, contigo incluido: ≥ 0 = ninguno pisa a otro) y lo que salta uno de un paso al siguiente (px).
-out.retratos = {}
-for (const n of [2, 5, 15]) {
-  const otros = gente(n)
-  let grupos = 0
-  let hueco = Infinity
-  let salto = 0
-  let zSalto = null
-  let previo = null
-  // hasta z19,5, el tope del mapa (maxZoom)
-  for (let z = 16; z <= 19.5001; z += 0.05) {
-    const els = escena(otros, z, 0, true, 0, false)
-    orden(otros, z, false, 'n' + n)
-    grupos += els.filter((e) => e.tipo === 'grupo').length
-    const r = J.radioDeRetratoPx(z)
-    const p = [{ clave: 'yo', x: 0, y: 0, escala: els.escalaYo }, ...els]
-    for (let a = 0; a < p.length; a += 1) for (let b = a + 1; b < p.length; b += 1) hueco = Math.min(hueco, Math.hypot(p[a].x - p[b].x, p[a].y - p[b].y) - r * (p[a].escala + p[b].escala))
-    const ahora = new Map(els.map((e) => [e.clave, e]))
-    if (previo) {
-      const escala = 2 ** (z - previo.z)
-      for (const [k, e] of ahora) { const q = previo.m.get(k); if (q) { const s = Math.hypot(e.x - q.x * escala, e.y - q.y * escala); if (s > salto) { salto = s; zSalto = Math.round(z * 100) / 100 } } }
-    }
-    previo = { z, m: ahora }
-  }
-  out.retratos['n' + n] = { grupos, huecoMinPx: Math.round(hueco * 10) / 10, saltoMaxPx: Math.round(salto * 10) / 10, zSalto }
 }
 process.stdout.write(JSON.stringify(out))

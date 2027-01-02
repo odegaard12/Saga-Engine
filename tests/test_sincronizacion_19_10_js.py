@@ -4,7 +4,7 @@
 Lado del móvil (se EJECUTA la lógica TS con tests/js/sincronizacion_19_10.cjs):
 - la cola sube comprimida con gzip;
 - Background Sync sólo se registra sin cobertura o si falla la subida (no en cada evento);
-- con el candado de la cola cogido (el SW subiendo) la página no sube la misma cola;
+- con el candado de la cola cogido (el SW subiendo) la página espera su turno, y si el SW se cuelga sube ella (02/01);
 - las fotos esperan a que suban los avances y no salen con «ahorro de datos»;
 - la mochila que viajó con la cola no vuelve a subir aparte;
 - con nodos en cola el avance va directo al móvil sin esperar a la red;
@@ -64,11 +64,13 @@ def test_background_sync_solo_sin_cobertura_o_tras_fallo(js):
     assert s["trasFallo"] == 3
 
 
-def test_con_el_candado_cogido_la_pagina_no_sube(js):
+def test_con_el_candado_cogido_la_pagina_espera_un_poco_y_sube(js):
+    # 02/01: se saltaba la vuelta entera, y con el SW colgado en una petición sin red la cola tardaba 25-40 s en salir con la cobertura ya de vuelta
     c = js["candadoDeLaCola"]
-    assert c["pedidos"] == [{"nombre": "saga-cola", "ifAvailable": True}]
-    assert c["ocupado"] == {"subidas": 0, "quedan": 1}
-    assert c["libre"] == {"subidas": 1, "quedan": 0}
+    assert c["pedidos"] == [{"nombre": "saga-cola", "antes": 0}]
+    assert c["colgado"] == {"subidas": 1, "quedan": 0, "espera": 4000}
+    assert c["libre"] == {"subidas": 2, "quedan": 0}
+    assert c["cae"] == "de dentro"
 
 
 def test_las_fotos_esperan_a_los_avances_y_al_ahorro_de_datos(js):

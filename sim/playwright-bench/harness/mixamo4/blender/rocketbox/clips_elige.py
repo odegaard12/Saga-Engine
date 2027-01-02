@@ -16,6 +16,8 @@ def menos(t,q,tol):
         k.append(j); i=j
     return np.array(k)
 G={ # clip: [movimiento, desde, hasta (s)]
+ # 01/01: hablar con las manos cerca del cuerpo (alcance < 0,4 m: el compañero está a 0,96).
+ 'ge__hablar@m':('m_gestic_talk_neutral_01',6.4,10.1),'ge__hablar@f':('f_gestic_talk_neutral_01',9.6,13.3),
  'ge__salute@m':('m_wave_01',.15,2.5),'ge__salute@f':('f_wave_01',.35,3.0),'ge__clapping@m':('m_claphands_01',.35,4.7),'ge__clapping@f':('f_claphands_01',1.0,5.0),
  'ge__pensar@m':('m_gestic_thoughtful_01',.6,5.4),'ge__pensar@f':('f_gestic_thoughtful_01',.75,6.0),'ge__dismissing_gesture':('m_gestic_presentation_right_01',7.3,10.9),
  'ge__being_cocky@m':('m_gestic_talk_neutral_01',24.2,27.0),'ge__being_cocky@f':('f_gestic_talk_neutral_01',16.2,18.7),'ge__festejo@m':('m_cheer_04',.3,4.5),'ge__festejo@f':('f_wave_02',.75,3.5)}

@@ -73,10 +73,6 @@ console.log(JSON.stringify({
     bienMs: bien.t, bienFase: bien.fase, quietoFase: quieto.fase, bestiaFase: bestia.fase,
     cargaDentro, cargaTrasFuera: e.carga,
     base: [d.baseCalibrada([]), d.baseCalibrada([0.1, 0.2]), d.baseCalibrada([3, 5])],
-    // 22/11 «La luz de la bici»: profundidad del camino, alcance del faro y velocidad con el ritmo.
-    profundidad: [0, 0.5, 1, 2].map((u) => d.profundidad(u)),
-    alcance: [-1, 0, 0.5, 1, 3].map((c) => d.alcanceLuz(c)),
-    velocidad: [-1, 0, 0.7, 1.35, 9].map((r) => d.velocidadCamino(r)),
   },
   faros: {
     separados, lejosDelFrente, distintos: distintos.size, total: semillas.length * 4,

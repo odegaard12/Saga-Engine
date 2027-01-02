@@ -12,7 +12,7 @@
 }
 /* Las reglas de los juegos de grupo son largas: objeto más bajo para que quepan. */
 [data-grupo-paso='intro'] .objeto-juego {
-  height: clamp(92px, 18vh, 170px);
+  height: clamp(80px, calc(30vh - 115px), 170px);
 }
 [data-cofre-paso='cofre'] .objeto-juego {
   height: clamp(76px, 13vh, 150px);

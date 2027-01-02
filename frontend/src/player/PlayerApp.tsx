@@ -1373,18 +1373,13 @@ export default function PlayerApp() {
   }
 
   /**
-   * 01/01 (el dueño: «la veo muy sobrecargada de cosas»): encima de la barra hay UN hueco con UNA cosa: los permisos mientras falten
-   * y, al darlos (o con «Seguir sin eso»), el tiempo. Los dos están puestos desde el principio y se relevan fundiendo.
+   * 02/01 (el dueño: «la pantalla de carga no me puso el tiempo»): los permisos compartían sitio con el tiempo y lo tapaban, y el iPhone los pregunta en
+   * cada apertura: no se veía nunca. El tiempo tiene ahora su sitio fijo, encima de la barra (`PantallaDeCarga`), y los permisos van sobre él, en corto.
    */
   const huecoDeLaEntrada = (conTarjeta: boolean, hayGps: boolean) => (
-    <div style={{ width: '100%', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)' }}>
-      <CapaDelHueco visible={conTarjeta}>
-        {conTarjeta || permisosEnLaCargaRef.current ? <div style={COLUMNA_DE_LA_CARGA} data-saga-sin-entrada>{tarjetaDePermisosCon(hayGps, true)}</div> : null}
-      </CapaDelHueco>
-      <CapaDelHueco visible={!conTarjeta}>
-        <PrevisionDePartida />
-      </CapaDelHueco>
-    </div>
+    <CapaDelHueco visible={conTarjeta}>
+      {conTarjeta || permisosEnLaCargaRef.current ? <div style={COLUMNA_DE_LA_CARGA} data-saga-sin-entrada>{tarjetaDePermisosCon(hayGps, true)}</div> : null}
+    </CapaDelHueco>
   )
   /**
    * Los permisos que falten, uno detrás de otro con un solo toque. El de movimiento va PRIMERO: en iPhone `requestPermission()`
@@ -1507,9 +1502,7 @@ export default function PlayerApp() {
 
     if (state.status === 'loading' && state.carga) {
       return (
-        <PantallaDeCarga partes={state.carga} modo="entrada">
-          <PrevisionDePartida />
-        </PantallaDeCarga>
+        <PantallaDeCarga partes={state.carga} modo="entrada" />
       )
     }
 

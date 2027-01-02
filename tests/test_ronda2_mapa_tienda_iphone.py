@@ -70,8 +70,8 @@ def test_el_aro_del_equipo_esta_tumbado_en_el_suelo_dentro_de_la_escena_3d():
     # Se pinta con el color del equipo de cada jugador (tú y los demás).
     mapa = fuente_del_mapa()
     # 15/12: tu cuerpo también lleva la escala de tu grupo (corro de 4 o más).
-    assert "esYo: true, color: miColorRef.current, velocidad: fuente.velocidadReal(CLAVE_YO, ahora), escala: fuente.escala(CLAVE_YO) * fuente.recogida })" in mapa
-    assert "esYo: false, color: base.color ?? '#3b82f6', tenue: Number(base.props.opacidad) < 1, velocidad: fuente.velocidadReal(base.clave, ahora), escala: fuente.escala(base.clave) * fuente.recogida })" in mapa
+    assert "esYo: true, color: miColorRef.current, velocidad: fuente.velocidadReal(CLAVE_YO, ahora), escala: fuente.escala(CLAVE_YO) })" in mapa
+    assert "esYo: false, color: base.color ?? '#3b82f6', tenue: Number(base.props.opacidad) < 1, velocidad: fuente.velocidadReal(base.clave, ahora), escala: fuente.escala(base.clave) })" in mapa
 
 
 # ---------------------------------------------------------------- 2. tamaño
@@ -80,9 +80,9 @@ def test_el_avatar_es_tan_grande_como_un_nodo_a_z18_z19(js):
     # 5.48: la 5.47 (44 px a z16) seguía siendo pequeña en el iPhone.
     t = js["tamano"]
     # 17/12: x1,3 (el dueño: «personajes más grandes»).
-    # 21/12 (el dueño: «al desampliar el personaje queda muy pequeño»): sigue al nodo; a z16, ~94 px (antes 44).
-    assert 88 < t["16"] < 100 and t["18"] > 120 and t["19"] > 130
-    assert max(t.values()) <= 177, "con tope: con quince jugadores juntos no se comen la ruta"
+    # 21/12 (el dueño: «al desampliar el personaje queda muy pequeño»): sigue al nodo. 02/01: y los dos, al mapa.
+    assert 55 < t["16"] < 70 and t["18"] > 110 and t["19"] > 180
+    assert max(t.values()) <= 260, "con tope: con quince jugadores juntos no se comen la ruta"
 
 
 # ---------------------------------------------------------------- 3. transparencia

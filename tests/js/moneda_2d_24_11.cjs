@@ -157,10 +157,10 @@ function asentado({ yo, otros, postes, z, w = 1, orden = false }) {
   out.tresD = { casos, distintos }
 }
 
-// ---- 6. Lejos (por debajo de z15) nadie se aparta por la moneda; entre z15 y z16 entra poco a poco (como la separación).
+// ---- 6. Lejos (por debajo de z16) nadie se aparta por la moneda; entre z16 y z17 entra poco a poco (como la separación).
 {
-  const z14 = medida(14.5), z15 = medida(15), z155 = medida(15.5), z16 = medida(16)
-  out.lejos = { mpp14: z14.mpp, mpp15: z15.mpp, mediaEn155: r2(z155.mpp / J.metrosPorPixel(15.5, base.lat)), enteraEn16: r2(z16.mpp / J.metrosPorPixel(16, base.lat)) }
+  const z155 = medida(15.5), z16 = medida(16), z165 = medida(16.5), z17 = medida(17)
+  out.lejos = { mpp155: z155.mpp, mpp16: z16.mpp, mediaEn165: r2(z165.mpp / J.metrosPorPixel(16.5, base.lat)), enteraEn17: r2(z17.mpp / J.metrosPorPixel(17, base.lat)) }
 }
 
 // ---- 7. Continuidad: pellizco z15 -> z19,5 -> z15 en 3 s (16 ms) con uno sobre la moneda y otro al lado; y el fundido de vista

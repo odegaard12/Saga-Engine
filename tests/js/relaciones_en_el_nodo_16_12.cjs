@@ -15,7 +15,7 @@ const L = ent.cargar('src/player/avatares3d/mixamo/lodAvatares.ts')
 const C = ent.cargar('src/player/components/mapa/cartelDeFoto.ts')
 const tsx = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'player', 'components', 'MapSurfaceGL.tsx'), 'utf8')
 const ini = tsx.indexOf('function ponerSeparacion(')
-const fin = tsx.indexOf('\nconst ZOOM_DE_REFERENCIA', ini)
+const fin = tsx.indexOf('\n}\n', ini) + 2
 const js = ts.transpileModule(tsx.slice(ini, fin), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText
 const deps = { ...J, ...L, ...C, ...F, ZOOM_DE_REFERENCIA: 17.5 }
 const nombres = Object.keys(deps).filter((k) => /^[A-Za-z_$][\w$]*$/.test(k))
@@ -64,7 +64,10 @@ function medir(nombre, z, pitch, tu, dos = false) {
   fu.calcular(100000)
   const t = 100000
   // 3D: el podio de la peana; 2D: dónde puede quedar el centro de un retrato sin tapar la moneda (menos la holgura de pies que suma el reparto)
-  const podio = dos ? F.radioDeMonedaM(fu.postes[0], fu.monedas) : J.huellasDelHaloM(z, lat).podio
+  // 02/01: la moneda que se VE, al zoom que se mira: el reparto ya no cambia con él
+  const monedas = { mpp: 0, escala: 1, retratoPx: 0 }
+  J.medirMonedas(z, lat, monedas)
+  const podio = dos ? F.radioDeMonedaM({ ...fu.postes[0], monedaPx: J.radioDeMonedaPx('actual'), toquePx: 0 }, monedas) : J.huellasDelHaloM(z, lat).podio
   const yoD = rel(fu.retratoPropio('yo', t))
   const yoRr = rel(yoR)
   let peorAng = 0

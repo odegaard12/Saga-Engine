@@ -40,10 +40,10 @@ const out = { halo: {}, minimoPx: {}, casos: 0, mal: [], sepMinDentro: {} }
 const SIETE = [[2, 3], [-12, 8], [20, -10], [0, -29], [33, 4], [-40, -20], [90, 30]]
 // Quince apretados dentro del radio.
 const QUINCE = Array.from({ length: 14 }, (_, i) => [Math.cos(i * 2.3) * (3 + (i % 5) * 5), Math.sin(i * 2.3) * (3 + (i % 5) * 5)])
-for (const z of [16, 17.5, 19]) {
+for (const z of [17, 17.5, 19]) {
   out.halo[z] = r2(J.radioDelHaloM(z, R, base.lat))
   out.minimoPx[z] = r2(J.radioMinimoDelHaloPx(z))
-  for (const vista of ['3D', '2D']) {
+  for (const vista of ['3D']) { // 02/01: en 2D, el mismo reparto (tests/js/zoom_fijo_02_01.cjs)
     for (const [nombre, lista] of [['siete', SIETE], ['quince', QUINCE]]) {
       for (const yoP of [[1, 1], [-25, 5], [45, 0]]) {
         const otros = lista.map(([e, n]) => en(e, n))

@@ -50,7 +50,7 @@ def test_la_miniatura_se_apoya_en_tu_retrato_si_estas_en_su_sitio():
 def test_la_miniatura_es_legible_y_sus_nombres_se_leen():
     d = medir()
     t = d["tamano"]
-    assert 44 <= t["z17"] <= 50 and 52 <= t["z18.5"] and 58 <= t["z20"] <= 66 and t["z15"] < 24 and t["z12"] <= t["z15"], t
+    assert 30 <= t["z17"] <= 36 and 52 <= t["z18.5"] and 58 <= t["z20"] <= 66 and t["z15"] < 24 and t["z12"] <= t["z15"], t
     n = d["nombres"]
     assert n["foto"] == {"id": "a-b", "pila": 0, "prendida": False} and n["pila"] == {"id": "a-b", "pila": 3, "prendida": False} and n["mala"] is None
     assert n["prendida"] == {"id": "a-b", "pila": 1, "prendida": True}

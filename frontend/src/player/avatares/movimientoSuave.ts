@@ -329,6 +329,9 @@ export const CLIP_MAX_DE_ALCANCE_MS = 2.4
 export class Deslizador {
   private desde: Punto | null = null
   private hasta: Punto | null = null
+  /** 02/01: los puntos por los que pasa (la curva del camino) y los metros que hace; null = en recta. */
+  private via: Punto[] | null = null
+  private metros = 0
   private t0 = 0
   private anclaRumbo: Punto | null = null
   private rumboActual: number | null = null
@@ -366,7 +369,7 @@ export class Deslizador {
   /** 24/11: la velocidad para el clip mientras se pone al día tras un corte (su paso de verdad, acotado), o null si no. */
   velocidadDeClip(ahora: number): number | null {
     if (!this.alcanzando || !this.enMovimiento(ahora) || !this.desde || !this.hasta) return null
-    return Math.min(CLIP_MAX_DE_ALCANCE_MS, distanciaM(this.desde, this.hasta) / Math.max(1, this.dur / 1000))
+    return Math.min(CLIP_MAX_DE_ALCANCE_MS, this.metros / Math.max(1, this.dur / 1000))
   }
 
   /** Lo que dura el deslizamiento en curso (la cámara que te sigue usa el mismo tiempo). */
@@ -388,11 +391,14 @@ export class Deslizador {
 
   /** 30/12: a qué velocidad se desliza ahora mismo (m/s): los pies van a este ritmo. */
   velocidadDelTramo(ahora: number): number {
-    return this.enMovimiento(ahora) ? distanciaM(this.desde as Punto, this.hasta as Punto) / Math.max(0.001, this.dur / 1000) : 0
+    return this.enMovimiento(ahora) ? this.metros / Math.max(0.001, this.dur / 1000) : 0
   }
 
-  /** `vMax`: lo más deprisa que puede ir (m/s), dure lo que dure el tramo; sin él, lo de siempre (`VELOCIDAD_MAX_DESLIZ_MS`, acotado por `maxMs`). */
-  poner(fix: Punto, ahora: number, precisionM?: number | null, vMax?: number): void {
+  /**
+   * `vMax`: lo más deprisa que puede ir (m/s), dure lo que dure el tramo; sin él, lo de siempre (`VELOCIDAD_MAX_DESLIZ_MS`, acotado por `maxMs`).
+   * `curva`: por dónde se va de un punto a otro (`porLaCurva`); sin ella o con null, en recta.
+   */
+  poner(fix: Punto, ahora: number, precisionM?: number | null, vMax?: number, curva?: (a: Punto, b: Punto) => Punto[] | null): void {
     if (!this.hasta || !this.desde) {
       this.desde = this.hasta = { ...fix }
       this.t0 = ahora
@@ -410,6 +416,7 @@ export class Deslizador {
     const instantaneo = salto > SALTO_INSTANTANEO_M && imposible
     if (instantaneo || (salto > this.saltoM && (imposible || (this.alcance ? salto > SALTO_IMPOSIBLE_M : pasaron > this.maxMs)))) {
       this.desde = this.hasta = { ...fix }
+      this.via = null
       this.t0 = ahora
       this.anclaRumbo = { ...fix }
       this.rumboActual = null
@@ -426,9 +433,11 @@ export class Deslizador {
     // Sigue poniéndose al día mientras le quede de verdad (más de `RESTO_DE_ALCANCE_M` de lo que traía); si no, tramo normal.
     this.alcanzando = this.alcance && (pasaron > this.maxMs || (this.alcanzando && distanciaM(aqui, this.hasta) > RESTO_DE_ALCANCE_M))
     this.anotarLlegada(ahora)
-    this.dur = duracionDeTramo(salto, this.ritmoMs, this.maxMs, this.velocidadMinima)
-    if (vMax) this.dur = Math.max(this.dur, (salto / vMax) * 1000)
-    if (this.alcanzando) this.dur = Math.min(this.dur, Math.max(ALCANCE_MAX_MS, (salto / VELOCIDAD_MAX_DE_ALCANCE_MS) * 1000))
+    this.via = curva?.(aqui, fix) ?? null
+    this.metros = this.via ? [...this.via, fix].reduce((m, p, i, t) => m + distanciaM(i ? t[i - 1] : aqui, p), 0) : salto
+    this.dur = duracionDeTramo(this.metros, this.ritmoMs, this.maxMs, this.velocidadMinima)
+    if (vMax) this.dur = Math.max(this.dur, (this.metros / vMax) * 1000)
+    if (this.alcanzando) this.dur = Math.min(this.dur, Math.max(ALCANCE_MAX_MS, (this.metros / VELOCIDAD_MAX_DE_ALCANCE_MS) * 1000))
     this.desde = aqui
     this.hasta = { ...fix }
     this.t0 = ahora
@@ -440,12 +449,33 @@ export class Deslizador {
       this.rumboEn = ahora
       this.anclaRumbo = { ...fix }
     }
+    // Al llegar se queda mirando hacia donde iba el último trozo de la curva: si no, giraba en el sitio al pararse.
+    if (this.via) {
+      this.rumboActual = rumboEntre(this.via[this.via.length - 1], fix)
+      this.rumboEn = ahora
+    }
+  }
+
+  /** El trozo de la curva en el que va: entre qué dos puntos y por dónde (0-1). */
+  private trozo(t: number): { a: Punto; b: Punto; u: number } {
+    let a = this.desde as Punto
+    let quedan = t * this.metros
+    for (const b of this.via ?? []) {
+      const m = distanciaM(a, b)
+      if (quedan < m) return { a, b, u: quedan / m }
+      quedan -= m
+      a = b
+    }
+    const b = this.hasta as Punto
+    return { a, b, u: this.via ? Math.min(1, quedan / Math.max(1e-6, distanciaM(a, b))) : t }
   }
 
   posicion(ahora: number): Punto | null {
     if (!this.desde || !this.hasta) return null
     const t = Math.min(1, Math.max(0, (ahora - this.t0) / this.dur))
-    return t >= 1 ? { ...this.hasta } : entre(this.desde, this.hasta, t)
+    if (t >= 1) return { ...this.hasta }
+    const { a, b, u } = this.trozo(t)
+    return entre(a, b, u)
   }
 
   enMovimiento(ahora: number): boolean {
@@ -454,6 +484,10 @@ export class Deslizador {
 
   rumbo(ahora: number): number | null {
     if (this.rumboActual === null) return null
+    if (this.via && this.enMovimiento(ahora)) {
+      const { a, b } = this.trozo(Math.max(0, (ahora - this.t0) / this.dur))
+      if (distanciaM(a, b) > 0.5) return rumboEntre(a, b)
+    }
     return ahora - this.rumboEn > RUMBO_VIGENTE_MS ? null : this.rumboActual
   }
 }

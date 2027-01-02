@@ -1,3 +1,4 @@
+import { ZOOM_DE_JUEGO } from '../avatares3d/mixamo/lodAvatares'
 import { prefiereMenosMovimiento } from '../avatares/celebracion'
 
 /**
@@ -216,7 +217,7 @@ export function curvaSuave(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
 }
 
-/** Centrar en `centro` (lon, lat) a zoom 17 y al norte: en arco, o de golpe si se pide o si el móvil pide menos movimiento. */
+/** Centrar en `centro` (lon, lat) a `ZOOM_DE_JUEGO` y al norte: en arco, o de golpe si se pide o si el móvil pide menos movimiento. */
 export function volarA(
   mapa: Camara,
   centro: [number, number],
@@ -224,12 +225,12 @@ export function volarA(
   matchMedia: ConsultaDeMedios = consultaDeLaVentana()
 ): void {
   if (deGolpe || prefiereMenosMovimiento(matchMedia)) {
-    mapa.easeTo({ center: centro, zoom: 17, bearing: 0, duration: 0 })
+    mapa.easeTo({ center: centro, zoom: ZOOM_DE_JUEGO, bearing: 0, duration: 0 })
     return
   }
   mapa.flyTo({
     center: centro,
-    zoom: 17,
+    zoom: ZOOM_DE_JUEGO,
     bearing: 0,
     curve: 1.2,
     speed: 1.4,

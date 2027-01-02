@@ -31,13 +31,13 @@ def d():
 
 
 def test_quien_esta_dentro_se_ve_dentro_y_quien_esta_fuera_fuera(d):
-    assert d["casos"] == 414 and d["mal"] == [], d["mal"]
+    assert d["casos"] == 207 and d["mal"] == [], d["mal"]
 
 
 def test_el_halo_es_el_radio_real_salvo_que_no_quepa_nadie(d):
     h = d["halo"]
     # 10/12 (el organizador: «el halo no se ajusta a su radio»): sin mínimo, 30 m reales a cualquier zoom.
-    assert h["19"] == h["17.5"] == h["16"] == 30, h
+    assert h["19"] == h["17.5"] == h["17"] == 30, h
     assert all(v == 0 for v in d["minimoPx"].values()), d["minimoPx"]
 
 
@@ -46,12 +46,12 @@ def test_con_mucha_gente_dentro_se_juntan_sin_salir(d):
     # 25/11 (hoja 8): dentro basta con que no se pisen las huellas (a z19 en 3D, 8,7 m), no la separación general.
     # 27/11 (hoja 9): con 15 dentro encogen (0,7) y nadie se pisa: la distancia mínima es la de dos huellas encogidas; quien
     # no cabe va a la burbuja «+N» (no cuenta aquí).
-    assert s["17.53D"]["minimaM"] > 10 and s["17.52D"]["minimaM"] > 10 and s["193D"]["minimaM"] > 6, s
+    assert s["173D"]["minimaM"] > 10 and s["17.53D"]["minimaM"] > 10 and s["193D"]["minimaM"] > 6, s
 
 
 def test_el_camino_en_el_mapa():
     m = (SRC / "components" / "MapSurfaceGL.tsx").read_text(encoding="utf-8-sig")
-    assert "halo.radioM = (r) => radioDelHaloM(zoom, r, latitud)" in m
+    assert "fuente.halo = { radioM: (r) => radioDelHaloM(Z, r, latitud)" in m
     assert "entrada: n.entrada" in m
     e = (SRC / "components" / "mapa" / "estilo.ts").read_text(encoding="utf-8-sig")
     assert "'icon-size': tamanoDelHalo(RADIO_ENTRADA_PX)," in e

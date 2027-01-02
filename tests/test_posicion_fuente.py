@@ -76,9 +76,8 @@ def test_llegadas_tardias_se_deslizan_al_ritmo_del_latido_sin_correr(d):
     assert d["salto"]["fundido"] == [0, 0.5, 1, 1] and d["salto"]["sinFundirSiNoSalta"] == 1  # …y con un fundido corto
 
 
-def test_cruzar_z16_no_hace_saltar_a_nadie(d):
-    assert d["cruceZ16"]["peorSaltoM"] <= 1.0, d["cruceZ16"]  # antes: hasta ~185 m (centroide del grupo a su sitio)
-    assert d["cruceZ16"]["fundido"] == [1, 0.5, 0]
+def test_el_grupo_se_funde_al_pasar_a_personas(d):
+    assert d["cruce"]["fundido"] == [1, 0.5, 0]
 
 
 # ---------------------------------------------------------------- 3. estáticos

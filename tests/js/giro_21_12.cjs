@@ -13,7 +13,7 @@ const L = ent.cargar('src/player/avatares3d/mixamo/lodAvatares.ts')
 const C = ent.cargar('src/player/components/mapa/cartelDeFoto.ts')
 const fuenteTsx = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'player', 'components', 'MapSurfaceGL.tsx'), 'utf8')
 const ini = fuenteTsx.indexOf('function ponerSeparacion(')
-const fin = fuenteTsx.indexOf('\nconst ZOOM_DE_REFERENCIA', ini)
+const fin = fuenteTsx.indexOf('\n}\n', ini) + 2
 const js = ts.transpileModule(fuenteTsx.slice(ini, fin), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText
 const deps = { ...J, ...L, ...C, ...F, ZOOM_DE_REFERENCIA: 17.5 }
 const nombres = Object.keys(deps).filter((k) => /^[A-Za-z_$][\w$]*$/.test(k))

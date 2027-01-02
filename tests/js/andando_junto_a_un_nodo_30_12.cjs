@@ -14,7 +14,6 @@ const en = (e, n) => ({ lat: LAT + n / 111320, lon: LON + e / kLon })
 const m = (p) => [(p.lon - LON) * kLon, (p.lat - LAT) * 111320]
 const Z = 17.8
 const sep = L.separacionEntreCuerposM(Z, LAT)
-const ref = L.separacionEntreCuerposM(17.5, LAT)
 const h = huellasDelHaloM(Z, LAT)
 const NODOS = { sin: [], cerca: [[6.6, -8.9]], dos: [[6.6, -8.9], [-40, 25]] }
 const CORROS = [[[2, 3], [-3, 1], [4, -2]], [[2, 3], [-3, 1], [4, -2], [-1, -4], [5, 3]]]
@@ -23,9 +22,8 @@ for (const [n, nodos] of Object.entries(NODOS))
   for (const [c, corro] of CORROS.entries()) {
     const fu = new F.FuentePosicion()
     fu.pesoCuerpo = () => 1
-    fu.separacionM = ref
-    fu.separacionYoM = ref
-    fu.escalaApartado = sep / ref
+    fu.separacionM = sep
+    fu.separacionYoM = sep
     fu.inflar = true
     fu.obstaculosFijos = nodos.map(([e, q]) => ({ ...en(e, q), radioM: h.podio, disco: true, piesM: h.pies + 0.05 * h.podio + 0.1 }))
     const r = { n, c, tuViaje: 0, prisa: 0, pisa: 0, peana: -99, ms: 0 }

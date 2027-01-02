@@ -32,23 +32,18 @@ def d():
 
 def test_nadie_se_pisa_y_nadie_sale_del_halo(d):
     for k, v in d["casos"].items():
-        # 10/12: el halo es el radio real (sin mínimo). A z16 (30-50 m = 13-22 px) no cabe el grupo: quien no cabe sale (ver el test del halo).
-        assert v["solapes"] == 0 and (v["fueraDelHalo"] == 0 or "_z16_" in k) and v["yoEscala"] == 1, (k, v)
+        assert v["solapes"] == 0 and v["fueraDelHalo"] == 0 and v["yoEscala"] == 1, (k, v)
 
 
 def test_todos_a_tamano_completo(d):
-    # 17/12 (cuerpos 3D x1,3 en el mismo halo): en 2D nadie encoge; en 3D, con el halo repleto, encogen poco a poco, nunca bajo 0,5 de lo nuevo.
-    assert all(v["escala"] == 1 for k, v in d["casos"].items() if "_2D_" in k), d["casos"]
-    assert all(v["escala"] >= 0.5 for k, v in d["casos"].items() if "_3D_" in k), d["casos"]
+    # 02/01: con el halo repleto encogen poco a poco y nunca por debajo de 0,8 (con 0,5 los demás salían a la mitad que tú). En 2D, el mismo reparto.
+    assert all(v["escala"] >= 0.8 for v in d["casos"].values()), d["casos"]
 
 
 def test_en_3d_caben_15_en_el_halo_de_la_ruta(d):
     c = d["casos"]
-    # Con 50 m a z17,5, repartidos por todo el rosa caben 7, 10 y 15 sin burbuja; de cerca (z19), siempre.
-    assert all(c[f"R50_z17.5_3D_n{n}"]["burbujaMax"] == 0 for n in (7, 10, 15)), c
-    assert all(c[f"R{r}_z19_{v}_n15"]["burbujaMax"] == 0 for r in (30, 50) for v in ("2D", "3D"))
-    # En 2D, a tamaño completo, a z17,5 caben 7 sin burbuja (la moneda ocupa el centro del halo).
-    assert c["R50_z17.5_2D_n7"]["burbujaMax"] == 0
+    # Con 50 m, repartidos por todo el rosa caben 7, 10 y 15 sin burbuja a cualquier zoom con cuerpos.
+    assert all(c[f"R50_z{z}_3D_n{n}"]["burbujaMax"] == 0 for z in (17.5, 19) for n in (7, 10, 15)), c
 
 
 def test_sin_saltos_cuando_entran(d):
@@ -63,4 +58,4 @@ def test_el_camino_en_el_codigo():
     assert "export const ESCALA_MINIMA_GENTE = 1" in f
     assert "const f = halo.bordeM ?? halo.huellaM" in f and "bordeM: piesM }" in f
     m = (SRC / "components" / "MapSurfaceGL.tsx").read_text(encoding="utf-8-sig")
-    assert "halo.podioM = huellas.podio" in m and "halo.piesM = huellas.pies" in m
+    assert "podioM: h.podio, piesM: h.pies }" in m

@@ -26,7 +26,8 @@ for (let z = 8; z < 16; z += 0.02) {
   if (p.reduce((s, el) => s + el.jugadores.length, 0) !== juntos.length) out.perdidos += 1
   for (const el of p) {
     const v = visto(el, z)
-    if (m(v, yo) < T * 0.999) out.pisanMiRetrato += 1
+    // tu retrato y su icono, los círculos que se ven (25 px de radio a tamaño 1): sin tocarse
+    if (m(v, yo) < 25 * (L.tamanoJugador(z) + L.tamanoDeGrupo(z)) * J.metrosPorPixel(z, base.lat)) out.pisanMiRetrato += 1
     // En la dirección en la que están: hacia el este-nordeste.
     const giro = Math.abs(Math.atan2(v.lat - yo.lat, (v.lon - yo.lon) * (kLon / 111320)) - Math.atan2(el.lat - yo.lat, (el.lon - yo.lon) * (kLon / 111320)))
     if (giro > 1e-3) out.seDesvian += 1

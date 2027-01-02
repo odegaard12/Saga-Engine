@@ -35,13 +35,13 @@ def test_nadie_mas_se_sube_a_la_peana_y_tu_no_te_mueves(d):
 
 def test_el_radio_va_con_el_zoom_como_la_separacion(d):
     r = d["radios"]
-    # 21/12: el cuerpo (y su aro) mengua como el nodo al desampliar: a z16 el radio crece de ~45 a ~61 m.
-    assert 55 < r["16"] < 66 and 22 < r["17.5"] < 29 and 9 < r["19"] < 13, r
+    # 02/01: el cuerpo crece casi con el mapa: en metros cambia menos de la mitad entre z17 y z19.
+    assert 23 < r["17"] < 28 and 19 < r["17.5"] < 24 and 13 < r["19"] < 16, r
 
 
 def test_el_camino_en_el_mapa():
     m = (SRC / "components" / "MapSurfaceGL.tsx").read_text(encoding="utf-8-sig")
-    assert "fuente.peanaM = radioDePeanaM(mapa.getZoom(), lat ?? mapa.getCenter().lat, cuerpos ? 1 : 1 / AMPLIACION_CUERPO)" in m
+    assert "fuente.peanaM = radioDePeanaM(Z, latitud)" in m
     assert "if (clave === CLAVE_YO && debugRef.current.alNodo && tocaElNodoActual(evento.point)) return" in m
     f = (SRC / "posicion" / "fuentePosicion.ts").read_text(encoding="utf-8-sig")
     # 27/11: con mucha gente dentro del halo, la peana de los demás encoge con ellos (`peanaGente`).

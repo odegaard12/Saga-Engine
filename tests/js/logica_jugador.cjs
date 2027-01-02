@@ -757,9 +757,9 @@ function analizarTextos(todos) {
     parIgualEnCualquierOrden: ['k1', 'k2'].every((u) => Math.abs(corro(parA, u).este - corro(parB, u).este) < 0.01 && Math.abs(corro(parA, u).norte - corro(parB, u).norte) < 0.01),
     parSimetrico: Math.abs(corro(parA, 'k1').este + corro(parA, 'k2').este) < 1e-3 && Math.abs(corro(parA, 'k1').norte + corro(parA, 'k2').norte) < 1e-3,
     loLejanoNoTocaElCorro: largo(corro(parB, 'z')),
-    // Se juntan los que se TAPARÍAN en pantalla: a ~700 m, sí a zoom 11 (un retrato son ~2,6 km) y no a zoom 13.
+    // Se juntan los que se TAPARÍAN en pantalla: a ~700 m, sí a zoom 11 (un retrato son ~2,6 km) y no a zoom 14.
     a700mZ11: m.planDeJugadores([j('p', 42.5, -3.6), j('q', 42.5 + 0.0063, -3.6)], 11).map((x) => [x.tipo, x.jugadores.length, largo(x.corro) > 0]),
-    a700mZ13: m.planDeJugadores([j('p', 42.5, -3.6), j('q', 42.5 + 0.0063, -3.6)], 13).map((x) => [x.tipo, x.jugadores.length, largo(x.corro) > 0]),
+    a700mZ14: m.planDeJugadores([j('p', 42.5, -3.6), j('q', 42.5 + 0.0063, -3.6)], 14).map((x) => [x.tipo, x.jugadores.length, largo(x.corro) > 0]),
     a50mZ16: m.planDeJugadores([j('p', 42.5, -3.6), j('q', 42.5 + 0.00045, -3.6)], 17).map((x) => [x.tipo, x.jugadores.length, largo(x.corro) > 0]),
     metrosPorPixelZ19: m.metrosPorPixel(19, 0),
     ordenPresencia: [m.ordenDePresencia('offline'), m.ordenDePresencia('recent'), m.ordenDePresencia('live')],

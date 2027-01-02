@@ -34,6 +34,7 @@ import { useWakeLock } from '../hooks/useWakeLock'
 import { ANIMACION_DE_ENTRADA_DE_PANTALLA, consumirEntradaSuave } from '../ui/entradaDePantalla'
 import { getPlayerNameFromLocation } from '../../shared/playerRoute'
 import { ESTILO_DE_ENLACE, OpcionesDeEntrada } from './OpcionesDeEntrada'
+import { PrevisionDePartida } from './TiempoDelJuego'
 import {
   CabeceraDeBienvenida,
   BOTON_DEL_HUECO,
@@ -715,7 +716,7 @@ export function PantallaDeCarga({
       </div>
   )
 
-  // 01/01: en la entrada, UN solo hueco encima de la barra con UNA cosa: los permisos, «Entrar ya» (o el fallo) o el tiempo.
+  // 01/01: en la entrada, lo que se puede tocar va en UN hueco: los permisos o «Entrar ya» (o el fallo). Debajo, el tiempo y la barra.
   const verAccion = modo === 'entrada' && !conPermisos && (fallo || puedeEntrarIgualmente)
   const accion = (
     <div style={bloqueDeAccion} data-saga-carga-entrar>
@@ -804,8 +805,12 @@ export function PantallaDeCarga({
         ) : (
           <>
             <div style={huecoDeEntrada} data-saga-carga-hueco>
-              <CapaDelHueco visible={!verAccion}>{children}</CapaDelHueco>
-              <CapaDelHueco visible={verAccion}>{accion}</CapaDelHueco>
+              <div style={COLUMNA_DE_LA_CARGA}>
+                <CapaDelHueco visible={!verAccion}>{children}</CapaDelHueco>
+                <CapaDelHueco visible={verAccion}>{accion}</CapaDelHueco>
+              </div>
+              {/* 02/01: el tiempo SIEMPRE, en el mismo sitio toda la entrada: nada de lo de arriba lo tapa ni lo mueve. */}
+              <PrevisionDePartida />
             </div>
             <div style={pieDeLaBarra}>{bloqueDeLaBarra}</div>
           </>
@@ -999,6 +1004,7 @@ const huecoDeEntrada: CSSProperties = {
   display: 'grid',
   gridTemplateColumns: 'minmax(0, 1fr)',
   alignItems: 'end',
+  gap: 16,
 }
 const pieDeLaBarra: CSSProperties = { ...SOBRE_LA_FOTO, width: '100%', paddingTop: 18 }
 

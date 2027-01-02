@@ -3,7 +3,7 @@ import type { TeamProfileLiveStatus } from '../../types/player'
 import { getLocale } from '../../i18n'
 import { textosDePantallasDe } from './textosDePantallas'
 import { desplazar, type MedidaDeMonedas } from '../posicion/fuentePosicion'
-import { ARO_EN_ALTOS, PARADAS_TAMANO_NODO, ZOOM_MINIMO_AVATARES, alturaEnPantallaPx, factorDeTamanoDeNodo } from '../avatares3d/mixamo/lodAvatares'
+import { ARO_EN_ALTOS, PARADAS_TAMANO_NODO, ZOOM_DEL_SUELO, ZOOM_MINIMO_AVATARES, alturaEnPantallaPx, factorDeTamanoDeNodo, tamanoDeGrupo, tamanoJugador } from '../avatares3d/mixamo/lodAvatares'
 
 /** Los textos del popup, en el idioma de ESTE momento (se construye al tocar). */
 function textosDelPopup() {
@@ -213,7 +213,7 @@ function elementoSuelto(j: Jugador): ElementoDeMapa {
 
 /**
  * Vista lejana (zoom < ZOOM_SEPARAR): cada uno en su punto REAL (corro 0), también tú; los que se taparían en pantalla
- * (a menos de un retrato) forman un único icono con su número, en el centroide real de sus miembros. Determinista:
+ * (a menos de un retrato) forman un único icono con su número, en el sitio real de uno de ellos o en su nodo. Determinista:
  * mismo estado y zoom, mismo resultado; no aparta a nadie.
  */
 /** 1 hasta z15 y 0 en z16 (suave): cuánto cuenta aún el umbral de agrupar justo antes de pasar a retratos sueltos. */
@@ -231,13 +231,13 @@ export function fundidoDelGrupo(zoom: number): number {
 export function umbralDeSolapeM(zoom: number, lat: number): number {
   if (!Number.isFinite(zoom)) return 0
   // 15/12 (el dueño: «agrupar sólo si se solapan en pantalla»): el ancho de un retrato, sin el ×2 de perspectiva ni el aro (con cuerpos no
-  // se agrupa: `planDeJugadores`). Antes agrupaba a quien estaba al doble de la distancia a la que se toca.
-  return anchoDeRetratoPx(zoom) * metrosPorPixel(zoom, lat)
+  // se agrupa: `planDeJugadores`). Antes agrupaba a quien estaba al doble de la distancia a la que se toca. 02/01: el del icono de un grupo, que es el mayor.
+  return 58 * tamanoDeGrupo(zoom) * metrosPorPixel(zoom, lat)
 }
 
 /** El umbral de agrupado a este zoom: el de lejos (peor caso de perspectiva, fundido a 0 en z16) o el de solape, el mayor: continuo en todo el rango. */
 export function umbralDeAgrupadoM(zoom: number, lat: number, solape: boolean): number {
-  const lejos = anchoDeRetratoPx(zoom) * metrosPorPixel(zoom, lat) * 2 * fundidoDelGrupo(zoom)
+  const lejos = umbralDeSolapeM(zoom, lat) * 2 * fundidoDelGrupo(zoom)
   return solape ? Math.max(lejos, umbralDeSolapeM(zoom, lat)) : lejos
 }
 
@@ -254,12 +254,34 @@ export type NodoDeLejos = Punto & { dibujo?: Punto }
  */
 export const CONTIGO_M = 150
 
-/** Dónde se dibuja a este zoom un grupo `aparte`: en su sitio o, si ahí taparía tu retrato, lo justo para no taparlo. Continuo con el zoom. */
+/**
+ * Dónde se dibuja a este zoom un grupo `aparte`: en su sitio o, si ahí taparía tu retrato, lo justo para no taparlo (su icono pegado al tuyo). Continuo
+ * con el zoom. 02/01: lo justo; antes, al doble, y el número se corría cientos de metros al ampliar.
+ */
 export function sitioAparte(yo: Punto, aparte: { este: number; norte: number; m: number }, zoom: number): Punto {
-  const m = Math.max(aparte.m, umbralDeAgrupadoM(zoom, yo.lat, true))
+  const m = Math.max(aparte.m, AIRE_CON_TU_RETRATO * umbralDeSolapeM(zoom, yo.lat))
   return { lat: yo.lat + (aparte.norte * m) / 111320, lon: yo.lon + (aparte.este * m) / (111320 * Math.cos((yo.lat * Math.PI) / 180)) }
 }
+/** De centro a centro, en anchos de retrato: medio el tuyo y medio el del icono de un grupo, que de lejos es mayor. */
+const AIRE_CON_TU_RETRATO = 1.25
 
+/** Gente que de lejos va junta: la de un nodo (en su nodo) o una persona (en su sitio real); y los montones que salen de juntarlas. */
+type Monton = Punto & { miembros: number[]; enNodo: boolean; clave: string }
+
+/** Cuál de dos montones manda (el otro se le suma): el de un nodo, el que tiene más gente o, a igualdad, siempre el mismo. */
+const manda = (a: Monton, b: Monton): Monton => {
+  if (a.enNodo !== b.enNodo) return a.enNodo ? a : b
+  if (a.miembros.length !== b.miembros.length) return a.miembros.length > b.miembros.length ? a : b
+  return a.clave < b.clave ? a : b
+}
+const juntar = (a: Monton, b: Monton): Monton => ({ ...manda(a, b), miembros: [...a.miembros, ...b.miembros] })
+
+/**
+ * 02/01 (el dueño: «el número de jugadores apiñados, +7 o +6, de lejos no está en su ubicación, y si hago algo de zoom se vuelve a reubicar»): el número se
+ * pone SIEMPRE en un sitio real, el de una persona o el de un nodo, nunca en una media: al ponerlo en el centro de todos, cada uno que entraba o salía con el
+ * zoom lo corría (medido: 600 m entre z13 y z16). Se juntan de dos en dos, los más cercanos primero, y manda el mayor: como los sitios no cambian, a cada zoom
+ * sale un trozo de la misma lista. Ampliar sólo suelta gente (el número baja donde está) y alejar sólo la suma.
+ */
 function planLejano(
   visibles: Jugador[],
   zoom: number,
@@ -272,16 +294,13 @@ function planLejano(
   const lat = n ? visibles.reduce((s, j) => s + Number(j.lat), 0) / n : (propio?.lat ?? 42.5)
   // ×2: peor caso de perspectiva (inclinación máxima 60° => cos = 0,5): los iconos no se tapan con NINGUNA inclinación ni rumbo,
   // y el resultado no depende de la cámara (nada cambia al soltar un gesto).
-  // 23/11: y el umbral se funde a 0 entre z15 y z16 (`fundidoDelGrupo`): en z16 nadie se agrupa, así que cruzarlo ya no hace
-  // saltar a quien estaba en un grupo (antes, de golpe, hasta ~115 m del centroide a su sitio): se deshace poco a poco.
   const tapanM = umbralDeAgrupadoM(zoom, lat, solape)
-  // 23/12 (iPhone: «en el nodo un +6 grandísimo; amplío y se dividen en 4 y 2»): una sola regla para todos. Antes los del nodo en juego iban sueltos
-  // (tapando los números) hasta z16 y ahí se fundían con los del nodo de al lado en un icono en medio de los dos, donde no hay nadie.
-  // Ahora: la gente de un nodo es UN grupo, puesto en su nodo; dos nodos sólo se juntan cuando sus iconos se taparían.
   const puntos: Punto[] = visibles.map((j) => ({ lat: Number(j.lat), lon: Number(j.lon) }))
+  // 23/12: la gente de un nodo es UN grupo, puesto en su nodo. 02/01: y quien a este zoom le taparía el número, también.
+  const delNodoM = Math.max(GENTE_EN_EL_NODO_M, 0.6 * umbralDeSolapeM(zoom, lat))
   const nodoDe = puntos.map((p) => {
     let mejor = -1
-    let d = GENTE_EN_EL_NODO_M
+    let d = delNodoM
     nodos.forEach((q, k) => {
       const m = metrosEntre(p, q)
       if (m < d) {
@@ -291,48 +310,43 @@ function planLejano(
     })
     return mejor
   })
-  const padre = puntos.map((_, i) => i)
-  const raiz = (i: number): number => (padre[i] === i ? i : (padre[i] = raiz(padre[i])))
-  for (let a = 0; a < puntos.length; a += 1)
-    for (let c = a + 1; c < puntos.length; c += 1) {
-      const enDos = nodoDe[a] >= 0 && nodoDe[c] >= 0
-      if (enDos ? nodoDe[a] === nodoDe[c] : metrosEntre(puntos[a], puntos[c]) < tapanM) padre[raiz(a)] = raiz(c)
-    }
-  /** Cada grupo con su sitio: el nodo con más gente suya o, sin nodo, el centro de los suyos. */
-  const conSitio = (listas: number[][]) =>
-    listas.map((miembros) => {
-      const cuenta = new Map<number, number>()
-      for (const i of miembros) if (nodoDe[i] >= 0) cuenta.set(nodoDe[i], (cuenta.get(nodoDe[i]) ?? 0) + 1)
-      const nodo = [...cuenta].sort((x, y) => y[1] - x[1] || x[0] - y[0])[0]?.[0] ?? -1
-      const media = (de: (p: Punto) => number) => miembros.reduce((s, i) => s + de(puntos[i]), 0) / miembros.length
-      const sitio = nodo >= 0 && miembros.length > 1 ? (nodos[nodo].dibujo ?? nodos[nodo]) : { lat: media((p) => p.lat), lon: media((p) => p.lon) }
-      return { miembros, enNodo: nodo >= 0, lat: sitio.lat, lon: sitio.lon }
-    })
-  const grupos = () => {
-    const m = new Map<number, number[]>()
-    puntos.forEach((_, i) => m.set(raiz(i), [...(m.get(raiz(i)) ?? []), i]))
-    return conSitio([...m.values()])
+  const claves = visibles.map(claveDeJugador)
+  const solo = (i: number): Monton => ({ miembros: [i], enNodo: false, clave: claves[i], ...puntos[i] })
+  /** Los montones de estas personas, aún sin juntar: uno por nodo y uno por cada quien va por libre. */
+  const sueltos = (quienes: readonly number[]): Monton[] => {
+    const deNodo = new Map<number, number[]>()
+    for (const i of quienes) if (nodoDe[i] >= 0) deNodo.set(nodoDe[i], [...(deNodo.get(nodoDe[i]) ?? []), i])
+    return [
+      ...[...deNodo].map(([k, miembros]): Monton =>
+        // uno solo en un nodo va en su sitio real, como cualquiera
+        miembros.length > 1 ? { miembros, enNodo: true, clave: `nodo:${k}`, lat: (nodos[k].dibujo ?? nodos[k]).lat, lon: (nodos[k].dibujo ?? nodos[k]).lon } : solo(miembros[0])
+      ),
+      ...quienes.filter((i) => nodoDe[i] < 0).map(solo),
+    ]
   }
-  // Un grupo se dibuja en su sitio: dos grupos cuyos sitios quedan a menos de un retrato también se juntan (repetido
-  // hasta que ya no haya ninguno; determinista).
-  let finales = grupos()
-  for (let vuelta = 0; vuelta < 12; vuelta += 1) {
-    let unido = false
-    for (let a = 0; a < finales.length && !unido; a += 1)
-      for (let c = a + 1; c < finales.length && !unido; c += 1)
-        if (metrosEntre(finales[a], finales[c]) < tapanM) {
-          padre[raiz(finales[a].miembros[0])] = raiz(finales[c].miembros[0])
-          unido = true
+  let finales = sueltos(puntos.map((_, i) => i))
+  for (;;) {
+    let cerca: [number, number] | null = null
+    let d = tapanM
+    for (let a = 0; a < finales.length; a += 1)
+      for (let c = a + 1; c < finales.length; c += 1) {
+        const m = metrosEntre(finales[a], finales[c])
+        if (m < d) {
+          d = m
+          cerca = [a, c]
         }
-    if (!unido) break
-    finales = grupos()
+      }
+    if (!cerca) break
+    const [a, c] = cerca
+    finales = [...finales.filter((_, k) => k !== a && k !== c), juntar(finales[a], finales[c])]
   }
   // Y tú, al final: los grupos cuyo icono taparías van en tu «+N». Contándote desde el principio, partías en dos el grupo de tu lado (6 → 4+2 → 6 al ampliar).
   // 25/12: y de esos, sólo quien está a tu lado de verdad (`CONTIGO_M`; los de un nodo, todos o ninguno). El resto, en su icono, aparte.
   const encima = conmigo && propio ? finales.filter((g) => metrosEntre(g, propio) < tapanM) : []
   const aTuLado = (i: number) => propio !== null && metrosEntre(nodoDe[i] >= 0 ? nodos[nodoDe[i]] : puntos[i], propio) < CONTIGO_M
   const conTigo = encima.flatMap((g) => g.miembros).filter(aTuLado)
-  const aparte = new Map<(typeof finales)[number], { este: number; norte: number; m: number }>()
+  const aparte = new Map<Monton, { este: number; norte: number; m: number }>()
+  let contigo: Monton | null = null
   if (propio && encima.length) {
     const desdeTi = (g: Punto) => {
       const este = (g.lon - propio.lon) * 111320 * Math.cos((propio.lat * Math.PI) / 180)
@@ -341,7 +355,8 @@ function planLejano(
       return m > 0 ? { este: este / m, norte: norte / m, m } : { este: 1, norte: 0, m: 0 }
     }
     const libres = finales.filter((g) => !encima.includes(g))
-    let resto = conSitio(encima.map((g) => g.miembros.filter((i) => !aTuLado(i))).filter((l) => l.length))
+    // quien queda de cada uno, en el sitio del mayor de los suyos
+    let resto = encima.map((g) => sueltos(g.miembros.filter((i) => !aTuLado(i)))).filter((l) => l.length).map((l) => l.reduce(juntar))
     // Apartados no se pisan entre sí ni con los que ya estaban libres: si lo harían, son uno.
     for (let junta = true; junta; ) {
       junta = false
@@ -351,27 +366,24 @@ function planLejano(
         const l = c < 0 ? libres.findIndex((g) => metrosEntre(g, sitio) < tapanM * 0.9) : -1
         if (c < 0 && l < 0) continue
         const [otro] = c >= 0 ? resto.splice(c, 1) : libres.splice(l, 1)
-        resto = conSitio(resto.map((g, k) => (k === a ? [...g.miembros, ...otro.miembros] : g.miembros)))
+        resto = resto.map((g, k) => (k === a ? juntar(g, otro) : g))
         junta = true
       }
     }
     for (const g of resto) aparte.set(g, desdeTi(g))
-    finales = [...(conTigo.length ? [{ miembros: conTigo, enNodo: conTigo.some((i) => nodoDe[i] >= 0), lat: propio.lat, lon: propio.lon }] : []), ...resto, ...libres]
+    if (conTigo.length) contigo = { miembros: conTigo, enNodo: conTigo.some((i) => nodoDe[i] >= 0), clave: '', lat: propio.lat, lon: propio.lon }
+    finales = [...(contigo ? [contigo] : []), ...resto, ...libres]
   }
   const sin = { este: 0, norte: 0 }
-  const salida: ElementoDeMapa[] = []
-  for (const g of finales) {
-    const miembros = g.miembros.map((i) => visibles[i])
-    miembros.sort((x, y) => (claveDeJugador(x) < claveDeJugador(y) ? -1 : 1))
+  return finales.map((g): ElementoDeMapa => {
+    const miembros = g.miembros.map((i) => visibles[i]).sort((x, y) => (claveDeJugador(x) < claveDeJugador(y) ? -1 : 1))
     const alLado = aparte.get(g)
-    if (miembros.length === 1 && !(conTigo.length && g === finales[0])) salida.push({ ...elementoSuelto(miembros[0]), ...(alLado ? { aparte: alLado } : {}) })
-    else
-      salida.push({
-        tipo: 'grupo', clave: claveDeGrupo(miembros), lat: g.lat, lon: g.lon, corro: sin, jugadores: miembros, presencia: mejorPresencia(miembros),
-        ...(conTigo.length && g === finales[0] ? { contigo: true } : {}), ...(alLado ? { aparte: alLado } : {}), ...(g.enNodo ? { enNodo: true } : {}),
-      })
-  }
-  return salida
+    if (miembros.length === 1 && g !== contigo) return { ...elementoSuelto(miembros[0]), ...(alLado ? { aparte: alLado } : {}) }
+    return {
+      tipo: 'grupo', clave: claveDeGrupo(miembros), lat: g.lat, lon: g.lon, corro: sin, jugadores: miembros, presencia: mejorPresencia(miembros),
+      ...(g === contigo ? { contigo: true } : {}), ...(alLado ? { aparte: alLado } : {}), ...(g.enNodo ? { enNodo: true } : {}),
+    }
+  })
 }
 
 /**
@@ -422,7 +434,7 @@ export function estaLejos(zoom: number): boolean {
  * `ZOOM_DEL_REPARTO` (el de jugar): ni el nodo ni quien se aparta de su poste cambian de sitio al hacer zoom; lejos, a
  * cuartos de nivel (nadie se mueve a esa distancia, sólo se agrupa). Única definición, la usan nodos y jugadores.
  */
-export const ZOOM_DEL_REPARTO = 17.5
+export const ZOOM_DEL_REPARTO = ZOOM_DEL_SUELO
 export function zoomDeReparto(zoom: number): number {
   return estaLejos(zoom) ? Math.floor(zoom * 4) / 4 : ZOOM_DEL_REPARTO
 }
@@ -466,11 +478,7 @@ function racimoUnidad(cuantos: number, sx: number, sy: number): { x: number; y: 
 
 /** Ancho de un retrato en pantalla a este zoom (la curva de TAMANO_JUGADOR de MapSurfaceGL, retrato de ~58 px). */
 export function anchoDeRetratoPx(zoom: number): number {
-  const t = Math.min(1, Math.max(0, (zoom - 12) / 8))
-  const base = 1.25 ** (t * 8)
-  const tope = 1.25 ** 8
-  const tamano = 0.8 + ((base - 1) / (tope - 1)) * (1.4 - 0.8)
-  return 58 * tamano
+  return 58 * tamanoJugador(zoom)
 }
 
 /** 24/11: el aro del cuerpo 3D (radio de fuera 0,52 de 1,75 m en el tuyo) en altos del cuerpo: ~0,6 (definido junto al LOD de los cuerpos). */

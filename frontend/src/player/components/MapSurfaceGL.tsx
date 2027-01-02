@@ -1,5 +1,5 @@
 import { cargarImagen } from './mapa/cargarImagen'
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentProps, type ComponentType } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import urlDelWorker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
@@ -72,115 +72,60 @@ import {
   distanciaEnMetros,
   radioDeMonedaPx,
   radioDeRetratoPx,
-  separacionEntreRetratosM,
   type ElementoDeMapa,
 } from './jugadoresEnMapa'
 import { crearCapaNodosTresD, type CapaNodosTresD, type TipoDeNodo } from './nodosTresD'
 import { alCambiarCoberturaDelMapa, mapaCubierto } from '../hooks/useCubreElMapa'
 import { INTERVALO_DEL_CRUCE_MS, intervaloDeDibujoMs } from '../avatares/movimientoSuave'
-import { FuentePosicion, HOLGURA_PIES_PEANA, radioDeMonedaM, SEPARACION_FIJA_M, type Poste } from '../posicion/fuentePosicion'
+import { FuentePosicion, HOLGURA_PIES_PEANA, radioDeMonedaM, type Poste } from '../posicion/fuentePosicion'
 
 /**
- * 24/11: la separación entre personas (m) que se VE a este zoom, antes de cada cálculo de la fuente. Sólo el zoom y tu
- * latitud (no el centro del mapa, que cambia al arrastrar): mover la cámara no la toca.
- * 11/12 (tarde, Óscar: «las fotos se mueven al ampliar, girar o inclinar»): la separación es `SEPARACION_FIJA_M` (metros del suelo,
- * ni zoom ni rumbo ni inclinación) y las peanas y monedas ya no apartan la foto de nadie: cada foto, clavada a su coordenada.
+ * El reparto en el suelo de toda la gente, antes de cada cálculo de la fuente.
+ *
+ * 02/01 (el dueño: «al ampliar y desampliar se movían; no quedaban fijos en la ubicación»): las medidas son SIEMPRE las de `ZOOM_DEL_SUELO`, en 2D y en 3D.
+ * Antes la separación, las peanas, las monedas y el halo eran los del zoom de ahora: de z16 a z19,5 cada persona se corría 20-74 m por el suelo. Ni el zoom,
+ * ni girar, ni inclinar mueven a nadie: sólo su GPS y el de los demás. Los cuerpos crecen con el mapa (`alturaEnPantallaPx`) y caben siempre en su sitio.
  */
 function ponerSeparacion(fuente: FuentePosicion, mapa: maplibregl.Map | null, lat: number | undefined, vista3D?: boolean, carteles: readonly SitioDeCartel[] = []): void {
   if (!mapa) return
-  const zoom = mapa.getZoom()
-  // 15/12 (revisión): cuerpo o retrato, por el MODO de la vista (el de los carteles, `formaQuePermiteTresD`), igual para todos: no por si
-  // tu cuerpo se pinta (con tu punto fuera de pantalla o sin tu cota todos saltaban a la huella de retrato).
-  // 16/12: bajo z16,15 (grupo) el reparto ya es el de los cuerpos (con peanas): al salir no cruzan la peana deslizándose desde su sitio real
-  const cuerpos = formaQuePermiteTresD(Math.max(zoom, ZOOM_MINIMO_CUERPOS), mapa.getPitch(), vista3D)
-  // 15/12 (el dueño: «se reubican al ampliar; en una partida real eso no es realista»): vuelve la regla del 11/12. Cada uno en su sitio
-  // real; la única corrección, `SEPARACION_FIJA_M` (metros del suelo, entre los demás y contigo), sin zoom, rumbo ni inclinación.
-  // Que dos retratos se pisen un poco en pantalla vale (gente junta); lejos, los que se tapan van en un grupo con su número.
-  // 15/12 (tarde, el dueño: «un jugador no puede estar dentro de otro»): con cuerpos (se dibujan mucho mayores que una persona), lo que
-  // ocupan a la escala de ahora (`separacionEntreCuerposM`): cambia con el zoom de forma continua, como su tamaño; ni rumbo ni inclinación.
-  // El reparto, con la de referencia (la del zoom en que aparecen los cuerpos: no cambia al hacer zoom, así nadie cambia de sitio
-  // con otro), y el apartado escalado a la de ahora (`escalaApartado`).
-  // 15/12 (tarde, «en 2D todos se ven»): con retratos, igual: su huella en pantalla en metros (`separacionEntreRetratosM`), nunca menos
-  // de `SEPARACION_FIJA_M`.
-  const latSep = lat ?? mapa.getCenter().lat
-  const huella = (z: number) => (cuerpos ? separacionEntreCuerposM(z, latSep) : Math.max(SEPARACION_FIJA_M, separacionEntreRetratosM(z, latSep)))
-  // 21/12: con cuerpos, la de z17,5 (desde la 6.12.74 el cuerpo crece en metros al desampliar, como el nodo; la de z16 ya no es la de siempre).
-  const sep = huella(cuerpos ? ZOOM_ESCALA_DE_MUNDO : ZOOM_MINIMO_AVATARES)
+  const Z = ZOOM_DEL_SUELO
+  const latitud = lat ?? mapa.getCenter().lat
+  const sep = separacionEntreCuerposM(Z, latitud)
   fuente.separacionM = sep
   fuente.separacionYoM = sep
-  // 15/12 (revisión): por debajo de z16 (sólo retratos) la huella sigue creciendo con el zoom: ni los sueltos ni el icono de un grupo caen
-  // encima de tu retrato (en z16, la misma que la de referencia: continuo; los cuerpos sólo se ven desde z16).
-  fuente.escalaApartado = huella(zoom) / sep
-  fuente.ajusteInmediato = zoom < ZOOM_MINIMO_CUERPOS
-  fuente.recogida = cuerpos ? recogidaAlAgrupar(zoom) : 1
-  // 21/12: la de ahora (antes, la de z16 como mucho: con cuerpos ya hay grupos de cerca, y a z19,5 su icono salía a 40 m de ti)
-  // y de lejos x1,9 como mucho (z14 o menos): su icono es mayor que un retrato (TAMANO_JUGADOR) y quedaba medio debajo del tuyo
-  fuente.separacionGrupoYoM = huella(zoom) * (1 + 0.9 * Math.min(1, Math.max(0, (ZOOM_MINIMO_AVATARES - zoom) / 2)))
+  fuente.separacionYoEnSuelo = true
+  fuente.ajusteInmediato = mapa.getZoom() < ZOOM_MINIMO_CUERPOS
   fuente.inflar = true
-  // 15/12 (noche): el corro cabe en un radio de media pantalla (el lado corto) en el zoom más cercano (19,5, donde la huella se ve
-  // mayor; con el 40-45 %, 15 en 10 m bajaban al suelo de 0,5): con la geometría de ese zoom, así la escala del grupo no cambia al hacer zoom.
+  // El corro cabe en un radio de media pantalla (el lado corto); si no, encoge, y no por debajo de `ESCALA_MINIMA_CUERPOS`.
   const lienzo = mapa.getCanvas()
   const corto = Math.min(lienzo.clientWidth, lienzo.clientHeight) || 390
-  // 17/12 (cuerpos x1,3): con cuerpos el sitio crece con ellos y no encogen por debajo de 0,65 (con 14 a ~0,65 ya se veía pequeño); los retratos, como estaban.
-  fuente.cabe = { radioM: (cuerpos ? AMPLIACION_CUERPO : 1) * 0.5 * corto * ((78271.517 * Math.cos((latSep * Math.PI) / 180)) / 2 ** 19.5), t: huella(19.5) / sep, ...(cuerpos ? { minima: ESCALA_MINIMA_CUERPOS } : {}) }
-  // 16/12 (el dueño, 6.12.59: «los jugadores no pueden estar subidos a la peana, ni rozar con el nodo»): la PEANA de cada nodo es un obstáculo
-  // sólido para los demás (no para ti): su radio en metros a esa escala (la peana que se ve) y los pies de cada cuerpo (con holgura) quedan fuera, así nadie pisa peana, poste,
-  // cubo ni moneda (todos caen dentro de ese disco). Igual que los carteles: sólo con cuerpos.
-  const peanas = (z: number): { lat: number; lon: number; radioM: number; disco: true; piesM: number }[] => {
-    const h = huellasDelHaloM(z, latSep)
-    return fuente.postes.map((p) => ({ lat: p.lat, lon: p.lon, radioM: h.podio, disco: true as const, piesM: h.pies + 0.05 * h.podio + 0.1 }))
-  }
-  // 23/12 (iPhone: «la foto puesta en mi ubicación gira a mi alrededor y queda debajo de mis pies»): con cuerpos la foto ya no aparta a nadie (era un disco
-  // sólido): cada uno en su sitio y la foto en el suyo, con el marco por encima de las cabezas (cartelesDeFotos.ts).
-  // 21/12 (el dueño: «la foto no puede quedar debajo de nadie»): en 2D la miniatura también es sólida. Un disco centrado en SU coordenada que
-  // cubre la tarjeta con cualquier rumbo (la de un nodo va en su moneda y cuenta con ella: `monedaPx`). 21/12 (noche, iPhone: «mi jugador se reubica si yo giro»): el sitio de nadie depende de la cámara
-  // (ni rumbo ni inclinación), sólo de las posiciones reales y del zoom; la franja que seguía a la cámara (6.12.77) barría el suelo al girar.
-  const miniaturas2D = () => {
-    const m = metrosPorPxDeTarjeta(zoom, latSep)
-    // 23/12: tú no te apartas: la tarjeta se apoya en tu retrato (`alzaDeMiniaturaPx`), y los demás dejan sitio a las dos cosas.
-    const yo = fuente.real('yo', performance.now())
-    return carteles.filter((c) => c.nodo === null).map((c) => ({ lat: c.lat, lon: c.lon, radioM: (ALTO_TARJETA_PX + (yo ? alzaDeMiniaturaPx(zoom, metrosEntre(yo, c), latSep) : 0)) * m + (0.5 - HOLGURA_PIES_PEANA) * huella(zoom), disco: true as const, salvoYo: true }))
-  }
-  fuente.obstaculosFijos = cuerpos ? [...peanas(Math.max(ZOOM_MINIMO_CUERPOS, zoom))] : miniaturas2D()
-  fuente.obstaculosEscala = cuerpos ? peanas(19.5) : []
-  fuente.separacionYoEnSuelo = true
-  // 24/11: y las monedas de la vista 2D, con el mismo zoom y latitud (sin crear nada: se llama en cada dibujo).
-  medirMonedas(mapa.getZoom(), lat ?? mapa.getCenter().lat, fuente.monedas)
-  // 16/12 (el dueño: «en su peana no podemos subirnos»): con retratos (2D), la moneda de cada nodo es el mismo disco sólido (todos, tú incluido): el centro de un
-  // retrato queda fuera de `radioDeMonedaM`; `separarPorFranjas` suma a su radio la holgura de los pies, que aquí se resta para no abrir de más.
-  if (!cuerpos && fuente.monedas.mpp > 0)
-    fuente.obstaculosFijos = [
-      ...fuente.postes.map((p) => ({ lat: p.lat, lon: p.lon, radioM: Math.max(0, radioDeMonedaM(p, fuente.monedas) - HOLGURA_PIES_PEANA * huella(zoom)), disco: true as const })).filter((o) => o.radioM > 0),
-      ...fuente.obstaculosFijos,
-    ]
-  // 25/11: y la peana del nodo 3D (los demás no se suben a ella; tú no te mueves).
-  // 17/12: en 2D el aro del cuerpo cuenta como antes de los cuerpos x1,3 (el retrato no cambia)
-  fuente.peanaM = radioDePeanaM(mapa.getZoom(), lat ?? mapa.getCenter().lat, cuerpos ? 1 : 1 / AMPLIACION_CUERPO)
-  // 25/11: y el halo del nodo en juego: quien está dentro de su radio se dibuja dentro del halo, y quien está fuera, fuera.
-  const latitud = lat ?? mapa.getCenter().lat
-  const huellas = huellasDelHaloM(zoom, latitud)
-  const halo = (fuente.halo ??= { radioM: (r) => radioDelHaloM(zoom, r, latitud), huellaTresM: 0, huellaDosM: 0 })
-  halo.radioM = (r) => radioDelHaloM(zoom, r, latitud)
-  halo.huellaTresM = huellas.tres
-  halo.huellaDosM = huellas.dos
-  halo.aroM = huellas.aro
-  halo.retratoM = huellas.retrato
-  halo.podioM = huellas.podio
-  halo.piesM = huellas.pies
-  // 11/12: los DEMÁS se reparten con las medidas de un zoom de referencia (el de juego): su sitio es el mismo a cualquier zoom, giro e inclinación.
-  if (!fuente.fijo) {
-    const h = huellasDelHaloM(ZOOM_DE_REFERENCIA, latitud)
-    const monedas = { mpp: 0, escala: 0, retratoPx: 0 }
-    medirMonedas(ZOOM_DE_REFERENCIA, latitud, monedas)
-    fuente.fijo = {
-      peanaM: radioDePeanaM(ZOOM_DE_REFERENCIA, latitud),
-      monedas,
-      halo: { radioM: (r) => radioDelHaloM(ZOOM_DE_REFERENCIA, r, latitud), huellaTresM: h.tres, huellaDosM: h.dos, aroM: h.aro, retratoM: h.retrato, podioM: h.podio, piesM: h.pies },
-    }
-  }
+  fuente.cabe = { radioM: 0.5 * corto * metrosPorPixel(Z, latitud), t: 1, minima: ESCALA_MINIMA_CUERPOS }
+  const h = huellasDelHaloM(Z, latitud)
+  // 16/12 (el dueño: «los jugadores no pueden estar subidos a la peana, ni rozar con el nodo»): la PEANA de cada nodo es un disco sólido para todos, tú
+  // incluido. En 2D el mismo, que tapa de sobra la moneda: cambiar de vista no mueve a nadie.
+  const peanas = fuente.postes.map((p) => ({ lat: p.lat, lon: p.lon, radioM: h.podio, disco: true as const, piesM: h.pies + 0.05 * h.podio + 0.1 }))
+  fuente.obstaculosEscala = peanas
+  // 21/12 (el dueño: «la foto no puede quedar debajo de nadie»): en 2D la miniatura también es sólida: un disco en SU coordenada que cubre la tarjeta con
+  // cualquier rumbo. 23/12: tú no te apartas (`salvoYo`). Con cuerpos no aparta a nadie: va en alto, con el marco por encima de las cabezas.
+  const yo = fuente.real('yo', performance.now())
+  const miniaturas = formaQuePermiteTresD(Math.max(mapa.getZoom(), ZOOM_MINIMO_CUERPOS), mapa.getPitch(), vista3D)
+    ? []
+    : carteles
+        .filter((c) => c.nodo === null)
+        .map((c) => ({
+          lat: c.lat,
+          lon: c.lon,
+          radioM: (ALTO_TARJETA_PX + (yo ? alzaDeMiniaturaPx(Z, metrosEntre(yo, c), latitud) : 0)) * metrosPorPxDeTarjeta(Z, latitud) + (0.5 - HOLGURA_PIES_PEANA) * sep,
+          disco: true as const,
+          salvoYo: true,
+        }))
+  fuente.obstaculosFijos = [...peanas, ...miniaturas]
+  medirMonedas(Z, latitud, fuente.monedas)
+  fuente.peanaM = radioDePeanaM(Z, latitud)
+  // 25/11: el halo del nodo en juego: quien está dentro de su radio se dibuja dentro, y quien está fuera, fuera.
+  fuente.halo = { radioM: (r) => radioDelHaloM(Z, r, latitud), huellaTresM: h.tres, huellaDosM: h.dos, aroM: h.aro, retratoM: h.retrato, podioM: h.podio, piesM: h.pies }
+  fuente.fijo = { peanaM: fuente.peanaM, monedas: fuente.monedas, halo: fuente.halo }
 }
-/** 11/12: el zoom (de juego, ~z17-18) con cuyas medidas se reparte a los demás alrededor del nodo en juego. */
-const ZOOM_DE_REFERENCIA = 17.5
 
 /**
  * 24/11 (el organizador: «que esquiven la moneda»): los DEMÁS nunca la tapan en 2D (fuentePosicion). Con TU retrato encima (juegas
@@ -244,7 +189,6 @@ import { pintarRadiosDeEntrada } from './mapa/radiosDeEntrada'
 import { recortarTransparente } from './mapa/recorteDeImagenes'
 import { crearPulsoDelNodo, type PulsoDelNodo } from './mapa/pulsoDelNodo'
 import { DURACION_FUNDIDO_JUGADORES_MS, crearFundidoDeJugadores } from './mapa/fundidoDeJugadores'
-import { crearSalidasDeGrupo } from './mapa/salidaDeGrupo'
 import { curvaDeEntrada, conEntradaDeNodos, conSalidaDeNodos, crearEntradaDeNodos, ESTADO_ENTRADA_NODOS, ESTADO_SALIDA_NODOS, opacidadApagada, opacidadSaliendo } from './mapa/entradaDeNodos'
 import { AvisoPersonajes } from '../avatares3d/mixamo/AvisoPersonajes'
 import { bajarModelosQueFaltan, debeMostrarseElPanel, hayDepuracionDeMapa, instalarPanelDeDepuracion } from '../avatares3d/mixamo/panelDepuracion'
@@ -274,7 +218,7 @@ import {
   DURACION_FESTEJO_MS,
   DURACION_VUELO_MS,
 } from '../avatares/celebracion'
-import { cortarTrazado, guiaDesdeAqui, progresoAndado } from '../avatares/rutaAndada'
+import { cortarTrazado, guiaDesdeAqui, progresoAndado, proyectarEnTrazado } from '../avatares/rutaAndada'
 import { GESTO_SALUDAR } from '../avatares3d/mixamo/fichaJugador'
 import { crearBocadillos, EVENTO_MENSAJE, textoDeMensaje } from '../avatares3d/mixamo/reacciones'
 import { enviarReaccion } from '../../shared/api'
@@ -299,7 +243,7 @@ import {
 } from './movimientoDeCamara'
 import { destelloDeMoneda, encuadrarJugador, ENCUADRE_MS, ondaDeLlegada, ORO_MONEDA_MS, pulsoDorado, sellarNodo, verRutaEntera, VER_RUTA_MS } from './efectosDelMapa'
 import { AvisoDeDesbloqueo } from '../avatares3d/mixamo/AvisoDeDesbloqueo'
-import { alturaEnPantallaPx, tamanoJugador, ladoDeRetratoPx, cuerpoTapaAlCartel, formaQuePermiteTresD, recogidaAlAgrupar, separacionEntreCuerposM, ZOOM_ESCALA_DE_MUNDO, ZOOM_MINIMO_AVATARES, ZOOM_MINIMO_CUERPOS, INCLINACION_MINIMA_GRADOS, AMPLIACION_CUERPO, ESCALA_MINIMA_CUERPOS } from '../avatares3d/mixamo/lodAvatares'
+import { alturaEnPantallaPx, tamanoJugador, ladoDeRetratoPx, cuerpoTapaAlCartel, formaQuePermiteTresD, separacionEntreCuerposM, ZOOM_DE_JUEGO, ZOOM_DEL_SUELO, ZOOM_MINIMO_AVATARES, ZOOM_MINIMO_CUERPOS, INCLINACION_MINIMA_GRADOS, ESCALA_MINIMA_CUERPOS } from '../avatares3d/mixamo/lodAvatares'
 import { ALCANCE_DE_PRENDIDA_PX, ALTO_TARJETA_PX, LADO_FOTO_PX, PICO_FOTO_PX, alzaDeMiniaturaPx, iconoDeFoto, metrosPorPxDeTarjeta, iconoDePila, iconoDePrendida, leerIconoDeFoto, sitiosDeCarteles, type SitioDeCartel } from './mapa/cartelDeFoto'
 import { crearCartelesDeFotos, type CartelesDeFotos } from './mapa/cartelesDeFotos'
 import {
@@ -829,8 +773,6 @@ export function MapSurfaceGL({
   const basesOtrosRef = useRef<BaseOtro[]>([])
   /** 13/12: el cruce de 600 ms cuando un grupo se abre en retratos o los que se pisan pasan a un grupo (fundidoDeJugadores.ts). */
   const fundidoOtrosRef = useRef(crearFundidoDeJugadores<BaseOtro>())
-  // 15/12: al abrirse un grupo cada uno sale del icono hacia su sitio (y al formarse, va hacia él): `salidaDeGrupo`.
-  const salidasRef = useRef(crearSalidasDeGrupo((j) => claveDeJugador(j as Parameters<typeof claveDeJugador>[0])))
   const bucleActivoRef = useRef(false)
   const movilRef = useRef<{ dibujar: () => boolean; arrancar: () => void } | null>(null)
   const sincronizarTresDRef = useRef<() => void>(() => undefined)
@@ -868,6 +810,16 @@ export function MapSurfaceGL({
   const cortarCelebracionRef = useRef<(() => void) | null>(null)
   /** Lo andado del tramo en juego y el trazado de ese tramo (para cortarlo en tu posición). */
   const tramoActualRef = useRef<Punto[]>([])
+  const trazados = useMemo(() => {
+    const nodos = (Array.isArray(missionStages) ? missionStages : []).filter(
+      (nodo) => typeof nodo.lat === 'number' && typeof nodo.lon === 'number'
+    )
+    return nodos.map((nodo, i) => cerrarTramo(leerTrackDelNodo(nodo), i > 0 ? nodos[i - 1] : null, nodo))
+  }, [missionStages])
+  // Antes que los efectos que fijan posiciones: el primer punto de cada uno ya sale sobre el camino, sin deslizarse hasta él.
+  useEffect(() => {
+    fuenteRef.current.camino = trazados.filter((t) => t.length > 1)
+  }, [trazados])
   const [progresoRuta, setProgresoRuta] = useState({ clave: '', m: 0 })
   const progresoRutaPrevio = useRef({ clave: '', m: 0 })
   const [mapaListo, setMapaListo] = useState(false)
@@ -1001,9 +953,9 @@ export function MapSurfaceGL({
       ...(pixelRatioForzado ? { pixelRatio: pixelRatioForzado } : {}),
       container: contenedorRef.current,
       center: [centro.lon, centro.lat],
-      // 17 (antes 16): el zoom al que se centra en ti. Abrir en otro hacía que al llegar el GPS el mapa
+      // El zoom al que se centra en ti (5.59: 17; 02/01: 17,5). Abrir en otro hacía que al llegar el GPS el mapa
       // se moviera y acercara justo al entrar (5.59).
-      zoom: 17,
+      zoom: ZOOM_DE_JUEGO,
       // Inclinado ya al abrir, no animándose desde plano: con la vista 3D
       // por defecto, empezar en plano y bascular al montar se ve como un
       // tirón cada vez que entras.
@@ -2705,7 +2657,7 @@ export function MapSurfaceGL({
     /** Se mueve alguien cuyo retrato se VE (no va en 3D): entonces su punto va a la cadencia normal. */
     let sueltoMoviendose = false
     const features = basesOtrosRef.current.filter((base) => !enAbanico.has(base.clave)).map((base) => {
-      const pos = salidasRef.current.posicion(base.clave, aUnLadoRef.current(base.aparte) ?? fuente.dibujo(base.clave, ahora) ?? { lat: base.lat, lon: base.lon }, ahora)
+      const pos = aUnLadoRef.current(base.aparte) ?? fuente.dibujo(base.clave, ahora) ?? { lat: base.lat, lon: base.lon }
       if (fuente.moviendose(base.clave, ahora)) {
         moviendose = true
         if (!soloCuerpo(base.clave)) sueltoMoviendose = true
@@ -2744,10 +2696,10 @@ export function MapSurfaceGL({
           ...(grupo ? { escala: ESCALA_DEL_ICONO_DE_GRUPO } : {}),
           ...(!grupo && base.foto && base.mx ? { icono: idDeRetratoConFoto(base.foto, base.mx, base.color ?? '#3b82f6') } : {}), // no-tema: el color de equipo por defecto, ya horneado en el retrato
         },
-        geometry: { type: 'Point' as const, coordinates: (({ lat, lon }) => [lon, lat])(salidasRef.current.posicion(base.clave, { lat: base.lat, lon: base.lon }, ahora)) },
+        geometry: { type: 'Point' as const, coordinates: [base.lon, base.lat] },
       })
     }
-    if (fundidoOtrosRef.current.activo(ahora) || salidasRef.current.activo(ahora)) {
+    if (fundidoOtrosRef.current.activo(ahora)) {
       moviendose = true
       sueltoMoviendose = true
     }
@@ -2783,7 +2735,7 @@ export function MapSurfaceGL({
         bucleActivoRef.current = false
         return
       }
-      const cruzando = fundidoOtrosRef.current.activo(t) || salidasRef.current.activo(t) || t - contigoDesdeRef.current < DURACION_FUNDIDO_JUGADORES_MS
+      const cruzando = fundidoOtrosRef.current.activo(t) || t - contigoDesdeRef.current < DURACION_FUNDIDO_JUGADORES_MS
       if (t - ultimo >= (cruzando ? INTERVALO_DEL_CRUCE_MS : intervaloDeDibujoMs(mapaRef.current.getZoom()))) {
         ultimo = t
         if (!dibujarMovil()) {
@@ -2871,14 +2823,14 @@ export function MapSurfaceGL({
             const gps = fuente.real(CLAVE_YO, ahora)
             if (gps) {
               const cuerpo = (TU_SOBRE_LA_MONEDA === 'al-lado' ? fuente.retratoPropio(CLAVE_YO, ahora) : null) ?? gps
-              lista.push({ clave: CLAVE_YO, lat: cuerpo.lat, lon: cuerpo.lon, rumbo: yoRef.current.rumbo(ahora), real: gps, aspecto: miAspectoRef.current, esYo: true, color: miColorRef.current, velocidad: fuente.velocidadReal(CLAVE_YO, ahora), escala: fuente.escala(CLAVE_YO) * fuente.recogida })
+              lista.push({ clave: CLAVE_YO, lat: cuerpo.lat, lon: cuerpo.lon, rumbo: yoRef.current.rumbo(ahora), real: gps, aspecto: miAspectoRef.current, esYo: true, color: miColorRef.current, velocidad: fuente.velocidadReal(CLAVE_YO, ahora), escala: fuente.escala(CLAVE_YO) })
             }
             for (const base of basesOtrosRef.current) {
               if (!base.aspecto) continue
               const real = fuente.real(base.clave, ahora) ?? { lat: base.lat, lon: base.lon }
-              const p = salidasRef.current.posicion(base.clave, fuente.dibujo(base.clave, ahora) ?? real, ahora)
+              const p = fuente.dibujo(base.clave, ahora) ?? real
               // Su cuerpo mira hacia donde apunta SU móvil; si no lo manda, hacia donde anda (un solo cálculo: la fuente).
-              lista.push({ clave: base.clave, lat: p.lat, lon: p.lon, rumbo: fuente.rumbo(base.clave, ahora), real, aspecto: base.aspecto, esYo: false, color: base.color ?? '#3b82f6', tenue: Number(base.props.opacidad) < 1, velocidad: fuente.velocidadReal(base.clave, ahora), escala: fuente.escala(base.clave) * fuente.recogida })
+              lista.push({ clave: base.clave, lat: p.lat, lon: p.lon, rumbo: fuente.rumbo(base.clave, ahora), real, aspecto: base.aspecto, esYo: false, color: base.color ?? '#3b82f6', tenue: Number(base.props.opacidad) < 1, velocidad: fuente.velocidadReal(base.clave, ahora), escala: fuente.escala(base.clave) })
             }
             // 16/12: quien va en un grupo también está en la lista (la capa lo ve aunque el mapa lo pinte como un número): su modelo se pide y su cuerpo se
             // monta antes, y el cambio a cuerpos es de una vez.
@@ -2890,8 +2842,8 @@ export function MapSurfaceGL({
                 const clave = claveDeJugador(j)
                 const real = fuente.real(clave, ahora) ?? { lat: Number(j.lat), lon: Number(j.lon) }
                 const colorCrudo = getPlayerColor(j)
-                const sitio = salidasRef.current.posicion(clave, fuente.dibujo(clave, ahora) ?? real, ahora) // 23/12: al formarse el grupo, el cuerpo vuela al icono
-                lista.push({ clave, lat: sitio.lat, lon: sitio.lon, rumbo: fuente.rumbo(clave, ahora), real, aspecto: aspectoDe(j), esYo: false, color: colorCrudo && /^#[0-9a-f]{6}$/i.test(colorCrudo) ? colorCrudo.toLowerCase() : '#3b82f6', escala: fuente.escala(clave) * fuente.recogida }) // no-tema: el color de equipo por defecto
+                const sitio = fuente.dibujo(clave, ahora) ?? real
+                lista.push({ clave, lat: sitio.lat, lon: sitio.lon, rumbo: fuente.rumbo(clave, ahora), real, aspecto: aspectoDe(j), esYo: false, color: colorCrudo && /^#[0-9a-f]{6}$/i.test(colorCrudo) ? colorCrudo.toLowerCase() : '#3b82f6', escala: fuente.escala(clave) }) // no-tema: el color de equipo por defecto
               }
             }
             return lista
@@ -3305,11 +3257,6 @@ export function MapSurfaceGL({
     }
     const deLejos = (z: number) => planDeJugadores(otrosAnclados, zoomDeReparto(z), { lejos: true, racimos: false, solape: { zoom: z }, propio: miPosicionRef.current, conmigo: true, nodos: postes })
     const plan = lejos ? deLejos(zSolape) : planDeJugadores(otrosAnclados, ZOOM_DEL_REPARTO, { lejos, racimos: false, solape: { zoom: zSolape, cuerpo }, propio: miPosicionRef.current })
-    // 23/12: a qué icono irá cada uno al alejar (el plan justo en el umbral): hacia ahí se recoge el corro (`FuentePosicion.recogida`). Los de un nodo no: ya
-    // van alrededor de su peana y acercarlos los subiría a ella.
-    fuente.iconoFuturo = new Map(
-      deLejos(ZOOM_MINIMO_AVATARES).flatMap((el) => (el.tipo === 'grupo' && !el.enNodo ? el.jugadores.map((j): [string, Punto | 'yo'] => [claveDeJugador(j), el.contigo ? 'yo' : { lat: el.lat, lon: el.lon }]) : []))
-    )
     // 21/12 (noche, iPhone: «los jugadores tienen que aparecer en 3D a la misma altura que el mío»): con cuerpos nadie va en grupo; el «tope y grupo» de la
     // mañana los dejaba en «+7» hasta z18,75 con tu cuerpo ya fuera. Lo que se aparta cada uno EN PANTALLA es casi igual a cualquier zoom.
     const elementos = plan
@@ -3318,30 +3265,16 @@ export function MapSurfaceGL({
       // Los grupos (de lejos) son elementos con su propia cadena; los sueltos, la suya.
       if (el.tipo === 'grupo') fuente.fijar(el.clave, 'grupo', { lat: el.lat, lon: el.lon }, ahora)
     }
-    fuente.alPie = new Set(elementos.filter((el) => el.tipo === 'grupo' && el.enNodo && !el.contigo && !el.aparte).map((el) => el.clave))
     // 21/12 (el dueño: «+7 en mi retrato»): el grupo en el que también estás tú va como chapita «+N» en tu retrato
     const contigoAntes = grupoContigoRef.current?.clave
     const contigo = (grupoContigoRef.current = elementos.find((el) => el.contigo) ?? null)
     if (contigo && !contigoAntes) contigoDesdeRef.current = ahora
-    // 15/12 (revisión): quien va dentro de un grupo, fuera de las franjas y de las escalas de la fuente
-    fuente.enGrupo = new Set(elementos.flatMap((el) => (el.tipo === 'grupo' ? el.jugadores.map(claveDeJugador) : [])))
-    // 15/12: antes de podar (si no, el grupo que se abre ya no tiene dibujo y la salida arrancaba de su sitio crudo, no del icono). Y los
-    // que se van (se desvanecen) quedan donde y como se veían: su dibujo y su escala de ahora, no su sitio crudo.
-    // 23/12: el icono del grupo contigo eres tú: de ahí salen y ahí van.
-    const enMi = fuente.retratoPropio(CLAVE_YO, ahora)
-    salidasRef.current.cambiar(
-      elementosOtrosRef.current,
-      elementos.map((el) => (el === contigo && enMi ? { ...el, lat: enMi.lat, lon: enMi.lon } : { ...el, ...aUnLadoRef.current(el.aparte) })),
-      (c) => (c === contigoAntes && enMi ? enMi : (aUnLadoRef.current(basesOtrosRef.current.find((b) => b.clave === c)?.aparte) ?? fuente.dibujo(c, ahora))),
-      ahora,
-      fuente.reducido
-    )
+    // Los que se van (se desvanecen) quedan donde y como se veían: su dibujo y su escala de ahora, no su sitio crudo.
     for (const b of basesOtrosRef.current) {
       const d = vivas.has(b.clave) ? null : (aUnLadoRef.current(b.aparte) ?? fuente.dibujo(b.clave, ahora))
       if (d) Object.assign(b, { lat: d.lat, lon: d.lon, escala: fuente.escala(b.clave) })
     }
     fuente.podar(vivas)
-    salidasRef.current.podar(vivas)
     elementosOtrosRef.current = elementos
     // 21/12 (banco: al abrir el grupo, 7 retratos con foto subidos de golpe = el atlas de iconos rehecho 14 veces en pleno zoom): los de quien va
     // en un grupo se registran ya, con el mapa quieto, y al abrirse están.
@@ -3644,6 +3577,12 @@ export function MapSurfaceGL({
         mejor = indice
       }
     })
+    // 02/01: la línea sale de tus pies (donde se te dibuja, `porElCamino`) y del punto del trazado que tienes al lado, no de su vértice más cercano: ése podía
+    // quedar detrás y hacía un gancho, y con el trazado poco detallado decía que ibas lejos del camino yendo por él.
+    const pies = fuenteRef.current.porElCamino(playerPosition, gpsAccuracyRef.current)
+    const aqui = proyectarEnTrazado(camino, pies)
+    mejorMetros = Math.min(mejorMetros, aqui?.distanciaM ?? Infinity)
+    const queda = aqui && mejorMetros <= GUIA_POR_CAMINOS_DESDE_M ? cortarTrazado(camino, aqui.progresoM).resto : camino.slice(mejor)
 
     /**
      * Lejos del trazado: por carreteras y caminos hasta el punto más
@@ -3704,11 +3643,11 @@ export function MapSurfaceGL({
       }
     }
 
-    const yo: [number, number] = [playerPosition.lon, playerPosition.lat]
+    const yo: [number, number] = [pies.lon, pies.lat]
     const coordenadas: [number, number][] = [
       ...(esperandoCaminos ? [] : [yo]),
       ...porCaminos,
-      ...camino.slice(mejor).map((punto) => [punto.lon, punto.lat] as [number, number]),
+      ...queda.map((punto) => [punto.lon, punto.lat] as [number, number]),
     ]
     // 5/11: si la ruta por caminos empieza lejos de ti (zona sin caminos en la red), ese primer tramo va aparte.
     // Sólo si de verdad no hay camino cerca (la ruta sale del cruce más cercano, que en una pista larga puede
@@ -4184,7 +4123,7 @@ export function MapSurfaceGL({
      */
     if (!encuadreInicialRef.current && !initialCenter && !playerPosition && currentStage?.lat != null) {
       encuadreInicialRef.current = true
-      mapa.jumpTo({ center: [currentStage.lon as number, currentStage.lat as number], zoom: 17 })
+      mapa.jumpTo({ center: [currentStage.lon as number, currentStage.lat as number], zoom: ZOOM_DE_JUEGO })
     }
 
     // `playerPosition` solo decide si procede encuadrar al entrar; no debe
@@ -4217,16 +4156,10 @@ export function MapSurfaceGL({
    * no rehaga marcadores ni imágenes: sólo cambia cuando avanzas ~8 m.
    */
   useEffect(() => {
-    const nodos = (Array.isArray(missionStages) ? missionStages : []).filter(
-      (nodo) => typeof nodo.lat === 'number' && typeof nodo.lon === 'number'
-    )
     const estado = (indice: number) =>
       indice < currentLevel ? 'hecho' : indice === currentLevel ? 'actual' : 'pendiente'
-    const tramos = nodos
-      .map((nodo, indice) => ({
-        track: cerrarTramo(leerTrackDelNodo(nodo), indice > 0 ? nodos[indice - 1] : null, nodo),
-        estado: estado(indice),
-      }))
+    const tramos = trazados
+      .map((track, indice) => ({ track, estado: estado(indice) }))
       .filter((tramo) => tramo.track.length > 1)
     tramoActualRef.current = tramos.find((tramo) => tramo.estado === 'actual')?.track ?? []
 
@@ -4245,7 +4178,7 @@ export function MapSurfaceGL({
       ]
     })
     pintarFuente(FUENTE_RUTA, features.length > 0 ? { type: 'FeatureCollection', features } : COLECCION_VACIA)
-  }, [missionStages, currentLevel, progresoRuta, pintarFuente])
+  }, [trazados, currentLevel, progresoRuta, pintarFuente])
 
   /** Fotos de campo: puntos en una fuente del mapa; la imagen se pide al dibujar. */
   useEffect(() => {

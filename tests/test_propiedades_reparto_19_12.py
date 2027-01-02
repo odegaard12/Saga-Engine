@@ -25,8 +25,10 @@ TROZOS, POR_TROZO = 4, 500
 # 30/12: más sitio entre cuerpos (0,38 -> 0,48 m a cada lado): ordenRumbo 470 -> 475; bajan solape (2 -> 1) y saltoZoom (118 -> 116).
 # 30/12 (2): tú no cedes tu sitio por la gente (orden 34 -> 92 y ordenRumbo 475 -> 537, en corros apretados junto a un nodo) y los cambios de reparto se
 # recorren: saltoZoom, medido en el mismo mapa como en el móvil, 116 -> 61.
-TECHO = {"solape": 2, "peana": 0, "orden": 95, "ordenRumbo": 550, "saltoZoom": 64}
-CERO = ["modo", "ladoLado", "saltoPitch", "giro"]
+# 02/01: un solo reparto para todos los zooms (saltoZoom 61 -> 0) y quien queda a menos de la separación de alguien que se movió entra siempre en el reparto
+# (los 3 solapes que quedan, junto a dos peanas, son de menos de 5 cm); ordenRumbo 537 -> 590: de cerca los cuerpos ya no encogen en el suelo.
+TECHO = {"solape": 3, "orden": 80, "ordenRumbo": 600}
+CERO = ["modo", "ladoLado", "saltoPitch", "giro", "saltoZoom", "peana"]
 
 
 @pytest.fixture(scope="module")
@@ -65,4 +67,4 @@ def test_sin_peanas_el_orden_es_exacto(r):
     # sin nodos nadie empuja: el orden norte-sur y este-oeste es exacto y apenas hay solapes ni saltos
     _, sn, peores = r
     assert sn["orden"] == 0 and sn["peana"] == 0, peores["orden"][:2]
-    assert sn["solape"] <= 3 and sn["saltoZoom"] <= 12, (sn["solape"], sn["saltoZoom"])
+    assert sn["solape"] == 0 and sn["saltoZoom"] == 0, (sn["solape"], sn["saltoZoom"])

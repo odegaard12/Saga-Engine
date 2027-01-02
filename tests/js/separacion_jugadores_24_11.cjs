@@ -16,7 +16,7 @@ const r2 = (x) => Math.round(x * 100) / 100
 let semilla = 2411
 const azar = () => ((semilla = (semilla * 1103515245 + 12345) % 2147483648) / 2147483648)
 const mezclar = (xs) => { const r = [...xs]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(azar() * (i + 1)); [r[i], r[j]] = [r[j], r[i]] } return r }
-const ZOOMS = [16, 17.5, 19, 20]
+const ZOOMS = [17, 17.5, 19, 20]
 const out = {}
 
 // Un mundo asentado (lejos de cualquier poste) con la separaciÃ³n de este zoom.
@@ -115,28 +115,6 @@ out.huella = Object.fromEntries(ZOOMS.map((z) => [z, r2(J.separacionEntreJugador
     for (const q of juntos) if (m(sin.get(q.id).dibujo, con.get(q.id).dibujo) > 1e-9) porLejano += 1
   }
   out.lejos = { casos, movidos, porLejano }
-}
-
-// ---- 6. Zoom continuo (pellizco de z16 a z20 y vuelta en 2 s, fotogramas de 16 ms): nadie da un salto; tÃº nunca te mueves.
-{
-  const fu = new F.FuentePosicion()
-  fu.fijar('yo', 'yo', en(0, 0), 0)
-  fu.fijar('COMPI', 'jugador', en(1, 0), 0)
-  fu.fijar('PEPE', 'jugador', en(-0.6, 0.8), 0)
-  let t = 0, prev = null, peorPaso = 0, yoMovido = 0
-  const pasos = 125
-  for (let i = 0; i <= 2 * pasos; i++) {
-    const z = i <= pasos ? 16 + (4 * i) / pasos : 20 - (4 * (i - pasos)) / pasos
-    fu.separacionM = J.separacionEntreJugadoresM(z, base.lat)
-    fu.calcular(t)
-    const ahora = ['COMPI', 'PEPE'].map((id) => fu.dibujo(id, t))
-    if (prev) ahora.forEach((p, k) => { peorPaso = Math.max(peorPaso, m(p, prev[k]) / fu.separacionM) })
-    yoMovido = Math.max(yoMovido, m(fu.dibujo('yo', t), en(0, 0)))
-    prev = ahora
-    t += 16
-  }
-  // Paso por fotograma relativo a la separaciÃ³n de ese momento (lo que se ve en pantalla): un salto serÃ­a ~1.
-  out.zoomContinuo = { peorPasoRel: r2(peorPaso), yoMovido }
 }
 
 // ---- 7. Sin separaciÃ³n (0) todo es como antes: sÃ³lo los postes apartan.

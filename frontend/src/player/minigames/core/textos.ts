@@ -776,8 +776,8 @@ export const JUEGOS_EN_UNA_LINEA: Record<ClaveDeJuego, Record<Locale, [string, s
     ],
   },
   dinamo: {
-    es: ['Dinamo', 'Cada fase pide un ritmo (lento, rápido, lento): agita el móvil y aguanta en verde el tiempo de cada fase para cargarla.'],
-    gl: ['Dínamo', 'Cada fase pide un ritmo (lento, rápido, lento): axita o móbil e aguanta en verde o tempo de cada fase para cargala.'],
+    es: ['Dinamo', 'Agita el móvil para girar la manivela y enciende el farol. La pantalla te dice si vas bien, más rápido o más despacio.'],
+    gl: ['Dínamo', 'Axita o móbil para xirar a manivela e acende o farol. A pantalla diche se vas ben, máis rápido ou máis amodo.'],
   },
   chispas: {
     es: ['Chispas', 'Toca las chispas verdes y evita las rojas: cada roja te quita segundos de la cuenta atrás.'],

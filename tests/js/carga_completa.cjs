@@ -2102,7 +2102,7 @@ async function renderizado() {
       filaDeMision: html.includes('Misión offline'),
       sinMicrofono: !html.includes('Micrófono'),
       sinListaFinal: !html.includes('data-saga-lista'),
-      filas: ['la ubicación', 'el movimiento', 'la cámara'].every((t) => html.includes(t)),
+      filas: ['ubicación', 'movimiento', 'cámara'].every((t) => html.includes(t)),
     }
   }
 

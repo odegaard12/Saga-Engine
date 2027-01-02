@@ -30,7 +30,7 @@ def test_los_retratos_juntos_se_abren_en_corona_sin_taparse():
                        encoding="utf-8", timeout=120, cwd=str(RAIZ))
     assert p.returncode == 0, p.stderr[-2000:]
     d = json.loads(p.stdout)
-    for z in ("z16", "z17", "z18", "z19"):
+    for z in ("z17", "z18", "z19"):
         assert d[z]["tipos"] == ["jugador"] * 4
         # 7/11 (4): compactos, casi tocándose (0,95 de retrato entre centros), pero sin taparse.
         assert d[z]["ancho"] * 0.9 <= d[z]["minimaPx"] <= d[z]["ancho"] * 1.1, (z, d[z])

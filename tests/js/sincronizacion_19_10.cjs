@@ -75,7 +75,7 @@ async function syncDeFondo() {
   return { conRed, sinRed, trasFallo: registros.length }
 }
 
-/* Con el candado de la cola cogido (el SW subiendo) la página no sube; libre, sí. */
+/* Con el candado de la cola cogido (el SW subiendo) la página espera y lee la cola después, ya subida; si el SW se cuelga, sube ella (02/01). */
 async function candadoDeLaCola() {
   const e = crearEntorno()
   const recibidos = []
@@ -83,17 +83,27 @@ async function candadoDeLaCola() {
   const mp = e.cargar('src/player/offline/missionPack.ts')
   await encolar(mp)
   const pedidos = []
+  const reloj = e.sandbox.setTimeout
+  const esperas = []
+  e.sandbox.setTimeout = (fn, ms) => (esperas.push(ms), reloj(fn, ms >= 1000 ? 40 : ms))
   e.sandbox.navigator.locks = {
-    request: (nombre, opciones, fn) => {
-      pedidos.push({ nombre, ifAvailable: opciones.ifAvailable })
-      return fn(null)
+    request: (nombre, opciones) => {
+      pedidos.push({ nombre, antes: recibidos.length })
+      return new Promise((_, no) => opciones.signal.addEventListener('abort', () => no(new Error('AbortError'))))
     },
   }
   await mp.syncPendingOfflineEvents('A')
-  const ocupado = { subidas: recibidos.length, quedan: await mp.contarPendientes('A') }
-  e.sandbox.navigator.locks = { request: (nombre, opciones, fn) => fn({ name: nombre }) }
+  const colgado = { subidas: recibidos.length, quedan: await mp.contarPendientes('A'), espera: esperas[0] }
+  e.sandbox.setTimeout = reloj
+  await encolar(mp)
+  let cae = null
+  e.sandbox.navigator.locks = { request: async (nombre, opciones, fn) => (await new Promise((r) => reloj(r, 30)), fn({ name: nombre })) }
   await mp.syncPendingOfflineEvents('A')
-  return { pedidos, ocupado, libre: { subidas: recibidos.length, quedan: await mp.contarPendientes('A') } }
+  const libre = { subidas: recibidos.length, quedan: await mp.contarPendientes('A') }
+  // un fallo de la propia subida no se toma por un candado ocupado: no se sube dos veces
+  e.sandbox.navigator.locks = { request: async (nombre, opciones, fn) => (await fn({ name: nombre }), Promise.reject(new Error('de dentro'))) }
+  await mp.syncPendingOfflineEvents('A').catch((error) => (cae = error.message))
+  return { pedidos, colgado, libre, cae }
 }
 
 /* Las fotos esperan a que suban los avances, y con «ahorro de datos» no salen. */

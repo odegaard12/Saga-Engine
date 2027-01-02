@@ -73,7 +73,7 @@ const out = {}
   // La foto (su borde de abajo, en el centro, que es donde queda la cabeza) y la cabeza de quien está en su sitio, en px sobre el suelo.
   const bordeV = H.f + H.kc * 0.5 + H.kd
   out.libre = {}
-  for (const z of [16.6, 17, 17.5, 18, 18.6, 19.5, 20.5, 21]) {
+  for (const z of [17.5, 18, 18.6, 19.5, 20.5, 21]) {
     const foto = (S.alto * (1 - bordeV) - S.bajoElSuelo) * C.tamanoDeSoporte(z)
     const cabeza = L.alturaVirtualM(z, LAT) / L.metrosPorPixel(z, LAT)
     out.libre[z] = Math.min(...[45, 55, 60].map((g) => foto - cabeza * Math.sin((g * Math.PI) / 180)))
@@ -117,7 +117,7 @@ const out = {}
   B.renderizarSoporteDeFoto = () => ({ width: 480, height: 368, data: new Uint8ClampedArray(4) })
   const sitios = C.sitiosDeCarteles([{ ...nodo, nodo: 2, fotos: [{ id: 'a', url: 'u' }] }])
   const c = F.crearCartelesDeFotos({ sitios: () => sitios, visibles: () => true, repintar() {} })
-  out.nodo3D = [[16.3, 0], [17.5, 90], [18.6, 200], [19.5, 270]].map(([z, r], i) => {
+  out.nodo3D = [[17.1, 0], [17.5, 90], [18.6, 200], [19.5, 270]].map(([z, r], i) => {
     const p = new THREE.Vector3(0, 0, 0)
     N.siluetasDeNodos.splice(0, 9, { clave: '1', ...nodo, props: {}, pie: { x: 10, y: 10, p, mc: centro } }, { clave: '2', ...nodo, props: {}, pie: { x: 210 + i, y: 500, p, mc: centro } })
     N.rectasDeNodos.length = 0
@@ -269,7 +269,7 @@ const out = {}
   out.vida.calma = [entraDeGolpe, calma.mezcla()]
   calma.liberar()
   // Lejos (z16) no hay pieza que enseñar aunque la vista sea 3D: sale del suelo al acercarse.
-  out.tamanos = [16, 16.15, 16.3, 16.55, 17].map((z) => +C.tamanoDeSoporte(z).toFixed(3))
-  out.factores = [16.55, 17].map((z) => +L.factorDeTamanoDeNodo(z).toFixed(3))
+  out.tamanos = [16, 17, 17.15, 17.45, 18].map((z) => +C.tamanoDeSoporte(z).toFixed(3))
+  out.factores = [17.45, 18].map((z) => +L.factorDeTamanoDeNodo(z).toFixed(3))
 }
 console.log(JSON.stringify(out))

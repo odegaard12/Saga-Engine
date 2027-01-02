@@ -45,7 +45,7 @@ def test_el_mapa_y_la_fuente_lo_usan():
     assert m.count("tresDRef.current, gruposCartelesRef.current)") >= 3, "con la vista de cuerpos (el modo, no tu cuerpo), la separación de los cuerpos"
     f = (SRC / "posicion/fuentePosicion.ts").read_text(encoding="utf-8-sig")
     # 23/12: con cuerpos la foto no aparta a nadie: va en alto; sólidas, las peanas
-    assert "fuente.obstaculosFijos = cuerpos ? [...peanas(Math.max(ZOOM_MINIMO_CUERPOS, zoom))] : miniaturas2D()" in m
+    assert "fuente.obstaculosFijos = [...peanas, ...miniaturas]" in m and "const miniaturas = formaQuePermiteTresD(" in m
     assert "fuente.inflar = true" in m and "separarPorFranjas(" in f and "inflarGrupos" not in f and "separarCuerpos" not in f
     # y los cuerpos se tapan por profundidad (opacos, escriben profundidad; el objetivo de la capa tiene búfer de profundidad)
     assert "m.depthWrite = true" in (SRC / "avatares3d/mixamo/motor/stage.ts").read_text(encoding="utf-8-sig")

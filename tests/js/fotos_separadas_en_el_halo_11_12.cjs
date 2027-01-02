@@ -43,8 +43,8 @@ const ts = require(path.join(__dirname, '..', '..', 'frontend', 'node_modules', 
 const L = ent.cargar('src/player/avatares3d/mixamo/lodAvatares.ts')
 const C = ent.cargar('src/player/components/mapa/cartelDeFoto.ts')
 const tsx = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'player', 'components', 'MapSurfaceGL.tsx'), 'utf8')
-const jsPoner = ts.transpileModule(tsx.slice(tsx.indexOf('function ponerSeparacion('), tsx.indexOf('\nconst ZOOM_DE_REFERENCIA')), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText
-const deps = { ...J, ...L, ...C, ...F, ZOOM_DE_REFERENCIA: 17.5 }
+const jsPoner = ts.transpileModule(tsx.slice(tsx.indexOf('function ponerSeparacion('), tsx.indexOf('\n}\n', tsx.indexOf('function ponerSeparacion(')) + 2), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText
+const deps = { ...J, ...L, ...C, ...F }
 const nombresDeps = Object.keys(deps).filter((k) => /^[A-Za-z_$][\w$]*$/.test(k))
 const ponerSeparacion = new Function(...nombresDeps, `${jsPoner}\nreturn ponerSeparacion`)(...nombresDeps.map((k) => deps[k]))
 
@@ -70,7 +70,7 @@ function escena(z, esc, inclinacion, rumbo) {
 }
 
 // Foto de cada jugador: diámetro en px = 50 · tamaño por zoom (TAMANO_JUGADOR); se pisan si su distancia en pantalla < 0,85 de él.
-const diametroM = (z) => 50 * (0.8 + 1.1 * ((1.25 ** (Math.min(Math.max(z, 12), 20) - 12) - 1) / (1.25 ** 8 - 1))) * J.metrosPorPixel(z, LAT)
+const diametroM = (z) => 50 * L.tamanoJugador(z) * J.metrosPorPixel(z, LAT)
 
 function medir(z, esc, inclinacion, rumbo) {
   const { fu, ids, C } = escena(z, esc, inclinacion, rumbo)

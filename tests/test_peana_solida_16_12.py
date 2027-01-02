@@ -32,5 +32,5 @@ def test_nadie_pisa_la_peana_ni_se_pisan(d, z):
 
 def test_el_mapa_la_pasa_y_no_hay_paso_en_2d():
     m = (RAIZ / "frontend/src/player/components/MapSurfaceGL.tsx").read_text(encoding="utf-8")
-    assert "disco: true" in m and "huellasDelHaloM(z, latSep)" in m
+    assert "disco: true" in m and "huellasDelHaloM(Z, latitud)" in m
     assert "lejosDeJugadores" in m and "cuerposEnsenados()" in m and "ZOOM_MINIMO_CUERPOS" in m

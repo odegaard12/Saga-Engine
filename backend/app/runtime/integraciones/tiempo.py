@@ -37,7 +37,8 @@ import httpx
 TTL_S = 12 * 60
 REINTENTO_S = 120
 #: Un dato caducado de hace menos de esto se da al momento mientras se pide otro.
-VALE_MIENTRAS_S = 30 * 60
+#: 02/01: tres horas (eran 30 min): si nadie lo había mirado, el primero en abrir la app se quedaba sin el tiempo mientras contestaban los de fuera.
+VALE_MIENTRAS_S = 3 * 3600
 TIMEOUT_S = 8.0  # 23/12: pedir los doce modelos a la vez ha llegado a tardar 3,8 s
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 

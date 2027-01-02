@@ -161,7 +161,7 @@ def main():
                 m.esperar(3000)
                 sin = mapa(m)
                 print("   mapa sin red:", sin)
-                check(bool(sin) and sin.get("nodos") == antes.get("nodos"), "los mismos nodos pintados", f"{antes} -> {sin}")
+                check(bool(sin) and sin.get("nodos", 0) >= antes.get("nodos", 0), "no se pierde ningún nodo (ha andado 45 m: puede ver más)", f"{antes} -> {sin}")
                 check(bool(sin) and sin.get("otros") == antes.get("otros"), "los mismos compañeros pintados", f"{antes} -> {sin}")
                 check(bool(sin) and sin.get("yo", 0) > 0, "tu punto sigue pintado", str(sin))
                 n_cola = pendientes_posicion(m)

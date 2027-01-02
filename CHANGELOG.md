@@ -19,6 +19,31 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.19.0
+
+**Personajes en el mapa**
+- Nadie se mueve al ampliar, alejar, girar o cambiar entre 2D y 3D. Cada uno tiene un sitio fijo en el suelo y crece con el mapa. Antes la gente se corría hasta 74 metros con el zoom.
+- El número de un grupo visto de lejos está siempre sobre una persona o un nodo de verdad, y al acercarse no se recoloca.
+- Andando juntos ya no hay tirones. El reparto se decidía de cero diez veces por segundo y, si dos se cruzaban un metro, cambiaba de sitio medio grupo. Ahora cada uno guarda su hueco y, si dos quedan al revés, se rodean andando. Quien está parado no se mueve: lo rodea quien pasa.
+- Quien va por el camino se dibuja sobre él y sigue las curvas aunque su GPS falle unos metros. Solo es el dibujo: abrir nodos y las distancias siguen con el GPS.
+- De los compañeros llega un punto cada medio minuto y se les veía muy por detrás. Ahora van bastante más cerca de donde están.
+- Dos que se paran juntos hablan por turnos, el otro asiente y los de al lado vuelven la cabeza. Los cuerpos lejanos también respiran; antes eran estatuas.
+- En 3D, la cabeza de quien está delante ya no tapa el borde de abajo de la foto.
+
+**Camino**
+- La línea azul sale de tus pies. Salía del vértice más cercano del trazado y hacía un gancho, y con un trazado poco detallado decía que ibas lejos del camino yendo por él.
+
+**Carga**
+- La previsión del tiempo se ve siempre. Los permisos ocupaban su sitio y la tapaban. Si el servicio del tiempo falla, vale la de las últimas tres horas.
+
+**Juegos**
+- Dinamo nueva: se agita el móvil para darle a la manivela de un farol, que se va encendiendo. Una sola orden en pantalla.
+
+**Cobertura**
+- Al volver la red, lo pendiente sale en unos segundos. Si el segundo plano del navegador se quedaba colgado en una petición, retenía la cola hasta 40 segundos.
+- Lo pendiente va por delante de las descargas del mapa.
+- Si el servidor vuelve a una copia anterior, el móvil repone más nodos ganados (30) y lo intenta más veces.
+
 ## 6.18.0
 
 **Juegos de grupo**

@@ -1,12 +1,10 @@
 // 23/12/2026 (iPhone: «desamplío y van todos en grupo moviéndose hasta que de repente pasan a +7»; «en el nodo un +6 grandísimo, amplío y se dividen en 4 y 2»).
-// Con las funciones REALES del mapa: qué grupos hay a cada zoom con 4 en un nodo y 2 en el de al lado, quién va contigo, y cómo se recoge el corro hacia su icono.
+// Con las funciones REALES del mapa: qué grupos hay a cada zoom con 4 en un nodo y 2 en el de al lado, quién va contigo.
 // Lo comprueba tests/test_plegado_23_12.py.
 'use strict'
 const { crearEntorno } = require('./entorno_navegador.cjs')
 const ent = crearEntorno()
 const J = ent.cargar('src/player/components/jugadoresEnMapa.ts')
-const L = ent.cargar('src/player/avatares3d/mixamo/lodAvatares.ts')
-const F = ent.cargar('src/player/posicion/fuentePosicion.ts')
 
 const base = { lat: 42.5, lon: -3.6 }
 const kLon = 111320 * Math.cos((base.lat * Math.PI) / 180)
@@ -31,20 +29,4 @@ const c = plan(15.5, [j('a', -896, -500), j('b', -905, -497), j('lejos', -500, -
 out.contigo = c.map((el) => [el.tipo, el.jugadores.length, Boolean(el.contigo)])
 out.sitioContigoM = m(c.find((el) => el.contigo), yo)
 
-// La recogida: 1 de cerca, continua, y todos (sitio y tamaño) en la misma proporción hacia su icono.
-out.recogida = { z18: L.recogidaAlAgrupar(18), z17: L.recogidaAlAgrupar(17), umbral: L.recogidaAlAgrupar(L.ZOOM_MINIMO_CUERPOS), minima: L.RECOGIDO_AL_AGRUPAR, salto: 0 }
-for (let z = 16; z < 17.2; z += 0.01) out.recogida.salto = Math.max(out.recogida.salto, Math.abs(L.recogidaAlAgrupar(z + 0.01) - L.recogidaAlAgrupar(z)))
-const f = new F.FuentePosicion()
-f.reducido = true
-f.fijar('yo', 'yo', yo, 0)
-f.fijar('a', 'jugador', en(-880, -500), 0)
-f.fijar('b', 'jugador', en(-880, -480), 0)
-f.calcular(0)
-f.calcular(1e5)
-const d = (a, b) => m(f.dibujo(a, 1e5), f.dibujo(b, 1e5))
-const antes = [d('a', 'yo'), d('a', 'b')]
-f.recogida = 0.6
-f.iconoFuturo = new Map([['a', 'yo'], ['b', 'yo']])
-out.proporcion = [d('a', 'yo') / antes[0], d('a', 'b') / antes[1]]
-out.yoMovidoM = m(f.dibujo('yo', 1e5), yo)
 process.stdout.write(JSON.stringify(out))

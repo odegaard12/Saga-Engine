@@ -109,6 +109,25 @@ ESCENARIOS.nodo0 = [[0, 0], [0, 0], [0.001, 0], [1, 0], [0, -1.5], [-2, 1], [2.5
   const en = (i: number, e: number, m: number): [number, number] => [(etapas[i].lon - (LON - 0.003)) * k + e, (etapas[i].lat - (LAT - 0.003)) * 111320 + m]
   ESCENARIOS.seis = [en(n, 5, 3), en(n, -4, 6), en(n, 2, -7), en(n, -8, -3), en(n + 1, 4, 4), en(n + 1, -6, 2)]
 }
+// 02/01: `mover=4`: todos andando juntos por un camino con curvas (`vel` m/s, `n` personas, un punto de cada compañero cada `cada` s y tú cada uno, con un GPS
+// que falla unos metros); los tres primeros se paran entre los segundos 40 y 75. El camino es el trazado del segundo nodo: el mapa los lleva por él.
+const EN_GRUPO = q.get('mover') === '4'
+// `llega=<m>`: el nodo está a esos metros y todos se van parando en él
+const LLEGA = Number(q.get('llega') || 300)
+const caminoDeGrupo = (s: number): [number, number] => [s, 25 * Math.sin(s / 40)]
+if (EN_GRUPO) {
+  etapas[0] = { ...etapas[0], ...enM(caminoDeGrupo(-60)) }
+  etapas[1] = { ...etapas[1], ...enM(caminoDeGrupo(LLEGA)), route_track: Array.from({ length: 121 }, (_, i) => { const p = enM(caminoDeGrupo(-60 + i * 3)); return [p.lat, p.lon] }) }
+  etapas.length = 2
+}
+const puestoEnGrupo = (i: number, t: number) => {
+  const v = Number(q.get('vel') || 1.1), cada = i ? Number(q.get('cada') || 30) : 1
+  const visto = i ? Math.max(0, Math.floor((t + (i * 7.3) % cada) / cada) * cada - ((i * 7.3) % cada)) : Math.floor(t)
+  const anda = i >= 1 && i <= 3 ? Math.min(visto, 40) + Math.max(0, visto - 75) : visto
+  const c = caminoDeGrupo(Math.min(v * anda - i * 1.5, LLEGA - 5 + ((i * 3) % 8)))
+  const azar = (k: number) => { const x = Math.sin(k * 127.1 + i * 311.7) * 43758.5453; return (x - Math.floor(x) - 0.5) * 6 }
+  return enM([c[0] + azar(visto), c[1] + (i % 3) - 1 + azar(visto + 0.5)])
+}
 const mkOtro =(i: number, lat: number, lon: number) =>
   ({
     user: `otro${i}`,
@@ -266,7 +285,7 @@ function App() {
         ? { lat: LAT - 0.003, lon: LON - 0.003 }
         : q.get('yonodo') === '1'
           ? { lat: etapas[nivel].lat, lon: etapas[nivel].lon }
-          : { lat: etapas[4].lat + 0.00008, lon: etapas[4].lon - 0.00008 }
+          : { lat: etapas[Math.min(4, etapas.length - 1)].lat + 0.00008, lon: etapas[Math.min(4, etapas.length - 1)].lon - 0.00008 }
   )
   const esc = (ESCENARIOS[q.get('esc') || ''] || []).slice(0, Number(q.get('n') || 99))
   const kLon = 111320 * Math.cos((LAT * Math.PI) / 180)
@@ -285,8 +304,10 @@ function App() {
   }, [])
   // 01/01: cuántos nodos llevan los demás (`__h.setHechos(n)`): al subir uno, sus personajes lo festejan.
   const [hechos, setHechos] = useState(4)
-  const rgente = pares(q.get('rgente')).map((p, i) => { const s = enM(p); return mkOtro(i + 1, s.lat, s.lon) })
-  const otros = (rgente.length ? rgente : esc.map(([e, n], i) => {
+  const rgente = pares(q.get('rgente')).map((p, i) => { const s = enM(p), d = q.get('mover') === '3' ? Math.min(0, 1.7 * t - 30) : 0, r = (i * 2.4) % (2 * Math.PI); return mkOtro(i + 1, s.lat + (d * Math.cos(r)) / 111320, s.lon + (d * Math.sin(r)) / kLon) })
+  const yoAhora = EN_GRUPO ? puestoEnGrupo(0, t) : yo
+  const enGrupo = EN_GRUPO ? Array.from({ length: Number(q.get('n') || 8) - 1 }, (_, i) => { const p = puestoEnGrupo(i + 1, t); return mkOtro(i + 1, p.lat, p.lon) }) : []
+  const otros = (enGrupo.length ? enGrupo : rgente.length ? rgente : esc.map(([e, n], i) => {
     const rumbo = (i * 2.4) % (2 * Math.PI)
     // 5 m x 0,1 rad/s = 0,5 m/s de pico. 24/12, `mover=2`: andan 30 m (más que los 12 de la banda muerta) y se paran, para ver los gestos de al pararse. 28/12, `mover=3`: al revés, vienen de 30 m y se paran en su sitio, juntos.
     const d = q.get('mover') === '2' ? Math.min(30, Math.max(0, 1.7 * t)) : q.get('mover') === '3' ? Math.min(0, 1.7 * t - 30) : 5 * Math.sin(0.1 * t + i)
@@ -318,7 +339,7 @@ function App() {
       centrar: () => { setSeguir(true); setFoco({ target: 'player', token: Date.now() }) },
       verRuta: () => { setSeguir(false); setFoco({ target: 'route', token: Date.now() }) },
       estado: () => ({ tresD, nivel }),
-      yo: () => yo,
+      yo: () => yoAhora,
       otros: () => otros.map((o) => ({ user: o.user, lat: o.lat, lon: o.lon })),
       nodos: () => etapas.map((e) => ({ lat: e.lat, lon: e.lon })),
       fotos: () => fotos.map((f) => ({ lat: f.lat, lon: f.lon })),
@@ -342,7 +363,7 @@ function App() {
         currentStage={etapas[q.get('ajeno') === '1' ? nivel + 1 : nivel]}
         missionStages={etapas}
         currentLevel={nivel}
-        playerPosition={yo}
+        playerPosition={yoAhora}
         followPlayer={seguir}
         focusRequest={foco}
         onUserMapMove={() => setSeguir(false)}

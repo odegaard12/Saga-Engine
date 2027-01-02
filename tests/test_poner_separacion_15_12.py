@@ -28,15 +28,7 @@ def test_la_foto_es_un_solo_disco_en_2d_y_en_3d(d):
     assert d["en2D"]["obstaculos"] == 1 and d["inclinado"]["obstaculos"] == 0, "23/12: con cuerpos la foto va en alto y no aparta a nadie"
 
 
-def test_cuerpo_o_retrato_por_el_modo_de_la_vista(d):
-    assert abs(d["inclinado"]["sep"] - d["cuerpoRef"]) < 1e-9, d  # 21/12: la de z17,5
+def test_la_separacion_es_la_misma_en_las_dos_vistas(d):
+    assert d["inclinado"]["sep"] == d["en2D"]["sep"] == pytest.approx(d["cuerpoRef"]), d
 
 
-def test_por_debajo_de_z16_contigo_crece_con_el_zoom_y_es_continua(d):
-    assert d["z14"]["grupoM"] >= d["retratoZ14"] - 1e-9 and d["z14"]["apartadoM"] >= d["retratoZ14"] - 1e-9, d
-    assert abs(d["z16menos"]["grupoM"] - d["z16"]["grupoM"]) < 0.05 and abs(d["z16menos"]["apartadoM"] - d["z16"]["apartadoM"]) < 0.05, d
-
-
-def test_quien_va_en_un_grupo_sale_de_la_fuente():
-    m = (RAIZ / "frontend/src/player/components/MapSurfaceGL.tsx").read_text(encoding="utf-8-sig")
-    assert "fuente.enGrupo = new Set(elementos.flatMap((el) => (el.tipo === 'grupo' ? el.jugadores.map(claveDeJugador) : [])))" in m

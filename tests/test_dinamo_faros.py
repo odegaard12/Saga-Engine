@@ -34,11 +34,6 @@ def test_logica_pura_de_dinamo_y_faros():
     assert d["anchos"][0] > d["anchos"][-1], "la zona se estrecha"
     assert 0 < d["cargaTrasFuera"] < d["cargaDentro"], "fuera de zona se pierde poco, nunca bloquea"
     assert d["base"] == [1.2, 1.2, 4], "calibración con suelo"
-    # 22/11 «La luz de la bici»: la bici en 1, la aldea en 12, exponencial (cada cuarto de camino, un trozo de pantalla).
-    assert [round(x, 3) for x in d["profundidad"]] == [1, round(12 ** 0.5, 3), 12, 12]
-    assert [round(x, 3) for x in d["alcance"]] == [0.06, 0.06, 0.53, 1, 1], "siempre un charco de luz; la carga llena llega a la aldea"
-    v = d["velocidad"]
-    assert v[0] == v[1] == 0 and v[1] < v[2] < v[3] < v[4] == 4.5, "el camino corre con tu ritmo, con tope"
     assert f["separados"] and f["lejosDelFrente"] and f["mismo"]
     assert f["distintos"] > f["total"] * 0.9, "cada jugador, sus faros"
     assert f["temps"] == ["ardiendo", "caliente", "templado", "frio"]
@@ -94,7 +89,7 @@ def test_las_pantallas_de_siempre_mandan_a_dinamo_y_faros():
     for f, juego in ((FAMILIAS / "bearingHunt" / "FarosRuntimeScreen.tsx", "rumbo_doble"),
                      (FAMILIAS / "motionChallenge" / "DinamoRuntimeScreen.tsx", "dinamo")):
         src = f.read_text("utf-8")
-        assert "requestPermission" in src and "penalizacionDelModo" in src and "prefers-reduced-motion" in src
+        assert "requestPermission" in src and "penalizacionDelModo" in src and ("prefers-reduced-motion" in src or "usePrefiereMenosMovimiento()" in src)
         assert f"game: '{juego}'" in src
     faros_src = (FAMILIAS / "bearingHunt" / "FarosRuntimeScreen.tsx").read_text("utf-8")
     assert "encendidosRef.current.indexOf(false)" in faros_src, "los faros van de uno en uno"

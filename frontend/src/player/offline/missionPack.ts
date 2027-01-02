@@ -450,12 +450,14 @@ export type RespuestaDeEvento = {
  * nunca. El servidor no puede adivinarlos; el móvil sí los tiene. Se guardan los últimos (sólo lo que hace falta para
  * volver a mandarlos, ~1 KB cada uno) y, cuando el servidor dice ir por detrás de ellos, se reponen en la cola con su
  * hora y su id de entonces: el servidor los valida como cualquier avance sin cobertura y lo que ya tenía es un eco.
- * Cada recibo se repone UNA vez. Uno de antes de un reinicio desde administración lo tira el servidor
+ * Cada recibo se repone una vez por cada vez que el servidor lo acepta (02/01: con dos conmutaciones seguidas, la segunda
+ * se quedaba sin recibos), con un tope por si acaso. Uno de antes de un reinicio desde administración lo tira el servidor
  * (`stale_before_reset`).
  */
-const RECIBOS_MAXIMOS = 12
+const RECIBOS_MAXIMOS = 30
+const REPOSICIONES_MAXIMAS = 5
 const claveDeRecibos = (user: string) => `saga:recibos:${user}`
-type Recibo = Pick<OfflineEvent, 'id' | 'type' | 'node_id' | 'payload' | 'created_at'> & { repuesto?: boolean }
+type Recibo = Pick<OfflineEvent, 'id' | 'type' | 'node_id' | 'payload' | 'created_at'> & { repuesto?: boolean; veces?: number }
 
 function leerRecibos(user: string): Recibo[] {
   try {
@@ -476,7 +478,13 @@ function escribirRecibos(user: string, recibos: Recibo[]): void {
 
 export function guardarRecibo(user: string, avance: Recibo): void {
   const recibos = leerRecibos(user)
-  if (recibos.some((recibo) => recibo.id === avance.id)) return
+  const conocido = recibos.find((recibo) => recibo.id === avance.id)
+  if (conocido) {
+    if (!conocido.repuesto || (conocido.veces ?? 1) >= REPOSICIONES_MAXIMAS) return
+    conocido.repuesto = false
+    escribirRecibos(user, recibos)
+    return
+  }
   const { id, type, node_id, payload, created_at } = avance
   escribirRecibos(user, [...recibos, { id, type, node_id, payload, created_at }])
 }
@@ -513,6 +521,7 @@ export async function reponerRecibos(user: string, nivelDelServidor: number, sin
       created_at: recibo.created_at,
     })
     recibo.repuesto = true
+    recibo.veces = (recibo.veces ?? 0) + 1
   }
   if (faltan.length) escribirRecibos(user, recibos)
   return faltan.length
@@ -650,7 +659,7 @@ export async function syncPendingOfflineEvents(user: string): Promise<ResultadoD
       }
 
       return enviarCola(user, syncable)
-    }, nada)
+    })
   } finally {
     sincronizando = false
     // Siempre, no sólo si esta vuelta mandó algo: lo que subió el service worker queda `synced` y, sin cobertura en la
@@ -661,16 +670,31 @@ export async function syncPendingOfflineEvents(user: string): Promise<ResultadoD
 
 /**
  * La página y el service worker suben la MISMA cola (revisión 19/10). Al volver la red los dos salían a la vez y
- * cada evento viajaba dos veces por la barra que acababa de aparecer. Con Web Locks sólo sube uno: la página no
- * espera (si el SW está subiendo, se salta esta vuelta y la siguiente ya no tiene nada) y el SW sí espera a la
- * página, y lee la cola DESPUÉS, ya subida. Sin Web Locks, como antes: el servidor no duplica (client_event_id).
+ * cada evento viajaba dos veces por la barra que acababa de aparecer. Con Web Locks sólo sube uno; el otro espera y
+ * lee la cola DESPUÉS, ya subida. Sin Web Locks, como antes: el servidor no duplica (client_event_id).
+ *
+ * 02/01: la página espera `ESPERA_AL_SW_MS` y sube igual. Antes se saltaba la vuelta entera, y un SW colgado en una petición
+ * que salió sin red (hasta 30 s) dejaba la cola 25-40 s parada con la cobertura ya de vuelta.
  */
-async function conCandadoDeCola<T>(trabajo: () => Promise<T>, siOcupado: T): Promise<T> {
+const ESPERA_AL_SW_MS = 4_000
+async function conCandadoDeCola<T>(trabajo: () => Promise<T>): Promise<T> {
   const candados = typeof navigator !== 'undefined' ? navigator.locks : undefined
   if (!candados?.request) return trabajo()
-  return candados.request('saga-cola', { ifAvailable: true }, (candado) =>
-    candado ? trabajo() : siOcupado
-  )
+  const espera = new AbortController()
+  const reloj = setTimeout(() => espera.abort(), ESPERA_AL_SW_MS)
+  let empezado = false
+  try {
+    return await candados.request('saga-cola', { signal: espera.signal }, () => {
+      empezado = true
+      clearTimeout(reloj)
+      return trabajo()
+    })
+  } catch (error) {
+    if (empezado) throw error
+    return trabajo()
+  } finally {
+    clearTimeout(reloj)
+  }
 }
 
 /**
@@ -878,6 +902,8 @@ async function enviarTanda(
       },
       body,
       signal: control.signal,
+      // 02/01: por delante de las teselas que se piden a la vez al volver la red
+      priority: 'high',
     })
 
     // Contestó. 13/11: por su código (`notarRespuesta`), no «hay red, diga lo que diga»: un 502 de Cloudflare era «red

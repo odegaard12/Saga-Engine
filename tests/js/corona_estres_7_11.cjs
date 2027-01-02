@@ -35,7 +35,7 @@ const peores = []
 let casos = 0
 let solapes = 0
 for (const n of [2, 4, 6, 8, 10, 15]) {
-  for (const zoom of [15, 16, 17, 18]) {
+  for (const zoom of [16.5, 17, 18, 19]) {
     for (const [inclinacion, rumbo] of [[0, 0], [0, 45], [55, 0], [55, 120], [70, 200]]) {
       for (let paso = 0; paso < 6; paso += 1) {
         const jugadores = Array.from({ length: n }, (_, i) => {
@@ -63,7 +63,7 @@ for (const n of [2, 4, 6, 8, 10, 15]) {
 const peoresDos = []
 let casosDos = 0
 let solapesDos = 0
-for (const zoom of [15, 16, 17, 18]) {
+for (const zoom of [16.5, 17, 18, 19]) {
   for (const [inclinacion, rumbo] of [[0, 0], [55, 0], [55, 120], [70, 200]]) {
     for (const separacion of [15, 25, 40, 60, 90, 120]) {
       for (let paso = 0; paso < 6; paso += 1) {
@@ -98,7 +98,7 @@ const distNodo = []
 const distNodoGrande = []
 const peoresNodo = []
 for (const n of [1, 2, 4, 6, 9]) {
-  for (const zoom of [16, 17, 18]) {
+  for (const zoom of [17, 17.5, 18]) {
     for (const [inclinacion, rumbo] of [[0, 0], [0, 60], [55, 120]]) {
       for (const vecino of [30, 60, 90]) {
         const jugadores = Array.from({ length: n }, (_, i) => {
