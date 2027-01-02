@@ -1465,6 +1465,18 @@ function buildPayloadWithLocalLevel(
 }
 
 /**
+ * 02/01: el servidor ya dio el nodo por hecho. La pantalla pasaba de nodo sólo cuando volvía la partida entera: con poca cobertura seguía diciendo «Abrir
+ * nodo» en el que acababas de superar, y si se cerraba la app ahí, al abrirla sin red había que repetirlo (el paquete guardado llevaba el nivel de antes).
+ * Sin los nodos en la mano (partida ligera) devuelve null y se espera a la del servidor.
+ */
+export function pasarAlSiguiente(payload: PlayerGamePayload): PlayerGamePayload | null {
+  if (!payload.stages?.length) return null
+  const siguiente = buildPayloadWithLocalLevel(payload, Math.max(0, Number(payload.level || 0)) + 1)
+  void saveMissionPackPayloadProgress(siguiente).catch(() => undefined)
+  return siguiente
+}
+
+/**
  * 13/11 (auditoría offline): el nivel que dice el paquete guardado, SUBIDO con los avances que aún esperan en la cola.
  * Con IndexedDB casi lleno, `saveMissionPackPayloadProgress` puede fallar (se traga a propósito: el avance sube igual) y
  * el paquete conserva el nivel viejo: tras un reinicio sin red, el jugador repetía nodos que ya había superado. La cola

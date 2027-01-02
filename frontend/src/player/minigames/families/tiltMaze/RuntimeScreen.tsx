@@ -124,7 +124,7 @@ const CSS = `
 }
 /* Con la cruceta a la vista el tablero cede sitio; sin ella (lo normal, inclinando) es todo suyo. */
 .tilt-shell[data-cruceta] .tilt-board{max-width:min(540px,32dvh)}
-@media(max-height:700px){.tilt-board{max-width:min(540px,38dvh)}.tilt-shell[data-cruceta] .tilt-board{max-width:min(540px,28dvh)}.tilt-pad{grid-template-rows:repeat(2,46px)}}
+@media(max-height:700px){.tilt-board{max-width:min(540px,34dvh)}.tilt-shell[data-cruceta] .tilt-board{max-width:min(540px,28dvh)}.tilt-pad{grid-template-rows:repeat(2,46px)}}
 @media(max-height:600px){.tilt-board{max-width:min(540px,32dvh)}.tilt-shell[data-cruceta] .tilt-board{max-width:min(540px,24dvh)}}
 `
 

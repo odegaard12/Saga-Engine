@@ -221,7 +221,7 @@ const TEXTOS: Record<Idioma, Plantillas> = {
       despues: conNombre(j),
     }),
     camino_lejos: (e, j) => ({
-      ahora: `Camina hacia el nodo ${e.numero} siguiendo la línea del mapa.`,
+      ahora: `Sigue la línea del mapa hasta el nodo ${e.numero}.`,
       despues: conNombre(j),
     }),
     mapa_mudo: () => ({
@@ -287,7 +287,7 @@ const TEXTOS: Record<Idioma, Plantillas> = {
       despues: conNombre(j),
     }),
     camino_lejos: (e, j) => ({
-      ahora: `Camiña cara ao nodo ${e.numero} seguindo a liña do mapa.`,
+      ahora: `Segue a liña do mapa ata o nodo ${e.numero}.`,
       despues: conNombre(j),
     }),
     mapa_mudo: () => ({

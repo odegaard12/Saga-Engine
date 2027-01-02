@@ -16,6 +16,8 @@ import type * as maplibregl from 'maplibre-gl'
 
 export const ESTADO_ENTRADA_NODOS = 'entradaNodos'
 export const ESTADO_SALIDA_NODOS = 'salidaNodos'
+/** La entrada de lo que va pintado en el suelo (ver `ENTRADA_SIN_CRUCE`). */
+export const ESTADO_ENTRADA_SUELO = 'entradaSuelo'
 export const DURACION_ENTRADA_NODOS_MS = 600
 /** Lo que tarda en irse lo que había antes de cambiar qué nodos se ven (`cambiarConFundido`). */
 export const SALIDA_PREVIA_MS = 220
@@ -38,8 +40,12 @@ export const conSalidaDeNodos = (valor: number | maplibregl.ExpressionSpecificat
  * 16/12: la entrada para lo que NO cambia en un cruce 2D <-> 3D (el radio de entrada del suelo, que está en los dos modos): `entrada + salida`
  * vale siempre 1 durante el cruce (k + (1 - k)) y `entrada` sola en un fundido normal. Con `ENTRADA_NODOS` a secas, el radio se hundía a 0 y volvía a subir
  * en cada cruce (un parpadeo); sin nada, salía de golpe mientras los nodos hacían su fundido.
+ * 02/01: con su propio estado (`entradaDelSuelo`), que en un cruce no cambia. Leyendo los otros dos daba lo mismo, pero cada fotograma del paso
+ * a 3D rehacía las teselas del radio y repintaba todo el suelo.
  */
-export const ENTRADA_SIN_CRUCE = ['min', 1, ['+', ENTRADA_NODOS, SALIDA_NODOS]] as unknown as maplibregl.ExpressionSpecification
+export const ENTRADA_SIN_CRUCE = ['coalesce', ['global-state', ESTADO_ENTRADA_SUELO], 1] as unknown as maplibregl.ExpressionSpecification
+/** `entrada + salida`, sin los restos de coma flotante (en un cruce tiene que ser 1 exacto: el mapa sólo trabaja si cambia). */
+export const entradaDelSuelo = (k: number, salida: number): number => Math.min(1, Math.round((k + salida) * 1e4) / 1e4)
 export const conEntradaSinCruce = (valor: number | maplibregl.ExpressionSpecification): maplibregl.ExpressionSpecification =>
   ['*', ENTRADA_SIN_CRUCE, valor] as unknown as maplibregl.ExpressionSpecification
 

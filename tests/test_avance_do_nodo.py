@@ -80,9 +80,9 @@ def test_o_marcador_sobe_antes_de_preguntar_a_ninguen():
     preguntárselo es un viaje más y sin cobertura no vuelve.
     """
     codigo = sin_comentarios(ENVIAR)
-    envio = cuerpo(codigo, "const sumado = tiempoQueSuma", 300)
+    envio = cuerpo(codigo, "const sumado = tiempoQueSuma", 400)
 
-    assert envio.index("sumarAlMarcador") < envio.index("refrescarPartida"), (
+    assert envio.index("ponerPartidaSinServidor") < envio.index("refrescarPartida"), (
         "el marcador se pinta antes de pedirle la partida al servidor"
     )
 

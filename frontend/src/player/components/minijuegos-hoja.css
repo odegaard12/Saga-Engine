@@ -233,7 +233,7 @@ body.theme-solpor .mg-capa[data-hoja] .mg-juego .circuit-cell:not(.preview):not(
     margin: 0 auto;
   }
   .mg-capa[data-hoja] .mg-juego .mosaic-board {
-    max-width: min(100%, max(240px, calc(100dvh - 400px)));
+    max-width: min(100%, max(240px, calc(100dvh - 412px)));
   }
   .mg-capa[data-hoja] .mg-juego .csn-card {
     gap: 8px;

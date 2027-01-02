@@ -351,7 +351,7 @@ const es = {
     leeElResultado: 'Lee el resultado…',
     tiempoAgotado: 'Tiempo agotado',
     llegaste: (aciertos: number, total: number) =>
-      `Llegaste a ${aciertos} de ${total} señales. Inténtalo otra vez.`,
+      `Cazaste ${aciertos} de ${total} chispas. Inténtalo otra vez.`,
     reintentar: 'Reintentar',
   },
 }
@@ -684,7 +684,7 @@ const gl: Textos = {
     leeElResultado: 'Le o resultado…',
     tiempoAgotado: 'Tempo esgotado',
     llegaste: (aciertos: number, total: number) =>
-      `Chegaches a ${aciertos} de ${total} sinais. Próbao outra vez.`,
+      `Cazaches ${aciertos} de ${total} chispas. Próbao outra vez.`,
     reintentar: 'Reintentar',
   },
 }

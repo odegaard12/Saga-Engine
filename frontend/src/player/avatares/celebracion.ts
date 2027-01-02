@@ -15,6 +15,8 @@
 export const DURACION_FESTEJO_MS = 1000
 /** Lo que dura el vuelo al siguiente nodo (lo pasa a `flyTo`/`fitBounds`). */
 export const DURACION_VUELO_MS = 1300
+/** 02/01: lo que se ve el siguiente nodo (con el vuelo, 2,2 s como mucho) antes de volver a ti. */
+export const VER_SIGUIENTE_MS = 4200
 /** Tope de todo el conjunto. */
 export const DURACION_MAXIMA_MS = 2500
 /** Cuánto se espera a que dejen de tapar el mapa antes de dar la celebración por perdida. */

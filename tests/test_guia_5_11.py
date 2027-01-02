@@ -53,7 +53,7 @@ def test_antes_de_empezar():
 
 def test_camino_lejos_dice_nodo_distancia_y_lo_que_hay_alli():
     d = estado("camino_lejos")
-    assert d["es"]["ahora"] == "Camina hacia el nodo 4 siguiendo la línea del mapa."
+    assert d["es"]["ahora"] == "Sigue la línea del mapa hasta el nodo 4."
     assert d["es"]["despues"] == "Pulso de hierro."
     assert d["gl"]["despues"] == "Pulso de ferro."
 

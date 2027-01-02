@@ -13,6 +13,7 @@ import { aplicarTema } from '@frontend/shared/tema'
 import { FamilyRuntimeHost } from '@frontend/player/minigames/core/FamilyRuntimeHost'
 import { resolveStageMinigame } from '@frontend/player/minigames/core/runtime-bridge'
 import { construirEvidencia } from '@frontend/player/avance/evidencia'
+import { CodigoDeRespaldo } from '@frontend/player/components/CodigoDeRespaldo'
 import { generateTiltMaze, nextTiltMazeCell, type TiltDirection } from '@frontend/shared/tiltMaze'
 import etapas from './etapas.json'
 
@@ -162,6 +163,7 @@ function Arnes() {
               />
             </Suspense>
           </div>
+          <CodigoDeRespaldo className="mg-respaldo" abierto={false} alAlternar={() => undefined} valor="" alCambiar={() => undefined} alEnviar={() => undefined} penalizacionMs={60_000} />
         </section>
       </div>
     </div>

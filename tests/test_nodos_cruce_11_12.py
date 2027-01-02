@@ -66,4 +66,4 @@ def test_el_mapa_cablea_el_cruce_solo_en_2d_3d_y_las_capas_que_se_apagan_lo_llev
     assert "alAcabar: () => {" in m and "cruceNodosRef.current = false" in m
     assert "mapaRef.current?.setGlobalStateProperty(ESTADO_SALIDA_NODOS, salida)" in m
     e = (SRC / "mapa" / "estilo.ts").read_text(encoding="utf-8-sig")
-    assert "state: { entradaNodos: { default: 1 }, salidaNodos: { default: 0 } }," in e
+    assert "state: { entradaNodos: { default: 1 }, salidaNodos: { default: 0 }, entradaSuelo: { default: 1 } }," in e

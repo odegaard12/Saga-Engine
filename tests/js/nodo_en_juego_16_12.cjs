@@ -53,9 +53,12 @@ const capaRelleno = RAD.CAPAS_RADIOS_SUELO.find((c) => c.id.endsWith('relleno'))
 const op = capaRelleno.paint['fill-opacity']
 const nivel = { nivel: 'actual' }
 const reposo = ev(op, {}, nivel)
-const alEmpezarFundido = ev(op, { entradaNodos: 0, salidaNodos: 0 }, nivel)
-const cruce = [0, 0.25, 0.5, 0.75, 1].map((k) => ev(op, { entradaNodos: k, salidaNodos: 1 - k }, nivel))
-const fundido = [0, 0.25, 0.5, 0.75, 1].map((k) => ev(op, { entradaNodos: k, salidaNodos: 0 }, nivel))
+const ENT = e.cargar('src/player/components/mapa/entradaDeNodos.ts')
+// 02/01: el suelo lleva su propio estado, puesto como lo pone el mapa
+const estado = (k, salida) => ({ entradaNodos: k, salidaNodos: salida, entradaSuelo: ENT.entradaDelSuelo(k, salida) })
+const alEmpezarFundido = ev(op, estado(0, 0), nivel)
+const cruce = [0, 0.25, 0.5, 0.75, 1].map((k) => ev(op, estado(k, 1 - k), nivel))
+const fundido = [0, 0.25, 0.5, 0.75, 1].map((k) => ev(op, estado(k, 0), nivel))
 
 // 4) el plano de profundidad de la silueta se aparta de la cámara al menos el diámetro de un cuerpo a la escala a la que se dibuja
 const margenes = [15, 16, 17, 18, 19, 19.5, 20].map((z) => {

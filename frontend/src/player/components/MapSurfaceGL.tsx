@@ -37,6 +37,7 @@ import type { FieldProof, TeamProfileLiveStatus } from '../../types/player'
 import { getPlayerAvatarUrl, getPlayerColor } from '../../shared/playerIdentity'
 import type { MapSurfacePropsGL } from './mapSurfaceContract'
 import { repintarAlVolverLaRed, repintarTeselas } from './mapa/repintarAlVolverLaRed'
+import { conservarSueloPintado } from './mapa/sueloPintado'
 import { fijarTeselasDeCerca, registrarProtocoloDeCerca } from './mapa/teselasDeCerca'
 import { crearRedDeCaminos, type RedDeCaminos } from '../routing/redDeCaminos'
 import {
@@ -189,7 +190,7 @@ import { pintarRadiosDeEntrada } from './mapa/radiosDeEntrada'
 import { recortarTransparente } from './mapa/recorteDeImagenes'
 import { crearPulsoDelNodo, type PulsoDelNodo } from './mapa/pulsoDelNodo'
 import { DURACION_FUNDIDO_JUGADORES_MS, crearFundidoDeJugadores } from './mapa/fundidoDeJugadores'
-import { curvaDeEntrada, conEntradaDeNodos, conSalidaDeNodos, crearEntradaDeNodos, ESTADO_ENTRADA_NODOS, ESTADO_SALIDA_NODOS, opacidadApagada, opacidadSaliendo } from './mapa/entradaDeNodos'
+import { curvaDeEntrada, conEntradaDeNodos, conSalidaDeNodos, crearEntradaDeNodos, entradaDelSuelo, ESTADO_ENTRADA_NODOS, ESTADO_ENTRADA_SUELO, ESTADO_SALIDA_NODOS, opacidadApagada, opacidadSaliendo } from './mapa/entradaDeNodos'
 import { AvisoPersonajes } from '../avatares3d/mixamo/AvisoPersonajes'
 import { bajarModelosQueFaltan, debeMostrarseElPanel, hayDepuracionDeMapa, instalarPanelDeDepuracion } from '../avatares3d/mixamo/panelDepuracion'
 import { motivoDeRetrato, type FilaDeDiagnostico } from '../avatares3d/mixamo/diagnosticoMapa'
@@ -217,6 +218,7 @@ import {
   CADUCA_ESPERANDO_MS,
   DURACION_FESTEJO_MS,
   DURACION_VUELO_MS,
+  VER_SIGUIENTE_MS,
 } from '../avatares/celebracion'
 import { cortarTrazado, guiaDesdeAqui, progresoAndado, proyectarEnTrazado } from '../avatares/rutaAndada'
 import { GESTO_SALUDAR } from '../avatares3d/mixamo/fichaJugador'
@@ -527,6 +529,7 @@ export function MapSurfaceGL({
       poner: (k, salida) => {
         try {
           mapaRef.current?.setGlobalStateProperty(ESTADO_ENTRADA_NODOS, k)
+          mapaRef.current?.setGlobalStateProperty(ESTADO_ENTRADA_SUELO, entradaDelSuelo(k, salida))
           if (salida !== salidaNodosRef.current) {
             salidaNodosRef.current = salida
             mapaRef.current?.setGlobalStateProperty(ESTADO_SALIDA_NODOS, salida)
@@ -800,6 +803,8 @@ export function MapSurfaceGL({
   const retenerSeguimientoRef = useRef(0)
   /** 16/12: el zoom con que ibas siguiéndote (se anota al acabar cada movimiento mientras sigues): la diana vuelve a él. */
   const vistaSiguiendoRef = useRef<{ zoom: number } | null>(null)
+  /** 02/01: el zoom al que volver tras enseñarte el siguiente nodo (null = no hay vuelta pendiente). Antes se quedaba allí y andabas con el mapa lejos. */
+  const zoomDeVueltaRef = useRef<number | null>(null)
   const celebrarRef = useRef<(() => void) | null>(null)
   /** 01/01: el nivel que llevaba cada compañero y quién tiene un festejo por hacer (espera si el mapa está tapado). */
   const nivelesDeOtrosRef = useRef(new Map<string, number>())
@@ -1044,6 +1049,7 @@ export function MapSurfaceGL({
     const soltarAhorroEnVivo = aplicarAhorroEnVivo(mapa, ligero)
     // 29/11: las teselas que fallaron (o salieron de menos calidad con poca red) se vuelven a pedir al volver la red.
     const soltarRepintado = repintarAlVolverLaRed(mapa)
+    const soltarSuelo = conservarSueloPintado(mapa)
     /*
      * 5.53: sin tope de fotogramas. 5.52 envolvía `mapa._render` (privado de MapLibre) en calidad baja, y el iPhone
      * SIEMPRE es calidad baja (Safari no da `deviceMemory` y da pocos núcleos): era la única pieza nueva del pintado
@@ -1966,6 +1972,7 @@ export function MapSurfaceGL({
     }
     mapa.on('moveend', alSoltar)
     mapa.on('moveend', () => {
+      if (zoomDeVueltaRef.current !== null) return
       if (followPlayerRef.current && mapa.getZoom() >= 14) vistaSiguiendoRef.current = { zoom: mapa.getZoom() }
     })
     mapa.on('dragstart', alTocar)
@@ -2202,7 +2209,8 @@ export function MapSurfaceGL({
       // Tapado no se seguía (revisión 19/10 de batería): al destapar, la cámara salta a ti sin animar.
       const yo = yoRef.current.posicion(performance.now())
       if (yo && followPlayerRef.current && !gestoRef.current && performance.now() >= retenerSeguimientoRef.current) {
-        mapa.jumpTo({ center: [yo.lon, yo.lat] })
+        mapa.jumpTo({ center: [yo.lon, yo.lat], ...(zoomDeVueltaRef.current === null ? null : { zoom: zoomDeVueltaRef.current }) })
+        zoomDeVueltaRef.current = null
       }
       movilRef.current?.dibujar()
       movilRef.current?.arrancar()
@@ -2394,6 +2402,7 @@ export function MapSurfaceGL({
       pulsoPropioRef.current = null
       pulsoNodoRef.current?.destruir()
       soltarRepintado()
+      soltarSuelo()
       soltarAhorroEnVivo()
       ligero.destruir()
       mapa.remove()
@@ -3425,7 +3434,7 @@ export function MapSurfaceGL({
       },
       plan.reducido || ahorro ? 1000 : ORO_MONEDA_MS
     )
-    retenerSeguimientoRef.current = plan.conVuelo ? performance.now() + 1000 + DURACION_VUELO_MS + 1500 : 0
+    retenerSeguimientoRef.current = plan.conVuelo ? performance.now() + DURACION_FESTEJO_MS + VER_SIGUIENTE_MS + 300 : 0
     // Fin de ruta: tras el festejo, la cámara se aleja para enseñarla entera.
     const nodos = Array.isArray(missionStages) ? missionStages : []
     if (plan.nodoHecho + 1 >= nodos.length) {
@@ -3446,12 +3455,23 @@ export function MapSurfaceGL({
       }
       const puntos: [number, number][] = [[siguiente.lon, siguiente.lat]]
       if (miPosicionRef.current) puntos.push([miPosicionRef.current.lon, miPosicionRef.current.lat])
+      zoomDeVueltaRef.current = vistaSiguiendoRef.current?.zoom ?? ZOOM_DE_JUEGO
       // 06/12: con la perspectiva de la vista (antes `fitBounds`, que en 3D encuadra como en plano).
       encuadrarPuntos(mapa, puntos, {
         maxZoom: 17.5,
         duracion: DURACION_VUELO_MS,
         margen: { top: 150, bottom: 240, left: 60, right: 60 },
+        auto: true,
       })
+      window.clearTimeout(verRutaRef.current)
+      verRutaRef.current = window.setTimeout(() => {
+        const zoomPrevio = zoomDeVueltaRef.current
+        const yo = yoRef.current.posicion(performance.now())
+        // Con algo tapando el mapa vuelve al destaparlo (`dejarDeVigilarMovil`).
+        if (zoomPrevio === null || !yo || !followPlayerRef.current || gestoRef.current || mapaCubierto()) return
+        zoomDeVueltaRef.current = null
+        centrarEnTi(mapa, [yo.lon, yo.lat], { zoomPrevio })
+      }, VER_SIGUIENTE_MS)
     }
 
     const limpiar = () => pintarFuente(FUENTE_CELEBRACION, COLECCION_VACIA)
@@ -3516,6 +3536,7 @@ export function MapSurfaceGL({
   celebrarRef.current = empezarCelebracion
   cortarCelebracionRef.current = () => {
     window.clearTimeout(verRutaRef.current)
+    zoomDeVueltaRef.current = null
     if (!celebracionRef.current.cancelar()) return
     retenerSeguimientoRef.current = 0
     pintarFuente(FUENTE_CELEBRACION, COLECCION_VACIA)
@@ -3752,6 +3773,8 @@ export function MapSurfaceGL({
     const deGolpe = mapaCubierto() || (focusRequest.target === 'player' && !primerEncuadreEnTiRef.current)
     if (focusRequest.target === 'player') primerEncuadreEnTiRef.current = true
     // 24/10: en arco (variante «Vuelo»); de golpe con «reducir movimiento». Ver movimientoDeCamara.ts.
+    window.clearTimeout(verRutaRef.current)
+    zoomDeVueltaRef.current = null
     if (focusRequest.target === 'player') {
       // 16/12: la diana vuelve a tu zoom de antes de soltar el mapa o de ver la ruta, con duración según lo que recorre (`centrarEnTi`).
       centrarEnTi(mapa, [destino.lon, destino.lat], { zoomPrevio: vistaSiguiendoRef.current?.zoom, deGolpe })
@@ -4462,8 +4485,8 @@ export function MapSurfaceGL({
             position: 'absolute',
             left: 0,
             right: 0,
-            // 5.59: encima de la fila de botones redondos; en el 38 % caía justo sobre la cabeza de tu muñeco.
-            bottom: '23%',
+            // Encima de la fila de botones redondos, mida lo que mida la barra: con un 23 % fijo quedaba debajo en pantallas de 660 px.
+            bottom: 'calc(var(--saga-pie, 23%) + 10px)',
             width: 'fit-content',
             margin: '0 auto',
             padding: '8px 14px',

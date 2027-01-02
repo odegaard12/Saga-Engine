@@ -253,7 +253,8 @@ const STYLES = `
 }
 .csn-btn {
   width: 100%;
-  min-height: 52px;
+  min-height: 48px;
+  padding: 0 6px;
   border: none;
   border-radius: 14px;
   background: var(--theme-primary);
@@ -620,16 +621,15 @@ export function CuentaSenalesRuntimeScreen({
               <button key="0" type="button" className="csn-key" onClick={() => pressDigit('0')}>
                 0
               </button>
-              <span />
+              <button
+                type="button"
+                className="csn-btn"
+                disabled={digits === '' || submitting || checking}
+                onClick={() => void submitAnswer()}
+              >
+                {checking ? tx.comprobando : submitting ? tx.registrando : tx.responder}
+              </button>
             </div>
-            <button
-              type="button"
-              className="csn-btn"
-              disabled={digits === '' || submitting || checking}
-              onClick={() => void submitAnswer()}
-            >
-              {checking ? tx.comprobando : submitting ? tx.registrando : tx.responder}
-            </button>
           </>
         )}
 

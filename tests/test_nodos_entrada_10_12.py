@@ -52,4 +52,4 @@ def test_el_mapa_lo_dispara_en_los_cambios_de_forma_y_las_capas_lo_llevan():
     assert "opacidadApagada(mapa.getPaintProperty(capa, 'icon-opacity'))" in m
     assert "document.documentElement.classList.contains('saga-ahorro')" in m
     e = (SRC / "mapa" / "estilo.ts").read_text(encoding="utf-8-sig")
-    assert "state: { entradaNodos: { default: 1 }, salidaNodos: { default: 0 } }," in e
+    assert "state: { entradaNodos: { default: 1 }, salidaNodos: { default: 0 }, entradaSuelo: { default: 1 } }," in e

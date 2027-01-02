@@ -40,3 +40,15 @@ def test_nodo_guardado_sin_cobertura_no_pide_subir(cliente, tmp_path):  # noqa: 
     r = _node(fichero, "sin_red")
     assert r["ok"] is True
     assert r["subidas"] == 0, r
+
+
+def test_nodo_aceptado_pasa_al_siguiente_sin_esperar_la_partida(cliente, tmp_path):  # noqa: F811
+    """02/01/2027: con el nodo aceptado, la pantalla seguía en él («Abrir nodo») hasta que volvía la partida entera, y con la
+    app cerrada ahí y sin red había que repetirlo."""
+    _, fichero = _partida(cliente, tmp_path)
+    r = _node(fichero, "aceptado")
+    assert r["ok"] is True and r["subidas"] == 0, r
+    assert len(r["pintadas"]) == 1, r
+    assert r["pintadas"][0]["nivel"] == r["antes"] + 1 and r["pintadas"][0]["nodo"] == r["esperado"], r
+    assert r["pintadas"][0]["ms"] >= 10_000, r
+    assert r["guardado"] == r["antes"] + 1, "y queda guardado en el móvil"

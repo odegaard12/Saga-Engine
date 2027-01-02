@@ -3,7 +3,7 @@ import type { PlayerGamePayload, PlayerStage } from '../../types/player'
 import { cerrarNodo } from '../nodeClock'
 import { entregarUnaVez, markInventoryItemUsed } from '../offline/inventory'
 import { flushOfflineEvents, syncInventoryToServer } from '../offline/localFirst'
-import { advanceLocalProgress, guardarRecibo, reponerRecibos } from '../offline/missionPack'
+import { advanceLocalProgress, guardarRecibo, pasarAlSiguiente, reponerRecibos } from '../offline/missionPack'
 import { contarAvancesPendentes, subir } from '../offline/cola'
 import { sinCoberturaAhora, sinRedAhora } from '../offline/redEstado'
 import { salidaLocalDada } from '../offline/salidaLocal'
@@ -65,9 +65,7 @@ export interface EntornoDeAvance {
   setSubmitError(mensaje: string | null): void
   /** Cerrar la hoja del reto: el nodo ya está hecho. */
   cerrarHoja(): void
-  /** Subir el marcador ya, sin esperar al servidor. */
-  sumarAlMarcador(ms: number): void
-  /** Pintar una partida que ha avanzado sólo en el móvil. */
+  /** Pintar ya la partida con el nodo hecho y el tiempo sumado, sin esperar a la del servidor. */
   ponerPartidaSinServidor(payload: PlayerGamePayload): void
   refrescarPartida(): Promise<PlayerGamePayload>
   aviso(mensaje: string, tono: 'info' | 'warn' | 'success'): void
@@ -409,7 +407,8 @@ export async function enviarCodigo(
      * se corrige solo; lo que no puede salir es 00:00.
      */
     const sumado = tiempoQueSuma(timeSpentMs, penaltyMs)
-    if (sumado > 0) entorno.sumarAlMarcador(sumado)
+    const siguiente = pasarAlSiguiente(payload)
+    if (siguiente) entorno.ponerPartidaSinServidor(conTotalSumado(siguiente, totalPrevio(payload), sumado))
 
     // El avance YA está en el servidor: si ahora falla la lectura (la red se cae justo aquí) no se puede caer al
     // `catch` de abajo, que lo guardaría otra vez como avance sin cobertura (revisión 19/10). Lo arregla el repaso.

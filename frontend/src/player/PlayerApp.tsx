@@ -792,6 +792,9 @@ export default function PlayerApp() {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
         setHudBottomHeight(Math.round(entry.contentRect.height))
+        // 02/01: hasta dónde sube la barra entera (con la fila de botones), para los avisos que el mapa pone justo encima.
+        const barra = elemento?.closest('[data-saga-barra-inferior]')?.getBoundingClientRect()
+        if (barra?.height) document.documentElement.style.setProperty('--saga-pie', `${Math.round(window.innerHeight - barra.top)}px`)
       })
     })
 
@@ -2741,23 +2744,6 @@ export default function PlayerApp() {
         setSubmitting,
         setSubmitError,
         cerrarHoja: () => setInteractionOpen(false),
-
-        sumarAlMarcador: (ms) => {
-          setState((prev) => {
-            if (prev.status !== 'ready') return prev
-            const vivo = prev.payload.live_status || {}
-            return {
-              ...prev,
-              payload: {
-                ...prev.payload,
-                live_status: {
-                  ...vivo,
-                  total_time_ms: Number(vivo.total_time_ms || 0) + ms,
-                },
-              },
-            }
-          })
-        },
 
         ponerPartidaSinServidor: (payloadLocal) => {
           setState((prev) => ({

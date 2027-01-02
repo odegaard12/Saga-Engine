@@ -36,6 +36,26 @@
 [data-cofre-paso='cofre'] > .objeto-marco + * {
   grid-column: 2;
 }
+/* En un iPhone con las barras de Safari (660 px) y la línea del código debajo, lo último de la portada quedaba cortado. */
+@media (max-height: 700px) {
+  .objeto-juego {
+    height: 25vh;
+  }
+  .mg-paso[data-grupo-paso='intro'],
+  .mg-paso[data-cofre-paso='cofre'] {
+    gap: 7px;
+  }
+  [data-grupo-paso='intro'] .objeto-juego,
+  [data-cofre-paso='cofre'] .objeto-juego {
+    max-height: 18vh;
+  }
+  .mg-paso .juego-pasos,
+  .mg-juego .juego-pasos {
+    gap: 5px;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+}
 /* El final lleva el premio y la nota de las estrellas: con las barras de Safari, el botón de seguir quedaba debajo. */
 [data-grupo-paso='fin'] .objeto-juego,
 [data-cofre-paso='abierto'] .objeto-juego {

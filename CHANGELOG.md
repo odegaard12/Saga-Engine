@@ -19,6 +19,24 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.21.0
+
+**Avance**
+- Un nodo aceptado pasa al siguiente en el momento, sin esperar a que vuelva la partida entera. Con poca cobertura seguía diciendo «Abrir nodo» y, si se cerraba la app entonces, había que repetirlo.
+
+**Mapa**
+- Al superar un nodo la cámara enseña el siguiente con su camino y vuelve sola contigo, al zoom que tenías. Antes se quedaba lejos.
+- Al ampliar, girar y pasar a 3D el suelo ya no se vuelve a pintar entero en cada fotograma. Al acercarse en 3D se repinta siete veces menos: va más fluido y gasta menos batería.
+- El aviso «Te sales del camino» sale por encima de la barra de abajo, mida lo que mida.
+- El cartel de un nodo deja ver mejor a quien queda detrás.
+
+**Juegos**
+- Contar señales, Laberinto, Mosaico y las portadas de equipo caben enteros en un iPhone con las barras de Safari.
+- Contar señales lleva «Responder» dentro del teclado.
+
+**Textos**
+- Lejos del nodo, la ayuda dice «Sigue la línea del mapa hasta el nodo N».
+
 ## 6.20.0
 
 **Juegos**

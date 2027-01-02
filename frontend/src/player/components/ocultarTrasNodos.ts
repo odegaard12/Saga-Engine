@@ -77,14 +77,14 @@ let materialFantasma: THREE.MeshBasicMaterial | null = null
 /** Creado al primer uso (y no al cargar el módulo: las pruebas en Node lo cargan con three simulado). */
 export const materialDelFantasma = (): THREE.MeshBasicMaterial => (materialFantasma ??= new THREE.MeshBasicMaterial({
   color: 0x14281f,
-  opacity: 0.26, // 30/12: con 0,5, varios detrás de una foto eran manchas grises en ella
+  opacity: 0.42, // 02/01: con 0,26 no se notaba (media persona desaparecía tras el cartel). Las manchas del 30/12 eran de pintar dos veces el mismo píxel (`stencilZPass`).
   transparent: false,
   blending: THREE.CustomBlending,
   blendSrc: THREE.SrcAlphaFactor,
   blendDst: THREE.OneMinusSrcAlphaFactor,
-  // 29/12: lo opaco (una foto) sigue opaco bajo la sombra: 0,5·0,5 + 0,75. Sobre un nodo, que está en el mapa y no en esta escena, igual que siempre.
+  // 29/12: lo opaco (una foto) sigue opaco bajo la sombra: 0,42² + 0,82. Sobre un nodo, que está en el mapa y no en esta escena, igual que siempre.
   blendDstAlpha: THREE.ConstantAlphaFactor,
-  blendAlpha: 0.75,
+  blendAlpha: 1 - 0.42 ** 2,
   depthWrite: false,
   depthTest: true,
   depthFunc: THREE.GreaterDepth,
