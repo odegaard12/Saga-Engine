@@ -3,6 +3,7 @@ import type { PlayerStage } from '../../../../types/player'
 import { useSinRetoEnPantalla } from '../../../hooks/useSinRetoEnPantalla'
 import type { ResolvedMinigame } from '../../core/resolver'
 import { ObjetoDeJuego } from '../../core/ObjetoDeJuego'
+import { Pasos } from '../../core/Pasos'
 import balanza from '../../objetos3d/balanza.webp'
 import { semillaDelIntento } from '../sequenceCode/semilla'
 import {
@@ -164,6 +165,7 @@ export function BalanzaRuntimeScreen({ resolved, stage, submitting, onWin, onCom
   }
 
   if (!partida.empezado) {
+    const [frase, ...pasos] = t.intro(bolas, maxPesadas)
     return (
       <div key="inicio" className="lg-root mg-entra">
         <ObjetoDeJuego src={balanza} />
@@ -171,8 +173,9 @@ export function BalanzaRuntimeScreen({ resolved, stage, submitting, onWin, onCom
           titulo={t.titulo}
           chips={rondas > 1 ? <span className="lg-chip">{tx.ronda(1, rondas)}</span> : null}
         >
-          {t.intro(bolas, maxPesadas)}
+          {frase}
         </Cabecera>
+        <Pasos pasos={pasos} />
         <button
           type="button"
           className="lg-boton primary"

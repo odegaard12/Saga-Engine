@@ -1,4 +1,5 @@
 import objeto from '../../objetos3d/banderas.webp'
+import anda from '../../objetos3d/banderas_anda.webp'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useI18n } from '../../../../i18n/useI18n'
 import type { PlayerStage } from '../../../../types/player'
@@ -264,6 +265,7 @@ export function SemaforoRuntimeScreen({
     return (
       <Inicio
         objeto={objeto}
+        anda={anda}
         nombre={tx.titulo}
         resumen={tx.resumen}
         pasos={tx.pasos}

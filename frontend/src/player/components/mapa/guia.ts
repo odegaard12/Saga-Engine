@@ -57,6 +57,29 @@ export function metrosEntre(a: Punto, b: Punto): number {
 export const FUERA_DE_TRAZADO_M = 500
 export const DE_VUELTA_AL_TRAZADO_M = 400
 
+/** 02/01: ibas por el camino (`EN_EL_CAMINO_M`) y llevas `DESVIO_MS` a más de `DESVIO_M` y sin acercarte. Con un solo aviso a los 500 m, quien cogía mal un cruce se enteraba tarde. */
+const EN_EL_CAMINO_M = 30
+const DESVIO_M = 50
+const DESVIO_MS = 25000
+/** Así de cerca del nodo se anda buscando la pegatina o el sitio: no es un desvío. */
+const BUSCANDO_EL_NODO_M = 100
+export type Desvio = { nodo: string; /** ha ido por este camino desde el último aviso */ iba: boolean; desde: number | null; metros: number }
+/**
+ * ¿Se acaba de salir del camino? Avisa una vez y no vuelve a hacerlo hasta que regresa. El error del GPS se descuenta: una lectura mala, o un salto corto, no cuenta.
+ */
+export function mirarDesvio(
+  previo: Desvio | null,
+  o: { nodo: string; metros: number; alNodoM: number; precisionM: number | null; ahora: number }
+): { estado: Desvio; avisa: boolean } {
+  const p = previo?.nodo === o.nodo ? previo : { nodo: o.nodo, iba: false, desde: null, metros: 0 }
+  if (o.metros <= EN_EL_CAMINO_M) return { estado: { ...p, iba: true, desde: null }, avisa: false }
+  const seguro = o.metros - Math.max(0, o.precisionM ?? 0)
+  if (!p.iba || seguro <= DESVIO_M || o.alNodoM <= BUSCANDO_EL_NODO_M) return { estado: { ...p, desde: null }, avisa: false }
+  if (p.desde === null) return { estado: { ...p, desde: o.ahora, metros: o.metros }, avisa: false }
+  if (o.ahora - p.desde < DESVIO_MS || o.metros < p.metros) return { estado: p, avisa: false }
+  return { estado: { ...p, iba: false, desde: null }, avisa: true }
+}
+
 export function tipoDelNodo(nodo: {
   kind?: string
   type?: string

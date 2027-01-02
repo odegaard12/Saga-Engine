@@ -326,6 +326,8 @@ import {
   metrosEntre,
   FUERA_DE_TRAZADO_M,
   DE_VUELTA_AL_TRAZADO_M,
+  mirarDesvio,
+  type Desvio,
   tipoDelNodo,
   circuloGeoJSON,
   cerrarTramo,
@@ -593,6 +595,14 @@ export function MapSurfaceGL({
   const calentadoRef = useRef<{ cancelar: (restaurarZoom: boolean) => void } | null>(null)
   /** Metros al camino cuando estás fuera de él; null cuando vas por él. */
   const [fueraDeTrazado, setFueraDeTrazado] = useState<number | null>(null)
+  // 02/01: el aviso corto de que acabas de salirte del camino (`mirarDesvio`): una vez y se va solo
+  const [desviado, setDesviado] = useState<number | null>(null)
+  const desvioRef = useRef<Desvio | null>(null)
+  useEffect(() => {
+    if (desviado === null) return
+    const t = window.setTimeout(() => setDesviado(null), 6000)
+    return () => window.clearTimeout(t)
+  }, [desviado])
   /** 5/11: la guía sale de ti sin camino conocido hasta la red de caminos (se dice en el aviso). */
   const [sinCaminoConocido, setSinCaminoConocido] = useState(false)
   /** Un gesto del jugador en curso: seguirle ahora le quitaría el mapa de las manos. */
@@ -3678,6 +3688,20 @@ export function MapSurfaceGL({
       if (antes === null) return alTrazadoSeguroM > FUERA_DE_TRAZADO_M ? Math.round(mejorMetros) : null
       return alTrazadoSeguroM > DE_VUELTA_AL_TRAZADO_M ? Math.round(mejorMetros) : null
     })
+    if (track.length > 1) {
+      const d = mirarDesvio(desvioRef.current, {
+        nodo: String(currentStage.id),
+        metros: mejorMetros,
+        alNodoM: metrosEntre(playerPosition, nodo),
+        precisionM: gpsAccuracyRef.current,
+        ahora: performance.now(),
+      })
+      desvioRef.current = d.estado
+      if (d.avisa) {
+        setDesviado(Math.round(mejorMetros))
+        navigator.vibrate?.([80, 60, 80])
+      }
+    }
   }, [playerPosition?.lat, playerPosition?.lon, currentStage, pintarFuente, redLista, rutaVersion])
 
   /**
@@ -4423,7 +4447,7 @@ export function MapSurfaceGL({
           />
         </Suspense>
       ) : null}
-      {fueraDeTrazado !== null ? (
+      {fueraDeTrazado !== null || desviado !== null ? (
         /**
          * Aviso de fuera del trazado. Pequeño, en el centro, sin tapar la
          * barra de arriba ni la de abajo. Dice cuánto, porque no es lo
@@ -4454,11 +4478,11 @@ export function MapSurfaceGL({
             zIndex: 5,
           }}
         >
-          {textosMapa.fueraDelTrazado}{' '}
-          {fueraDeTrazado >= 1000
-            ? `${(fueraDeTrazado / 1000).toFixed(1).replace('.', ',')} km`
-            : `${fueraDeTrazado} m`}
-          {sinCaminoConocido ? textosMapa.sinCaminoConocido : ''}
+          {fueraDeTrazado !== null ? textosMapa.fueraDelTrazado : textosMapa.teSales}{' '}
+          {(fueraDeTrazado ?? 0) >= 1000
+            ? `${((fueraDeTrazado ?? 0) / 1000).toFixed(1).replace('.', ',')} km`
+            : `${fueraDeTrazado ?? desviado} m`}
+          {fueraDeTrazado !== null && sinCaminoConocido ? textosMapa.sinCaminoConocido : ''}
         </div>
       ) : null}
 

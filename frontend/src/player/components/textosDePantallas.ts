@@ -153,6 +153,8 @@ const es = {
     aria: 'Mapa de la misión (WebGL)',
     /** La píldora «Fuera del trazado · 312 m» (MapSurfaceGL). */
     fueraDelTrazado: 'Fuera del trazado ·',
+    /** 02/01: recién salido del camino; se va solo. */
+    teSales: 'Te has salido del camino ·',
     sinCaminoConocido: ' · sin camino conocido',
     /** La mini brújula bajo el chip del tiempo (BrujulaMini). */
     siguienteNodo: (distancia: string) => `Siguiente nodo a ${distancia}`,
@@ -674,6 +676,7 @@ const gl: TextosDePantallas = {
     buscaPegatina: 'Busca a pegatina',
     aria: 'Mapa da misión (WebGL)',
     fueraDelTrazado: 'Fóra do trazado ·',
+    teSales: 'Saíches do camiño ·',
     sinCaminoConocido: ' · sen camiño coñecido',
     siguienteNodo: (distancia: string) => `Seguinte nodo a ${distancia}`,
   },

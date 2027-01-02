@@ -19,6 +19,20 @@ Vista rápida; el detalle de cada versión sigue más abajo, sin tocar.
 
 ---
 
+## 6.20.0
+
+**Juegos**
+- Siete portadas enseñan el gesto del juego con su objeto en movimiento: la bandeja que se inclina, las baquetas que tocan, los símbolos que abren el cofre, el cubilete que se levanta, los brazos, las mitades que encajan y las llaves. Con «reducir movimiento» se ven quietas.
+- Las reglas van en tres pasos cortos y con letra de 16 px, en lugar de párrafos.
+- En los juegos de equipo el objeto va junto al título: se ve al doble y el botón de empezar queda a la vista con las barras de Safari.
+- Chispas: la buena lleva un rayo y la falsa es una mina con pinchos, así que se distinguen sin depender del color. La portada enseña cuál se toca y cada toque dice lo que suma o lo que quita.
+
+**Camino**
+- Si ibas por el camino y te desvías más de 50 metros sin acercarte al nodo, el móvil vibra y lo dice a los 25 segundos. Antes no decía nada hasta los 500 metros. No salta con saltos del GPS, ni buscando la pegatina, ni a quien va por otro lado desde el principio.
+
+**Pruebas**
+- El ensayo general reconoce el «+1 nodo» que se pierde si el servidor principal cae antes de la copia.
+
 ## 6.19.0
 
 **Personajes en el mapa**

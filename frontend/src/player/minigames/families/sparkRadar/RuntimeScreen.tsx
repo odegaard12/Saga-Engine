@@ -1,3 +1,6 @@
+import { Pasos } from '../../core/Pasos'
+import buena from '../../objetos3d/chispa.webp'
+import falsa from '../../objetos3d/chispa_falsa.webp'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useVictoriaAlMomento } from '../../core/victoriaAlMomento'
 import type { CSSProperties } from 'react'
@@ -59,22 +62,8 @@ type Spark = {
 
 type Phase = 'ready' | 'playing' | 'won' | 'lost'
 
-const SPARK_SIZE = 62
+const SPARK_SIZE = 66
 
-/** La señal real: un punto con dos arcos (icono de línea, como el resto del jugador; el emoji salía gris sobre el verde). */
-function GlifoSenal() {
-  return (
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
-      <path d="M7.4 7.4a6.5 6.5 0 0 0 0 9.2M16.6 7.4a6.5 6.5 0 0 1 0 9.2" />
-    </svg>
-  )
-}
-
-const FONDO_SENAL =
-  'radial-gradient(circle at 35% 30%, rgb(var(--theme-done-soft)), rgb(var(--theme-done)) 55%, color-mix(in srgb, rgb(var(--theme-done)) 60%, rgb(var(--theme-ink-deep, 2, 6, 23))))'
-const FONDO_FALSA =
-  'radial-gradient(circle at 35% 30%, color-mix(in srgb, rgb(var(--theme-pin-todo)) 40%, var(--theme-text)), rgb(var(--theme-pin-todo)) 55%, color-mix(in srgb, rgb(var(--theme-pin-todo)) 60%, rgb(var(--theme-ink-deep, 2, 6, 23))))'
 
 function readNumber(config: unknown, key: string, fallback: number): number {
   const raw = (config as Record<string, unknown>)?.[key]
@@ -120,6 +109,10 @@ export function SparkRadarRuntimeScreen({
   const veloPresencia = usePresencia(conVelo)
   const faseVelo = useValorCongelado(phase, conVelo)
   const [sparks, setSparks] = useState<Spark[]>([])
+  /** 02/01: lo que deja cada toque: un aro que se abre y lo que suma o quita. Antes la chispa desaparecía sin más y los 2 s que se perdían no se veían. */
+  const [toques, setToques] = useState<{ id: number; x: number; y: number; bien: boolean }[]>([])
+  const marcarToque = (x: number, y: number, bien: boolean) =>
+    setToques((previos) => [...previos.slice(-5), { id: nextIdRef.current++, x, y, bien }])
   const [hits, setHits] = useState(0)
   // Reintentar pone los aciertos a 0 mientras el velo aún se va: que siga diciendo los que fueron.
   const hitsVelo = useValorCongelado(hits, conVelo)
@@ -342,6 +335,7 @@ export function SparkRadarRuntimeScreen({
       const y = ((evento.clientY - caja.top) / caja.height) * 100
       const radioPct = ((SPARK_SIZE / 2 + 6) / Math.min(caja.width, caja.height)) * 100
       if (tocaSenalRecienApagada(apagadasRef.current, x, y, Date.now(), radioPct)) return
+      marcarToque(x, y, false)
     }
     sumarFallo()
     setFlash('bad')
@@ -361,6 +355,7 @@ export function SparkRadarRuntimeScreen({
     }
 
     setSparks((prev) => prev.filter((item) => item.id !== spark.id))
+    marcarToque(spark.x, spark.y, spark.kind === 'signal')
 
     if (spark.kind === 'signal') {
       setHits((value) => value + 1)
@@ -406,20 +401,21 @@ export function SparkRadarRuntimeScreen({
           <div style={{ ...crosshairH }} />
           <div style={{ ...crosshairV }} />
           <div style={{ ...sweep, inset: '-50% 0' }} />
-          <span style={{ ...sparkButton, left: '33%', top: '50%', background: FONDO_SENAL }}>
-            <GlifoSenal />
+          {/* Cómo se juega, sin leer: la verde se toca y suma; la roja se deja pasar. */}
+          <span className="chispa-demo buena" style={{ ...sparkButton, left: '33%', top: '50%' }}>
+            <img src={buena} alt="" style={dibujo} />
           </span>
-          <span style={{ ...sparkButton, left: '67%', top: '50%', background: FONDO_FALSA }}>✖</span>
+          <span className="chispa-demo dedo" style={{ left: '33%', top: '50%' }} />
+          <b className="chispa-demo suma" style={{ left: '33%', top: '50%' }}>
+            +1
+          </b>
+          <span className="chispa-demo falsa" style={{ ...sparkButton, left: '67%', top: '50%' }}>
+            <img src={falsa} alt="" style={dibujo} />
+          </span>
         </div>
         <h2 style={{ margin: 0 }}>{tx.titulo}</h2>
-        <p style={reglas}>
-          {tx.reglaAntes}
-          <b style={{ color: 'rgb(var(--theme-done-soft))' }}>{tx.verdes}</b>
-          {tx.reglaEntre}
-          <b style={{ color: 'var(--mg-bad)' }}>{tx.rojas}</b>
-          {tx.reglaDespues(echoPenaltyS)}
-        </p>
         <p style={reglas}>{tx.objetivo(targetHits, timeLimitS)}</p>
+        <Pasos pasos={tx.pasos(echoPenaltyS, dobleRatio > 0)} />
         <button type="button" style={{ ...primaryButton, width: '100%' }} onClick={start}>
           {tx.comenzar}
         </button>
@@ -489,17 +485,31 @@ export function SparkRadarRuntimeScreen({
               animation: `${sparkButton.animation}, sagaSparkOut .16s ease-in ${Math.max(160, spark.lifeMs - 160)}ms forwards`,
               left: `${spark.x}%`,
               top: `${spark.y}%`,
-              background: spark.kind === 'signal' ? FONDO_SENAL : FONDO_FALSA,
               boxShadow:
                 spark.kind === 'signal'
                   ? spark.doble && !spark.tocada
                     ? '0 0 0 3px var(--mg-text), 0 0 24px rgba(var(--theme-done), .85)'
-                    : '0 0 24px rgba(var(--theme-done), .85)'
-                  : '0 0 24px rgba(var(--theme-pin-todo), .85)',
+                    : '0 0 24px rgba(var(--theme-done), .7)'
+                  : undefined,
             }}
           >
-            {spark.kind === 'signal' ? (spark.doble && !spark.tocada ? '2×' : <GlifoSenal />) : '✖'}
+            <img src={spark.kind === 'signal' ? buena : falsa} alt="" draggable={false} style={dibujo} />
+            {spark.doble && !spark.tocada ? <b style={dosToques}>2×</b> : null}
           </button>
+        ))}
+
+        {toques.map((t) => (
+          <b
+            key={t.id}
+            className="chispa-toque"
+            aria-hidden="true"
+            style={{ left: `${t.x}%`, top: `${t.y}%`, color: t.bien ? 'rgb(var(--theme-done-soft))' : 'var(--mg-bad)' }}
+            onAnimationEnd={(e) => {
+              if (e.animationName === 'sagaToqueSube') setToques((previos) => previos.filter((o) => o.id !== t.id))
+            }}
+          >
+            {t.bien ? '+1' : echoPenaltyS ? `−${echoPenaltyS} s` : '✖'}
+          </b>
         ))}
 
         {veloPresencia.montada ? (
@@ -595,11 +605,53 @@ const STYLES = `
   to { opacity: 0; }
 }
 
+@keyframes sagaToqueSube {
+  from { transform: translate(-50%, -50%) scale(.7); opacity: 1; }
+  60% { opacity: 1; }
+  to { transform: translate(-50%, -140%) scale(1.1); opacity: 0; }
+}
+@keyframes sagaToqueAro {
+  from { transform: scale(.5); opacity: .9; }
+  to { transform: scale(1.5); opacity: 0; }
+}
+.chispa-toque, .chispa-demo.suma { position: absolute; font-size: 20px; font-weight: 800; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 3px color-mix(in srgb, black 60%, transparent); }
+.chispa-toque { animation: sagaToqueSube .7s ease-out both; }
+.chispa-toque::before { content: ''; position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; margin: -36px; border-radius: 50%; border: 4px solid currentColor; animation: sagaToqueAro .35s ease-out both; }
+
+@keyframes sagaDemoBuena {
+  0% { transform: translate(-50%, -50%) scale(.4); opacity: 0; }
+  12%, 44% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  50% { transform: translate(-50%, -50%) scale(.86); opacity: 1; }
+  60%, 100% { transform: translate(-50%, -50%) scale(1.35); opacity: 0; }
+}
+@keyframes sagaDemoDedo {
+  0%, 28% { transform: translate(-50%, -50%) scale(1.8); opacity: 0; }
+  46% { transform: translate(-50%, -50%) scale(1); opacity: .9; }
+  58%, 100% { transform: translate(-50%, -50%) scale(.9); opacity: 0; }
+}
+@keyframes sagaDemoSuma {
+  0%, 50% { transform: translate(-50%, -50%); opacity: 0; }
+  58% { opacity: 1; }
+  90%, 100% { transform: translate(-50%, -150%); opacity: 0; }
+}
+@keyframes sagaDemoFalsa {
+  0%, 30% { transform: translate(-50%, -50%) scale(.4); opacity: 0; }
+  42%, 84% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  96%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+}
+.chispa-demo.buena { animation: sagaDemoBuena 2.8s ease-out infinite !important; }
+.chispa-demo.falsa { animation: sagaDemoFalsa 2.8s ease-out infinite !important; }
+.chispa-demo.suma { color: rgb(var(--theme-done-soft)); opacity: 0; animation: sagaDemoSuma 2.8s ease-out infinite; }
+.chispa-demo.dedo { position: absolute; width: 34px; height: 34px; border-radius: 50%; background: color-mix(in srgb, white 45%, transparent); border: 2px solid white; opacity: 0; animation: sagaDemoDedo 2.8s ease-out infinite; }
+
 /* Quien tenga activado "reducir movimiento" no necesita el barrido girando
    delante de los ojos para jugar. */
 @media (prefers-reduced-motion: reduce) {
   @keyframes sagaRadarSweep { to { transform: rotate(0deg); } }
   @keyframes sagaSparkIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes sagaToqueSube { from { transform: translate(-50%, -50%); opacity: 1; } to { transform: translate(-50%, -50%); opacity: 0; } }
+  .chispa-toque::before { animation: none; opacity: 0; }
+  .chispa-demo { animation: none !important; }
 }
 `
 
@@ -731,6 +783,8 @@ const sparkButton: CSSProperties = {
   height: SPARK_SIZE,
   borderRadius: '50%',
   border: 'none',
+  padding: 0,
+  background: 'none',
   display: 'grid',
   placeItems: 'center',
   fontSize: 22,
@@ -740,6 +794,10 @@ const sparkButton: CSSProperties = {
   animation: 'sagaSparkIn .16s ease-out',
   touchAction: 'manipulation',
 }
+
+/** El dibujo llena el botón; la mina asoma un poco con sus pinchos. */
+const dibujo: CSSProperties = { width: '116%', height: '116%', margin: '-8%', objectFit: 'contain', pointerEvents: 'none', gridArea: '1 / 1' }
+const dosToques: CSSProperties = { gridArea: '1 / 1', position: 'relative', textShadow: '0 1px 4px color-mix(in srgb, black 80%, transparent)' }
 
 const overlay: CSSProperties = {
   position: 'absolute',
@@ -771,9 +829,9 @@ const overlayText: CSSProperties = {
 
 const reglas: CSSProperties = {
   margin: 0,
-  fontSize: 14,
+  fontSize: 16,
   lineHeight: 1.4,
-  color: 'var(--mg-text-2)',
+  color: 'var(--mg-text)',
 }
 
 const overlayGoal: CSSProperties = {

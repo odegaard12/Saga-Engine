@@ -62,12 +62,8 @@
 }
 .lg-intro {
   margin: 0;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.4;
-  opacity: 0.85;
-}
-.lg-intro b {
-  opacity: 1;
 }
 .lg-tarjeta {
   border-radius: 16px;

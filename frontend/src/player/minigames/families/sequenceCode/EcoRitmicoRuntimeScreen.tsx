@@ -9,6 +9,7 @@ import { msDesdeLaUltimaSalidaCobrada } from '../../../hooks/useAntiTrampas'
 import type { ResolvedMinigame } from '../../core/resolver'
 import { ObjetoDeJuego } from '../../core/ObjetoDeJuego'
 import tambor from '../../objetos3d/eco.webp'
+import anda from '../../objetos3d/eco_anda.webp'
 import parche from '../../objetos3d/tambor_vacio.webp'
 import pad0 from '../../objetos3d/pad0.webp'
 import pad1 from '../../objetos3d/pad1.webp'
@@ -308,7 +309,7 @@ export function EcoRitmicoRuntimeScreen({ resolved, stage, submitting, onWin, on
 
   // Sólo en la primera ronda: después ya se sabe.
   const leyenda =
-    ronda === 1 ? (
+    ronda === 1 && largas > 0 ? (
       <p className="eco-leyenda">
         {t.leyenda.split(' · ').map((parte, i) => (
           <span key={i}>
@@ -322,9 +323,9 @@ export function EcoRitmicoRuntimeScreen({ resolved, stage, submitting, onWin, on
   if (!partida.empezado) {
     return (
       <div key="inicio" className="lg-root mg-entra">
-        <ObjetoDeJuego src={tambor} />
+        <ObjetoDeJuego src={tambor} anda={anda} />
         <Cabecera titulo={t.titulo} chips={chips}>
-          {t.intro(rondas, largas > 0)}
+          {t.intro(rondas)}
         </Cabecera>
         {leyenda}
         <button

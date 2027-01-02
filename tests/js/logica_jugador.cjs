@@ -603,7 +603,8 @@ function hojasDeTextos(objeto, prefijo = '') {
       const conTexto = valor.length >= 1 && /^(nodo|nodos|nombres|objeto|cuando|distancia|segundos)$/.test(
         (valor.toString().match(/\(([^)]*)\)/) || ['', ''])[1].split(',')[0].trim()
       )
-      planos[ruta] = conTexto ? valor('X', 7) : valor(3, 7)
+      const r = conTexto ? valor('X', 7) : valor(3, 7)
+      planos[ruta] = Array.isArray(r) ? r.join(' ') : r
     } else if (valor && typeof valor === 'object') {
       Object.assign(planos, hojasDeTextos(valor, ruta))
     } else {

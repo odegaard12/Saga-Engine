@@ -72,4 +72,4 @@ def test_el_aviso_de_fuera_de_camino_y_el_boton_del_hud_salen_del_catalogo() -> 
     assert "sigueBuscando: 'Sigue buscando'" in es and "sigueBuscando: 'Segue buscando'" in gl
     runtime = RUNTIME.read_text(encoding="utf-8")
     assert "Achégate máis" not in runtime and "primaryLabel: tx.acercateMas" in runtime
-    assert "{textosMapa.fueraDelTrazado}" in MAP_SURFACE.read_text(encoding="utf-8")
+    assert "textosMapa.fueraDelTrazado" in MAP_SURFACE.read_text(encoding="utf-8")

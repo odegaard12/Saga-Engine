@@ -153,8 +153,8 @@ def main():
                 m.red("corte")
                 n_cola0 = pendientes_posicion(m)
                 # El rastro sin red se apunta con cada latido (30 s) y pasa a la cola al guardar el móvil (pagehide / app a segundo plano) o cada 5 muestras:
-                # 75 s andando sin cobertura = 2-3 muestras, y se guarda como al bloquear el móvil.
-                for i in range(15):
+                # 130 s andando: si al cortar estaba quieto, el primer latido tarda 60 s y falla a los 70-75 (con 75 s, a veces no había muestra).
+                for i in range(26):
                     m.mover(e0["lat"] - 0.0003 + i * 0.00003, e0["lon"] - 0.0002 + i * 0.00002)
                     m.esperar(5000)
                 m.page.evaluate("() => window.dispatchEvent(new Event('pagehide'))")

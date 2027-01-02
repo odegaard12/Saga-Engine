@@ -1,5 +1,7 @@
 import { ObjetoDeJuego } from '../../core/ObjetoDeJuego'
+import { Pasos } from '../../core/Pasos'
 import objeto from '../../objetos3d/laberinto.webp'
+import anda from '../../objetos3d/laberinto_anda.webp'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PlayerStage } from '../../../../types/player'
 import type { ResolvedCircuitMatrixMinigame } from '../../core/resolver'
@@ -105,7 +107,7 @@ const CSS = `
 .tilt-result h2{margin:0;font-size:27px}
 .tilt-inicio{display:grid;gap:12px;padding:4px 2px 8px}
 .tilt-inicio h2,.tilt-inicio p{margin:0}
-.tilt-inicio p{color:var(--mg-text-2);font-size:14px;line-height:1.4}
+.tilt-inicio p{color:var(--mg-text);font-size:16px;line-height:1.4}
 .tilt-result p{margin:0;color:rgba(var(--a-texto-rgb, 244, 244, 245), .8);font-size:13px;line-height:1.5}
 .tilt-sensor{color:var(--mg-text-2);font-size:13px;font-weight:700;text-align:center}
 @media(max-width:430px){.tilt-body{gap:8px}.tilt-pad{grid-template-columns:repeat(3,54px)}}
@@ -817,11 +819,10 @@ export function TiltMazeRuntimeScreen({
 
         <div className="tilt-inicio">
           {/* Un laberinto de muestra, NO el de la partida: enseñar el trazado dejaría planear la ruta antes de inclinar nada. */}
-          <ObjetoDeJuego src={objeto} />
+          <ObjetoDeJuego src={objeto} anda={anda} />
           <h2>{title}</h2>
-          <p>
-            {instructions} {t.leyenda}
-          </p>
+          <p>{instructions}</p>
+          <Pasos pasos={t.pasos} />
 
           <button type="button" className="tilt-primary" onClick={() => void start()}>
             {t.iniciar}

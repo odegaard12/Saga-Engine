@@ -22,6 +22,7 @@ import {
 import { botonPrincipal, botonSecundario, caja, detalle, premio, titulo } from '../grupo/piezas'
 import { ObjetoDeJuego } from '../../core/ObjetoDeJuego'
 import objeto from '../../objetos3d/tres_llaves.webp'
+import anda from '../../objetos3d/tres_llaves_anda.webp'
 import cofreAbierto from '../../objetos3d/cofre_abierto.webp'
 
 /**
@@ -403,7 +404,7 @@ export function CerraduraRuntimeScreen({
   const tengoLaMia = conocidas[config.mio]
   return (
     <div key={paso} className="mg-paso" data-cofre-paso="cofre">
-      <ObjetoDeJuego src={objeto} />
+      <ObjetoDeJuego src={objeto} anda={anda} />
       <div style={{ display: 'grid', gap: 4 }}>
         <h3 style={titulo}>{tx.titulo}</h3>
         <small style={detalle}>{tx.enGrupo}</small>

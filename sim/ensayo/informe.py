@@ -63,7 +63,7 @@ def construir(plan, moviles, eventos, verdad, red, cronologia, etapas, duracion_
 
     filas = []
     clasificaciones = {}
-    t_replica = next((c["t"] for c in cronologia if "copia a la" in c.get("que", "")), None)
+    t_replica = next((c["t"] for c in cronologia if "copia al servidor de respaldo" in c.get("que", "")), None)
     t_salto = next((c["t"] for c in cronologia if "conmutación por fallo" in c.get("que", "")), None)
     en_la_ventana, cola_conocida = {}, set()
     for a in (moviles.get("admin") or {}).get("acciones", []):

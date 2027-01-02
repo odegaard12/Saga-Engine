@@ -1,4 +1,5 @@
 import objeto from '../../objetos3d/partido.webp'
+import anda from '../../objetos3d/partido_anda.webp'
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../../../../i18n/useI18n'
 import type { PlayerStage } from '../../../../types/player'
@@ -287,6 +288,7 @@ export function CodigoPartidoRuntimeScreen({
     return (
       <Inicio
         objeto={objeto}
+        anda={anda}
         nombre={tx.titulo}
         resumen={tx.resumen}
         pasos={tx.pasos}

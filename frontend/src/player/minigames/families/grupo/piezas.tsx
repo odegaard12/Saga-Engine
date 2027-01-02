@@ -1,6 +1,7 @@
 import { useState, useEffect, type CSSProperties, type ReactNode } from 'react'
 import { useI18n } from '../../../../i18n/useI18n'
 import { ObjetoDeJuego } from '../../core/ObjetoDeJuego'
+import { Pasos } from '../../core/Pasos'
 import { palabraDelGrupo, type Miembro } from './grupo'
 
 const CARA_DADO = '#f4f4f8' // no-tema: el dado es el juego
@@ -471,6 +472,7 @@ const minutos = (segundos?: number) => Math.max(1, Math.round((segundos ?? 180) 
 /** La entrada de todos los juegos de grupo: el objeto, una frase, tres pasos y «Empezar»; después, quién juega. */
 export function Inicio({
   objeto,
+  anda,
   nombre,
   resumen,
   pasos,
@@ -483,6 +485,8 @@ export function Inicio({
   onSinJugar,
 }: {
   objeto: string
+  /** El objeto haciendo el gesto del juego. */
+  anda?: string
   nombre: string
   resumen: string
   pasos: string[]
@@ -523,20 +527,13 @@ export function Inicio({
 
   return (
     <Pantalla paso="intro">
-      <ObjetoDeJuego src={objeto} />
+      <ObjetoDeJuego src={objeto} anda={anda} />
       <div style={{ display: 'grid', gap: 4 }}>
         <h3 style={titulo}>{nombre}</h3>
         <small style={detalle}>{tx.enGrupo}</small>
       </div>
       <p style={frase}>{resumen}</p>
-      <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 8 }}>
-        {pasos.map((t, i) => (
-          <li key={t} style={{ ...detalle, fontSize: 16, color: 'var(--mg-text)', display: 'grid', gridTemplateColumns: '22px 1fr' }}>
-            <b aria-hidden="true">{i + 1}</b>
-            <span>{t}</span>
-          </li>
-        ))}
-      </ol>
+      <Pasos pasos={pasos} />
       {porQue ? <p style={frase}>{porQue}</p> : <small style={detalle}>{tx.tiempo(minutos(tiempo))}</small>}
       {porQue || saliendo ? (
         <BotonSeguir texto={saliendo ? tx.sinJugar : tx.seguir} submitting={submitting} onEnviar={onSinJugar} />

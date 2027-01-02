@@ -3,7 +3,7 @@ import type { Locale } from '../../../../i18n'
 /** Textos del Eco rítmico (30/10) en es/gl/en. Viven aquí y no en core/textos.ts: son de este juego. */
 type T = {
   titulo: string
-  intro: (rondas: number, largas: boolean) => string
+  intro: (rondas: number) => string
   empezar: string
   ronda: (i: number, n: number) => string
   escucha: string
@@ -31,10 +31,7 @@ type T = {
 
 const es: T = {
   titulo: 'Eco rítmico',
-  intro: (n, largas) =>
-    `Mira (y escucha) los golpes y repítelos en el mismo orden y con el mismo ritmo. ${n} rondas: cada una suma un golpe (hasta 6).${
-      largas ? ' Hay puntos (cortos) y rayas (largos).' : ''
-    }`,
+  intro: (n) => `Mira y escucha los golpes. Después repítelos igual y en el mismo orden. Son ${n} rondas: en cada una, un golpe más.`,
   empezar: 'Empezar',
   ronda: (i, n) => `Ronda ${i}/${n}`,
   escucha: 'Escucha',
@@ -63,10 +60,7 @@ const es: T = {
 
 const gl: T = {
   titulo: 'Eco rítmico',
-  intro: (n, largas) =>
-    `Mira (e escoita) os golpes e repíteos na mesma orde e co mesmo ritmo. ${n} roldas: cada unha suma un golpe (ata 6).${
-      largas ? ' Hai puntos (curtos) e raias (longas).' : ''
-    }`,
+  intro: (n) => `Mira e escoita os golpes. Despois repíteos igual e na mesma orde. Son ${n} roldas: en cada unha, un golpe máis.`,
   empezar: 'Comezar',
   ronda: (i, n) => `Rolda ${i}/${n}`,
   escucha: 'Escoita',

@@ -30,7 +30,8 @@ type T = {
   }
   mastermind: {
     titulo: string
-    intro: (largo: number, intentos: number, repetir: boolean) => string
+    /** La frase y, detrás, los pasos (`core/Pasos.tsx`). */
+    intro: (largo: number, intentos: number, repetir: boolean) => string[]
     probar: string
     borrar: string
     quedan: (n: number) => string
@@ -43,7 +44,7 @@ type T = {
   }
   balanza: {
     titulo: string
-    intro: (bolas: number, pesadas: number) => string
+    intro: (bolas: number, pesadas: number) => string[]
     izquierda: string
     derecha: string
     pesar: string
@@ -116,8 +117,12 @@ const es: T = {
   mastermind: {
     titulo: 'Mastermind',
     resultado: (e, c) => (e + c === 0 ? 'Ninguno está en el código: descártalos.' : `● ${e} bien colocado${e === 1 ? '' : 's'} · ○ ${c} en otro sitio`),
-    intro: (largo, intentos, repetir) =>
-      `Adivina el código de ${largo} símbolos en ${intentos} intentos.${repetir ? ' Puede repetir símbolos.' : ''} Cada intento te dice cuántos están bien colocados y cuántos están pero en otro sitio.`,
+    intro: (largo, intentos, repetir) => [
+      'El cofre se abre con un código de símbolos. Adivínalo.',
+      `Toca ${largo} símbolos y pulsa «Probar».${repetir ? ' Pueden repetirse.' : ''}`,
+      '● bien colocado. ○ está, pero en otro sitio.',
+      `Corrige y prueba otra vez: tienes ${intentos} intentos.`,
+    ],
     probar: 'Probar',
     borrar: 'Borrar',
     quedan: (n) => (n === 1 ? 'Queda 1 intento' : `Quedan ${n} intentos`),
@@ -128,8 +133,12 @@ const es: T = {
   },
   balanza: {
     titulo: 'Balanza',
-    intro: (bolas, pesadas) =>
-      `Hay ${bolas} bolas iguales, pero una pesa más. Tienes ${pesadas} pesadas: toca una bola para ponerla a la izquierda, otra vez a la derecha y otra para quitarla.`,
+    intro: (bolas, pesadas) => [
+      `De estas ${bolas} bolas, una pesa más. Encuéntrala.`,
+      'Toca una bola: va a la izquierda. Otro toque, a la derecha; otro, fuera.',
+      `Pulsa «Pesar» y mira qué lado baja. Tienes ${pesadas} pesadas.`,
+      'Señala la que pesa más.',
+    ],
     izquierda: 'Izquierda',
     derecha: 'Derecha',
     pesar: 'Pesar',
@@ -180,8 +189,12 @@ const gl: T = {
   mastermind: {
     ...es.mastermind,
     resultado: (e, c) => (e + c === 0 ? 'Ningún está no código: descártaos.' : `● ${e} ben colocado${e === 1 ? '' : 's'} · ○ ${c} noutro sitio`),
-    intro: (largo, intentos, repetir) =>
-      `Adiviña o código de ${largo} símbolos en ${intentos} intentos.${repetir ? ' Pode repetir símbolos.' : ''} Cada intento dite cantos están ben colocados e cantos están pero noutro sitio.`,
+    intro: (largo, intentos, repetir) => [
+      'O cofre ábrese cun código de símbolos. Adivíñao.',
+      `Toca ${largo} símbolos e preme «Probar».${repetir ? ' Poden repetirse.' : ''}`,
+      '● ben colocado. ○ está, pero noutro sitio.',
+      `Corrixe e proba outra vez: tes ${intentos} intentos.`,
+    ],
     probar: 'Probar',
     borrar: 'Borrar',
     quedan: (n) => (n === 1 ? 'Queda 1 intento' : `Quedan ${n} intentos`),
@@ -192,8 +205,12 @@ const gl: T = {
   },
   balanza: {
     ...es.balanza,
-    intro: (bolas, pesadas) =>
-      `Hai ${bolas} bólas iguais, pero unha pesa máis. Tes ${pesadas} pesadas: toca unha bóla para poñela á esquerda, outra vez á dereita e outra para quitala.`,
+    intro: (bolas, pesadas) => [
+      `Destas ${bolas} bólas, unha pesa máis. Atópaa.`,
+      'Toca unha bóla: vai á esquerda. Outro toque, á dereita; outro, fóra.',
+      `Preme «Pesar» e mira que lado baixa. Tes ${pesadas} pesadas.`,
+      'Sinala a que pesa máis.',
+    ],
     izquierda: 'Esquerda',
     derecha: 'Dereita',
     pesar: 'Pesar',

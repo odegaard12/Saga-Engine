@@ -1,3 +1,6 @@
+.objeto-marco {
+  display: contents;
+}
 .objeto-juego {
   display: block;
   width: auto;
@@ -10,12 +13,28 @@
   pointer-events: none;
   animation: objeto-entra 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
 }
-/* Las reglas de los juegos de grupo son largas: objeto más bajo para que quepan. */
-[data-grupo-paso='intro'] .objeto-juego {
-  height: clamp(80px, calc(30vh - 115px), 170px);
+/* 02/01: el objeto enseña el gesto del juego, y encima del título se quedaba en 80 px. A su lado gana el doble y sobra alto para los botones. */
+[data-grupo-paso='intro'],
+[data-cofre-paso='cofre'] {
+  grid-template-columns: 42% minmax(0, 1fr);
+  align-items: center;
 }
+[data-grupo-paso='intro'] > *,
+[data-cofre-paso='cofre'] > * {
+  grid-column: 1 / -1;
+}
+[data-grupo-paso='intro'] .objeto-juego,
 [data-cofre-paso='cofre'] .objeto-juego {
-  height: clamp(76px, 13vh, 150px);
+  grid-column: 1;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  max-height: 24vh;
+  margin-top: -14px;
+}
+[data-grupo-paso='intro'] > .objeto-marco + *,
+[data-cofre-paso='cofre'] > .objeto-marco + * {
+  grid-column: 2;
 }
 /* El final lleva el premio y la nota de las estrellas: con las barras de Safari, el botón de seguir quedaba debajo. */
 [data-grupo-paso='fin'] .objeto-juego,
@@ -35,6 +54,20 @@
   .objeto-juego {
     animation: none;
   }
+}
+.juego-pasos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--mg-text);
+}
+.juego-pasos li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
 }
 /* 01/01: cada paso de un juego de grupo entra con un movimiento corto (sin él, la pantalla cambiaba de golpe y no se
    veía que tocaba hacer otra cosa) y el muñeco de gestos mueve los brazos de un gesto al siguiente. */

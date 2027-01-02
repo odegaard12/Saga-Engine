@@ -18,14 +18,17 @@ def test_los_golpeadores_de_eco_caben_sin_pisarse():
 
 def test_las_imagenes_de_los_juegos_pesan_poco():
     # Van en la descarga previa de todos los móviles.
-    peso = sum(f.stat().st_size for f in (JUEGOS / "objetos3d").glob("*.webp"))
-    assert 0 < peso < 450_000  # 02/01: y el farol de la dinamo
+    todas = {f.name: f.stat().st_size for f in (JUEGOS / "objetos3d").glob("*.webp")}
+    andan = [p for f, p in todas.items() if f.endswith("_anda.webp")]
+    assert 0 < sum(todas.values()) - sum(andan) < 460_000
+    # 02/01: los siete que enseñan el gesto. Si uno se pasa, se rehace con animados_webp.py (ANCHO y CALIDAD).
+    assert len(andan) == 7 and max(andan) < 130_000 and sum(andan) < 520_000
 
 
 def test_cada_juego_de_grupo_ensena_su_objeto_y_deja_empezar_a_la_vista():
     grupo = JUEGOS / "families" / "grupo"
     intro = (grupo / "piezas.tsx").read_text(encoding="utf-8").split("export function Inicio(")[1].split("{tx.empezar}")[0]
-    assert "<ObjetoDeJuego src={objeto} />" in intro and "style={botonDeInicio}" in intro
+    assert "<ObjetoDeJuego src={objeto} anda={anda} />" in intro and "style={botonDeInicio}" in intro
     for f in ("CodigoPartido", "Dudo", "RelevoEncadenado", "RumboCompartido", "Semaforo"):
         s = (grupo / f"{f}RuntimeScreen.tsx").read_text(encoding="utf-8")
         # 01/01: la misma entrada en los cinco, y en todos se puede seguir sin jugar y salir a mitad.

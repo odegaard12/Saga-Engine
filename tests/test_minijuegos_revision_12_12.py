@@ -12,7 +12,7 @@ def leer(rel: str) -> str:
 
 def test_chispas_sin_emoji_y_doble_toque_en_comenzar_no_rehace_la_partida():
     s = leer("sparkRadar/RuntimeScreen.tsx")
-    assert "📡" not in s and "<GlifoSenal />" in s
+    assert "📡" not in s and "objetos3d/chispa.webp" in s and "objetos3d/chispa_falsa.webp" in s
     assert "if (phase === 'playing') return\n    reset()" in s
 
 

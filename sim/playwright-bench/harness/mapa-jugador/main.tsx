@@ -112,7 +112,7 @@ ESCENARIOS.nodo0 = [[0, 0], [0, 0], [0.001, 0], [1, 0], [0, -1.5], [-2, 1], [2.5
 // 02/01: `mover=4`: todos andando juntos por un camino con curvas (`vel` m/s, `n` personas, un punto de cada compañero cada `cada` s y tú cada uno, con un GPS
 // que falla unos metros); los tres primeros se paran entre los segundos 40 y 75. El camino es el trazado del segundo nodo: el mapa los lleva por él.
 const EN_GRUPO = q.get('mover') === '4'
-// `llega=<m>`: el nodo está a esos metros y todos se van parando en él
+// `llega=<m>`: el nodo está a esos metros y todos se van parando en él. `desvia=<m>`: a esos metros tú coges mal el cruce y te vas hacia el sur.
 const LLEGA = Number(q.get('llega') || 300)
 const caminoDeGrupo = (s: number): [number, number] => [s, 25 * Math.sin(s / 40)]
 if (EN_GRUPO) {
@@ -125,8 +125,9 @@ const puestoEnGrupo = (i: number, t: number) => {
   const visto = i ? Math.max(0, Math.floor((t + (i * 7.3) % cada) / cada) * cada - ((i * 7.3) % cada)) : Math.floor(t)
   const anda = i >= 1 && i <= 3 ? Math.min(visto, 40) + Math.max(0, visto - 75) : visto
   const c = caminoDeGrupo(Math.min(v * anda - i * 1.5, LLEGA - 5 + ((i * 3) % 8)))
+  const fuera = i ? 0 : Math.max(0, v * anda - Number(q.get('desvia') || Infinity))
   const azar = (k: number) => { const x = Math.sin(k * 127.1 + i * 311.7) * 43758.5453; return (x - Math.floor(x) - 0.5) * 6 }
-  return enM([c[0] + azar(visto), c[1] + (i % 3) - 1 + azar(visto + 0.5)])
+  return enM([c[0] - fuera + azar(visto), c[1] - fuera + (i % 3) - 1 + azar(visto + 0.5)])
 }
 const mkOtro =(i: number, lat: number, lon: number) =>
   ({

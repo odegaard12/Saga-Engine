@@ -3,7 +3,9 @@ import type { PlayerStage } from '../../../../types/player'
 import { useSinRetoEnPantalla } from '../../../hooks/useSinRetoEnPantalla'
 import type { ResolvedMinigame } from '../../core/resolver'
 import { ObjetoDeJuego } from '../../core/ObjetoDeJuego'
+import { Pasos } from '../../core/Pasos'
 import cofre from '../../objetos3d/mastermind.webp'
+import anda from '../../objetos3d/mastermind_anda.webp'
 import cofreAbierto from '../../objetos3d/cofre_abierto.webp'
 import ficha0 from '../../objetos3d/ficha0.webp'
 import ficha1 from '../../objetos3d/ficha1.webp'
@@ -112,15 +114,17 @@ export function MastermindRuntimeScreen({ resolved, stage, submitting, onWin, on
   }
 
   if (!partida.empezado) {
+    const [frase, ...pasos] = t.intro(largo, maximo, repetir)
     return (
       <div key="inicio" className="lg-root mg-entra">
-        <ObjetoDeJuego src={cofre} />
+        <ObjetoDeJuego src={cofre} anda={anda} />
         <Cabecera
           titulo={t.titulo}
           chips={rondas > 1 ? <span className="lg-chip">{tx.ronda(1, rondas)}</span> : null}
         >
-          {t.intro(largo, maximo, repetir)}
+          {frase}
         </Cabecera>
+        <Pasos pasos={pasos} />
         <button
           type="button"
           className="lg-boton primary"

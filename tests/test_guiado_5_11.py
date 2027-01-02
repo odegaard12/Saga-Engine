@@ -59,7 +59,7 @@ def test_las_cuatro_mejoras_del_guiado():
     assert "export function dibujarFlechaDeRuta(ancho = 36)" in efectos
     # El tramo de ti a la red de caminos, punteado aparte y dicho en el aviso.
     assert "properties: { tipo: 'sin_camino' }" in fuente and "id: CAPA_GUIA_SIN_CAMINO," in fuente
-    assert "{sinCaminoConocido ? textosMapa.sinCaminoConocido : ''}" in fuente
+    assert "{fueraDeTrazado !== null && sinCaminoConocido ? textosMapa.sinCaminoConocido : ''}" in fuente
     # Por caminos desde 60 m.
     assert "const GUIA_POR_CAMINOS_DESDE_M = 60" in fuente and "if (mejorMetros > 120)" not in fuente
 

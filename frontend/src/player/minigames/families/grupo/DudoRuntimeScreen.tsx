@@ -1,4 +1,5 @@
 import objeto from '../../objetos3d/dudo.webp'
+import anda from '../../objetos3d/dudo_anda.webp'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useI18n } from '../../../../i18n/useI18n'
 import type { PlayerStage } from '../../../../types/player'
@@ -207,6 +208,7 @@ export function DudoRuntimeScreen({
     return (
       <Inicio
         objeto={objeto}
+        anda={anda}
         nombre={tx.titulo}
         resumen={tx.resumen}
         pasos={tx.pasos}
